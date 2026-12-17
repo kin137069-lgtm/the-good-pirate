@@ -39,12 +39,12 @@ jobs:
         run: xcodegen generate
       - name: Build unsigned app
         run: |
-          set -o pipefail
+          mkdir -p build
           xcodebuild -project TheGoodPirate.xcodeproj -scheme TheGoodPirate \
             -configuration Release -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            -derivedDataPath build/DerivedData build | tee build/xcodebuild.log
+            -derivedDataPath build/DerivedData build
       - name: Package unsigned IPA
         run: |
           APP=$(find build/DerivedData -name 'TheGoodPirate.app' -maxdepth 6 | head -1)
