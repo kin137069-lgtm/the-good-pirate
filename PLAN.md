@@ -1,6 +1,7 @@
 # TGP iOS native port — plan (started 2026-12-15, Hamza: "Ok start")
 
 > **2026-12-17 rename/public:** Game renamed **The Good Pirate**; repo scrubbed of derived the original publisher data (DXBC/MSL, functions.json, pipeline keys, sidecar index, game data), fresh public history, CI shell-only unsigned IPA. Internal `ac4` symbols unchanged.
+> CI: public repo kin137069-lgtm/the-good-pirate; first public run BUILD SUCCEEDED (shell-only) but step exit 1 via tee pipe, fixed; reruns queued on macOS runner capacity. MSL step skips gracefully (no extracted shaders public).
 
 Target: The Good Pirate, PC version -> native ARM64 iOS, iPhone 11 Pro (A13, 4 GB), RAM cap 2 GB.
 Route chosen by Hamza: PC version translated 100% like bazomba. Shaders: precompile to DISK cache only,
