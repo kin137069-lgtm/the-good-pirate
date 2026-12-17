@@ -591,3 +591,13 @@ See PLAN.md phase 36.
 CI: public repo the-good-pirate, run 50093620246 SUCCESS (macos-latest,
 43s), shell-only unsigned IPA artifact TheGoodPirate-unsigned-ipa,
 SHA-256 37cb0e02c9f080f51d78590dc4f26dbe46c23f2cf07c7666047f878664e431d2.
+
+## Phase 37 status (2026-12-17)
+ASTC sample transcode measured (22 chains): BC1 6x6 ~33.6-34.5dB,
+BC2/BC3 4x4 49.4/38.9dB, ship sidecar+raw 3.503GB, full thorough
+~8.6 core-h / medium ~3 core-h; manifest v1 validated 22/22 lookup.
+Assassin4.ini persistence + Bink KB2 flipped default ON with kill
+switches, A/B guard cap6000 clean tex419. Camera watch proves
+post-Intro eye drift identical with/without sustained input
+(self-running scene); save/menu/gameplay still unproven.
+Storage 72.03GB. See PLAN.md phase 37.

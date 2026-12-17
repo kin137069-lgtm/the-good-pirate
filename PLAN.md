@@ -1737,3 +1737,36 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
   SHA-256 37cb0e02c9f080f51d78590dc4f26dbe46c23f2cf07c7666047f878664e431d2,
   verified shell-only (app binary + docs + Info.plist, no game data).
 - MSL compile verification skipped by design (no extracted shaders public).
+
+## Phase 37 (2026-12-17) — ASTC sample, ini+Bink defaults, camera watch
+- ASTC sample 22 stratified chains, 255 encodes astcenc5.7.1 thorough:
+  mip0 PSNR BC1 enum2 6x6 33.64dB, enum3 34.45 (alpha 56.45, zero
+  class flips), BC2 4x4 49.41, BC3 4x4 38.87; medium -0.2dB. Normal
+  angular 6x6 mean1.658deg. Size exact proxy: BC ASTC 3,008,477,872B,
+  sidecar 3,008,806,832B, +raw ship 3,502,674,713B (-7.1% unique).
+  Full BC 10279 chains/5.871Gpx: thorough ~8.5-8.7 core-h, medium
+  ~2.8-3.1 core-h (8 cores ~1.1/0.35h); VM many wall-hours. Manifest
+  v1 prototype sample sidecar 22 chains validated parse + real
+  astc_sidecar.c lookup 22/22. Report phase37_astc.md. Decisions open:
+  medium vs thorough, BC2/3 -a1, normals 5x5 fallback (+312MB, MTL id
+  unverified).
+- Ini persistence real (kernel32 profile API, copy-on-write save root,
+  AC4_INI_PERSIST=0 kill): boot2 Graphics 17/17 found, writes34->17,
+  ini byte-stable, census tex419 identical OFF; also bindings loader
+  1619 read-int, DefaultBindings.map real values. Default ON.
+  Bink KB2 default ON (AC4_BINK_KB2=0 kill): attract self-closes
+  1621-1633/2585 stable, guard census exact. Combined-default guard
+  cap6000 exit42 tex419 unknown0. Unit 506/426 checks pass. Future
+  guard baseline ini+bink ON. Notes phase37_ini_bink.md.
+- Camera watch AC4_TRACE_CAM37 env-gated default-off: $Globals anchor
+  g_EyeWorldPosition@224 proven RDEF 400/400 VS. Sequential A/B
+  cap13000 both Intro, input kb4691/mouse4410 vs none: eye drift
+  10.95 vs 9.94 same westward, no distinct input movement = self-
+  running cutscene/attract camera or input not routed; save/menu/
+  gameplay STILL unproven, write_opens0. Menu negative control eye
+  static. Notes phase37_injection.md.
+- Compile arm64 changed; storage 72.03GB/100GB. Private repo batch
+  push phase37 source (CI billing/shell-only caveats stand).
+- Next: fixed-pass camera capture + pad/interact A/B, state-driven
+  menu confirm, ASTC full transcode decision (medium/thorough, cores),
+  sidecar payload wiring.

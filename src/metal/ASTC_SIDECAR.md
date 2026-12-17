@@ -249,3 +249,41 @@ validation fixed). Host tests pass (`astc_sidecar_test`,
 `metal_backend_test`). Not yet linked into build scripts/
 project.yml and the `metal_forward_create` hook is a precise diff
 in the phase35 report; 5x5 MTL format id unverified (returns 0).
+
+## 7. Phase37 — transcode sample measured, manifest prototype validated
+
+Detail: `build/boot/phase37_astc.md`, tool `tools/astc_phase37.py`,
+data `build/data/astc_phase37.json`, prototype
+`build/data/astc_phase37_sample_sidecar.bin` (13,075,792 B, sample
+only; full set NOT transcoded). Encoder astcenc 5.7.1 (phase36b),
+`-cl`/`-dl` linear (UNORM/LDR; `-cs`/`-ds` subset within 0.02 dB).
+
+22 stratified chains (core 14 at 4x4/5x5/6x6 thorough + policy
+medium; extra large/small/cubemap strata at policy block; full mip
+chains at policy block for the prototype). Core mip0 RGB PSNR vs
+BC decode: enum2 56.20/37.11/**33.64** (4x4/5x5/6x6), enum3
+58.35/37.96/**34.45** (alpha 56.45 dB at 6x6, zero alpha-class
+flips — punch-through survives default options; `-a` variants were
+PSNR-identical), enum4 **49.41**/42.30/39.83, enum5
+**38.87**/31.91/29.39. BC1 4x4 near-lossless vs BC source is the
+shared 4x4 grid at double bitrate, not a free lunch. Normal angular
+mean: 4x4 0.082 deg, 5x5 1.259 deg, 6x6 1.658 deg (2.65% >5 deg).
+Medium costs ~0.2 dB vs thorough at ~2.8x less CPU.
+
+Size exact: every payload matched ASTC size math; proxy
+3,008,477,872 B reproduced, sidecar file 3,008,806,832 B
+(header/entries 328,960, alignment padding 0), ship total with
+keep-raw 3,502,674,713 B. Normals 5x5 fallback +311,949,216 B
+(MTL 5x5 id still unverified). Timing (child CPU time; VM load
+invalidates wall rates): full BC set 5.871 Gpx, thorough ~8.5-8.7
+core-h (core-only-rate upper bound ~12), medium ~2.8-3.1 core-h;
+ideal 8-core wall ~1.1 h thorough / ~0.35 h medium. Spawn+PNG
+overhead ~400 core-s and numpy BC decode ~3,326 core-s are the
+pipeline items to fix (in-process encoder, faster decoder).
+
+Prototype is byte-for-byte the v1 manifest format above (22
+entries, sorted fnv, 16 B-aligned tight blobs slice-major);
+provenance (name/enum/sha256/encoder settings/PSNR) is in the JSON
+keyed by fnv. Validated by parse-back plus the real
+`astc_sidecar.c` lookup: 22/22 hits, correct MTL formats,
+dim-mismatch misses. Dry-run hook rule unchanged.

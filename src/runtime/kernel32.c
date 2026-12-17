@@ -2400,10 +2400,14 @@ void ac4_k32_SetEnvironmentVariableA(Cpu*c){ ret_stdcall(c,1,2); }
  * text form (new files are plain text with CRLF, as Windows writes).
  * Env gate AC4_INI_PERSIST: unset = AC4_INI_PERSIST_DEFAULT below,
  * "0" = OFF (exact pre-37 stub answers, nothing written), other = ON.
- * Default starts OFF for the phase-37 A/B; flipping the define is the
- * decision the A/B + two-boot proof has to justify. Read/write value
- * logging only under AC4_TRACE_WATCH36 ([ini37] lines). */
-#define AC4_INI_PERSIST_DEFAULT 0
+ * Phase-37 A/B justified default ON: OFF guard cap6000 exit42 tex419;
+ * ON boot1 (fresh save) exit42, 34 writes (zero batch then real
+ * 1920x1080/4203/1...), ON boot2 (same save) exit42 tex419 buffer461
+ * identical to OFF guard, Graphics reads 17/17 found, only 17 writes
+ * (real values, no zero clobber), ini file stable. AC4_INI_PERSIST=0
+ * remains the kill switch. Read/write value logging only under
+ * AC4_TRACE_WATCH36 ([ini37] lines). */
+#define AC4_INI_PERSIST_DEFAULT 1
 static int ini_persist_on(void){ static int v=-1;
     if(v<0){ const char*e=getenv("AC4_INI_PERSIST");
         v=(e&&e[0]) ? (e[0]!='0') : AC4_INI_PERSIST_DEFAULT;

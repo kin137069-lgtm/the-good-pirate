@@ -2233,14 +2233,20 @@ void ac4_boot_SteamAPI_UnregisterCallback(Cpu*c){ uplay_log(c,"SteamAPI_Unregist
  * (no wrap: boot opens without BINKLOOP), BinkWait=0 (frame ready),
  * BinkShouldSkip=0. BINK layout: Width,Height,Frames,FrameNum,
  * LastFrameNum,FrameRate,FrameRateDiv,ReadError,... */
-/* Phase 36: AC4_BINK_KB2=1 honours the real KB2 (.bk2) header below
- * (default OFF = exact prior guest values/log lines: 1-frame
- * defaults, attract2 closes 1/1 and re-triggers). ON also enables
- * log-only sampled frame progress + SetSoundTrack array dump so the
- * A/B can prove frame advancement; no other guest-visible change. */
+/* Phase 36: honour the real KB2 (.bk2) header below. Phase 37 flipped
+ * the default ON (AC4_BINK_KB2=0 = exact pre-36 guest values/log
+ * lines: 1-frame defaults, attract2 closes 1/1 and re-triggers).
+ * Justification: A/B cap6000 both exit42 tex419 unknown0 (OFF attract
+ * x4 close1/1 DI94076; ON frames2585 progress512/1024, still playing
+ * at cap, DI22248 = Presents spent in attract), cap9000 ON exit42
+ * tex419 with attract self-closing 1621/2585 and 1624/2585 then
+ * reopening (phase36: 1633/2585) - guest timer stable, no stuck
+ * movie, retrigger loop gone. ON also enables log-only sampled frame
+ * progress + SetSoundTrack array dump; no other guest-visible change.
+ * Still counter-only: no pixels/clock pacing/input-skip proof yet. */
 static int bink_kb2_on(void){ static int v=-1;
     if(v<0){ const char*e=getenv("AC4_BINK_KB2");
-        v=(e&&e[0]&&e[0]!='0')?1:0; } return v; }
+        v=(e&&e[0]) ? (e[0]!='0') : 1; } return v; }
 void ac4_boot_BinkOpen(Cpu*c){ bink_count(0);
     char f[256]; gstr(c,arg(c,0),f,sizeof f);
     uint32_t w=1280,hgt=720,frames=1,fpsn=30,fpsd=1; int real=0;
@@ -2259,9 +2265,10 @@ void ac4_boot_BinkOpen(Cpu*c){ bink_count(0);
          * sane; attract2 = 1280x720, 2585f, 24fps, 11 audio
          * tracks at +40). Phase 31 logged it census-only because
          * honouring the real frame count changes title/attract
-         * timing; phase 36 honours it only under AC4_BINK_KB2=1
-         * (default OFF keeps the exact 1-frame defaults) and only
-         * when every field is sane, else defaults + loud log. */
+         * timing; phase 36 honoured it under AC4_BINK_KB2=1 and
+         * phase 37 flipped that default ON (AC4_BINK_KB2=0 keeps
+         * the exact 1-frame defaults), only when every field is
+         * sane, else defaults + loud log. */
         uint32_t v[11]; for(int i=0;i<11;i++)
             v[i]=(uint32_t)hdr[4*i]|(uint32_t)hdr[4*i+1]<<8|
                  (uint32_t)hdr[4*i+2]<<16|(uint32_t)hdr[4*i+3]<<24;
@@ -2273,7 +2280,7 @@ void ac4_boot_BinkOpen(Cpu*c){ bink_count(0);
             real=1;
             fprintf(stderr,"AC4 BinkOpen KB2 census %s real %ux%u frames=%u "
                 "fps=%u/%u flags=0x%x audiotracks=%u "
-                "(honoured, AC4_BINK_KB2=1)\n",
+                "(honoured)\n",
                 f,v[5],v[6],v[2],v[7],v[8],v[9],v[10]);
         } else {
             fprintf(stderr,"AC4 BinkOpen KB2 census %s real %ux%u frames=%u "

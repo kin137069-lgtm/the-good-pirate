@@ -281,7 +281,7 @@ int main(void){
      * process: run this binary once with =1 and once with =0/unset).
      * Unset expectation mirrors AC4_INI_PERSIST_DEFAULT in kernel32.c. */
     { const char*ie=getenv("AC4_INI_PERSIST");
-      int ini_on=ie?(ie[0]&&ie[0]!='0'):0;
+      int ini_on=ie?(ie[0]&&ie[0]!='0'):1; /* = AC4_INI_PERSIST_DEFAULT */
       /* bundle seed at the guest path's rel location (copy-on-write) */
       snprintf(path,sizeof path,"%s/save",game); mkdir(path,0755);
       snprintf(path,sizeof path,"%s/save/Assassin's Creed IV Black Flag",game);
