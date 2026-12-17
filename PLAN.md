@@ -1727,3 +1727,13 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
   nothing deleted/published/pushed; repo/CI+astcenc Hamza decision.
 - Next: pixel/player watch, ini persistence, Bink2 decoder decision,
   astcenc decision, Hamza repo/CI decision.
+
+## CI first success (2026-12-17)
+- Public repo kin137069-lgtm/the-good-pirate (renamed The Good Pirate,
+  extracted/derived data scrubbed, shell-only). Run 50091291821 stalled
+  queued on macos-13 >10min; workflow reverted to macos-latest,
+  re-dispatched once as run 50093620246: SUCCESS in 43s, Xcode 26.6.
+- Artifact TheGoodPirate-unsigned-ipa (289,035 B zip): IPA 322K,
+  SHA-256 37cb0e02c9f080f51d78590dc4f26dbe46c23f2cf07c7666047f878664e431d2,
+  verified shell-only (app binary + docs + Info.plist, no game data).
+- MSL compile verification skipped by design (no extracted shaders public).

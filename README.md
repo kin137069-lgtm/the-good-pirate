@@ -587,3 +587,7 @@ wired dry-run default-off, A/B exact 263 would-override fallback.
 Bink census/design done; KB2 attract fix gated A/B proven, Bink2
 video decoder source is blocker. Storage 70.20GB. Local only.
 See PLAN.md phase 36.
+
+CI: public repo the-good-pirate, run 50093620246 SUCCESS (macos-latest,
+43s), shell-only unsigned IPA artifact TheGoodPirate-unsigned-ipa,
+SHA-256 37cb0e02c9f080f51d78590dc4f26dbe46c23f2cf07c7666047f878664e431d2.
