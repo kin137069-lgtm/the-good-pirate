@@ -601,3 +601,22 @@ switches, A/B guard cap6000 clean tex419. Camera watch proves
 post-Intro eye drift identical with/without sustained input
 (self-running scene); save/menu/gameplay still unproven.
 Storage 72.03GB. See PLAN.md phase 37.
+
+## Phase 38 Track C status (2026-12-17)
+Lifted-chunk delivery design: 64 chunks + table 854.8MB source
+(~122MB compressed), arm64 -O1 samples extrapolate 235-255MB objects
+/ 220-235MB text, subset ld64.lld Mach-O link proven locally
+(strict link misses only 20 libc/libm symbols, no SDK). Public CI
+must stay shell-only (public artifacts are world-readable);
+recommended full build is private repo + private macOS CI linking a
+hash-pinned precompiled arm64 archive from a private release asset,
+blocked on GitHub billing/Hamza approval + project.yml chunk-path/
+AC4_HAVE_LIFTED_CHUNKS fixes. Detail build/boot/phase38_delivery/REPORT.md.
+
+## Phase 38 status (2026-12-17)
+Full ASTC transcode complete: 10,279/10,279 chains, sidecar
+3,008,806,832B verified, PSNR = phase37 medium sample. State-driven
+menu confirm 4/4; scene proven gameplay-idle with pad-routed control
+(keyboard/interact no movement, pad eye decisively different, one
+unknown VA seeded closure 161,213); save/menu still unproven.
+Guard cap6000 tex419. Storage 79.3GB. See PLAN.md phase 38.

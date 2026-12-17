@@ -1381,6 +1381,10 @@ static uint32_t dinput_new_iface(Cpu*c,int iface);
 static long inj36_kb_polls, inj36_kb_down_polls, inj36_mouse_polls;
 static long inj36_mouse_delta_polls, inj36_sum_dx, inj36_sum_dy;
 static long inj36_windows, inj36_phase2_windows, inj36_seq_now;
+static long inj38_pad_windows,inj38_pad_down_polls; /* phase38 pad A/B */
+static unsigned bink38_opens,bink38_closes; /* tentative; defined at Bink */
+static int bink38_attract_open;
+static int inj38_state38_phase; /* 0 wait-menu 1 confirm 2 scene/phase2 3 done */
 static int inj36_phase2_on;
 void ac4_watch36_input_dump(const char*tag){
     if(!ac4_watch36_on()) return;
@@ -1388,11 +1392,13 @@ void ac4_watch36_input_dump(const char*tag){
     fprintf(stderr,"[watch36] input %s seq=%ld phase2=%d windows=%ld "
         "phase2_windows=%ld kb_polls=%ld kb_down_polls=%ld mouse_polls=%ld "
         "mouse_delta_polls=%ld sum_dx=%ld sum_dy=%ld input_state kb=%llu "
-        "mouse=%llu nonzero=%llu\n",tag,inj36_seq_now,inj36_phase2_on,
+        "mouse=%llu nonzero=%llu pad_windows=%ld pad_btn_windows=%ld "
+        "state38_phase=%d\n",tag,inj36_seq_now,inj36_phase2_on,
         inj36_windows,inj36_phase2_windows,inj36_kb_polls,
         inj36_kb_down_polls,inj36_mouse_polls,inj36_mouse_delta_polls,
         inj36_sum_dx,inj36_sum_dy,(unsigned long long)kb,
-        (unsigned long long)ms,(unsigned long long)nz); }
+        (unsigned long long)ms,(unsigned long long)nz,
+        inj38_pad_windows,inj38_pad_down_polls,inj38_state38_phase); }
 static const struct{const char*n;uint8_t dik,vk,ext;} inj36_kt[]={
   {"enter",0x1c,0x0d,0},{"space",0x39,0x20,0},{"esc",0x01,0x1b,0},
   {"tab",0x0f,0x09,0},{"up",0xc8,0x26,1},{"down",0xd0,0x28,1},
@@ -1584,6 +1590,80 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
             uint32_t kind=mem_r32(c,arg(c,0)+4);
             if(kind==0x6f1d2b61u&&sz>=256){ /* keyboard */
                 kb_polls++; inj36_kb_polls=kb_polls;
+                /* Phase 38 state-driven confirm (AC4_INJECT_STATE38=1,
+                 * default OFF = exact poll-timed recipe). Confirm
+                 * windows (enter/space only, never down/up: no menu
+                 * selection divergence) start only when state says
+                 * menu: DI46 signature streak>=150 presents, tex>=400,
+                 * no attract movie open, video-manager done. Each
+                 * later window re-gates on the same predicate (holds
+                 * through attract/movie instead of firing blind).
+                 * Phase2 input starts only on scene signature
+                 * (DI>150 streak>=50), aligning A/B to scene state.
+                 * Max 20 confirm windows, then stop (logged). */
+                static int st38_on=-1,st38_menu_ready,st38_scene_ready;
+                static uint16_t st38_pad2[64]; static int st38_pad2_n;
+                static int st38_axes[4]; static int st38_pad2_set;
+                if(st38_on<0){ const char*e=getenv("AC4_INJECT_STATE38");
+                    st38_on=(e&&e[0]&&e[0]!='0')?1:0;
+                    if(st38_on) fprintf(stderr,"[state38] enabled\n"); }
+                if(st38_on){
+                    Ac4State38 st; ac4_state38(&st);
+                    uint32_t vm=gok(c,0x2ac0ba8u,4)?
+                        mem_r32(c,0x2ac0ba8u):0;
+                    unsigned vmidx=0,vmdone=0;
+                    if(vm>=0x400000u&&gok(c,vm+0x40,4)){
+                        vmidx=mem_r32(c,vm+0x1c); vmdone=c->mem[vm+0x23]; }
+                    st38_menu_ready=st.present>0&&st.menu_streak>=150&&
+                        st.tex>=400&&!bink38_attract_open&&vmdone==1;
+                    st38_scene_ready=st.scene_streak>=50;
+                    if(kb_polls%500==0) fprintf(stderr,"[state38] poll=%ld "
+                        "present=%u last_di=%u menu_streak=%u "
+                        "scene_streak=%u tex=%u vmidx=%u vmdone=%u "
+                        "bink_opens=%u bink_closes=%u attract_open=%d "
+                        "eye=%.3f,%.3f,%.3f eye_valid=%d phase=%d seq=%ld "
+                        "menu_ready=%d scene_ready=%d\n",kb_polls,
+                        st.present,st.last_di,st.menu_streak,
+                        st.scene_streak,st.tex,vmidx,vmdone,bink38_opens,
+                        bink38_closes,bink38_attract_open,st.eye[0],
+                        st.eye[1],st.eye[2],st.eye_valid,
+                        inj38_state38_phase,inject_seq,st38_menu_ready,
+                        st38_scene_ready);
+                    if(inj38_state38_phase==0&&st38_menu_ready){
+                        inj38_state38_phase=1; inject_at=kb_polls;
+                        inject_phase=0;
+                        fprintf(stderr,"[state38] MENU_READY poll=%ld "
+                            "present=%u menu_streak=%u tex=%u eye=%.3f,"
+                            "%.3f,%.3f confirm start\n",kb_polls,
+                            st.present,st.menu_streak,st.tex,st.eye[0],
+                            st.eye[1],st.eye[2]); }
+                    else if(inj38_state38_phase==1&&st38_scene_ready&&
+                            !inj2_done&&inject_phase==0){
+                        inj38_state38_phase=2;
+                        if(inj2_after>=0){ inject_seq=inj2_after;
+                            inject_at=kb_polls+5; inject_phase=0; }
+                        fprintf(stderr,"[state38] SCENE_READY poll=%ld "
+                            "present=%u scene_streak=%u last_di=%u "
+                            "phase2 trigger seq=%ld\n",kb_polls,
+                            st.present,st.scene_streak,st.last_di,
+                            inject_seq); }
+                    else if(inj38_state38_phase==1&&inject_seq>=20&&
+                            inject_phase==0&&!inj2_done){
+                        inj38_state38_phase=3;
+                        inject_at=kb_polls+100000000L;
+                        fprintf(stderr,"[state38] CONFIRM_EXHAUSTED "
+                            "poll=%ld present=%u seq=%ld no scene\n",
+                            kb_polls,st.present,inject_seq); }
+                    if(inj38_state38_phase==1&&inject_phase==0&&
+                       inject_seq>0&&kb_polls>=inject_at&&
+                       !st38_menu_ready&&!st38_scene_ready){
+                        inject_at=kb_polls+350;
+                        fprintf(stderr,"[state38] HOLD poll=%ld "
+                            "present=%u menu_streak=%u attract_open=%d "
+                            "seq=%ld window deferred\n",kb_polls,
+                            st.present,st.menu_streak,
+                            bink38_attract_open,inject_seq); }
+                }
                 if(kb_polls>=inject_at&&kb_polls<inject_at+inject_hold){
                     if(!inject_varied) c->mem[out+0x1c]=0x80; /* DIK_RETURN */
                     else if(inject_phase==1)
@@ -1616,6 +1696,42 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
                             if(rp2) inject_repeat=atol(rp2);
                             if(ms2) inj_nmouse=inj36_parse_pairs(ms2,
                                         inj_mdx,inj_mdy);
+                            /* Phase 38 pad phase2: buttons + sustained
+                             * stick axes (AC4_INJECT2_PAD/_PAD_AXES). */
+                            { const char*pd2=getenv("AC4_INJECT2_PAD");
+                              const char*ax2=getenv("AC4_INJECT2_PAD_AXES");
+                              static const struct{const char*n;
+                                  uint16_t b;} pt2[]={
+                                {"a",0x1000},{"b",0x2000},{"x",0x4000},
+                                {"y",0x8000},{"start",0x0010},
+                                {"back",0x0020},{"lb",0x0100},{"rb",0x0200},
+                                {"up",0x0001},{"down",0x0002},
+                                {"left",0x0004},{"right",0x0008},
+                                {"lthumb",0x0040},{"rthumb",0x0080},
+                                {"none",0}};
+                              if(pd2){ char buf[1024];
+                                snprintf(buf,sizeof buf,"%s",pd2);
+                                for(char*t=strtok(buf,",");
+                                    t&&st38_pad2_n<64;t=strtok(NULL,",")){
+                                  int f=0;
+                                  if(t[0]=='0'&&(t[1]=='x'||t[1]=='X')){
+                                    st38_pad2[st38_pad2_n++]=
+                                      (uint16_t)strtol(t,NULL,16); f=1; }
+                                  else for(unsigned i=0;
+                                      i<sizeof(pt2)/sizeof(pt2[0]);i++)
+                                    if(!strcmp(t,pt2[i].n)){
+                                      st38_pad2[st38_pad2_n++]=pt2[i].b;
+                                      f=1; break; }
+                                  if(!f) fprintf(stderr,"AC4 inject: "
+                                    "unknown pad2 '%s' ignored\n",t); } }
+                              if(ax2) sscanf(ax2,"%d,%d,%d,%d",
+                                  &st38_axes[0],&st38_axes[1],
+                                  &st38_axes[2],&st38_axes[3]);
+                              st38_pad2_set=(pd2||ax2)?1:0;
+                              if(st38_pad2_set) fprintf(stderr,
+                                "[state38] pad2 buttons=%d axes=%d,%d,"
+                                "%d,%d\n",st38_pad2_n,st38_axes[0],
+                                st38_axes[1],st38_axes[2],st38_axes[3]); }
                             fprintf(stderr,"[inject36] phase2 switch seq=%ld "
                               "kb poll %ld keys=%d hold=%ld repeat=%ld "
                               "click_none=%d mouse_pairs=%d\n",
@@ -1655,7 +1771,17 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
                           uint32_t pos=((uint32_t)cur_cy<<16)|(uint32_t)cur_cx;
                           msg_post(FAKE_HWND,0x0200,0,pos); /* WM_MOUSEMOVE */
                           msg_post(FAKE_HWND,0x0201,1,pos); }
-                        if(inj_npad){ ac4_input_set_pad_connected(1);
+                        if(inj2_done&&st38_pad2_set){
+                          uint16_t pb=st38_pad2_n?
+                            st38_pad2[(inject_seq-inj2_after)%
+                                      st38_pad2_n]:0;
+                          ac4_input_set_pad_connected(1);
+                          ac4_input_set_pad(pb,0,0,(int16_t)st38_axes[0],
+                            (int16_t)st38_axes[1],(int16_t)st38_axes[2],
+                            (int16_t)st38_axes[3]);
+                          inj38_pad_windows++;
+                          if(pb) inj38_pad_down_polls++; }
+                        else if(inj_npad){ ac4_input_set_pad_connected(1);
                           ac4_input_set_pad(cur_pad,0,0,0,0,0,0); }
                       } }
                 } else if(inject_phase==1&&kb_polls>=inject_at+inject_hold){
@@ -1675,7 +1801,11 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
                       if(cur_cx>=0){ ac4_input_set_mouse_button(0,0);
                         msg_post(FAKE_HWND,0x0202,0,
                           ((uint32_t)cur_cy<<16)|(uint32_t)cur_cx); }
-                      if(inj_npad) ac4_input_set_pad(0,0,0,0,0,0,0);
+                      if(inj2_done&&st38_pad2_set)
+                        ac4_input_set_pad(0,0,0,(int16_t)st38_axes[0],
+                          (int16_t)st38_axes[1],(int16_t)st38_axes[2],
+                          (int16_t)st38_axes[3]); /* sticks sustained */
+                      else if(inj_npad) ac4_input_set_pad(0,0,0,0,0,0,0);
                       inject_seq++; inj36_seq_now=inject_seq;
                     }
                     /* Phase 14: AC4_INJECT_REPEAT=N re-arms every N polls
@@ -2244,6 +2374,9 @@ void ac4_boot_SteamAPI_UnregisterCallback(Cpu*c){ uplay_log(c,"SteamAPI_Unregist
  * movie, retrigger loop gone. ON also enables log-only sampled frame
  * progress + SetSoundTrack array dump; no other guest-visible change.
  * Still counter-only: no pixels/clock pacing/input-skip proof yet. */
+/* Phase 38 movie state for state-driven confirm: open/close counts
+ * + attract-open flag. Counters only, no guest-visible change. */
+static unsigned bink38_opens,bink38_closes; static int bink38_attract_open;
 static int bink_kb2_on(void){ static int v=-1;
     if(v<0){ const char*e=getenv("AC4_BINK_KB2");
         v=(e&&e[0]) ? (e[0]!='0') : 1; } return v; }
@@ -2289,6 +2422,7 @@ void ac4_boot_BinkOpen(Cpu*c){ bink_count(0);
                 (bink_kb2_on()&&!sane)?", INSANE header":"");
         }
     }
+    bink38_opens++; if(strstr(f,"attract")) bink38_attract_open=1;
     fprintf(stderr,"AC4 BinkOpen %s flags=0x%x %ux%u frames=%u fps=%u/%u%s\n",
             f,arg(c,1),w,hgt,frames,fpsn,fpsd,real?"":" (header NOT found, defaults)");
     uint32_t h=ac4_heap_alloc(c,256,1);
@@ -2297,6 +2431,7 @@ void ac4_boot_BinkOpen(Cpu*c){ bink_count(0);
            mem_w32(c,h+20,fpsn); mem_w32(c,h+24,fpsd); }
     ret_s(c,h,2); }
 void ac4_boot_BinkClose(Cpu*c){ bink_count(1); uint32_t h=arg(c,0);
+    bink38_closes++; if(bink38_closes>=bink38_opens) bink38_attract_open=0;
     if(gok(c,h,20)) fprintf(stderr,"AC4 BinkClose frame %u/%u\n",
                             mem_r32(c,h+12),mem_r32(c,h+8));
     ret_s(c,0,1); }

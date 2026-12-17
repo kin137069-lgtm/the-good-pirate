@@ -1770,3 +1770,60 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Next: fixed-pass camera capture + pad/interact A/B, state-driven
   menu confirm, ASTC full transcode decision (medium/thorough, cores),
   sidecar payload wiring.
+
+## Phase 38 Track C (2026-12-17) — lifted-chunk delivery/full-build design
+- Inventory: 64 chunks 846,432,797B + table boot_fns.c 8,335,901B =
+  854,768,698B, 161,204 fns. Source asset ~122MB zlib-6 extrapolated.
+  Public repo stays shell-only; full IPA artifact/release on public
+  repo would be world-readable = derived-code publication, REJECTED
+  (incl. encrypted-chunks/PAT-into-public-CI variant).
+- Arm64 samples (clang23 arm64-apple-ios14.0 ios-shim): chunk56/40/0
+  -O1 objs 3.39/3.45/5.44MB, text 3.12/3.17/5.10MB; chunk40 -O0
+  7.12MB/43s, -Os 3.38MB/349s (no win vs -O1). Extrapolated all-64
+  -O1 objs 235-255MB, text 220-235MB, stripped exe ~235-250MB.
+  Chunk0 -O1 ~900s wall shared VM, ~1.1GB RSS (giant fns 633/596KB
+  source) — CI compile needs pinned -O1 + bounded parallelism.
+  Per-chunk undefined only ac4_call/import/indirect/rdtsc/todo+libm;
+  no direct fn_* cross-calls (dispatch), branch-thunk check at full
+  link (BL range vs ~230MB text).
+- Link prototype build/boot/phase38_delivery/: stub+chunks0/40/56+
+  runtime strict ld64.lld fails only 20 libc/libm symbols (no SDK);
+  -undefined dynamic_lookup -> 12,396,696B Mach-O arm64 exe, stripped
+  12,012,624B; probe archive/IPA packaging mechanics only, unsigned,
+  not device-run. Local Mac-less full app blocked on SDK/framework
+  TBDs+ObjC shell+signing (no ldid/codesign/SDK here) = fallback only.
+- project.yml gaps: chunks path build/boot/chunks nonexistent +
+  relative includes break one level deeper; AC4_HAVE_LIFTED_CHUNKS
+  never defined (stub duplicate-symbol with real chunks); no opt/
+  strip pin. Not fixed here (design only, census untouched).
+- Recommendation: private repo + private macOS CI linking hash-
+  pinned precompiled liblifted-arm64.a from private release asset
+  (manifest: chunk+cpu.h/runtime.h hashes, clang, flags; CI fails on
+  ABI mismatch), source-asset compile for release builds. Blockers:
+  Hamza GitHub billing/private-minutes + approval for derived code
+  in private repo; project.yml fixes; full archive compile; real-SDK
+  link/device/data staging downstream. Report phase38_delivery/REPORT.md.
+
+## Phase 38 A/B (2026-12-17) — full ASTC + pad-routed gameplay-idle
+- ASTC FULL transcode DONE 10279/10279 BC chains 0 errors, medium,
+  BC1 6x6 BC2/3 4x4 enum3 alpha-preserve, normals -cw 1 1 1 0.
+  Sidecar build/data/astc_phase38_sidecar.bin 3,008,806,832B exact
+  SHA256 a68d99ba...d140, manifest complete, verify 10279/10279,
+  runtime lookup 16/16, PSNR sample = phase37 medium (enum2 37.12
+  enum3 34.33 alpha55.01 zero flips enum4 49.20 enum5 44.62dB).
+  Encode 2.57 core-h; restart-resume proven. Blobs+sidecar both kept
+  (2x3.01GB, reclaim decision pending). Hook still dry-run; real
+  ASTC upload next separate change. Report phase38_astc.md.
+- State-driven menu confirm 4/4 (MENU_READY p2435-4865 variance),
+  Intro+SCENE_READY every run, never down/up. Camera fixed-ordinal
+  eye identical all ordinals; scene eye wanders, hash deterministic
+  menu then diverges. Interact e/f/space: no distinct movement
+  (tf-aligned med1.01). PAD: first in-scene XInput poll hit unknown
+  VA f2e849 (pad routed into unlifted code), seeded closure161213;
+  pad2 clean cap12000, eye decisively different (tf med9.04, y340
+  vs352) = gameplay-idle with pad-routed control, not cutscene.
+  Axis attribution unproven (sticks+A combined). Save/menu/progress
+  STILL unproven write_opens0. Guard cap6000 tex419 exit42.
+  Storage 79.3GB/100GB. Notes phase38_injection.md.
+- Next: pad axis isolation + start/back pause/menu, ASTC real upload
+  wiring, private full-build decision (Track C), blobs reclaim.

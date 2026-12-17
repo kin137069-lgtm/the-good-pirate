@@ -13,4 +13,8 @@ uint32_t ac4_d3d_device(Cpu*c);                 /* singleton device */
 uint32_t ac4_d3d_context(Cpu*c);                /* singleton context */
 void ac4_d3d_set_creation_flags(uint32_t f);
 void ac4_d3d_census_dump(void);                 /* counts to stderr */
+/* Phase 38 shared scene state (state-driven menu confirm). */
+typedef struct { unsigned present,last_di,menu_streak,scene_streak,
+    tex,vs0_updates; float eye[3]; int eye_valid; } Ac4State38;
+void ac4_state38(Ac4State38*out);
 #endif

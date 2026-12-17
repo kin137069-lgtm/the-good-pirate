@@ -462,6 +462,7 @@ static void cam37_sample(const char*tag){
     for(unsigned i=0;i<CAM37_CB_SLOTS;i++) cam37_cbs[i].interval=0;
     for(int s=0;s<6;s++) for(int sl=0;sl<14;sl++){
         cam37_slots[s][sl].binds=0; cam37_slots[s][sl].changes=0; } }
+static void cam38_cb_update(uint32_t va,const uint8_t*d,uint32_t avail);
 static void cam37_cb_touch(Cpu*c,uint32_t va,int kind,
                            const uint8_t*data,uint32_t avail){
     Obj*r=find_obj(va);
@@ -471,7 +472,122 @@ static void cam37_cb_touch(Cpu*c,uint32_t va,int kind,
     e->width=r->desc[0]; e->bind=r->desc[2]; e->usage=r->desc[1];
     e->updates++; e->interval++; e->last_present=cam37_present;
     if(kind==0)e->unmaps++; else e->updsub++;
-    cam37_snapshot(c,e,data,avail); }
+    cam37_snapshot(c,e,data,avail);
+    cam38_cb_update(va,data,avail); }
+/* Phase 38 fixed-pass camera capture + shared scene state
+ * (AC4_TRACE_CAM38=1 / AC4_INJECT_STATE38=1, both default OFF).
+ * Logging/state only; guest semantics unchanged on or off.
+ * cam37 sampled the LAST $Globals update before Present (rewritten
+ * ~900x/frame post-Intro, pass/entity varies -> jitter path105 vs
+ * net11). cam38 captures the VS-slot-0 $Globals CB at FIXED update
+ * ordinals within each frame (0,1,2,3,5,8,...610), at the frame's
+ * largest DrawIndexed (snapshot current at that draw), and last.
+ * Fields at RDEF-proven offsets: g_EyeWorldPosition@224,
+ * g_InverseView@304 (t_row @352), g_WorldEntityPosition@480,
+ * g_EyePosition@640, time-like float@96. Which ordinal (if any) is
+ * the main camera is NOT assumed: offline path/net per ordinal
+ * decides. Rolling FNV hash over per-frame ordinal-0 + maxDI eye
+ * (quantized 1e-3) gives a deterministic-series fingerprint to
+ * compare across runs at equal Present.
+ * Shared state for state-driven menu confirm (bootshims): present,
+ * last frame DI, menu streak (DI 20..90: menu signature DI46),
+ * scene streak (DI>150: post-Intro signature), tex count, VS0
+ * updates/frame, ordinal-0 eye. */
+static int cam38_on=-1,state38_on=-1;
+static int cam38_enabled(void){ if(cam38_on<0){
+    const char*e=getenv("AC4_TRACE_CAM38");
+    cam38_on=(e&&e[0]&&e[0]!='0')?1:0; } return cam38_on; }
+static int state38_enabled(void){ if(state38_on<0){
+    const char*e=getenv("AC4_INJECT_STATE38");
+    state38_on=(e&&e[0]&&e[0]!='0')?1:0; } return state38_on; }
+#define CAM38_NORD 16
+static const unsigned cam38_ords[CAM38_NORD]=
+    {0,1,2,3,5,8,13,21,34,55,89,144,233,377,610,987};
+typedef struct { float eye[3],eyepos[3],ent[3],invt[3],tf;
+    unsigned ord; int valid; } Cam38Cap;
+static Cam38Cap cam38_caps[CAM38_NORD],cam38_maxdi,cam38_last;
+static uint32_t cam38_vs0_va;
+static unsigned cam38_frame_updates,cam38_last_updates;
+static unsigned cam38_frame_max_idx,cam38_maxdi_ord_at;
+static uint64_t cam38_hash=1469598103934665603ull;
+static unsigned cam38_hash_frames;
+static Ac4State38 cam38_state;
+void ac4_state38(Ac4State38*out){ *out=cam38_state; }
+static void cam38_fill(Cam38Cap*cap,const uint8_t*d,uint32_t avail,
+                       unsigned ord){
+    if(avail<652){ cap->valid=0; return; }
+    memcpy(cap->eye,d+224,12); memcpy(cap->invt,d+352,12);
+    memcpy(cap->ent,d+480,12); memcpy(cap->eyepos,d+640,12);
+    memcpy(&cap->tf,d+96,4); cap->ord=ord; cap->valid=1; }
+static void cam38_cb_update(uint32_t va,const uint8_t*d,uint32_t avail){
+    if(!cam38_enabled()&&!state38_enabled()) return;
+    if(!cam38_vs0_va||va!=cam38_vs0_va) return;
+    unsigned ord=cam38_frame_updates++;
+    cam38_fill(&cam38_last,d,avail,ord);
+    for(int i=0;i<CAM38_NORD;i++)
+        if(cam38_ords[i]==ord) cam38_fill(&cam38_caps[i],d,avail,ord); }
+static void cam38_di(unsigned idx){
+    if(!cam38_enabled()) return;
+    if(idx>cam38_frame_max_idx){ cam38_frame_max_idx=idx;
+        cam38_maxdi_ord_at=cam38_frame_updates;
+        Cam37Cb*e=cam38_vs0_va?cam37_cb(cam38_vs0_va,0):NULL;
+        if(e&&e->snap_len>=652)
+            cam38_fill(&cam38_maxdi,e->snap,e->snap_len,
+                       cam38_frame_updates);
+        else cam38_maxdi.valid=0; } }
+static void cam38_hash_eye(const float eye[3]){
+    for(int i=0;i<3;i++){ int32_t q=(int32_t)(eye[i]*1000.0f+
+        (eye[i]>=0?0.5f:-0.5f));
+        for(int b=0;b<4;b++){ cam38_hash^=(uint8_t)(q>>(8*b));
+            cam38_hash*=1099511628211ull; } } }
+static void cam38_log_cap(const char*kind,const Cam38Cap*cap){
+    if(!cap->valid) return;
+    fprintf(stderr,"[cam38] %s present=%u ord=%u eye=%.4f,%.4f,%.4f "
+        "eyepos=%.4f,%.4f,%.4f ent=%.4f,%.4f,%.4f "
+        "invt=%.4f,%.4f,%.4f tf=%.4f\n",kind,cam37_present,cap->ord,
+        cap->eye[0],cap->eye[1],cap->eye[2],
+        cap->eyepos[0],cap->eyepos[1],cap->eyepos[2],
+        cap->ent[0],cap->ent[1],cap->ent[2],
+        cap->invt[0],cap->invt[1],cap->invt[2],cap->tf); }
+static void cam38_present(void){
+    /* called at Present before cam37 agg reset; frame_di is this
+     * frame's DI count */
+    unsigned di=cam37_agg.frame_di;
+    cam38_state.present=cam37_present;
+    cam38_state.last_di=di;
+    cam38_state.menu_streak=(di>=20&&di<=90)?
+        cam38_state.menu_streak+1:0;
+    cam38_state.scene_streak=(di>150)?cam38_state.scene_streak+1:0;
+    cam38_state.tex=w36_census("ID3D11Device","CreateTexture2D");
+    cam38_state.vs0_updates=cam38_frame_updates;
+    cam38_state.eye_valid=cam38_caps[0].valid;
+    if(cam38_caps[0].valid)
+        memcpy(cam38_state.eye,cam38_caps[0].eye,12);
+    cam38_last_updates=cam38_frame_updates;
+    if(cam38_enabled()){
+        unsigned after=0; { const char*e=getenv("AC4_TRACE_CAM38_AFTER");
+            after=e?(unsigned)atoi(e):0; }
+        unsigned every=cam37_env_u("AC4_TRACE_CAM38_EVERY",25);
+        if(cam37_present>=after&&cam38_caps[0].valid){
+            cam38_hash_eye(cam38_caps[0].eye);
+            if(cam38_maxdi.valid) cam38_hash_eye(cam38_maxdi.eye);
+            cam38_hash_frames++; }
+        if(cam37_present>=after&&cam37_present%every==0){
+            fprintf(stderr,"[cam38] sample present=%u frame_di=%u "
+                "vs0_va=%x vs0_updates=%u max_idx=%u maxdi_ord=%u "
+                "menu_streak=%u scene_streak=%u tex=%u "
+                "hash=%016llx hash_frames=%u\n",cam37_present,di,
+                cam38_vs0_va,cam38_frame_updates,cam38_frame_max_idx,
+                cam38_maxdi_ord_at,cam38_state.menu_streak,
+                cam38_state.scene_streak,cam38_state.tex,
+                (unsigned long long)cam38_hash,cam38_hash_frames);
+            for(int i=0;i<CAM38_NORD;i++)
+                cam38_log_cap("ord",&cam38_caps[i]);
+            cam38_log_cap("maxdi",&cam38_maxdi);
+            cam38_log_cap("last",&cam38_last); } }
+    cam38_frame_updates=0; cam38_frame_max_idx=0;
+    for(int i=0;i<CAM38_NORD;i++) cam38_caps[i].valid=0;
+    cam38_maxdi.valid=0; cam38_last.valid=0; }
 static void cam37_hook(Cpu*c,int iface,int method,Obj*o){
     if(iface==AC4_IF_SWAPCHAIN&&method==8){ /* Present */
         cam37_present=o?o->aux+1:cam37_present+1;
@@ -480,12 +596,13 @@ static void cam37_hook(Cpu*c,int iface,int method,Obj*o){
             cam37_agg.frame_di_min=cam37_agg.frame_di;
         if(cam37_agg.frame_di>cam37_agg.frame_di_max)
             cam37_agg.frame_di_max=cam37_agg.frame_di;
+        cam38_present(); /* before frame_di reset: reads this frame DI */
         cam37_agg.frame_di=0;
         unsigned every=cam37_env_u("AC4_TRACE_CAM37_EVERY",100);
         unsigned after=0; { const char*e=getenv("AC4_TRACE_CAM37_AFTER");
             after=e?(unsigned)atoi(e):0; }
         if(cam37_present%every==0){
-            if(cam37_present>=after) cam37_sample("sample");
+            if(cam37_present>=after&&cam37_on>0) cam37_sample("sample");
             else { /* keep interval semantics, discard pre-AFTER agg */
                 unsigned lt=w36_census("ID3D11Device","CreateTexture2D");
                 unsigned lb=w36_census("ID3D11Device","CreateBuffer");
@@ -501,7 +618,7 @@ static void cam37_hook(Cpu*c,int iface,int method,Obj*o){
     if(iface!=AC4_IF_CONTEXT) return;
     switch(method){
     case 12: cam37_agg.di++; cam37_agg.frame_di++;
-        cam37_agg.idx_sum+=arg(c,1); break; /* DrawIndexed */
+        cam37_agg.idx_sum+=arg(c,1); cam38_di(arg(c,1)); break;
     case 13: cam37_agg.draw++; cam37_agg.vert_sum+=arg(c,1); break;
     case 20: cam37_agg.dii++; cam37_agg.idx_sum+=
         (unsigned long long)arg(c,1)*arg(c,2); break;
@@ -569,6 +686,7 @@ static void cam37_hook(Cpu*c,int iface,int method,Obj*o){
         for(uint32_t i=0;i<n&&start+i<14;i++){
             uint32_t va=gok(c,arg(c,3)+4*i,4)?
                 mem_r32(c,arg(c,3)+4*i):0;
+            if(stg==0&&start+i==0&&va) cam38_vs0_va=va;
             if(cam37_slots[stg][start+i].va!=va){
                 cam37_slots[stg][start+i].va=va;
                 cam37_slots[stg][start+i].changes++; }
@@ -1218,7 +1336,8 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
     const Ac4D3DMethod*M=&I->m[method];
     uint32_t self=arg(c,0); Obj*o=find_obj(self);
     census[iface][method]++;
-    if(cam37_enabled()) cam37_hook(c,iface,method,o);
+    if(cam37_enabled()||cam38_enabled()||state38_enabled())
+        cam37_hook(c,iface,method,o);
     if(reg34_enabled()){
         if(method==1) reg34_addref[iface]++;
         if(method==2) reg34_relcall[iface]++;
