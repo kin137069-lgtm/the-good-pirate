@@ -6,7 +6,13 @@
 #import <Foundation/Foundation.h>
 
 typedef NSUInteger MTLPixelFormat;
-enum { MTLPixelFormatInvalid=0, MTLPixelFormatBGRA8Unorm=80 };
+enum { MTLPixelFormatInvalid=0, MTLPixelFormatBGRA8Unorm=80,
+       /* ASTC LDR ids verified phase 39 against the MTLPixelFormat
+        * enum table (native header binding); Apple TU static_asserts
+        * the AC4_MTL_ASTC_* constants against these names so the
+        * real SDK build checks them, shim check checks the wiring. */
+       MTLPixelFormatASTC_4x4_LDR=204, MTLPixelFormatASTC_5x5_LDR=206,
+       MTLPixelFormatASTC_6x6_LDR=208, MTLPixelFormatASTC_8x8_LDR=212 };
 typedef NSUInteger MTLResourceOptions;
 enum { MTLResourceStorageModeShared=0, MTLResourceStorageModePrivate=32 };
 typedef NSUInteger MTLStorageMode;

@@ -1,5 +1,10 @@
 # The Good Pirate iOS XcodeGen project. Generate: xcodegen generate
 # Public source only: no game data or extracted/derived assets in repo.
+# TheGoodPirate is the public shell-only target built by public CI.
+# TheGoodPirateFull is private/local only: it additionally compiles the
+# derived lifted chunks from build/boot/ (gitignored, never pushed).
+# Public CI must only ever build the TheGoodPirate scheme; building the
+# full target in public CI would publish derived code in its artifact.
 name: TheGoodPirate
 options:
   bundleIdPrefix: local.hamza
@@ -31,10 +36,8 @@ targets:
       - path: src/metal/metal_backend_apple.mm
       - path: src/metal/metal_format.c
       - path: src/metal/astc_sidecar.c
-      # Lifted chunks: linked only when present in build/boot/chunks
-      # (AC4_HAVE_LIFTED_CHUNKS); otherwise AC4BootFnsStub.c serves.
-      - path: build/boot/chunks
-        optional: true
+      # Shell-only: no lifted chunks, no AC4_HAVE_LIFTED_CHUNKS define,
+      # so AC4BootFnsStub.c provides the empty ac4_boot_fns table.
     info:
       path: src/ios/Info.plist
     settings:
@@ -43,6 +46,74 @@ targets:
         PRODUCT_NAME: TheGoodPirate
         HEADER_SEARCH_PATHS: src/runtime src/metal src/ios
         OTHER_LDFLAGS: "-framework Metal -framework QuartzCore -framework UIKit -framework Foundation -framework GameController -framework AVFoundation"
+    preBuildScripts:
+      - name: Stage local data + MSL (if present, never in public repo)
+        script: |
+          set -e
+          DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+          mkdir -p "$DEST"
+          # Converted data layout (later phase): build/data/game, build/data/msl
+          [ -d "$SRCROOT/build/data/game" ] && cp -R "$SRCROOT/build/data/game" "$DEST/" || echo "note: no build/data/game (shell-only)"
+          [ -d "$SRCROOT/build/data/msl" ] && cp -R "$SRCROOT/build/data/msl" "$DEST/" || echo "note: no build/data/msl"
+          [ -f "$SRCROOT/build/data/pipeline_keys.bin" ] && cp "$SRCROOT/build/data/pipeline_keys.bin" "$DEST/" || true
+  TheGoodPirateFull:
+    type: application
+    platform: iOS
+    sources:
+      - path: src/ios
+      - path: src/runtime
+        excludes:
+          - boot_main.c
+          - kernel32_test.c
+          - thread_seh_test.c
+          - input_state_test.c
+          - audio_backend_test.c
+      - path: src/metal/metal_backend_apple.mm
+      - path: src/metal/metal_format.c
+      - path: src/metal/astc_sidecar.c
+      # Derived lifted chunks, private/local only (build/ is gitignored).
+      # Real location is build/boot/boot_fns.c + boot_fns_0.c..boot_fns_63.c;
+      # their ../../src/runtime includes resolve at this depth. Optional so
+      # xcodegen generate still succeeds in a public checkout without
+      # build/boot/ (public CI generates the project but only builds the
+      # shell scheme). Per-file flags are the measured phase38 recipe:
+      # -O1 (not -Os/-O2), no debug info, warnings off for generated code,
+      # and the aliasing/wrap semantics the lifter output assumes.
+      - path: build/boot
+        includes:
+          - boot_fns.c
+          - "boot_fns_*.c"
+        optional: true
+        compilerFlags:
+          - -O1
+          - -g0
+          - -w
+          - -fno-strict-aliasing
+          - -fwrapv
+    info:
+      path: src/ios/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.hamza.thegoodpirate.full
+        PRODUCT_NAME: TheGoodPirateFull
+        HEADER_SEARCH_PATHS: src/runtime src/metal src/ios
+        OTHER_LDFLAGS: "-framework Metal -framework QuartzCore -framework UIKit -framework Foundation -framework GameController -framework AVFoundation"
+        # Only the full target defines this, so AC4BootFnsStub.c compiles
+        # empty here and the real table in boot_fns.c is the sole
+        # definition of ac4_boot_fns/ac4_boot_fns_count.
+        GCC_PREPROCESSOR_DEFINITIONS:
+          - AC4_HAVE_LIFTED_CHUNKS=1
+          - $(inherited)
+        # Pinned for the 161k-function target instead of inheriting
+        # Xcode/XcodeGen defaults: -O1, no debug symbols, strip all
+        # (161k fn_* globals must not ship in the executable).
+        GCC_OPTIMIZATION_LEVEL: "1"
+        GCC_GENERATE_DEBUGGING_SYMBOLS: NO
+        DEBUG_INFORMATION_FORMAT: ""
+        DEPLOYMENT_POSTPROCESSING: YES
+        STRIP_INSTALLED_PRODUCT: YES
+        COPY_PHASE_STRIP: YES
+        STRIP_STYLE: all
     preBuildScripts:
       - name: Stage local data + MSL (if present, never in public repo)
         script: |

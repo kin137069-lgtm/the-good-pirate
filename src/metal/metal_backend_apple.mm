@@ -24,6 +24,17 @@
 #include <utility>
 #include <vector>
 
+/* Phase 39: pinned ASTC LDR ids must match the SDK enum exactly.
+ * Sidecar payloads are linear (-cl) for UNORM BC, so LDR not sRGB. */
+static_assert(AC4_MTL_ASTC_4x4 == MTLPixelFormatASTC_4x4_LDR,
+              "ASTC 4x4 LDR id drift");
+static_assert(AC4_MTL_ASTC_5x5 == MTLPixelFormatASTC_5x5_LDR,
+              "ASTC 5x5 LDR id drift");
+static_assert(AC4_MTL_ASTC_6x6 == MTLPixelFormatASTC_6x6_LDR,
+              "ASTC 6x6 LDR id drift");
+static_assert(AC4_MTL_ASTC_8x8 == MTLPixelFormatASTC_8x8_LDR,
+              "ASTC 8x8 LDR id drift");
+
 namespace {
 
 std::recursive_mutex g_mu; /* dispatch mutex: every public entry locks it */
@@ -863,6 +874,14 @@ void impl_update(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
     if (b) { memcpy(b.contents, data, std::min(bytes, (size_t)b.length)); return; }
     id<MTLTexture> t = tex_of(dst_h, nullptr, &owner);
     if (!t || !owner || owner->astc_placeholder) return;
+    if (owner->tdesc.astc_mtl_format_override) {
+        /* Real ASTC texture: guest UpdateSubresource carries BC
+         * bytes, which must never be written into ASTC blocks.
+         * No sidecar re-lookup on this path yet; log + drop. */
+        logf_throttled("updateSubresource on ASTC texture dropped",
+                       dst_h, sub);
+        return;
+    }
     uint32_t mip = sub % std::max(1u, owner->tdesc.mip_levels ? owner->tdesc.mip_levels : 1);
     uint32_t w = std::max(1u, owner->tdesc.width >> mip);
     uint32_t hgt = std::max(1u, owner->tdesc.height >> mip);
@@ -1104,9 +1123,28 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     auto r = std::make_shared<Res>(); r->kind = RK_TEXTURE; r->tdesc = *d;
     int astc = 0;
     r->mtl_format = ac4_metal_format_map(d->format, &astc);
-    if (d->astc_mtl_format_override) { /* phase35 sidecar real ASTC */
-        r->mtl_format = d->astc_mtl_format_override;
-        astc = 0;
+    bool astc_upload_valid = false;
+    uint64_t astc_upload_bytes = 0;
+    if (d->astc_mtl_format_override) {
+        /* Phase 39 real ASTC: exact tight-sub validation first
+         * (mips 0 in desc = 1 gathered level, matching the hook;
+         * the MTL texture still gets the full mip chain below).
+         * Invalid/unknown override: reject + placeholder format,
+         * upload loop skipped, BC bytes never uploaded. */
+        uint32_t vmips = d->mip_levels ? d->mip_levels : 1;
+        uint32_t vslices = d->array_size ? d->array_size : 1;
+        astc_upload_valid = ac4_metal_astc_validate_subs(
+            d->astc_mtl_format_override, d->width, d->height,
+            vmips, vslices, subs, nsubs, &astc_upload_bytes) != 0;
+        if (astc_upload_valid) {
+            r->mtl_format = d->astc_mtl_format_override;
+            astc = 0;
+        } else {
+            G.stats.astc_upload_rejects++;
+            astc = 1;
+            logf_throttled("astc override reject, placeholder",
+                           d->astc_mtl_format_override, h);
+        }
     }
     r->astc_placeholder = astc != 0;
     if (r->astc_placeholder) G.stats.astc_placeholders++;
@@ -1136,30 +1174,50 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     td.storageMode = is_depth_fmt(r->mtl_format) ? MTLStorageModePrivate
                                                  : MTLStorageModeShared;
     r->tex = [G.device newTextureWithDescriptor:td];
-    r->tex_bytes = (uint64_t)w * ht * bpp_for_mtl(r->mtl_format) * 4 / 3;
+    r->tex_bytes = astc_upload_valid ? astc_upload_bytes
+        : (uint64_t)w * ht * bpp_for_mtl(r->mtl_format) * 4 / 3;
+    if (astc_upload_valid && !r->tex) {
+        G.stats.astc_upload_rejects++;
+        G.stats.astc_placeholders++;
+        r->astc_placeholder = true;
+        astc_upload_valid = false;
+        logf_throttled("astc texture creation failed", h,
+                       d->astc_mtl_format_override);
+    }
     G.tex_resident_bytes += r->tex_bytes;
     if (G.cfg.texture_budget_mb &&
         G.tex_resident_bytes > (uint64_t)G.cfg.texture_budget_mb << 20)
         logf_throttled("texture budget exceeded (MB)",
                        (uint32_t)(G.tex_resident_bytes >> 20), G.cfg.texture_budget_mb);
     G.res[h] = r; G.stats.textures++;
-    /* Phase 30: upload every D3D11 subresource to its mip/slice.
-     * BC->ASTC placeholders counted + skipped (pre-transcoded path);
-     * depth/private textures cannot take replaceRegion here. */
+    /* Phase 30/39: upload every D3D11 subresource to its mip/slice.
+     * BC placeholders counted + skipped; validated ASTC override
+     * subs upload per mip/slice via replaceRegion below and are
+     * counted as consumed only when actually replaced.
+     * Depth/private textures cannot take replaceRegion here. */
+    uint32_t astc_replaced = 0;
+    uint32_t max_slice = td.textureType == MTLTextureTypeCube ? 6
+                       : td.arrayLength;
     for (uint32_t sub = 0; sub < nsubs; sub++) {
         if (!subs || !subs[sub].data || !subs[sub].bytes) continue;
         G.stats.tex_init_subs++; G.stats.tex_init_bytes += subs[sub].bytes;
         if (!r->tex || r->astc_placeholder ||
             td.storageMode != MTLStorageModeShared) continue;
-        uint32_t mip = mips ? sub % mips : 0;
-        uint32_t slice = mips ? sub / mips : 0;
-        if (mip >= mips) continue;
+        /* Subresource order is slice-major/mip-minor over the
+         * gathered levels (desc mips, or 1 when desc mips==0). */
+        uint32_t gmips = d->mip_levels ? d->mip_levels : 1;
+        uint32_t mip = sub % gmips;
+        uint32_t slice = sub / gmips;
+        if (mip >= mips || slice >= max_slice) continue;
         uint32_t mw = std::max(1u, w >> mip), mh = std::max(1u, ht >> mip);
-        /* Phase35: ASTC override subs are block rows, not pixel rows:
-         * tight row = ceil(mw/block)*16, rows = ceil(mh/block). */
-        uint32_t blk = r->mtl_format == AC4_MTL_ASTC_4x4 ? 4
-                     : r->mtl_format == AC4_MTL_ASTC_6x6 ? 6
-                     : r->mtl_format == AC4_MTL_ASTC_8x8 ? 8 : 0;
+        /* ASTC subs are block rows, not pixel rows:
+         * tight row = ceil(mw/block)*16, rows = ceil(mh/block).
+         * Only a validated override counts as ASTC here; a
+         * placeholder texture was already skipped above. */
+        uint32_t blk = 0;
+        if (astc_upload_valid)
+            ac4_metal_astc_block_for_format(r->mtl_format, &blk,
+                                            nullptr);
         uint32_t pitch = subs[sub].row_pitch ? subs[sub].row_pitch
                          : blk ? ((mw + blk - 1) / blk) * 16
                                : mw * bpp_for_mtl(r->mtl_format);
@@ -1176,6 +1234,19 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                 bytesPerImage:subs[sub].slice_pitch ? subs[sub].slice_pitch
                              : blk ? pitch * ((mh + blk - 1) / blk)
                                    : pitch * mh];
+        if (astc_upload_valid) {
+            astc_replaced++;
+            G.stats.astc_upload_subs++;
+            G.stats.astc_upload_bytes += subs[sub].bytes;
+        }
+    }
+    if (astc_upload_valid) {
+        if (astc_replaced == nsubs && nsubs)
+            G.stats.astc_upload_textures++;
+        else {
+            G.stats.astc_upload_rejects++;
+            logf_throttled("astc upload incomplete", h, astc_replaced);
+        }
     }
 }
 void ac4_metal_create_texture2d(Ac4MetalHandle h, const Ac4Tex2DDesc *d,
@@ -1566,7 +1637,9 @@ void ac4_metal_stats_dump(void) {
         "[ac4-metal] draws=%llu indexed=%llu dispatch=%llu present=%llu "
         "map=%llu unmap=%llu buffers=%llu textures=%llu views=%llu "
         "shaders=%llu states=%llu skipped_gs_hs_ds=%llu astc_ph=%llu "
-        "commands=%llu live_pipelines=%u evictions=%llu tex_mb=%llu\n",
+        "commands=%llu live_pipelines=%u evictions=%llu tex_mb=%llu "
+        "tex_init_subs=%llu tex_init_bytes=%llu astc_up_tex=%llu "
+        "astc_up_subs=%llu astc_up_bytes=%llu astc_up_reject=%llu\n",
         (unsigned long long)s.draws, (unsigned long long)s.draw_indexed,
         (unsigned long long)s.dispatches, (unsigned long long)s.presents,
         (unsigned long long)s.maps, (unsigned long long)s.unmaps,
@@ -1575,7 +1648,13 @@ void ac4_metal_stats_dump(void) {
         (unsigned long long)s.states, (unsigned long long)s.skipped_gs_hs_ds,
         (unsigned long long)s.astc_placeholders, (unsigned long long)s.commands,
         (uint32_t)G.pipelines.size(), (unsigned long long)G.evictions,
-        (unsigned long long)(G.tex_resident_bytes >> 20));
+        (unsigned long long)(G.tex_resident_bytes >> 20),
+        (unsigned long long)s.tex_init_subs,
+        (unsigned long long)s.tex_init_bytes,
+        (unsigned long long)s.astc_upload_textures,
+        (unsigned long long)s.astc_upload_subs,
+        (unsigned long long)s.astc_upload_bytes,
+        (unsigned long long)s.astc_upload_rejects);
 }
 } /* extern "C" */
 #endif /* __APPLE__ */

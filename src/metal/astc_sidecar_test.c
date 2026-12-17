@@ -18,7 +18,7 @@ static void wr64(unsigned char *p, uint64_t v) {
 
 int main(void) {
     /* disabled by default: no env -> no load, lookup misses */
-    unsetenv("AC4_ASTC_SIDECAR");
+    unsetenv("AC4_ASTC_SIDECAR"); unsetenv("AC4_ASTC_UPLOAD");
     ac4_astc_sidecar_shutdown();
     assert(ac4_astc_sidecar_init_from_env() == 0);
     assert(!ac4_astc_sidecar_enabled());
@@ -66,7 +66,11 @@ int main(void) {
     assert(ac4_astc_chain_bytes(64, 64, 3, 1, 6, 6) == 2656);
     assert(ac4_metal_astc_format_for_block(6, 6) == AC4_MTL_ASTC_6x6);
     assert(ac4_metal_astc_format_for_block(4, 4) == AC4_MTL_ASTC_4x4);
-    assert(ac4_metal_astc_format_for_block(5, 5) == 0); /* unverified */
+    /* phase39 verified LDR ids (not sRGB 186/188/190/194) */
+    assert(AC4_MTL_ASTC_4x4 == 204 && AC4_MTL_ASTC_5x5 == 206 &&
+           AC4_MTL_ASTC_6x6 == 208 && AC4_MTL_ASTC_8x8 == 212);
+    assert(ac4_metal_astc_format_for_block(5, 5) == AC4_MTL_ASTC_5x5);
+    assert(ac4_metal_astc_format_for_block(6, 5) == 0); /* unwired */
 
     /* phase36 counting-only (env=1): hash + honest miss +
      * would-override counted, fallback always */
@@ -166,6 +170,97 @@ int main(void) {
     assert(ss.bc_creates == 1 && ss.hashed == 1 &&
            ss.would_override == 1 && ss.would_bc1 == 1 &&
            ss.override_suppressed == 1 && ss.fallback == 1);
+    /* phase39: manifest WITHOUT upload env stays dry-run even via
+     * prepare_create (hit suppressed, out zeroed, fallback) */
+    Ac4AstcUpload up;
+    assert(ac4_astc_sidecar_prepare_create(71, 64, 64, 3, 1, tight,
+                                           3, &up) ==
+           AC4_ASTC_DECIDE_HIT_DRYRUN);
+    assert(!up.subs && !up.blob && up.nsubs == 0);
+    ac4_astc_sidecar_stats(&ss);
+    assert(ss.uploaded == 0 && ss.upload_enabled == 0 &&
+           ss.override_suppressed == 2 && ss.fallback == 2);
+    ac4_astc_sidecar_shutdown();
+
+    /* phase39: counting-only + UPLOAD=1 uploads nothing (no manifest) */
+    setenv("AC4_ASTC_SIDECAR", "1", 1);
+    setenv("AC4_ASTC_UPLOAD", "1", 1);
+    assert(ac4_astc_sidecar_init_from_env() == 1);
+    assert(ac4_astc_sidecar_prepare_create(71, 64, 64, 3, 1, tight,
+                                           3, &up) ==
+           AC4_ASTC_DECIDE_MISS);
+    ac4_astc_sidecar_stats(&ss);
+    assert(ss.upload_requested && !ss.upload_enabled &&
+           ss.uploaded == 0 && ss.fallback == 1);
+    ac4_astc_sidecar_shutdown();
+
+    /* phase39: manifest + UPLOAD=1 = real upload handoff */
+    setenv("AC4_ASTC_SIDECAR", path, 1);
+    assert(ac4_astc_sidecar_init_from_env() == 1);
+    ac4_astc_sidecar_stats(&ss);
+    assert(ss.upload_requested && ss.upload_enabled);
+    assert(ac4_astc_sidecar_prepare_create(71, 64, 64, 3, 1, tight,
+                                           3, &up) ==
+           AC4_ASTC_DECIDE_HIT_UPLOAD);
+    assert(up.mtl_format == AC4_MTL_ASTC_6x6 && up.nsubs == 3 &&
+           up.bytes == 2656 && up.fnv == fnv_tight && up.blob);
+    assert(up.subs[0].bytes == 1936 && up.subs[0].row_pitch == 176 &&
+           up.subs[1].bytes == 576 && up.subs[2].bytes == 144);
+    assert(memcmp(up.subs[0].data, blob, 1936) == 0);
+    /* portable backend consumes it: upload counted, no placeholder */
+    Ac4MetalStats s0; ac4_metal_stats(&s0);
+    td.astc_mtl_format_override = up.mtl_format;
+    ac4_metal_create_texture2d_subs(0x3200, &td, up.subs, up.nsubs);
+    ac4_metal_stats(&s);
+    assert(s.astc_placeholders == s0.astc_placeholders);
+    assert(s.astc_upload_textures == s0.astc_upload_textures + 1 &&
+           s.astc_upload_subs == s0.astc_upload_subs + 3 &&
+           s.astc_upload_bytes == s0.astc_upload_bytes + 2656 &&
+           s.astc_upload_rejects == s0.astc_upload_rejects);
+    ac4_astc_sidecar_free_upload(&up);
+    assert(!up.subs && !up.blob);
+    /* miss + dim mismatch + no-subs in upload mode: fallback exact */
+    static unsigned char other[128 * 16];
+    memset(other, 0x11, sizeof other);
+    Ac4TexSubInit miss_subs[3] = {{other, sizeof other, 128, 0},
+                                  {mip1, sizeof mip1, 64, 0},
+                                  {mip2, sizeof mip2, 32, 0}};
+    assert(ac4_astc_sidecar_prepare_create(71, 64, 64, 3, 1,
+                                           miss_subs, 3, &up) ==
+           AC4_ASTC_DECIDE_MISS && !up.blob);
+    assert(ac4_astc_sidecar_prepare_create(71, 128, 64, 3, 1, tight,
+                                           3, &up) ==
+           AC4_ASTC_DECIDE_HASH_FAIL && !up.blob);
+    assert(ac4_astc_sidecar_prepare_create(71, 64, 64, 3, 1, NULL,
+                                           0, &up) ==
+           AC4_ASTC_DECIDE_NO_SUBS && !up.blob);
+    ac4_astc_sidecar_stats(&ss);
+    assert(ss.uploaded == 1 && ss.uploaded_bc1 == 1 &&
+           ss.upload_bytes == 2656 && ss.upload_subs == 3 &&
+           ss.upload_reject == 0 && ss.bc_creates == 4 &&
+           ss.fallback == 3); /* fallback = bc_creates - uploaded */
+    /* decide_create stays dry even in upload mode */
+    assert(ac4_astc_sidecar_decide_create(71, 64, 64, 3, 1, tight,
+                                          3, &dfnv, &dmtl) ==
+           AC4_ASTC_DECIDE_HIT_DRYRUN);
+    /* backend rejects: truncated ASTC sub, old wrong id 198
+     * (ASTC_10x10_sRGB), and BC subs under an ASTC override */
+    ac4_metal_stats(&s0);
+    Ac4TexSubInit trunc[3] = {{blob, 100, 176, 100},
+                              {blob, 576, 96, 576},
+                              {blob, 144, 48, 144}};
+    td.astc_mtl_format_override = AC4_MTL_ASTC_6x6;
+    ac4_metal_create_texture2d_subs(0x3300, &td, trunc, 3);
+    td.astc_mtl_format_override = 198;
+    ac4_metal_create_texture2d_subs(0x3400, &td, trunc, 3);
+    td.astc_mtl_format_override = AC4_MTL_ASTC_6x6;
+    ac4_metal_create_texture2d_subs(0x3500, &td, tight, 3);
+    ac4_metal_stats(&s);
+    assert(s.astc_upload_rejects == s0.astc_upload_rejects + 3 &&
+           s.astc_placeholders == s0.astc_placeholders + 3 &&
+           s.astc_upload_textures == s0.astc_upload_textures);
+    ac4_astc_sidecar_stats_dump();
+    unsetenv("AC4_ASTC_UPLOAD");
     ac4_metal_shutdown();
     ac4_astc_sidecar_shutdown();
     printf("astc_sidecar_test PASS\n");

@@ -40,16 +40,31 @@ enum {
     AC4_MTL_RG8_UNORM=30, AC4_MTL_RG16_FLOAT=65, AC4_MTL_R32_FLOAT=55,
     AC4_MTL_R32_UINT=53, AC4_MTL_R32_SINT=54,
     AC4_MTL_DEPTH32_FLOAT=252, AC4_MTL_DEPTH24_STENCIL8=255,
-    /* ASTC: data conversion pre-transcodes BC->ASTC full-res (quality in
-     * settings). Runtime BC uploads before conversion lands map to ASTC
-     * 6x6 placeholder dims and are counted, never silently sampled as BC
-     * (A13 has no BC). See PLAN phase 27 format table. */
-    AC4_MTL_ASTC_4x4=186, AC4_MTL_ASTC_6x6=198, AC4_MTL_ASTC_8x8=204
+    /* ASTC LDR (linear): sidecar payloads are astcenc -cl for UNORM
+     * DXGI 71/74/77, so the LDR ids are the correct ones, NOT the
+     * sRGB ids (186/188/190/194...). Phase 39 verification against
+     * the MTLPixelFormat enum table (Microsoft .NET iOS binding of
+     * the native Metal header, cross-checked cidre docs):
+     * ASTC_4x4_LDR=204, ASTC_5x5_LDR=206, ASTC_6x6_LDR=208,
+     * ASTC_8x8_LDR=212. The pre-39 constants 186/198/204 were
+     * ASTC_4x4_sRGB / ASTC_10x10_sRGB / ASTC_4x4_LDR -- wrong for
+     * every wired block; they were only ever placeholder/dry-run
+     * labels, never uploaded. Apple TU static_asserts these
+     * against the real MTLPixelFormatASTC_*_LDR enum names, so an
+     * SDK build fails loudly if they ever drift. Runtime BC
+     * creates without a sidecar hit map to the ASTC 6x6 LDR
+     * placeholder and are counted, never sampled as BC (A13 has
+     * no BC). */
+    AC4_MTL_ASTC_4x4=204, AC4_MTL_ASTC_5x5=206,
+    AC4_MTL_ASTC_6x6=208, AC4_MTL_ASTC_8x8=212
 };
 uint32_t ac4_metal_format_map(uint32_t dxgi_format, int *is_astc_placeholder);
-/* Phase 35: MTL ASTC format id for a block size (4x4/6x6/8x8 wired;
- * 5x5 id unverified against Metal headers, returns 0). */
+/* MTL ASTC LDR format id for a block size (4x4/5x5/6x6/8x8 wired,
+ * ids verified phase 39; other blocks return 0). */
 uint32_t ac4_metal_astc_format_for_block(uint32_t block_w, uint32_t block_h);
+/* Inverse: block size for a wired ASTC LDR id. 1 ok, 0 unknown id. */
+int ac4_metal_astc_block_for_format(uint32_t mtl_format,
+                                    uint32_t *block_w, uint32_t *block_h);
 
 typedef struct {
     uint32_t max_live_pipelines; /* hard cap, LRU evict (default 512) */
@@ -109,6 +124,19 @@ void ac4_metal_create_texture2d(Ac4MetalHandle h, const Ac4Tex2DDesc *d,
  * uploaded as BC on A13. nsubs may be 0 (no initial data). */
 typedef struct { const void *data; size_t bytes;
                  uint32_t row_pitch, slice_pitch; } Ac4TexSubInit;
+/* Phase 39: exact ASTC subresource validation shared by the sidecar
+ * prepare path and both backends. Valid iff mtl_format is a wired
+ * ASTC LDR id, nsubs == mips*slices, and every sub is tight:
+ * bytes == ceil(mw/bw)*16 * ceil(mh/bh), row_pitch == ceil(mw/bw)*16,
+ * slice_pitch == bytes (0 slice_pitch also accepted as tight),
+ * data non-NULL. On success *bytes_out (if non-NULL) is the total
+ * chain bytes the backend will consume. Anything else is a reject:
+ * caller falls back to the placeholder path, never uploads. */
+int ac4_metal_astc_validate_subs(uint32_t mtl_format, uint32_t w,
+                                 uint32_t h, uint32_t mips,
+                                 uint32_t slices,
+                                 const Ac4TexSubInit *subs,
+                                 uint32_t nsubs, uint64_t *bytes_out);
 void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                                      const Ac4Tex2DDesc *d,
                                      const Ac4TexSubInit *subs,
@@ -200,7 +228,16 @@ int ac4_metal_dump_pipeline_keys(const char *path); /* keys written, -1 err */
 typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  unmaps, buffers, textures, views, shaders, states,
                  skipped_gs_hs_ds, astc_placeholders, commands,
-                 tex_init_subs, tex_init_bytes; } Ac4MetalStats;
+                 tex_init_subs, tex_init_bytes;
+                 /* Phase 39 real ASTC upload consumption (appended):
+                  * textures whose override subs validated and were
+                  * consumed (portable: counted; Apple: replaceRegion
+                  * per mip/slice), subs/bytes actually consumed, and
+                  * override creates rejected by validation (counted
+                  * as placeholders instead, never uploaded). */
+                 uint64_t astc_upload_textures, astc_upload_subs,
+                          astc_upload_bytes, astc_upload_rejects;
+               } Ac4MetalStats;
 void ac4_metal_stats(Ac4MetalStats *out);
 void ac4_metal_stats_dump(void);
 #ifdef __cplusplus

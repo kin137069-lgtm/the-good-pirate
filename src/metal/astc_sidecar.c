@@ -1,8 +1,8 @@
-/* AC4 ASTC sidecar runtime lookup (phase 35; create hook phase 36).
- * See astc_sidecar.h. Portable C, no Apple headers. Default OFF via
- * env; a load failure degrades to miss+placeholder, never to
- * uploading BC on A13. Phase 36 is dry-run: decide_create counts
- * the would-override decision and never uploads anything. */
+/* AC4 ASTC sidecar runtime lookup (phase 35; create hook phase 36;
+ * real upload phase 39). See astc_sidecar.h. Portable C, no Apple
+ * headers. Default OFF via env; dry-run unless AC4_ASTC_UPLOAD=1
+ * with a loaded manifest; a load failure / miss / mismatch /
+ * reject degrades to miss+placeholder, never to uploading BC. */
 #include "astc_sidecar.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,6 +17,7 @@ static FILE *g_file;
 static int g_state; /* 0 uninit, 1 manifest, 2 disabled, 3 failed,
                        4 counting-only dry-run (env = "1") */
 static Ac4AstcSidecarStats g_stats;
+static int g_upload_requested; /* AC4_ASTC_UPLOAD=1, read at init */
 
 static uint32_t rd32(const unsigned char *p) {
     return (uint32_t)p[0] | (uint32_t)p[1] << 8 |
@@ -27,15 +28,27 @@ int ac4_astc_sidecar_init_from_env(void) {
     if (g_state)
         return (g_state == 1 || g_state == 4) ? 1
                : g_state == 2 ? 0 : -1;
+    const char *up = getenv("AC4_ASTC_UPLOAD");
+    g_upload_requested = up && !strcmp(up, "1");
+    g_stats.upload_requested = g_upload_requested;
+    if (up && *up && strcmp(up, "0") && strcmp(up, "1"))
+        fprintf(stderr, "[astc-sidecar] AC4_ASTC_UPLOAD=%s ignored "
+                "(only 1 enables real upload)\n", up);
     const char *path = getenv("AC4_ASTC_SIDECAR");
     if (!path || !*path || !strcmp(path, "0")) {
+        if (g_upload_requested)
+            fprintf(stderr, "[astc-sidecar] AC4_ASTC_UPLOAD=1 but "
+                    "AC4_ASTC_SIDECAR off: upload disabled, exact "
+                    "prior path\n");
         g_state = 2; return 0;
     }
     if (!strcmp(path, "1")) { /* counting-only: no manifest exists */
         g_state = 4; g_stats.enabled = 1; g_stats.counting_only = 1;
         fprintf(stderr, "[astc-sidecar] enabled counting-only "
                 "dry-run (AC4_ASTC_SIDECAR=1, no manifest/payloads; "
-                "would-override counted, never uploaded)\n");
+                "would-override counted, never uploaded%s)\n",
+                g_upload_requested ? "; AC4_ASTC_UPLOAD=1 has no "
+                "manifest to upload from" : "");
         return 1;
     }
     g_file = fopen(path, "rb");
@@ -70,8 +83,12 @@ int ac4_astc_sidecar_init_from_env(void) {
             return -1;
         }
     g_state = 1; g_stats.enabled = 1; g_stats.entries = g_count;
-    fprintf(stderr, "[astc-sidecar] enabled: %u entries from %s\n",
-            g_count, path);
+    g_stats.upload_enabled = g_upload_requested;
+    fprintf(stderr, "[astc-sidecar] enabled: %u entries from %s "
+            "upload=%s\n", g_count, path,
+            g_upload_requested ? "REAL (AC4_ASTC_UPLOAD=1, "
+            "validated hits upload, miss/mismatch fallback)"
+                               : "dry-run");
     return 1;
 }
 
@@ -81,7 +98,7 @@ int ac4_astc_sidecar_enabled(void) {
 
 int ac4_astc_sidecar_requested(void) {
     ac4_astc_sidecar_init_from_env();
-    return g_state != 2;
+    return g_state != 2 || g_upload_requested;
 }
 
 void ac4_astc_sidecar_stats(Ac4AstcSidecarStats *out) {
@@ -95,7 +112,9 @@ void ac4_astc_sidecar_stats_dump(void) {
             "hash_fail=%llu no_subs=%llu incomplete=%llu hits=%llu "
             "misses=%llu dim_mismatch=%llu would_override=%llu "
             "(bc1=%llu bc2=%llu bc3=%llu) override_suppressed=%llu "
-            "fallback=%llu\n",
+            "fallback=%llu upload_requested=%d upload_enabled=%d "
+            "uploaded=%llu (bc1=%llu bc2=%llu bc3=%llu) "
+            "upload_bytes=%llu upload_subs=%llu upload_reject=%llu\n",
             g_stats.enabled, g_stats.counting_only,
             g_stats.load_failed, g_stats.entries,
             (unsigned long long)g_stats.bc_creates,
@@ -111,13 +130,21 @@ void ac4_astc_sidecar_stats_dump(void) {
             (unsigned long long)g_stats.would_bc2,
             (unsigned long long)g_stats.would_bc3,
             (unsigned long long)g_stats.override_suppressed,
-            (unsigned long long)g_stats.fallback);
+            (unsigned long long)g_stats.fallback,
+            g_stats.upload_requested, g_stats.upload_enabled,
+            (unsigned long long)g_stats.uploaded,
+            (unsigned long long)g_stats.uploaded_bc1,
+            (unsigned long long)g_stats.uploaded_bc2,
+            (unsigned long long)g_stats.uploaded_bc3,
+            (unsigned long long)g_stats.upload_bytes,
+            (unsigned long long)g_stats.upload_subs,
+            (unsigned long long)g_stats.upload_reject);
 }
 
 void ac4_astc_sidecar_shutdown(void) {
     free(g_entries); g_entries = NULL; g_count = 0;
     if (g_file) fclose(g_file);
-    g_file = NULL; g_state = 0;
+    g_file = NULL; g_state = 0; g_upload_requested = 0;
     memset(&g_stats, 0, sizeof g_stats);
 }
 
@@ -251,9 +278,9 @@ int ac4_astc_sidecar_lookup(uint64_t fnv, uint32_t dxgi_fmt,
 
 void ac4_astc_sidecar_free_blob(void *blob) { free(blob); }
 
-/* Policy block for a BC format (phase34/35): BC1 -> ASTC 6x6
- * (incl. normals; 5x5 fallback id unverified, not used), BC2/BC3
- * -> ASTC 4x4 byte-neutral. 0 = not a hooked BC format. */
+/* Policy block for a BC format (phase34/35): BC1 -> ASTC 6x6 LDR
+ * (incl. normals; 5x5 fallback not built), BC2/BC3 -> ASTC 4x4
+ * LDR byte-neutral. 0 = not a hooked BC format. */
 static uint32_t policy_mtl(uint32_t dxgi_fmt) {
     switch (dxgi_fmt) {
     case 71: return AC4_MTL_ASTC_6x6;
@@ -262,13 +289,18 @@ static uint32_t policy_mtl(uint32_t dxgi_fmt) {
     }
 }
 
-int ac4_astc_sidecar_decide_create(uint32_t dxgi_fmt, uint32_t w,
-                                   uint32_t h, uint32_t mips,
-                                   uint32_t slices,
-                                   const Ac4TexSubInit *subs,
-                                   uint32_t nsubs,
-                                   uint64_t *fnv_out,
-                                   uint32_t *mtl_out) {
+/* Core create decision. allow_upload=0 is the exact phase 36
+ * dry-run (hit suppressed, blob freed, fallback counted).
+ * allow_upload=1 (prepare_create with AC4_ASTC_UPLOAD=1 + loaded
+ * manifest) hands a validated hit to the caller in *out and does
+ * NOT count fallback for it. Every other outcome counts fallback
+ * and leaves *out zeroed. */
+static int decide_core(uint32_t dxgi_fmt, uint32_t w, uint32_t h,
+                       uint32_t mips, uint32_t slices,
+                       const Ac4TexSubInit *subs, uint32_t nsubs,
+                       int allow_upload, Ac4AstcUpload *out,
+                       uint64_t *fnv_out, uint32_t *mtl_out) {
+    if (out) memset(out, 0, sizeof *out);
     if (fnv_out) *fnv_out = 0;
     if (mtl_out) *mtl_out = 0;
     ac4_astc_sidecar_init_from_env();
@@ -276,10 +308,10 @@ int ac4_astc_sidecar_decide_create(uint32_t dxgi_fmt, uint32_t w,
     uint32_t mtl = policy_mtl(dxgi_fmt);
     if (!mtl) return AC4_ASTC_DECIDE_NOT_BC;
     g_stats.bc_creates++;
-    g_stats.fallback++; /* dry-run: every BC create falls back */
     const char *why = NULL;
     int rc;
-    uint64_t fnv = 0;
+    uint64_t fnv = 0, up_bytes = 0;
+    uint32_t up_subs = 0;
     if (!nsubs || !subs) {
         g_stats.no_subs++; why = "no-subs";
         rc = AC4_ASTC_DECIDE_NO_SUBS;
@@ -297,8 +329,7 @@ int ac4_astc_sidecar_decide_create(uint32_t dxgi_fmt, uint32_t w,
         else if (dxgi_fmt == 74) g_stats.would_bc2++;
         else g_stats.would_bc3++;
         /* Lookup for real (manifest) or honest miss (counting /
-         * load-failed). A hit's blob is freed here, unuploaded:
-         * phase 36 must not fake an ASTC upload. */
+         * load-failed). Dim mismatch is a miss inside lookup. */
         Ac4TexSubInit *astc_subs =
             malloc((size_t)nsubs * sizeof *astc_subs);
         uint32_t astc_nsubs = 0, hit_mtl = 0;
@@ -309,27 +340,100 @@ int ac4_astc_sidecar_decide_create(uint32_t dxgi_fmt, uint32_t w,
                                     &astc_nsubs, &hit_mtl,
                                     &blob) == 1;
         if (hit) {
-            g_stats.override_suppressed++;
             mtl = hit_mtl;
-            why = "hit-dryrun-suppressed";
-            rc = AC4_ASTC_DECIDE_HIT_DRYRUN;
+            /* Exact geometry gate before any upload (also re-run
+             * by both backends): tight ASTC subs, exact chain
+             * bytes, known LDR format. Reject = fallback. */
+            uint64_t bytes = 0;
+            int valid = ac4_metal_astc_validate_subs(
+                hit_mtl, w, h, mips, slices, astc_subs, astc_nsubs,
+                &bytes) && astc_nsubs == nsubs && bytes > 0;
+            if (!valid) {
+                g_stats.upload_reject++;
+                why = "hit-reject-invalid-astc-subs";
+                rc = AC4_ASTC_DECIDE_HIT_REJECT;
+                ac4_astc_sidecar_free_blob(blob);
+                free(astc_subs);
+            } else if (allow_upload && out) {
+                g_stats.uploaded++;
+                if (dxgi_fmt == 71) g_stats.uploaded_bc1++;
+                else if (dxgi_fmt == 74) g_stats.uploaded_bc2++;
+                else g_stats.uploaded_bc3++;
+                g_stats.upload_bytes += bytes;
+                g_stats.upload_subs += astc_nsubs;
+                up_bytes = bytes; up_subs = astc_nsubs;
+                out->subs = astc_subs; out->nsubs = astc_nsubs;
+                out->mtl_format = hit_mtl; out->blob = blob;
+                out->fnv = fnv; out->bytes = bytes;
+                why = "hit-upload";
+                rc = AC4_ASTC_DECIDE_HIT_UPLOAD;
+            } else {
+                g_stats.override_suppressed++;
+                why = "hit-dryrun-suppressed";
+                rc = AC4_ASTC_DECIDE_HIT_DRYRUN;
+                ac4_astc_sidecar_free_blob(blob);
+                free(astc_subs);
+            }
         } else {
             if (!astc_subs) g_stats.misses++;
             why = "miss";
             rc = AC4_ASTC_DECIDE_MISS;
+            ac4_astc_sidecar_free_blob(blob);
+            free(astc_subs);
         }
-        ac4_astc_sidecar_free_blob(blob);
-        free(astc_subs);
         if (fnv_out) *fnv_out = fnv;
         if (mtl_out) *mtl_out = mtl;
     }
-    fprintf(stderr, "[astc-sidecar] decide bc#%llu fmt=%u %ux%u "
-            "mips=%u slices=%u nsubs=%u fnv=%016llx lookup=%s "
-            "would_override_mtl=%u action=fallback-prior-path "
-            "dryrun=1\n",
-            (unsigned long long)g_stats.bc_creates, dxgi_fmt, w, h,
-            mips, slices, nsubs, (unsigned long long)fnv, why,
-            (rc == AC4_ASTC_DECIDE_MISS ||
-             rc == AC4_ASTC_DECIDE_HIT_DRYRUN) ? mtl : 0);
+    if (rc != AC4_ASTC_DECIDE_HIT_UPLOAD) g_stats.fallback++;
+    if (rc == AC4_ASTC_DECIDE_HIT_UPLOAD)
+        fprintf(stderr, "[astc-sidecar] decide bc#%llu fmt=%u %ux%u "
+                "mips=%u slices=%u nsubs=%u fnv=%016llx lookup=%s "
+                "would_override_mtl=%u action=upload-astc dryrun=0 "
+                "upload_bytes=%llu upload_subs=%u\n",
+                (unsigned long long)g_stats.bc_creates, dxgi_fmt, w, h,
+                mips, slices, nsubs, (unsigned long long)fnv, why,
+                mtl, (unsigned long long)up_bytes, up_subs);
+    else
+        fprintf(stderr, "[astc-sidecar] decide bc#%llu fmt=%u %ux%u "
+                "mips=%u slices=%u nsubs=%u fnv=%016llx lookup=%s "
+                "would_override_mtl=%u action=fallback-prior-path "
+                "dryrun=%d\n",
+                (unsigned long long)g_stats.bc_creates, dxgi_fmt, w, h,
+                mips, slices, nsubs, (unsigned long long)fnv, why,
+                (rc == AC4_ASTC_DECIDE_MISS ||
+                 rc == AC4_ASTC_DECIDE_HIT_DRYRUN ||
+                 rc == AC4_ASTC_DECIDE_HIT_REJECT) ? mtl : 0,
+                allow_upload ? 0 : 1);
     return rc;
+}
+
+int ac4_astc_sidecar_decide_create(uint32_t dxgi_fmt, uint32_t w,
+                                   uint32_t h, uint32_t mips,
+                                   uint32_t slices,
+                                   const Ac4TexSubInit *subs,
+                                   uint32_t nsubs,
+                                   uint64_t *fnv_out,
+                                   uint32_t *mtl_out) {
+    /* Dry-run form: never hands out a payload. */
+    return decide_core(dxgi_fmt, w, h, mips, slices, subs, nsubs,
+                       0, NULL, fnv_out, mtl_out);
+}
+
+int ac4_astc_sidecar_prepare_create(uint32_t dxgi_fmt, uint32_t w,
+                                    uint32_t h, uint32_t mips,
+                                    uint32_t slices,
+                                    const Ac4TexSubInit *subs,
+                                    uint32_t nsubs,
+                                    Ac4AstcUpload *out) {
+    ac4_astc_sidecar_init_from_env();
+    int allow = g_state == 1 && g_upload_requested && out != NULL;
+    return decide_core(dxgi_fmt, w, h, mips, slices, subs, nsubs,
+                       allow, out, NULL, NULL);
+}
+
+void ac4_astc_sidecar_free_upload(Ac4AstcUpload *up) {
+    if (!up) return;
+    ac4_astc_sidecar_free_blob(up->blob);
+    free(up->subs);
+    memset(up, 0, sizeof *up);
 }

@@ -1,17 +1,19 @@
 /* AC4 ASTC sidecar runtime lookup (phase 35 track C; hook wired
- * phase 36 track B, build/boot/phase36_sidecar.md).
+ * phase 36 track B; real upload phase 39 track B,
+ * build/boot/phase39_astc.md).
  * Env-gated, DEFAULT OFF: AC4_ASTC_SIDECAR unset/empty/"0" loads
  * nothing, logs nothing, and the create path is exactly as before.
  * AC4_ASTC_SIDECAR=1 is counting-only dry-run (no manifest, every
- * lookup misses). AC4_ASTC_SIDECAR=<path> loads that manifest.
- * PHASE 36 DRY-RUN RULE: no ASTC payloads exist yet (astcenc
- * absent, download not approved), so the d3d11trace create hook
- * only hashes + looks up + counts the would-override decision and
- * ALWAYS falls back to the exact prior path (guest subs, override
- * field left 0, BC placeholder counted by the backend). Even a
- * manifest hit is counted as override_suppressed and its blob
- * freed without upload -- never a fake ASTC upload. Lifting the
- * dry-run is a separate, later change once real payloads exist.
+ * lookup misses). AC4_ASTC_SIDECAR=<path> loads that manifest and
+ * is STILL dry-run by itself: hits are counted
+ * override_suppressed, blobs freed, exact prior fallback path.
+ * REAL UPLOAD needs BOTH AC4_ASTC_SIDECAR=<path> (manifest loaded)
+ * AND AC4_ASTC_UPLOAD=1. Then a validated hit hands the caller
+ * real ASTC subs + MTL LDR format override to create with; every
+ * miss / dim mismatch / validation reject / no-subs / incomplete
+ * create falls back to the exact prior path (guest subs, override
+ * 0, BC placeholder counted by the backend). AC4_ASTC_UPLOAD=1
+ * without a loaded manifest uploads nothing and logs why.
  *
  * Sidecar file v1 (single file, little-endian):
  *   header 32 B: magic "AC4ASTC1", u32 version=1, u32 count,
@@ -58,6 +60,16 @@ typedef struct {
     uint64_t bc_creates, hashed, hash_fail, no_subs, incomplete;
     uint64_t would_override, would_bc1, would_bc2, would_bc3;
     uint64_t override_suppressed, fallback;
+    /* Phase 39 real upload. upload_requested = AC4_ASTC_UPLOAD=1;
+     * upload_enabled = requested AND manifest loaded (effective).
+     * uploaded/upload_bytes/upload_subs count validated hits handed
+     * to the backend; upload_reject counts hits whose ASTC subs
+     * failed exact geometry validation (fallback, never uploaded).
+     * fallback = bc_creates - uploaded (== bc_creates in dry-run,
+     * preserving the phase 36 counter meaning there). */
+    int upload_requested, upload_enabled;
+    uint64_t uploaded, uploaded_bc1, uploaded_bc2, uploaded_bc3;
+    uint64_t upload_bytes, upload_subs, upload_reject;
 } Ac4AstcSidecarStats;
 
 /* Idempotent. Reads AC4_ASTC_SIDECAR once. Returns 1 enabled
@@ -74,12 +86,17 @@ void ac4_astc_sidecar_stats(Ac4AstcSidecarStats *out);
 void ac4_astc_sidecar_stats_dump(void);
 void ac4_astc_sidecar_shutdown(void); /* test / teardown */
 
-/* Phase 36 create-hook decision (dry-run, see header rule).
- * Called from metal_forward_create for BC1/BC2/BC3 creates
- * (DXGI 71/74/77) after guest subs are gathered. Hashes the tight
- * BC chain, looks it up, logs + counts the decision, and returns
- * a code below; the caller then runs the exact prior create with
- * guest subs and astc_mtl_format_override still 0 in ALL cases.
+/* Create-hook decision. Called from metal_forward_create for
+ * BC1/BC2/BC3 creates (DXGI 71/74/77) after guest subs are
+ * gathered. Hashes the tight BC chain, looks it up, logs + counts.
+ * decide_create is the phase 36 dry-run form: it NEVER hands out
+ * a payload, even with AC4_ASTC_UPLOAD=1 (hit = suppressed).
+ * prepare_create is the phase 39 form the hook uses: on
+ * AC4_ASTC_DECIDE_HIT_UPLOAD, out owns the ASTC subs/blob and the
+ * caller creates with out->mtl_format as the override, then frees
+ * with ac4_astc_sidecar_free_upload. In every other outcome out is
+ * zeroed and the caller runs the exact prior create with guest
+ * subs and astc_mtl_format_override still 0.
  * fnv_out/mtl_out (either may be NULL) get the chain hash and the
  * would-override MTL format (policy, or the manifest entry's on
  * a hit) when hashing succeeded, else 0. Disabled = no counters,
@@ -91,8 +108,25 @@ enum {
     AC4_ASTC_DECIDE_NO_SUBS = 3,  /* BC create, no initial data */
     AC4_ASTC_DECIDE_INCOMPLETE = 4, /* nsubs != mips*slices */
     AC4_ASTC_DECIDE_HASH_FAIL = 5,  /* geometry/pitch rejected */
-    AC4_ASTC_DECIDE_NOT_BC = 6      /* fmt not 71/74/77 */
+    AC4_ASTC_DECIDE_NOT_BC = 6,     /* fmt not 71/74/77 */
+    AC4_ASTC_DECIDE_HIT_UPLOAD = 7, /* validated hit: upload out */
+    AC4_ASTC_DECIDE_HIT_REJECT = 8  /* hit, subs invalid: fallback */
 };
+typedef struct {
+    Ac4TexSubInit *subs; /* malloc'd array, points into blob */
+    uint32_t nsubs;      /* == mips*slices on HIT_UPLOAD */
+    uint32_t mtl_format; /* AC4_MTL_ASTC_* LDR override */
+    void *blob;          /* malloc'd ASTC chain, caller frees via
+                            ac4_astc_sidecar_free_upload after create */
+    uint64_t fnv, bytes; /* chain hash / total ASTC bytes */
+} Ac4AstcUpload;
+int ac4_astc_sidecar_prepare_create(uint32_t dxgi_fmt, uint32_t w,
+                                    uint32_t h, uint32_t mips,
+                                    uint32_t slices,
+                                    const Ac4TexSubInit *subs,
+                                    uint32_t nsubs,
+                                    Ac4AstcUpload *out);
+void ac4_astc_sidecar_free_upload(Ac4AstcUpload *up);
 int ac4_astc_sidecar_decide_create(uint32_t dxgi_fmt, uint32_t w,
                                    uint32_t h, uint32_t mips,
                                    uint32_t slices,
@@ -129,10 +163,9 @@ int ac4_astc_sidecar_lookup(uint64_t fnv, uint32_t dxgi_fmt,
                             uint32_t *mtl_format_out, void **blob_out);
 void ac4_astc_sidecar_free_blob(void *blob);
 
-/* MTL format id for an ASTC block size, 0 if not wired.
- * 4x4/6x6/8x8 ids are the existing AC4_MTL_ASTC_* constants;
- * 5x5 (normal fallback) id must be verified against Metal headers
- * on Mac/CI before use -- deliberately not guessed here. */
+/* MTL ASTC LDR format id for a block size, 0 if not wired.
+ * 4x4/5x5/6x6/8x8 ids verified phase 39 (metal_backend.h);
+ * the Apple TU static_asserts them against the SDK enum names. */
 uint32_t ac4_metal_astc_format_for_block(uint32_t block_w,
                                          uint32_t block_h);
 

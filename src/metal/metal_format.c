@@ -37,8 +37,47 @@ uint32_t ac4_metal_format_map(uint32_t f, int *astc){
 
 
 uint32_t ac4_metal_astc_format_for_block(uint32_t bw, uint32_t bh){
+    /* LDR ids verified phase 39 (see metal_backend.h). */
     if(bw==4&&bh==4) return AC4_MTL_ASTC_4x4;
+    if(bw==5&&bh==5) return AC4_MTL_ASTC_5x5;
     if(bw==6&&bh==6) return AC4_MTL_ASTC_6x6;
     if(bw==8&&bh==8) return AC4_MTL_ASTC_8x8;
-    return 0; /* 5x5 etc: verify MTLPixelFormat id on Mac/CI first */
+    return 0; /* unwired block: never guess an id */
+}
+int ac4_metal_astc_block_for_format(uint32_t fmt,
+                                    uint32_t *bw, uint32_t *bh){
+    uint32_t b=0;
+    switch(fmt){
+    case AC4_MTL_ASTC_4x4: b=4; break;
+    case AC4_MTL_ASTC_5x5: b=5; break;
+    case AC4_MTL_ASTC_6x6: b=6; break;
+    case AC4_MTL_ASTC_8x8: b=8; break;
+    default: return 0;
+    }
+    if(bw) *bw=b;
+    if(bh) *bh=b;
+    return 1;
+}
+int ac4_metal_astc_validate_subs(uint32_t fmt, uint32_t w, uint32_t h,
+                                 uint32_t mips, uint32_t slices,
+                                 const Ac4TexSubInit *subs,
+                                 uint32_t nsubs, uint64_t *bytes_out){
+    uint32_t bw=0, bh=0;
+    if(bytes_out) *bytes_out=0;
+    if(!ac4_metal_astc_block_for_format(fmt,&bw,&bh)) return 0;
+    if(!w||!h||!mips||!slices||!subs||nsubs!=mips*slices) return 0;
+    uint64_t total=0;
+    for(uint32_t s=0;s<slices;s++)
+      for(uint32_t m=0;m<mips;m++){
+        const Ac4TexSubInit *sub=&subs[s*mips+m];
+        uint32_t mw=w>>m?w>>m:1, mh=h>>m?h>>m:1;
+        uint32_t row=((mw+bw-1)/bw)*16, rows=(mh+bh-1)/bh;
+        uint64_t bytes=(uint64_t)row*rows;
+        if(!sub->data||sub->bytes!=bytes||sub->row_pitch!=row||
+           (sub->slice_pitch&&sub->slice_pitch!=bytes))
+            return 0;
+        total+=bytes;
+      }
+    if(bytes_out) *bytes_out=total;
+    return 1;
 }

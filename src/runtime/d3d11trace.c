@@ -9,7 +9,7 @@
 #include "runtime.h"
 #include "metal_backend.h"
 #include "bootshims.h" /* phase 36 watch input dump */
-#include "astc_sidecar.h" /* phase 36: dry-run sidecar hook */
+#include "astc_sidecar.h" /* phase 36 hook; phase 39 real upload */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1154,18 +1154,27 @@ static void metal_forward_create(Cpu*c,int iface,int method,uint32_t nv){
             subs[nsubs].row_pitch=pitch;
             subs[nsubs].slice_pitch=slice;
             nsubs++; }
-        /* Phase 36 ASTC sidecar hook, env-gated DEFAULT OFF
-         * (AC4_ASTC_SIDECAR=1 counting, =<path> manifest). BC1/2/3
-         * only: hash the gathered tight BC chain, look it up, log
-         * + count the would-override decision. DRY-RUN: no ASTC
-         * payloads exist yet, so td/subs are NOT touched and
-         * td.astc_mtl_format_override stays 0 -- the create below
-         * is the exact prior path (guest subs, BC placeholder
-         * counted) whether the lookup hits, misses, or is off. */
+        /* Phase 36/39 ASTC sidecar hook, env-gated DEFAULT OFF
+         * (AC4_ASTC_SIDECAR=1 counting, =<path> manifest dry-run;
+         * real upload only with AC4_ASTC_UPLOAD=1 + loaded
+         * manifest). BC1/2/3 only: hash the gathered tight BC
+         * chain, look it up, log + count. Validated hit in upload
+         * mode: create with the ASTC subs + LDR format override,
+         * then free the blob. Every other outcome (off, dry-run,
+         * miss, dim mismatch, reject, no/incomplete subs) is the
+         * exact prior path: guest subs, override 0, BC
+         * placeholder counted by the backend. */
+        Ac4AstcUpload up; memset(&up,0,sizeof up);
+        int up_rc=AC4_ASTC_DECIDE_DISABLED;
         if(td.format==71||td.format==74||td.format==77)
-            ac4_astc_sidecar_decide_create(td.format,td.width,
-                td.height,mips,arr,subs,nsubs,NULL,NULL);
-        ac4_metal_create_texture2d_subs(nv,&td,subs,nsubs);
+            up_rc=ac4_astc_sidecar_prepare_create(td.format,td.width,
+                td.height,mips,arr,subs,nsubs,&up);
+        if(up_rc==AC4_ASTC_DECIDE_HIT_UPLOAD){
+            td.astc_mtl_format_override=up.mtl_format;
+            ac4_metal_create_texture2d_subs(nv,&td,up.subs,up.nsubs);
+            ac4_astc_sidecar_free_upload(&up);
+        } else
+            ac4_metal_create_texture2d_subs(nv,&td,subs,nsubs);
     } else if(method>=7&&method<=10){ Ac4ViewDesc vd={0,0,0,0,0};
         uint32_t q=arg(c,2); if(gok(c,q,20)){ vd.format=mem_r32(c,q);
           vd.dimension=mem_r32(c,q+4); vd.a=mem_r32(c,q+8);

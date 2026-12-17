@@ -87,9 +87,35 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,const Ac4Tex2DDesc*d,
     pthread_mutex_lock(&lock); if(!inited)ac4_metal_init(NULL);
     Res*r=new_res(h,1); int astc=0;
     if(r&&d){ r->format=ac4_metal_format_map(d->format,&astc);
-        if(d->astc_mtl_format_override){ /* phase35 sidecar real ASTC */
-            r->format=d->astc_mtl_format_override; astc=0; }
-        r->bytes=d->width*d->height*4; if(astc) st.astc_placeholders++; }
+        r->bytes=d->width*d->height*4;
+        if(d->astc_mtl_format_override){
+            /* Phase 39 real ASTC: validate exact tight subs before
+             * counting consumption. Valid: not a placeholder,
+             * upload textures/subs/bytes counted. Invalid/unknown
+             * override id: reject + placeholder, subs NOT consumed
+             * as ASTC (tex_init forwarding count below still
+             * records what the caller handed us). */
+            uint32_t mips=d->mip_levels?d->mip_levels:1;
+            uint32_t slices=d->array_size?d->array_size:1;
+            uint64_t bytes=0;
+            if(ac4_metal_astc_validate_subs(
+                   d->astc_mtl_format_override,d->width,d->height,
+                   mips,slices,subs,nsubs,&bytes)){
+                r->format=d->astc_mtl_format_override; astc=0;
+                r->bytes=(uint32_t)bytes;
+                st.astc_upload_textures++;
+                st.astc_upload_subs+=nsubs;
+                st.astc_upload_bytes+=bytes;
+            } else {
+                st.astc_upload_rejects++; astc=1;
+                fprintf(stderr,"[metal] astc override reject h=0x%x "
+                        "fmt=%u override=%u %ux%u mips=%u slices=%u "
+                        "nsubs=%u (placeholder fallback)\n",
+                        h,d->format,d->astc_mtl_format_override,
+                        d->width,d->height,mips,slices,nsubs);
+            }
+        }
+        if(astc) st.astc_placeholders++; }
     /* Recording backend: validate + count every subresource init so the
      * A/B guard proves mip-chain forwarding; no pixels on Linux. */
     for(uint32_t i=0;i<nsubs;i++) if(subs&&subs[i].data&&subs[i].bytes){
@@ -321,7 +347,8 @@ void ac4_metal_stats_dump(void){
     fprintf(stderr,"[metal] apple=%d draws=%llu indexed=%llu dispatch=%llu "
       "present=%llu map=%llu buffers=%llu tex=%llu views=%llu shaders=%llu "
       "live_pipelines=%u evictions=%u skipped_gs_hs_ds=%llu astc_ph=%llu "
-      "tex_init_subs=%llu tex_init_bytes=%llu\n",
+      "tex_init_subs=%llu tex_init_bytes=%llu astc_up_tex=%llu "
+      "astc_up_subs=%llu astc_up_bytes=%llu astc_up_reject=%llu\n",
       ac4_metal_is_apple(),(unsigned long long)st.draws,
       (unsigned long long)st.draw_indexed,(unsigned long long)st.dispatches,
       (unsigned long long)st.presents,(unsigned long long)st.maps,
@@ -330,7 +357,11 @@ void ac4_metal_stats_dump(void){
       npipe,pipe_evict,(unsigned long long)st.skipped_gs_hs_ds,
       (unsigned long long)st.astc_placeholders,
       (unsigned long long)st.tex_init_subs,
-      (unsigned long long)st.tex_init_bytes);
+      (unsigned long long)st.tex_init_bytes,
+      (unsigned long long)st.astc_upload_textures,
+      (unsigned long long)st.astc_upload_subs,
+      (unsigned long long)st.astc_upload_bytes,
+      (unsigned long long)st.astc_upload_rejects);
     fprintf(stderr,"[metal] recorded_pipeline_keys=%u key_bytes=%u\n",
       nrec_keys,(uint32_t)sizeof(Ac4PipelineKey));
     { const char*pk=getenv("AC4_PIPELINE_KEYS_OUT");

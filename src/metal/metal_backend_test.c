@@ -6,6 +6,9 @@ int main(void){
  Ac4MetalConfig cfg={0}; cfg.max_live_pipelines=4; cfg.cb_ring_mb=1;
  assert(ac4_metal_init(&cfg)==0);
  int astc=0; assert(ac4_metal_format_map(77,&astc)==AC4_MTL_ASTC_6x6&&astc);
+ assert(AC4_MTL_ASTC_4x4==204&&AC4_MTL_ASTC_6x6==208); /* LDR, phase39 */
+ { uint32_t bw=0,bh=0; assert(ac4_metal_astc_block_for_format(208,&bw,&bh)&&bw==6&&bh==6);
+   assert(!ac4_metal_astc_block_for_format(198,&bw,&bh)); } /* 10x10 sRGB */
  assert(ac4_metal_format_map(45,NULL)==AC4_MTL_DEPTH24_STENCIL8);
  assert(ac4_metal_format_map(87,NULL)==AC4_MTL_BGRA8_UNORM);
  Ac4SwapDesc sd={1920,1080,28,60,1,1,1,1}; ac4_metal_create_swapchain(0x1000,&sd);

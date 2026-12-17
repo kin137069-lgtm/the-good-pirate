@@ -620,3 +620,13 @@ menu confirm 4/4; scene proven gameplay-idle with pad-routed control
 (keyboard/interact no movement, pad eye decisively different, one
 unknown VA seeded closure 161,213); save/menu still unproven.
 Guard cap6000 tex419. Storage 79.3GB. See PLAN.md phase 38.
+
+## Phase 39 status (2026-12-17)
+Pad map proven: left stick move, right stick look, Start pause/menu
+toggle, Back page toggle, A/X/Y distinct effects, B weak; save still
+unproven (zero write opens). ASTC real upload wired env-gated with
+dry-run default preserved; wrong pre-39 MTL ASTC ids corrected to
+LDR 204/206/208/212; A/B cap6000 uploaded 263/263 textures
+63.8MB, guard tex419 exit42. project.yml split shell (public CI
+unchanged) vs private full target (chunk path/define/opt-strip
+fixed, arm64 -O1 samples measured). Storage 80.99GB. See PLAN.md.

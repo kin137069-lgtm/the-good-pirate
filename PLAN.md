@@ -1827,3 +1827,38 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
   Storage 79.3GB/100GB. Notes phase38_injection.md.
 - Next: pad axis isolation + start/back pause/menu, ASTC real upload
   wiring, private full-build decision (Track C), blobs reclaim.
+
+## Phase 39 (2026-12-17) — pad map, ASTC real upload, full-build project
+- Pad isolation (state/cam recipe, cap11000, guard cap6000 tex419
+  exit42): left stick PROVEN move (eye med22.90 vs interact1.12),
+  right stick PROVEN look (med3.29, ent fixed), A distinct effect
+  med10.67 action unproven, X ent/eye shift med19.65, Y distinct eye
+  med6.98, B weak/unproven. Start PROVEN pause/menu toggle (DI/frame
+  21, tex/tf frozen, 4 intervals, resume in place); Back distinct
+  page toggle (DI22, ~302-present delay, 4 toggles), page contents
+  unproven (census, no pixels). Save/progression STILL unproven:
+  write_opens0, save-open only, identical 8-forge set incl seq run.
+  Shaders in-scene 1647-1675. Notes build/boot/phase39_pad.md.
+- ASTC real upload env-gated (sidecar path + AC4_ASTC_UPLOAD=1;
+  manifest alone dry-run, default exact): validated subs handed to
+  metal backend, fallback exact on miss/mismatch. CRITICAL format
+  fix: pre-39 MTL ASTC ids wrong (sRGB/other blocks, placeholder
+  only); correct LDR 4x4=204 5x5=206 6x6=208 8x8=212 pinned +
+  Apple static_asserts. A/B cap6000 exit42 tex419: dry uploaded0
+  fallback263; upload 263/263 (152/5/106) 63,806,176B 1702 subs
+  reject0 fallback0, backend counts match. Tests PASS, arm64 clean,
+  Apple shim-syntax only. SRV view-format override ABI gap remains.
+  Notes build/boot/phase39_astc.md.
+- project.yml: shell TheGoodPirate chunk path removed (public CI
+  unchanged shell-only, no define); private TheGoodPirateFull adds
+  build/boot boot_fns*.c optional per-file -O1 flags,
+  AC4_HAVE_LIFTED_CHUNKS=1 full-only, opt/strip pins. YAML validated,
+  stub arm64 both ways, tracked-derived sweep clean. Fresh arm64
+  -O1: chunk56 181s obj3.39MB RSS708MiB, chunk10 286s 3.78MB
+  800MiB, table 16.5s 8.28MB; all-64 ~235-255MB objs extrapolated.
+  No XcodeGen/SDK here; private Mac/CI + billing/approval blockers
+  stand. Notes build/boot/phase39_build.md.
+- Storage 80.99GB/100GB. Public push source/docs only; sidecar,
+  chunks, game/derived data stay local.
+- Next: Start/Back + d-pad/A menu navigation/save-option census,
+  LS direction map, SRV format override, private full-build decision.
