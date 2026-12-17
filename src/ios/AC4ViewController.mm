@@ -1,0 +1,188 @@
+/* Metal view + first-launch bake overlay + settings + touch layout.
+ * Layout skeleton (phase 28): left stick, right look-drag area,
+ * buttons mapped to DIK/mouse via AC4Input. Positions are fractions
+ * of the safe area so iPhone/iPad share one layout. */
+#import "AC4ViewController.h"
+#import "AC4Settings.h"
+#import "AC4Input.h"
+#import "AC4Perf.h"
+#import "AC4Game.h"
+#import <QuartzCore/CAMetalLayer.h>
+#include "../metal/metal_backend.h"
+
+@interface AC4MetalView : UIView @end
+@implementation AC4MetalView
++ (Class)layerClass{return CAMetalLayer.class;}
+@end
+
+@implementation AC4ViewController{
+    UIProgressView *_bakeBar; UILabel *_bakeLabel,*_perfLabel;
+    UIView *_touchLayer; NSTimer *_perfTimer; CGPoint _lookLast; BOOL _looking;
+}
+- (void)loadView{self.view=[AC4MetalView new];}
+- (CAMetalLayer *)metalLayer{return (CAMetalLayer *)self.view.layer;}
+- (void)viewDidLoad{[super viewDidLoad];
+    self.view.backgroundColor=UIColor.blackColor;
+    CAMetalLayer *layer=self.metalLayer;
+    layer.pixelFormat=MTLPixelFormatBGRA8Unorm;
+    layer.framebufferOnly=NO; /* backend blits swapchain into drawable */
+    [self applyDrawableSize];
+    ac4_metal_set_drawable_source((__bridge void *)layer);
+    [AC4Input.shared startControllerMonitoring];
+    [self buildBakeOverlay];[self buildTouchLayer];[self buildChrome];
+    AC4Game.shared.bakeProgress=^(float f,NSString *stage){
+        dispatch_async(dispatch_get_main_queue(),^{
+            self->_bakeBar.progress=f;
+            self->_bakeLabel.text=[NSString stringWithFormat:@"%@ %.0f%%",stage,f*100];
+            if(f>=1.0f)[UIView animateWithDuration:0.4 animations:^{
+                self->_bakeBar.alpha=0;self->_bakeLabel.alpha=0;}];});};
+    [AC4Game.shared start];
+    _perfTimer=[NSTimer scheduledTimerWithTimeInterval:1.0 target:self
+        selector:@selector(perfTick) userInfo:nil repeats:YES];
+}
+- (void)applyDrawableSize{
+    CGFloat scale=UIScreen.mainScreen.nativeScale;
+    CGSize s=self.view.bounds.size;
+    CGFloat rs=AC4Settings.shared.renderScalePct/100.0;
+    self.metalLayer.contentsScale=scale;
+    self.metalLayer.drawableSize=CGSizeMake(MAX(320,s.width*scale*rs),
+                                            MAX(240,s.height*scale*rs));}
+- (void)viewDidLayoutSubviews{[super viewDidLayoutSubviews];
+    [self applyDrawableSize];[self layoutTouch];}
+- (BOOL)prefersStatusBarHidden{return YES;}
+- (UIInterfaceOrientationMask)supportedInterfaceOrientations{
+    return UIInterfaceOrientationMaskLandscape;}
+- (void)perfTick{_perfLabel.hidden=!AC4Settings.shared.showPerfOverlay;
+    _perfLabel.text=AC4Perf.shared.line;}
+/* ---- bake overlay ---- */
+- (void)buildBakeOverlay{
+    _bakeLabel=[UILabel new];_bakeLabel.textColor=UIColor.whiteColor;
+    _bakeLabel.textAlignment=NSTextAlignmentCenter;
+    _bakeLabel.text=@"Preparing…";_bakeLabel.translatesAutoresizingMaskIntoConstraints=NO;
+    _bakeBar=[UIProgressView new];_bakeBar.translatesAutoresizingMaskIntoConstraints=NO;
+    [self.view addSubview:_bakeLabel];[self.view addSubview:_bakeBar];
+    [NSLayoutConstraint activateConstraints:@[
+        [_bakeBar.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [_bakeBar.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
+        [_bakeBar.widthAnchor constraintEqualToAnchor:self.view.widthAnchor multiplier:0.6],
+        [_bakeLabel.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [_bakeLabel.bottomAnchor constraintEqualToAnchor:_bakeBar.topAnchor constant:-12]]];
+}
+/* ---- chrome: perf + settings button ---- */
+- (void)buildChrome{
+    _perfLabel=[UILabel new];_perfLabel.textColor=UIColor.greenColor;
+    _perfLabel.font=[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular];
+    _perfLabel.translatesAutoresizingMaskIntoConstraints=NO;
+    [self.view addSubview:_perfLabel];
+    UIButton *gear=[UIButton buttonWithType:UIButtonTypeSystem];
+    [gear setTitle:@"⚙" forState:UIControlStateNormal];
+    gear.titleLabel.font=[UIFont systemFontOfSize:24];
+    gear.translatesAutoresizingMaskIntoConstraints=NO;
+    [gear addTarget:self action:@selector(showSettings)
+        forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:gear];
+    UILayoutGuide *g=self.view.safeAreaLayoutGuide;
+    [NSLayoutConstraint activateConstraints:@[
+        [_perfLabel.topAnchor constraintEqualToAnchor:g.topAnchor constant:4],
+        [_perfLabel.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:8],
+        [gear.topAnchor constraintEqualToAnchor:g.topAnchor constant:2],
+        [gear.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-8]]];
+}
+- (void)showSettings{
+    AC4Settings *s=AC4Settings.shared;
+    UIAlertController *a=[UIAlertController
+        alertControllerWithTitle:@"AC4 Settings"
+        message:s.summary preferredStyle:UIAlertControllerStyleActionSheet];
+    NSArray *names=@[@"Auto (RAM)",@"Low — 2 GB cap",@"Medium",@"High"];
+    for(NSInteger i=0;i<4;i++)
+        [a addAction:[UIAlertAction actionWithTitle:names[i]
+            style:UIAlertActionStyleDefault handler:^(UIAlertAction *x){
+            [s applyPreset:(AC4Preset)i];[s exportEnvironment];
+            [self applyDrawableSize];}]];
+    [a addAction:[UIAlertAction actionWithTitle:
+        s.touchControlsVisible?@"Hide touch controls":@"Show touch controls"
+        style:UIAlertActionStyleDefault handler:^(UIAlertAction *x){
+        s.touchControlsVisible=!s.touchControlsVisible;[s save];
+        self->_touchLayer.hidden=!s.touchControlsVisible;}]];
+    [a addAction:[UIAlertAction actionWithTitle:@"Cancel"
+        style:UIAlertActionStyleCancel handler:nil]];
+    a.popoverPresentationController.sourceView=self.view;
+    [self presentViewController:a animated:YES completion:nil];
+}
+/* ---- touch layout skeleton ---- */
+- (UIButton *)touchButton:(NSString *)title dik:(uint8_t)dik mouse:(NSInteger)mb{
+    UIButton *b=[UIButton buttonWithType:UIButtonTypeCustom];
+    [b setTitle:title forState:UIControlStateNormal];
+    b.backgroundColor=[UIColor colorWithWhite:1 alpha:0.18];
+    b.layer.cornerRadius=28;b.tag=dik*10+(mb+1);
+    [b addTarget:self action:@selector(btnDown:)
+        forControlEvents:UIControlEventTouchDown];
+    [b addTarget:self action:@selector(btnUp:)
+        forControlEvents:UIControlEventTouchUpInside|UIControlEventTouchUpOutside|
+                         UIControlEventTouchCancel];
+    [_touchLayer addSubview:b];return b;}
+- (void)btnDown:(UIButton *)b{NSInteger mb=b.tag%10-1;uint8_t dik=b.tag/10;
+    if(mb>=0)[AC4Input.shared setMouseButton:mb down:YES];
+    if(dik)[AC4Input.shared setKey:dik down:YES];}
+- (void)btnUp:(UIButton *)b{NSInteger mb=b.tag%10-1;uint8_t dik=b.tag/10;
+    if(mb>=0)[AC4Input.shared setMouseButton:mb down:NO];
+    if(dik)[AC4Input.shared setKey:dik down:NO];}
+- (void)buildTouchLayer{
+    _touchLayer=[UIView new];_touchLayer.frame=self.view.bounds;
+    _touchLayer.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
+    _touchLayer.hidden=!AC4Settings.shared.touchControlsVisible;
+    [self.view addSubview:_touchLayer];
+    /* Right-half look drag (below buttons in z-order). */
+    UIPanGestureRecognizer *look=[[UIPanGestureRecognizer alloc]
+        initWithTarget:self action:@selector(lookPan:)];
+    look.maximumNumberOfTouches=1;[_touchLayer addGestureRecognizer:look];
+    [self touchButton:@"A" dik:AC4_DIK_SPACE mouse:-1];
+    [self touchButton:@"B" dik:AC4_DIK_LCTRL mouse:-1];
+    [self touchButton:@"X" dik:AC4_DIK_E mouse:-1];
+    [self touchButton:@"Y" dik:AC4_DIK_Q mouse:-1];
+    [self touchButton:@"RT" dik:0 mouse:0];
+    [self touchButton:@"LT" dik:0 mouse:1];
+    [self touchButton:@"LB" dik:AC4_DIK_LSHIFT mouse:-1];
+    [self touchButton:@"≡" dik:AC4_DIK_RETURN mouse:-1];
+    [self touchButton:@"▦" dik:AC4_DIK_TAB mouse:-1];
+    [self touchButton:@"M" dik:AC4_DIK_M mouse:-1];
+    [self layoutTouch];
+}
+- (void)layoutTouch{
+    if(!_touchLayer)return;CGRect b=self.view.bounds;
+    /* button centers as fractions: A B X Y RT LT LB menu map */
+    static const CGFloat fx[]={0.88,0.94,0.82,0.88,0.94,0.06,0.14,0.50,0.42,0.58};
+    static const CGFloat fy[]={0.78,0.64,0.64,0.50,0.30,0.30,0.30,0.08,0.08,0.08};
+    NSInteger i=0;
+    for(UIView *v in _touchLayer.subviews){
+        if(![v isKindOfClass:UIButton.class])continue;
+        CGFloat d=(i<4)?64:52;
+        v.frame=CGRectMake(b.size.width*fx[i]-d/2,b.size.height*fy[i]-d/2,d,d);
+        ((UIButton *)v).layer.cornerRadius=d/2;i++;}
+    /* left stick zone drawn as a ring view tag 999 */
+    UIView *stick=[_touchLayer viewWithTag:999];
+    if(!stick){stick=[UIView new];stick.tag=999;
+        stick.backgroundColor=[UIColor colorWithWhite:1 alpha:0.10];
+        stick.layer.borderColor=[UIColor colorWithWhite:1 alpha:0.35].CGColor;
+        stick.layer.borderWidth=2;[_touchLayer insertSubview:stick atIndex:0];
+        UIPanGestureRecognizer *p=[[UIPanGestureRecognizer alloc]
+            initWithTarget:self action:@selector(stickPan:)];
+        [stick addGestureRecognizer:p];}
+    CGFloat d=140;
+    stick.frame=CGRectMake(b.size.width*0.13-d/2,b.size.height*0.72-d/2,d,d);
+    stick.layer.cornerRadius=d/2;
+}
+- (void)stickPan:(UIPanGestureRecognizer *)p{
+    UIView *v=p.view;CGPoint t=[p translationInView:v];
+    CGFloat r=v.bounds.size.width/2;
+    float x=MAX(-1,MIN(1,t.x/r)),y=MAX(-1,MIN(1,-t.y/r));
+    if(p.state==UIGestureRecognizerStateEnded||
+       p.state==UIGestureRecognizerStateCancelled)x=y=0;
+    [AC4Input.shared setLeftStickX:x y:y];}
+- (void)lookPan:(UIPanGestureRecognizer *)p{
+    CGPoint loc=[p locationInView:_touchLayer];
+    if(loc.x<_touchLayer.bounds.size.width*0.4)return; /* left = stick */
+    CGPoint t=[p translationInView:_touchLayer];
+    [AC4Input.shared addMouseDeltaX:(int32_t)t.x*2 y:(int32_t)t.y*2];
+    [p setTranslation:CGPointZero inView:_touchLayer];}
+@end

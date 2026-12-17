@@ -1,0 +1,260 @@
+/* AC4 iOS native port - KERNEL32 shims (phase 4B).
+ *
+ * Calling convention (verified against src/lifter/lift.py + build/sample.c):
+ * a lifted `call dword ptr [IAT]` emits ac4_push32(return_va) then
+ * ac4_call_import(c, iat_va); a tail `jmp dword ptr [IAT]` emits only
+ * ac4_call_import, with the original caller's return address still on top.
+ * Either way at shim entry: [esp] = return VA, [esp+4] = arg0,
+ * [esp+8] = arg1, ...  Lifted guest `ret N` is `esp += 4+N; return`, i.e.
+ * stdcall callee-cleanup. Every KERNEL32 import is WINAPI/stdcall, so each
+ * shim below reads args at esp+4+4*n, sets eax (edx for 64-bit results
+ * where Win32 does), sets eip to the return VA and advances esp by
+ * 4 + 4*nargs. The caller does NOT adjust esp after the call.
+ *
+ * GetProcAddress returns the import's IAT slot VA itself: ac4_call_indirect
+ * on that VA resolves through ac4_lookup_fn -> the same shim. The loader /
+ * ac4_kernel32_init fills each IAT slot with its own VA so
+ * `mov eax,[iat]; call eax` dispatches identically.
+ *
+ * Only names actually imported by AC4BFSP.exe (build/imports.json) are
+ * declared here; gen_imports.py parses these declarations and wires those
+ * imports to the shims, leaving log+abort stubs for everything else.
+ * Absent from the import table (therefore NOT implemented): GlobalAlloc/
+ * Free/Lock/Unlock, SetFilePointerEx, FindFirstFileW/FindNextFileW,
+ * SetCurrentDirectoryW, InitializeCriticalSectionEx, GetTickCount64,
+ * OutputDebugStringW, GetVersionExW, GetNativeSystemInfo, lstrcpy/lstrcat,
+ * DuplicateHandle, ReleaseMutex, HeapDestroy. */
+#ifndef AC4_KERNEL32_H
+#define AC4_KERNEL32_H
+#include "cpu.h"
+
+/* Guest VA layout for runtime allocations (guest mem must cover it;
+ * allocations fail cleanly with ERROR_NOT_ENOUGH_MEMORY if it does not):
+ *   heap arena    0x10000000..0x2fffffff (HeapAlloc/LocalAlloc/cmdline)
+ *   VirtualAlloc  0x30000000..0x4fffffff (page-granular reservations)
+ * Image is at 0x400000, TEB/TLS at 0x7ffde000, stack above the arenas. */
+#define AC4_HEAP_BASE 0x10000000u
+#define AC4_HEAP_END  0x30000000u
+#define AC4_VA_BASE   0x30000000u
+#define AC4_VA_END    0x50000000u
+#define AC4_PROCESS_HEAP 0x00ac4000u
+#define AC4_IMAGE_MODULE 0x00400000u
+
+/* game_root: read-only bundle root (guest paths resolve under it,
+ * case-insensitively). save_root: writable root for created/written files;
+ * NULL means "<game_root>/save" (the iOS app must pass a real writable
+ * save_root explicitly). Resets all shim state; fills IAT slots. */
+int  ac4_kernel32_init(Cpu*c, const char*game_root, const char*save_root);
+void ac4_kernel32_shutdown(Cpu*c);
+void ac4_arena_stats_dump(void);
+void ac4_cs25_dump(void); /* phase25 wait/CS census, AC4_TRACE_CS25 only */
+/* Phase 29 texture correlation logging (AC4_TRACE_TEXCORR, off default):
+ * shared seq + FNV-1a-64 so forge reads and BC texture creates can be
+ * correlated by content/buffer containment. Diagnostic only. */
+int ac4_texcorr_on(void);
+unsigned long long ac4_texcorr_seq(void);
+uint64_t ac4_texcorr_fnv64(Cpu*c, uint32_t va, uint32_t len);
+/* Read up to cap bytes from a guest path resolved like CreateFileA
+ * reads (save shadow, then bundle, case-insensitive). Returns bytes
+ * read or -1. Used by the Bink shim to parse real .bik headers. */
+int  ac4_k32_read_bundle_file(const char*guest_path, void*buf, int cap);
+/* Phase 36 guest-watch (AC4_TRACE_WATCH36, default OFF): file open/read/
+ * write census with paths + forge max offsets, sampled dump to stderr.
+ * Logging only; guest semantics unchanged on or off. */
+int  ac4_watch36_on(void);
+void ac4_watch36_file_dump(const char*tag);
+
+/* Implemented shims (one per imported name; see kernel32.c for semantics
+ * and documented simplifications). */
+void ac4_k32_GetProcessHeap(Cpu*c);
+void ac4_k32_HeapCreate(Cpu*c);
+void ac4_k32_HeapAlloc(Cpu*c);
+void ac4_k32_HeapFree(Cpu*c);
+void ac4_k32_HeapReAlloc(Cpu*c);
+void ac4_k32_HeapSize(Cpu*c);
+void ac4_k32_LocalAlloc(Cpu*c);
+void ac4_k32_LocalFree(Cpu*c);
+void ac4_k32_VirtualAlloc(Cpu*c);
+void ac4_k32_VirtualFree(Cpu*c);
+void ac4_k32_VirtualProtect(Cpu*c);
+void ac4_k32_VirtualQuery(Cpu*c);
+void ac4_k32_CreateFileA(Cpu*c);
+void ac4_k32_CreateFileW(Cpu*c);
+void ac4_k32_ReadFile(Cpu*c);
+void ac4_k32_WriteFile(Cpu*c);
+void ac4_k32_SetFilePointer(Cpu*c);
+void ac4_k32_GetFileSize(Cpu*c);
+void ac4_k32_GetFileSizeEx(Cpu*c);
+void ac4_k32_CloseHandle(Cpu*c);
+void ac4_k32_GetFileType(Cpu*c);
+void ac4_k32_SetEndOfFile(Cpu*c);
+void ac4_k32_FlushFileBuffers(Cpu*c);
+void ac4_k32_DeleteFileA(Cpu*c);
+void ac4_k32_DeleteFileW(Cpu*c);
+void ac4_k32_GetFileAttributesA(Cpu*c);
+void ac4_k32_GetFileAttributesW(Cpu*c);
+void ac4_k32_FindFirstFileA(Cpu*c);
+void ac4_k32_FindNextFileA(Cpu*c);
+void ac4_k32_FindClose(Cpu*c);
+void ac4_k32_CreateDirectoryA(Cpu*c);
+void ac4_k32_CreateDirectoryW(Cpu*c);
+void ac4_k32_GetCurrentDirectoryA(Cpu*c);
+void ac4_k32_GetCurrentDirectoryW(Cpu*c);
+void ac4_k32_SetCurrentDirectoryA(Cpu*c);
+void ac4_k32_TlsAlloc(Cpu*c);
+void ac4_k32_TlsGetValue(Cpu*c);
+void ac4_k32_TlsSetValue(Cpu*c);
+void ac4_k32_TlsFree(Cpu*c);
+void ac4_k32_InitializeCriticalSection(Cpu*c);
+void ac4_k32_InitializeCriticalSectionAndSpinCount(Cpu*c);
+void ac4_k32_EnterCriticalSection(Cpu*c);
+void ac4_k32_LeaveCriticalSection(Cpu*c);
+void ac4_k32_TryEnterCriticalSection(Cpu*c);
+void ac4_k32_DeleteCriticalSection(Cpu*c);
+void ac4_k32_CreateThread(Cpu*c);
+void ac4_k32_WaitForSingleObject(Cpu*c);
+void ac4_k32_WaitForMultipleObjects(Cpu*c);
+void ac4_k32_CreateEventA(Cpu*c);
+void ac4_k32_CreateEventW(Cpu*c);
+void ac4_k32_SetEvent(Cpu*c);
+void ac4_k32_ResetEvent(Cpu*c);
+void ac4_k32_CreateMutexW(Cpu*c);
+void ac4_k32_CreateSemaphoreA(Cpu*c);
+void ac4_k32_ReleaseSemaphore(Cpu*c);
+void ac4_k32_GetExitCodeThread(Cpu*c);
+void ac4_k32_Sleep(Cpu*c);
+void ac4_k32_SleepEx(Cpu*c);
+void ac4_k32_GetCurrentThreadId(Cpu*c);
+void ac4_k32_GetCurrentProcessId(Cpu*c);
+void ac4_k32_GetCurrentProcess(Cpu*c);
+void ac4_k32_GetCurrentThread(Cpu*c);
+void ac4_k32_SwitchToThread(Cpu*c);
+void ac4_k32_GetTickCount(Cpu*c);
+void ac4_k32_QueryPerformanceCounter(Cpu*c);
+void ac4_k32_QueryPerformanceFrequency(Cpu*c);
+void ac4_k32_GetSystemTimeAsFileTime(Cpu*c);
+void ac4_k32_GetModuleHandleA(Cpu*c);
+void ac4_k32_GetModuleHandleW(Cpu*c);
+void ac4_k32_LoadLibraryA(Cpu*c);
+void ac4_k32_LoadLibraryW(Cpu*c);
+void ac4_k32_FreeLibrary(Cpu*c);
+void ac4_k32_GetProcAddress(Cpu*c);
+void ac4_k32_GetModuleFileNameA(Cpu*c);
+void ac4_k32_GetModuleFileNameW(Cpu*c);
+void ac4_k32_IsDebuggerPresent(Cpu*c);
+void ac4_k32_GetLastError(Cpu*c);
+void ac4_k32_SetLastError(Cpu*c);
+void ac4_k32_OutputDebugStringA(Cpu*c);
+void ac4_k32_GetVersion(Cpu*c);
+void ac4_k32_GetVersionExA(Cpu*c);
+void ac4_k32_GetSystemInfo(Cpu*c);
+void ac4_k32_MultiByteToWideChar(Cpu*c);
+void ac4_k32_WideCharToMultiByte(Cpu*c);
+void ac4_k32_lstrlenA(Cpu*c);
+void ac4_k32_lstrlenW(Cpu*c);
+void ac4_k32_InterlockedIncrement(Cpu*c);
+void ac4_k32_InterlockedDecrement(Cpu*c);
+void ac4_k32_InterlockedExchange(Cpu*c);
+void ac4_k32_InterlockedExchangeAdd(Cpu*c);
+void ac4_k32_RaiseException(Cpu*c);
+void ac4_k32_SetUnhandledExceptionFilter(Cpu*c);
+void ac4_k32_GetStdHandle(Cpu*c);
+void ac4_k32_ExitProcess(Cpu*c);
+void ac4_k32_GetCommandLineA(Cpu*c);
+void ac4_k32_GetCommandLineW(Cpu*c);
+void ac4_k32_GetStartupInfoW(Cpu*c);
+void ac4_k32_GetEnvironmentVariableA(Cpu*c);
+void ac4_k32_GetEnvironmentVariableW(Cpu*c);
+void ac4_k32_EncodePointer(Cpu*c);
+void ac4_k32_DecodePointer(Cpu*c);
+void ac4_k32_GetACP(Cpu*c);
+void ac4_k32_GetOEMCP(Cpu*c);
+void ac4_k32_IsValidCodePage(Cpu*c);
+
+uint32_t ac4_heap_alloc(Cpu*c,uint32_t size,int zero); /* for other shim modules */
+int ac4_heap_free(Cpu*c,uint32_t p);
+void ac4_k32_HeapSetInformation(Cpu*c);
+void ac4_k32_HeapQueryInformation(Cpu*c);
+void ac4_k32_ExitThread(Cpu*c);
+void ac4_k32_ResumeThread(Cpu*c);
+void ac4_k32_SuspendThread(Cpu*c);
+void ac4_k32_TerminateProcess(Cpu*c);
+void ac4_k32_SetErrorMode(Cpu*c);
+void ac4_k32_IsProcessorFeaturePresent(Cpu*c);
+void ac4_k32_GetCPInfo(Cpu*c);
+void ac4_k32_GetLocaleInfoA(Cpu*c);
+void ac4_k32_GetLocaleInfoW(Cpu*c);
+void ac4_k32_LCMapStringW(Cpu*c);
+void ac4_k32_CompareStringW(Cpu*c);
+void ac4_k32_GetStringTypeW(Cpu*c);
+void ac4_k32_GetEnvironmentStringsW(Cpu*c);
+void ac4_k32_FreeEnvironmentStringsW(Cpu*c);
+void ac4_k32_ExpandEnvironmentStringsA(Cpu*c);
+void ac4_k32_SetHandleCount(Cpu*c);
+void ac4_k32_GetConsoleMode(Cpu*c);
+void ac4_k32_SetConsoleMode(Cpu*c);
+void ac4_k32_GetConsoleCP(Cpu*c);
+void ac4_k32_WriteConsoleW(Cpu*c);
+void ac4_k32_SetConsoleCtrlHandler(Cpu*c);
+void ac4_k32_GetTimeZoneInformation(Cpu*c);
+void ac4_k32_GetLocalTime(Cpu*c);
+void ac4_k32_GetSystemTime(Cpu*c);
+void ac4_k32_FileTimeToLocalFileTime(Cpu*c);
+void ac4_k32_LocalFileTimeToFileTime(Cpu*c);
+void ac4_k32_FileTimeToSystemTime(Cpu*c);
+void ac4_k32_SystemTimeToFileTime(Cpu*c);
+void ac4_k32_GlobalMemoryStatus(Cpu*c);
+void ac4_k32_GlobalMemoryStatusEx(Cpu*c);
+void ac4_k32_IsWow64Process(Cpu*c);
+void ac4_k32_IsValidLocale(Cpu*c);
+void ac4_k32_GetUserDefaultLCID(Cpu*c);
+void ac4_k32_GetFullPathNameA(Cpu*c);
+void ac4_k32_GetFullPathNameW(Cpu*c);
+void ac4_k32_GetTempPathA(Cpu*c);
+void ac4_k32_GetTempPathW(Cpu*c);
+void ac4_k32_GetDiskFreeSpaceA(Cpu*c);
+void ac4_k32_GetDiskFreeSpaceW(Cpu*c);
+void ac4_k32_GetDriveTypeA(Cpu*c);
+void ac4_k32_GetDriveTypeW(Cpu*c);
+void ac4_k32_GetLogicalDriveStringsA(Cpu*c);
+void ac4_k32_FormatMessageA(Cpu*c);
+void ac4_k32_AreFileApisANSI(Cpu*c);
+void ac4_k32_DebugBreak(Cpu*c);
+void ac4_k32_RtlUnwind(Cpu*c);
+void ac4_k32_UnhandledExceptionFilter(Cpu*c);
+void ac4_k32_GetProcessAffinityMask(Cpu*c);
+void ac4_k32_SetProcessAffinityMask(Cpu*c);
+void ac4_k32_SetThreadAffinityMask(Cpu*c);
+void ac4_k32_SetThreadPriority(Cpu*c);
+void ac4_k32_SetThreadPriorityBoost(Cpu*c);
+void ac4_k32_SetPriorityClass(Cpu*c);
+void ac4_k32_OpenThread(Cpu*c);
+void ac4_k32_WaitForMultipleObjectsEx(Cpu*c);
+void ac4_k32_MoveFileA(Cpu*c);
+void ac4_k32_CopyFileA(Cpu*c);
+void ac4_k32_RemoveDirectoryA(Cpu*c);
+void ac4_k32_SetFileAttributesA(Cpu*c);
+void ac4_k32_GetFileTime(Cpu*c);
+void ac4_k32_SetFileTime(Cpu*c);
+void ac4_k32_GetFileInformationByHandle(Cpu*c);
+void ac4_k32_FindFirstFileExA(Cpu*c);
+void ac4_k32_LockFile(Cpu*c);
+void ac4_k32_UnlockFile(Cpu*c);
+void ac4_k32_LockFileEx(Cpu*c);
+void ac4_k32_GetOverlappedResult(Cpu*c);
+void ac4_k32_CancelIo(Cpu*c);
+void ac4_k32_PeekNamedPipe(Cpu*c);
+void ac4_k32_ReadConsoleInputA(Cpu*c);
+void ac4_k32_FlushConsoleInputBuffer(Cpu*c);
+void ac4_k32_SetStdHandle(Cpu*c);
+void ac4_k32_EnumSystemLocalesA(Cpu*c);
+void ac4_k32_SetEnvironmentVariableA(Cpu*c);
+void ac4_k32_GetPrivateProfileStringW(Cpu*c);
+void ac4_k32_GetPrivateProfileIntW(Cpu*c);
+void ac4_k32_WritePrivateProfileStringW(Cpu*c);
+void ac4_k32_GetPrivateProfileSectionNamesW(Cpu*c);
+void ac4_k32_CreateProcessA(Cpu*c);
+void ac4_k32_CreateProcessW(Cpu*c);
+void ac4_k32_ReadFileEx(Cpu*c);
+void ac4_k32_WriteFileEx(Cpu*c);
+#endif

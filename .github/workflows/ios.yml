@@ -1,0 +1,62 @@
+# The Good Pirate iOS CI — public source only, shell-only IPA.
+# No game data or extracted/derived assets are in this repository.
+name: The Good Pirate iOS (unsigned IPA)
+on:
+  workflow_dispatch:
+    inputs:
+      verify_msl:
+        description: "Compile-verify all MSL shaders"
+        type: boolean
+        default: true
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain versions
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - name: MSL compile verification
+        if: inputs.verify_msl
+        run: |
+          if ls build/shaders/*.dxbc >/dev/null 2>&1; then
+            chmod +x tools/verify_msl.sh
+            tools/verify_msl.sh --compile --report build/msl-report.json
+          else
+            echo "MSL verification skipped: no extracted shaders in public repo (by design)"
+          fi
+      - name: Upload MSL report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: msl-report
+          path: build/msl-report.*
+          if-no-files-found: ignore
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build unsigned app
+        run: |
+          set -o pipefail
+          xcodebuild -project TheGoodPirate.xcodeproj -scheme TheGoodPirate \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+            -derivedDataPath build/DerivedData build | tee build/xcodebuild.log
+      - name: Package unsigned IPA
+        run: |
+          APP=$(find build/DerivedData -name 'TheGoodPirate.app' -maxdepth 6 | head -1)
+          test -n "$APP"
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          (cd build && zip -qry TheGoodPirate-unsigned.ipa Payload)
+          ls -lh build/TheGoodPirate-unsigned.ipa
+          shasum -a 256 build/TheGoodPirate-unsigned.ipa
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheGoodPirate-unsigned-ipa
+          path: build/TheGoodPirate-unsigned.ipa
+          retention-days: 14

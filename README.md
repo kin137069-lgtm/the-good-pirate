@@ -1,0 +1,589 @@
+# The Good Pirate — iOS native port
+
+> Renamed to **The Good Pirate** and made public 2026-12-17 on Hamza's order.
+> Public repo contains only our own source: no game data, extracted shaders,
+> function lists, pipeline keys or sidecar indexes. CI builds a shell-only
+> unsigned IPA; full data stays local.
+
+The Good Pirate (PC, game.exe) statically recompiled
+ahead-of-time to native ARM64 for iPhone 11 Pro (A13, 4 GB), 2 GB RAM cap.
+100% native CPU: no emulator, interpreter, JIT, Box64 or Wine at runtime.
+Native Metal only: no DXVK/MoltenVK/Vulkan. All single-player DLC included;
+multiplayer and non-English data already cleaned (18.541 GB verified in game/).
+
+Generated/derived code and game data stay **local only, never in this public repo.**
+
+## Architecture
+
+- `src/lifter/` — Python+capstone x86->C lifter. Decodes functions from
+  `functions.json` (152,388 candidates, 87.1% .text coverage) and emits C
+  with explicit `Cpu` state. Unsupported instructions become counted
+  `ac4_todo()` markers that abort at runtime — never silently wrong code.
+- `src/runtime/` — `cpu.h` (guest CPU state, EFLAGS helpers, guest-memory
+  accessors, call dispatch), `runtime.h/.c` (Win32/online-service-offline/Bink/
+  input/audio/file shim interfaces; stubs log and abort until implemented).
+- `src/metal/` — Direct3D 11 -> native Metal interface. DXBC shaders are
+  pre-translated to MSL offline; Metal pipelines are baked on-device at
+  first launch into a disk binary archive (batched, resumable), then loaded
+  on demand under a capped live set with LRU eviction.
+- `game/` — cleaned PC data (SP + English + all SP DLC). Pre-translation
+  (full-res ASTC textures, audio/video, forge layout; quality in in-game settings) is a later phase.
+- `build/` — generated sample code/objects (regenerable, do not commit).
+
+## Phase 4B status (2026-12-16)
+
+First real KERNEL32 shims in `src/runtime/kernel32.c/.h`: **104 of 188**
+KERNEL32 imports implemented (heap/VirtualAlloc arenas in guest memory,
+file I/O mapped case-insensitively under the game root with writes to a
+save root, TLS, critical sections, events/mutex/semaphore, timing,
+module/GetProcAddress, string conversion, Interlocked). Convention:
+lifted calls push the return VA, args at `[esp+4...]`, stdcall
+callee-cleanup in the shim. `gen_imports.py` wires declared shims and
+keeps log+abort stubs for the other 290 imports. Host unit test
+(`src/runtime/kernel32_test.c`) passes 361 checks; kernel32+runtime+
+imports compile to Mach-O arm64. CreateThread returns a fake handle and
+does not run the guest thread yet — that plus the PE loader/CRT boot
+path are next.
+
+## Phase 4A status (2026-12-16)
+
+Differential testing (`tools/difftest.py`): 600 pure functions
+(300 int / 180 SSE / 120 x87, fully lifted, no calls/segments/string ops)
+lifted to C, compiled natively, and compared against Unicorn x86-32 from
+identical randomized state (full image mapped, scratch/stack/TEB,
+4 cases per function). **1,078/1,080 compared cases pass (99.81%),
+487/489 functions**; int and SSE are 100% of compared cases, and a second
+600-function seed passes 99.65%. The harness found and we fixed real
+lifter bugs: x87 two-operand destination (`fsub st(1),st(0)`), fnstsw
+TOP bits, fistp rounding-control, shift/rotate and imul/mul flags,
+movss upper-lane zeroing, packed-shift lane widths, push/pop word ESP.
+The only remaining mismatches are x87 80-bit-vs-double precision
+(1-ulp double stores, fistp of huge values) - a documented limitation
+on ARM64. Report: `build/difftest/report.txt`.
+
+## Phase 3 status (2026-12-16)
+
+fs:/TEB modeled (guest TEB at 0x7ffde000; census: game reads fs:[0] SEH chain
+and fs:[0x2c] TLS array; unknown offsets stay counted TODOs), segment
+push/pop/mov lifted, import thunks generated (394 imports / 29 DLLs,
+`src/lifter/gen_imports.py` -> `src/runtime/imports.h/.c`, stubs log+abort,
+call/jmp through IAT dispatch via `ac4_call_import`), exact function extents
+via control-flow reachable-set decode (665/4,986 sampled extents changed,
+false-boundary insns removed), jump tables lifted as switch-goto (58 tables,
+356 in-function targets in sample). Same sample: **98.9% fully lifted**
+(was 97.1%), TODO instructions **152** (was 446). Generated C + runtime +
+imports compile to Mach-O arm64.
+
+## Phase 2 status (2026-12-16)
+
+Lifter now covers integer/control-flow (phase 1) plus SSE (moves, ps/pd/ss/sd
+arithmetic, logic, shuffles, comiss, conversions, sqrt/min/max, cmpps masks),
+x87 stack ops (fld/fstp/fild/fistp, fadd/fsub/fmul/fdiv, fcom/fucomip, fxch;
+held as double, 80-bit extended approximated), and lock xadd/cmpxchg/add/sub/
+inc/dec via `__atomic` builtins. Same 4,995-function stride sample:
+**97.1% fully lifted** (was 67.6%), TODO instructions **0.1%** (was 14.9%).
+Remaining TODOs are mostly fs: segment/TLS accesses, segment pushes, in/out,
+rdtsc and MMX. Generated C + runtime compile to Mach-O arm64
+(`clang --target=arm64-apple-ios14.0`, freestanding shim headers in
+`tools/ios-shim/` until a real iOS SDK is used).
+
+Quality note: textures are pre-translated ASTC at full resolution; texture
+quality/resolution/effects are in-game settings with per-device presets
+(default preset fits the 2 GB RAM cap).
+
+## Rules
+
+- Storage: workspace hard limit 100 GB (`~/workspace/storage-guard.sh`
+  before heavy output); stop and remind Hamza at/over it; delete nothing
+  without his explicit word.
+- Private builds only until Hamza confirms on-device and says release.
+- No RAM/FPS/fix claim without his logs/photos.
+
+## Phase 4 status (2026-12-16)
+
+Differential testing vs Unicorn: 99.81% of 1,080 compared cases pass
+(int/SSE 100%; remaining = x87 80-bit vs double). First real KERNEL32
+shims: 104/188 implemented (heap/virtual, file I/O, TLS, sync, timing),
+361 host checks pass, CreateThread still fake. SEH handlers/filters found
+in .rdata are all already seeded in functions.json (0 new). MMX + rdtsc
+lifted. Sample: **99.2% fully lifted**, TODO instructions **61**.
+Generated C + runtime + imports + kernel32 compile to Mach-O arm64.
+Next: PE loader/CRT boot path, real guest threads.
+
+## Phase 5 status (2026-12-16)
+
+Boot path built: PE loader (fixed base, no relocations, TLS/PEB/TEB,
+402 imports incl. delay-load Steam), all 402 imports wired to shims
+(KERNEL32 188/188, USER32/ADVAPI32/online-service-offline/GFSDK/D3D11+DXGI fake
+COM/Steam-offline/Bink/WS2-offline), real guest threads (pthread per
+thread, own TEB/TLS/stack; 11-check thread/SEH test + 366-check
+kernel32 test pass), SEH dispatch (RaiseException chain walk +
+RtlUnwind). Boot closure: 5,179 lifted functions (entry + 613 CRT
+static initializers + call closure + trace seeds), 16 TODO insns.
+Host boot trace: 47,046 import calls through CRT init, static
+initializers, WinMain, Steam/online-service offline startup, engine allocator,
+7 guest threads, Graphics_DX11 config read/write. Stop point: SIGSEGV
+in fn_641210 (wild pointer) before window/D3D11 creation. Runtime +
+boot chunk compile to Mach-O arm64. Storage 58.9 GB.
+Next: debug stop-point pointer, reach window/D3D11 creation, Metal layer.
+
+## Phase 6 status (2026-12-16)
+
+Wild-pointer root cause found and fixed: TLS shims used the main
+thread's TLS array for every guest thread, so workers overwrote
+main-thread slots (bogus vsnprintf buffer). Boot now runs through
+forge open/read, subsystem init, the Wwise sound window
+(CreateWindowExA), MMDeviceEnumerator + XAudio2 (Initialize,
+CreateMasteringVoice, GetDeviceDetails, CreateSourceVoice, Start)
+and DirectInput8 keyboard/mouse creation. Two more stack-corruption
+root causes fixed along the way: generic fake COM cleaned 8 args for
+every method, and the XAudio2.7 vtable order was wrong (slot4 is
+GetDeviceDetails, not UnregisterForCallbacks; voice interfaces have
+no IUnknown base). Traced D3D11/DXGI COM is built (30 interfaces,
+per-method log/census, correct stdcall cleanup, plausible
+enumeration/desc/Map/Present semantics, unit-tested) but the game
+has not called it yet: boot stops with SIGSEGV in input init
+(fn_61b940, [edi+0xc] with edi=0) at 50,079 traced imports, closure
+10,876 functions. Main window / D3D11CreateDevice /
+CreateDXGIFactory not yet reached, so the in-game D3D11 census is
+still empty. Runtime compiles to Mach-O arm64; storage ~58.9 GB.
+Next: debug the input-init clobber, reach D3D11 creation + census,
+then the real Metal layer.
+
+## Phase 7 status (2026-12-16)
+
+Input-init crash root cause proven and fixed: DirectInput COM arg
+counts double-counted `this` (EnumObjects cleaned one extra dword
+per call, clobbering the caller's saved registers). EnumDevices
+callback implemented; GFSDK MultiRes/PSM fail honestly (game
+accepts); traced Direct3D9 tables added. Boot now reaches
+CreateDXGIFactory1, D3D11CreateDevice (levels 11_0/10_1/10_0),
+the main ScimitarEngineWindowClass window, 21 runtime HLSL
+compiles + input layouts, and a capability-probe device that
+creates buffers/textures/views/shaders and issues one Draw
+(traced stubs only, no pixels). Shader census: 8 distinct DXBC
+bytecodes (1 VS, 7 PS) + 21 HLSL compiles. No swapchain/Present
+yet: boot deadlocks at ~56.4k imports (main waits event 0x250,
+worker waits event 0x23c, one thread spins SwitchToThread).
+Closure 14,493 functions. Runtime compiles to Mach-O arm64;
+storage 59.1 GB. Next: break the deadlock, reach swapchain.
+
+## Phase 8 status (2026-12-16)
+
+Deadlock root cause found and fixed: overlapped forge ReadFile never
+published completion (offset ignored, Internal/InternalHigh unset,
+hEvent never signaled, GetOverlappedResult returned 0 bytes), so the
+streaming worker waited forever on event 0x23c and main on 0x250.
+ApexParticles load failure and missing window-activation messages
+were proven non-causes; the SwitchToThread thread is an idle
+message pump. Boot advanced 56.4k -> 68.4k imports, closure
+26,762 functions, census grew to CreateTexture2D x25 / SRV x23 with
+real texture descs. No swapchain/Present yet: stop point is unknown
+indirect VA 0x007cccd0 in the streaming worker (seeded). Runtime
+compiles to Mach-O arm64; storage 59.3 GB.
+Next: continue seeding to swapchain + first Present, then Metal.
+
+## Phase 9 status (2026-12-16)
+
+Swapchain and first Present reached. Regional pre-seed
+0x400000-0x800000 (+28,189 seeds, 32 chunks) grew the closure to
+53,642 functions; boot runs 197,844 imports to Present #10 with a
+clean bounded exit (AC4_PRESENT_CAP). Swapchain: 1920x1080
+R8G8B8A8_UNORM, 1 buffer, windowed, DISCARD; backbuffer same.
+Root causes fixed en route: GUID-aware QueryInterface/GetParent
+(IDXGIDevice1 -> adapter -> factory1 chain), missing
+IDXGIDeviceSubObject::GetDevice slot in swapchain table, GetDesc
+64B copy clobbering caller locals, CopySubresourceRegion /
+IASetVertexBuffers arg counts, Map 16MB-per-call heap leak.
+Census: 953 shader creates (874 distinct DXBC, 7.13 MB), 2065
+queries, 132 buffers, 44 textures, 67 SRV / 40 UAV / 27 RTV, no
+depth-stencil view yet; per-frame loading quad = 3 Map/Unmap,
+7 RTVs, full state set, Draw(6), Present(sync=1). Runtime +
+boot chunk compile to Mach-O arm64; storage 59.9 GB.
+Next: past loading frames to menu, then the real Metal layer.
+
+## Phase 10 status (2026-12-16)
+
+Two tracks. (A) Past loading into logo videos: full regional pre-seed
+grew the closure to 157,743 functions; real USER32 message queue
+delivers activation/focus/size to the guest wndproc; ShowCursor
+counter and Bink frame-advance semantics fixed; forge streaming
+(251 overlapped reads, 65.5 MB by Present #3000) completes and ends
+the disclaimer. Boot plays warning_disclaimer -> TWIMTBP logo
+(175/175 frames) -> abstergo_logo, with clean bounded exits at
+Present caps 300/1000/3000 and 1.12M imports at cap 300. Census:
+228 textures (BC3 x97, BC1 x77), 251 SRV, 214 buffers; still no
+DSV, DrawIndexed or deferred command lists — video/loading quad,
+not menu yet. Stop point: deterministic SIGSEGV in abstergo_logo
+because Wwise audio teardown at disclaimer end zeroes the queue
+singleton before the next sound-event post. (B) DXBC->MSL:
+distinct shaders dumped to build/shaders/ (874 files, 7.13 MB,
+exact vs census); src/metal/dxbc2msl.py translates VS/PS/CS with
+zero unsupported instructions — 862/874 fully translated (98.6%),
+716 caveat-free; GS/HS/DS (12 shaders) have no Metal equivalent
+and emit counted markers. MSL is structure-checked but not
+compile-verified (no Metal compiler on this box); main caveat is
+sample_c_lz needing a lod-clamped comparison sampler at runtime.
+Runtime compiles to Mach-O arm64; storage 62.0 GB.
+Next: Wwise teardown root cause, ac4bf_logo -> title screen census,
+Metal compile verification of generated MSL.
+
+## Phase 11 status (2026-12-16)
+
+Wwise teardown root-caused and fixed: the guest install root is
+C:\TGP, but our path normalizer kept "TGP" as a bundle component, so
+the sounddata exists-check failed, no .pck packages registered,
+LoadBank("Init.bnk") returned 42, and the game shut Wwise down,
+zeroing the queue singleton that the next sound-event post then
+dereferenced. normalize_rel now maps C:\TGP to the bundle root; real
+.pck files open, the Init bank loads, and boot plays all logos:
+warning_disclaimer, TWIMTBP 175/175, abstergo_logo 90/90,
+ac4bf_logo 150/150, continuing into post-logo rendering passes at
+Present ~4,300-4,550. A second bug fell out: the traced
+ID3D11DeviceContext table was missing GetType/GetContextFlags
+(FinishCommandList at the wrong slot, null call), and
+CreateDeferredContext returned the immediate context; both fixed,
+with ID3D11CommandList added. Census now includes depth-stencil
+views x15 (D24_UNORM_S8_UINT), ClearDepthStencilView x376,
+Finish/ExecuteCommandList x470 over 5 deferred contexts, Dispatch
+x564, textures 310, SRV 335, RTV 86, UAV 60; still no DrawIndexed
+or UpdateSubresource, so title press-start is not visually proven
+(no pixels yet). Shaders unchanged at 874 distinct DXBC / 98.6%
+MSL coverage. Input is DirectInput8 keyboard+mouse GetDeviceState
+twice per frame; no XInput/async-key polling observed.
+kernel32_test 381 checks pass; runtime compiles to Mach-O arm64;
+storage 62.1 GB. Stop point: unknown indirect VA chain on worker
+threads, one real missing function seeded per iterate cycle.
+Next: seed to a clean bounded exit in the post-logo scene, watch
+for DrawIndexed (real geometry), then the Metal layer.
+
+## Phase 12 status (2026-12-16)
+
+Batch seeding works: discovery collect mode records every unknown
+VA across threads in one run (parked, never fake-executed, grace
+exit 43), and a new immediate-referenced-function scan seeded
+2,294+431 functions discovery had missed (referenced only as
+immediates in .text). Closure is 161,170 functions / 9,400,074
+insns / 2,059 TODO. The post-logo SIGSEGV chain was online-service offline
+init: empty password, NULL/empty CD-key list (caller requires
+count>0 with "ORBIT" prefix), unwritten overlapped result, and
+GetAchievements writing its list to arg0 instead of arg2; all
+fixed at root, watchpoint proved [obj+0x34] now created. Lifter
+gained scas/cmps (CRT strlen) and deterministic temp names so
+hash-skip compile actually skips. Milestone: clean bounded
+Present-cap exit 42 at Present 5600, no unknown VAs, reproduced
+twice with zero recompiles on the repeat. Census: Draw 22,858,
+Dispatch 9,414, Finish/ExecuteCommandList 7,845, textures 311,
+SRV 335, DSV 15 (D24), UAV creates 14,913; still no DrawIndexed,
+index buffers, UpdateSubresource, new shaders (874 distinct DXBC,
+98.6% MSL coverage unchanged) or save/profile activity, so title
+press-start remains unproven and synthetic Enter+click injection
+(polls 4200-4260) showed no transition. Beyond the cap a SIGSEGV
+at Present 5771 (fault guest 0xc, fn_a47ea0 chain) is the next
+stop point. Runtime compiles to Mach-O arm64; storage 59.4 GB.
+
+## Phase 13 status (2026-12-16)
+
+Injection on/off separated at cap 6000: off = clean exit 42,
+on = SIGSEGV Present ~5,572 — but cap 12000 with injection off
+also crashes (Present 7,542, EnterCriticalSection wrapper,
+garbage CS), so the crash is time/state-caused and injection
+only accelerates it. Disassembly: UI page code loads
+"UI_Page_Common_curosrPcLayout"; the resource entry's container
+owner field [container+0x28] is null, so [entry+4]=0 and CS
+wrappers dereference [0+8]. Why that subsystem field is null is
+the next watchpoint target. CS shim now rejects misaligned /
+uncommitted-region CS addresses (log+skip); guest crash remains,
+proving it is guest-side. No DrawIndexed, new shaders (874
+distinct DXBC), save/profile or menu activity yet; furthest
+clean exit Present 6000. kernel32.c compiles Mach-O arm64;
+storage 60.1 GB.
+
+## Phase 14 status (2026-12-16)
+
+UI container traced (AC4_TRACE_UI): container+0x28 owner is NOT null;
+the cursor-layout entry's resource field +0x14 is never set, so the
+entry is created and destroyed every frame and intermittently races a
+worker into a wild-pointer SIGSEGV in the 7fc310 chain. The layout
+string lives in DataPC_extra.forge, which opens and streams, but
+DataPC_TitleScreen.forge never opens and no save/profile activity
+occurs. Injection timing was also wrong (fired before the UI page
+first updated); repeated Enter+click injection from poll 4400 to
+Present 7152 produced no transition, DrawIndexed, or new file
+activity. Overlapped reads now log file+offset. Runtime compiles
+Mach-O arm64. Next: find the load-completion path that sets
+entry+0x14 / gates the TitleScreen world load.
+
+## Phase 15 status (2026-12-16)
+
+Entry+0x14 load path traced end to end (static report
+`build/boot/phase15_static.md`): the only setter for a hash-registered
+entry is `ad23a0`, called solely from the Flash/ActionScript layer
+(`afea60` registration case, AS event code 0x18) when a named movie clip
+instantiates; the other setter creates unregistered anonymous entries.
+Container+0x60/+0x64 are FireTween jobs and a listener registry, not load
+queues. No TitleScreen/forge-name string exists in the exe — forge/world
+names are data-driven (`*.forge` enumeration), so the TitleScreen gate is
+world/event state, not an exe literal. Dynamic counters (`[ui15]` in
+runtime.c, cap-5000 run) prove the common UI page activates once, its
+movie loads once and ticks/advances per frame, but `afea60` fires only
+once (code 0xd) and registration never happens, and no second/title page
+ever activates: upstream world state is not advancing. No shim fix was
+proven, so none was applied and the resource pointer was not faked.
+DataPC_TitleScreen.forge still never opens; no DrawIndexed/new shaders/
+save activity; churn-race SIGSEGV at Present 4657 in that run. Runtime
+compiles Mach-O arm64; storage 60.7 GB.
+Next: movie frame/time progression + who fires GoToTitleScreenEvent.
+
+## Phase 16 status (2026-12-16)
+Movie playhead advances (98.4 s accumulated, root clip ~0.71 advances/tick);
+0x1046b delta is the engine 1/15 s dt clamp, time shims healthy, no fix.
+EI callbacks registered but never invoked; AS registration 0x18 never fires.
+online-service init completes and Update/GetNextEvent are never polled — not the gate.
+No second page / TitleScreen forge / DrawIndexed yet. See PLAN.md phase 16.
+
+## Phase 17 status (2026-12-16)
+Event dispatch fully traced: GoToTitleScreenEvent is data/reflection
+constructed and queue-posted to TitleMenu's embedded listener; TitleMenu
+state 0 advances on +0x128/config/video-done. Dynamic tracing proves
+TitleMenu is never created ([0x4ded358]=0, ctor/update/handler zero hits),
+video-done=1, config bytes 0, pageMgr ready — gate is upstream initial
+world load (EngineLoadWorldEvent never posted/handled), consistent with
+TitleScreen forge never opening. Ticking movie identified as globalMaster;
+cursor layout movies live in DataPC_extra.forge at never-streamed offsets.
+APC completion semantics fixed (ReadFileEx routines queued, alertable
+waits return WAIT_IO_COMPLETION, WFMOEx consume fixed) and A/B exonerated
+as the gate: clean Present 6200, same state, no DrawIndexed/new shaders.
+Runtime compiles Mach-O arm64; storage 61.4 GB.
+Next: initial world-load poster / main flow state machine.
+
+## Phase 18 status (2026-12-16)
+Initial world load found: WinMain 407d10 synthesizes config entry from
+GameBootstrap default world (0x1333e0f7) and async-loads via 55c570
+with callback 407a90 — EngineLoadWorldEvent is not the initial poster.
+Config/cmdline/INI/registry and forge/data completeness exonerated;
+no shim fix proven or applied, nothing faked. Dispatch case8 runs,
+packages register, two 55f900 jobs post, delegate flush runs per
+frame — but LoadingThread is starved inside a412c0 #92 deserialize
+of object 0x837 in DataPC.forge (group loop a53a50/iterator a1e3c0,
+stream offsets advancing to near file end by Present 7758; long run
+then hit known churn-race SIGSEGV). TitleScreen forge, TitleMenu,
+DrawIndexed, new shaders and save activity remain downstream of
+that job. Clean Present 6200 run reproduced. Storage 62.3 GB.
+Next: per-iteration deserialize id/parent logging to split long
+group vs iterator cycle vs chunk short-read. See PLAN.md phase 18.
+
+## Phase 19 status (2026-12-16)
+Deserialize verdict proven with AC4_TRACE_DESER19 sampled logging:
+0x837 is a long group deserialize, not an iterator cycle, demand-load
+loop, or short-read — a53a50 stays at iter=1, a50b70 returns 13,146
+sub-entries, ids distinct/climbing, refills exact. It does not exit
+here because -O0 lifted deserialize runs 200-400ms per sub-entry on
+the shared host (~1h estimated for the group) and the known UI
+entry-churn race SIGSEGV (ac6589/d587f9) kills long runs at Present
+~5,800-7,700 first. No shim/file fix proven or applied, nothing
+faked; title gate still starved. AC4_D3D_QUIET added (census
+unchanged). Runtime+d3d11trace compile Mach-O arm64; storage 69.9 GB.
+Next: fix churn race at root or speed harness (clang -O1), rerun to
+gate open, census title scene. See PLAN.md phase 19.
+
+## Phase 20 status (2026-12-16)
+Race fidelity fixes (CS lifetime/dynamic table, VirtualAlloc commit
+no-zero, thread-priority mapping, RACE20 ring instrumentation default
+off) + selective 23-hot-chunk clang -O1 fast harness (~1.3x subentries,
+1.5x 9fbda0 per Present). Combined guard crashed earlier with RACE20 on;
+A/B proved pre-existing race exposed by fast timing, race runtime not a
+regression, fix not proven. Fast+race RACE20-off cap5000 crash rate
+~1/3; long cap30000 crashed Present 4718 ac6589. 0x837 deserialize,
+TitleScreen forge, TitleMenu, DrawIndexed still unreached; census/shaders
+unchanged. Storage 77.69 GB. See PLAN.md phase 20.
+
+## Phase 21 status (2026-12-16/17)
+Race root was shim-side, not guest UI churn (ring proved churn clean):
+D3D traced dispatch was unsynchronized across guest threads and Release
+leaked every object (101k UAV creates, 117k live heap blocks, registry
+exhausted). Fixed with dispatch mutex + slot reuse + heap free on final
+Release; WFMO atomic consume also fixed (not root). Crash rate cap5000:
+before 4/5 crash ring-on (~1/3 ring-off phase20), after 0/5 crash.
+Gate opened: TitleScreen + WhiteRoom forges open/read, textures 325,
+buffers 216, no save/DrawIndexed census yet (loading timeout, no crash,
+no pixels/title claim). Storage 77.80 GB. See PLAN.md phase 21.
+
+## Phase 22 status (2026-12-17)
+Profile counters proved dispatch was the hotspot: 95.9M guest calls
+with two 402-entry linear import scans each, plus arena_alloc
+99.9M, alloc_find 61.1M and find_obj 70.7M scan iterations.
+Fixed with semantics-preserving indexes only: va->fn dispatch hash
+(imports+lifted+dynamic, old search as fallback), exact-order arena
+free list + base hash (same first-fit addresses), find_obj va hash
+(phase-21 mutex/free/singleton semantics unchanged, WFMO untouched).
+Scan averages after: arena 6201->35.8, alloc_find 7865->29.1,
+find_obj 127->1.0. kernel32_test 381/381, 0 crashes in 6 runs.
+Long run: TitleScreen+WhiteRoom forges read, 325 textures, 216
+buffers, SRV 350, Draw 18,897, Dispatch 8,322, 874 distinct shaders
+(0 new, MSL 862/874), still no DrawIndexed/save/TitleMenu/pixels.
+Stop point proven by call histogram + thread stacks: after title
+deserialize jobs exit, worker spins in 8175c0 lock leaf (8162d0
+x15.3M calls, CS enter/leave x3.98M), Present stuck. Next: identify
+that critical section and its holder. Storage 65.5 GB. See PLAN.md.
+
+## Phase 23 status (2026-12-17)
+Spin site reinterpreted by disassembly: 8175c0 is
+WaitForSingleObject([ecx],INFINITE), 8162d0 is SwitchToThread — most
+threads block, one waiter (tid4148, nice 3) spins 13M+ yields on an
+async-task flag while the deserialize holder (tid4104, nice 6)
+CS-enters 4.2M+ times. SwitchToThread backoff A/B showed no
+improvement and was removed. CS table (890 entries) was linear-scanned
+under the global lock on every Enter/Leave; addr->CritSec hash index
+added, semantics unchanged, wall A/B inconclusive, no unlock claimed.
+Present stuck ~2034 in 360s run, 0 crashes, no DrawIndexed/TitleMenu
+yet. kernel32.c compiles Mach-O arm64; storage 65.5 GB. See PLAN.md.
+
+## Phase 24 status (2026-12-17)
+Root cause found: lifter FPREM/FPREM1 never cleared x87 C2, so CRT
+remainder loop (fprem/fnstsw/sahf/jp) spun forever on frame thread
+after FXAM set C2; all other threads blocked, async task never
+completed. Fixed ac4_fprem in cpu.h + lifter (quotient bits in
+C0/C1/C3, C2 cleared), 10 generated sites patched per exe bytes
+(9 fprem1, 1 fprem). Post-fix Present 2060->2306, new unknown VAs
+seeded, tex2d 400, buffers 302, no DrawIndexed/TitleMenu yet.
+New stop: all WFSO-blocked, tid4112 in CS enter; holder next.
+kernel32.c Mach-O arm64; storage 65.8 GB. See PLAN.md.
+
+## Phase 25 status (2026-12-17)
+Deadlock proven and fixed: global CS 0x2ac269c is entered in one guest
+thread and left from another; pthread recursive mutex refused the
+non-owner leave, parking holder+waiter forever. Condvar CS model now
+matches Windows leave semantics. A/B stuck Present2176/420s -> 2397/51s
+twice, tex419 buffers316 distinct shaders 889 (+15), new stop unlifted
+movmskpd f19ea8, still no DrawIndexed/TitleMenu/save. x87 audit fixed
+fxam/fprem-quotient-bits/fscale/frndint-CW/fsin-fcos-fptan-C2/lahf/
+fcom-C1, implemented fxtract/fsincos, 396-case Unicorn harness.
+kernel32_test 381/381, Mach-O arm64 proof, storage 66.0 GB. See PLAN.md.
+
+## Phase 26 status (2026-12-17)
+SSE/MMX/x87 lifter tail implemented (movmskpd, punpck, pack, pslldq,
+dup, addsub, shufpd, psadbw, movnt, cvt*2pi, mm compares, fisttp,
+sal/clc/stc/cmc); closure TODO 1987 -> 1476, SSE tail zero.
+Differential 53 insns x 300 cases vs Unicorn: 15900/15900 pass
+(131 QEMU fisttp-overflow divergences documented). Scene reached:
+clean Present-cap 6000, DrawIndexed 177438, IASetIndexBuffer 121615,
+tex419 buffers477, no save/profile, no pixels. Distinct shaders
+1105, MSL 1093/1105 fully (98.9%, VS/PS/CS 100%). Mach-O arm64
+proof, storage 66.0 GB. See PLAN.md phase 26.
+
+## Phase 27 status (2026-12-17)
+Native Metal backend built against scene census: `src/metal/metal_backend.h`
+ABI, portable recording impl + real-Metal `metal_backend_apple.mm`
+(Apple-only), DXGI->Metal/ASTC format map, CB Map ring, pipeline
+binary-archive cache with capped LRU live set, GS/HS/DS counted-skip
+strategy. Behind `AC4_METAL_BACKEND=1`; default traced path unchanged.
+Guard cap6000 clean exit 42 with backend counts matching census.
+Apple .mm is shim-syntax-checked only; real SDK/MSL/device proof needs
+Mac/CI + A13 (see `src/metal/APPLE_BUILD.md`). Next: iOS app shell/CI.
+
+## Phase 28 status (2026-12-17)
+iOS shell in `src/ios/` (CAMetalLayer, bake UI, settings presets with
+2 GB default, touch/controller input shapes, RAM/FPS log, boot glue),
+XcodeGen `project.yml` + local-only `.github/workflows/ios.yml`
+(unsigned IPA; not pushed — Hamza decides). MSL verifier
+`tools/verify_msl.sh`: structure 1093/1093 after fixing a proven
+dxbc2msl comment bug; Metal compile needs Mac/CI. ASTC census/design:
+`tools/forge_texture_census.py`, `src/metal/ASTC_PIPELINE.md`
+(38 forges, 88,431 packages; installed estimate 16.2-17.8 GB).
+Guard traced cap6000 clean. Nothing published/uploaded.
+
+## Phase 29 status (2026-12-17)
+Input wired end to end: AC4Input touch/GCController -> portable
+`src/runtime/input_state` bridge -> bootshims GetDeviceState
+(DIK256/DIMOUSESTATE20), XInputGetState (pad shape, 1167 when
+disconnected) and GetAsyncKeyState; zero default keeps host census
+identical (traced + metal cap6000 guards clean exit 42, tex419).
+Pipeline keys recorded from census: full Apple-identical keys in both
+backends, `build/data/pipeline_keys.bin` 108 keys x 56B for first-launch
+bake. Texture correlation logging (`AC4_TRACE_TEXCORR`) + correlator/
+payload-search tools: 105/165 non-trivial BC heads found inside forge
+entries across 5 forges, full-payload FNV mismatch, layout NOT proven,
+no ASTC sidecar guessed (see `src/metal/ASTC_PIPELINE.md`). Injection
+runs past scene reached new code/resources (tex444, distinct shaders
+1120, MSL 1108/1120 VS/PS/CS 100%); unknown VAs seeded, next f26a85;
+no save/profile yet. Arm64 compile proof; storage ~66.1 GB.
+
+## Phase 30 status (2026-12-17)
+f26a85 relifted (161,193 fns). Texture init is mip-chain capable
+(`ac4_metal_create_texture2d_subs`); `metal_forward_create` forwards all
+subresources (guard: 1,849 subs / 73.5 MB), Apple uploads per mip/slice.
+Per-subresource texcorr pinned mip layout for a subset: multi-mip BC1
+mip0 exact hits 8/123, mip1 at mip0+8192 exactly in extra_chr entries
+(header ~265-298 B + contiguous descending mip chain); most payloads
+still unmatched, header fields unreversed, no ASTC sidecar guessed.
+Traced + metal cap6000 guards clean exit 42. Injection repeat500 cap9000
+reproduced tex444/VS269/PS963 new-code state, zero unknowns, no
+save/profile, menu not proven. Arm64 + Apple shim syntax proof;
+storage 66.08 GB. Local only. See PLAN.md phase 30.
+
+## Phase 31 status (2026-12-17)
+Texture header proven for BC1 (59 entries, 4 forges; w/h/mips + tight
+chain u32 then mip0), chain pattern pins 130/263 BC creates / 5 forges;
+unmatched payloads classified, chunked codec proven by 4-byte-deletion
+samples but unidentified, so no ASTC sidecar guessed. Varied injection
+(keys/click/pad env, old mode preserved) reaches DataPC_Intro.forge load
+twice deterministically (tex538) then SIGSEGV in intro deserialize;
+TitleMenu/save still not proven. Audio census: Wwise creates stereo
+48kHz float source voice but SubmitSourceBuffer x0; banks/events parsed
+(48,597 main events), Bink KB2 attract bug proven; native sink design in
+src/runtime/AUDIO_DESIGN.md + audio_backend.h. Guard cap6000 clean
+exit42, arm64 compile proof, storage 66.14 GB. Local only. See PLAN.md.
+
+## Phase 32 status (2026-12-17)
+Intro SIGSEGV root was shim arena commit (256MB of 512MB) handing out
+PROT_NONE; fixed, injection reads past crash point tex593, guard cap6000
+clean. Seq6 is Enter-confirm (click irrelevant); pad-from-boot partial
+only. Texture chunk codec proven LZO1X+Adler32, decoder built, 162/263
+creates byte-exact, BC2/BC3 headers validated. Wwise zero-submit proven:
+shim never fires voice callbacks. Storage 66.87 GB. See PLAN.md phase 32.
+
+## Phase 33 status (2026-12-17)
+Intro forge streams fully (tex942, +169 shaders =1289, MSL 1277/1289
+99.1%) then deterministic null-call/SIGSEGV stop, save/menu unproven,
+8192-object registry correlate only. ASTC sidecar stage A: chunk-table
+formula dep+44+c proven (88/88 + 900/900 sampled), index of 160 unique
+chains covering 162/263 creates, ASTC proxy 37.8MB vs 40.9MB BC.
+Audio callbacks delivered env-gated: submit flow proven 14068 buffers/
+115MB real PCM, guard OFF cap6000 clean. Storage 67.33GB. Local only.
+See PLAN.md phase 33.
+
+## Phase 34 status (2026-12-17)
+Intro-end stop proven: D3D registry 8192 cap (legitimate live objects,
+not leak) -> untracked GetDesc garbage -> guest UAV loop heap
+corruption. Chunked dynamic registry growth fix; run6 clean cap11000,
+DrawIndexed 4,047,592, untracked 0, shaders 1651 MSL 99.3%, guard
+cap6000 clean tex419. Save/menu/gameplay still unproven. ASTC stage B:
+all-forge enumeration 18,415 unique chains, trace 263/263 matched,
+BC1 normals -> ASTC 6x6 decided with data. Audio AVAudioEngine sink +
+portable ring built/tested, default-off, not wired/SDK-proven.
+Storage 67.95GB. Local only. See PLAN.md phase 34.
+
+## Phase 35 status (2026-12-17)
+Injection to Present15259/DI5.58M steady-state, save/menu/gameplay/new
+forge still unproven, 10 new PS (1661 distinct, MSL99.3%). Audio sink
+wired behind both env gates, ON cap3000 accounting exact, OFF guard
+cap6000 clean. ASTC encoder absent (blocker, no download), enum3=BC1
+1-bit alpha proven, raw enum0/7/8/9 keep-raw policy, sidecar lookup+
+override implemented default-off host-tested. Arm64 compile proof,
+storage 68.87GB. Local only. See PLAN.md phase 35.
+
+## Private repo / CI (2026-12-17)
+Private repo `kin137069-lgtm/ac4-ios` (PRIVATE, shell-only CI, no game
+data, no lifted chunks). CI blocked on GitHub account billing
+(payments failed / spending limit) — see PLAN.md phase 36b.
+astcenc 5.7.1 (official ARM, hash-verified) in tools/astcenc/ (local).
+
+## Phase 36 status (2026-12-17)
+Sustained W+Shift+mouse-look vs no-input: identical forge/write/save
+state, post-Intro self-running scene, save/menu/gameplay still
+unproven; guest-watch logging added env-gated. ASTC sidecar hook
+wired dry-run default-off, A/B exact 263 would-override fallback.
+Bink census/design done; KB2 attract fix gated A/B proven, Bink2
+video decoder source is blocker. Storage 70.20GB. Local only.
+See PLAN.md phase 36.

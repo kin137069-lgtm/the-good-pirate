@@ -1,0 +1,337 @@
+/* Portable recording Metal backend (phase 27): same ABI as Apple .mm.
+ * Validates state, counts commands, implements Map ring + pipeline LRU
+ * logic in portable C so host harness A/B proves the surface. No pixels.
+ * On Apple the .mm replaces this TU (never link both). */
+#include "metal_backend.h"
+#include <stdlib.h>
+#include <string.h>
+#include <stdio.h>
+#include <pthread.h>
+
+#define MAX_RES 16384
+typedef struct { Ac4MetalHandle h; int kind; /*0 buf 1 tex 2 view 3 shader 4 layout 5 state 6 swap*/
+    uint32_t bytes, format, stage, fnv; void *backing; uint32_t map_off;
+    Ac4MetalHandle resource; /* view -> resource (phase 29 key recording) */
+    int state_kind; uint32_t words[18]; uint32_t nwords; } Res;
+static Res res[MAX_RES]; static int nres;
+static Ac4MetalConfig cfg; static int inited;
+static Ac4MetalStats st;
+static pthread_mutex_t lock=PTHREAD_MUTEX_INITIALIZER;
+/* CB ring */
+static uint8_t *ring; static size_t ring_size, ring_head; static int ring_seg;
+/* pipeline LRU */
+#define MAX_PIPE 4096
+static uint64_t pipe_keys[MAX_PIPE]; static uint32_t pipe_age[MAX_PIPE];
+static uint32_t npipe, pipe_clock, pipe_evict;
+/* per-context bound shaders (small table) */
+#define MAX_CTX 64
+static struct { Ac4MetalHandle ctx; Ac4MetalHandle sh[6];
+    Ac4MetalHandle layout, rtv[8], dsv, blend, depth, raster;
+    uint32_t nrtv; } ctxs[MAX_CTX];
+/* Distinct touched pipeline keys (phase 29), insertion order. */
+#define MAX_REC_KEYS 8192
+static Ac4PipelineKey rec_keys[MAX_REC_KEYS]; static uint32_t nrec_keys;
+
+static Res*find_res(Ac4MetalHandle h){
+    for(int i=0;i<nres;i++) if(res[i].h==h) return &res[i]; return NULL; }
+static Res*new_res(Ac4MetalHandle h,int kind){
+    Res*r=find_res(h); if(r){ r->kind=kind; return r; }
+    if(nres>=MAX_RES) return NULL;
+    r=&res[nres++]; memset(r,0,sizeof*r); r->h=h; r->kind=kind; return r; }
+
+int ac4_metal_init(const Ac4MetalConfig*c){
+    pthread_mutex_lock(&lock);
+    if(inited){ pthread_mutex_unlock(&lock); return 0; }
+    memset(&cfg,0,sizeof cfg);
+    cfg.max_live_pipelines=512; cfg.texture_budget_mb=768; cfg.cb_ring_mb=32;
+    if(c){ if(c->max_live_pipelines)cfg.max_live_pipelines=c->max_live_pipelines;
+           if(c->texture_budget_mb)cfg.texture_budget_mb=c->texture_budget_mb;
+           if(c->cb_ring_mb)cfg.cb_ring_mb=c->cb_ring_mb;
+           cfg.archive_path=c->archive_path; cfg.msl_dir=c->msl_dir; }
+    ring_size=(size_t)cfg.cb_ring_mb<<20; ring=malloc(ring_size);
+    inited=ring?1:0;
+    pthread_mutex_unlock(&lock);
+    return inited?0:-1;
+}
+void ac4_metal_shutdown(void){ pthread_mutex_lock(&lock);
+    for(int i=0;i<nres;i++) free(res[i].backing);
+    nres=0; free(ring); ring=NULL; inited=0; npipe=0; nrec_keys=0;
+    memset(ctxs,0,sizeof ctxs);
+    pthread_mutex_unlock(&lock); }
+int ac4_metal_is_apple(void){ return 0; }
+void ac4_metal_set_drawable_source(void*layer){ (void)layer; }
+
+void ac4_metal_create_swapchain(Ac4MetalHandle h,const Ac4SwapDesc*d){
+    pthread_mutex_lock(&lock); if(!inited)ac4_metal_init(NULL);
+    Res*r=new_res(h,6); if(r&&d){r->format=d->format;r->bytes=d->width*d->height*4;}
+    st.commands++; pthread_mutex_unlock(&lock); }
+void ac4_metal_swapchain_resize(Ac4MetalHandle h,uint32_t w,uint32_t ht){
+    pthread_mutex_lock(&lock); Res*r=find_res(h);
+    if(r) r->bytes=w*ht*4; st.commands++; pthread_mutex_unlock(&lock); }
+void ac4_metal_present(Ac4MetalHandle h,uint32_t sync){
+    (void)h;(void)sync; pthread_mutex_lock(&lock);
+    st.presents++; ring_seg=(ring_seg+1)%3; ring_head=(size_t)ring_seg*(ring_size/3);
+    pthread_mutex_unlock(&lock); }
+
+void ac4_metal_create_buffer(Ac4MetalHandle h,const Ac4BufferDesc*d,
+                             const void*init,size_t n){
+    pthread_mutex_lock(&lock); if(!inited)ac4_metal_init(NULL);
+    Res*r=new_res(h,0);
+    if(r&&d){ r->bytes=d->byte_width; free(r->backing);
+        r->backing=malloc(d->byte_width?d->byte_width:16);
+        if(r->backing&&init&&n) memcpy(r->backing,init,
+            n<d->byte_width?n:d->byte_width); }
+    st.buffers++; st.commands++; pthread_mutex_unlock(&lock); }
+void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,const Ac4Tex2DDesc*d,
+    const Ac4TexSubInit*subs,uint32_t nsubs){
+    pthread_mutex_lock(&lock); if(!inited)ac4_metal_init(NULL);
+    Res*r=new_res(h,1); int astc=0;
+    if(r&&d){ r->format=ac4_metal_format_map(d->format,&astc);
+        if(d->astc_mtl_format_override){ /* phase35 sidecar real ASTC */
+            r->format=d->astc_mtl_format_override; astc=0; }
+        r->bytes=d->width*d->height*4; if(astc) st.astc_placeholders++; }
+    /* Recording backend: validate + count every subresource init so the
+     * A/B guard proves mip-chain forwarding; no pixels on Linux. */
+    for(uint32_t i=0;i<nsubs;i++) if(subs&&subs[i].data&&subs[i].bytes){
+        st.tex_init_subs++; st.tex_init_bytes+=subs[i].bytes; }
+    st.textures++; st.commands++; pthread_mutex_unlock(&lock); }
+void ac4_metal_create_texture2d(Ac4MetalHandle h,const Ac4Tex2DDesc*d,
+    const void*init,size_t n,uint32_t pitch){
+    Ac4TexSubInit s0={init,n,pitch,0};
+    ac4_metal_create_texture2d_subs(h,d,init?&s0:NULL,init?1:0); }
+void ac4_metal_create_view(Ac4MetalHandle h,Ac4MetalHandle resource,
+                           const Ac4ViewDesc*d,int kind){
+    (void)kind; pthread_mutex_lock(&lock);
+    Res*r=new_res(h,2); if(r){ r->resource=resource;
+        if(d) r->format=ac4_metal_format_map(d->format,NULL); }
+    st.views++; st.commands++; pthread_mutex_unlock(&lock); }
+void ac4_metal_create_shader(Ac4MetalHandle h,int stage,uint32_t fnv,uint32_t bytes){
+    (void)bytes; pthread_mutex_lock(&lock);
+    Res*r=new_res(h,3); if(r){r->stage=(uint32_t)stage;r->fnv=fnv;}
+    st.shaders++; st.commands++; pthread_mutex_unlock(&lock); }
+void ac4_metal_create_input_layout(Ac4MetalHandle h,uint32_t n,uint32_t fnv){
+    (void)n; pthread_mutex_lock(&lock);
+    Res*r=new_res(h,4); if(r)r->fnv=fnv; st.commands++;
+    pthread_mutex_unlock(&lock); }
+void ac4_metal_create_state(Ac4MetalHandle h,int kind,const uint32_t*w,uint32_t n){
+    pthread_mutex_lock(&lock);
+    Res*r=new_res(h,5); uint32_t fnv=2166136261u;
+    for(uint32_t i=0;i<n;i++){fnv^=w?w[i]:0;fnv*=16777619u;}
+    if(r){ r->fnv=fnv; r->state_kind=kind; r->nwords=n<18?n:18;
+        for(uint32_t i=0;i<r->nwords;i++) r->words[i]=w?w[i]:0; }
+    st.states++; st.commands++; pthread_mutex_unlock(&lock); }
+void ac4_metal_release(Ac4MetalHandle h){ pthread_mutex_lock(&lock);
+    Res*r=find_res(h); if(r){ free(r->backing); r->backing=NULL; r->h=0; }
+    pthread_mutex_unlock(&lock); }
+
+static int ctx_idx(Ac4MetalHandle ctx){
+    for(int i=0;i<MAX_CTX;i++) if(ctxs[i].ctx==ctx) return i;
+    for(int i=0;i<MAX_CTX;i++) if(!ctxs[i].ctx){ctxs[i].ctx=ctx;return i;}
+    return 0; }
+void ac4_metal_ctx_set_shader(Ac4MetalHandle ctx,int stage,Ac4MetalHandle sh){
+    pthread_mutex_lock(&lock);
+    if(stage>=0&&stage<6) ctxs[ctx_idx(ctx)].sh[stage]=sh;
+    st.commands++; pthread_mutex_unlock(&lock); }
+#define SETTER(name) void name(Ac4MetalHandle ctx,int stage,uint32_t slot,\
+    const Ac4MetalHandle*a,uint32_t n){(void)ctx;(void)stage;(void)slot;\
+    (void)a;(void)n;pthread_mutex_lock(&lock);st.commands++;\
+    pthread_mutex_unlock(&lock);}
+SETTER(ac4_metal_ctx_set_cbuffers)
+SETTER(ac4_metal_ctx_set_srvs)
+SETTER(ac4_metal_ctx_set_samplers)
+void ac4_metal_ctx_set_uavs(Ac4MetalHandle ctx,uint32_t slot,
+    const Ac4MetalHandle*a,uint32_t n){(void)ctx;(void)slot;(void)a;(void)n;
+    pthread_mutex_lock(&lock);st.commands++;pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_set_input_layout(Ac4MetalHandle ctx,Ac4MetalHandle l){
+    pthread_mutex_lock(&lock);ctxs[ctx_idx(ctx)].layout=l;st.commands++;
+    pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_set_vertex_buffers(Ac4MetalHandle ctx,uint32_t slot,
+    const Ac4MetalHandle*b,const uint32_t*s,const uint32_t*o,uint32_t n){
+    (void)ctx;(void)slot;(void)b;(void)s;(void)o;(void)n;
+    pthread_mutex_lock(&lock);st.commands++;pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_set_index_buffer(Ac4MetalHandle ctx,Ac4MetalHandle b,
+    uint32_t f,uint32_t o){(void)ctx;(void)b;(void)f;(void)o;
+    pthread_mutex_lock(&lock);st.commands++;pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_set_topology(Ac4MetalHandle ctx,uint32_t t){(void)ctx;(void)t;
+    pthread_mutex_lock(&lock);st.commands++;pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_set_render_targets(Ac4MetalHandle ctx,
+    const Ac4MetalHandle*r,uint32_t n,Ac4MetalHandle d){
+    pthread_mutex_lock(&lock);int i=ctx_idx(ctx);
+    ctxs[i].nrtv=n<8?n:8; ctxs[i].dsv=d;
+    for(uint32_t j=0;j<8;j++) ctxs[i].rtv[j]=(r&&j<n)?r[j]:0;
+    st.commands++; pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_set_blend(Ac4MetalHandle ctx,Ac4MetalHandle s,
+    const float f[4],uint32_t m){(void)f;(void)m;
+    pthread_mutex_lock(&lock);ctxs[ctx_idx(ctx)].blend=s;st.commands++;
+    pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_set_depth_state(Ac4MetalHandle ctx,Ac4MetalHandle s,
+    uint32_t r){(void)r;pthread_mutex_lock(&lock);
+    ctxs[ctx_idx(ctx)].depth=s;st.commands++;pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_set_rasterizer(Ac4MetalHandle ctx,Ac4MetalHandle s){
+    pthread_mutex_lock(&lock);ctxs[ctx_idx(ctx)].raster=s;st.commands++;
+    pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_set_viewports(Ac4MetalHandle ctx,const float*v,uint32_t n){
+    (void)ctx;(void)v;(void)n;pthread_mutex_lock(&lock);st.commands++;
+    pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_set_scissors(Ac4MetalHandle ctx,const int32_t*r,uint32_t n){
+    (void)ctx;(void)r;(void)n;pthread_mutex_lock(&lock);st.commands++;
+    pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_clear_rtv(Ac4MetalHandle ctx,Ac4MetalHandle r,const float c[4]){
+    (void)ctx;(void)r;(void)c;pthread_mutex_lock(&lock);st.commands++;
+    pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_clear_dsv(Ac4MetalHandle ctx,Ac4MetalHandle d,uint32_t f,
+    float dep,uint32_t s){(void)ctx;(void)d;(void)f;(void)dep;(void)s;
+    pthread_mutex_lock(&lock);st.commands++;pthread_mutex_unlock(&lock);}
+
+static int gs_hs_ds_bound(Ac4MetalHandle ctx){
+    int i=ctx_idx(ctx);
+    return ctxs[i].sh[AC4_STAGE_GS]||ctxs[i].sh[AC4_STAGE_HS]
+        ||ctxs[i].sh[AC4_STAGE_DS]; }
+static uint32_t hash_words29(const uint32_t*w,uint32_t n,uint32_t seed){
+    uint32_t h=seed; /* mirrors Apple hash_words exactly */
+    for(uint32_t i=0;i<n;i++){h^=w[i];h*=16777619u;h^=h>>13;}
+    return h?h:1; }
+static uint32_t view_mtl_format(Ac4MetalHandle h){
+    Res*r=find_res(h); if(!r) return 0;
+    if(r->kind==2){ Res*o=find_res(r->resource); if(!o) return 0;
+        return r->format?r->format:o->format; }
+    return r->format; }
+static void touch_pipeline(Ac4MetalHandle ctx,int is_compute){
+    int i=ctx_idx(ctx); Ac4PipelineKey k; memset(&k,0,sizeof k);
+    Res*vs=find_res(ctxs[i].sh[AC4_STAGE_VS]);
+    Res*ps=find_res(ctxs[i].sh[AC4_STAGE_PS]);
+    Res*cs=find_res(ctxs[i].sh[AC4_STAGE_CS]);
+    k.vs_fnv=vs?vs->fnv:0; k.ps_fnv=ps?ps->fnv:0; k.cs_fnv=cs?cs->fnv:0;
+    if(!k.vs_fnv&&!k.ps_fnv&&!k.cs_fnv) return;
+    /* Full key, same construction as Apple pipeline_for_ctx (phase 29):
+     * compute keys are cs-only there, so only fill render fields when
+     * a vertex shader is bound. */
+    if(is_compute){ k.vs_fnv=0; k.ps_fnv=0; } /* Apple compute key: cs only */
+    else if(k.vs_fnv){
+        k.cs_fnv=0; /* Apple render key carries no CS (phase 29 parity) */
+        Res*layout=find_res(ctxs[i].layout);
+        k.layout_fnv=layout?layout->fnv:0;
+        for(uint32_t j=0;j<ctxs[i].nrtv&&j<8;j++)
+            k.rt_formats[j]=view_mtl_format(ctxs[i].rtv[j]);
+        if(ctxs[i].dsv) k.ds_format=view_mtl_format(ctxs[i].dsv);
+        Res*blend=find_res(ctxs[i].blend),*depth=find_res(ctxs[i].depth),
+           *raster=find_res(ctxs[i].raster);
+        uint32_t wh=0;
+        if(blend) wh=hash_words29(blend->words,blend->nwords,wh^0xB1);
+        if(depth) wh=hash_words29(depth->words,depth->nwords,wh^0xD1);
+        if(raster) wh=hash_words29(raster->words,raster->nwords,wh^0xA1);
+        k.state_fnv=wh;
+    }
+    { int dup=0; for(uint32_t j=0;j<nrec_keys;j++)
+          if(!memcmp(&rec_keys[j],&k,sizeof k)){dup=1;break;}
+      if(!dup&&nrec_keys<MAX_REC_KEYS) rec_keys[nrec_keys++]=k; }
+    uint64_t h=ac4_metal_pipeline_key_hash(&k); pipe_clock++;
+    for(uint32_t j=0;j<npipe;j++) if(pipe_keys[j]==h){pipe_age[j]=pipe_clock;return;}
+    if(npipe>=cfg.max_live_pipelines&&npipe){
+        uint32_t old=0; for(uint32_t j=1;j<npipe;j++)
+            if(pipe_age[j]<pipe_age[old]) old=j;
+        pipe_keys[old]=h; pipe_age[old]=pipe_clock; pipe_evict++; return; }
+    if(npipe<MAX_PIPE){ pipe_keys[npipe]=h; pipe_age[npipe]=pipe_clock; npipe++; }
+}
+void ac4_metal_ctx_draw(Ac4MetalHandle ctx,uint32_t v,uint32_t s){
+    (void)v;(void)s;pthread_mutex_lock(&lock);
+    if(gs_hs_ds_bound(ctx)) st.skipped_gs_hs_ds++; else touch_pipeline(ctx,0);
+    st.draws++;st.commands++;pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_draw_indexed(Ac4MetalHandle ctx,uint32_t n,uint32_t s,int32_t b){
+    (void)n;(void)s;(void)b;pthread_mutex_lock(&lock);
+    if(gs_hs_ds_bound(ctx)) st.skipped_gs_hs_ds++; else touch_pipeline(ctx,0);
+    st.draw_indexed++;st.commands++;pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_draw_instanced(Ac4MetalHandle ctx,uint32_t v,uint32_t i,
+    uint32_t s,uint32_t si){(void)i;(void)si;ac4_metal_ctx_draw(ctx,v,s);}
+void ac4_metal_ctx_draw_indexed_instanced(Ac4MetalHandle ctx,uint32_t n,
+    uint32_t i,uint32_t s,int32_t b,uint32_t si){(void)i;(void)si;
+    ac4_metal_ctx_draw_indexed(ctx,n,s,b);}
+void ac4_metal_ctx_dispatch(Ac4MetalHandle ctx,uint32_t x,uint32_t y,uint32_t z){
+    (void)x;(void)y;(void)z;pthread_mutex_lock(&lock);touch_pipeline(ctx,1);
+    st.dispatches++;st.commands++;pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_copy_resource(Ac4MetalHandle ctx,Ac4MetalHandle d,
+    Ac4MetalHandle s){(void)ctx;(void)d;(void)s;pthread_mutex_lock(&lock);
+    st.commands++;pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_update_subresource(Ac4MetalHandle ctx,Ac4MetalHandle d,
+    uint32_t sub,const void*data,size_t n,uint32_t pitch){(void)ctx;(void)sub;
+    (void)pitch;pthread_mutex_lock(&lock);Res*r=find_res(d);
+    if(r&&r->backing&&data)memcpy(r->backing,data,n<r->bytes?n:r->bytes);
+    st.commands++;pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_flush(Ac4MetalHandle ctx){(void)ctx;
+    pthread_mutex_lock(&lock);st.commands++;pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx,Ac4MetalHandle l){
+    (void)ctx;(void)l;pthread_mutex_lock(&lock);st.commands++;
+    pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_execute_command_list(Ac4MetalHandle ctx,Ac4MetalHandle l){
+    (void)ctx;(void)l;pthread_mutex_lock(&lock);st.commands++;
+    pthread_mutex_unlock(&lock);}
+
+void*ac4_metal_map(Ac4MetalHandle ctx,Ac4MetalHandle h,uint32_t sub,
+    uint32_t type,uint32_t flags,uint32_t*pitch){
+    (void)ctx;(void)sub;(void)type;(void)flags;
+    pthread_mutex_lock(&lock); if(!inited)ac4_metal_init(NULL);
+    Res*r=find_res(h); void*p=NULL;
+    if(pitch)*pitch=r?r->bytes:0;
+    if(r&&r->kind==0&&ring){ /* CB ring: 256B align, wrap in segment */
+        size_t seg=ring_size/3, base=(size_t)ring_seg*seg;
+        size_t need=(r->bytes+255)&~(size_t)255; if(!need)need=256;
+        if(ring_head<base||ring_head+need>base+seg) ring_head=base;
+        r->map_off=(uint32_t)(ring_head-base); p=ring+ring_head;
+        ring_head+=need; if(pitch)*pitch=r->bytes;
+    } else if(r){ if(!r->backing)r->backing=malloc(r->bytes?r->bytes:16);
+        p=r->backing; }
+    st.maps++; pthread_mutex_unlock(&lock); return p; }
+void ac4_metal_unmap(Ac4MetalHandle ctx,Ac4MetalHandle h,uint32_t sub){
+    (void)ctx;(void)sub;pthread_mutex_lock(&lock);Res*r=find_res(h);
+    if(r&&r->kind==0&&ring&&r->backing) /* ring -> backing for A/B checks */
+        memcpy(r->backing,ring+(size_t)ring_seg*(ring_size/3)+r->map_off,
+               r->bytes);
+    st.unmaps++; pthread_mutex_unlock(&lock); }
+
+uint64_t ac4_metal_pipeline_key_hash(const Ac4PipelineKey*k){
+    uint64_t h=1469598103934665603ull; const uint32_t*w=(const uint32_t*)k;
+    for(size_t i=0;i<sizeof(*k)/4;i++){h^=w[i];h*=1099511628211ull;}
+    return h; }
+int ac4_metal_bake_pipelines(const Ac4PipelineKey*keys,uint32_t n,
+    void(*progress)(float,void*),void*ctx){
+    /* Recording backend: validate keys + progress; Apple writes archive.
+     * Resumable sidecar handled by Apple impl (archive + count file). */
+    for(uint32_t i=0;i<n;i++){ (void)ac4_metal_pipeline_key_hash(&keys[i]);
+        if(progress&&(i%64==0||i+1==n)) progress((float)(i+1)/(float)n,ctx); }
+    return 0; }
+uint32_t ac4_metal_recorded_pipeline_keys(Ac4PipelineKey*out,uint32_t max){
+    pthread_mutex_lock(&lock);
+    uint32_t n=nrec_keys<max?nrec_keys:max;
+    if(out&&n) memcpy(out,rec_keys,n*sizeof(Ac4PipelineKey));
+    uint32_t total=nrec_keys; pthread_mutex_unlock(&lock); return total; }
+int ac4_metal_dump_pipeline_keys(const char*path){
+    if(!path||!path[0]) return -1;
+    pthread_mutex_lock(&lock);
+    FILE*f=fopen(path,"wb"); if(!f){pthread_mutex_unlock(&lock);return -1;}
+    size_t wr=fwrite(rec_keys,sizeof(Ac4PipelineKey),nrec_keys,f);
+    int ok=(wr==nrec_keys&&fclose(f)==0);
+    uint32_t n=nrec_keys; pthread_mutex_unlock(&lock);
+    fprintf(stderr,"[metal] pipeline_keys dump %s keys=%u bytes=%u ok=%d\n",
+        path,n,(uint32_t)(n*sizeof(Ac4PipelineKey)),ok);
+    return ok?(int)n:-1; }
+uint32_t ac4_metal_live_pipelines(void){ return npipe; }
+uint32_t ac4_metal_pipeline_evictions(void){ return pipe_evict; }
+void ac4_metal_stats(Ac4MetalStats*out){ if(out)*out=st; }
+void ac4_metal_stats_dump(void){
+    fprintf(stderr,"[metal] apple=%d draws=%llu indexed=%llu dispatch=%llu "
+      "present=%llu map=%llu buffers=%llu tex=%llu views=%llu shaders=%llu "
+      "live_pipelines=%u evictions=%u skipped_gs_hs_ds=%llu astc_ph=%llu "
+      "tex_init_subs=%llu tex_init_bytes=%llu\n",
+      ac4_metal_is_apple(),(unsigned long long)st.draws,
+      (unsigned long long)st.draw_indexed,(unsigned long long)st.dispatches,
+      (unsigned long long)st.presents,(unsigned long long)st.maps,
+      (unsigned long long)st.buffers,(unsigned long long)st.textures,
+      (unsigned long long)st.views,(unsigned long long)st.shaders,
+      npipe,pipe_evict,(unsigned long long)st.skipped_gs_hs_ds,
+      (unsigned long long)st.astc_placeholders,
+      (unsigned long long)st.tex_init_subs,
+      (unsigned long long)st.tex_init_bytes);
+    fprintf(stderr,"[metal] recorded_pipeline_keys=%u key_bytes=%u\n",
+      nrec_keys,(uint32_t)sizeof(Ac4PipelineKey));
+    { const char*pk=getenv("AC4_PIPELINE_KEYS_OUT");
+      if(pk&&pk[0]) ac4_metal_dump_pipeline_keys(pk); } }

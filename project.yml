@@ -1,0 +1,55 @@
+# The Good Pirate iOS XcodeGen project. Generate: xcodegen generate
+# Public source only: no game data or extracted/derived assets in repo.
+name: TheGoodPirate
+options:
+  bundleIdPrefix: local.hamza
+  deploymentTarget:
+    iOS: "14.0"
+settings:
+  base:
+    CLANG_ENABLE_OBJC_ARC: YES
+    CLANG_CXX_LANGUAGE_STANDARD: c++17
+    GCC_C_LANGUAGE_STANDARD: gnu11
+    IPHONEOS_DEPLOYMENT_TARGET: "14.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    ENABLE_BITCODE: NO
+targets:
+  TheGoodPirate:
+    type: application
+    platform: iOS
+    sources:
+      - path: src/ios
+      - path: src/runtime
+        excludes:
+          - boot_main.c
+          - kernel32_test.c
+          - thread_seh_test.c
+          - input_state_test.c
+          - audio_backend_test.c
+      - path: src/metal/metal_backend_apple.mm
+      - path: src/metal/metal_format.c
+      - path: src/metal/astc_sidecar.c
+      # Lifted chunks: linked only when present in build/boot/chunks
+      # (AC4_HAVE_LIFTED_CHUNKS); otherwise AC4BootFnsStub.c serves.
+      - path: build/boot/chunks
+        optional: true
+    info:
+      path: src/ios/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.hamza.thegoodpirate
+        PRODUCT_NAME: TheGoodPirate
+        HEADER_SEARCH_PATHS: src/runtime src/metal src/ios
+        OTHER_LDFLAGS: "-framework Metal -framework QuartzCore -framework UIKit -framework Foundation -framework GameController -framework AVFoundation"
+    preBuildScripts:
+      - name: Stage local data + MSL (if present, never in public repo)
+        script: |
+          set -e
+          DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+          mkdir -p "$DEST"
+          # Converted data layout (later phase): build/data/game, build/data/msl
+          [ -d "$SRCROOT/build/data/game" ] && cp -R "$SRCROOT/build/data/game" "$DEST/" || echo "note: no build/data/game (shell-only)"
+          [ -d "$SRCROOT/build/data/msl" ] && cp -R "$SRCROOT/build/data/msl" "$DEST/" || echo "note: no build/data/msl"
+          [ -f "$SRCROOT/build/data/pipeline_keys.bin" ] && cp "$SRCROOT/build/data/pipeline_keys.bin" "$DEST/" || true

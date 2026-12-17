@@ -1,0 +1,16 @@
+/* Traced D3D11/DXGI COM (phase 6): every method logs
+ * "[d3d] Iface::Method this=.. args=.." and returns plausible
+ * success/objects with CORRECT stdcall arg cleanup per method.
+ * This census defines the real native-Metal layer surface.
+ * NOT rendering: no pixels are produced. */
+#ifndef AC4_D3D11TRACE_H
+#define AC4_D3D11TRACE_H
+#include "cpu.h"
+enum { AC4_IF_FACTORY=0,AC4_IF_ADAPTER,AC4_IF_OUTPUT,AC4_IF_SWAPCHAIN,
+       AC4_IF_DEVICE,AC4_IF_CONTEXT };
+uint32_t ac4_d3d_new(Cpu*c,int iface);          /* guest COM object */
+uint32_t ac4_d3d_device(Cpu*c);                 /* singleton device */
+uint32_t ac4_d3d_context(Cpu*c);                /* singleton context */
+void ac4_d3d_set_creation_flags(uint32_t f);
+void ac4_d3d_census_dump(void);                 /* counts to stderr */
+#endif

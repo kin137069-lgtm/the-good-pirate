@@ -1,0 +1,40 @@
+/* AC4 input bridge (phase 29): portable C state shared by the iOS
+ * shell (AC4Input touch + GCController writers) and the guest shims
+ * (bootshims DirectInput GetDeviceState / XInputGetState /
+ * GetAsyncKeyState readers). Shapes are exactly what the guest polls:
+ * keyboard 256B DIK codes (0x80 = down), DIMOUSESTATE 20B
+ * (lX,lY,lZ int32 + rgbButtons[8]), XINPUT_STATE 16B.
+ * Thread-safe: shell writes on UI/controller queues, guest reads on
+ * its input thread. Default state is all-zero / pad disconnected, so
+ * host harness census is unchanged until real input arrives. */
+#ifndef AC4_INPUT_STATE_H
+#define AC4_INPUT_STATE_H
+#include <stdint.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+void ac4_input_set_key(uint8_t dik, int down);
+void ac4_input_add_mouse_delta(int32_t dx, int32_t dy, int32_t dz);
+void ac4_input_set_mouse_button(int idx, int down); /* 0..7 */
+/* Gamepad (XInput shape). Buttons are XINPUT_GAMEPAD_* bits. */
+void ac4_input_set_pad_connected(int connected);
+void ac4_input_set_pad(uint16_t buttons, uint8_t lt, uint8_t rt,
+                       int16_t lx, int16_t ly, int16_t rx, int16_t ry);
+void ac4_input_set_pad_axes(int16_t lx, int16_t ly, int16_t rx, int16_t ry);
+
+/* Guest-format snapshots. Mouse deltas are consumed (zeroed). */
+void ac4_input_fill_keyboard(uint8_t out[256]);
+void ac4_input_fill_mouse(uint8_t out[20]);
+/* Returns 1 and fills 16B XINPUT_STATE if a pad is connected, else 0. */
+int  ac4_input_fill_xinput(uint8_t out[16]);
+int  ac4_input_key_down(uint8_t dik);
+void ac4_input_reset(void);
+/* Proof counters: fills served + nonzero snapshots. */
+void ac4_input_stats(uint64_t *kb_fills, uint64_t *mouse_fills,
+                     uint64_t *nonzero_fills);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

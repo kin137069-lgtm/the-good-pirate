@@ -1,0 +1,209 @@
+/* AC4 native Metal backend (phase 27).
+ * D3D11 -> native Metal ONLY. No Vulkan/DXVK/MoltenVK.
+ * Guest COM objects are keyed by their guest VA (uint32 handle).
+ * Two implementations of this exact C ABI:
+ *   metal_backend.c        portable recording backend (Linux host harness,
+ *                          A/B guard; validates + counts, no pixels)
+ *   metal_backend_apple.mm real Metal (Apple platforms only, Mac/CI build)
+ * Traced-stub path in d3d11trace.c stays default; AC4_METAL_BACKEND=1
+ * forwards to this backend while keeping census + guest semantics. */
+#ifndef AC4_METAL_BACKEND_H
+#define AC4_METAL_BACKEND_H
+#include <stdint.h>
+#include <stddef.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef uint32_t Ac4MetalHandle; /* guest VA of COM object, 0 = null */
+
+/* DXGI_FORMAT subset seen in census + common neighbours. */
+enum {
+    AC4_FMT_UNKNOWN=0, AC4_FMT_RGBA32_FLOAT=2, AC4_FMT_RGBA16_FLOAT=10,
+    AC4_FMT_RGBA16_UNORM=11, AC4_FMT_R32_FLOAT=41, AC4_FMT_D24_UNORM_S8=45,
+    AC4_FMT_R24_UNORM_X8=46, AC4_FMT_R8_UNORM=61, AC4_FMT_RGBA8_UNORM=28,
+    AC4_FMT_RGBA8_UNORM_SRGB=29, AC4_FMT_BGRA8_UNORM=87,
+    AC4_FMT_BGRA8_UNORM_SRGB=88, AC4_FMT_R16_FLOAT=54, AC4_FMT_R16_UNORM=56,
+    AC4_FMT_RG16_FLOAT=34, AC4_FMT_RG8_UNORM=49, AC4_FMT_BC1_UNORM=71,
+    AC4_FMT_BC1_UNORM_SRGB=72, AC4_FMT_BC2_UNORM=74, AC4_FMT_BC3_UNORM=77,
+    AC4_FMT_BC3_UNORM_SRGB=78, AC4_FMT_BC4_UNORM=80, AC4_FMT_BC5_UNORM=83,
+    AC4_FMT_BC6H_UF16=95, AC4_FMT_BC7_UNORM=98, AC4_FMT_BC7_UNORM_SRGB=99,
+    AC4_FMT_R32_UINT=42, AC4_FMT_R32_SINT=43, AC4_FMT_D32_FLOAT=40
+};
+/* Metal pixel-format ids (mirror MTLPixelFormat values used by .mm;
+ * kept numeric so portable code/tests need no Apple headers). */
+enum {
+    AC4_MTL_INVALID=0, AC4_MTL_BGRA8_UNORM=80, AC4_MTL_BGRA8_UNORM_SRGB=81,
+    AC4_MTL_RGBA8_UNORM=70, AC4_MTL_RGBA8_UNORM_SRGB=71,
+    AC4_MTL_RGBA16_FLOAT=115, AC4_MTL_RGBA32_FLOAT=125,
+    AC4_MTL_R8_UNORM=10, AC4_MTL_R16_FLOAT=25, AC4_MTL_R16_UNORM=20,
+    AC4_MTL_RG8_UNORM=30, AC4_MTL_RG16_FLOAT=65, AC4_MTL_R32_FLOAT=55,
+    AC4_MTL_R32_UINT=53, AC4_MTL_R32_SINT=54,
+    AC4_MTL_DEPTH32_FLOAT=252, AC4_MTL_DEPTH24_STENCIL8=255,
+    /* ASTC: data conversion pre-transcodes BC->ASTC full-res (quality in
+     * settings). Runtime BC uploads before conversion lands map to ASTC
+     * 6x6 placeholder dims and are counted, never silently sampled as BC
+     * (A13 has no BC). See PLAN phase 27 format table. */
+    AC4_MTL_ASTC_4x4=186, AC4_MTL_ASTC_6x6=198, AC4_MTL_ASTC_8x8=204
+};
+uint32_t ac4_metal_format_map(uint32_t dxgi_format, int *is_astc_placeholder);
+/* Phase 35: MTL ASTC format id for a block size (4x4/6x6/8x8 wired;
+ * 5x5 id unverified against Metal headers, returns 0). */
+uint32_t ac4_metal_astc_format_for_block(uint32_t block_w, uint32_t block_h);
+
+typedef struct {
+    uint32_t max_live_pipelines; /* hard cap, LRU evict (default 512) */
+    uint32_t texture_budget_mb;  /* resident ceiling (default preset) */
+    uint32_t cb_ring_mb;         /* constant-buffer Map ring (default 32) */
+    const char *archive_path;    /* first-launch pipeline binary archive */
+    const char *msl_dir;         /* pre-translated MSL by shader fnv name */
+} Ac4MetalConfig;
+
+typedef struct { uint32_t byte_width, usage, bind_flags, cpu_access, misc, stride; } Ac4BufferDesc;
+typedef struct { uint32_t width, height, mip_levels, array_size, format,
+                 sample_count, sample_quality, usage, bind_flags,
+                 cpu_access, misc;
+                 /* Phase 35: ASTC sidecar format override. 0 = none
+                  * (DXGI format mapped as before, BC = placeholder).
+                  * Nonzero = AC4_MTL_ASTC_* id; subs then carry real
+                  * ASTC data (tight ASTC row pitches) and are
+                  * uploaded, not placeholder-skipped. Appended last
+                  * so existing positional initializers zero-fill it. */
+                 uint32_t astc_mtl_format_override; } Ac4Tex2DDesc;
+typedef struct { uint32_t width, height, format, refresh_num, refresh_den,
+                 sample_count, buffer_count, windowed; } Ac4SwapDesc;
+typedef struct { uint32_t format, dimension, a, b, c; } Ac4ViewDesc;
+
+enum { AC4_STAGE_VS=0, AC4_STAGE_GS, AC4_STAGE_PS, AC4_STAGE_HS,
+       AC4_STAGE_DS, AC4_STAGE_CS };
+/* GS/HS/DS: 12 of 1105 shaders, no Metal equivalent. Strategy (phase 27):
+ * GS -> mesh/object shader or vertex amplification where stream-output is
+ * unused; HS/DS tessellation -> Metal tessellation pipeline (post-MTL
+ * function + tessellator) is a separate work item. Until then creation is
+ * recorded, draws binding them are counted + skipped with log, never
+ * silently rendered wrong. VS/PS/CS are 100% of remaining census. */
+
+int  ac4_metal_init(const Ac4MetalConfig *cfg); /* 0 ok; idempotent */
+void ac4_metal_shutdown(void);
+int  ac4_metal_is_apple(void); /* 1 real Metal, 0 recording backend */
+
+/* Device / swapchain */
+void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d);
+void ac4_metal_swapchain_resize(Ac4MetalHandle h, uint32_t w, uint32_t ht);
+void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval);
+void ac4_metal_set_drawable_source(void *cametal_layer); /* app shell, Apple */
+
+/* Resources. init_data may be NULL; guest VA + size for initial upload. */
+void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
+                             const void *init, size_t init_bytes);
+void ac4_metal_create_texture2d(Ac4MetalHandle h, const Ac4Tex2DDesc *d,
+                                const void *init, size_t init_bytes,
+                                uint32_t init_row_pitch);
+/* Phase 30: mip-chain capable texture init. One entry per D3D11
+ * subresource in D3D order (array slice major, mip minor:
+ * sub = slice*mip_levels + mip). data points into guest memory (valid
+ * only for the call); bytes = tight payload size the caller validated;
+ * row_pitch/slice_pitch are the guest SysMem pitches (may exceed tight).
+ * Backends upload each subresource to its mip/slice; BC->ASTC placeholder
+ * textures are counted and skipped (pre-transcoded data path), never
+ * uploaded as BC on A13. nsubs may be 0 (no initial data). */
+typedef struct { const void *data; size_t bytes;
+                 uint32_t row_pitch, slice_pitch; } Ac4TexSubInit;
+void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
+                                     const Ac4Tex2DDesc *d,
+                                     const Ac4TexSubInit *subs,
+                                     uint32_t nsubs);
+void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
+                           const Ac4ViewDesc *d, int view_kind); /*0 SRV 1 UAV 2 RTV 3 DSV*/
+void ac4_metal_create_shader(Ac4MetalHandle h, int stage, uint32_t dxbc_fnv,
+                             uint32_t dxbc_bytes);
+void ac4_metal_create_input_layout(Ac4MetalHandle h, uint32_t elem_count,
+                                   uint32_t desc_fnv);
+void ac4_metal_create_state(Ac4MetalHandle h, int kind, /*0 blend 1 depth 2 raster 3 sampler*/
+                            const uint32_t *desc_words, uint32_t nwords);
+void ac4_metal_release(Ac4MetalHandle h);
+
+/* Context state + recording. Deferred contexts record into own list;
+ * ExecuteCommandList replays into immediate encoder (Apple) / counts. */
+void ac4_metal_ctx_set_shader(Ac4MetalHandle ctx, int stage, Ac4MetalHandle sh);
+void ac4_metal_ctx_set_cbuffers(Ac4MetalHandle ctx, int stage, uint32_t slot,
+                                const Ac4MetalHandle *bufs, uint32_t n);
+void ac4_metal_ctx_set_srvs(Ac4MetalHandle ctx, int stage, uint32_t slot,
+                            const Ac4MetalHandle *views, uint32_t n);
+void ac4_metal_ctx_set_samplers(Ac4MetalHandle ctx, int stage, uint32_t slot,
+                                const Ac4MetalHandle *states, uint32_t n);
+void ac4_metal_ctx_set_uavs(Ac4MetalHandle ctx, uint32_t slot,
+                            const Ac4MetalHandle *views, uint32_t n);
+void ac4_metal_ctx_set_input_layout(Ac4MetalHandle ctx, Ac4MetalHandle layout);
+void ac4_metal_ctx_set_vertex_buffers(Ac4MetalHandle ctx, uint32_t slot,
+    const Ac4MetalHandle *bufs, const uint32_t *strides,
+    const uint32_t *offsets, uint32_t n);
+void ac4_metal_ctx_set_index_buffer(Ac4MetalHandle ctx, Ac4MetalHandle buf,
+                                    uint32_t format, uint32_t offset);
+void ac4_metal_ctx_set_topology(Ac4MetalHandle ctx, uint32_t topology);
+void ac4_metal_ctx_set_render_targets(Ac4MetalHandle ctx,
+    const Ac4MetalHandle *rtvs, uint32_t n, Ac4MetalHandle dsv);
+void ac4_metal_ctx_set_blend(Ac4MetalHandle ctx, Ac4MetalHandle st,
+                             const float factor[4], uint32_t mask);
+void ac4_metal_ctx_set_depth_state(Ac4MetalHandle ctx, Ac4MetalHandle st,
+                                   uint32_t stencil_ref);
+void ac4_metal_ctx_set_rasterizer(Ac4MetalHandle ctx, Ac4MetalHandle st);
+void ac4_metal_ctx_set_viewports(Ac4MetalHandle ctx, const float *vp6, uint32_t n);
+void ac4_metal_ctx_set_scissors(Ac4MetalHandle ctx, const int32_t *rects4, uint32_t n);
+void ac4_metal_ctx_clear_rtv(Ac4MetalHandle ctx, Ac4MetalHandle rtv, const float rgba[4]);
+void ac4_metal_ctx_clear_dsv(Ac4MetalHandle ctx, Ac4MetalHandle dsv,
+                             uint32_t flags, float depth, uint32_t stencil);
+void ac4_metal_ctx_draw(Ac4MetalHandle ctx, uint32_t verts, uint32_t start);
+void ac4_metal_ctx_draw_indexed(Ac4MetalHandle ctx, uint32_t indices,
+                                uint32_t start_index, int32_t base_vertex);
+void ac4_metal_ctx_draw_instanced(Ac4MetalHandle ctx, uint32_t verts,
+    uint32_t instances, uint32_t start, uint32_t start_instance);
+void ac4_metal_ctx_draw_indexed_instanced(Ac4MetalHandle ctx, uint32_t indices,
+    uint32_t instances, uint32_t start_index, int32_t base_vertex,
+    uint32_t start_instance);
+void ac4_metal_ctx_dispatch(Ac4MetalHandle ctx, uint32_t x, uint32_t y, uint32_t z);
+void ac4_metal_ctx_copy_resource(Ac4MetalHandle ctx, Ac4MetalHandle dst,
+                                 Ac4MetalHandle src);
+void ac4_metal_ctx_update_subresource(Ac4MetalHandle ctx, Ac4MetalHandle dst,
+    uint32_t sub, const void *data, size_t bytes, uint32_t row_pitch);
+void ac4_metal_ctx_flush(Ac4MetalHandle ctx);
+void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list);
+void ac4_metal_ctx_execute_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list);
+
+/* Map/Unmap: constant buffers (Map x1,066,772 census) go through a
+ * triple-buffered ring: Map returns host pointer into ring segment,
+ * Unmap records offset binding; no per-Map allocation, no guest heap.
+ * Other resources map their backing store. Returns NULL on failure. */
+void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
+                    uint32_t map_type, uint32_t flags, uint32_t *row_pitch);
+void ac4_metal_unmap(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub);
+
+/* Pipeline cache: key = VS/PS(or CS) fnv + layout fnv + RT/DS formats +
+ * blend/depth/raster state fnv. First launch bakes all known keys into
+ * MTLBinaryArchive in batches (progress, resumable via sidecar count);
+ * runtime loads on demand, live set capped, LRU eviction. */
+typedef struct { uint32_t vs_fnv, ps_fnv, cs_fnv, layout_fnv;
+                 uint32_t rt_formats[8], ds_format, state_fnv; } Ac4PipelineKey;
+uint64_t ac4_metal_pipeline_key_hash(const Ac4PipelineKey *k);
+int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
+                             void (*progress)(float, void *), void *ctx);
+uint32_t ac4_metal_live_pipelines(void);
+uint32_t ac4_metal_pipeline_evictions(void);
+/* Phase 29: distinct pipeline keys actually touched by draws/dispatch
+ * (full key: shaders+layout+RT/DS MTL formats+state hash, constructed
+ * identically in portable and Apple backends). Recorded during census
+ * runs and dumped as raw Ac4PipelineKey array = pipeline_keys.bin for
+ * first-launch bake. Returns total distinct count; copies up to max. */
+uint32_t ac4_metal_recorded_pipeline_keys(Ac4PipelineKey *out, uint32_t max);
+int ac4_metal_dump_pipeline_keys(const char *path); /* keys written, -1 err */
+
+typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
+                 unmaps, buffers, textures, views, shaders, states,
+                 skipped_gs_hs_ds, astc_placeholders, commands,
+                 tex_init_subs, tex_init_bytes; } Ac4MetalStats;
+void ac4_metal_stats(Ac4MetalStats *out);
+void ac4_metal_stats_dump(void);
+#ifdef __cplusplus
+}
+#endif
+#endif

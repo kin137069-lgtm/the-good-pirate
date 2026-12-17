@@ -1,0 +1,2427 @@
+/* Boot shims phase 5. See bootshims.h. Offline/no-op semantics are
+ * documented per group; anything that would fake real rendering or
+ * networking logs loudly. D3D11/DXGI here only create logged fake COM
+ * objects so boot can proceed to the Metal layer work (next phase). */
+#include "bootshims.h"
+#include "kernel32.h"
+#include "runtime.h"
+#include "d3d11trace.h"
+#include "input_state.h"
+#include "audio_backend.h" /* phase 35 sink wiring */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#ifdef AC4_IOS_SHIM
+struct timespec { long tv_sec; long tv_nsec; };
+int clock_gettime(int,struct timespec*);
+#else
+#include <time.h>
+#endif
+
+static uint32_t arg(Cpu*c,int n){ return mem_r32(c,c->esp+4+4*(uint32_t)n); }
+static void ret_s(Cpu*c,uint32_t v,int nargs){ /* stdcall */
+    c->eax=v; c->eip=mem_r32(c,c->esp); c->esp+=4+4*(uint32_t)nargs; }
+static void ret_c(Cpu*c,uint32_t v){ /* cdecl: caller cleans args */
+    c->eax=v; c->eip=mem_r32(c,c->esp); c->esp+=4; }
+static int gok(Cpu*c,uint32_t a,uint32_t n){ return a&&(uint64_t)a+n<=c->mem_size; }
+static int gstr(Cpu*c,uint32_t a,char*out,int cap){
+    if(!a||a>=c->mem_size) return -1; int i=0;
+    while(i<cap-1&&a+(uint32_t)i<c->mem_size&&c->mem[a+i]){ out[i]=(char)c->mem[a+i]; i++; }
+    out[i]=0; return i; }
+static int gwstr(Cpu*c,uint32_t a,char*out,int cap){
+    if(!a||a+1>=c->mem_size) return -1; int i=0;
+    while(i<cap-1&&a+2*(uint32_t)i+1<c->mem_size){
+        uint16_t w=mem_r16(c,a+2*(uint32_t)i); if(!w) break;
+        out[i++]=(char)(w<128?w:'?'); }
+    out[i]=0; return i; }
+static void put_str(Cpu*c,uint32_t a,const char*s,uint32_t cap){
+    if(!a) return; uint32_t i=0;
+    while(s[i]&&i+1<cap&&a+i<c->mem_size){ c->mem[a+i]=(uint8_t)s[i]; i++; }
+    if(a+i<c->mem_size) c->mem[a+i]=0; }
+static void put_wstr(Cpu*c,uint32_t a,const char*s,uint32_t cap){
+    if(!a) return; uint32_t i=0;
+    while(s[i]&&i+1<cap&&a+2*i+1<c->mem_size){ mem_w16(c,a+2*i,(uint8_t)s[i]); i++; }
+    if(a+2*i+1<c->mem_size) mem_w16(c,a+2*i,0); }
+static uint32_t guest_dup(Cpu*c,const char*s){
+    uint32_t p=ac4_heap_alloc(c,(uint32_t)strlen(s)+1,0);
+    if(p) put_str(c,p,s,(uint32_t)strlen(s)+1); return p; }
+static uint64_t mono_ms(void){
+    struct timespec ts;
+#ifdef AC4_IOS_SHIM
+    clock_gettime(6,&ts);
+#else
+    clock_gettime(CLOCK_MONOTONIC,&ts);
+#endif
+    return (uint64_t)ts.tv_sec*1000ull+(uint64_t)(ts.tv_nsec/1000000); }
+
+/* ---- fake COM objects: vtable entries are dynamic stub VAs ---- */
+#define COM_VA_BASE 0x7e000000u
+#define COM_METHODS 128
+static uint32_t com_vtable_va, com_vtable_thiscall_va;
+static const char*com_names[256]; static int com_count;
+static void com_dispatch_thiscall(Cpu*c,int method){
+    fprintf(stderr,"AC4 COM(thiscall) method %d this=0x%x args=%08x %08x %08x (fake, 1)\n",
+            method,c->ecx,arg(c,0),arg(c,1),arg(c,2));
+    ret_s(c,1,0);
+}
+static void com_dispatch(Cpu*c,int method){
+    fprintf(stderr,"AC4 COM method %d called this=0x%x args=%08x %08x %08x %08x (fake, S_OK)\n",
+            method,arg(c,0),arg(c,1),arg(c,2),arg(c,3),arg(c,4));
+    /* QueryInterface/AddRef/Release + everything: S_OK / refcount 2.
+     * Out-params are NOT guessed here; boot trace will show where a
+     * real object is needed (Metal layer phase). */
+    ret_s(c,method==1||method==2?2:0,8);
+}
+#define COM_STUB(n) static void com_stub_##n(Cpu*c){ com_dispatch(c,n); }
+COM_STUB(0) COM_STUB(1) COM_STUB(2) COM_STUB(3) COM_STUB(4) COM_STUB(5) COM_STUB(6) COM_STUB(7)
+COM_STUB(8) COM_STUB(9) COM_STUB(10) COM_STUB(11) COM_STUB(12) COM_STUB(13) COM_STUB(14) COM_STUB(15)
+COM_STUB(16) COM_STUB(17) COM_STUB(18) COM_STUB(19) COM_STUB(20) COM_STUB(21) COM_STUB(22) COM_STUB(23)
+COM_STUB(24) COM_STUB(25) COM_STUB(26) COM_STUB(27) COM_STUB(28) COM_STUB(29) COM_STUB(30) COM_STUB(31)
+COM_STUB(32) COM_STUB(33) COM_STUB(34) COM_STUB(35) COM_STUB(36) COM_STUB(37) COM_STUB(38) COM_STUB(39)
+COM_STUB(40) COM_STUB(41) COM_STUB(42) COM_STUB(43) COM_STUB(44) COM_STUB(45) COM_STUB(46) COM_STUB(47)
+COM_STUB(48) COM_STUB(49) COM_STUB(50) COM_STUB(51) COM_STUB(52) COM_STUB(53) COM_STUB(54) COM_STUB(55)
+COM_STUB(56) COM_STUB(57) COM_STUB(58) COM_STUB(59) COM_STUB(60) COM_STUB(61) COM_STUB(62) COM_STUB(63)
+static Ac4Fn com_stubs[64]={
+ com_stub_0,com_stub_1,com_stub_2,com_stub_3,com_stub_4,com_stub_5,com_stub_6,com_stub_7,
+ com_stub_8,com_stub_9,com_stub_10,com_stub_11,com_stub_12,com_stub_13,com_stub_14,com_stub_15,
+ com_stub_16,com_stub_17,com_stub_18,com_stub_19,com_stub_20,com_stub_21,com_stub_22,com_stub_23,
+ com_stub_24,com_stub_25,com_stub_26,com_stub_27,com_stub_28,com_stub_29,com_stub_30,com_stub_31,
+ com_stub_32,com_stub_33,com_stub_34,com_stub_35,com_stub_36,com_stub_37,com_stub_38,com_stub_39,
+ com_stub_40,com_stub_41,com_stub_42,com_stub_43,com_stub_44,com_stub_45,com_stub_46,com_stub_47,
+ com_stub_48,com_stub_49,com_stub_50,com_stub_51,com_stub_52,com_stub_53,com_stub_54,com_stub_55,
+ com_stub_56,com_stub_57,com_stub_58,com_stub_59,com_stub_60,com_stub_61,com_stub_62,com_stub_63};
+static void com_stub_tc_0(Cpu*c){ com_dispatch_thiscall(c,0); }
+static void com_stub_tc_1(Cpu*c){ com_dispatch_thiscall(c,1); }
+static void com_stub_tc_2(Cpu*c){ com_dispatch_thiscall(c,2); }
+static void com_stub_tc_3(Cpu*c){ com_dispatch_thiscall(c,3); }
+static void com_stub_tc_4(Cpu*c){ com_dispatch_thiscall(c,4); }
+static void com_stub_tc_5(Cpu*c){ com_dispatch_thiscall(c,5); }
+static void com_stub_tc_6(Cpu*c){ com_dispatch_thiscall(c,6); }
+static void com_stub_tc_7(Cpu*c){ com_dispatch_thiscall(c,7); }
+uint32_t ac4_fake_com(Cpu*c,const char*name){
+    int thiscall = strncmp(name,"Steam",5)==0;
+    if(thiscall && !com_vtable_thiscall_va){
+        static Ac4Fn tc[8]={com_stub_tc_0,com_stub_tc_1,com_stub_tc_2,com_stub_tc_3,
+                            com_stub_tc_4,com_stub_tc_5,com_stub_tc_6,com_stub_tc_7};
+        com_vtable_thiscall_va=ac4_heap_alloc(c,COM_METHODS*4,1);
+        for(int i=0;i<COM_METHODS;i++){
+            uint32_t va=COM_VA_BASE+0x10000+4*(uint32_t)i;
+            mem_w32(c,com_vtable_thiscall_va+4*(uint32_t)i,va);
+            ac4_register_fn_dynamic(va,tc[i&7]);
+        }
+    }
+    if(!com_vtable_va){
+        com_vtable_va=ac4_heap_alloc(c,COM_METHODS*4,1);
+        for(int i=0;i<COM_METHODS;i++){
+            uint32_t va=COM_VA_BASE+4*(uint32_t)i;
+            mem_w32(c,com_vtable_va+4*(uint32_t)i,va);
+            ac4_register_fn_dynamic(va,com_stubs[i&63]);
+        }
+    }
+    uint32_t obj=ac4_heap_alloc(c,64,1);
+    if(obj){ mem_w32(c,obj,thiscall?com_vtable_thiscall_va:com_vtable_va);
+        if(com_count<256) com_names[com_count++]=name; }
+    fprintf(stderr,"AC4 fake COM object %s at 0x%x\n",name,obj);
+    return obj;
+}
+
+/* ---- USER32 ---- */
+/* Phase 10: real message queue. The window is created visible, active
+ * and focused (as on iOS: the app is foreground), so the activation
+ * sequence Win32 would post is queued once at CreateWindowExA and
+ * delivered through PeekMessageA -> DispatchMessageA -> the guest
+ * wndproc captured from RegisterClass(Ex)A (lpfnWndProc at +4) or
+ * SetWindowLongW(GWL_WNDPROC). GetActive/ForegroundWindow already
+ * return FAKE_HWND, consistent with WM_ACTIVATEAPP(TRUE). */
+#define FAKE_HWND 0x10001u
+static uint32_t wnd_long[16];
+static uint32_t guest_wndproc;
+typedef struct { uint32_t hwnd,msg,w,l; } Ac4Msg;
+static Ac4Msg msg_q[64]; static int msg_head,msg_tail;
+static void msg_post(uint32_t hwnd,uint32_t msg,uint32_t w,uint32_t l){
+    int next=(msg_tail+1)%64; if(next==msg_head) return; /* full: drop */
+    msg_q[msg_tail]=(Ac4Msg){hwnd,msg,w,l}; msg_tail=next;
+    fprintf(stderr,"AC4 msg queue hwnd=0x%x msg=0x%x w=0x%x l=0x%x\n",hwnd,msg,w,l);
+}
+static void queue_activation(void){
+    static int done; if(done) return; done=1;
+    msg_post(FAKE_HWND,0x0018,1,0);            /* WM_SHOWWINDOW TRUE */
+    msg_post(FAKE_HWND,0x001c,1,0);            /* WM_ACTIVATEAPP TRUE */
+    msg_post(FAKE_HWND,0x0006,1,0);            /* WM_ACTIVATE WA_ACTIVE */
+    msg_post(FAKE_HWND,0x0007,0,0);            /* WM_SETFOCUS */
+    msg_post(FAKE_HWND,0x0005,0,(1080u<<16)|1920u); /* WM_SIZE RESTORED */
+    msg_post(FAKE_HWND,0x000f,0,0);            /* WM_PAINT */
+}
+void ac4_boot_RegisterClassExA(Cpu*c){
+    /* WNDCLASSEXA: cbSize,style,lpfnWndProc at +8 (WNDCLASSA: +4) */
+    if(gok(c,arg(c,0),12)) guest_wndproc=mem_r32(c,arg(c,0)+8);
+    fprintf(stderr,"AC4 RegisterClassExA wndproc=0x%x\n",guest_wndproc);
+    ret_s(c,0xc001,1); }
+void ac4_boot_RegisterClassA(Cpu*c){
+    if(gok(c,arg(c,0),8)) guest_wndproc=mem_r32(c,arg(c,0)+4);
+    fprintf(stderr,"AC4 RegisterClassA wndproc=0x%x\n",guest_wndproc);
+    ret_s(c,0xc001,1); }
+void ac4_boot_UnregisterClassA(Cpu*c){ ret_s(c,1,2); }
+void ac4_boot_CreateWindowExA(Cpu*c){
+    char cls[128],title[256];
+    gstr(c,arg(c,1),cls,sizeof cls); gstr(c,arg(c,2),title,sizeof title);
+    fprintf(stderr,"AC4 CreateWindowExA class=%s title=%s %dx%d\n",cls,title,
+            (int)arg(c,7),(int)arg(c,8));
+    if(strcmp(cls,"STATIC")!=0) queue_activation(); /* main window only */
+    ret_s(c,FAKE_HWND,12); }
+void ac4_boot_DestroyWindow(Cpu*c){ ret_s(c,1,1); }
+void ac4_boot_ShowWindow(Cpu*c){ queue_activation(); ret_s(c,1,2); }
+void ac4_boot_UpdateWindow(Cpu*c){ ret_s(c,1,1); }
+void ac4_boot_DefWindowProcA(Cpu*c){ ret_s(c,0,4); }
+void ac4_boot_PeekMessageA(Cpu*c){
+    uint32_t lp=arg(c,0),hwnd=arg(c,1),lo=arg(c,2),hi=arg(c,3),rm=arg(c,4);
+    if(msg_head!=msg_tail){
+        Ac4Msg*m=&msg_q[msg_head];
+        if((!hwnd||hwnd==m->hwnd)&&(!lo&&!hi||(m->msg>=lo&&m->msg<=hi))){
+            if(gok(c,lp,28)){ memset(c->mem+lp,0,28);
+                mem_w32(c,lp,m->hwnd); mem_w32(c,lp+4,m->msg);
+                mem_w32(c,lp+8,m->w); mem_w32(c,lp+12,m->l);
+                mem_w32(c,lp+16,(uint32_t)mono_ms()); }
+            if(rm&1) msg_head=(msg_head+1)%64; /* PM_REMOVE */
+            ret_s(c,1,5); return;
+        }
+    }
+    ret_s(c,0,5); }
+void ac4_boot_TranslateMessage(Cpu*c){ ret_s(c,0,1); }
+void ac4_boot_DispatchMessageA(Cpu*c){
+    uint32_t lp=arg(c,0); uint32_t r=0;
+    if(gok(c,lp,16)&&guest_wndproc){
+        Ac4Fn fn=ac4_lookup_fn(guest_wndproc);
+        if(fn){ uint32_t saved=c->esp;
+            ac4_push32(c,mem_r32(c,lp+12)); ac4_push32(c,mem_r32(c,lp+8));
+            ac4_push32(c,mem_r32(c,lp+4)); ac4_push32(c,mem_r32(c,lp));
+            ac4_push32(c,0xdead0004u);
+            fprintf(stderr,"AC4 DispatchMessage msg=0x%x -> wndproc 0x%x\n",
+                    mem_r32(c,lp+4),guest_wndproc);
+            fn(c); r=c->eax; c->esp=saved;
+        } else fprintf(stderr,"AC4 DispatchMessage wndproc 0x%x not lifted\n",
+                       guest_wndproc);
+    }
+    ret_s(c,r,1); }
+void ac4_boot_PostQuitMessage(Cpu*c){ fprintf(stderr,"AC4 PostQuitMessage %u\n",arg(c,0));
+    msg_post(0,0x0012,arg(c,0),0); ret_s(c,0,1); }
+void ac4_boot_PostMessageA(Cpu*c){ msg_post(arg(c,0),arg(c,1),arg(c,2),arg(c,3));
+    ret_s(c,1,4); }
+void ac4_boot_GetDC(Cpu*c){ ret_s(c,0x20001,1); }
+void ac4_boot_ReleaseDC(Cpu*c){ ret_s(c,1,2); }
+void ac4_boot_LoadIconA(Cpu*c){ ret_s(c,0x30001,2); }
+void ac4_boot_LoadCursorA(Cpu*c){ ret_s(c,0x30002,2); }
+void ac4_boot_LoadImageA(Cpu*c){ ret_s(c,0x30003,6); }
+void ac4_boot_AdjustWindowRect(Cpu*c){ ret_s(c,1,3); }
+void ac4_boot_SystemParametersInfoA(Cpu*c){
+    if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),0); ret_s(c,1,4); }
+void ac4_boot_GetAsyncKeyState(Cpu*c){
+    /* Phase 29: real shell input via input_state (VK -> DIK subset).
+     * Default zero state = previous behaviour on host harness. */
+    static const struct{uint16_t vk;uint8_t dik;} map[]={
+      {0x1b,0x01},{0x0d,0x1c},{0x20,0x39},{0x09,0x0f},{0x10,0x2a},
+      {0x11,0x1d},{0x12,0x38},{0x57,0x11},{0x41,0x1e},{0x53,0x1f},
+      {0x44,0x20},{0x45,0x12},{0x51,0x10},{0x46,0x21},{0x4d,0x32},
+      {0x26,0xc8},{0x28,0xd0},{0x25,0xcb},{0x27,0xcd}};
+    uint32_t vk=arg(c,0)&0xff, r=0;
+    for(unsigned i=0;i<sizeof(map)/sizeof(map[0]);i++)
+        if(map[i].vk==vk&&ac4_input_key_down(map[i].dik)) r=0x8000;
+    ret_s(c,r,1); }
+void ac4_boot_RegisterDeviceNotificationA(Cpu*c){ ret_s(c,0x40001,3); }
+void ac4_boot_RegisterDeviceNotificationW(Cpu*c){ ret_s(c,0x40001,3); }
+void ac4_boot_UnregisterDeviceNotification(Cpu*c){ ret_s(c,1,1); }
+void ac4_boot_IsIconic(Cpu*c){ ret_s(c,0,1); }
+void ac4_boot_IsWindow(Cpu*c){ ret_s(c,arg(c,0)==FAKE_HWND?1:0,1); }
+void ac4_boot_IsWindowVisible(Cpu*c){ ret_s(c,1,1); }
+void ac4_boot_GetDesktopWindow(Cpu*c){ ret_s(c,0x10002,0); }
+void ac4_boot_GetActiveWindow(Cpu*c){ ret_s(c,FAKE_HWND,0); }
+void ac4_boot_GetForegroundWindow(Cpu*c){ ret_s(c,FAKE_HWND,0); }
+void ac4_boot_GetWindowRect(Cpu*c){ uint32_t r=arg(c,1);
+    if(gok(c,r,16)){ mem_w32(c,r,0); mem_w32(c,r+4,0);
+        mem_w32(c,r+8,1920); mem_w32(c,r+12,1080); } ret_s(c,1,2); }
+void ac4_boot_GetClientRect(Cpu*c){ ac4_boot_GetWindowRect(c); }
+void ac4_boot_GetWindowPlacement(Cpu*c){ uint32_t r=arg(c,1);
+    if(gok(c,r,44)){ memset(c->mem+r,0,44); mem_w32(c,r,44);
+        mem_w32(c,r+28,1920); mem_w32(c,r+32,1080); } ret_s(c,1,2); }
+void ac4_boot_EnumDisplayDevicesA(Cpu*c){ uint32_t dev=arg(c,2);
+    if(arg(c,1)>0){ ret_s(c,0,4); return; }
+    if(gok(c,dev,424)){ memset(c->mem+dev,0,424); mem_w32(c,dev,424);
+        put_str(c,dev+4,"\\\\.\\DISPLAY1",32);
+        put_str(c,dev+36,"AC4 Metal Display",128);
+        mem_w32(c,dev+164,1|2); /* ACTIVE|PRIMARY */
+        put_str(c,dev+168,"MONITOR\\AC4",128); }
+    ret_s(c,1,4); }
+void ac4_boot_MonitorFromWindow(Cpu*c){ ret_s(c,0x50001,2); }
+void ac4_boot_GetMonitorInfoA(Cpu*c){ uint32_t mi=arg(c,1);
+    if(gok(c,mi,40)){ uint32_t sz=mem_r32(c,mi); memset(c->mem+mi,0,40);
+        mem_w32(c,mi,sz?sz:40);
+        mem_w32(c,mi+12,1920); mem_w32(c,mi+16,1080); /* rcMonitor */
+        mem_w32(c,mi+28,1920); mem_w32(c,mi+32,1080); /* rcWork */
+        mem_w32(c,mi+36,1); }
+    ret_s(c,1,2); }
+void ac4_boot_MessageBoxA(Cpu*c){ char t[512],cap[128];
+    gstr(c,arg(c,1),t,sizeof t); gstr(c,arg(c,2),cap,sizeof cap);
+    fprintf(stderr,"AC4 MessageBoxA [%s] %s\n",cap,t); ret_s(c,1,4); }
+void ac4_boot_MessageBoxW(Cpu*c){ char t[512],cap[128];
+    gwstr(c,arg(c,1),t,sizeof t); gwstr(c,arg(c,2),cap,sizeof cap);
+    fprintf(stderr,"AC4 MessageBoxW [%s] %s\n",cap,t); ret_s(c,1,4); }
+void ac4_boot_GetRawInputDeviceInfoA(Cpu*c){ ret_s(c,0xffffffffu,4); }
+void ac4_boot_GetRawInputDeviceList(Cpu*c){
+    if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),0); ret_s(c,0,3); }
+void ac4_boot_CallWindowProcW(Cpu*c){
+    uint32_t proc=arg(c,0); Ac4Fn fn=ac4_lookup_fn(proc);
+    if(!fn){ ret_s(c,0,5); return; }
+    uint32_t saved=c->esp;
+    ac4_push32(c,arg(c,4)); ac4_push32(c,arg(c,3));
+    ac4_push32(c,arg(c,2)); ac4_push32(c,arg(c,1));
+    ac4_push32(c,0xdead0003u); fn(c);
+    uint32_t r=c->eax; c->esp=saved; ret_s(c,r,5); }
+void ac4_boot_SetWindowLongW(Cpu*c){
+    int idx=(int)arg(c,1); uint32_t prev=0;
+    if(idx==-4){ prev=guest_wndproc; guest_wndproc=arg(c,2); } /* GWL_WNDPROC */
+    else if(idx>=0&&idx<16){ prev=wnd_long[idx]; wnd_long[idx]=arg(c,2); }
+    ret_s(c,prev,3); }
+void ac4_boot_GetWindowLongW(Cpu*c){
+    int idx=(int)arg(c,1);
+    ret_s(c,idx==-4?guest_wndproc:(idx>=0&&idx<16)?wnd_long[idx]:0,2); }
+void ac4_boot_GetUserObjectInformationW(Cpu*c){
+    if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),0); ret_s(c,1,5); }
+void ac4_boot_GetProcessWindowStation(Cpu*c){ ret_s(c,0x60001,0); }
+void ac4_boot_ShowCursor(Cpu*c){
+    /* Display counter semantics: TRUE increments, FALSE decrements,
+     * returns new count (negative = hidden). Returning 0 always made
+     * the guest's while(ShowCursor(FALSE)>=0) hide loop spin forever
+     * once WM_ACTIVATEAPP was really dispatched (phase 10). */
+    static int32_t cursor_count;
+    cursor_count += arg(c,0)?1:-1;
+    ret_s(c,(uint32_t)cursor_count,1); }
+void ac4_boot_GetSystemMetrics(Cpu*c){
+    uint32_t r=0; switch(arg(c,0)){
+    case 0: case 59: r=1920; break;  /* CXSCREEN/CXVIRTUALSCREEN */
+    case 1: case 60: r=1080; break;
+    case 80: r=1; break;            /* SM_CMONITORS */
+    case 43: r=3; break;            /* SM_CMOUSEBUTTONS */
+    default: r=0; }
+    ret_s(c,r,1); }
+
+/* ---- ADVAPI32 registry (offline: keys open, values not found) ---- */
+void ac4_boot_RegOpenKeyExA(Cpu*c){
+    if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),0x70001); ret_s(c,0,5); }
+void ac4_boot_RegCreateKeyExA(Cpu*c){
+    if(gok(c,arg(c,7),4)) mem_w32(c,arg(c,7),0x70001);
+    if(gok(c,arg(c,8),4)) mem_w32(c,arg(c,8),1);
+    ret_s(c,0,9); }
+void ac4_boot_RegQueryValueExA(Cpu*c){ ret_s(c,2,6); } /* FILE_NOT_FOUND */
+void ac4_boot_RegSetValueExA(Cpu*c){ ret_s(c,0,6); }
+void ac4_boot_RegCloseKey(Cpu*c){ ret_s(c,0,1); }
+void ac4_boot_RegisterEventSourceA(Cpu*c){ ret_s(c,0x70002,2); }
+void ac4_boot_DeregisterEventSource(Cpu*c){ ret_s(c,1,1); }
+void ac4_boot_ReportEventA(Cpu*c){ ret_s(c,1,9); }
+
+/* ---- SHELL32 / GDI32 / VERSION / misc stdcall ---- */
+void ac4_boot_SHGetSpecialFolderPathW(Cpu*c){
+    put_wstr(c,arg(c,1),"C:\\AC4\\save",260); ret_s(c,1,4); }
+void ac4_boot_SHCreateDirectoryExW(Cpu*c){ ret_s(c,0,3); }
+void ac4_boot_ShellExecuteA(Cpu*c){ char f[256]; gstr(c,arg(c,2),f,sizeof f);
+    fprintf(stderr,"AC4 ShellExecuteA %s (ignored)\n",f); ret_s(c,33,6); }
+void ac4_boot_CreateDCA(Cpu*c){ ret_s(c,0x20002,4); }
+void ac4_boot_DeleteDC(Cpu*c){ ret_s(c,1,1); }
+void ac4_boot_ChoosePixelFormat(Cpu*c){ ret_s(c,1,2); }
+void ac4_boot_SetPixelFormat(Cpu*c){ ret_s(c,1,3); }
+void ac4_boot_ExtEscape(Cpu*c){ ret_s(c,0,6); }
+void ac4_boot_GetFileVersionInfoSizeA(Cpu*c){
+    if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),0); ret_s(c,0,2); }
+void ac4_boot_GetFileVersionInfoA(Cpu*c){ ret_s(c,0,4); }
+void ac4_boot_VerQueryValueA(Cpu*c){ ret_s(c,0,4); }
+void ac4_boot_timeGetTime(Cpu*c){ uint32_t v=(uint32_t)mono_ms();
+    { static int mt=-1; static unsigned n; if(mt<0) mt=getenv("AC4_TRACE_MOVIE")?1:0;
+      if(mt){ n++; if(n<=3||n%1000==0) fprintf(stderr,
+        "[mv16] timeGetTime #%u -> %u ret=%x\n",n,v,mem_r32(c,c->esp)); } }
+    ret_s(c,v,0); }
+void ac4_boot_InternetSetCookieExA(Cpu*c){ ret_s(c,1,5); }
+uint32_t ac4_dinput_new(Cpu*c); /* traced table below */
+void ac4_boot_DirectInput8Create(Cpu*c){
+    if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),ac4_dinput_new(c));
+    ret_s(c,0,5); }
+/* Phase 32 pad census / pad-from-boot (discovery only, env-gated,
+ * default off = exact prior behaviour):
+ * AC4_PAD_CONNECTED=1 connects the synthetic pad before the game's
+ * first XInput poll (phase-31 AC4_INJECT_PAD only connected at the
+ * first injection window, poll 2500, so boot-time pad detection was
+ * never tested). AC4_TRACE_PAD32=1 sampled-logs XInput calls:
+ * first 8 per ordinal, every button-state change, every 5000th. */
+static void pad32_boot_connect(void){
+    static int done; if(done) return; done=1;
+    const char*e=getenv("AC4_PAD_CONNECTED");
+    if(e&&atol(e)){ ac4_input_set_pad_connected(1);
+        fprintf(stderr,"AC4 pad32: pad connected from boot (env)\n"); } }
+static void pad32_log(const char*what,Cpu*c,int connected,uint16_t buttons){
+    static int on=-1; static unsigned n[8]; static uint16_t last[8];
+    if(on<0) on=getenv("AC4_TRACE_PAD32")?1:0;
+    if(!on) return;
+    int idx=what[7]-'0'; if(idx<0||idx>7) idx=0;
+    unsigned k=++n[idx];
+    if(k<=8||buttons!=last[idx]||k%5000==0)
+        fprintf(stderr,"[pad32] %s #%u user=%u connected=%d buttons=0x%04x ret=0x%x\n",
+                what,k,arg(c,0),connected,buttons,mem_r32(c,c->esp));
+    last[idx]=buttons; }
+void ac4_boot_XINPUT1_3_Ordinal2(Cpu*c){ /* XInputGetState */
+    /* Phase 29: pad state from AC4Input/GCController via input_state;
+     * disconnected (host default) keeps ERROR_DEVICE_NOT_CONNECTED. */
+    uint8_t st[16]; pad32_boot_connect();
+    if(arg(c,0)==0&&ac4_input_fill_xinput(st)){
+        pad32_log("Ordinal2",c,1,(uint16_t)(st[4]|(st[5]<<8)));
+        if(gok(c,arg(c,1),16)) memcpy(c->mem+arg(c,1),st,16);
+        ret_s(c,0,2); return; }
+    pad32_log("Ordinal2",c,0,0);
+    if(gok(c,arg(c,1),16)) memset(c->mem+arg(c,1),0,16);
+    ret_s(c,1167,2); } /* ERROR_DEVICE_NOT_CONNECTED */
+void ac4_boot_XINPUT1_3_Ordinal3(Cpu*c){ /* SetState (rumble: accepted
+    * when pad connected, no motor on touch; honest not-connected else) */
+    uint8_t st[16]; pad32_boot_connect();
+    int conn=ac4_input_fill_xinput(st)?1:0;
+    pad32_log("Ordinal3",c,conn,conn?(uint16_t)(st[4]|(st[5]<<8)):0);
+    ret_s(c,conn?0:1167,2); }
+void ac4_boot_XINPUT1_3_Ordinal4(Cpu*c){ /* GetCapabilities */
+    uint8_t st[16]; pad32_boot_connect();
+    if(arg(c,0)==0&&ac4_input_fill_xinput(st)&&gok(c,arg(c,2),20)){
+        pad32_log("Ordinal4",c,1,(uint16_t)(st[4]|(st[5]<<8)));
+        memset(c->mem+arg(c,2),0,20); c->mem[arg(c,2)]=1; /* type gamepad */
+        c->mem[arg(c,2)+1]=1; /* subtype */
+        ret_s(c,0,3); return; }
+    pad32_log("Ordinal4",c,0,0);
+    ret_s(c,1167,3); }
+void ac4_boot_CoInitialize(Cpu*c){ ret_s(c,0,1); }
+void ac4_boot_CoInitializeEx(Cpu*c){ ret_s(c,0,2); }
+void ac4_boot_CoUninitialize(Cpu*c){ ret_s(c,0,0); }
+void ac4_boot_CoSetProxyBlanket(Cpu*c){ ret_s(c,0,8); }
+
+/* ---- traced audio COM (phase 6): IMMDeviceEnumerator + XAudio2.7.
+ * Correct stdcall cleanup per method; unknown CLSID returns
+ * E_NOINTERFACE honestly instead of a stack-corrupting fake. ---- */
+typedef struct { const char*name; int8_t nargs; int8_t out_arg; int8_t out_iface; } ComMethod;
+typedef struct { const char*name; int n; const ComMethod*m; } ComIface;
+#define CM(n,a,o,i) {n,a,o,i}
+#define IUNK CM("QueryInterface",2,1,-2),CM("AddRef",0,-1,-1),CM("Release",0,-1,-1)
+static const ComIface audio_ifaces[]={
+ {"IMMDeviceEnumerator",8,(const ComMethod[]){IUNK,
+  CM("EnumAudioEndpoints",3,2,2),CM("GetDefaultAudioEndpoint",3,2,1),
+  CM("GetDevice",2,1,1),CM("RegisterEndpointNotificationCallback",1,-1,-1),
+  CM("UnregisterEndpointNotificationCallback",1,-1,-1)}},
+ {"IMMDevice",7,(const ComMethod[]){IUNK,
+  CM("Activate",5,4,-1),CM("OpenPropertyStore",2,1,-1),
+  CM("GetId",1,0,-1),CM("GetState",1,0,-1)}},
+ {"IMMDeviceCollection",5,(const ComMethod[]){IUNK,
+  CM("GetCount",1,0,-1),CM("Item",2,1,1)}},
+ {"IXAudio2",16,(const ComMethod[]){IUNK,
+  /* XAudio2.7 order (binary-proven: slot4=GetDeviceDetails,
+   * slot5=Initialize, slot10=CreateMasteringVoice) */
+  CM("GetDeviceCount",1,0,-1),CM("GetDeviceDetails",2,1,-1),
+  CM("Initialize",2,-1,-1),CM("RegisterForCallbacks",1,-1,-1),
+  CM("UnregisterForCallbacks",1,-1,-1),CM("CreateSourceVoice",7,0,4),
+  CM("CreateSubmixVoice",6,0,5),CM("CreateMasteringVoice",6,0,6),
+  CM("StartEngine",0,-1,-1),CM("StopEngine",0,-1,-1),
+  CM("CommitChanges",1,-1,-1),CM("GetPerformanceData",1,0,-1),
+  CM("SetDebugConfiguration",2,-1,-1)}},
+#define VOICE_METHODS \
+  CM("GetVoiceDetails",1,0,-1),CM("SetOutputVoices",1,-1,-1),\
+  CM("SetEffectChain",1,-1,-1),CM("EnableEffect",2,-1,-1),\
+  CM("DisableEffect",2,-1,-1),CM("GetEffectState",2,1,-1),\
+  CM("SetEffectParameters",4,-1,-1),CM("GetEffectParameters",3,1,-1),\
+  CM("SetFilterParameters",2,-1,-1),CM("GetFilterParameters",1,0,-1),\
+  CM("SetOutputFilterParameters",3,-1,-1),CM("GetOutputFilterParameters",2,1,-1),\
+  CM("SetVolume",2,-1,-1),CM("GetVolume",1,0,-1),\
+  CM("SetChannelVolumes",3,-1,-1),CM("GetChannelVolumes",2,1,-1),\
+  CM("SetOutputMatrix",5,-1,-1),CM("GetOutputMatrix",4,3,-1),\
+  CM("DestroyVoice",0,-1,-1)
+ {"IXAudio2SourceVoice",28,(const ComMethod[]){VOICE_METHODS,
+  CM("Start",2,-1,-1),CM("Stop",2,-1,-1),
+  CM("SubmitSourceBuffer",2,-1,-1),CM("FlushSourceBuffers",0,-1,-1),
+  CM("Discontinuity",0,-1,-1),CM("ExitLoop",1,-1,-1),
+  CM("GetState",1,0,-1),CM("SetFrequencyRatio",2,-1,-1),
+  CM("GetFrequencyRatio",1,0,-1)}},
+ {"IXAudio2SubmixVoice",19,(const ComMethod[]){VOICE_METHODS}},
+ {"IXAudio2MasteringVoice",19,(const ComMethod[]){VOICE_METHODS}},
+};
+#define NAUDIO_IFACE 7
+static uint32_t audio_vtables[NAUDIO_IFACE];
+static uint32_t audio_new(Cpu*c,int iface);
+/* Phase 31 track C audio census: counters + decoded args only, no
+ * guest-visible behaviour change (same returns/cleanup/outs as
+ * before). Census through Present 9000 (trace30_inject2): 18 audio
+ * COM lines, ZERO SubmitSourceBuffer ever, so the native sink
+ * surface cannot be sized until these counters/decodes fire on a
+ * later run. High-frequency methods (Submit/GetState) log only the
+ * first 8 calls + powers of two so a future working Wwise render
+ * thread cannot flood stderr. See src/runtime/AUDIO_DESIGN.md. */
+static uint64_t audio_counts[NAUDIO_IFACE][28];
+static uint64_t audio_submit_bytes, audio_submit_last_ctx;
+static uint32_t audio_src_fmt_tag, audio_src_channels, audio_src_rate,
+                audio_src_bits, audio_src_mask, audio_src_callback;
+static const char*const bink_names[17]={
+ "BinkOpen","BinkClose","BinkDoFrame","BinkWait","BinkShouldSkip",
+ "BinkNextFrame","BinkPause","BinkGoto","BinkSetVolume",
+ "BinkSetSoundSystem","BinkOpenXAudio2","BinkSetSpeakerVolumes",
+ "BinkRegisterFrameBuffers","BinkGetFrameBuffersInfo","BinkSetMemory",
+ "BinkSetIO","BinkSetSoundTrack"};
+static uint64_t bink_counts[17];
+static void bink_count(int i){ __sync_fetch_and_add(&bink_counts[i],1); }
+static void audiocb_census_dump(void); /* phase 33, below */
+void ac4_audio_census_dump(void){
+    for(int i=0;i<NAUDIO_IFACE;i++)
+        for(int m=0;m<audio_ifaces[i].n;m++)
+            if(audio_counts[i][m])
+                fprintf(stderr,"[audio-census] %s::%s x%llu\n",
+                    audio_ifaces[i].name,audio_ifaces[i].m[m].name,
+                    (unsigned long long)audio_counts[i][m]);
+    fprintf(stderr,"[audio-census] submit_bytes=%llu last_ctx=0x%llx "
+        "src_fmt tag=0x%x ch=%u rate=%u bits=%u mask=0x%x callback=0x%x\n",
+        (unsigned long long)audio_submit_bytes,
+        (unsigned long long)audio_submit_last_ctx,
+        audio_src_fmt_tag,audio_src_channels,audio_src_rate,
+        audio_src_bits,audio_src_mask,audio_src_callback);
+    for(int i=0;i<17;i++) if(bink_counts[i])
+        fprintf(stderr,"[audio-census] %s x%llu\n",bink_names[i],
+            (unsigned long long)bink_counts[i]);
+    audiocb_census_dump(); /* prints only when AC4_AUDIO_CALLBACK=1 */
+}
+/* Phase 32 track C: Wwise zero-submit cause logging ONLY
+ * (AC4_TRACE_AUDIO32=1, off default; no guest-visible change: same
+ * returns/cleanup/outs, callbacks are dumped, never invoked).
+ * Adds tid/ret/time per audio COM call, callback vtable slots at
+ * registration, GetState pre-state, and an atexit zero-inclusive
+ * census (Present-cap exit(42) otherwise skips the census dump). */
+#ifdef AC4_IOS_SHIM
+int atexit(void (*fn)(void)); /* not in tools/ios-shim/stdlib.h */
+#endif
+static int audio32_on(void){ static int v=-1;
+    if(v<0){ const char*e=getenv("AC4_TRACE_AUDIO32");
+        v=(e&&e[0]&&e[0]!='0')?1:0; } return v; }
+static void audio32_dump_cb(Cpu*c,const char*what,uint32_t obj,int nslots){
+    if(!obj||!gok(c,obj,4)){
+        fprintf(stderr,"[audio32] %s obj=0x%x (none)\n",what,obj); return; }
+    uint32_t vt=mem_r32(c,obj);
+    fprintf(stderr,"[audio32] %s obj=0x%x vt=0x%x slots=",what,obj,vt);
+    for(int i=0;i<nslots;i++)
+        fprintf(stderr,"%s0x%x",i?",":"",gok(c,vt+4u*(uint32_t)i,4)?
+            mem_r32(c,vt+4u*(uint32_t)i):0);
+    fprintf(stderr,"\n");
+}
+static void audio32_atexit(void){
+    fprintf(stderr,"[audio32-census] submit=%llu getstate=%llu start=%llu "
+        "stop=%llu flush=%llu discontinuity=%llu exitloop=%llu "
+        "destroyvoice=%llu setoutputvoices=%llu seteffectchain=%llu "
+        "getvoicedetails=%llu registerforcallbacks=%llu startengine=%llu "
+        "stopengine=%llu commitchanges=%llu createsubmix=%llu "
+        "createmastering=%llu createsource=%llu shim_callback_sites=0\n",
+        (unsigned long long)audio_counts[4][21],
+        (unsigned long long)audio_counts[4][25],
+        (unsigned long long)audio_counts[4][19],
+        (unsigned long long)audio_counts[4][20],
+        (unsigned long long)audio_counts[4][22],
+        (unsigned long long)audio_counts[4][23],
+        (unsigned long long)audio_counts[4][24],
+        (unsigned long long)audio_counts[4][18],
+        (unsigned long long)audio_counts[4][1],
+        (unsigned long long)audio_counts[4][2],
+        (unsigned long long)audio_counts[4][0],
+        (unsigned long long)audio_counts[3][6],
+        (unsigned long long)audio_counts[3][11],
+        (unsigned long long)audio_counts[3][12],
+        (unsigned long long)audio_counts[3][13],
+        (unsigned long long)audio_counts[3][9],
+        (unsigned long long)audio_counts[3][10],
+        (unsigned long long)audio_counts[3][8]);
+    ac4_audio_census_dump();
+}
+static void audio32_trace(Cpu*c,int iface,int method,uint64_t n){
+    if(!audio32_on()) return;
+    static int reg;
+    if(__sync_bool_compare_and_swap(&reg,0,1)) atexit(audio32_atexit);
+    if(iface==4&&(method==21||method==25)&&n>8&&(n&(n-1))!=0) return;
+    uint32_t a[8];
+    for(int i=0;i<8;i++) a[i]=gok(c,c->esp+4+4u*(uint32_t)i,4)?arg(c,i):0;
+    fprintf(stderr,"[audio32] t_ms=%llu tid=%u ret=0x%x esp=0x%x ecx=0x%x "
+        "%s::%s #%llu this=0x%x args=%08x %08x %08x %08x %08x %08x %08x %08x\n",
+        (unsigned long long)mono_ms(),ac4_teb_r32(c,0x24),
+        gok(c,c->esp,4)?mem_r32(c,c->esp):0,c->esp,c->ecx,
+        audio_ifaces[iface].name,audio_ifaces[iface].m[method].name,
+        (unsigned long long)n,a[0],a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7]);
+    if(iface==3&&method==8){ /* CreateSourceVoice: voice callback + fmt */
+        audio32_dump_cb(c,"voice-callback",a[5],7);
+        if(gok(c,a[2],40)) fprintf(stderr,"[audio32] source-fmt dwords="
+            "%08x %08x %08x %08x %08x %08x %08x %08x %08x %08x\n",
+            mem_r32(c,a[2]),mem_r32(c,a[2]+4),mem_r32(c,a[2]+8),
+            mem_r32(c,a[2]+12),mem_r32(c,a[2]+16),mem_r32(c,a[2]+20),
+            mem_r32(c,a[2]+24),mem_r32(c,a[2]+28),mem_r32(c,a[2]+32),
+            mem_r32(c,a[2]+36));
+    }
+    if(iface==3&&method==6) audio32_dump_cb(c,"engine-callback",a[1],3);
+    if(iface==0&&method==6) audio32_dump_cb(c,"endpoint-callback",a[1],8);
+    if(iface==4&&method==25&&gok(c,a[1],20)) /* GetState pre-state */
+        fprintf(stderr,"[audio32] getstate-pre ctx=0x%x queued=%u "
+            "samples=%llu\n",mem_r32(c,a[1]),mem_r32(c,a[1]+4),
+            (unsigned long long)mem_r32(c,a[1]+8)|
+            ((unsigned long long)mem_r32(c,a[1]+12)<<32));
+}
+/* Phase 33 track C: XAudio2 voice-callback delivery, env-gated
+ * AC4_AUDIO_CALLBACK=1 (default OFF = exact prior behaviour: no
+ * thread, no callbacks, zeroed GetState, census unchanged).
+ *
+ * Why (phase 32, proven): Wwise's only SubmitSourceBuffer call site
+ * is its IXAudio2VoiceCallback::OnVoiceProcessingPassStart
+ * (0xd283d0); the shim never invoked voice callbacks, so the sink
+ * ring (8x8192B, max 4 queued) filled once and render produced
+ * 3992x0 quanta. This delivers the callbacks paced by consumption:
+ * a dedicated guest thread (own Cpu/TEB/TLS/stack via
+ * ac4_thread_create, host loop registered as a dynamic stub VA,
+ * same mechanism as the COM vtable stubs) ticks one quantum
+ * (default 1024 frames = the guest ring quantum, AC4_AUDIO_QUANTUM
+ * overrides) per quantum/rate seconds on a monotonic deadline and
+ * per tick: OnVoiceProcessingPassStart, consume one quantum from
+ * the submitted-buffer queue (BufferStart/BufferEnd/LoopEnd/
+ * StreamEnd as buffers start/finish), OnVoiceProcessingPassEnd.
+ * This is the host virtual-clock backend of AUDIO_DESIGN.md sec.5;
+ * on Apple the same queue/callback shape is driven by AVAudioEngine
+ * render consumption instead of the deadline clock. Submitted PCM
+ * is peak-scanned at submit (content proof) and consumed by frame
+ * count only.
+ *
+ * Phase 35 track B: PCM sink wiring behind a SECOND default-OFF
+ * gate, AC4_AUDIO_SINK=1 (both gates required; either off = exact
+ * phase-33 behaviour, no backend call at all). When both are on:
+ * CreateMasteringVoice inits the portable backend + registers the
+ * mastering voice, CreateSourceVoice registers the source voice
+ * (decoded fmt) and starts the sink, SubmitSourceBuffer copies the
+ * guest PCM into the per-voice SPSC ring (guest HRESULT stays
+ * success whatever the sink returns; drops/rejects counted), and
+ * Start/Stop/Flush/Discontinuity/ExitLoop/DestroyVoice/SetVolume/
+ * StartEngine/StopEngine forward to audio_backend. Pacing: on
+ * Apple (platform hooks registered by ac4_audio_sink.m) the tick
+ * waits for ac4_audio_sink_clock_frames() to cross the next
+ * quantum boundary - the AVAudioEngine render pull is the clock,
+ * no wall deadline, no fallback if the device stalls (stall is
+ * logged, guest parks). On host (recording backend, no device
+ * pull) the wall deadline still paces the tick and the tick pulls
+ * one quantum from the ring into scratch after PassStart+consume
+ * (virtual-clock consumption), so ring push/pull/drop/underrun/
+ * peak counters describe the real guest PCM. Guest
+ * OnBufferEnd/BuffersQueued authority stays here; the backend
+ * descriptor accounting is printed in the census as a cross-check.
+ *
+ * Callback vtable order (IXAudio2VoiceCallback, no IUnknown),
+ * verified from the guest, not assumed: vtable bytes at 0x25ed760
+ * in AC4BFSP.exe .rdata = d283d0,1243a70,1243a70,54deb0,d284a0,
+ * 54deb0,5efc90, identical to the phase-32 dynamic dump
+ * (obj=0x315e0cac vt=0x25ed760). Slot0 d283d0 ret8 (this,bytes):
+ * GetState via voice vt+0x64, SubmitSourceBuffer via vt+0x54.
+ * Slot1/2 1243a70 ret4 (this only: PassEnd/StreamEnd). Slot3/5
+ * 54deb0 ret8 (this,ctx: BufferStart/LoopEnd). Slot4 d284a0 ret8
+ * (this,ctx: InterlockedDecrement sink+0x48, SetEvent). Slot6
+ * 5efc90 ret12 (this,ctx,error: VoiceError, never delivered here).
+ * All seven slot targets are in the lifted table.
+ *
+ * GetState (ON mode, tracked voice): real XAUDIO2_VOICE_STATE,
+ * 16B {pCurrentBufferContext, BuffersQueued, SamplesPlayed u64} --
+ * layout proven by d283d0 (state at ebp-0x10, queued at ebp-0xc,
+ * samples at ebp-8/-4). The legacy zero path writes 20B, which
+ * would clobber the caller's saved ebp if GetState were ever
+ * called; it never is with callbacks off (census x0), and the ON
+ * path writes exactly 16B. BuffersQueued = submitted-not-ended,
+ * decrementing as the queue drains; SamplesPlayed advances by
+ * frames consumed while started (incl. underrun ticks).
+ *
+ * Locking: one mutex guards voice queues/counters; it is never
+ * held across a guest callback (PassStart re-enters this shim via
+ * GetState/SubmitSourceBuffer on the callback thread). */
+#include <pthread.h>
+#include "threads.h"
+#ifdef AC4_IOS_SHIM
+int nanosleep(const struct timespec*,struct timespec*);
+#endif
+static int audiocb_on(void){ static int v=-1;
+    if(v<0){ const char*e=getenv("AC4_AUDIO_CALLBACK");
+        v=(e&&e[0]&&e[0]!='0')?1:0; } return v; }
+static uint32_t audiocb_quantum(void){ static uint32_t q;
+    if(!q){ const char*e=getenv("AC4_AUDIO_QUANTUM");
+        long v=e?atol(e):0; q=(v>=128&&v<=8192)?(uint32_t)v:1024; }
+    return q; }
+/* Phase 35: sink forwarding only when BOTH gates are on. */
+static int audiosink_on(void){ static int v=-1;
+    if(v<0) v=(audiocb_on()&&ac4_audio_sink_enabled())?1:0;
+    return v; }
+static float arg_f32(Cpu*c,int n); /* defined below audio_dispatch */
+#define AUDIOCB_MAX_VOICES 8
+#define AUDIOCB_QCAP 64
+#define AUDIOCB_THREAD_VA 0x7e600000u /* free: 7e0 com,7e1 d3d,7e2 audio,7e3 dinput,7e4 d3d9,7e5 misc */
+typedef struct {
+    uint32_t ctx, flags, bytes;
+    uint64_t frames_total, frames_done, next_loop_at;
+    uint32_t loop_length, loops_left; /* loops_left 255 = infinite */
+    int started;
+} AudiocbBuf;
+typedef struct {
+    uint32_t voice_va, callback_va, rate, frame_bytes, bits;
+    int used, started, destroyed, thread_started, discontinuity;
+    AudiocbBuf q[AUDIOCB_QCAP]; int q_head, q_len;
+    uint32_t flush_ctx[AUDIOCB_QCAP]; int flush_len;
+    uint64_t ticks, pass_start, pass_end, buffer_start, buffer_end,
+             loop_end, stream_end, submitted, submitted_bytes,
+             ended, dropped, samples_played, nonzero_submits;
+    double peak;
+    /* phase 35 sink wiring (all zero/inert unless both gates on) */
+    uint32_t fmt_tag, channels, channel_mask;
+    int sink_wired;
+    uint64_t sink_submit_ok, sink_submit_partial, sink_submit_err,
+             sink_pull_calls, sink_pull_frames, sink_pull_silence,
+             sink_pull_err, sink_resyncs, sink_stall_logs;
+} AudiocbVoice;
+static AudiocbVoice audiocb_voices[AUDIOCB_MAX_VOICES];
+static pthread_mutex_t audiocb_mtx = PTHREAD_MUTEX_INITIALIZER;
+static void audiocb_lock(void){ pthread_mutex_lock(&audiocb_mtx); }
+static void audiocb_unlock(void){ pthread_mutex_unlock(&audiocb_mtx); }
+static AudiocbVoice* audiocb_find(uint32_t voice_va){
+    for(int i=0;i<AUDIOCB_MAX_VOICES;i++)
+        if(audiocb_voices[i].used&&audiocb_voices[i].voice_va==voice_va)
+            return &audiocb_voices[i];
+    return NULL;
+}
+static uint64_t audiocb_mono_ns(void){
+    struct timespec ts;
+#ifdef AC4_IOS_SHIM
+    clock_gettime(6,&ts); /* CLOCK_MONOTONIC in tools/ios-shim/time.h */
+#else
+    clock_gettime(CLOCK_MONOTONIC,&ts);
+#endif
+    return (uint64_t)ts.tv_sec*1000000000ull+(uint64_t)ts.tv_nsec;
+}
+static void audiocb_sleep_until(uint64_t deadline_ns){
+    for(;;){
+        uint64_t now=audiocb_mono_ns();
+        if(now>=deadline_ns) return;
+        uint64_t d=deadline_ns-now;
+        struct timespec ts; ts.tv_sec=(long)(d/1000000000ull);
+        ts.tv_nsec=(long)(d%1000000000ull);
+        if(nanosleep(&ts,NULL)==0) return;
+    }
+}
+/* Invoke one guest IXAudio2VoiceCallback slot, stdcall
+ * (this[,arg1]); same push/sentinel/restore shape as the
+ * EnumDevices/EnumObjects guest callbacks above. Caller must not
+ * hold audiocb_mtx. */
+static void audiocb_call(Cpu*c,AudiocbVoice*v,int slot,uint32_t a1,int nargs){
+    uint32_t obj=v->callback_va;
+    if(!obj||!gok(c,obj,4)) return;
+    uint32_t vt=mem_r32(c,obj);
+    if(!gok(c,vt+4u*(uint32_t)slot,4)) return;
+    uint32_t fn_va=mem_r32(c,vt+4u*(uint32_t)slot);
+    Ac4Fn fn=ac4_lookup_fn(fn_va);
+    if(!fn){ fprintf(stderr,"[audiocb] callback slot%d va=0x%x not lifted, skipped\n",
+                     slot,fn_va); return; }
+    uint32_t save_esp=c->esp;
+    if(nargs>=1) ac4_push32(c,a1);
+    ac4_push32(c,obj);
+    ac4_push32(c,0xdead0033u);
+    fn(c);
+    c->esp=save_esp;
+}
+/* Phase 35 sink pacing helpers. Apple: wait for the device clock
+ * (AVAudioEngine render pull) to cross the next quantum boundary;
+ * poll, never signal from the render block. Returns 0 normally,
+ * 1 if the voice was destroyed while waiting (clock may be frozen
+ * by interruption/stop, the thread must still be able to exit).
+ * A stall >=2 s is logged once per stall episode and counted; no
+ * wall-clock fallback (a timer-paced guest against a dead device
+ * would drift - phase 34 design). */
+static int audiosink_wait_clock(AudiocbVoice*v,uint64_t boundary){
+    uint64_t wait_start=audiocb_mono_ns(), last_clock=
+        ac4_audio_sink_clock_frames();
+    int stall_logged=0, polls=0;
+    for(;;){
+        uint64_t clock=ac4_audio_sink_clock_frames();
+        if(clock>=boundary) return 0;
+        if(clock!=last_clock){ last_clock=clock;
+            wait_start=audiocb_mono_ns(); stall_logged=0; }
+        else if(!stall_logged&&
+                audiocb_mono_ns()-wait_start>=2000000000ull){
+            stall_logged=1;
+            __sync_fetch_and_add(&v->sink_stall_logs,1);
+            fprintf(stderr,"[audiosink] clock stalled voice=0x%x "
+                "clock=%llu boundary=%llu (device stopped/"
+                "interrupted; guest parked, no wall fallback)\n",
+                v->voice_va,(unsigned long long)clock,
+                (unsigned long long)boundary);
+        }
+        if((++polls%200)==0){ /* ~100 ms: destroyed check */
+            audiocb_lock(); int d=v->destroyed; audiocb_unlock();
+            if(d) return 1;
+        }
+        struct timespec ts; ts.tv_sec=0; ts.tv_nsec=500000; /* 500 us */
+        nanosleep(&ts,NULL);
+    }
+}
+static void audiocb_thread_main(Cpu*c){
+    int idx=(int)mem_r32(c,c->esp+4)-1; /* stdcall param = voice idx+1 */
+    if(idx<0||idx>=AUDIOCB_MAX_VOICES) return;
+    AudiocbVoice*v=&audiocb_voices[idx];
+    uint32_t quantum=audiocb_quantum();
+    uint64_t period_ns=(uint64_t)quantum*1000000000ull/(v->rate?v->rate:48000);
+    /* Phase 35: sink mode is fixed at thread start (voice was
+     * registered before Start). Apple = device-clock wait; host =
+     * wall deadline + one ring pull per tick (recording backend). */
+    audiocb_lock(); int sink=v->sink_wired; audiocb_unlock();
+    int apple_clock=sink&&ac4_audio_is_apple();
+    float*scratch=NULL;
+    if(sink&&!apple_clock){
+        scratch=(float*)malloc((size_t)quantum*2*sizeof(float));
+        if(!scratch) fprintf(stderr,"[audiosink] scratch alloc FAILED "
+            "voice=0x%x, host pull disabled (ring will overflow-count)\n",
+            v->voice_va);
+    }
+    fprintf(stderr,"[audiocb] callback thread tid=%u voice=0x%x callback=0x%x "
+        "rate=%u frame_bytes=%u quantum=%u period_us=%llu sink=%d clock=%s\n",
+        ac4_teb_r32(c,0x24),v->voice_va,v->callback_va,v->rate,
+        v->frame_bytes,quantum,(unsigned long long)(period_ns/1000),
+        sink,apple_clock?"device":(sink?"host-pull":"wall"));
+    uint64_t deadline=audiocb_mono_ns()+period_ns;
+    uint64_t boundary=ac4_audio_sink_clock_frames()+quantum;
+    for(;;){
+        if(apple_clock){
+            if(audiosink_wait_clock(v,boundary)) break;
+            boundary+=quantum;
+            uint64_t clock=ac4_audio_sink_clock_frames();
+            if(boundary+4ull*quantum<clock){ /* thread stalled >4
+                quanta behind the device: resync instead of a
+                burst of catch-up PassStarts (mirrors wall resync) */
+                boundary=clock+quantum;
+                __sync_fetch_and_add(&v->sink_resyncs,1);
+            }
+        }else{
+            audiocb_sleep_until(deadline);
+            deadline+=period_ns;
+            uint64_t now=audiocb_mono_ns();
+            if(deadline+period_ns<now) deadline=now+period_ns; /* stalled host: resync, no burst catch-up */
+        }
+        /* flushed buffers end even while stopped */
+        uint32_t fctx[AUDIOCB_QCAP]; int fn=0, destroyed, started;
+        audiocb_lock();
+        destroyed=v->destroyed; started=v->started;
+        fn=v->flush_len; v->flush_len=0;
+        for(int i=0;i<fn;i++) fctx[i]=v->flush_ctx[i];
+        if(fn) v->buffer_end+=(uint64_t)fn;
+        audiocb_unlock();
+        for(int i=0;i<fn;i++) audiocb_call(c,v,4,fctx[i],1); /* OnBufferEnd */
+        if(destroyed) break;
+        if(!started) continue;
+        audiocb_lock(); v->ticks++; v->pass_start++; audiocb_unlock();
+        audiocb_call(c,v,0,quantum*v->frame_bytes,1); /* OnVoiceProcessingPassStart(bytes) */
+        /* consume one quantum; collect callback events under lock,
+         * deliver after unlock, in order */
+        struct { int slot; uint32_t ctx; } ev[128]; int nev=0;
+        audiocb_lock();
+        uint32_t left=quantum;
+        while(left&&v->q_len&&nev<120){
+            AudiocbBuf*e=&v->q[v->q_head];
+            if(!e->started){ e->started=1; v->buffer_start++;
+                ev[nev].slot=3; ev[nev].ctx=e->ctx; nev++; } /* OnBufferStart */
+            uint64_t avail=e->frames_total-e->frames_done;
+            uint32_t take=avail<(uint64_t)left?(uint32_t)avail:left;
+            e->frames_done+=take; left-=take; v->samples_played+=take;
+            while(e->loop_length&&e->loops_left&&
+                  e->frames_done>=e->next_loop_at&&nev<120){
+                ev[nev].slot=5; ev[nev].ctx=e->ctx; nev++; /* OnLoopEnd */
+                v->loop_end++;
+                if(e->loops_left!=255) e->loops_left--;
+                e->next_loop_at+=e->loop_length;
+            }
+            if(e->frames_done>=e->frames_total){
+                ev[nev].slot=4; ev[nev].ctx=e->ctx; nev++; /* OnBufferEnd */
+                v->buffer_end++; v->ended++;
+                int eos=(e->flags&0x40)!=0; /* XAUDIO2_END_OF_STREAM */
+                v->q_head=(v->q_head+1)%AUDIOCB_QCAP; v->q_len--;
+                if(eos){ ev[nev].slot=2; ev[nev].ctx=0; nev++; v->stream_end++; }
+                if(!v->q_len&&v->discontinuity){
+                    ev[nev].slot=2; ev[nev].ctx=0; nev++;
+                    v->stream_end++; v->discontinuity=0;
+                }
+            }
+        }
+        if(left&&!v->q_len) v->samples_played+=left; /* underrun: output clock advances */
+        uint64_t tick=v->ticks, sub=v->submitted, ended=v->ended,
+                 samples=v->samples_played; int queued=v->q_len;
+        double peak=v->peak;
+        audiocb_unlock();
+        /* Phase 35 host recording pull: one quantum from the ring
+         * after PassStart (which pushed this tick's submit) and
+         * descriptor consume, so push/pull balance per tick and
+         * underrun means the guest really submitted nothing.
+         * Apple pulls in the render block instead - never here. */
+        if(sink&&!apple_clock&&scratch){
+            /* render mixes every started voice: exactly one thread
+             * may pull (lowest started sink voice; census has 1) */
+            audiocb_lock(); int puller=1;
+            for(int i=0;i<idx;i++)
+                if(audiocb_voices[i].used&&audiocb_voices[i].sink_wired&&
+                   audiocb_voices[i].started&&!audiocb_voices[i].destroyed)
+                    puller=0;
+            audiocb_unlock();
+            int pulled=puller?
+                ac4_audio_sink_render_interleaved(scratch,quantum):-2;
+            __sync_fetch_and_add(&v->sink_pull_calls,1);
+            if(pulled>0) __sync_fetch_and_add(&v->sink_pull_frames,
+                                              (uint64_t)pulled);
+            else if(pulled==0) __sync_fetch_and_add(&v->sink_pull_silence,1);
+            else if(pulled==-1) __sync_fetch_and_add(&v->sink_pull_err,1);
+            /* pulled==-2: another voice thread is the puller */
+        }
+        for(int i=0;i<nev;i++)
+            audiocb_call(c,v,ev[i].slot,ev[i].ctx,ev[i].slot==2?0:1);
+        audiocb_lock(); v->pass_end++; audiocb_unlock();
+        audiocb_call(c,v,1,0,0); /* OnVoiceProcessingPassEnd */
+        if(tick<=4||tick%512==0)
+            fprintf(stderr,"[audiocb] tick=%llu submit=%llu ended=%llu queued=%d "
+                "samples=%llu peak=%.4f\n",(unsigned long long)tick,
+                (unsigned long long)sub,(unsigned long long)ended,queued,
+                (unsigned long long)samples,peak);
+        if(sink&&(tick<=4||tick%512==0)){
+            Ac4AudioStats st; ac4_audio_backend_stats(&st);
+            fprintf(stderr,"[audiosink] tick=%llu clock=%llu rendered=%llu "
+                "consumed=%llu submit=%llu buffer_ends=%llu "
+                "underrun_frames=%llu overflow_dropped=%llu peak=%.4f\n",
+                (unsigned long long)tick,
+                (unsigned long long)ac4_audio_sink_clock_frames(),
+                (unsigned long long)st.frames_rendered,
+                (unsigned long long)st.frames_consumed,
+                (unsigned long long)st.submits,
+                (unsigned long long)st.buffer_ends,
+                (unsigned long long)st.underrun_frames,
+                (unsigned long long)st.overflow_dropped_frames,st.peak);
+        }
+    }
+    free(scratch);
+    audiocb_lock(); v->thread_started=0; audiocb_unlock();
+    fprintf(stderr,"[audiocb] callback thread voice=0x%x exiting (destroyed)\n",
+            v->voice_va);
+    c->eax=0;
+}
+static void audiocb_census_dump(void){
+    if(!audiocb_on()) return;
+    static int printed;
+    if(__sync_bool_compare_and_swap(&printed,0,1)==0) return;
+    audiocb_lock();
+    for(int i=0;i<AUDIOCB_MAX_VOICES;i++){
+        AudiocbVoice*v=&audiocb_voices[i];
+        if(!v->used) continue;
+        fprintf(stderr,"[audiocb-census] voice=0x%x callback=0x%x rate=%u "
+            "ticks=%llu pass_start=%llu pass_end=%llu buffer_start=%llu "
+            "buffer_end=%llu loop_end=%llu stream_end=%llu submit=%llu "
+            "submit_bytes=%llu ended=%llu queued=%d dropped=%llu "
+            "samples_played=%llu nonzero_submits=%llu peak=%.4f\n",
+            v->voice_va,v->callback_va,v->rate,
+            (unsigned long long)v->ticks,(unsigned long long)v->pass_start,
+            (unsigned long long)v->pass_end,(unsigned long long)v->buffer_start,
+            (unsigned long long)v->buffer_end,(unsigned long long)v->loop_end,
+            (unsigned long long)v->stream_end,(unsigned long long)v->submitted,
+            (unsigned long long)v->submitted_bytes,(unsigned long long)v->ended,
+            v->q_len,(unsigned long long)v->dropped,
+            (unsigned long long)v->samples_played,
+            (unsigned long long)v->nonzero_submits,v->peak);
+    }
+    audiocb_unlock();
+    if(audiosink_on()){ /* phase 35: ring push/pull/drop/underrun */
+        Ac4AudioStats st; ac4_audio_backend_stats(&st);
+        fprintf(stderr,"[audiosink-census] enabled=%u started=%u apple=%d "
+            "submit=%llu submit_bytes=%llu rendered=%llu consumed=%llu "
+            "buffer_ends=%llu underrun_events=%llu underrun_frames=%llu "
+            "overflow_dropped_frames=%llu dropped_submits=%llu "
+            "submit_rejected=%llu flushed=%llu render_calls=%llu "
+            "clipped=%llu loop_unsupported=%llu stored_not_applied=%llu "
+            "peak=%.4f live_source=%u live_mastering=%u clock=%llu\n",
+            st.enabled,st.started,ac4_audio_is_apple(),
+            (unsigned long long)st.submits,
+            (unsigned long long)st.submit_bytes,
+            (unsigned long long)st.frames_rendered,
+            (unsigned long long)st.frames_consumed,
+            (unsigned long long)st.buffer_ends,
+            (unsigned long long)st.underruns,
+            (unsigned long long)st.underrun_frames,
+            (unsigned long long)st.overflow_dropped_frames,
+            (unsigned long long)st.dropped_submits,
+            (unsigned long long)st.submit_rejected,
+            (unsigned long long)st.flushed_buffers,
+            (unsigned long long)st.render_calls,
+            (unsigned long long)st.clipped_frames,
+            (unsigned long long)st.loop_unsupported,
+            (unsigned long long)st.stored_not_applied_calls,st.peak,
+            st.live_source_voices,st.live_mastering_voices,
+            (unsigned long long)ac4_audio_sink_clock_frames());
+        audiocb_lock();
+        for(int i=0;i<AUDIOCB_MAX_VOICES;i++){
+            AudiocbVoice*v=&audiocb_voices[i];
+            if(!v->used) continue;
+            uint32_t sctx=0,squeued=0; uint64_t ssamples=0;
+            if(v->sink_wired) ac4_audio_voice_state(v->voice_va,&sctx,
+                                                    &squeued,&ssamples);
+            fprintf(stderr,"[audiosink-voice] voice=0x%x wired=%d "
+                "submit_ok=%llu submit_partial=%llu submit_err=%llu "
+                "pull_calls=%llu pull_frames=%llu pull_silence=%llu "
+                "pull_err=%llu resyncs=%llu stall_logs=%llu "
+                "sink_queued=%u sink_samples=%llu sink_ctx=0x%x "
+                "cb_queued=%d cb_samples=%llu\n",
+                v->voice_va,v->sink_wired,
+                (unsigned long long)v->sink_submit_ok,
+                (unsigned long long)v->sink_submit_partial,
+                (unsigned long long)v->sink_submit_err,
+                (unsigned long long)v->sink_pull_calls,
+                (unsigned long long)v->sink_pull_frames,
+                (unsigned long long)v->sink_pull_silence,
+                (unsigned long long)v->sink_pull_err,
+                (unsigned long long)v->sink_resyncs,
+                (unsigned long long)v->sink_stall_logs,
+                squeued,(unsigned long long)ssamples,sctx,
+                v->q_len,(unsigned long long)v->samples_played);
+        }
+        audiocb_unlock();
+    }
+}
+static void audiocb_atexit(void){ audiocb_census_dump(); }
+/* CreateSourceVoice post-step (ON mode): register voice+callback+fmt
+ * from the just-written out pointer. */
+static void audiocb_register_voice(Cpu*c){
+    uint32_t out=arg(c,1), fmt=arg(c,2), callback=arg(c,5);
+    if(!gok(c,out,4)) return;
+    uint32_t voice=mem_r32(c,out);
+    if(!voice) return;
+    uint32_t ch=2, rate=48000, bits=32, tag=0xfffe, mask=0;
+    if(gok(c,fmt,18)){ tag=mem_r16(c,fmt); ch=mem_r16(c,fmt+2);
+        rate=mem_r32(c,fmt+4); bits=mem_r16(c,fmt+14);
+        if(tag==0xfffe&&gok(c,fmt+20,4)) mask=mem_r32(c,fmt+20); }
+    if(!ch) ch=2; if(!rate) rate=48000; if(!bits) bits=32;
+    audiocb_lock();
+    AudiocbVoice*v=audiocb_find(voice);
+    if(!v) for(int i=0;i<AUDIOCB_MAX_VOICES;i++)
+        if(!audiocb_voices[i].used){ v=&audiocb_voices[i]; break; }
+    if(!v){ audiocb_unlock();
+        fprintf(stderr,"[audiocb] voice table full, voice=0x%x untracked\n",voice);
+        return; }
+    memset(v,0,sizeof *v);
+    v->used=1; v->voice_va=voice; v->callback_va=callback;
+    v->rate=rate; v->bits=bits; v->frame_bytes=ch*(bits/8);
+    v->fmt_tag=tag; v->channels=ch; v->channel_mask=mask;
+    if(!v->frame_bytes) v->frame_bytes=8;
+    audiocb_unlock();
+    static int reg;
+    if(__sync_bool_compare_and_swap(&reg,0,1)) atexit(audiocb_atexit);
+    fprintf(stderr,"[audiocb] registered voice=0x%x callback=0x%x ch=%u rate=%u "
+        "bits=%u frame_bytes=%u quantum=%u\n",voice,callback,ch,rate,bits,
+        v->frame_bytes,audiocb_quantum());
+    if(audiosink_on()){ /* phase 35: backend voice + sink start,
+        before the guest Start spawns the callback thread, so the
+        first tick already has a clock (Apple renders silence and
+        crosses the first boundary; host pulls per tick) */
+        Ac4AudioConfig cfg; memset(&cfg,0,sizeof cfg);
+        cfg.quantum_frames=audiocb_quantum(); /* rate/ch/ring default:
+            48000 stereo, mastering-proven; a voice at another rate
+            is rejected+counted at submit, never resampled/guessed */
+        int irc=ac4_audio_backend_init(&cfg);
+        Ac4WaveFormat wf; memset(&wf,0,sizeof wf);
+        wf.format_tag=(uint16_t)tag; wf.channels=(uint16_t)ch;
+        wf.sample_rate=rate; wf.bits_per_sample=(uint16_t)bits;
+        wf.channel_mask=mask;
+        if(irc==0) ac4_audio_create_source(arg(c,0),voice,&wf,arg(c,3),
+                                           arg_f32(c,4),callback);
+        int src=(irc==0)?ac4_audio_sink_start():-1;
+        audiocb_lock(); v->sink_wired=(irc==0); audiocb_unlock();
+        fprintf(stderr,"[audiosink-wire] voice=0x%x init_rc=%d "
+            "start_rc=%d apple=%d clock=%llu fmt tag=0x%x ch=%u "
+            "rate=%u bits=%u mask=0x%x\n",voice,irc,src,
+            ac4_audio_is_apple(),
+            (unsigned long long)ac4_audio_sink_clock_frames(),
+            tag,ch,rate,bits,mask);
+        if(src!=0) fprintf(stderr,"[audiosink-wire] sink start FAILED "
+            "rc=%d: Apple tick will park on the frozen clock (logged), "
+            "host pull will count pull_err; guest HRESULTs unchanged\n",
+            src);
+    }
+}
+/* SubmitSourceBuffer (ON mode): enqueue descriptor (PCM peak-scanned,
+ * not copied; consumption is by frame count). */
+static void audiocb_submit(Cpu*c,uint32_t voice_va,uint32_t b){
+    if(!gok(c,b,36)) return;
+    uint32_t flags=mem_r32(c,b), bytes=mem_r32(c,b+4), data=mem_r32(c,b+8);
+    uint32_t play_begin=mem_r32(c,b+12), play_len=mem_r32(c,b+16);
+    uint32_t loop_begin=mem_r32(c,b+20);
+    uint32_t loop_len=mem_r32(c,b+24), loop_count=mem_r32(c,b+28);
+    uint32_t ctx=mem_r32(c,b+32);
+    audiocb_lock();
+    AudiocbVoice*v=audiocb_find(voice_va);
+    if(!v){ audiocb_unlock();
+        fprintf(stderr,"[audiocb] submit to untracked voice=0x%x\n",voice_va);
+        return; }
+    if(v->q_len>=AUDIOCB_QCAP){ v->dropped++; audiocb_unlock();
+        fprintf(stderr,"[audiocb] queue full voice=0x%x, submit dropped\n",voice_va);
+        return; }
+    uint32_t total_frames=v->frame_bytes?bytes/v->frame_bytes:0;
+    uint32_t frames=play_len?play_len:
+        (total_frames>play_begin?total_frames-play_begin:0);
+    AudiocbBuf*e=&v->q[(v->q_head+v->q_len)%AUDIOCB_QCAP];
+    memset(e,0,sizeof *e);
+    e->ctx=ctx; e->flags=flags; e->bytes=bytes;
+    e->loop_length=loop_len; e->loops_left=loop_count;
+    e->next_loop_at=frames; /* first loop end after first pass */
+    e->frames_total=frames;
+    if(loop_count==255&&loop_len) e->frames_total=~0ull/4; /* infinite until ExitLoop/Flush */
+    else if(loop_count&&loop_len)
+        e->frames_total+=(uint64_t)loop_len*loop_count;
+    v->q_len++; v->submitted++; v->submitted_bytes+=bytes;
+    uint64_t n=v->submitted; int queued=v->q_len;
+    int sink_wired=v->sink_wired;
+    audiocb_unlock();
+    /* Phase 35: copy guest PCM into the sink ring (outside
+     * audiocb_mtx; producer side by design). Only for buffers the
+     * descriptor queue accepted above, so ring/descriptor
+     * accounting cannot desync on a queue-full drop. Guest
+     * HRESULT stays success whatever the sink returns. */
+    if(sink_wired){
+        int src;
+        if(data&&gok(c,data,bytes)){
+            Ac4AudioBuffer ab; memset(&ab,0,sizeof ab);
+            ab.flags=flags; ab.audio_bytes=bytes; ab.audio_data_va=data;
+            ab.play_begin=play_begin; ab.play_length=play_len;
+            ab.loop_begin=loop_begin; ab.loop_length=loop_len;
+            ab.loop_count=loop_count; ab.context_va=ctx;
+            src=ac4_audio_submit(voice_va,&ab,c->mem+data,bytes);
+        }else src=-4; /* guest data VA/bytes out of range */
+        uint64_t errn=0;
+        if(src==0) __sync_fetch_and_add(&v->sink_submit_ok,1);
+        else if(src==1) __sync_fetch_and_add(&v->sink_submit_partial,1);
+        else errn=__sync_fetch_and_add(&v->sink_submit_err,1)+1;
+        if(src!=0&&(n<=8||(n&(n-1))==0))
+            fprintf(stderr,"[audiosink] submit#%llu voice=0x%x rc=%d "
+                "bytes=%u data=0x%x err_total=%llu (guest HRESULT "
+                "unchanged)\n",(unsigned long long)n,voice_va,src,
+                bytes,data,(unsigned long long)errn);
+    }
+    /* peak scan outside lock (guest ring buffer, stable until ended) */
+    double peak=0;
+    if(data&&gok(c,data,bytes)){
+        if(v->bits==32){ const float*f=(const float*)(c->mem+data);
+            uint32_t nf=bytes/4; if(nf>16384) nf=16384;
+            for(uint32_t i=0;i<nf;i++){ double a=f[i]<0?-f[i]:f[i];
+                if(a==a&&a>peak) peak=a; } }
+        else if(v->bits==16){ const int16_t*s=(const int16_t*)(c->mem+data);
+            uint32_t nf=bytes/2; if(nf>32768) nf=32768;
+            for(uint32_t i=0;i<nf;i++){ double a=(s[i]<0?-s[i]:s[i])/32768.0;
+                if(a>peak) peak=a; } }
+    }
+    if(peak>0){ audiocb_lock();
+        if(peak>v->peak) v->peak=peak;
+        v->nonzero_submits++; audiocb_unlock(); }
+    if(n<=8||(n&(n-1))==0)
+        fprintf(stderr,"[audiocb] submit#%llu voice=0x%x bytes=%u frames=%u "
+            "ctx=0x%x queued=%d peak=%.4f\n",(unsigned long long)n,voice_va,
+            bytes,frames,ctx,queued,peak);
+}
+/* GetState (ON mode, tracked voice): real 16B state. Returns 1 if
+ * handled (generic zero path must be skipped). */
+static int audiocb_getstate(Cpu*c,int iface,int method){
+    if(!audiocb_on()||iface!=4||method!=25) return 0;
+    uint32_t out=arg(c,1);
+    audiocb_lock();
+    AudiocbVoice*v=audiocb_find(arg(c,0));
+    if(!v){ audiocb_unlock(); return 0; }
+    uint32_t ctx=v->q_len?v->q[v->q_head].ctx:0;
+    uint32_t queued=(uint32_t)v->q_len;
+    uint64_t samples=v->samples_played;
+    audiocb_unlock();
+    if(gok(c,out,16)){ mem_w32(c,out,ctx); mem_w32(c,out+4,queued);
+        mem_w32(c,out+8,(uint32_t)samples);
+        mem_w32(c,out+12,(uint32_t)(samples>>32)); }
+    return 1;
+}
+/* Post-dispatch hooks (ON mode only; OFF = no-op). */
+static void audiocb_dispatch_post(Cpu*c,int iface,int method){
+    if(!audiocb_on()) return;
+    if(iface==3&&method==8){ audiocb_register_voice(c); return; }
+    if(audiosink_on()){ /* phase 35 forwards; backend guards
+        unknown/uninitialized handles, guest returns unchanged */
+        if(iface==3&&method==10){ /* CreateMasteringVoice */
+            Ac4AudioConfig cfg; memset(&cfg,0,sizeof cfg);
+            cfg.quantum_frames=audiocb_quantum();
+            if(ac4_audio_backend_init(&cfg)==0&&gok(c,arg(c,1),4))
+                ac4_audio_create_mastering(arg(c,0),
+                    mem_r32(c,arg(c,1)),arg(c,2),arg(c,3));
+            /* sink start waits for CreateSourceVoice (register) */
+        }
+        else if(iface==3&&method==11) ac4_audio_engine_start(arg(c,0));
+        else if(iface==3&&method==12) ac4_audio_engine_stop(arg(c,0));
+        else if(iface>=4&&method==12) /* SetVolume (source/mastering) */
+            ac4_audio_set_volume(arg(c,0),arg_f32(c,1),arg(c,2));
+        else if(iface==4&&method==19)
+            ac4_audio_voice_start(arg(c,0),arg(c,1),arg(c,2));
+        else if(iface==4&&method==20)
+            ac4_audio_voice_stop(arg(c,0),arg(c,1),arg(c,2));
+        else if(iface==4&&method==22) ac4_audio_flush(arg(c,0));
+        else if(iface==4&&method==23) ac4_audio_discontinuity(arg(c,0));
+        else if(iface==4&&method==24)
+            ac4_audio_exit_loop(arg(c,0),arg(c,1));
+        else if(iface>=4&&method==18) /* DestroyVoice, any voice kind */
+            ac4_audio_destroy_voice(arg(c,0));
+    }
+    if(iface!=4) return;
+    uint32_t voice_va=arg(c,0);
+    audiocb_lock();
+    AudiocbVoice*v=audiocb_find(voice_va);
+    if(!v){ audiocb_unlock(); return; }
+    int idx=(int)(v-audiocb_voices);
+    int spawn=0;
+    switch(method){
+    case 19: /* Start */
+        v->started=1;
+        if(!v->thread_started&&!v->destroyed){ v->thread_started=1; spawn=1; }
+        break;
+    case 20: v->started=0; break; /* Stop: buffers stay queued */
+    case 22: /* FlushSourceBuffers: queue ends via OnBufferEnd */
+        while(v->q_len&&v->flush_len<AUDIOCB_QCAP){
+            v->flush_ctx[v->flush_len++]=v->q[v->q_head].ctx;
+            v->q_head=(v->q_head+1)%AUDIOCB_QCAP; v->q_len--; v->ended++;
+        }
+        break;
+    case 23: v->discontinuity=1; break; /* Discontinuity */
+    case 24: /* ExitLoop: current buffer stops looping */
+        if(v->q_len){ AudiocbBuf*e=&v->q[v->q_head];
+            if(e->loops_left){ e->loops_left=0;
+                if(e->frames_total>e->next_loop_at)
+                    e->frames_total=e->next_loop_at; } }
+        break;
+    case 18: v->started=0; v->destroyed=1; break; /* DestroyVoice */
+    default: break;
+    }
+    audiocb_unlock();
+    if(spawn){
+        static int reg;
+        if(__sync_bool_compare_and_swap(&reg,0,1))
+            ac4_register_fn_dynamic(AUDIOCB_THREAD_VA,audiocb_thread_main);
+        uint32_t tid=0;
+        Ac4Thread*t=ac4_thread_create(c,AUDIOCB_THREAD_VA,(uint32_t)idx+1,
+                                      0,0,&tid);
+        if(t) fprintf(stderr,"[audiocb] Start voice=0x%x: callback thread "
+                      "tid=%u spawned\n",voice_va,tid);
+        else { fprintf(stderr,"[audiocb] Start voice=0x%x: thread create FAILED\n",
+                       voice_va);
+               audiocb_lock(); v->thread_started=0; audiocb_unlock(); }
+    }
+}
+static float arg_f32(Cpu*c,int n){ uint32_t u=arg(c,n); float f;
+    memcpy(&f,&u,4); return f; }
+static void audio_dispatch(Cpu*c,int iface,int method){
+    const ComIface*I=&audio_ifaces[iface]; const ComMethod*M=&I->m[method];
+    uint64_t n=__sync_fetch_and_add(&audio_counts[iface][method],1)+1;
+    audio32_trace(c,iface,method,n); /* phase32c, env-gated, logging only */
+    int hi_freq=(iface==4&&(method==21||method==25)); /* Submit/GetState */
+    if(!hi_freq||n<=8||(n&(n-1))==0)
+    fprintf(stderr,"[audio] %s::%s this=0x%x args=%08x %08x %08x %08x\n",
+        I->name,M->name,arg(c,0),arg(c,1),arg(c,2),arg(c,3),arg(c,4));
+    /* Decoded census lines (stderr only). */
+    if(iface==3&&method==10) /* CreateMasteringVoice */
+        fprintf(stderr,"[audio]   mastering channels=%u rate=%u flags=0x%x dev=%u\n",
+            arg(c,2),arg(c,3),arg(c,4),arg(c,5));
+    else if(iface==3&&method==8&&gok(c,arg(c,2),18)){ /* CreateSourceVoice */
+        uint32_t f=arg(c,2);
+        audio_src_fmt_tag=mem_r16(c,f); audio_src_channels=mem_r16(c,f+2);
+        audio_src_rate=mem_r32(c,f+4); audio_src_bits=mem_r16(c,f+14);
+        audio_src_mask=(audio_src_fmt_tag==0xfffe&&gok(c,f+20,4))?
+            mem_r32(c,f+20):0;
+        audio_src_callback=arg(c,5);
+        fprintf(stderr,"[audio]   source fmt tag=0x%x ch=%u rate=%u bits=%u "
+            "mask=0x%x flags=0x%x maxfreq=%g callback=0x%x sends=0x%x fx=0x%x\n",
+            audio_src_fmt_tag,audio_src_channels,audio_src_rate,
+            audio_src_bits,audio_src_mask,arg(c,3),arg_f32(c,4),
+            arg(c,5),arg(c,6),arg(c,7));
+    }
+    else if(iface==4&&method==21&&gok(c,arg(c,1),36)){ /* SubmitSourceBuffer */
+        uint32_t b=arg(c,1); /* XAUDIO2_BUFFER, 36B */
+        __sync_fetch_and_add(&audio_submit_bytes,mem_r32(c,b+4));
+        audio_submit_last_ctx=mem_r32(c,b+32);
+        if(n<=8||(n&(n-1))==0)
+        fprintf(stderr,"[audio]   submit#%llu flags=0x%x bytes=%u data=0x%x "
+            "play=%u+%u loop=%u+%ux%u ctx=0x%x total_bytes=%llu\n",
+            (unsigned long long)n,mem_r32(c,b),mem_r32(c,b+4),
+            mem_r32(c,b+8),mem_r32(c,b+12),mem_r32(c,b+16),
+            mem_r32(c,b+20),mem_r32(c,b+24),mem_r32(c,b+28),
+            mem_r32(c,b+32),(unsigned long long)audio_submit_bytes);
+        if(audiocb_on()) audiocb_submit(c,arg(c,0),b); /* phase 33 */
+    }
+    else if(iface>=4&&method==12) /* SetVolume */
+        fprintf(stderr,"[audio]   volume=%g op=0x%x\n",arg_f32(c,1),arg(c,2));
+    uint32_t ret=0;
+    if(audiocb_getstate(c,iface,method)){ /* phase 33: real state, ON only */ }
+    else if(method==0){ if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),arg(c,0)); }
+    else if(method==1||method==2) ret=2;
+    else if(M->out_arg>=0&&M->out_iface>=0){
+        uint32_t out=arg(c,1+M->out_arg);
+        if(gok(c,out,4)) mem_w32(c,out,audio_new(c,M->out_iface));
+    }
+    else if(M->out_arg>=0){ /* scalar/struct out: zero exact size */
+        uint32_t out=arg(c,1+M->out_arg); uint32_t sz=4;
+        if(iface==3&&method==4) sz=1068;      /* XAUDIO2_DEVICE_DETAILS */
+        else if(iface==3&&method==14) sz=56;  /* PERFORMANCE_DATA */
+        else if(iface>=4&&method==0) sz=12;   /* VOICE_DETAILS */
+        else if(iface>=4&&(method==9||method==11)) sz=12; /* FILTER_PARAMS */
+        else if(iface==4&&method==25) sz=20;  /* VOICE_STATE */
+        if(gok(c,out,sz)) memset(c->mem+out,0,sz);
+        if(iface==3&&method==3&&gok(c,out,4)) mem_w32(c,out,1); /* device count */
+        if(iface==3&&method==4&&gok(c,out,1068)){
+            /* stereo 48kHz default device; channels@1030 is what
+             * Wwise reads to pick its channel mask */
+            put_wstr(c,out,"AC4 Metal Audio",256);
+            put_wstr(c,out+512,"AC4 Metal Audio",256);
+            mem_w32(c,out+1024,15);            /* GlobalDefaultDevice */
+            mem_w16(c,out+1028,0xfffe);        /* WAVE_FORMAT_EXTENSIBLE */
+            mem_w16(c,out+1030,2);             /* nChannels */
+            mem_w32(c,out+1032,48000);
+            mem_w32(c,out+1036,48000*4);
+            mem_w16(c,out+1040,4); mem_w16(c,out+1042,16);
+            mem_w16(c,out+1044,22); mem_w16(c,out+1046,16);
+            mem_w32(c,out+1048,3);             /* FL|FR mask */
+        }
+        if(iface==2&&method==3&&gok(c,out,4)) mem_w32(c,out,1); /* collection count */
+        if(iface==1&&method==6&&gok(c,out,4)) mem_w32(c,out,1); /* DEVICE_STATE_ACTIVE */
+        if(iface>=4&&method==13&&gok(c,out,4)) mem_w32(c,out,0x3f800000u); /* volume 1.0 */
+        if(iface==4&&method==27&&gok(c,out,4)) mem_w32(c,out,0x3f800000u); /* freq ratio */
+    }
+    audiocb_dispatch_post(c,iface,method); /* phase 33, no-op when OFF */
+    ret_s(c,ret,1+M->nargs);
+}
+#define ASTUB(i,m) static void astub_##i##_##m(Cpu*c){ audio_dispatch(c,i,m); }
+ASTUB(0,0) ASTUB(0,1) ASTUB(0,2) ASTUB(0,3) ASTUB(0,4) ASTUB(0,5) ASTUB(0,6) ASTUB(0,7)
+ASTUB(1,0) ASTUB(1,1) ASTUB(1,2) ASTUB(1,3) ASTUB(1,4) ASTUB(1,5) ASTUB(1,6)
+ASTUB(2,0) ASTUB(2,1) ASTUB(2,2) ASTUB(2,3) ASTUB(2,4)
+ASTUB(3,0) ASTUB(3,1) ASTUB(3,2) ASTUB(3,3) ASTUB(3,4) ASTUB(3,5) ASTUB(3,6) ASTUB(3,7)
+ASTUB(3,8) ASTUB(3,9) ASTUB(3,10) ASTUB(3,11) ASTUB(3,12) ASTUB(3,13) ASTUB(3,14) ASTUB(3,15)
+#define VOICE_STUBS(i) ASTUB(i,0) ASTUB(i,1) ASTUB(i,2) ASTUB(i,3) ASTUB(i,4) ASTUB(i,5) \
+ ASTUB(i,6) ASTUB(i,7) ASTUB(i,8) ASTUB(i,9) ASTUB(i,10) ASTUB(i,11) ASTUB(i,12) \
+ ASTUB(i,13) ASTUB(i,14) ASTUB(i,15) ASTUB(i,16) ASTUB(i,17) ASTUB(i,18) ASTUB(i,19) \
+ ASTUB(i,20) ASTUB(i,21) ASTUB(i,22) ASTUB(i,23) ASTUB(i,24) ASTUB(i,25) ASTUB(i,26) ASTUB(i,27)
+VOICE_STUBS(4) VOICE_STUBS(5) VOICE_STUBS(6)
+static Ac4Fn audio_stubs[NAUDIO_IFACE][28]={
+ {astub_0_0,astub_0_1,astub_0_2,astub_0_3,astub_0_4,astub_0_5,astub_0_6,astub_0_7},
+ {astub_1_0,astub_1_1,astub_1_2,astub_1_3,astub_1_4,astub_1_5,astub_1_6},
+ {astub_2_0,astub_2_1,astub_2_2,astub_2_3,astub_2_4},
+ {astub_3_0,astub_3_1,astub_3_2,astub_3_3,astub_3_4,astub_3_5,astub_3_6,astub_3_7,
+  astub_3_8,astub_3_9,astub_3_10,astub_3_11,astub_3_12,astub_3_13,astub_3_14,astub_3_15},
+ {astub_4_0,astub_4_1,astub_4_2,astub_4_3,astub_4_4,astub_4_5,astub_4_6,astub_4_7,
+  astub_4_8,astub_4_9,astub_4_10,astub_4_11,astub_4_12,astub_4_13,astub_4_14,astub_4_15,
+  astub_4_16,astub_4_17,astub_4_18,astub_4_19,astub_4_20,astub_4_21,
+  astub_4_22,astub_4_23,astub_4_24,astub_4_25,astub_4_26,astub_4_27},
+ {astub_5_0,astub_5_1,astub_5_2,astub_5_3,astub_5_4,astub_5_5,astub_5_6,astub_5_7,
+  astub_5_8,astub_5_9,astub_5_10,astub_5_11,astub_5_12,astub_5_13,astub_5_14,astub_5_15,
+  astub_5_16,astub_5_17,astub_5_18,astub_5_19,astub_5_20,astub_5_21,
+  astub_5_22,astub_5_23,astub_5_24,astub_5_25,astub_5_26,astub_5_27},
+ {astub_6_0,astub_6_1,astub_6_2,astub_6_3,astub_6_4,astub_6_5,astub_6_6,astub_6_7,
+  astub_6_8,astub_6_9,astub_6_10,astub_6_11,astub_6_12,astub_6_13,astub_6_14,astub_6_15,
+  astub_6_16,astub_6_17,astub_6_18,astub_6_19,astub_6_20,astub_6_21,
+  astub_6_22,astub_6_23,astub_6_24,astub_6_25,astub_6_26,astub_6_27},
+};
+static uint32_t audio_new(Cpu*c,int iface){
+    if(!audio_vtables[iface]){
+        audio_vtables[iface]=ac4_heap_alloc(c,28*4,1);
+        for(int m=0;m<audio_ifaces[iface].n;m++){
+            uint32_t va=0x7e200000u+(uint32_t)iface*0x1000u+4u*(uint32_t)m;
+            mem_w32(c,audio_vtables[iface]+4u*(uint32_t)m,va);
+            ac4_register_fn_dynamic(va,audio_stubs[iface][m]);
+        }
+    }
+    uint32_t obj=ac4_heap_alloc(c,64,1);
+    if(obj) mem_w32(c,obj,audio_vtables[iface]);
+    fprintf(stderr,"[audio] new %s at 0x%x\n",audio_ifaces[iface].name,obj);
+    return obj;
+}
+
+/* ---- traced DirectInput8 COM (phase 6): generic fake COM cleaned
+ * 8 args for every method, corrupting the stack on CreateDevice
+ * (3 args). Correct per-method stdcall cleanup; keyboard/mouse
+ * devices exist, state reads as no input. ---- */
+static const ComIface dinput_ifaces[]={
+ {"IDirectInput8",11,(const ComMethod[]){IUNK,
+  /* nargs excludes `this` (ret_s adds it). Phase 7 root cause:
+   * EnumObjects was 4 not 3, cleaning one extra dword and
+   * clobbering ebp/edi/ebx in the input ctor 9efba0. */
+  CM("CreateDevice",3,1,1),CM("EnumDevices",4,-1,-1),
+  CM("GetDeviceStatus",1,-1,-1),CM("RunControlPanel",2,-1,-1),
+  CM("Initialize",2,-1,-1),CM("FindDevice",3,2,1),
+  CM("EnumDevicesBySemantics",5,-1,-1),CM("ConfigureDevices",3,-1,-1)}},
+ {"IDirectInputDevice8",32,(const ComMethod[]){IUNK,
+  CM("GetCapabilities",1,0,-1),CM("EnumObjects",3,-1,-1),
+  CM("GetProperty",2,-1,-1),CM("SetProperty",2,-1,-1),
+  CM("Acquire",0,-1,-1),CM("Unacquire",0,-1,-1),
+  CM("GetDeviceState",2,1,-1),CM("GetDeviceData",4,-1,-1),
+  CM("SetDataFormat",1,-1,-1),CM("SetEventNotification",1,-1,-1),
+  CM("SetCooperativeLevel",2,-1,-1),CM("GetObjectInfo",3,-1,-1),
+  CM("GetDeviceInfo",1,0,-1),CM("RunControlPanel",2,-1,-1),
+  CM("Initialize",3,-1,-1),CM("CreateEffect",4,3,-1),
+  CM("EnumEffects",3,-1,-1),CM("GetEffectInfo",2,-1,-1),
+  CM("GetForceFeedbackState",1,0,-1),CM("SendForceFeedbackCommand",1,-1,-1),
+  CM("EnumCreatedEffectObjects",2,-1,-1),CM("Escape",1,-1,-1),
+  CM("Poll",0,-1,-1),CM("SendDeviceData",4,-1,-1),
+  CM("EnumEffectsInFile",4,-1,-1),CM("WriteEffectToFile",4,-1,-1),
+  CM("BuildActionMap",3,-1,-1),CM("SetActionMap",3,-1,-1),
+  CM("GetImageInfo",1,0,-1)}},
+};
+static uint32_t dinput_vtables[2];
+static uint32_t dinput_new_iface(Cpu*c,int iface);
+
+/* ---- phase 36 sustained injection + delivery proof (env-gated).
+ * Combo keys "w+shift" (up to 4 per entry), second phase from
+ * AC4_INJECT2_AFTER_SEQ=N overriding KEYS/CLICK/HOLD/REPEAT and adding
+ * AC4_INJECT2_MOUSE="dx,dy;dx,dy" DirectInput mouse-look delta per
+ * mouse poll during the hold window (lX/lY; button only if click set).
+ * All unset = exact phase 12/14/31 behaviour. Delivery counters prove
+ * what reached the guest buffers, sampled by ac4_watch36_input_dump. */
+static long inj36_kb_polls, inj36_kb_down_polls, inj36_mouse_polls;
+static long inj36_mouse_delta_polls, inj36_sum_dx, inj36_sum_dy;
+static long inj36_windows, inj36_phase2_windows, inj36_seq_now;
+static int inj36_phase2_on;
+void ac4_watch36_input_dump(const char*tag){
+    if(!ac4_watch36_on()) return;
+    uint64_t kb=0,ms=0,nz=0; ac4_input_stats(&kb,&ms,&nz);
+    fprintf(stderr,"[watch36] input %s seq=%ld phase2=%d windows=%ld "
+        "phase2_windows=%ld kb_polls=%ld kb_down_polls=%ld mouse_polls=%ld "
+        "mouse_delta_polls=%ld sum_dx=%ld sum_dy=%ld input_state kb=%llu "
+        "mouse=%llu nonzero=%llu\n",tag,inj36_seq_now,inj36_phase2_on,
+        inj36_windows,inj36_phase2_windows,inj36_kb_polls,
+        inj36_kb_down_polls,inj36_mouse_polls,inj36_mouse_delta_polls,
+        inj36_sum_dx,inj36_sum_dy,(unsigned long long)kb,
+        (unsigned long long)ms,(unsigned long long)nz); }
+static const struct{const char*n;uint8_t dik,vk,ext;} inj36_kt[]={
+  {"enter",0x1c,0x0d,0},{"space",0x39,0x20,0},{"esc",0x01,0x1b,0},
+  {"tab",0x0f,0x09,0},{"up",0xc8,0x26,1},{"down",0xd0,0x28,1},
+  {"left",0xcb,0x25,1},{"right",0xcd,0x27,1},{"w",0x11,0x57,0},
+  {"a",0x1e,0x41,0},{"s",0x1f,0x53,0},{"d",0x20,0x44,0},
+  {"e",0x12,0x45,0},{"q",0x10,0x51,0},{"f",0x21,0x46,0},
+  {"shift",0x2a,0x10,0},{"ctrl",0x1d,0x11,0},
+  {"backspace",0x0e,0x08,0},{"none",0,0,0}};
+static int inj36_parse_keys(const char*ks,uint8_t dik[64][4],
+        uint8_t vk[64][4],uint8_t ext[64][4],int ncombo[64]){
+    /* manual split on ',' then '+': nested strtok clobbers outer scan,
+     * strtok_r is absent from the iOS shim headers */
+    int n=0; char buf[1024]; snprintf(buf,sizeof buf,"%s",ks);
+    char*t=buf;
+    while(t&&*t&&n<64){
+        char*comma=strchr(t,','); if(comma)*comma=0;
+        int nc=0; char*u=t;
+        while(u&&*u&&nc<4){
+            char*plus=strchr(u,'+'); if(plus)*plus=0;
+            int f=0;
+            for(unsigned i=0;i<sizeof(inj36_kt)/sizeof(inj36_kt[0]);i++)
+                if(!strcmp(u,inj36_kt[i].n)){
+                    if(inj36_kt[i].dik){ dik[n][nc]=inj36_kt[i].dik;
+                        vk[n][nc]=inj36_kt[i].vk; ext[n][nc]=inj36_kt[i].ext;
+                        nc++; }
+                    f=1; break; }
+            if(!f) fprintf(stderr,"AC4 inject: unknown key '%s' ignored\n",u);
+            u=plus?plus+1:NULL; }
+        ncombo[n]=nc; n++;
+        t=comma?comma+1:NULL; }
+    return n; }
+static int inj36_parse_pairs(const char*cl,int xs[64],int ys[64]){
+    int n=0; char buf[1024]; snprintf(buf,sizeof buf,"%s",cl);
+    for(char*t=strtok(buf,";");t&&n<64;t=strtok(NULL,";")){
+        int x,y; if(sscanf(t,"%d,%d",&x,&y)==2){ xs[n]=x; ys[n]=y; n++; }
+        else fprintf(stderr,"AC4 inject: bad pair '%s' ignored\n",t); }
+    return n; }
+
+static void dinput_dispatch(Cpu*c,int iface,int method){
+    const ComIface*I=&dinput_ifaces[iface]; const ComMethod*M=&I->m[method];
+    fprintf(stderr,"[dinput] %s::%s this=0x%x args=%08x %08x %08x %08x\n",
+        I->name,M->name,arg(c,0),arg(c,1),arg(c,2),arg(c,3),arg(c,4));
+    uint32_t ret=0;
+    if(method==0){ if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),arg(c,0)); }
+    else if(method==1||method==2) ret=2;
+    else if(iface==0&&method==3){ /* CreateDevice(guid,ppv,unk) */
+        uint32_t out=arg(c,2),obj=dinput_new_iface(c,1);
+        uint32_t kind=gok(c,arg(c,1),4)?mem_r32(c,arg(c,1)):0;
+        if(obj) mem_w32(c,obj+4,kind); /* SysKeyboard/SysMouse guid lo */
+        if(gok(c,out,4)) mem_w32(c,out,obj);
+    }
+    else if(iface==0&&method==4){ /* EnumDevices(class,cb,ref,flags) */
+        uint32_t cls=arg(c,1),cb=arg(c,2),ref=arg(c,3);
+        uint32_t inst=ac4_heap_alloc(c,0x244,1);
+        /* keyboard + mouse instances; class filter: 0 all,2 pointer,
+         * 3 keyboard,4 gamectrl (none). DIDEVICEINSTANCE 0x244. */
+        static const struct{uint32_t cls,guid_lo,devtype;const char*name;} devs[2]={
+          {3,0x6f1d2b61u,0x13,"AC4 Keyboard"},{2,0x6f1d2b60u,0x12,"AC4 Mouse"}};
+        for(int i=0;i<2&&inst;i++){
+            if(cls&&cls!=1&&cls!=devs[i].cls) continue;
+            memset(c->mem+inst,0,0x244); mem_w32(c,inst,0x244);
+            static const uint8_t guid_tail[12]={0xa0,0xd5,0xcf,0x11,0xbf,0xc7,0x44,0x45,0x53,0x54,0,0};
+            mem_w32(c,inst+4,devs[i].guid_lo); memcpy(c->mem+inst+8,guid_tail,12);
+            mem_w32(c,inst+20,devs[i].guid_lo); memcpy(c->mem+inst+24,guid_tail,12);
+            mem_w32(c,inst+36,devs[i].devtype);
+            put_str(c,inst+40,devs[i].name,260);
+            put_str(c,inst+300,devs[i].name,260);
+            uint32_t save_esp=c->esp;
+            ac4_push32(c,ref); ac4_push32(c,inst); ac4_push32(c,0xdead0004u);
+            ac4_call(c,cb);
+            c->esp=save_esp;
+            if(!c->eax) break; /* DIENUM_STOP */
+        }
+    }
+    else if(iface==1&&method==4){ /* EnumObjects(callback,pvRef,flags) */
+        uint32_t cb=arg(c,1),ref=arg(c,2),kind=mem_r32(c,arg(c,0)+4);
+        uint32_t inst=ac4_heap_alloc(c,0x208,1);
+        /* GUID_Key / GUID_Button / GUID_X/Y/ZAxis (dinput.h) */
+        static const uint8_t guid_key[16]={0x20,0x82,0x72,0x55,0x3c,0xd3,0xcf,0x11,0xbf,0xc7,0x44,0x45,0x53,0x54,0,0};
+        static const uint8_t guid_btn[16]={0xf0,0x02,0x6d,0xa3,0xf3,0xc9,0xcf,0x11,0xbf,0xc7,0x44,0x45,0x53,0x54,0,0};
+        int n=kind==0x6f1d2b61u?256:11; /* SysKeyboard */
+        for(int i=0;i<n&&inst;i++){
+            memset(c->mem+inst,0,0x208); mem_w32(c,inst,0x208);
+            const uint8_t*g=guid_key; uint32_t ofs=(uint32_t)i; char nm[32];
+            if(kind!=0x6f1d2b61u){ /* mouse: 3 axes + 8 buttons */
+                if(i<3){ static const uint8_t ax[3][16]={
+                    {0xe0,0x02,0x6d,0xa3,0xf3,0xc9,0xcf,0x11,0xbf,0xc7,0x44,0x45,0x53,0x54,0,0},
+                    {0xe1,0x02,0x6d,0xa3,0xf3,0xc9,0xcf,0x11,0xbf,0xc7,0x44,0x45,0x53,0x54,0,0},
+                    {0xe2,0x02,0x6d,0xa3,0xf3,0xc9,0xcf,0x11,0xbf,0xc7,0x44,0x45,0x53,0x54,0,0}};
+                    g=ax[i]; ofs=(uint32_t)i*4; snprintf(nm,sizeof nm,"Axis %d",i);
+                } else { g=guid_btn; ofs=12+(uint32_t)i-3;
+                    snprintf(nm,sizeof nm,"Button %d",i-3); }
+            } else snprintf(nm,sizeof nm,"Key %d",i);
+            memcpy(c->mem+inst+4,g,16);
+            mem_w32(c,inst+20,ofs);            /* dwOfs */
+            mem_w32(c,inst+24,ofs<<8|0x80000000u); /* dwType-ish */
+            put_str(c,inst+32,nm,260);         /* tszName */
+            uint32_t save_esp=c->esp;
+            ac4_push32(c,ref); ac4_push32(c,inst); ac4_push32(c,0xdead0002u);
+            ac4_call(c,cb);
+            c->esp=save_esp;
+            if(!c->eax) break;                 /* DIENUM_STOP */
+        }
+    }
+    else if(M->out_arg>=0&&M->out_iface>=0){
+        uint32_t out=arg(c,1+M->out_arg);
+        if(gok(c,out,4)) mem_w32(c,out,dinput_new_iface(c,M->out_iface));
+    }
+    else if(iface==1&&method==9){ /* GetDeviceState(cbData,lpvData) */
+        uint32_t sz=arg(c,1),out=arg(c,2); if(sz>1024)sz=1024;
+        if(gok(c,out,sz)) memset(c->mem+out,0,sz);
+        /* Phase 29: fill from AC4Input bridge (touch/controller shapes).
+         * Zero default state keeps host census identical; synthetic
+         * injection below overlays on top for discovery runs. */
+        if(gok(c,out,sz)){
+            uint32_t kind0=mem_r32(c,arg(c,0)+4);
+            if(kind0==0x6f1d2b61u&&sz>=256)
+                ac4_input_fill_keyboard(c->mem+out);
+            else if(kind0==0x6f1d2b60u&&sz>=20)
+                ac4_input_fill_mouse(c->mem+out);
+        }
+        /* Phase 12 synthetic press-start (discovery only, env-gated):
+         * AC4_INJECT_AFTER_POLLS=N holds Enter (DIK_RETURN 0x1c) and
+         * mouse button 0 for 60 keyboard polls starting at poll N, and
+         * posts matching WM_KEYDOWN/UP + WM_LBUTTONDOWN/UP once. This
+         * is how a real player's press would arrive; nothing is faked
+         * in game state. Default off.
+         * Phase 31 varied mode (only when any of these is set; unset =
+         * exact phase-12/14 behaviour above): each repeat window cycles
+         * to the next entry of AC4_INJECT_KEYS (comma names: enter,
+         * space, esc, tab, up/down/left/right, w/a/s/d/e/q/f, shift,
+         * ctrl, backspace, none), AC4_INJECT_CLICK ("x,y;x,y" list or
+         * none), AC4_INJECT_PAD (comma XInput names a/b/x/y/start/
+         * back/lb/rb/up/down/left/right/lthumb/rthumb, none, or 0x
+         * mask; pad connects at first window, buttons only in-window),
+         * AC4_INJECT_HOLD=polls (default 60). Varied mode also mirrors
+         * key/button into input_state so GetAsyncKeyState agrees with
+         * DirectInput/WM, and posts WM_MOUSEMOVE before the click. */
+        static long inject_at=-2; static long kb_polls; static int inject_phase;
+        static long inject_repeat=-1; static long inject_hold=60;
+        static int inject_varied; static long inject_seq;
+        static uint8_t inj_dik[64][4],inj_vk[64][4],inj_ext[64][4];
+        static int inj_ncombo[64],inj_nkeys;
+        static int inj_cx[64],inj_cy[64]; static int inj_nclick,inj_click_none;
+        static uint16_t inj_pad[64]; static int inj_npad;
+        static uint8_t cur_dik[4],cur_vk[4],cur_ext[4]; static int cur_ncombo;
+        static int cur_cx,cur_cy,cur_dx,cur_dy;
+        static uint16_t cur_pad;
+        static long inj2_after=-1; static int inj2_done;
+        static int inj_mdx[64],inj_mdy[64],inj_nmouse;
+        if(inject_at==-2){ const char*e=getenv("AC4_INJECT_AFTER_POLLS");
+            inject_at=e?atol(e):-1;
+            const char*r=getenv("AC4_INJECT_REPEAT");
+            inject_repeat=r?atol(r):0;
+            const char*ks=getenv("AC4_INJECT_KEYS");
+            const char*cl=getenv("AC4_INJECT_CLICK");
+            const char*pd=getenv("AC4_INJECT_PAD");
+            const char*hd=getenv("AC4_INJECT_HOLD");
+            const char*a2=getenv("AC4_INJECT2_AFTER_SEQ");
+            if(a2) inj2_after=atol(a2);
+            inject_varied=(ks||cl||pd||hd||a2)?1:0;
+            if(hd&&atol(hd)>0) inject_hold=atol(hd);
+            if(ks) inj_nkeys=inj36_parse_keys(ks,inj_dik,inj_vk,inj_ext,
+                                              inj_ncombo);
+            if(!inj_nkeys){ inj_dik[0][0]=0x1c; inj_vk[0][0]=0x0d;
+                inj_ncombo[0]=1; inj_nkeys=1; }
+            if(cl&&!strcmp(cl,"none")) inj_click_none=1;
+            else if(cl) inj_nclick=inj36_parse_pairs(cl,inj_cx,inj_cy);
+            if(!inj_nclick&&!inj_click_none){
+              inj_cx[0]=960; inj_cy[0]=540; inj_nclick=1; }
+            static const struct{const char*n;uint16_t b;} pt[]={
+              {"a",0x1000},{"b",0x2000},{"x",0x4000},{"y",0x8000},
+              {"start",0x0010},{"back",0x0020},{"lb",0x0100},{"rb",0x0200},
+              {"up",0x0001},{"down",0x0002},{"left",0x0004},{"right",0x0008},
+              {"lthumb",0x0040},{"rthumb",0x0080},{"none",0}};
+            if(pd){ char buf[1024]; snprintf(buf,sizeof buf,"%s",pd);
+              for(char*t=strtok(buf,",");t&&inj_npad<64;t=strtok(NULL,",")){
+                int f=0;
+                if(t[0]=='0'&&(t[1]=='x'||t[1]=='X')){
+                  inj_pad[inj_npad++]=(uint16_t)strtol(t,NULL,16); f=1; }
+                else for(unsigned i=0;i<sizeof(pt)/sizeof(pt[0]);i++)
+                  if(!strcmp(t,pt[i].n)){ inj_pad[inj_npad++]=pt[i].b; f=1; break; }
+                if(!f) fprintf(stderr,"AC4 inject: unknown pad '%s' ignored\n",t); } }
+            if(inject_varied) fprintf(stderr,
+              "AC4 inject varied: keys=%d clicks=%d%s pad=%d hold=%ld inj2_after=%ld\n",
+              inj_nkeys,inj_nclick,inj_click_none?"(none)":"",inj_npad,
+              inject_hold,inj2_after); }
+        if(inject_at>=0&&gok(c,out,sz)){
+            uint32_t kind=mem_r32(c,arg(c,0)+4);
+            if(kind==0x6f1d2b61u&&sz>=256){ /* keyboard */
+                kb_polls++; inj36_kb_polls=kb_polls;
+                if(kb_polls>=inject_at&&kb_polls<inject_at+inject_hold){
+                    if(!inject_varied) c->mem[out+0x1c]=0x80; /* DIK_RETURN */
+                    else if(inject_phase==1)
+                        for(int q=0;q<cur_ncombo;q++)
+                            c->mem[out+cur_dik[q]]=0x80;
+                    if(inject_phase==1&&cur_ncombo>0) inj36_kb_down_polls++;
+                    if(!inject_phase){ inject_phase=1;
+                      if(!inject_varied){
+                        fprintf(stderr,"AC4 inject: Enter+click down at kb poll %ld\n",kb_polls);
+                        msg_post(FAKE_HWND,0x0100,0x0d,0x001c0001u); /* WM_KEYDOWN VK_RETURN */
+                        msg_post(FAKE_HWND,0x0201,1,(540u<<16)|960u); /* WM_LBUTTONDOWN */
+                      } else {
+                        /* phase 36: sustained second phase switch */
+                        if(inj2_after>=0&&!inj2_done&&inject_seq>=inj2_after){
+                            inj2_done=1; inj36_phase2_on=1;
+                            const char*ks2=getenv("AC4_INJECT2_KEYS");
+                            const char*cl2=getenv("AC4_INJECT2_CLICK");
+                            const char*hd2=getenv("AC4_INJECT2_HOLD");
+                            const char*rp2=getenv("AC4_INJECT2_REPEAT");
+                            const char*ms2=getenv("AC4_INJECT2_MOUSE");
+                            if(ks2){ int n=inj36_parse_keys(ks2,inj_dik,
+                                inj_vk,inj_ext,inj_ncombo);
+                                if(n) inj_nkeys=n; }
+                            if(cl2){ if(!strcmp(cl2,"none")){
+                                    inj_click_none=1; inj_nclick=0; }
+                                else { inj_click_none=0;
+                                    inj_nclick=inj36_parse_pairs(cl2,
+                                        inj_cx,inj_cy); } }
+                            if(hd2&&atol(hd2)>0) inject_hold=atol(hd2);
+                            if(rp2) inject_repeat=atol(rp2);
+                            if(ms2) inj_nmouse=inj36_parse_pairs(ms2,
+                                        inj_mdx,inj_mdy);
+                            fprintf(stderr,"[inject36] phase2 switch seq=%ld "
+                              "kb poll %ld keys=%d hold=%ld repeat=%ld "
+                              "click_none=%d mouse_pairs=%d\n",
+                              inject_seq,kb_polls,inj_nkeys,inject_hold,
+                              inject_repeat,inj_click_none,inj_nmouse); }
+                        long idx=inj2_done?inject_seq-inj2_after:inject_seq;
+                        int ki=(int)(idx%inj_nkeys);
+                        cur_ncombo=inj_ncombo[ki];
+                        for(int q=0;q<cur_ncombo;q++){
+                            cur_dik[q]=inj_dik[ki][q];
+                            cur_vk[q]=inj_vk[ki][q];
+                            cur_ext[q]=inj_ext[ki][q];
+                            c->mem[out+cur_dik[q]]=0x80; }
+                        if(cur_ncombo>0) inj36_kb_down_polls++;
+                        cur_cx=cur_cy=-1;
+                        if(!inj_click_none&&inj_nclick>0){
+                          int ci=(int)(idx%inj_nclick);
+                          cur_cx=inj_cx[ci]; cur_cy=inj_cy[ci]; }
+                        cur_dx=cur_dy=0;
+                        if(inj_nmouse>0){ int mi=(int)(idx%inj_nmouse);
+                            cur_dx=inj_mdx[mi]; cur_dy=inj_mdy[mi]; }
+                        cur_pad=inj_npad?inj_pad[inject_seq%inj_npad]:0;
+                        inj36_windows++; inj36_seq_now=inject_seq;
+                        if(inj2_done) inj36_phase2_windows++;
+                        fprintf(stderr,"AC4 inject varied #%ld down kb poll %ld "
+                          "ncombo=%d dik0=0x%02x click=%d,%d pad=0x%04x "
+                          "mouse_delta=%d,%d phase2=%d\n",
+                          inject_seq,kb_polls,cur_ncombo,
+                          cur_ncombo?cur_dik[0]:0,cur_cx,cur_cy,cur_pad,
+                          cur_dx,cur_dy,inj2_done);
+                        for(int q=0;q<cur_ncombo;q++){
+                          ac4_input_set_key(cur_dik[q],1);
+                          msg_post(FAKE_HWND,0x0100,cur_vk[q],
+                            1u|((uint32_t)cur_dik[q]<<16)|
+                            ((uint32_t)cur_ext[q]<<24)); }
+                        if(cur_cx>=0){ ac4_input_set_mouse_button(0,1);
+                          uint32_t pos=((uint32_t)cur_cy<<16)|(uint32_t)cur_cx;
+                          msg_post(FAKE_HWND,0x0200,0,pos); /* WM_MOUSEMOVE */
+                          msg_post(FAKE_HWND,0x0201,1,pos); }
+                        if(inj_npad){ ac4_input_set_pad_connected(1);
+                          ac4_input_set_pad(cur_pad,0,0,0,0,0,0); }
+                      } }
+                } else if(inject_phase==1&&kb_polls>=inject_at+inject_hold){
+                    inject_phase=2;
+                    if(!inject_varied){
+                      fprintf(stderr,"AC4 inject: Enter+click up at kb poll %ld\n",kb_polls);
+                      msg_post(FAKE_HWND,0x0101,0x0d,0xc01c0001u); /* WM_KEYUP */
+                      msg_post(FAKE_HWND,0x0202,0,(540u<<16)|960u); /* WM_LBUTTONUP */
+                    } else {
+                      fprintf(stderr,"AC4 inject varied #%ld up kb poll %ld\n",
+                        inject_seq,kb_polls);
+                      for(int q=cur_ncombo-1;q>=0;q--){
+                        ac4_input_set_key(cur_dik[q],0);
+                        msg_post(FAKE_HWND,0x0101,cur_vk[q],
+                          1u|((uint32_t)cur_dik[q]<<16)|
+                          ((uint32_t)cur_ext[q]<<24)|0xc0000000u); }
+                      if(cur_cx>=0){ ac4_input_set_mouse_button(0,0);
+                        msg_post(FAKE_HWND,0x0202,0,
+                          ((uint32_t)cur_cy<<16)|(uint32_t)cur_cx); }
+                      if(inj_npad) ac4_input_set_pad(0,0,0,0,0,0,0);
+                      inject_seq++; inj36_seq_now=inject_seq;
+                    }
+                    /* Phase 14: AC4_INJECT_REPEAT=N re-arms every N polls
+                     * (press-start window timing unknown; discovery only). */
+                    if(inject_repeat>0){ inject_at=kb_polls+inject_repeat; inject_phase=0; } }
+            } else if(kind==0x6f1d2b60u&&sz>=20){ /* mouse DIMOUSESTATE */
+                inj36_mouse_polls++;
+                if(kb_polls>=inject_at&&kb_polls<inject_at+inject_hold){
+                    if(!inject_varied||(inject_phase==1&&cur_cx>=0))
+                        c->mem[out+12]=0x80; /* rgbButtons[0] */
+                    /* phase 36 mouse-look: lX/lY delta each mouse poll */
+                    if(inject_varied&&inject_phase==1&&(cur_dx||cur_dy)){
+                        mem_w32(c,out,(uint32_t)cur_dx);
+                        mem_w32(c,out+4,(uint32_t)cur_dy);
+                        inj36_mouse_delta_polls++;
+                        inj36_sum_dx+=cur_dx; inj36_sum_dy+=cur_dy; }
+                }
+            }
+        }
+    }
+    else if(M->out_arg>=0){
+        uint32_t out=arg(c,1+M->out_arg);
+        uint32_t sz=gok(c,out,4)?mem_r32(c,out):0;
+        if(sz<4||sz>1024) sz=64;
+        if(gok(c,out,sz)){ memset(c->mem+out,0,sz); mem_w32(c,out,sz); }
+    }
+    ret_s(c,ret,1+M->nargs);
+}
+#define DSTUB(i,m) static void dstub_##i##_##m(Cpu*c){ dinput_dispatch(c,i,m); }
+DSTUB(0,0) DSTUB(0,1) DSTUB(0,2) DSTUB(0,3) DSTUB(0,4) DSTUB(0,5)
+DSTUB(0,6) DSTUB(0,7) DSTUB(0,8) DSTUB(0,9) DSTUB(0,10)
+DSTUB(1,0) DSTUB(1,1) DSTUB(1,2) DSTUB(1,3) DSTUB(1,4) DSTUB(1,5)
+DSTUB(1,6) DSTUB(1,7) DSTUB(1,8) DSTUB(1,9) DSTUB(1,10) DSTUB(1,11)
+DSTUB(1,12) DSTUB(1,13) DSTUB(1,14) DSTUB(1,15) DSTUB(1,16) DSTUB(1,17)
+DSTUB(1,18) DSTUB(1,19) DSTUB(1,20) DSTUB(1,21) DSTUB(1,22) DSTUB(1,23)
+DSTUB(1,24) DSTUB(1,25) DSTUB(1,26) DSTUB(1,27) DSTUB(1,28) DSTUB(1,29)
+DSTUB(1,30) DSTUB(1,31)
+static Ac4Fn dinput_stubs[2][32]={
+ {dstub_0_0,dstub_0_1,dstub_0_2,dstub_0_3,dstub_0_4,dstub_0_5,
+  dstub_0_6,dstub_0_7,dstub_0_8,dstub_0_9,dstub_0_10},
+ {dstub_1_0,dstub_1_1,dstub_1_2,dstub_1_3,dstub_1_4,dstub_1_5,
+  dstub_1_6,dstub_1_7,dstub_1_8,dstub_1_9,dstub_1_10,dstub_1_11,
+  dstub_1_12,dstub_1_13,dstub_1_14,dstub_1_15,dstub_1_16,dstub_1_17,
+  dstub_1_18,dstub_1_19,dstub_1_20,dstub_1_21,dstub_1_22,dstub_1_23,
+  dstub_1_24,dstub_1_25,dstub_1_26,dstub_1_27,dstub_1_28,dstub_1_29,
+  dstub_1_30,dstub_1_31},
+};
+static uint32_t dinput_new_iface(Cpu*c,int iface){
+    if(!dinput_vtables[iface]){
+        dinput_vtables[iface]=ac4_heap_alloc(c,32*4,1);
+        for(int m=0;m<dinput_ifaces[iface].n;m++){
+            uint32_t va=0x7e300000u+(uint32_t)iface*0x1000u+4u*(uint32_t)m;
+            mem_w32(c,dinput_vtables[iface]+4u*(uint32_t)m,va);
+            ac4_register_fn_dynamic(va,dinput_stubs[iface][m]);
+        }
+    }
+    uint32_t obj=ac4_heap_alloc(c,64,1);
+    if(obj) mem_w32(c,obj,dinput_vtables[iface]);
+    fprintf(stderr,"[dinput] new %s at 0x%x\n",dinput_ifaces[iface].name,obj);
+    return obj;
+}
+uint32_t ac4_dinput_new(Cpu*c){ return dinput_new_iface(c,0); }
+static int guid_eq(Cpu*c,uint32_t a,const uint8_t*g){
+    return gok(c,a,16)&&memcmp(c->mem+a,g,16)==0; }
+static void log_guid(Cpu*c,const char*what,uint32_t a){
+    if(gok(c,a,16)) fprintf(stderr,"AC4 CoCreateInstance %s {%08x-%04x-%04x-%02x%02x-%02x%02x%02x%02x%02x%02x}\n",
+        what,mem_r32(c,a),mem_r16(c,a+4),mem_r16(c,a+6),
+        c->mem[a+8],c->mem[a+9],c->mem[a+10],c->mem[a+11],
+        c->mem[a+12],c->mem[a+13],c->mem[a+14],c->mem[a+15]);
+}
+void ac4_boot_CoCreateInstance(Cpu*c){
+    log_guid(c,"clsid",arg(c,0)); log_guid(c,"iid",arg(c,3));
+    static const uint8_t mm_enum[]={0x95,0x03,0xde,0xbc,0x2f,0xe5,0x7c,0x46,
+                                    0x8e,0x3d,0xc4,0x57,0x92,0x91,0x69,0x2e};
+    static const uint8_t xaudio2[]={0x85,0x86,0x50,0x5a,0x54,0xa2,0xba,0x4f,
+                                   0x9b,0x82,0x9a,0x24,0xb0,0x03,0x06,0xaf};
+    int iface=-1;
+    if(guid_eq(c,arg(c,0),mm_enum)) iface=0;
+    else if(guid_eq(c,arg(c,0),xaudio2)) iface=3;
+    if(iface<0){ if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),0);
+        ret_s(c,0x80004002u,5); return; } /* E_NOINTERFACE, honest */
+    if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),audio_new(c,iface));
+    ret_s(c,0,5); }
+void ac4_boot_OLEAUT32_Ordinal2(Cpu*c){ /* SysAllocString */
+    char s[512]; gwstr(c,arg(c,0),s,sizeof s);
+    uint32_t len=(uint32_t)strlen(s);
+    uint32_t p=ac4_heap_alloc(c,4+(len+1)*2,1);
+    if(p){ mem_w32(c,p,len*2); put_wstr(c,p+4,s,len+1); ret_s(c,p+4,1); return; }
+    ret_s(c,0,1); }
+void ac4_boot_OLEAUT32_Ordinal6(Cpu*c){ ret_s(c,0,1); } /* SysFreeString */
+void ac4_boot_OLEAUT32_Ordinal8(Cpu*c){ /* SysAllocStringLen */
+    uint32_t len=arg(c,1); uint32_t p=ac4_heap_alloc(c,4+(len+1)*2,1);
+    if(p){ mem_w32(c,p,len*2);
+        if(arg(c,0)) memcpy(c->mem+p+4,c->mem+arg(c,0),len*2);
+        ret_s(c,p+4,2); return; }
+    ret_s(c,0,2); }
+void ac4_boot_OLEAUT32_Ordinal9(Cpu*c){ ret_s(c,1,3); } /* SysReAllocStringLen approx */
+
+/* ---- traced Direct3D9 COM (phase 7): generic fake COM cleaned
+ * 8 args for every method. Correct per-method stdcall cleanup;
+ * adapter enumeration plausible, device/resource are traced stubs
+ * (no rendering claimed; D3D11/Metal is the real path). ---- */
+static const ComIface d3d9_ifaces[]={
+ {"IDirect3D9",17,(const ComMethod[]){IUNK,
+  CM("RegisterSoftwareDevice",1,-1,-1),CM("GetAdapterCount",0,-1,-1),
+  CM("GetAdapterIdentifier",3,2,-1),CM("GetAdapterModeCount",2,-1,-1),
+  CM("EnumAdapterModes",4,3,-1),CM("GetAdapterDisplayMode",2,1,-1),
+  CM("CheckDeviceType",5,-1,-1),CM("CheckDeviceFormat",6,-1,-1),
+  CM("CheckDeviceMultiSampleType",6,5,-1),CM("CheckDepthStencilMatch",5,-1,-1),
+  CM("CheckDeviceFormatConversion",4,-1,-1),CM("GetDeviceCaps",3,2,-1),
+  CM("GetAdapterMonitor",1,-1,-1),CM("CreateDevice",6,5,1)}},
+ {"IDirect3DDevice9",119,(const ComMethod[]){IUNK,
+  CM("TestCooperativeLevel",0,-1,-1),CM("GetAvailableTextureMem",0,-1,-1),CM("EvictManagedResources",0,-1,-1),CM("GetDirect3D",1,-1,-1),
+  CM("GetDeviceCaps",1,-1,-1),CM("GetDisplayMode",2,-1,-1),CM("GetCreationParameters",1,-1,-1),CM("SetCursorProperties",4,-1,-1),
+  CM("SetCursorPosition",3,-1,-1),CM("ShowCursor",1,-1,-1),CM("CreateAdditionalSwapChain",2,-1,-1),CM("GetSwapChain",2,-1,-1),
+  CM("GetNumberOfSwapChains",0,-1,-1),CM("Reset",1,-1,-1),CM("Present",5,-1,-1),CM("GetBackBuffer",4,-1,-1),
+  CM("GetRasterStatus",2,-1,-1),CM("SetDialogBoxMode",1,-1,-1),CM("SetGammaRamp",3,-1,-1),CM("GetGammaRamp",2,-1,-1),
+  CM("CreateTexture",9,-1,-1),CM("CreateVolumeTexture",10,-1,-1),CM("CreateCubeTexture",8,-1,-1),CM("CreateVertexBuffer",6,-1,-1),
+  CM("CreateIndexBuffer",6,-1,-1),CM("CreateRenderTarget",8,-1,-1),CM("CreateDepthStencilSurface",8,-1,-1),CM("UpdateSurface",2,-1,-1),
+  CM("UpdateTexture",2,-1,-1),CM("GetRenderTargetData",2,-1,-1),CM("GetFrontBufferData",2,-1,-1),CM("StretchRect",5,-1,-1),
+  CM("ColorFill",3,-1,-1),CM("CreateOffscreenPlainSurface",6,-1,-1),CM("SetRenderTarget",2,-1,-1),CM("GetRenderTarget",2,-1,-1),
+  CM("SetDepthStencilSurface",1,-1,-1),CM("GetDepthStencilSurface",1,-1,-1),CM("BeginScene",0,-1,-1),CM("EndScene",0,-1,-1),
+  CM("Clear",6,-1,-1),CM("SetTransform",2,-1,-1),CM("GetTransform",2,-1,-1),CM("MultiplyTransform",2,-1,-1),
+  CM("SetViewport",1,-1,-1),CM("GetViewport",1,-1,-1),CM("SetMaterial",1,-1,-1),CM("GetMaterial",1,-1,-1),
+  CM("SetLight",2,-1,-1),CM("GetLight",2,-1,-1),CM("LightEnable",2,-1,-1),CM("GetLightEnable",2,-1,-1),
+  CM("SetClipPlane",2,-1,-1),CM("GetClipPlane",2,-1,-1),CM("SetRenderState",2,-1,-1),CM("GetRenderState",2,-1,-1),
+  CM("CreateStateBlock",2,-1,-1),CM("BeginStateBlock",0,-1,-1),CM("EndStateBlock",1,-1,-1),CM("SetClipStatus",1,-1,-1),
+  CM("GetClipStatus",1,-1,-1),CM("GetTexture",2,-1,-1),CM("SetTexture",2,-1,-1),CM("GetTextureStageState",3,-1,-1),
+  CM("SetTextureStageState",3,-1,-1),CM("GetSamplerState",3,-1,-1),CM("SetSamplerState",3,-1,-1),CM("ValidateDevice",1,-1,-1),
+  CM("SetPaletteEntries",2,-1,-1),CM("GetPaletteEntries",2,-1,-1),CM("SetCurrentTexturePalette",1,-1,-1),CM("GetCurrentTexturePalette",1,-1,-1),
+  CM("SetScissorRect",1,-1,-1),CM("GetScissorRect",1,-1,-1),CM("SetSoftwareVertexProcessing",1,-1,-1),CM("GetSoftwareVertexProcessing",0,-1,-1),
+  CM("SetNPatchMode",1,-1,-1),CM("GetNPatchMode",0,-1,-1),CM("DrawPrimitive",3,-1,-1),CM("DrawIndexedPrimitive",6,-1,-1),
+  CM("DrawPrimitiveUP",4,-1,-1),CM("DrawIndexedPrimitiveUP",8,-1,-1),CM("ProcessVertices",5,-1,-1),CM("CreateVertexDeclaration",2,-1,-1),
+  CM("SetVertexDeclaration",1,-1,-1),CM("GetVertexDeclaration",1,-1,-1),CM("SetFVF",1,-1,-1),CM("GetFVF",1,-1,-1),
+  CM("CreateVertexShader",2,-1,-1),CM("SetVertexShader",1,-1,-1),CM("GetVertexShader",1,-1,-1),CM("SetVertexShaderConstantF",3,-1,-1),
+  CM("GetVertexShaderConstantF",3,-1,-1),CM("SetVertexShaderConstantI",3,-1,-1),CM("GetVertexShaderConstantI",3,-1,-1),CM("SetVertexShaderConstantB",3,-1,-1),
+  CM("GetVertexShaderConstantB",3,-1,-1),CM("SetStreamSource",4,-1,-1),CM("GetStreamSource",4,-1,-1),CM("SetStreamSourceFreq",2,-1,-1),
+  CM("GetStreamSourceFreq",2,-1,-1),CM("SetIndices",1,-1,-1),CM("GetIndices",1,-1,-1),CM("CreatePixelShader",2,-1,-1),
+  CM("SetPixelShader",1,-1,-1),CM("GetPixelShader",1,-1,-1),CM("SetPixelShaderConstantF",3,-1,-1),CM("GetPixelShaderConstantF",3,-1,-1),
+  CM("SetPixelShaderConstantI",3,-1,-1),CM("GetPixelShaderConstantI",3,-1,-1),CM("SetPixelShaderConstantB",3,-1,-1),CM("GetPixelShaderConstantB",3,-1,-1),
+  CM("DrawRectPatch",3,-1,-1),CM("DrawTriPatch",3,-1,-1),CM("DeletePatch",1,-1,-1),CM("CreateQuery",2,-1,-1),
+ }},
+ {"IDirect3DSurface9",17,(const ComMethod[]){IUNK,
+  CM("GetDevice",1,0,1),CM("SetPrivateData",4,-1,-1),CM("GetPrivateData",3,-1,-1),
+  CM("FreePrivateData",1,-1,-1),CM("SetPriority",1,-1,-1),CM("GetPriority",0,-1,-1),
+  CM("PreLoad",0,-1,-1),CM("GetType",0,-1,-1),CM("GetContainer",2,1,-1),
+  CM("GetDesc",1,0,-1),CM("LockRect",3,0,-1),CM("UnlockRect",0,-1,-1),
+  CM("GetDC",1,0,-1),CM("ReleaseDC",1,-1,-1)}},
+};
+#define ND3D9_IFACE 3
+static uint32_t d3d9_vtables[ND3D9_IFACE];
+static uint32_t d3d9_new(Cpu*c,int iface);
+static void d3d9_dispatch(Cpu*c,int iface,int method){
+    const ComIface*I=&d3d9_ifaces[iface]; const ComMethod*M=&I->m[method];
+    fprintf(stderr,"[d3d9] %s::%s this=0x%x args=%08x %08x %08x %08x\n",
+        I->name,M->name,arg(c,0),arg(c,1),arg(c,2),arg(c,3),arg(c,4));
+    uint32_t ret=0;
+    if(method==0){ if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),arg(c,0)); }
+    else if(method==1||method==2) ret=2;
+    else if(iface==0&&method==4) ret=1;              /* adapter count */
+    else if(iface==0&&method==6) ret=1;              /* mode count */
+    else if(iface==0&&(method==7||method==8)){       /* mode/displaymode */
+        uint32_t out=arg(c,1+M->out_arg);
+        if(gok(c,out,24)){ memset(c->mem+out,0,24);
+            mem_w32(c,out,1920); mem_w32(c,out+4,1080);
+            mem_w32(c,out+8,60); mem_w32(c,out+12,22); } }
+    else if(M->out_iface>=0){
+        uint32_t out=arg(c,1+M->out_arg);
+        if(gok(c,out,4)) mem_w32(c,out,d3d9_new(c,M->out_iface)); }
+    else if(M->out_arg>=0){
+        uint32_t out=arg(c,1+M->out_arg);
+        if(gok(c,out,64)) memset(c->mem+out,0,64); }
+    ret_s(c,ret,1+M->nargs);
+}
+static void d9stub_0_0(Cpu*c){ d3d9_dispatch(c,0,0); }
+static void d9stub_0_1(Cpu*c){ d3d9_dispatch(c,0,1); }
+static void d9stub_0_2(Cpu*c){ d3d9_dispatch(c,0,2); }
+static void d9stub_0_3(Cpu*c){ d3d9_dispatch(c,0,3); }
+static void d9stub_0_4(Cpu*c){ d3d9_dispatch(c,0,4); }
+static void d9stub_0_5(Cpu*c){ d3d9_dispatch(c,0,5); }
+static void d9stub_0_6(Cpu*c){ d3d9_dispatch(c,0,6); }
+static void d9stub_0_7(Cpu*c){ d3d9_dispatch(c,0,7); }
+static void d9stub_0_8(Cpu*c){ d3d9_dispatch(c,0,8); }
+static void d9stub_0_9(Cpu*c){ d3d9_dispatch(c,0,9); }
+static void d9stub_0_10(Cpu*c){ d3d9_dispatch(c,0,10); }
+static void d9stub_0_11(Cpu*c){ d3d9_dispatch(c,0,11); }
+static void d9stub_0_12(Cpu*c){ d3d9_dispatch(c,0,12); }
+static void d9stub_0_13(Cpu*c){ d3d9_dispatch(c,0,13); }
+static void d9stub_0_14(Cpu*c){ d3d9_dispatch(c,0,14); }
+static void d9stub_0_15(Cpu*c){ d3d9_dispatch(c,0,15); }
+static void d9stub_0_16(Cpu*c){ d3d9_dispatch(c,0,16); }
+static void d9stub_1_0(Cpu*c){ d3d9_dispatch(c,1,0); }
+static void d9stub_1_1(Cpu*c){ d3d9_dispatch(c,1,1); }
+static void d9stub_1_2(Cpu*c){ d3d9_dispatch(c,1,2); }
+static void d9stub_1_3(Cpu*c){ d3d9_dispatch(c,1,3); }
+static void d9stub_1_4(Cpu*c){ d3d9_dispatch(c,1,4); }
+static void d9stub_1_5(Cpu*c){ d3d9_dispatch(c,1,5); }
+static void d9stub_1_6(Cpu*c){ d3d9_dispatch(c,1,6); }
+static void d9stub_1_7(Cpu*c){ d3d9_dispatch(c,1,7); }
+static void d9stub_1_8(Cpu*c){ d3d9_dispatch(c,1,8); }
+static void d9stub_1_9(Cpu*c){ d3d9_dispatch(c,1,9); }
+static void d9stub_1_10(Cpu*c){ d3d9_dispatch(c,1,10); }
+static void d9stub_1_11(Cpu*c){ d3d9_dispatch(c,1,11); }
+static void d9stub_1_12(Cpu*c){ d3d9_dispatch(c,1,12); }
+static void d9stub_1_13(Cpu*c){ d3d9_dispatch(c,1,13); }
+static void d9stub_1_14(Cpu*c){ d3d9_dispatch(c,1,14); }
+static void d9stub_1_15(Cpu*c){ d3d9_dispatch(c,1,15); }
+static void d9stub_1_16(Cpu*c){ d3d9_dispatch(c,1,16); }
+static void d9stub_1_17(Cpu*c){ d3d9_dispatch(c,1,17); }
+static void d9stub_1_18(Cpu*c){ d3d9_dispatch(c,1,18); }
+static void d9stub_1_19(Cpu*c){ d3d9_dispatch(c,1,19); }
+static void d9stub_1_20(Cpu*c){ d3d9_dispatch(c,1,20); }
+static void d9stub_1_21(Cpu*c){ d3d9_dispatch(c,1,21); }
+static void d9stub_1_22(Cpu*c){ d3d9_dispatch(c,1,22); }
+static void d9stub_1_23(Cpu*c){ d3d9_dispatch(c,1,23); }
+static void d9stub_1_24(Cpu*c){ d3d9_dispatch(c,1,24); }
+static void d9stub_1_25(Cpu*c){ d3d9_dispatch(c,1,25); }
+static void d9stub_1_26(Cpu*c){ d3d9_dispatch(c,1,26); }
+static void d9stub_1_27(Cpu*c){ d3d9_dispatch(c,1,27); }
+static void d9stub_1_28(Cpu*c){ d3d9_dispatch(c,1,28); }
+static void d9stub_1_29(Cpu*c){ d3d9_dispatch(c,1,29); }
+static void d9stub_1_30(Cpu*c){ d3d9_dispatch(c,1,30); }
+static void d9stub_1_31(Cpu*c){ d3d9_dispatch(c,1,31); }
+static void d9stub_1_32(Cpu*c){ d3d9_dispatch(c,1,32); }
+static void d9stub_1_33(Cpu*c){ d3d9_dispatch(c,1,33); }
+static void d9stub_1_34(Cpu*c){ d3d9_dispatch(c,1,34); }
+static void d9stub_1_35(Cpu*c){ d3d9_dispatch(c,1,35); }
+static void d9stub_1_36(Cpu*c){ d3d9_dispatch(c,1,36); }
+static void d9stub_1_37(Cpu*c){ d3d9_dispatch(c,1,37); }
+static void d9stub_1_38(Cpu*c){ d3d9_dispatch(c,1,38); }
+static void d9stub_1_39(Cpu*c){ d3d9_dispatch(c,1,39); }
+static void d9stub_1_40(Cpu*c){ d3d9_dispatch(c,1,40); }
+static void d9stub_1_41(Cpu*c){ d3d9_dispatch(c,1,41); }
+static void d9stub_1_42(Cpu*c){ d3d9_dispatch(c,1,42); }
+static void d9stub_1_43(Cpu*c){ d3d9_dispatch(c,1,43); }
+static void d9stub_1_44(Cpu*c){ d3d9_dispatch(c,1,44); }
+static void d9stub_1_45(Cpu*c){ d3d9_dispatch(c,1,45); }
+static void d9stub_1_46(Cpu*c){ d3d9_dispatch(c,1,46); }
+static void d9stub_1_47(Cpu*c){ d3d9_dispatch(c,1,47); }
+static void d9stub_1_48(Cpu*c){ d3d9_dispatch(c,1,48); }
+static void d9stub_1_49(Cpu*c){ d3d9_dispatch(c,1,49); }
+static void d9stub_1_50(Cpu*c){ d3d9_dispatch(c,1,50); }
+static void d9stub_1_51(Cpu*c){ d3d9_dispatch(c,1,51); }
+static void d9stub_1_52(Cpu*c){ d3d9_dispatch(c,1,52); }
+static void d9stub_1_53(Cpu*c){ d3d9_dispatch(c,1,53); }
+static void d9stub_1_54(Cpu*c){ d3d9_dispatch(c,1,54); }
+static void d9stub_1_55(Cpu*c){ d3d9_dispatch(c,1,55); }
+static void d9stub_1_56(Cpu*c){ d3d9_dispatch(c,1,56); }
+static void d9stub_1_57(Cpu*c){ d3d9_dispatch(c,1,57); }
+static void d9stub_1_58(Cpu*c){ d3d9_dispatch(c,1,58); }
+static void d9stub_1_59(Cpu*c){ d3d9_dispatch(c,1,59); }
+static void d9stub_1_60(Cpu*c){ d3d9_dispatch(c,1,60); }
+static void d9stub_1_61(Cpu*c){ d3d9_dispatch(c,1,61); }
+static void d9stub_1_62(Cpu*c){ d3d9_dispatch(c,1,62); }
+static void d9stub_1_63(Cpu*c){ d3d9_dispatch(c,1,63); }
+static void d9stub_1_64(Cpu*c){ d3d9_dispatch(c,1,64); }
+static void d9stub_1_65(Cpu*c){ d3d9_dispatch(c,1,65); }
+static void d9stub_1_66(Cpu*c){ d3d9_dispatch(c,1,66); }
+static void d9stub_1_67(Cpu*c){ d3d9_dispatch(c,1,67); }
+static void d9stub_1_68(Cpu*c){ d3d9_dispatch(c,1,68); }
+static void d9stub_1_69(Cpu*c){ d3d9_dispatch(c,1,69); }
+static void d9stub_1_70(Cpu*c){ d3d9_dispatch(c,1,70); }
+static void d9stub_1_71(Cpu*c){ d3d9_dispatch(c,1,71); }
+static void d9stub_1_72(Cpu*c){ d3d9_dispatch(c,1,72); }
+static void d9stub_1_73(Cpu*c){ d3d9_dispatch(c,1,73); }
+static void d9stub_1_74(Cpu*c){ d3d9_dispatch(c,1,74); }
+static void d9stub_1_75(Cpu*c){ d3d9_dispatch(c,1,75); }
+static void d9stub_1_76(Cpu*c){ d3d9_dispatch(c,1,76); }
+static void d9stub_1_77(Cpu*c){ d3d9_dispatch(c,1,77); }
+static void d9stub_1_78(Cpu*c){ d3d9_dispatch(c,1,78); }
+static void d9stub_1_79(Cpu*c){ d3d9_dispatch(c,1,79); }
+static void d9stub_1_80(Cpu*c){ d3d9_dispatch(c,1,80); }
+static void d9stub_1_81(Cpu*c){ d3d9_dispatch(c,1,81); }
+static void d9stub_1_82(Cpu*c){ d3d9_dispatch(c,1,82); }
+static void d9stub_1_83(Cpu*c){ d3d9_dispatch(c,1,83); }
+static void d9stub_1_84(Cpu*c){ d3d9_dispatch(c,1,84); }
+static void d9stub_1_85(Cpu*c){ d3d9_dispatch(c,1,85); }
+static void d9stub_1_86(Cpu*c){ d3d9_dispatch(c,1,86); }
+static void d9stub_1_87(Cpu*c){ d3d9_dispatch(c,1,87); }
+static void d9stub_1_88(Cpu*c){ d3d9_dispatch(c,1,88); }
+static void d9stub_1_89(Cpu*c){ d3d9_dispatch(c,1,89); }
+static void d9stub_1_90(Cpu*c){ d3d9_dispatch(c,1,90); }
+static void d9stub_1_91(Cpu*c){ d3d9_dispatch(c,1,91); }
+static void d9stub_1_92(Cpu*c){ d3d9_dispatch(c,1,92); }
+static void d9stub_1_93(Cpu*c){ d3d9_dispatch(c,1,93); }
+static void d9stub_1_94(Cpu*c){ d3d9_dispatch(c,1,94); }
+static void d9stub_1_95(Cpu*c){ d3d9_dispatch(c,1,95); }
+static void d9stub_1_96(Cpu*c){ d3d9_dispatch(c,1,96); }
+static void d9stub_1_97(Cpu*c){ d3d9_dispatch(c,1,97); }
+static void d9stub_1_98(Cpu*c){ d3d9_dispatch(c,1,98); }
+static void d9stub_1_99(Cpu*c){ d3d9_dispatch(c,1,99); }
+static void d9stub_1_100(Cpu*c){ d3d9_dispatch(c,1,100); }
+static void d9stub_1_101(Cpu*c){ d3d9_dispatch(c,1,101); }
+static void d9stub_1_102(Cpu*c){ d3d9_dispatch(c,1,102); }
+static void d9stub_1_103(Cpu*c){ d3d9_dispatch(c,1,103); }
+static void d9stub_1_104(Cpu*c){ d3d9_dispatch(c,1,104); }
+static void d9stub_1_105(Cpu*c){ d3d9_dispatch(c,1,105); }
+static void d9stub_1_106(Cpu*c){ d3d9_dispatch(c,1,106); }
+static void d9stub_1_107(Cpu*c){ d3d9_dispatch(c,1,107); }
+static void d9stub_1_108(Cpu*c){ d3d9_dispatch(c,1,108); }
+static void d9stub_1_109(Cpu*c){ d3d9_dispatch(c,1,109); }
+static void d9stub_1_110(Cpu*c){ d3d9_dispatch(c,1,110); }
+static void d9stub_1_111(Cpu*c){ d3d9_dispatch(c,1,111); }
+static void d9stub_1_112(Cpu*c){ d3d9_dispatch(c,1,112); }
+static void d9stub_1_113(Cpu*c){ d3d9_dispatch(c,1,113); }
+static void d9stub_1_114(Cpu*c){ d3d9_dispatch(c,1,114); }
+static void d9stub_1_115(Cpu*c){ d3d9_dispatch(c,1,115); }
+static void d9stub_1_116(Cpu*c){ d3d9_dispatch(c,1,116); }
+static void d9stub_1_117(Cpu*c){ d3d9_dispatch(c,1,117); }
+static void d9stub_1_118(Cpu*c){ d3d9_dispatch(c,1,118); }
+static void d9stub_2_0(Cpu*c){ d3d9_dispatch(c,2,0); }
+static void d9stub_2_1(Cpu*c){ d3d9_dispatch(c,2,1); }
+static void d9stub_2_2(Cpu*c){ d3d9_dispatch(c,2,2); }
+static void d9stub_2_3(Cpu*c){ d3d9_dispatch(c,2,3); }
+static void d9stub_2_4(Cpu*c){ d3d9_dispatch(c,2,4); }
+static void d9stub_2_5(Cpu*c){ d3d9_dispatch(c,2,5); }
+static void d9stub_2_6(Cpu*c){ d3d9_dispatch(c,2,6); }
+static void d9stub_2_7(Cpu*c){ d3d9_dispatch(c,2,7); }
+static void d9stub_2_8(Cpu*c){ d3d9_dispatch(c,2,8); }
+static void d9stub_2_9(Cpu*c){ d3d9_dispatch(c,2,9); }
+static void d9stub_2_10(Cpu*c){ d3d9_dispatch(c,2,10); }
+static void d9stub_2_11(Cpu*c){ d3d9_dispatch(c,2,11); }
+static void d9stub_2_12(Cpu*c){ d3d9_dispatch(c,2,12); }
+static void d9stub_2_13(Cpu*c){ d3d9_dispatch(c,2,13); }
+static void d9stub_2_14(Cpu*c){ d3d9_dispatch(c,2,14); }
+static void d9stub_2_15(Cpu*c){ d3d9_dispatch(c,2,15); }
+static void d9stub_2_16(Cpu*c){ d3d9_dispatch(c,2,16); }
+static Ac4Fn d3d9_stubs[ND3D9_IFACE][128]={
+ {d9stub_0_0,d9stub_0_1,d9stub_0_2,d9stub_0_3,d9stub_0_4,d9stub_0_5,d9stub_0_6,d9stub_0_7,d9stub_0_8,d9stub_0_9,d9stub_0_10,d9stub_0_11,d9stub_0_12,d9stub_0_13,d9stub_0_14,d9stub_0_15,d9stub_0_16},
+ {d9stub_1_0,d9stub_1_1,d9stub_1_2,d9stub_1_3,d9stub_1_4,d9stub_1_5,d9stub_1_6,d9stub_1_7,d9stub_1_8,d9stub_1_9,d9stub_1_10,d9stub_1_11,d9stub_1_12,d9stub_1_13,d9stub_1_14,d9stub_1_15,d9stub_1_16,d9stub_1_17,d9stub_1_18,d9stub_1_19,d9stub_1_20,d9stub_1_21,d9stub_1_22,d9stub_1_23,d9stub_1_24,d9stub_1_25,d9stub_1_26,d9stub_1_27,d9stub_1_28,d9stub_1_29,d9stub_1_30,d9stub_1_31,d9stub_1_32,d9stub_1_33,d9stub_1_34,d9stub_1_35,d9stub_1_36,d9stub_1_37,d9stub_1_38,d9stub_1_39,d9stub_1_40,d9stub_1_41,d9stub_1_42,d9stub_1_43,d9stub_1_44,d9stub_1_45,d9stub_1_46,d9stub_1_47,d9stub_1_48,d9stub_1_49,d9stub_1_50,d9stub_1_51,d9stub_1_52,d9stub_1_53,d9stub_1_54,d9stub_1_55,d9stub_1_56,d9stub_1_57,d9stub_1_58,d9stub_1_59,d9stub_1_60,d9stub_1_61,d9stub_1_62,d9stub_1_63,d9stub_1_64,d9stub_1_65,d9stub_1_66,d9stub_1_67,d9stub_1_68,d9stub_1_69,d9stub_1_70,d9stub_1_71,d9stub_1_72,d9stub_1_73,d9stub_1_74,d9stub_1_75,d9stub_1_76,d9stub_1_77,d9stub_1_78,d9stub_1_79,d9stub_1_80,d9stub_1_81,d9stub_1_82,d9stub_1_83,d9stub_1_84,d9stub_1_85,d9stub_1_86,d9stub_1_87,d9stub_1_88,d9stub_1_89,d9stub_1_90,d9stub_1_91,d9stub_1_92,d9stub_1_93,d9stub_1_94,d9stub_1_95,d9stub_1_96,d9stub_1_97,d9stub_1_98,d9stub_1_99,d9stub_1_100,d9stub_1_101,d9stub_1_102,d9stub_1_103,d9stub_1_104,d9stub_1_105,d9stub_1_106,d9stub_1_107,d9stub_1_108,d9stub_1_109,d9stub_1_110,d9stub_1_111,d9stub_1_112,d9stub_1_113,d9stub_1_114,d9stub_1_115,d9stub_1_116,d9stub_1_117,d9stub_1_118},
+ {d9stub_2_0,d9stub_2_1,d9stub_2_2,d9stub_2_3,d9stub_2_4,d9stub_2_5,d9stub_2_6,d9stub_2_7,d9stub_2_8,d9stub_2_9,d9stub_2_10,d9stub_2_11,d9stub_2_12,d9stub_2_13,d9stub_2_14,d9stub_2_15,d9stub_2_16},
+};
+static uint32_t d3d9_new(Cpu*c,int iface){
+    if(!d3d9_vtables[iface]){
+        d3d9_vtables[iface]=ac4_heap_alloc(c,128*4,1);
+        for(int m=0;m<d3d9_ifaces[iface].n;m++){
+            uint32_t va=0x7e400000u+(uint32_t)iface*0x1000u+4u*(uint32_t)m;
+            mem_w32(c,d3d9_vtables[iface]+4u*(uint32_t)m,va);
+            ac4_register_fn_dynamic(va,d3d9_stubs[iface][m]);
+        }
+    }
+    uint32_t obj=ac4_heap_alloc(c,64,1);
+    if(obj) mem_w32(c,obj,d3d9_vtables[iface]);
+    fprintf(stderr,"[d3d9] new %s at 0x%x\n",d3d9_ifaces[iface].name,obj);
+    return obj;
+}
+uint32_t ac4_d3d9_new(Cpu*c){ return d3d9_new(c,0); }
+
+/* ---- graphics creation stubs (logged fake COM; Metal layer next) ---- */
+void ac4_boot_Direct3DCreate9(Cpu*c){ ret_s(c,ac4_d3d9_new(c),1); }
+void ac4_boot_D3D11CreateDevice(Cpu*c){
+    /* D3D11CreateDevice(adapter,driver,software,flags,levels,nlevels,
+     * sdk,ppDevice,pFeatureLevel,ppContext) */
+    fprintf(stderr,"AC4 D3D11CreateDevice adapter=0x%x driver=%u software=0x%x flags=0x%x nlevels=%u sdk=%u levels=",
+            arg(c,0),arg(c,1),arg(c,2),arg(c,3),arg(c,5),arg(c,6));
+    for(uint32_t i=0;i<arg(c,5)&&i<8;i++)
+        fprintf(stderr,"%s0x%x",i?",":"",gok(c,arg(c,4)+4*i,4)?mem_r32(c,arg(c,4)+4*i):0);
+    fprintf(stderr," (traced COM, Metal next)\n");
+    ac4_d3d_set_creation_flags(arg(c,3));
+    if(gok(c,arg(c,7),4)) mem_w32(c,arg(c,7),ac4_d3d_device(c));
+    if(gok(c,arg(c,8),4)) mem_w32(c,arg(c,8),0xb000); /* FL 11_0 */
+    if(gok(c,arg(c,9),4)) mem_w32(c,arg(c,9),ac4_d3d_context(c));
+    ret_s(c,0,10); }
+void ac4_boot_CreateDXGIFactory1(Cpu*c){
+    fprintf(stderr,"AC4 CreateDXGIFactory1 riid=0x%x (traced COM)\n",arg(c,0));
+    if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),ac4_d3d_new(c,AC4_IF_FACTORY));
+    ret_s(c,0,2); }
+/* ID3DBlob traced (phase 7): D3DCompile E_FAIL made the game deref
+ * a null blob after main-window creation. Return a blob wrapping a
+ * copy of the HLSL source (NOT compiled DXBC; shader creation from
+ * it is census-only until DXBC->MSL pre-translation). */
+static uint32_t blob_vtable;
+static void blob_dispatch(Cpu*c,int method){
+    static const char*names[5]={"QueryInterface","AddRef","Release",
+        "GetBufferPointer","GetBufferSize"};
+    fprintf(stderr,"[d3d] ID3DBlob::%s this=0x%x\n",names[method],arg(c,0));
+    uint32_t ret=0;
+    if(method==0){ if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),arg(c,0)); }
+    else if(method==1||method==2) ret=2;
+    else if(method==3) ret=mem_r32(c,arg(c,0)+4);
+    else if(method==4) ret=mem_r32(c,arg(c,0)+8);
+    ret_s(c,ret,method==0?3:1); /* this+args */
+}
+#define BLOB_STUB(m) static void blob_stub_##m(Cpu*c){ blob_dispatch(c,m); }
+BLOB_STUB(0) BLOB_STUB(1) BLOB_STUB(2) BLOB_STUB(3) BLOB_STUB(4)
+static uint32_t blob_new(Cpu*c,uint32_t src,uint32_t size){
+    if(!blob_vtable){
+        static Ac4Fn stubs[5]={blob_stub_0,blob_stub_1,blob_stub_2,
+                               blob_stub_3,blob_stub_4};
+        blob_vtable=ac4_heap_alloc(c,5*4,1);
+        for(int m=0;m<5;m++){
+            uint32_t va=0x7e500000u+4u*(uint32_t)m;
+            mem_w32(c,blob_vtable+4u*(uint32_t)m,va);
+            ac4_register_fn_dynamic(va,stubs[m]);
+        }
+    }
+    uint32_t buf=ac4_heap_alloc(c,size?size:1,1);
+    if(buf&&gok(c,src,size)) memcpy(c->mem+buf,c->mem+src,size);
+    uint32_t obj=ac4_heap_alloc(c,64,1);
+    if(obj){ mem_w32(c,obj,blob_vtable); mem_w32(c,obj+4,buf);
+             mem_w32(c,obj+8,size); }
+    return obj;
+}
+void ac4_boot_D3DCompile(Cpu*c){
+    char entry[128],target[128];
+    gstr(c,arg(c,5),entry,sizeof entry); gstr(c,arg(c,6),target,sizeof target);
+    fprintf(stderr,"AC4 D3DCompile src=0x%x size=%u entry=%s target=%s flags=0x%x (blob=source copy)\n",
+            arg(c,0),arg(c,1),entry,target,arg(c,7));
+    if(gok(c,arg(c,9),4)) mem_w32(c,arg(c,9),blob_new(c,arg(c,0),arg(c,1)));
+    if(gok(c,arg(c,10),4)) mem_w32(c,arg(c,10),0);
+    ret_s(c,0,11); } /* D3DCompile has 11 args, not 12 (phase 7) */
+void ac4_boot_D3DX11CreateTextureFromFileA(Cpu*c){
+    char f[256]; gstr(c,arg(c,1),f,sizeof f);
+    fprintf(stderr,"AC4 D3DX11CreateTextureFromFileA %s (E_FAIL, Metal next)\n",f);
+    ret_s(c,0x80004005u,6); }
+void ac4_boot_wglCreateContext(Cpu*c){ ret_s(c,0x80001,1); }
+void ac4_boot_wglMakeCurrent(Cpu*c){ ret_s(c,1,2); }
+void ac4_boot_wglDeleteContext(Cpu*c){ ret_s(c,1,1); }
+void ac4_boot_glGetString(Cpu*c){ ret_s(c,guest_dup(c,"AC4 Metal"),1); }
+
+/* ---- GFSDK (cdecl, generic success) ---- */
+void ac4_boot_GFSDK_Generic(Cpu*c){
+    fprintf(stderr,"AC4 GFSDK generic call args=%08x %08x %08x (success)\n",
+            arg(c,0),arg(c,1),arg(c,2));
+    ret_c(c,0); }
+void ac4_boot_GFSDK_GSA_InitializeSDK(Cpu*c){ ret_c(c,1); }
+void ac4_boot_GFSDK_GSA_ReleaseSDK(Cpu*c){ ret_c(c,0); }
+void ac4_boot_GFSDK_GSA_RegisterOption(Cpu*c){ ret_c(c,0); }
+void ac4_boot_GFSDK_GSA_RegisterResolutions(Cpu*c){ ret_c(c,0); }
+void ac4_boot_GFSDK_GSA_LoadConfigFile(Cpu*c){ ret_c(c,0); }
+void ac4_boot_GFSDK_GSA_SaveConfigFile(Cpu*c){ ret_c(c,0); }
+void ac4_boot_GFSDK_GSA_SetOptionValue(Cpu*c){ ret_c(c,0); }
+void ac4_boot_GFSDK_GSA_GetOptionValue(Cpu*c){ ret_c(c,0); }
+void ac4_boot_GFSDK_GSA_SetResolution(Cpu*c){ ret_c(c,0); }
+void ac4_boot_GFSDK_GSA_GetResolution(Cpu*c){
+    if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),1920);
+    if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),1080);
+    ret_c(c,0); }
+void ac4_boot_GFSDK_MultiRes_CreateClassInterface(Cpu*c){
+    /* Interface layout unknown: honest failure (feature off) beats
+     * a fake COM object whose methods clean the wrong arg count. */
+    /* Caller-proven (86161f): single version arg 0x1332c00,
+     * interface pointer returned in eax and stored. Return NULL
+     * (feature off) rather than a fake COM with unknown methods. */
+    fprintf(stderr,"AC4 GFSDK_MultiRes_CreateClassInterface ver=0x%x (unsupported, NULL)\n",arg(c,0));
+    ret_c(c,0); }
+void ac4_boot_GFSDK_PSM_Create(Cpu*c){
+    fprintf(stderr,"AC4 GFSDK_PSM_Create (unsupported, failing)\n");
+    if(arg(c,0)>=0x10000&&gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),0);
+    ret_c(c,1); }
+
+/* ---- Uplay offline (cdecl). DLC owned, no network, no events. ---- */
+/* Phase 16 track B: AC4_TRACE_UPLAY=1 logs every offline Uplay/Steam
+ * shim answer (first 3 + every 1000th per name) with args and caller,
+ * so a bounded run proves what the game polls/registers and what we
+ * answer. Logging only; answers unchanged. */
+static void uplay_log(Cpu*c,const char*name,uint32_t ret){
+    static int on=-1; if(on<0) on=(getenv("AC4_TRACE_UPLAY")||
+        ac4_watch36_on())?1:0; /* phase 36: SAVE stubs write nothing,
+        so watch must count UPLAY_SAVE_* calls, not just file writes */
+    if(!on) return;
+    static struct{const char*n;unsigned c;} tab[40]; static int tn;
+    unsigned cnt=0;
+    for(int i=0;i<tn;i++) if(tab[i].n==name){ cnt=++tab[i].c; break; }
+    if(!cnt&&tn<40){ tab[tn].n=name; cnt=tab[tn].c=1; tn++; }
+    if(cnt<=3||cnt%1000==0||strstr(name,"SAVE"))
+        fprintf(stderr,"[uplay16] %s #%u args=%08x %08x %08x %08x caller=%x -> %x\n",
+                name,cnt,arg(c,0),arg(c,1),arg(c,2),arg(c,3),
+                mem_r32(c,c->esp),ret);
+}
+void ac4_boot_UPLAY_Startup(Cpu*c){
+    uplay_log(c,"UPLAY_Startup",0);
+    fprintf(stderr,"AC4 UPLAY_Startup offline (owned, no network)\n"); ret_c(c,0); }
+void ac4_boot_UPLAY_Quit(Cpu*c){ uplay_log(c,"UPLAY_Quit",0); ret_c(c,0); }
+void ac4_boot_UPLAY_Release(Cpu*c){ uplay_log(c,"UPLAY_Release",0); ret_c(c,0); }
+void ac4_boot_UPLAY_Update(Cpu*c){ uplay_log(c,"UPLAY_Update",1); ret_c(c,1); } /* success, no events queued */
+void ac4_boot_UPLAY_GetLastError(Cpu*c){ uplay_log(c,"UPLAY_GetLastError",0); ret_c(c,0); }
+void ac4_boot_UPLAY_GetNextEvent(Cpu*c){ uplay_log(c,"UPLAY_GetNextEvent",0); ret_c(c,0); }
+void ac4_boot_UPLAY_HasOverlappedOperationCompleted(Cpu*c){ uplay_log(c,"UPLAY_HasOverlappedOperationCompleted",1); ret_c(c,1); }
+void ac4_boot_UPLAY_GetOverlappedOperationResult(Cpu*c){
+    uplay_log(c,"UPLAY_GetOverlappedOperationResult",1);
+    /* (overlapped, out_result): caller 0x51dd50 requires *out_result==0
+     * for success; not writing it left stack garbage and the whole
+     * Uplay init chain (fn 0x525fd0) skipped creating [obj+0x34],
+     * which later callers dereference (phase 12 SIGSEGV). */
+    if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),0);
+    ret_c(c,1); }
+void ac4_boot_UPLAY_USER_IsOwned(Cpu*c){ uplay_log(c,"UPLAY_USER_IsOwned",1); ret_c(c,1); }
+void ac4_boot_UPLAY_USER_GetUsernameUtf8(Cpu*c){ uplay_log(c,"UPLAY_USER_GetUsernameUtf8",0x2a); ret_c(c,guest_dup(c,"player")); }
+void ac4_boot_UPLAY_USER_GetEmailUtf8(Cpu*c){ uplay_log(c,"UPLAY_USER_GetEmailUtf8",0x2a); ret_c(c,guest_dup(c,"player@example.com")); }
+void ac4_boot_UPLAY_USER_GetPasswordUtf8(Cpu*c){
+    /* Offline dummy profile: fn 0x517fa0 requires username, password
+     * and email all non-empty before Uplay init creates [obj+0x34];
+     * empty password silently skipped it (phase 12 SIGSEGV). */
+    uplay_log(c,"UPLAY_USER_GetPasswordUtf8",0x2a);
+    ret_c(c,guest_dup(c,"player")); }
+void ac4_boot_UPLAY_USER_GetCdKeys(Cpu*c){
+    uplay_log(c,"UPLAY_USER_GetCdKeys",1);
+    /* out param receives pointer to {count, items} list; caller
+     * 0x51dd50 requires count>0 (returns count!=0) and strips an
+     * "ORBIT" prefix from each key string. Offline owned copy: one
+     * dummy key. Empty list silently skipped Uplay init (phase 12). */
+    uint32_t lst=ac4_heap_alloc(c,8,1);
+    uint32_t items=ac4_heap_alloc(c,4,1);
+    uint32_t item=ac4_heap_alloc(c,16,1);
+    if(item) mem_w32(c,item,guest_dup(c,"ORBIT-0000-0000-0000"));
+    if(items) mem_w32(c,items,item);
+    if(lst){ mem_w32(c,lst,1); mem_w32(c,lst+4,items); }
+    if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),lst);
+    ret_c(c,1); }
+void ac4_boot_UPLAY_ACH_GetAchievements(Cpu*c){
+    uplay_log(c,"UPLAY_ACH_GetAchievements",1);
+    /* Args (0,0,out_list,overlapped) per caller 0x50be20: out list is
+     * arg2, stored at [obj+0x6c] and dereferenced by 0x51dbe0.
+     * Offline: empty {count,items} list. */
+    uint32_t lst=ac4_heap_alloc(c,8,1);
+    if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),lst);
+    ret_c(c,1); }
+void ac4_boot_UPLAY_ACH_EarnAchievement(Cpu*c){ uplay_log(c,"UPLAY_ACH_EarnAchievement",1); ret_c(c,1); }
+void ac4_boot_UPLAY_OVERLAY_Show(Cpu*c){ uplay_log(c,"UPLAY_OVERLAY_Show",0); ret_c(c,0); }
+void ac4_boot_UPLAY_OVERLAY_SetShopUrl(Cpu*c){ uplay_log(c,"UPLAY_OVERLAY_SetShopUrl",0); ret_c(c,0); }
+void ac4_boot_UPLAY_SAVE_Open(Cpu*c){ uplay_log(c,"UPLAY_SAVE_Open",0); ret_c(c,0); }
+void ac4_boot_UPLAY_SAVE_Close(Cpu*c){ uplay_log(c,"UPLAY_SAVE_Close",1); ret_c(c,1); }
+void ac4_boot_UPLAY_SAVE_Read(Cpu*c){ uplay_log(c,"UPLAY_SAVE_Read",0); ret_c(c,0); }
+void ac4_boot_UPLAY_SAVE_Write(Cpu*c){ uplay_log(c,"UPLAY_SAVE_Write",1); ret_c(c,1); }
+void ac4_boot_UPLAY_SAVE_SetName(Cpu*c){ uplay_log(c,"UPLAY_SAVE_SetName",1); ret_c(c,1); }
+void ac4_boot_UPLAY_SAVE_Remove(Cpu*c){ uplay_log(c,"UPLAY_SAVE_Remove",1); ret_c(c,1); }
+void ac4_boot_UPLAY_SAVE_GetSavegames(Cpu*c){
+    uplay_log(c,"UPLAY_SAVE_GetSavegames",1);
+    /* out param receives pointer to {count, items} list struct;
+     * caller dereferences it (0x51ddd1), so NULL was a latent crash.
+     * Offline: empty list. */
+    uint32_t lst=ac4_heap_alloc(c,8,1);
+    if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),lst);
+    ret_c(c,1); }
+
+/* ---- Steam offline (delay-load, cdecl) ---- */
+void ac4_boot_SteamAPI_RestartAppIfNecessary(Cpu*c){ uplay_log(c,"SteamAPI_RestartAppIfNecessary",0); ret_c(c,0); }
+void ac4_boot_SteamAPI_Init(Cpu*c){
+    uplay_log(c,"SteamAPI_Init",1);
+    fprintf(stderr,"AC4 SteamAPI_Init offline stub\n"); ret_c(c,1); }
+void ac4_boot_SteamAPI_Shutdown(Cpu*c){ uplay_log(c,"SteamAPI_Shutdown",0); ret_c(c,0); }
+void ac4_boot_SteamUserStats(Cpu*c){ ret_c(c,ac4_fake_com(c,"SteamUserStats")); }
+void ac4_boot_SteamUtils(Cpu*c){ ret_c(c,ac4_fake_com(c,"SteamUtils")); }
+void ac4_boot_SteamFriends(Cpu*c){ ret_c(c,ac4_fake_com(c,"SteamFriends")); }
+void ac4_boot_SteamAPI_RegisterCallback(Cpu*c){ uplay_log(c,"SteamAPI_RegisterCallback",0); ret_c(c,0); }
+void ac4_boot_SteamAPI_UnregisterCallback(Cpu*c){ uplay_log(c,"SteamAPI_UnregisterCallback",0); ret_c(c,0); }
+
+/* ---- Bink (stdcall, decorated names) ---- */
+/* Phase 10: no decoder yet (Metal/Bink decode is a later layer), but
+ * the BINK struct carries the REAL file's dimensions/frame count/fps
+ * parsed from its BIKi header, and frame counters advance with
+ * BinkNextFrame semantics so attract/logo flow completes honestly:
+ * FrameNum starts at 1, NextFrame increments it capped at Frames
+ * (no wrap: boot opens without BINKLOOP), BinkWait=0 (frame ready),
+ * BinkShouldSkip=0. BINK layout: Width,Height,Frames,FrameNum,
+ * LastFrameNum,FrameRate,FrameRateDiv,ReadError,... */
+/* Phase 36: AC4_BINK_KB2=1 honours the real KB2 (.bk2) header below
+ * (default OFF = exact prior guest values/log lines: 1-frame
+ * defaults, attract2 closes 1/1 and re-triggers). ON also enables
+ * log-only sampled frame progress + SetSoundTrack array dump so the
+ * A/B can prove frame advancement; no other guest-visible change. */
+static int bink_kb2_on(void){ static int v=-1;
+    if(v<0){ const char*e=getenv("AC4_BINK_KB2");
+        v=(e&&e[0]&&e[0]!='0')?1:0; } return v; }
+void ac4_boot_BinkOpen(Cpu*c){ bink_count(0);
+    char f[256]; gstr(c,arg(c,0),f,sizeof f);
+    uint32_t w=1280,hgt=720,frames=1,fpsn=30,fpsd=1; int real=0;
+    unsigned char hdr[64];
+    int n=ac4_k32_read_bundle_file(f,hdr,sizeof hdr);
+    if(n>=36&&hdr[0]=='B'&&hdr[1]=='I'&&hdr[2]=='K'){
+        uint32_t v[9]; for(int i=0;i<9;i++)
+            v[i]=(uint32_t)hdr[4*i]|(uint32_t)hdr[4*i+1]<<8|
+                 (uint32_t)hdr[4*i+2]<<16|(uint32_t)hdr[4*i+3]<<24;
+        /* BIKi: sig,size,frames,largest,internal_frames,w,h,fpsn,fpsd */
+        frames=v[2]?v[2]:1; w=v[5]; hgt=v[6]; fpsn=v[7]; fpsd=v[8]?v[8]:1;
+        real=1;
+    } else if(n>=44&&hdr[0]=='K'&&hdr[1]=='B'&&hdr[2]=='2'){
+        /* KB2* (.bk2) shares the BIKi field offsets above (proven
+         * on all 11 shipped .bk2: size-8, frames, w/h, fps all
+         * sane; attract2 = 1280x720, 2585f, 24fps, 11 audio
+         * tracks at +40). Phase 31 logged it census-only because
+         * honouring the real frame count changes title/attract
+         * timing; phase 36 honours it only under AC4_BINK_KB2=1
+         * (default OFF keeps the exact 1-frame defaults) and only
+         * when every field is sane, else defaults + loud log. */
+        uint32_t v[11]; for(int i=0;i<11;i++)
+            v[i]=(uint32_t)hdr[4*i]|(uint32_t)hdr[4*i+1]<<8|
+                 (uint32_t)hdr[4*i+2]<<16|(uint32_t)hdr[4*i+3]<<24;
+        int sane=v[2]&&v[2]<=1000000&&v[5]>=16&&v[5]<=7680&&
+                 v[6]>=16&&v[6]<=4320&&v[7]&&v[7]<=10000000&&
+                 v[8]&&v[8]<=1000000&&v[10]<=16;
+        if(bink_kb2_on()&&sane){
+            frames=v[2]; w=v[5]; hgt=v[6]; fpsn=v[7]; fpsd=v[8];
+            real=1;
+            fprintf(stderr,"AC4 BinkOpen KB2 census %s real %ux%u frames=%u "
+                "fps=%u/%u flags=0x%x audiotracks=%u "
+                "(honoured, AC4_BINK_KB2=1)\n",
+                f,v[5],v[6],v[2],v[7],v[8],v[9],v[10]);
+        } else {
+            fprintf(stderr,"AC4 BinkOpen KB2 census %s real %ux%u frames=%u "
+                "fps=%u/%u flags=0x%x audiotracks=%u (defaults kept%s)\n",
+                f,v[5],v[6],v[2],v[7],v[8],v[9],v[10],
+                (bink_kb2_on()&&!sane)?", INSANE header":"");
+        }
+    }
+    fprintf(stderr,"AC4 BinkOpen %s flags=0x%x %ux%u frames=%u fps=%u/%u%s\n",
+            f,arg(c,1),w,hgt,frames,fpsn,fpsd,real?"":" (header NOT found, defaults)");
+    uint32_t h=ac4_heap_alloc(c,256,1);
+    if(h){ mem_w32(c,h,w); mem_w32(c,h+4,hgt); mem_w32(c,h+8,frames);
+           mem_w32(c,h+12,1); mem_w32(c,h+16,0);
+           mem_w32(c,h+20,fpsn); mem_w32(c,h+24,fpsd); }
+    ret_s(c,h,2); }
+void ac4_boot_BinkClose(Cpu*c){ bink_count(1); uint32_t h=arg(c,0);
+    if(gok(c,h,20)) fprintf(stderr,"AC4 BinkClose frame %u/%u\n",
+                            mem_r32(c,h+12),mem_r32(c,h+8));
+    ret_s(c,0,1); }
+void ac4_boot_BinkDoFrame(Cpu*c){ bink_count(2); ret_s(c,0,1); }
+void ac4_boot_BinkWait(Cpu*c){ bink_count(3); ret_s(c,0,1); } /* 0 = frame ready */
+void ac4_boot_BinkShouldSkip(Cpu*c){ bink_count(4); ret_s(c,0,1); }
+void ac4_boot_BinkNextFrame(Cpu*c){ bink_count(5); uint32_t h=arg(c,0);
+    if(gok(c,h,20)){ uint32_t frames=mem_r32(c,h+8),fn=mem_r32(c,h+12);
+        mem_w32(c,h+16,fn); /* LastFrameNum */
+        /* Advance past the end (Frames+1 = done): capping AT Frames
+         * left the 1-frame disclaimer playing forever at Present
+         * #1000, so the engine's end test is FrameNum>Frames. */
+        if(fn<=frames) mem_w32(c,h+12,fn+1);
+        /* Phase 36 log-only (gate ON): sampled progress so a
+         * bounded A/B proves a long KB2 advances instead of
+         * closing 1/1. Guest values above are unchanged. */
+        if(bink_kb2_on()&&frames>512&&(fn%512)==0)
+            fprintf(stderr,"AC4 BinkNextFrame progress frame %u/%u\n",
+                    fn,frames);
+        if(fn==frames&&!mem_r32(c,h+200)){ mem_w32(c,h+200,1);
+            fprintf(stderr,"AC4 BinkNextFrame at end frame %u/%u\n",fn,frames); } }
+    ret_s(c,0,1); }
+/* Phase 31: the setup calls below were silent, so no trace proves
+ * whether/how the game wires Bink audio (sound system fn, XAudio2
+ * handle, track mask, volumes). Count every call; log args on the
+ * first 4 calls of each. Returns unchanged. */
+#define BINK_LOG1(i,name,fmt,...) do{ bink_count(i); \
+    if(bink_counts[i]<=4) fprintf(stderr,"AC4 %s " fmt "\n",name,__VA_ARGS__); \
+    }while(0)
+void ac4_boot_BinkPause(Cpu*c){ BINK_LOG1(6,"BinkPause","h=0x%x pause=%u",arg(c,0),arg(c,1)); ret_s(c,0,2); }
+void ac4_boot_BinkGoto(Cpu*c){ BINK_LOG1(7,"BinkGoto","h=0x%x frame=%u flags=0x%x",arg(c,0),arg(c,1),arg(c,2));
+    uint32_t h=arg(c,0);
+    if(gok(c,h,20)) mem_w32(c,h+12,arg(c,1)?arg(c,1):1);
+    ret_s(c,0,3); }
+void ac4_boot_BinkSetVolume(Cpu*c){ BINK_LOG1(8,"BinkSetVolume","a=0x%x b=0x%x c=0x%x",arg(c,0),arg(c,1),arg(c,2)); ret_s(c,0,3); }
+void ac4_boot_BinkSetSoundSystem(Cpu*c){ BINK_LOG1(9,"BinkSetSoundSystem","fn=0x%x param=0x%x",arg(c,0),arg(c,1)); ret_s(c,1,2); }
+void ac4_boot_BinkOpenXAudio2(Cpu*c){ BINK_LOG1(10,"BinkOpenXAudio2","param=0x%x",arg(c,0)); ret_s(c,1,1); }
+void ac4_boot_BinkSetSpeakerVolumes(Cpu*c){ BINK_LOG1(11,"BinkSetSpeakerVolumes","a=0x%x b=0x%x c=0x%x d=0x%x e=0x%x",arg(c,0),arg(c,1),arg(c,2),arg(c,3),arg(c,4)); ret_s(c,0,5); }
+void ac4_boot_BinkRegisterFrameBuffers(Cpu*c){ BINK_LOG1(12,"BinkRegisterFrameBuffers","h=0x%x info=0x%x",arg(c,0),arg(c,1)); ret_s(c,0,2); }
+void ac4_boot_BinkGetFrameBuffersInfo(Cpu*c){ BINK_LOG1(13,"BinkGetFrameBuffersInfo","h=0x%x info=0x%x",arg(c,0),arg(c,1));
+    if(gok(c,arg(c,1),64)) memset(c->mem+arg(c,1),0,64); ret_s(c,0,2); }
+void ac4_boot_BinkSetMemory(Cpu*c){ BINK_LOG1(14,"BinkSetMemory","alloc=0x%x free=0x%x",arg(c,0),arg(c,1)); ret_s(c,0,2); }
+void ac4_boot_BinkSetIO(Cpu*c){ BINK_LOG1(15,"BinkSetIO","fn=0x%x",arg(c,0)); ret_s(c,0,1); }
+void ac4_boot_BinkSetSoundTrack(Cpu*c){ BINK_LOG1(16,"BinkSetSoundTrack","a=0x%x b=0x%x",arg(c,0),arg(c,1));
+    /* Phase 36 log-only (gate ON): dump the guest array b[0..a)
+     * (census a=4 before every open; contents unproven until
+     * this fires) so track selection is designed from data. */
+    if(bink_kb2_on()&&arg(c,0)<=16&&gok(c,arg(c,1),4*arg(c,0))){
+        fprintf(stderr,"AC4 BinkSetSoundTrack tracks[%u]=",arg(c,0));
+        for(uint32_t i=0;i<arg(c,0);i++)
+            fprintf(stderr,"%s%u",i?",":"",mem_r32(c,arg(c,1)+4*i));
+        fprintf(stderr,"\n"); }
+    ret_s(c,0,2); }
+
+/* ---- WS2/WSOCK/IPHLPAPI offline ---- */
+static uint32_t wsa_error;
+#define SOCKET_ERROR 0xffffffffu
+void ac4_boot_WS2_32_Ordinal115(Cpu*c){ /* WSAStartup */
+    uint32_t data=arg(c,1);
+    if(gok(c,data,400)){ memset(c->mem+data,0,400);
+        mem_w16(c,data,0x0202); mem_w16(c,data+2,0x0202);
+        put_str(c,data+4,"AC4 offline Winsock",257); }
+    ret_s(c,0,2); }
+void ac4_boot_WS2_32_Ordinal116(Cpu*c){ ret_s(c,0,0); } /* WSACleanup */
+void ac4_boot_WS2_32_Ordinal111(Cpu*c){ ret_s(c,wsa_error,0); }
+void ac4_boot_WS2_32_Ordinal112(Cpu*c){ wsa_error=arg(c,0); ret_s(c,0,1); }
+void ac4_boot_WS2_32_Ordinal23(Cpu*c){ wsa_error=10050; ret_s(c,SOCKET_ERROR,3); } /* socket */
+void ac4_boot_WS2_32_Ordinal3(Cpu*c){ ret_s(c,0,1); } /* closesocket */
+void ac4_boot_WS2_32_Ordinal9(Cpu*c){ uint32_t v=arg(c,0)&0xffff;
+    ret_s(c,(v>>8)|((v&0xff)<<8),1); } /* htons */
+void ac4_boot_WS2_32_Ordinal15(Cpu*c){ ac4_boot_WS2_32_Ordinal9(c); } /* ntohs */
+void ac4_boot_WS2_32_Ordinal8(Cpu*c){ uint32_t v=arg(c,0);
+    ret_s(c,((v&0xff)<<24)|((v&0xff00)<<8)|((v>>8)&0xff00)|(v>>24),1); } /* htonl */
+void ac4_boot_WS2_32_Ordinal14(Cpu*c){ ac4_boot_WS2_32_Ordinal8(c); } /* ntohl */
+void ac4_boot_WS2_32_Ordinal11(Cpu*c){ ac4_boot_WS2_32_Ordinal10(c); }
+void ac4_boot_WS2_32_Ordinal10(Cpu*c){ char s[64]; gstr(c,arg(c,0),s,sizeof s);
+    unsigned a=0,b=0,d=0,e=0;
+    if(sscanf(s,"%u.%u.%u.%u",&a,&b,&d,&e)==4)
+        ret_s(c,a|(b<<8)|(d<<16)|(e<<24),1);
+    else ret_s(c,SOCKET_ERROR,1); } /* inet_addr */
+void ac4_boot_WS2_32_Ordinal12(Cpu*c){ uint32_t v=arg(c,0); char s[32];
+    snprintf(s,sizeof s,"%u.%u.%u.%u",v&0xff,(v>>8)&0xff,(v>>16)&0xff,v>>24);
+    ret_s(c,guest_dup(c,s),1); } /* inet_ntoa (ordinal 12) */
+void ac4_boot_WS2_32_Ordinal57(Cpu*c){ /* gethostname */
+    put_str(c,arg(c,0),"iphone",arg(c,1)); ret_s(c,0,2); }
+void ac4_boot_WS2_32_Ordinal52(Cpu*c){ /* gethostbyname: fake localhost hostent */
+    uint32_t he=ac4_heap_alloc(c,64,1);
+    uint32_t name=guest_dup(c,"iphone");
+    uint32_t addr=ac4_heap_alloc(c,4,1);
+    uint32_t list=ac4_heap_alloc(c,8,1);
+    if(addr) mem_w32(c,addr,0x0100007fu); /* 127.0.0.1 network order bytes */
+    if(list){ mem_w32(c,list,addr); mem_w32(c,list+4,0); }
+    if(he){ mem_w32(c,he,name); mem_w32(c,he+4,0);
+        mem_w16(c,he+8,2); mem_w16(c,he+10,4); mem_w32(c,he+12,list); }
+    ret_s(c,he,1); }
+void ac4_boot_WS2_32_Ordinal151(Cpu*c){ ret_s(c,0,2); } /* __WSAFDIsSet */
+#define WSA_FAIL(name,n) void ac4_boot_##name(Cpu*c){ wsa_error=10050; ret_s(c,SOCKET_ERROR,n); }
+WSA_FAIL(WS2_32_Ordinal1,3)  /* accept */
+WSA_FAIL(WS2_32_Ordinal2,3)  /* bind */
+WSA_FAIL(WS2_32_Ordinal4,3)  /* connect */
+WSA_FAIL(WS2_32_Ordinal5,3)  /* getpeername */
+WSA_FAIL(WS2_32_Ordinal6,3)  /* getsockname */
+WSA_FAIL(WS2_32_Ordinal7,5)  /* getsockopt */
+/* Ordinal12 evidence from boot trace: 1 arg IP dword, char* expected
+ * (inet_ntoa), not ioctlsocket. */
+WSA_FAIL(WS2_32_Ordinal13,2) /* listen */
+WSA_FAIL(WS2_32_Ordinal16,4) /* recv */
+WSA_FAIL(WS2_32_Ordinal17,6) /* recvfrom */
+WSA_FAIL(WS2_32_Ordinal18,5) /* select */
+WSA_FAIL(WS2_32_Ordinal19,4) /* send */
+WSA_FAIL(WS2_32_Ordinal20,6) /* sendto */
+WSA_FAIL(WS2_32_Ordinal21,5) /* setsockopt */
+WSA_FAIL(WS2_32_Ordinal22,2) /* shutdown */
+void ac4_boot_WS2_32_Ordinal101(Cpu*c){ ret_s(c,0,0); }
+void ac4_boot_getaddrinfo(Cpu*c){ ret_s(c,11001,4); }
+void ac4_boot_freeaddrinfo(Cpu*c){ ret_s(c,0,1); }
+void ac4_boot_getnameinfo(Cpu*c){ ret_s(c,11001,7); }
+void ac4_boot_WSAIoctl(Cpu*c){ wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
+void ac4_boot_WSAGetOverlappedResult(Cpu*c){ ret_s(c,0,5); }
+void ac4_boot_WSAWaitForMultipleEvents(Cpu*c){ ret_s(c,0xffffffffu,5); }
+void ac4_boot_WSASocketA(Cpu*c){ wsa_error=10050; ret_s(c,SOCKET_ERROR,6); }
+void ac4_boot_WSASendTo(Cpu*c){ wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
+void ac4_boot_WSAResetEvent(Cpu*c){ ret_s(c,1,1); }
+void ac4_boot_WSARecvFrom(Cpu*c){ wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
+void ac4_boot_WSACreateEvent(Cpu*c){ ret_s(c,0x90001,0); }
+void ac4_boot_WSACloseEvent(Cpu*c){ ret_s(c,1,1); }
+void ac4_boot_WSOCK32_Ordinal22(Cpu*c){ ret_s(c,SOCKET_ERROR,3); }
+void ac4_boot_WSOCK32_Ordinal101(Cpu*c){ ret_s(c,0,0); }
+void ac4_boot_WSOCK32_Ordinal5(Cpu*c){ ret_s(c,SOCKET_ERROR,3); }
+void ac4_boot_WSOCK32_Ordinal112(Cpu*c){ ret_s(c,0,1); }
+void ac4_boot_GetAdaptersAddresses(Cpu*c){
+    if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),0);
+    ret_s(c,111,5); } /* ERROR_BUFFER_OVERFLOW, size 0 = no adapters */
+void ac4_boot_GetIfEntry(Cpu*c){ ret_s(c,87,1); }
+void ac4_boot_GetBestInterface(Cpu*c){ ret_s(c,87,2); }

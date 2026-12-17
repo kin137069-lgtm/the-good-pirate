@@ -1,0 +1,55 @@
+#import "AC4Settings.h"
+#include <stdlib.h>
+static NSString *const kPreset=@"ac4.preset",*kTex=@"ac4.tex",*kScale=@"ac4.scale",
+    *kFx=@"ac4.fx",*kFps=@"ac4.fps",*kPerf=@"ac4.perf",*kTouch=@"ac4.touch";
+@implementation AC4Settings
++ (instancetype)shared{static AC4Settings*s;static dispatch_once_t o;
+    dispatch_once(&o,^{s=[AC4Settings new];});return s;}
++ (uint64_t)physicalMemoryBytes{return NSProcessInfo.processInfo.physicalMemory;}
++ (AC4Preset)autoPresetForPhysicalMemory:(uint64_t)b{
+    /* iPhone 11 Pro: 4 GB total -> Low (2 GB app cap). 6 GB -> Medium,
+     * 8 GB+ -> High. Thresholds leave OS + jetsam headroom. */
+    if(b>=7ULL<<30)return AC4PresetHigh;
+    if(b>=5ULL<<30)return AC4PresetMedium;
+    return AC4PresetLow;}
+- (instancetype)init{if((self=[super init])){
+    NSUserDefaults*d=NSUserDefaults.standardUserDefaults;
+    if([d objectForKey:kPreset]){ _preset=[d integerForKey:kPreset];
+        _textureQuality=[d integerForKey:kTex];_renderScalePct=[d integerForKey:kScale];
+        _effectsQuality=[d integerForKey:kFx];_fpsCap=[d integerForKey:kFps];
+        _showPerfOverlay=[d boolForKey:kPerf];_touchControlsVisible=[d boolForKey:kTouch];
+    }else{ _preset=AC4PresetAuto;_showPerfOverlay=YES;_touchControlsVisible=YES;
+        [self applyPresetValues:self.resolvedPreset]; }
+}return self;}
+- (AC4Preset)resolvedPreset{return _preset==AC4PresetAuto
+    ?[AC4Settings autoPresetForPhysicalMemory:AC4Settings.physicalMemoryBytes]:_preset;}
+- (void)applyPresetValues:(AC4Preset)p{switch(p){
+    case AC4PresetHigh:_textureQuality=2;_renderScalePct=100;_effectsQuality=2;_fpsCap=0;break;
+    case AC4PresetMedium:_textureQuality=2;_renderScalePct=75;_effectsQuality=1;_fpsCap=0;break;
+    default:_textureQuality=1;_renderScalePct=60;_effectsQuality=0;_fpsCap=30;break;}}
+- (void)applyPreset:(AC4Preset)p{_preset=p;
+    if(p!=AC4PresetCustom)[self applyPresetValues:self.resolvedPreset];[self save];}
+- (void)save{NSUserDefaults*d=NSUserDefaults.standardUserDefaults;
+    [d setInteger:_preset forKey:kPreset];[d setInteger:_textureQuality forKey:kTex];
+    [d setInteger:_renderScalePct forKey:kScale];[d setInteger:_effectsQuality forKey:kFx];
+    [d setInteger:_fpsCap forKey:kFps];[d setBool:_showPerfOverlay forKey:kPerf];
+    [d setBool:_touchControlsVisible forKey:kTouch];}
+- (uint32_t)appBudgetMB{switch(self.resolvedPreset){
+    case AC4PresetHigh:return 4096;case AC4PresetMedium:return 3072;default:return 2048;}}
+- (uint32_t)textureBudgetMB{switch(self.resolvedPreset){
+    case AC4PresetHigh:return 1536;case AC4PresetMedium:return 1024;default:return 640;}}
+- (uint32_t)maxLivePipelines{return self.resolvedPreset==AC4PresetLow?384:512;}
+- (uint32_t)cbRingMB{return self.resolvedPreset==AC4PresetLow?16:32;}
+- (void)exportEnvironment{
+    setenv("AC4_METAL_BACKEND","1",1);
+    char b[32];
+    snprintf(b,sizeof b,"%u",self.appBudgetMB);setenv("AC4_RAM_BUDGET_MB",b,1);
+    snprintf(b,sizeof b,"%ld",(long)self.textureQuality);setenv("AC4_TEX_QUALITY",b,1);
+    snprintf(b,sizeof b,"%ld",(long)self.effectsQuality);setenv("AC4_FX_QUALITY",b,1);
+    snprintf(b,sizeof b,"%ld",(long)self.fpsCap);setenv("AC4_FPS_CAP",b,1);}
+- (NSString *)summary{return [NSString stringWithFormat:
+    @"preset %ld (resolved %ld) RAM %.1fGB budget %uMB tex %ld scale %ld%% fx %ld fpsCap %ld",
+    (long)_preset,(long)self.resolvedPreset,AC4Settings.physicalMemoryBytes/1073741824.0,
+    self.appBudgetMB,(long)_textureQuality,(long)_renderScalePct,
+    (long)_effectsQuality,(long)_fpsCap];}
+@end
