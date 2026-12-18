@@ -17,6 +17,7 @@
 #include <errno.h>
 #include <time.h>
 #include <pthread.h>
+#include <stdarg.h> /* phase45 pix45_cmd */
 
 typedef struct { const char*name; int8_t nargs; int8_t out_arg; int8_t out_iface; } Ac4D3DMethod;
 typedef struct { const char*name; int n; const Ac4D3DMethod*m; } Ac4D3DIface;
@@ -1103,10 +1104,12 @@ static int tex_mip_geom(uint32_t fmt,uint32_t mw,uint32_t mh,
          fmt==95||fmt==96||fmt==98||fmt==99)?16:0;
     if(block){ *row=((mw+3)/4)*block; *rows=(mh+3)/4; return 1; }
     uint32_t bpp=0;
-    switch(fmt){ case 61: bpp=1; break;
-        case 49: case 54: case 56: bpp=2; break;
+    switch(fmt){ case 61: case 65: bpp=1; break; /* +A8 (font atlas) */
+        case 49: case 54: case 56: case 85: case 86: bpp=2; break;
+        case 24: case 25: case 26: case 40: case 44:
         case 28: case 29: case 41: case 42: case 43: case 45:
-        case 46: case 87: case 88: bpp=4; break;
+        case 46: case 67: case 68: case 69:
+        case 87: case 88: bpp=4; break;
         case 10: case 11: case 34: bpp=8; break;
         case 2: bpp=16; break; default: break; }
     if(!bpp) return 0;
@@ -1409,6 +1412,580 @@ static void texcorr_log_create(Cpu*c){
             subs_rec[i].row,subs_rec[i].rows,subs_rec[i].payload,
             (unsigned long long)subs_rec[i].fnv,subs_rec[i].head);
 }
+
+/* Phase 45 host pixels/readback capture (AC4_PIX45=1, default OFF =
+ * exact prior semantics; only a cached-env branch per dispatch).
+ * Why: menu/page identity (Start DI21 / submenu+deep DI23 / Back
+ * DI22) cannot be named from census; no framebuffer exists host-side
+ * (portable metal backend counts, texture payloads counted not
+ * copied, CB/SRV/VB/IB/viewport/clear bindings are count-only
+ * SETTERs there). But at dispatch time ALL inputs are reachable:
+ * Create init data (VB/IB/CB/texture mip chain), Map backing
+ * (persistent guest heap per resource, map_va), UpdateSubresource
+ * src (census: zero calls -- all data is Create-init + Map),
+ * descs, shader DXBC (dumped by fnv; MSL in build/data/msl),
+ * layout elements, state descs, bindings, viewport/scissor/clear.
+ * This capture tracks per-context state (immediate + deferred;
+ * census 5 deferred, Finish/Execute ~4/frame in scene) and resource
+ * payloads (budgeted copies, oldest-evicted), arms on a Present
+ * whose frame DrawIndexed count matches AC4_PIX45_DI, then snapshots
+ * the NEXT frame per draw (VB/IB/CB bytes at draw time, bindings,
+ * RTV/DSV/viewport/blend/depth/raster, clears/copies/dispatch/
+ * execute markers) and dumps frame.txt + blobs + bound texture
+ * mip0 payloads under AC4_PIX45_DIR for offline CPU rasterization
+ * (tools/pix45_raster.py). RT contents are NOT captured (they are
+ * rendered by the rasterizer pass-by-pass; CS/Dispatch effects and
+ * CopySubresourceRegion into sampled textures are recorded as
+ * markers, not pixel-applied in C). Logging/capture only: guest
+ * semantics, census and return values unchanged on or off. Dump
+ * file IO runs under d3d_lock (other guest threads stall for the
+ * dump of one small menu frame; accepted, capture-only). */
+#ifdef AC4_IOS_SHIM
+int vsnprintf(char*,size_t,const char*,va_list); /* shim stdio gap */
+#endif
+static int pix45_on=-1;
+static int pix45_enabled(void){ if(pix45_on<0){
+    const char*e=getenv("AC4_PIX45");
+    pix45_on=(e&&e[0]&&e[0]!='0')?1:0; } return pix45_on; }
+static int pix45_dbg=-1;
+static int pix45_debug(void){ if(pix45_dbg<0){
+    const char*e=getenv("AC4_PIX45_DEBUG");
+    pix45_dbg=(e&&e[0]&&e[0]!='0')?1:0; } return pix45_dbg; }
+static unsigned pix45_env_u(const char*n,unsigned dflt){
+    const char*e=getenv(n); return e?(unsigned)atoi(e):dflt; }
+typedef struct PixRes { uint32_t va; int iface; uint32_t desc[20];
+    uint32_t resource,fnv,bytes,map_va; int layout_n;
+    char (*layout)[96]; uint8_t*store; uint32_t store_len;
+    int store_kind; /*1 buffer init, 2 texture mip0*/
+    uint32_t tex_row,tex_rows; unsigned seq; int evicted;
+    struct PixRes*next; } PixRes;
+#define PIX45_HASH 16384
+static PixRes*pix45_res[PIX45_HASH];
+static unsigned pix45_seq;
+static uint64_t pix45_tex_store_bytes,pix45_buf_store_bytes;
+static PixRes*pix45_fifo_tex[65536],*pix45_fifo_buf[65536];
+static unsigned pix45_fifo_tex_n,pix45_fifo_buf_n;
+static PixRes*pix45_find(uint32_t va){ if(!va) return NULL;
+    for(PixRes*r=pix45_res[(va*2654435761u)>>(32-14)];r;r=r->next)
+        if(r->va==va) return r; return NULL; }
+static void pix45_free_res(PixRes*r,int leak_store){
+    if(!leak_store){ free(r->store); free(r->layout); }
+    if(r->store){ if(r->store_kind==2)
+            pix45_tex_store_bytes-=r->store_len;
+        else if(r->store_kind==1)
+            pix45_buf_store_bytes-=r->store_len; }
+    free(r); }
+static PixRes*pix45_new(uint32_t va,int iface){
+    if(!va) return NULL;
+    unsigned h=(va*2654435761u)>>(32-14);
+    PixRes**pp=&pix45_res[h];
+    while(*pp){ if((*pp)->va==va){ PixRes*old=*pp; *pp=old->next;
+            pix45_free_res(old,0); break; } pp=&(*pp)->next; }
+    PixRes*r=(PixRes*)calloc(1,sizeof*r); if(!r) return NULL;
+    r->va=va; r->iface=iface; r->seq=++pix45_seq;
+    r->next=pix45_res[h]; pix45_res[h]=r; return r; }
+static void pix45_evict(int kind,uint64_t budget){
+    PixRes**fifo=kind==2?pix45_fifo_tex:pix45_fifo_buf;
+    unsigned n=kind==2?pix45_fifo_tex_n:pix45_fifo_buf_n;
+    uint64_t*tot=kind==2?&pix45_tex_store_bytes:&pix45_buf_store_bytes;
+    for(unsigned i=0;i<n&&*tot>budget;i++){ PixRes*r=fifo[i];
+        /* protect small UI assets (font atlas A8 512KB, icons):
+         * scene texture churn must not evict menu identity data */
+        if(r&&kind==2&&r->store_len<=(1u<<20)) continue;
+        if(r&&r->store&&r->store_kind==kind&&pix45_find(r->va)==r){
+            *tot-=r->store_len; free(r->store); r->store=NULL;
+            r->store_len=0; r->evicted=1; fifo[i]=NULL; } } }
+static void pix45_store(PixRes*r,const uint8_t*data,uint32_t len,int kind){
+    if(!r||!data||!len) return;
+    r->store=(uint8_t*)malloc(len); if(!r->store){ r->evicted=1; return; }
+    memcpy(r->store,data,len); r->store_len=len; r->store_kind=kind;
+    if(kind==2){ pix45_tex_store_bytes+=len;
+        if(pix45_fifo_tex_n<65536)
+            pix45_fifo_tex[pix45_fifo_tex_n++]=r;
+        pix45_evict(2,(uint64_t)pix45_env_u("AC4_PIX45_TEXMB",256)<<20);
+    } else { pix45_buf_store_bytes+=len;
+        if(pix45_fifo_buf_n<65536)
+            pix45_fifo_buf[pix45_fifo_buf_n++]=r;
+        pix45_evict(1,(uint64_t)pix45_env_u("AC4_PIX45_BUFMB",128)<<20); } }
+typedef struct { uint32_t va; uint32_t sh[6],cb[6][14],srv[6][32],
+    samp[6][16],uav[8],layout,vb[16],vb_stride[16],vb_off[16];
+    uint32_t ib,ib_fmt,ib_off,topo,rtv[8],dsv,blend,depth,raster;
+    int nrtv,nvp,nsc; float blend_factor[4],vp[8][6];
+    uint32_t blend_mask,stencil_ref; int32_t sc[8][4]; } PixCtx;
+static PixCtx pix45_ctxs[16];
+static PixCtx*pix45_ctx(uint32_t va){
+    for(int i=0;i<16;i++) if(pix45_ctxs[i].va==va) return &pix45_ctxs[i];
+    for(int i=0;i<16;i++) if(!pix45_ctxs[i].va){
+        memset(&pix45_ctxs[i],0,sizeof(PixCtx));
+        pix45_ctxs[i].va=va; pix45_ctxs[i].topo=4;
+        pix45_ctxs[i].blend_mask=0xffffffffu; return &pix45_ctxs[i]; }
+    return &pix45_ctxs[0]; }
+/* frame stats (always, pix on) + armed-frame capture buffers */
+static unsigned pix45_present_no,pix45_captures,pix45_last_capture;
+static int pix45_armed;
+static struct { unsigned di,draw,clear_rtv,clear_dsv,dispatch,
+    execute,finish,copy,copy_sub,map; unsigned long long idx,verts; }
+    pix45_fs;
+static char*pix45_cmds; static size_t pix45_cmds_len,pix45_cmds_cap;
+static void pix45_cmd(const char*fmt,...){
+    char buf[8192]; va_list ap; va_start(ap,fmt);
+    int n=vsnprintf(buf,sizeof buf,fmt,ap); va_end(ap);
+    if(n<0) return; if(n>=(int)sizeof buf) n=sizeof buf-1;
+    if(pix45_cmds_len+n+1>pix45_cmds_cap){
+        size_t nc=(pix45_cmds_len+n+1)*2+65536;
+        char*nb=(char*)realloc(pix45_cmds,nc); if(!nb) return;
+        pix45_cmds=nb; pix45_cmds_cap=nc; }
+    memcpy(pix45_cmds+pix45_cmds_len,buf,n);
+    pix45_cmds_len+=n; pix45_cmds[pix45_cmds_len]=0; }
+typedef struct { uint8_t*data; uint32_t len,fnv; } PixBlob;
+static PixBlob pix45_blobs[4096]; static int pix45_nblobs;
+static uint64_t pix45_blob_bytes;
+static int pix45_blob(const uint8_t*data,uint32_t len,int dedupe){
+    if(!data||!len||pix45_nblobs>=4096) return -1;
+    if(pix45_blob_bytes+len>(64ull<<20)) return -1;
+    uint32_t h=2166136261u;
+    for(uint32_t i=0;i<len;i++){ h^=data[i]; h*=16777619u; }
+    if(dedupe) for(int i=0;i<pix45_nblobs;i++)
+        if(pix45_blobs[i].len==len&&pix45_blobs[i].fnv==h&&
+           !memcmp(pix45_blobs[i].data,data,len)) return i;
+    uint8_t*d=(uint8_t*)malloc(len); if(!d) return -1;
+    memcpy(d,data,len);
+    pix45_blobs[pix45_nblobs].data=d;
+    pix45_blobs[pix45_nblobs].len=len;
+    pix45_blobs[pix45_nblobs].fnv=h;
+    pix45_blob_bytes+=len; return pix45_nblobs++; }
+typedef struct { uint32_t va; int iface,known; uint32_t desc[20];
+    uint32_t resource,fnv,bytes,map_va; int layout_n;
+    char (*layout)[96]; uint8_t*store; uint32_t store_len;
+    int store_kind,evicted; uint32_t tex_row,tex_rows; } PixFrameRes;
+static PixFrameRes pix45_fres[1024]; static int pix45_nfres;
+static void pix45_ref(uint32_t va){
+    if(!va||pix45_nfres>=1024) return;
+    for(int i=0;i<pix45_nfres;i++) if(pix45_fres[i].va==va) return;
+    PixFrameRes*f=&pix45_fres[pix45_nfres++];
+    memset(f,0,sizeof*f); f->va=va; f->iface=-1;
+    PixRes*r=pix45_find(va); if(!r) return;
+    f->known=1; f->iface=r->iface; memcpy(f->desc,r->desc,80);
+    f->resource=r->resource; f->fnv=r->fnv; f->bytes=r->bytes;
+    f->map_va=r->map_va; f->layout_n=r->layout_n; f->layout=r->layout;
+    f->store=r->store; f->store_len=r->store_len;
+    f->store_kind=r->store_kind; f->evicted=r->evicted;
+    f->tex_row=r->tex_row; f->tex_rows=r->tex_rows;
+    if(r->resource) pix45_ref(r->resource); }
+static const uint8_t*pix45_buf_data(Cpu*c,uint32_t va,uint32_t*len){
+    PixRes*r=pix45_find(va); *len=0; if(!r) return NULL;
+    if(r->map_va&&gok(c,r->map_va,1)){ *len=r->desc[0];
+        if(*len>(64u<<20))*len=64u<<20;
+        if(!gok(c,r->map_va,*len)) *len=0;
+        else return c->mem+r->map_va; }
+    if(r->store&&r->store_kind==1){ *len=r->store_len; return r->store; }
+    return NULL; }
+static void pix45_mkdir_p(char*path){
+    for(char*q=path+1;*q;q++) if(*q=='/'){ *q=0; mkdir(path,0777);
+        *q='/'; } mkdir(path,0777); }
+static void pix45_dump(Cpu*c,unsigned present){
+    const char*dir=getenv("AC4_PIX45_DIR");
+    if(!dir||!dir[0]) dir="build/boot/phase45_pixels/cap";
+    char dbuf[512],path[768];
+    snprintf(dbuf,sizeof dbuf,"%s/frame_%u_di%u",dir,present,pix45_fs.di);
+    pix45_mkdir_p(dbuf);
+    snprintf(path,sizeof path,"%s/frame.txt",dbuf);
+    FILE*f=fopen(path,"w"); if(!f){
+        fprintf(stderr,"[pix45] dump FAILED %s errno=%d\n",path,errno);
+        return; }
+    fprintf(f,"frame present=%u di=%u draw=%u idx=%llu verts=%llu "
+        "clear_rtv=%u clear_dsv=%u dispatch=%u execute=%u finish=%u "
+        "copy=%u copy_sub=%u map=%u blobs=%d blob_bytes=%llu "
+        "tex_store_mb=%llu buf_store_mb=%llu\n",present,pix45_fs.di,
+        pix45_fs.draw,pix45_fs.idx,pix45_fs.verts,pix45_fs.clear_rtv,
+        pix45_fs.clear_dsv,pix45_fs.dispatch,pix45_fs.execute,
+        pix45_fs.finish,pix45_fs.copy,pix45_fs.copy_sub,pix45_fs.map,
+        pix45_nblobs,(unsigned long long)pix45_blob_bytes,
+        (unsigned long long)(pix45_tex_store_bytes>>20),
+        (unsigned long long)(pix45_buf_store_bytes>>20));
+    for(int i=0;i<pix45_nblobs;i++){
+        fprintf(f,"blob id=%d len=%u fnv=%08x file=blob_%d.bin\n",
+            i,pix45_blobs[i].len,pix45_blobs[i].fnv,i);
+        char bp[768]; snprintf(bp,sizeof bp,"%s/blob_%d.bin",dbuf,i);
+        FILE*bf=fopen(bp,"wb");
+        if(bf){ fwrite(pix45_blobs[i].data,1,pix45_blobs[i].len,bf);
+            fclose(bf); } }
+    for(int i=0;i<pix45_nfres;i++){ PixFrameRes*r=&pix45_fres[i];
+        fprintf(f,"res va=%x iface=%d known=%d resource=%x fnv=%08x "
+            "bytes=%u map_va=%x store_kind=%d store_len=%u evicted=%d "
+            "tex_row=%u tex_rows=%u desc=",r->va,r->iface,r->known,
+            r->resource,r->fnv,r->bytes,r->map_va,r->store_kind,
+            r->store_len,r->evicted,r->tex_row,r->tex_rows);
+        for(int k=0;k<20;k++) fprintf(f,"%s%u",k?",":"",r->desc[k]);
+        fprintf(f,"\n");
+        for(int k=0;k<r->layout_n&&r->layout;k++)
+            fprintf(f,"layout va=%x elem=%d %s\n",r->va,k,r->layout[k]);
+        if(r->iface==7&&r->known){ /* texture2d payload */
+            const uint8_t*d=NULL; uint32_t len=0; const char*src="none";
+            if(r->store&&r->store_kind==2){ d=r->store;
+                len=r->store_len; src="init_mip0"; }
+            else if(r->map_va&&r->desc[0]&&r->desc[1]&&
+                    (uint64_t)r->desc[0]*r->desc[1]*4<=(64ull<<20)&&
+                    gok(c,r->map_va,r->desc[0]*r->desc[1]*4)){
+                d=c->mem+r->map_va; len=r->desc[0]*r->desc[1]*4;
+                src="map_backing_w4"; }
+            fprintf(f,"tex va=%x src=%s len=%u file=%s\n",r->va,src,len,
+                len?"tex.bin":"none");
+            if(d&&len){ char tp[768];
+                snprintf(tp,sizeof tp,"%s/tex_%x.bin",dbuf,r->va);
+                FILE*tf=fopen(tp,"wb");
+                if(tf){ fwrite(d,1,len,tf); fclose(tf); } } } }
+    if(pix45_cmds) fwrite(pix45_cmds,1,pix45_cmds_len,f);
+    fclose(f);
+    fprintf(stderr,"[pix45] CAPTURE present=%u di=%u draw=%u idx=%llu "
+        "blobs=%d blob_bytes=%llu fres=%d dir=%s\n",present,
+        pix45_fs.di,pix45_fs.draw,pix45_fs.idx,pix45_nblobs,
+        (unsigned long long)pix45_blob_bytes,pix45_nfres,dbuf); }
+static void pix45_frame_reset(void){
+    memset(&pix45_fs,0,sizeof pix45_fs);
+    pix45_cmds_len=0; if(pix45_cmds)pix45_cmds[0]=0;
+    for(int i=0;i<pix45_nblobs;i++) free(pix45_blobs[i].data);
+    pix45_nblobs=0; pix45_blob_bytes=0; pix45_nfres=0; }
+static int pix45_di_target(unsigned di){
+    const char*e=getenv("AC4_PIX45_DI"); if(!e||!e[0]) e="21,22,23,46";
+    char buf[128]; snprintf(buf,sizeof buf,"%s",e);
+    for(char*t=strtok(buf,",");t;t=strtok(NULL,","))
+        if((unsigned)atoi(t)==di) return 1;
+    return 0; }
+static void pix45_snapshot_draw(Cpu*c,PixCtx*x,int kind,
+        uint32_t count,uint32_t start,int32_t base,uint32_t instances){
+    /* kind 0 DrawIndexed 1 Draw 2 DrawIndexedInstanced 3 DrawInstanced */
+    static const char*kn[]={"draw_indexed","draw",
+        "draw_indexed_instanced","draw_instanced"};
+    uint32_t need_verts=0; int ib_blob=-1;
+    if(kind==0||kind==2){
+        uint32_t ilen=0; const uint8_t*id=pix45_buf_data(c,x->ib,&ilen);
+        uint32_t isz=x->ib_fmt==42?4:2;
+        if(id){ uint32_t off=x->ib_off+start*isz, bytes=count*isz;
+            if(off<ilen){ if(bytes>ilen-off)bytes=ilen-off;
+                ib_blob=pix45_blob(id+off,bytes,0);
+                uint32_t mx=0;
+                for(uint32_t i=0;i+isz<=bytes;i+=isz){
+                    uint32_t v=isz==4?*(const uint32_t*)(id+off+i)
+                        :*(const uint16_t*)(id+off+i);
+                    if(v!=0xffffffffu&&v!=0xffffu&&v>mx)mx=v; }
+                need_verts=mx+1+(base>0?(uint32_t)base:0); } } }
+    else need_verts=start+count;
+    pix45_ref(x->layout); pix45_ref(x->ib);
+    for(int s=0;s<6;s++) pix45_ref(x->sh[s]);
+    pix45_ref(x->blend); pix45_ref(x->depth); pix45_ref(x->raster);
+    pix45_ref(x->dsv);
+    for(int i=0;i<x->nrtv;i++) pix45_ref(x->rtv[i]);
+    pix45_cmd("cmd type=%s ctx=%x count=%u start=%u base=%d "
+        "instances=%u topo=%u layout=%x vs=%x ps=%x gs=%x hs=%x ds=%x "
+        "cs=%x blend=%x blend_factor=%.6g,%.6g,%.6g,%.6g "
+        "blend_mask=%x depth=%x stencil_ref=%u raster=%x ib=%x "
+        "ib_fmt=%u ib_off=%u ib_blob=%d need_verts=%u nrtv=%d dsv=%x",
+        kn[kind],x->va,count,start,base,instances,x->topo,x->layout,
+        x->sh[0],x->sh[2],x->sh[1],x->sh[3],x->sh[4],x->sh[5],
+        x->blend,x->blend_factor[0],x->blend_factor[1],
+        x->blend_factor[2],x->blend_factor[3],x->blend_mask,
+        x->depth,x->stencil_ref,x->raster,x->ib,x->ib_fmt,x->ib_off,
+        ib_blob,need_verts,x->nrtv,x->dsv);
+    for(int i=0;i<x->nrtv;i++)
+        pix45_cmd(" rtv%d=%x",i,x->rtv[i]);
+    for(int i=0;i<x->nvp&&i<8;i++)
+        pix45_cmd(" vp%d=%.6g,%.6g,%.6g,%.6g,%.6g,%.6g",i,
+            x->vp[i][0],x->vp[i][1],x->vp[i][2],x->vp[i][3],
+            x->vp[i][4],x->vp[i][5]);
+    for(int i=0;i<x->nsc&&i<8;i++)
+        pix45_cmd(" sc%d=%d,%d,%d,%d",i,x->sc[i][0],x->sc[i][1],
+            x->sc[i][2],x->sc[i][3]);
+    for(int slot=0;slot<16;slot++) if(x->vb[slot]){
+        pix45_ref(x->vb[slot]);
+        uint32_t vlen=0; const uint8_t*vd=
+            pix45_buf_data(c,x->vb[slot],&vlen);
+        int vb_blob=-1;
+        if(vd&&x->vb_stride[slot]){
+            uint64_t want=(uint64_t)x->vb_off[slot]+
+                (uint64_t)need_verts*x->vb_stride[slot];
+            uint32_t bytes=want>vlen?vlen:(uint32_t)want;
+            if(bytes) vb_blob=pix45_blob(vd,bytes,0); }
+        pix45_cmd(" vb%d=%x,%u,%u,%d",slot,x->vb[slot],
+            x->vb_stride[slot],x->vb_off[slot],vb_blob); }
+    static const char*stg[6]={"vs","gs","ps","hs","ds","cs"};
+    for(int s=0;s<6;s++) for(int slot=0;slot<14;slot++)
+        if(x->cb[s][slot]){ pix45_ref(x->cb[s][slot]);
+            uint32_t clen=0; const uint8_t*cd=
+                pix45_buf_data(c,x->cb[s][slot],&clen);
+            if(clen>65536)clen=65536;
+            int cb_blob=cd?pix45_blob(cd,clen,1):-1;
+            pix45_cmd(" cb_%s%d=%x,%d",stg[s],slot,x->cb[s][slot],
+                cb_blob); }
+    for(int s=0;s<6;s++) for(int slot=0;slot<32;slot++)
+        if(x->srv[s][slot]){ pix45_ref(x->srv[s][slot]);
+            pix45_cmd(" srv_%s%d=%x",stg[s],slot,x->srv[s][slot]); }
+    for(int s=0;s<6;s++) for(int slot=0;slot<16;slot++)
+        if(x->samp[s][slot]){ pix45_ref(x->samp[s][slot]);
+            pix45_cmd(" samp_%s%d=%x",stg[s],slot,x->samp[s][slot]); }
+    for(int slot=0;slot<8;slot++) if(x->uav[slot]){
+        pix45_ref(x->uav[slot]);
+        pix45_cmd(" uav%d=%x",slot,x->uav[slot]); }
+    pix45_cmd("\n"); }
+static void pix45_pre(Cpu*c,int iface,int method,Obj*o){
+    if(iface==AC4_IF_SWAPCHAIN&&method==8){ /* Present: frame ended */
+        unsigned present=o?o->aux+1:pix45_present_no+1;
+        pix45_present_no=present;
+        static unsigned last_log_di=0xffffffffu;
+        if(pix45_fs.di!=last_log_di||present%1000==0){
+            fprintf(stderr,"[pix45] frame present=%u di=%u draw=%u "
+                "idx=%llu clear_rtv=%u dispatch=%u execute=%u "
+                "copy=%u copy_sub=%u armed=%d captures=%u\n",present,
+                pix45_fs.di,pix45_fs.draw,pix45_fs.idx,
+                pix45_fs.clear_rtv,pix45_fs.dispatch,pix45_fs.execute,
+                pix45_fs.copy,pix45_fs.copy_sub,pix45_armed,
+                pix45_captures);
+            last_log_di=pix45_fs.di; }
+        if(pix45_armed){ pix45_dump(c,present);
+            pix45_armed=0; pix45_captures++;
+            pix45_last_capture=present; }
+        else if(pix45_captures<pix45_env_u("AC4_PIX45_MAX",8)&&
+                present>=pix45_env_u("AC4_PIX45_AFTER",0)&&
+                present-pix45_last_capture>=
+                    pix45_env_u("AC4_PIX45_GAP",85)&&
+                pix45_di_target(pix45_fs.di)){
+            pix45_armed=1;
+            fprintf(stderr,"[pix45] ARM next frame after present=%u "
+                "di=%u captures=%u\n",present,pix45_fs.di,
+                pix45_captures); }
+        pix45_frame_reset(); return; }
+    if(iface!=AC4_IF_CONTEXT) return;
+    PixCtx*x=pix45_ctx(arg(c,0));
+    switch(method){
+    case 7: case 16: case 22: case 62: case 66: case 71: {
+        int s=method==7?0:method==22?1:method==16?2:
+              method==62?3:method==66?4:5;
+        uint32_t start=arg(c,1),n=arg(c,2); if(n>14)n=14;
+        for(uint32_t i=0;i<n&&start+i<14;i++)
+            x->cb[s][start+i]=gok(c,arg(c,3)+4*i,4)?
+                mem_r32(c,arg(c,3)+4*i):0; } break;
+    case 8: case 25: case 31: case 59: case 63: case 67: {
+        int s=method==25?0:method==31?1:method==8?2:
+              method==59?3:method==63?4:5;
+        uint32_t start=arg(c,1),n=arg(c,2); if(n>32)n=32;
+        for(uint32_t i=0;i<n&&start+i<32;i++)
+            x->srv[s][start+i]=gok(c,arg(c,3)+4*i,4)?
+                mem_r32(c,arg(c,3)+4*i):0; } break;
+    case 10: case 26: case 32: case 61: case 65: case 70: {
+        int s=method==26?0:method==32?1:method==10?2:
+              method==61?3:method==65?4:5;
+        uint32_t start=arg(c,1),n=arg(c,2); if(n>16)n=16;
+        for(uint32_t i=0;i<n&&start+i<16;i++)
+            x->samp[s][start+i]=gok(c,arg(c,3)+4*i,4)?
+                mem_r32(c,arg(c,3)+4*i):0; } break;
+    case 68: { uint32_t start=arg(c,1),n=arg(c,2); if(n>8)n=8;
+        for(uint32_t i=0;i<n&&start+i<8;i++)
+            x->uav[start+i]=gok(c,arg(c,3)+4*i,4)?
+                mem_r32(c,arg(c,3)+4*i):0; } break;
+    case 11: x->sh[0]=arg(c,1); break;
+    case 23: x->sh[1]=arg(c,1); break;
+    case 9: x->sh[2]=arg(c,1); break;
+    case 60: x->sh[3]=arg(c,1); break;
+    case 64: x->sh[4]=arg(c,1); break;
+    case 69: x->sh[5]=arg(c,1); break;
+    case 17: x->layout=arg(c,1); break;
+    case 18: { uint32_t start=arg(c,1),n=arg(c,2); if(n>16)n=16;
+        for(uint32_t i=0;i<n&&start+i<16;i++){
+            x->vb[start+i]=gok(c,arg(c,3)+4*i,4)?
+                mem_r32(c,arg(c,3)+4*i):0;
+            x->vb_stride[start+i]=gok(c,arg(c,4)+4*i,4)?
+                mem_r32(c,arg(c,4)+4*i):0;
+            x->vb_off[start+i]=gok(c,arg(c,5)+4*i,4)?
+                mem_r32(c,arg(c,5)+4*i):0; } } break;
+    case 19: x->ib=arg(c,1); x->ib_fmt=arg(c,2); x->ib_off=arg(c,3);
+        break;
+    case 24: x->topo=arg(c,1); break;
+    case 33: case 34: { uint32_t n=arg(c,1); if(n>8)n=8;
+        x->nrtv=(int)n;
+        for(int i=0;i<8;i++) x->rtv[i]=(i<(int)n&&
+            gok(c,arg(c,2)+4*i,4))?mem_r32(c,arg(c,2)+4*i):0;
+        x->dsv=arg(c,3);
+        if(method==34){ uint32_t us=arg(c,4),un=arg(c,5);
+            if(un>8)un=8;
+            for(uint32_t i=0;i<un&&us+i<8;i++)
+                x->uav[us+i]=gok(c,arg(c,6)+4*i,4)?
+                    mem_r32(c,arg(c,6)+4*i):0; } } break;
+    case 35: x->blend=arg(c,1);
+        if(gok(c,arg(c,2),16)) memcpy(x->blend_factor,
+            c->mem+arg(c,2),16);
+        x->blend_mask=arg(c,3); break;
+    case 36: x->depth=arg(c,1); x->stencil_ref=arg(c,2); break;
+    case 43: x->raster=arg(c,1); break;
+    case 44: { uint32_t n=arg(c,1); if(n>8)n=8; x->nvp=(int)n;
+        for(uint32_t i=0;i<n;i++) if(gok(c,arg(c,2)+24*i,24))
+            memcpy(x->vp[i],c->mem+arg(c,2)+24*i,24); } break;
+    case 45: { uint32_t n=arg(c,1); if(n>8)n=8; x->nsc=(int)n;
+        for(uint32_t i=0;i<n;i++) if(gok(c,arg(c,2)+16*i,16))
+            memcpy(x->sc[i],c->mem+arg(c,2)+16*i,16); } break;
+    case 110: { uint32_t va=x->va; memset(x,0,sizeof*x);
+        x->va=va; x->topo=4; x->blend_mask=0xffffffffu; } break;
+    case 12: pix45_fs.di++; pix45_fs.idx+=arg(c,1);
+        if(pix45_armed) pix45_snapshot_draw(c,x,0,arg(c,1),arg(c,2),
+            (int32_t)arg(c,3),1); break;
+    case 13: pix45_fs.draw++; pix45_fs.verts+=arg(c,1);
+        if(pix45_armed) pix45_snapshot_draw(c,x,1,arg(c,1),arg(c,2),
+            0,1); break;
+    case 20: pix45_fs.di++; pix45_fs.idx+=
+            (unsigned long long)arg(c,1)*arg(c,2);
+        if(pix45_armed) pix45_snapshot_draw(c,x,2,arg(c,1),arg(c,3),
+            (int32_t)arg(c,4),arg(c,2)); break;
+    case 21: pix45_fs.draw++; pix45_fs.verts+=
+            (unsigned long long)arg(c,1)*arg(c,2);
+        if(pix45_armed) pix45_snapshot_draw(c,x,3,arg(c,1),arg(c,3),
+            0,arg(c,2)); break;
+    case 14: pix45_fs.map++; break;
+    case 41: pix45_fs.dispatch++;
+        if(pix45_armed){ pix45_ref(x->sh[5]);
+            pix45_cmd("cmd type=dispatch ctx=%x x=%u y=%u z=%u cs=%x\n",
+                x->va,arg(c,1),arg(c,2),arg(c,3),x->sh[5]); } break;
+    case 50: pix45_fs.clear_rtv++;
+        if(pix45_armed){ float col[4]={0,0,0,0};
+            if(gok(c,arg(c,2),16)) memcpy(col,c->mem+arg(c,2),16);
+            pix45_ref(arg(c,1));
+            pix45_cmd("cmd type=clear_rtv ctx=%x rtv=%x "
+                "color=%.6g,%.6g,%.6g,%.6g\n",x->va,arg(c,1),
+                col[0],col[1],col[2],col[3]); } break;
+    case 53: pix45_fs.clear_dsv++;
+        if(pix45_armed){ float dep; uint32_t bits=arg(c,3);
+            memcpy(&dep,&bits,4); pix45_ref(arg(c,1));
+            pix45_cmd("cmd type=clear_dsv ctx=%x dsv=%x flags=%u "
+                "depth=%.6g stencil=%u\n",x->va,arg(c,1),arg(c,2),
+                dep,arg(c,4)); } break;
+    case 47: pix45_fs.copy++;
+        if(pix45_armed){ pix45_ref(arg(c,1)); pix45_ref(arg(c,2));
+            pix45_cmd("cmd type=copy ctx=%x dst=%x src=%x\n",
+                x->va,arg(c,1),arg(c,2)); } break;
+    case 46: pix45_fs.copy_sub++;
+        if(pix45_armed){ pix45_ref(arg(c,1)); pix45_ref(arg(c,6));
+            uint32_t bx=arg(c,8); int32_t box[6]={0,0,0,0,0,0};
+            if(bx&&gok(c,bx,24)) memcpy(box,c->mem+bx,24);
+            pix45_cmd("cmd type=copy_sub ctx=%x dst=%x dst_sub=%u "
+                "dst_xyz=%u,%u,%u src=%x src_sub=%u "
+                "box=%d,%d,%d,%d,%d,%d has_box=%d\n",x->va,arg(c,1),
+                arg(c,2),arg(c,3),arg(c,4),arg(c,5),arg(c,6),
+                arg(c,7),box[0],box[1],box[2],box[3],box[4],box[5],
+                bx?1:0); } break;
+    case 58: pix45_fs.execute++;
+        if(pix45_armed){ PixRes*lr=pix45_find(arg(c,1));
+            pix45_cmd("cmd type=execute ctx=%x list=%x list_ctx=%x "
+                "restore=%u\n",x->va,arg(c,1),
+                lr?lr->resource:0,arg(c,2)); } break;
+    case 114: pix45_fs.finish++;
+        if(pix45_armed)
+            pix45_cmd("cmd type=finish ctx=%x restore=%u\n",
+                x->va,arg(c,1)); break;
+    default: break;
+    } }
+static void pix45_post(Cpu*c,int iface,int method,Obj*o){
+    (void)o;
+    if(pix45_debug()) fprintf(stderr,
+        "[pix45dbg] inpost iface=%d method=%d a=%x %x %x %x %x\n",
+        iface,method,arg(c,1),arg(c,2),arg(c,3),arg(c,4),arg(c,5));
+    if(method==2&&iface>=6){ /* Release: drop payload store.
+        * While armed, leak store/layout: frame_res borrows them
+        * until dump at Present (bounded, one frame). */
+        uint32_t va=arg(c,0); unsigned h=(va*2654435761u)>>(32-14);
+        PixRes**pp=&pix45_res[h];
+        while(*pp){ if((*pp)->va==va){ PixRes*old=*pp;
+                *pp=old->next; pix45_free_res(old,pix45_armed);
+                break; } pp=&(*pp)->next; }
+        return; }
+    if(iface==AC4_IF_CONTEXT&&method==14){ /* Map */
+        PixRes*r=pix45_find(arg(c,1)); Obj*ro=find_obj(arg(c,1));
+        if(!r&&ro){ r=pix45_new(arg(c,1),ro->iface);
+            if(r) memcpy(r->desc,ro->desc,64); }
+        if(r&&ro) r->map_va=ro->map_va;
+        return; }
+    if(iface==AC4_IF_CONTEXT&&method==114){ /* FinishCommandList */
+        uint32_t list=gok(c,arg(c,2),4)?mem_r32(c,arg(c,2)):0;
+        PixRes*r=pix45_new(list,31);
+        if(r) r->resource=arg(c,0);
+        return; }
+    if(iface==AC4_IF_SWAPCHAIN&&method==9){ /* GetBuffer */
+        uint32_t bb=gok(c,arg(c,3),4)?mem_r32(c,arg(c,3)):0;
+        Obj*bo=find_obj(bb); PixRes*r=pix45_new(bb,7);
+        if(r&&bo) memcpy(r->desc,bo->desc,64);
+        return; }
+    if(iface==AC4_IF_FACTORY&&method==10){ /* CreateSwapChain */
+        uint32_t nv=gok(c,arg(c,3),4)?mem_r32(c,arg(c,3)):0;
+        PixRes*r=pix45_new(nv,3);
+        if(r&&gok(c,arg(c,2),64)) memcpy(r->desc,c->mem+arg(c,2),64);
+        return; }
+    if(iface!=AC4_IF_DEVICE) return;
+    /* out-arg position per method (table): creates arg3 except
+     * layout arg5, shaders arg4, states arg2, deferred arg2 */
+    int out_arg=(method==11)?5:(method==14)?7:
+        (method>=12&&method<=18)?4:(method==19)?1:
+        (method>=20&&method<=27)?2:3;
+    if(method<3||method>27) return;
+    uint32_t nv=gok(c,arg(c,out_arg),4)?mem_r32(c,arg(c,out_arg)):0;
+    if(!nv) return;
+    static const int out_iface[]={0,0,0,6,8,7,9,10,11,12,13,14,15,
+        16,16,17,18,19,20,27,21,22,23,24,25,26,28,5};
+    PixRes*r=pix45_new(nv,out_iface[method]); if(!r) return;
+    uint32_t d=arg(c,1);
+    if(method==3){ /* CreateBuffer */
+        if(gok(c,d,24)) memcpy(r->desc,c->mem+d,24);
+        uint32_t init=arg(c,2),sys=gok(c,init,4)?mem_r32(c,init):0;
+        if(sys&&r->desc[0]&&r->desc[0]<=(8u<<20)&&
+           gok(c,sys,r->desc[0]))
+            pix45_store(r,c->mem+sys,r->desc[0],1);
+    } else if(method==5){ /* CreateTexture2D: store mip0 tight */
+        if(gok(c,d,44)) memcpy(r->desc,c->mem+d,44);
+        uint32_t init=arg(c,2);
+        if(init&&gok(c,init,12)){ uint32_t sys=mem_r32(c,init),
+                pitch=mem_r32(c,init+4),row=0,rows=0;
+            if(sys&&tex_mip_geom(r->desc[4],r->desc[0],r->desc[1],
+                    &row,&rows)&&pitch>=row){
+                uint32_t span=pitch*(rows-1)+row;
+                if(row*rows<=(16u<<20)&&gok(c,sys,span)){
+                    uint8_t*tmp=(uint8_t*)malloc((size_t)row*rows);
+                    if(tmp){ for(uint32_t i=0;i<rows;i++)
+                            memcpy(tmp+(size_t)i*row,
+                                c->mem+sys+(size_t)i*pitch,row);
+                        r->tex_row=row; r->tex_rows=rows;
+                        pix45_store(r,tmp,row*rows,2); free(tmp); } } } }
+    } else if(method==4||method==6){ /* Tex1D/3D desc only */
+        if(gok(c,d,44)) memcpy(r->desc,c->mem+d,44);
+    } else if(method>=7&&method<=10){ /* views */
+        r->resource=arg(c,1);
+        if(arg(c,2)&&gok(c,arg(c,2),32))
+            memcpy(r->desc,c->mem+arg(c,2),32);
+    } else if(method==11){ /* CreateInputLayout */
+        uint32_t n=arg(c,2); if(n>32)n=32; r->layout_n=(int)n;
+        r->fnv=fnv_guest(c,arg(c,1),arg(c,2)*28); /* elem=28B */
+        if(n){ r->layout=(char(*)[96])calloc(n,96);
+            for(uint32_t i=0;i<n&&r->layout;i++){
+                uint32_t e=arg(c,1)+28*i; char name[32]={0};
+                if(pix45_debug()) fprintf(stderr,
+                    "[pix45dbg] layout elem %u e=%x nameptr=%x\n",i,e,
+                    gok(c,e,4)?mem_r32(c,e):0);
+                if(gok(c,e,28)){ uint32_t np=mem_r32(c,e);
+                    if(np>=0x400000u&&gok(c,np,1)) for(int k=0;k<31&&
+                            gok(c,np+k,1)&&c->mem[np+k];k++)
+                        name[k]=(char)c->mem[np+k];
+                    snprintf(r->layout[i],96,
+                        "semantic=%s index=%u format=%u slot=%u "
+                        "offset=%u class=%u step=%u",name,
+                        mem_r32(c,e+4),mem_r32(c,e+8),mem_r32(c,e+12),
+                        mem_r32(c,e+16),mem_r32(c,e+20),
+                        mem_r32(c,e+24)); } } }
+    } else if(method>=12&&method<=18){ /* shaders */
+        r->bytes=arg(c,2);
+        r->fnv=fnv_guest(c,arg(c,1),arg(c,2));
+        r->desc[0]=method;
+    } else if(method>=20&&method<=23){ /* states: full desc */
+        static const uint32_t sz[]={72,52,40,52};
+        if(gok(c,d,sz[method-20])) memcpy(r->desc,c->mem+d,
+            sz[method-20]);
+    } else if(gok(c,d,64)) memcpy(r->desc,c->mem+d,64);
+}
+
 static void d3d_dispatch(Cpu*c,int iface,int method){
     pthread_mutex_lock(&d3d_lock);
     const Ac4D3DIface*I=&ifaces[iface];
@@ -1417,6 +1994,11 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
     census[iface][method]++;
     if(cam37_enabled()||cam38_enabled()||state38_enabled())
         cam37_hook(c,iface,method,o);
+    if(pix45_enabled()){ if(pix45_debug())
+        fprintf(stderr,"[pix45dbg] pre %s::%s this=%x a=%x %x %x %x %x %x\n",
+            I->name,M->name,self,arg(c,1),arg(c,2),arg(c,3),arg(c,4),
+            arg(c,5),arg(c,6));
+        pix45_pre(c,iface,method,o); }
     if(reg34_enabled()){
         if(method==1) reg34_addref[iface]++;
         if(method==2) reg34_relcall[iface]++;
@@ -1623,6 +2205,9 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
         if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),
             iface==6?1u:iface==8?2u:iface==7?3u:4u); /* BUFFER/1D/2D/3D */
     }
+    if(pix45_enabled()){ pix45_post(c,iface,method,o);
+        if(pix45_debug())
+        fprintf(stderr,"[pix45dbg] post %s::%s ret=%x\n",I->name,M->name,ret); }
     metal_forward_ctx(c,iface,method,o);
     /* stdcall: this + nargs explicit args */
     pthread_mutex_unlock(&d3d_lock);

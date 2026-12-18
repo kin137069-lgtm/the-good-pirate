@@ -1934,3 +1934,108 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
   private derived storage, signing route + ~21.7GB phone space.
 - Next: public CI shell proof of readiness changes; east repeat past
   tf150 baseline; main k11+ isolated; private full-build decision.
+
+## Phase 43 (2026-12-18) — save exhausted, staging manifest, signing route
+- Save: main k11-k14 A inert/clamped (no wrap), deep page one layer
+  below submenu (B-count x2), deep rb/lb tex+1, submenu rb/lb unprobed;
+  zero writes/SAVE_Write, same 8 forges. East freeze persists past
+  tf150 zero-baseline, cause unproven. Notes phase43_save.md.
+- Staging payload exact 21,488,566,152B/1,944 files (game
+  18,465,801,193 + sidecar 3,008,806,832 + MSL 13,952,079 + keys
+  6,048), manifest hashed/validated, Documents route recommended,
+  reduced intro set measured 6.410GB w/ sidecar subset (not built).
+  Symlink trap: rsync -a copies link, needs -aL. phase43_staging.md.
+- Signing: AltStore Classic first proof (increased-memory supported),
+  SideStore+GetMoreRam daily free, paid $99 optional; IPA must carry
+  placeholder ad-hoc signature claiming entitlement or sideloaders
+  drop it. phase43_signing.md. Storage 84.44GB.
+
+## Phase 44 (2026-12-18) — deep rb/lb, ad-hoc packaging, staging guard
+- Save census exhausted: deep A-after-rb/lb inert, deep rb/lb x8
+  tex+1/press no clamp, submenu rb/lb frozen contrast; zero writes/
+  SAVE_Write, 8 forges, ini only. X-shift-then-east: east freeze
+  persists from shifted position, cause unproven. Guard cap6000
+  tex419 exit42. Notes phase44_save.md.
+- Packaging tools/package_ipa.sh: data-less assertion, arm64 check,
+  macOS ad-hoc sign with entitlements + verify/readback, sha256;
+  Linux dry-run test 23/23. AC4Perf logs os_proc_available_memory
+  launch+periodic (footprint+available limit, iOS15 guard).
+  Real codesign/device limit proof needs Mac+phone. phase44_signing.md.
+- Staging: project.yml rsync -aL + cp -L both targets; shell target
+  guard skips data by default (AC4_STAGE_SHELL_DATA=1 opt-in), full
+  stages, public CI shell-only preserved; simulated symlink tests pass.
+  phase44_staging.md. Storage 84.61GB/100GB.
+- LOCAL ONLY, no push: Hamza execution-risk go-ahead pending.
+- Blockers: private full link/signing Mac, AltStore identity choice,
+  ~21.7GB phone space, pixels for menu identity/save.
+
+## Phase 45 (2026-12-18) — local-only link IPA + host pixels/menu identity
+- DECISION (Hamza): derived LOCAL ONLY, no private upload. Supersedes
+  phase38 private-CI + phase41 template (dormant); billing/approval
+  blockers removed. Public shell-only. NO git push pending go-ahead.
+- Local link YES: open shim headers + generated TBD stubs (195 ext
+  syms), shell+runtime+-all_load liblifted strict ld64.lld link rc0
+  zero undefined, arm64 PIE __text225.9MB; stripped+own-code ad-hoc
+  signed (16K pages, entitlements increased-memory, self-verify
+  14004/14004); data-less IPA 86,557,754B sha317605be...2019 local
+  build/boot/phase45_link/. Not device proof: stub classification,
+  shim ABI, signer acceptance untested until AltStore install;
+  real-SDK Mac remains release route. Bugs caught: Metal.h extern C
+  missing (scratch fix, tracked shim proposed), errno _errno vs
+  __error. Notes phase45_link.md.
+- Pixels YES host: AC4_PIX45 capture + CPU rasterizer, guard A/B
+  exact cap6000 exit42 tex419. Menu identities READ: Start k0 reload
+  k1 progress tracker k2 Edward upgrades k3 crafting k4 inventory
+  k5 Abstergo challenges k6 database k7 options k8 quit; submenu
+  Edward upgrades (sword/pistol/outfits); deep outfits list, rb/lb
+  cycle 4 sort orders; Back = world map Cape Bonavista. No save
+  entry in Start menu; save unproven. Scene/CS pixels approximated.
+  Notes phase45_pixels.md, images cap_start2/.
+- Guards/docs: filesystem derived sweep clean, git index unverified
+  (no git, execution-risk). Storage ~86.8GB/100GB.
+- Next: A-probe reload/quit dialogs, options/database pages,
+  AltStore sideload probe of local IPA (Hamza decision), data staging.
+
+## Phase 46 (2026-12-18) — dialogs/pages pixels, tracked fixes + IPA, staging guide
+- Pixels: reload dialog PROVEN ("Any unsaved progress will be lost.",
+  reload last checkpoint / restart memory, B back, not confirmed);
+  quit dialog PROVEN (quit to main menu / back, B pressed, not
+  confirmed, dialog down unprobed). Pages read: progress tracker
+  (seq01/mem01 0%, B=zoom out), Abstergo challenges (1/100, categories
+  incl cheats), database (e-manual/statistics/leaderboards), options
+  (sound/general/online/hud/controls/graphics/credits). No save entry
+  anywhere probed; checkpoint/autosave semantics named by game, no
+  manual save; write_opens0 SAVE_Write0 same 8 forges ini-only.
+  Guard pix OFF cap6000 exit42 tex419 PASS. Notes phase46_pixels.md.
+- Tracked fixes: tools/metal-shim/Metal/Metal.h extern "C" guards;
+  tools/ios-shim/errno.h __error() macro. Rebuilt local data-less IPA
+  build/boot/phase46_link/TheGoodPirateFull-adhoc-dataless.ipa
+  73,158,305B sha256 b3c0ee53...a8122 (deflate level diff vs phase45
+  86.6MB rollback untouched), strict link zero undefined, ad-hoc
+  self-verify 14004/14004, increased-memory entitlement, data-less
+  asserted. Device/AltStore untested. Notes phase46_link.md.
+- Guides: build/boot/phase46_staging_guide.md — Documents staging
+  exact 21,488,566,152B payload/~21.73GB installed/~25GB free,
+  precedence traps, numbered staging steps, reduced variants;
+  shell entitlement probe 19 numbered tests, limit >=2048MB pass.
+- Storage ~87.7GB/100GB. Derived LOCAL ONLY, no push pending go-ahead.
+- Next: options/database subpages, Hamza AltStore probe decision,
+  data staging decision (full vs reduced, signing identity).
+
+## Phase 47 dyld fix (2026-12-18) — weak-def crash on device
+- Hamza device photo (LiveContainer): dlopen crash before main,
+  "Symbol not found: _os_proc_available_memory / Expected as
+  weak-def export", no logs (dyld precedes logging). Root: direct
+  import via shim os/proc.h + weak-symbols in libSystem.tbd.
+- Fix exact: src/ios/AC4Perf.m drops <os/proc.h> direct call,
+  resolves via dlsym(RTLD_DEFAULT,"os_proc_available_memory")
+  once, fallback 0 unknown. Audit: it was the ONLY weak symbol
+  in all TBDs; phase46 chained fixups lib_ordinal=-3 (weak) x1,
+  phase47 x0, weak_import=1 x0, imports 193 (_dlsym in,
+  _os_proc_available_memory out).
+- Rebuilt build/boot/phase47_link/TheGoodPirateFull-adhoc-
+  dataless.ipa 73,159,083B sha256 d9672a56...605a0, strict link
+  zero undefined, ad-hoc self-verify 14004/14004, data-less
+  (exe+Info.plist+PkgInfo). Uploaded to Hamza Drive replacing
+  phase46 file (same link, md5 verified). Device retest pending;
+  next dyld/signer risk unknown until his photo/log.

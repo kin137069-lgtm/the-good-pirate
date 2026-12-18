@@ -52,24 +52,36 @@ targets:
         PRODUCT_NAME: TheGoodPirate
         HEADER_SEARCH_PATHS: src/runtime src/metal src/ios
         OTHER_LDFLAGS: "-framework Metal -framework QuartzCore -framework UIKit -framework Foundation -framework GameController -framework AVFoundation"
-    # Post-build (pre-codesign) so staged data cannot be wiped by the
-    # build phases; rsync -a keeps repeat builds from recopying ~21 GB.
+    # Shell target is shell-only by default (phase 44 guard): even on a
+    # data-holding machine it must NOT bundle the ~21 GB local data --
+    # only TheGoodPirateFull stages. Public CI therefore stays
+    # shell-only exactly as before (it also has no build/data at all).
+    # Explicit opt-in for a local shell+data test build:
+    #   xcodebuild ... AC4_STAGE_SHELL_DATA=1
+    # (build settings are exported to script phases as env vars).
+    # When opted in, rsync -aL (not -a) dereferences symlinks, so
+    # build/data/game may be a symlink tree pointing at the real data
+    # (phase 43: rsync -a would copy the dangling symlink itself).
     # Staged layout expected by src/ios/AC4Game.mm: game/, msl/,
     # pipeline_keys.bin, astc_phase38_sidecar.bin in bundle root.
-    # Absent data = shell-only build (public CI), still exits 0.
     # Alternative for device proof: skip bundling and copy game/ + msl/
     # + sidecar into the app Documents folder (file sharing enabled in
     # Info.plist; AC4Game falls back to Documents when bundle has none).
     postBuildScripts:
-      - name: Stage local data + MSL (if present, never in public repo)
+      - name: Stage local data + MSL (shell-only unless AC4_STAGE_SHELL_DATA=1)
         script: |
           set -e
           DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
           mkdir -p "$DEST"
-          if [ -d "$SRCROOT/build/data/game" ]; then rsync -a "$SRCROOT/build/data/game" "$DEST/"; else echo "note: no build/data/game (shell-only)"; fi
-          if [ -d "$SRCROOT/build/data/msl" ]; then rsync -a "$SRCROOT/build/data/msl" "$DEST/"; else echo "note: no build/data/msl"; fi
-          [ -f "$SRCROOT/build/data/pipeline_keys.bin" ] && cp "$SRCROOT/build/data/pipeline_keys.bin" "$DEST/" || true
-          [ -f "$SRCROOT/build/data/astc_phase38_sidecar.bin" ] && cp "$SRCROOT/build/data/astc_phase38_sidecar.bin" "$DEST/" || true
+          if [ "${AC4_STAGE_SHELL_DATA:-}" != "1" ]; then
+            echo "note: shell target: data staging skipped (shell-only); build TheGoodPirateFull to stage, or set AC4_STAGE_SHELL_DATA=1"
+            exit 0
+          fi
+          echo "note: AC4_STAGE_SHELL_DATA=1: staging local data into shell target"
+          if [ -d "$SRCROOT/build/data/game" ]; then rsync -aL "$SRCROOT/build/data/game" "$DEST/"; else echo "note: no build/data/game (shell-only)"; fi
+          if [ -d "$SRCROOT/build/data/msl" ]; then rsync -aL "$SRCROOT/build/data/msl" "$DEST/"; else echo "note: no build/data/msl"; fi
+          [ -f "$SRCROOT/build/data/pipeline_keys.bin" ] && cp -L "$SRCROOT/build/data/pipeline_keys.bin" "$DEST/" || true
+          [ -f "$SRCROOT/build/data/astc_phase38_sidecar.bin" ] && cp -L "$SRCROOT/build/data/astc_phase38_sidecar.bin" "$DEST/" || true
   TheGoodPirateFull:
     type: application
     platform: iOS
@@ -136,10 +148,16 @@ targets:
         COPY_PHASE_STRIP: YES
         STRIP_STYLE: all
     # Post-build (pre-codesign) so staged data cannot be wiped by the
-    # build phases; rsync -a keeps repeat builds from recopying ~21 GB.
+    # build phases; rsync -aL keeps repeat builds from recopying
+    # ~21 GB and dereferences symlinks, so build/data/game (and msl/)
+    # may be a symlink tree pointing at the real data (phase 43/44:
+    # rsync -a would copy the dangling symlink itself, not contents).
+    # This full target is the only target that stages by default;
+    # the shell target is guarded shell-only (phase 44, above) and
+    # TheGoodPirateFullArchive intentionally has no staging script.
     # Staged layout expected by src/ios/AC4Game.mm: game/, msl/,
     # pipeline_keys.bin, astc_phase38_sidecar.bin in bundle root.
-    # Absent data = shell-only build (public CI), still exits 0.
+    # Absent data = data-less build, still exits 0.
     # Alternative for device proof: skip bundling and copy game/ + msl/
     # + sidecar into the app Documents folder (file sharing enabled in
     # Info.plist; AC4Game falls back to Documents when bundle has none).
@@ -149,10 +167,10 @@ targets:
           set -e
           DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
           mkdir -p "$DEST"
-          if [ -d "$SRCROOT/build/data/game" ]; then rsync -a "$SRCROOT/build/data/game" "$DEST/"; else echo "note: no build/data/game (shell-only)"; fi
-          if [ -d "$SRCROOT/build/data/msl" ]; then rsync -a "$SRCROOT/build/data/msl" "$DEST/"; else echo "note: no build/data/msl"; fi
-          [ -f "$SRCROOT/build/data/pipeline_keys.bin" ] && cp "$SRCROOT/build/data/pipeline_keys.bin" "$DEST/" || true
-          [ -f "$SRCROOT/build/data/astc_phase38_sidecar.bin" ] && cp "$SRCROOT/build/data/astc_phase38_sidecar.bin" "$DEST/" || true
+          if [ -d "$SRCROOT/build/data/game" ]; then rsync -aL "$SRCROOT/build/data/game" "$DEST/"; else echo "note: no build/data/game (data-less)"; fi
+          if [ -d "$SRCROOT/build/data/msl" ]; then rsync -aL "$SRCROOT/build/data/msl" "$DEST/"; else echo "note: no build/data/msl"; fi
+          [ -f "$SRCROOT/build/data/pipeline_keys.bin" ] && cp -L "$SRCROOT/build/data/pipeline_keys.bin" "$DEST/" || true
+          [ -f "$SRCROOT/build/data/astc_phase38_sidecar.bin" ] && cp -L "$SRCROOT/build/data/astc_phase38_sidecar.bin" "$DEST/" || true
 
   # Archive variant of the full app (phase 42, phase41 proposal):
   # identical shell/runtime/metal sources and settings to

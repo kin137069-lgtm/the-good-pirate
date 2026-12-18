@@ -660,3 +660,43 @@ Save still unproven after submenu right/left + main k9/k10 probes;
 east cause unproven, no wall claimed. Guard cap6000 tex419 exit42,
 storage 84.26GB. Blockers: private CI billing, derived-storage
 approval, signing. See PLAN.md phase 42.
+
+## Phase 43-44 status (2026-12-18)
+Save census exhausted main/submenu/deep incl. rb/lb x8 + A-after,
+zero writes; east freeze persists X-shifted, cause unproven.
+Staging payload 21,488,566,152B manifest-validated, Documents route
+recommended; project.yml rsync -aL + shell staging guard (full only
+by default, public CI shell-only). Signing: AltStore first proof;
+tools/package_ipa.sh ad-hoc placeholder-signs data-less IPA with
+increased-memory entitlement (dry-run tested 23/23, real codesign
+needs Mac); AC4Perf logs os_proc_available_memory limit.
+Guard cap6000 tex419 exit42, storage 84.61GB. Local only, no push
+pending Hamza execution-risk go-ahead. See PLAN.md phase 43-44.
+
+## Phase 45 status (2026-12-18)
+Derived local-only (Hamza): no private upload, private-CI superseded.
+Local full link proven: strict ld64.lld shell+runtime+liblifted,
+ad-hoc signed data-less IPA 86.6MB local (not device-proven).
+Host pixels: menu text rendered/read — Start reload/progress/
+upgrades/crafting/inventory/challenges/database/options/quit,
+submenu Edward upgrades, deep outfits (rb/lb sort), Back world map;
+no save entry, save unproven. Guard cap6000 tex419 exit42 A/B exact,
+storage ~86.8GB. No push pending go-ahead. See PLAN.md phase 45.
+
+## Phase 46 status (2026-12-18)
+Pixel dialogs/pages read: reload (last checkpoint/restart memory),
+quit (to main menu), progress/challenges/database/options pages;
+no save entry, checkpoint/autosave only, save unproven zero writes.
+Tracked Metal.h extern "C" + errno __error fixes; rebuilt local
+data-less IPA 73,158,305B sha256 b3c0ee53...a8122, strict link,
+ad-hoc verified, device untested. Staging + entitlement guides in
+build/boot/phase46_staging_guide.md. Guard cap6000 tex419 exit42.
+Storage ~87.7GB. Local only, no push. See PLAN.md phase 46.
+
+## Phase 47 dyld fix status (2026-12-18)
+Device crash fixed at root: _os_proc_available_memory weak-def
+import removed, runtime dlsym lookup with 0 fallback (AC4Perf.m).
+Audit zero weak imports remain (chained fixups weak ordinal 1->0).
+Rebuilt data-less IPA 73,159,083B sha256 d9672a56...605a0 in
+build/boot/phase47_link/, Drive file replaced same link.
+Device retest pending. See PLAN.md phase 47 dyld fix.

@@ -219,7 +219,13 @@ typedef void (^MTLCommandBufferHandler)(id<MTLCommandBuffer>);
 - (id<MTLBinaryArchive>)newBinaryArchiveWithDescriptor:(MTLBinaryArchiveDescriptor *)d
                                                  error:(NSError **)err;
 @end
+#ifdef __cplusplus
+extern "C" {
+#endif
 id<MTLDevice> MTLCreateSystemDefaultDevice(void);
+#ifdef __cplusplus
+}
+#endif
 
 @interface MTLTextureDescriptor : NSObject
 + (MTLTextureDescriptor *)texture2DDescriptorWithPixelFormat:(MTLPixelFormat)f

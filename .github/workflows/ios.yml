@@ -63,3 +63,18 @@ jobs:
           name: TheGoodPirate-unsigned-ipa
           path: build/TheGoodPirate-unsigned.ipa
           retention-days: 14
+      - name: Collect real-SDK objects + import list
+        run: |
+          mkdir -p build/ci-objects
+          find build/DerivedData -name '*.o' -path '*TheGoodPirate.build*' -exec cp {} build/ci-objects/ \;
+          ls build/ci-objects | sort | tee build/ci-objects/OBJECTS.txt
+          APP=$(find build/DerivedData -name 'TheGoodPirate.app' -maxdepth 6 | head -1)
+          otool -L "$APP/TheGoodPirate" > build/ci-objects/dylibs.txt
+          xcrun dyld_info -imports "$APP/TheGoodPirate" > build/ci-objects/imports.txt || true
+          wc -l build/ci-objects/imports.txt build/ci-objects/OBJECTS.txt
+      - name: Upload real-SDK objects artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheGoodPirate-ci-objects
+          path: build/ci-objects
+          retention-days: 14

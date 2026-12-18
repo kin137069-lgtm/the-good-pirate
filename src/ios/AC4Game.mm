@@ -58,6 +58,10 @@ static void bake_cb(float f, void *ctx){
     return [s stringByAppendingPathComponent:@"AC4"];}
 - (BOOL)start{
     if(_running) return YES;
+    /* Phase 44: before the data check, so even a shell-only first
+     * install (before staging ~21.7 GB) logs whether the increased-
+     * memory entitlement survived re-signing. See phase43_signing.md. */
+    [AC4Perf logLaunchMemory];
     NSFileManager *fm=NSFileManager.defaultManager;
     for(NSString *d in @[self.saveRoot,self.supportRoot])
         [fm createDirectoryAtPath:d withIntermediateDirectories:YES

@@ -1,4 +1,11 @@
 #ifndef _ERRNO_H
 #define _ERRNO_H
-extern int errno;
+#ifdef __cplusplus
+extern "C" {
+#endif
+int *__error(void);
+#ifdef __cplusplus
+}
+#endif
+#define errno (*__error())
 #endif
