@@ -1912,3 +1912,25 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Storage 83.79GB/100GB. Public push source/docs only.
 - Next: apply small readiness fixes + regenerate MSL .msl, submenu
   right/left + velocity logging, private full-build decision.
+
+## Phase 42 (2026-12-18) — readiness fixes, MSL regen, save/velocity
+- Readiness all applied: increased-memory-limit entitlements (full
+  targets only), UILaunchScreen + AppIcon placeholder + version
+  0.42/42, pipeline_keys Documents fallback, Documents/ac4.log mirror
+  (AC4Log, rotates 8MB), TheGoodPirateFullArchive target (-all_load
+  liblifted, data-less), public ios.yml MSL args fixed to real flags,
+  bake-done marker (keys FNV) so completed bake never re-walks.
+  YAML/plist/arm64-syntax validated; real SDK proof pending CI/private.
+- MSL regenerated: 1649 .msl in build/data/msl (VS445 PS1169 CS35,
+  13,952,079B), structure verify 1649 pass/0 fail, 12 GS/HS/DS
+  unsupported skipped; compile verification still needs Mac/CI.
+- Save STILL unproven: submenu right/left down0-8, main k9/k10 A all
+  zero writes/SAVE_Write, same 8 forges; deep B-exit tied to deep-A
+  state. East: ent frozen then moves west under east+zero input,
+  scripted/state release indicated not proven, wall not claimed,
+  geometry vs scripted bound unproven. Vel logging env-gated.
+  Guard cap6000 tex419 exit42. Storage 84.26GB/100GB.
+- Blockers unchanged: GitHub billing/private minutes, Hamza approval
+  private derived storage, signing route + ~21.7GB phone space.
+- Next: public CI shell proof of readiness changes; east repeat past
+  tf150 baseline; main k11+ isolated; private full-build decision.

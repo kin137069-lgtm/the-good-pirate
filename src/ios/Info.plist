@@ -4,10 +4,17 @@
 <key>CFBundleDisplayName</key><string>The Good Pirate</string>
 <key>CFBundleName</key><string>The Good Pirate</string>
 <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
-<key>CFBundleVersion</key><string>28</string>
-<key>CFBundleShortVersionString</key><string>0.28</string>
+<key>CFBundleVersion</key><string>42</string>
+<key>CFBundleShortVersionString</key><string>0.42</string>
 <key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleIconName</key><string>AppIcon</string>
 <key>LSRequiresIPhoneOS</key><true/>
+<!-- iOS 14+ launch screen (phase 42): without it iOS runs the app in
+     compatibility resolution (letterboxed, wrong CAMetalLayer drawable
+     size on the 11 Pro). Color = Assets.xcassets/LaunchBackground. -->
+<key>UILaunchScreen</key><dict>
+<key>UIColorName</key><string>LaunchBackground</string>
+</dict>
 <key>UIApplicationSceneManifest</key><dict>
 <key>UIApplicationSupportsMultipleScenes</key><false/></dict>
 <key>UIRequiredDeviceCapabilities</key><array><string>metal</string><string>arm64</string></array>

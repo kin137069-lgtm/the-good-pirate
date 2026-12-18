@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Full targets only (phase 42): wired via CODE_SIGN_ENTITLEMENTS in
+     project.yml for TheGoodPirateFull/TheGoodPirateFullArchive.
+     The public shell target stays unsigned and does not use this file.
+     increased-memory-limit is what lets the 2 GB budget target hold on
+     the iPhone 11 Pro (A13, 4 GB); the capability must also exist on
+     the App ID or re-signing (SideStore/free ID) silently drops it.
+     No application-identifier here: the signer/Xcode injects it. -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.developer.kernel.increased-memory-limit</key>
+	<true/>
+</dict>
+</plist>

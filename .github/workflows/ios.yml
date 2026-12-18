@@ -24,7 +24,7 @@ jobs:
         run: |
           if ls build/shaders/*.dxbc >/dev/null 2>&1; then
             chmod +x tools/verify_msl.sh
-            tools/verify_msl.sh --compile --report build/msl-report.json
+            tools/verify_msl.sh --mode compile --out build/msl-verify --jobs 4
           else
             echo "MSL verification skipped: no extracted shaders in public repo (by design)"
           fi
@@ -33,7 +33,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: msl-report
-          path: build/msl-report.*
+          path: |
+            build/msl-verify/report.json
+            build/msl-verify/report.csv
+            build/msl-verify/summary.txt
           if-no-files-found: ignore
       - name: Generate Xcode project
         run: xcodegen generate

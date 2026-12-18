@@ -1,4 +1,5 @@
 #import "AC4Input.h"
+#import "AC4Log.h"
 #import <GameController/GameController.h>
 #include "input_state.h"
 #include <string.h>
@@ -33,7 +34,7 @@ static int16_t axis16(float v){ if(v>1)v=1; if(v<-1)v=-1;
         queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification*n){
         GCController*c=n.object;self->_controllerConnected=YES;
         ac4_input_set_pad_connected(1);
-        NSLog(@"AC4 controller connected: %@",c.vendorName);
+        AC4Log(@"AC4 controller connected: %@",c.vendorName);
         GCExtendedGamepad*g=c.extendedGamepad;if(!g)return;
         g.valueChangedHandler=^(GCExtendedGamepad*pad,GCControllerElement*e){
             AC4Input*in=AC4Input.shared;

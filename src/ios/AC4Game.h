@@ -1,7 +1,7 @@
 /* Game boot glue (phase 28): same sequence as host boot_main.c,
  * on a background thread, with bundle/save/archive roots wired.
  * First-launch pipeline bake runs before entry when a recorded
- * pipeline_keys.bin is bundled; progress reported to the shell. */
+ * pipeline_keys.bin is present (bundle or Documents); progress reported to the shell. */
 #import <Foundation/Foundation.h>
 NS_ASSUME_NONNULL_BEGIN
 typedef void (^AC4BakeProgress)(float fraction, NSString *stage);

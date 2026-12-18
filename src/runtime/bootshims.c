@@ -1644,6 +1644,43 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
                         st.eye[1],st.eye[2],st.eye_valid,
                         inj38_state38_phase,inject_seq,st38_menu_ready,
                         st38_scene_ready);
+                    /* Phase 42 velocity/bound logging (AC4_TRACE_VEL42=1,
+                     * default OFF = no log, no behaviour change). Eye
+                     * velocity sampled every 5 presents in phase2 from
+                     * state38; entity velocity is derived by the phase42
+                     * analyzer from cam38 ent rows (not exposed here).
+                     * bound_candidate: axes sustained nonzero while eye
+                     * speed <0.002 units/present for >=20 samples
+                     * (100 presents) -- a signature to test, not proof
+                     * of geometry vs scripted bound. */
+                    { static int vel42_on=-1; static unsigned vel42_p;
+                      static float vel42_eye[3]; static int vel42_have;
+                      static unsigned vel42_still;
+                      if(vel42_on<0){ const char*e=getenv("AC4_TRACE_VEL42");
+                          vel42_on=(e&&e[0]&&e[0]!='0')?1:0; }
+                      if(vel42_on&&inj38_state38_phase==2&&st.eye_valid&&
+                         st.present%5==0&&st.present!=vel42_p){
+                          unsigned dp=vel42_have?st.present-vel42_p:0;
+                          float dx=vel42_have?st.eye[0]-vel42_eye[0]:0;
+                          float dy=vel42_have?st.eye[1]-vel42_eye[1]:0;
+                          float dz=vel42_have?st.eye[2]-vel42_eye[2]:0;
+                          float d2=dx*dx+dy*dy+dz*dz;
+                          float lim=0.002f*(float)(dp?dp:1);
+                          if((st38_axes[0]||st38_axes[1])&&dp&&
+                             d2<lim*lim) vel42_still++;
+                          else vel42_still=0;
+                          fprintf(stderr,"[vel42] present=%u seq=%ld "
+                              "axes=%d,%d,%d,%d eye=%.4f,%.4f,%.4f "
+                              "deye=%.4f,%.4f,%.4f dp=%u dist2=%.6f "
+                              "still=%u bound_candidate=%d\n",
+                              st.present,inj36_seq_now,
+                              st38_axes[0],st38_axes[1],st38_axes[2],
+                              st38_axes[3],st.eye[0],st.eye[1],st.eye[2],
+                              dx,dy,dz,dp,d2,vel42_still,
+                              vel42_still>=20?1:0);
+                          vel42_p=st.present;
+                          memcpy(vel42_eye,st.eye,sizeof vel42_eye);
+                          vel42_have=1; } }
                     if(inj38_state38_phase==0&&st38_menu_ready){
                         inj38_state38_phase=1; inject_at=kb_polls;
                         inject_phase=0;

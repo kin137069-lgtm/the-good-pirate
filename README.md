@@ -650,3 +650,13 @@ all SP DLC in; MSL regeneration and staging dirs are blockers.
 Private full-build workflow template ready local; blockers are private
 CI billing/minutes, derived-asset storage approval, signing route.
 Guard cap6000 tex419 exit42, storage 83.79GB. See PLAN.md phase 41.
+
+## Phase 42 status (2026-12-18)
+Readiness fixes applied (entitlements full-only, launch screen/icon,
+version 0.42, pipeline_keys Documents fallback, Documents log mirror,
+archive target, public workflow MSL-arg fix, bake-done marker).
+MSL regenerated 1649 .msl structure-verified (compile pending Mac).
+Save still unproven after submenu right/left + main k9/k10 probes;
+east cause unproven, no wall claimed. Guard cap6000 tex419 exit42,
+storage 84.26GB. Blockers: private CI billing, derived-storage
+approval, signing. See PLAN.md phase 42.

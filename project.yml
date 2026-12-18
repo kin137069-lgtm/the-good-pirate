@@ -3,6 +3,9 @@
 # TheGoodPirate is the public shell-only target built by public CI.
 # TheGoodPirateFull is private/local only: it additionally compiles the
 # derived lifted chunks from build/boot/ (gitignored, never pushed).
+# TheGoodPirateFullArchive is the same full app linking the precompiled
+# build/arm64-archive/liblifted-arm64.a instead of recompiling chunks
+# (private/local only, phase 42; archive is gitignored, never pushed).
 # Public CI must only ever build the TheGoodPirate scheme; building the
 # full target in public CI would publish derived code in its artifact.
 name: TheGoodPirate
@@ -20,12 +23,15 @@ settings:
     CODE_SIGNING_ALLOWED: NO
     CODE_SIGNING_REQUIRED: NO
     ENABLE_BITCODE: NO
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 targets:
   TheGoodPirate:
     type: application
     platform: iOS
     sources:
       - path: src/ios
+        excludes:
+          - TheGoodPirate.entitlements
       - path: src/runtime
         excludes:
           - boot_main.c
@@ -69,6 +75,8 @@ targets:
     platform: iOS
     sources:
       - path: src/ios
+        excludes:
+          - TheGoodPirate.entitlements
       - path: src/runtime
         excludes:
           - boot_main.c
@@ -104,6 +112,9 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: local.hamza.thegoodpirate.full
         PRODUCT_NAME: TheGoodPirateFull
+        # Full targets only (phase 42): increased-memory-limit for the
+        # 2 GB budget. Shell stays unsigned, no entitlements wiring.
+        CODE_SIGN_ENTITLEMENTS: src/ios/TheGoodPirate.entitlements
         HEADER_SEARCH_PATHS: src/runtime src/metal src/ios
         OTHER_LDFLAGS: "-framework Metal -framework QuartzCore -framework UIKit -framework Foundation -framework GameController -framework AVFoundation"
         # Only the full target defines this, so AC4BootFnsStub.c compiles
@@ -142,3 +153,51 @@ targets:
           if [ -d "$SRCROOT/build/data/msl" ]; then rsync -a "$SRCROOT/build/data/msl" "$DEST/"; else echo "note: no build/data/msl"; fi
           [ -f "$SRCROOT/build/data/pipeline_keys.bin" ] && cp "$SRCROOT/build/data/pipeline_keys.bin" "$DEST/" || true
           [ -f "$SRCROOT/build/data/astc_phase38_sidecar.bin" ] && cp "$SRCROOT/build/data/astc_phase38_sidecar.bin" "$DEST/" || true
+
+  # Archive variant of the full app (phase 42, phase41 proposal):
+  # identical shell/runtime/metal sources and settings to
+  # TheGoodPirateFull, but links the precompiled lifted archive with
+  # -all_load (the dispatch table is the only reference path to the
+  # 161k fn_*; without it the linker may drop chunk members) instead
+  # of recompiling build/boot/boot_fns*.c. No staging scripts: the
+  # private-CI IPA is data-less by design (Documents staging on
+  # device). Generating the project in a public checkout is fine;
+  # building this target needs the private archive present.
+  TheGoodPirateFullArchive:
+    type: application
+    platform: iOS
+    sources:
+      - path: src/ios
+        excludes:
+          - TheGoodPirate.entitlements
+      - path: src/runtime
+        excludes:
+          - boot_main.c
+          - kernel32_test.c
+          - thread_seh_test.c
+          - input_state_test.c
+          - audio_backend_test.c
+      - path: src/metal/metal_backend_apple.mm
+      - path: src/metal/metal_format.c
+      - path: src/metal/astc_sidecar.c
+    info:
+      path: src/ios/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.hamza.thegoodpirate.full
+        PRODUCT_NAME: TheGoodPirateFull
+        CODE_SIGN_ENTITLEMENTS: src/ios/TheGoodPirate.entitlements
+        HEADER_SEARCH_PATHS: src/runtime src/metal src/ios
+        OTHER_LDFLAGS: "-framework Metal -framework QuartzCore -framework UIKit -framework Foundation -framework GameController -framework AVFoundation -all_load $(SRCROOT)/build/arm64-archive/liblifted-arm64.a"
+        GCC_PREPROCESSOR_DEFINITIONS:
+          - AC4_HAVE_LIFTED_CHUNKS=1
+          - $(inherited)
+        OTHER_CFLAGS: "-fno-strict-aliasing -fwrapv"
+        OTHER_CPLUSPLUSFLAGS: "-fno-strict-aliasing -fwrapv"
+        GCC_OPTIMIZATION_LEVEL: "1"
+        GCC_GENERATE_DEBUGGING_SYMBOLS: NO
+        DEBUG_INFORMATION_FORMAT: ""
+        DEPLOYMENT_POSTPROCESSING: YES
+        STRIP_INSTALLED_PRODUCT: YES
+        COPY_PHASE_STRIP: YES
+        STRIP_STYLE: all

@@ -1,5 +1,6 @@
 #import "AC4Perf.h"
 #import "AC4Settings.h"
+#import "AC4Log.h"
 #include <mach/mach.h>
 #include "../metal/metal_backend.h"
 @implementation AC4Perf{ NSTimer*_timer; NSFileHandle*_log;
@@ -26,7 +27,7 @@
         if(dt>0)_fps=(st.presents-_lastPresents)/dt;}
     _lastPresents=st.presents;_lastTime=now;
     NSString*l=[self.line stringByAppendingString:@"\n"];
-    NSLog(@"%@",self.line);
+    AC4Log(@"%@",self.line); /* NSLog + Documents/ac4.log */
     if(_log){@try{[_log writeData:[l dataUsingEncoding:NSUTF8StringEncoding]];}
         @catch(NSException*e){_log=nil;}}}
 - (void)startWithLogPath:(NSString *)path interval:(NSTimeInterval)sec{
