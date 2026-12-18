@@ -1879,3 +1879,36 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - SRV override: ASTC view-format ABI env-gated, dry/default exact;
   upload A/B cap6000 view override 263/263 SRV reject0 fallback0.
   Guard cap6000 tex419 exit42. Storage ~83.3GB/100GB.
+
+## Phase 41 (2026-12-18) — save census, staging, private full-build readiness
+- Save: submenu down0-8 A, main k0-8 A, Back rb/lb all census-probed;
+  no entry writes (write_opens0, SAVE_Write 0, same 8 forges). Exact
+  blockers: no probed entry calls SAVE_Write; SAVE_Write/SetName/Remove
+  shims persist nothing (build only after a Write is observed); unprobed
+  submenu right/left, deep B-exit, main k9+. East-block: axis delivery/
+  recipe/window exonerated by pad32 logs; every direction short-stops
+  1-4 units in current state, phase39 long north unreproduced; geometry
+  vs scripted bound unproven, do not claim wall. Guard cap6000 tex419
+  exit42. Notes build/boot/phase41_save.md.
+- Staging: bundle game/ + msl/ + ASTC sidecar + pipeline_keys.bin;
+  Documents fallback via file sharing; writable Documents/save +
+  Application Support pipeline archive. Kept game data 293 files
+  18,465,801,193B (all SP DLC in, MP/non-English out), sidecar
+  3,008,806,832B, keys 6,048B/108, payload 21,474,614,073B,
+  installed ~21.73GB. Bake batches of 32 resumable; flaw: completed
+  bake re-walks keys every launch. Blockers: MSL stale (1,108 .metal
+  vs 1,661 DXBC, backend wants .msl; regenerate 1,649), build/data
+  staging dirs absent (shell-only until private staging), keys no
+  Documents fallback. Notes build/boot/phase41_staging.md.
+- Private full build: workflow template docs/private-ci/
+  ios-full-private.yml (dispatch-only, hard-fails unless private,
+  derived inputs private assets only, data-less IPA asserted); source
+  mode recommended first proof. Gaps proposed not applied: increased-
+  memory-limit entitlements, launch screen/icon, keys fallback,
+  Documents log mirror, archive target, public ios.yml MSL arg bug.
+  Blockers: GitHub billing/private macOS minutes, Hamza approval for
+  private derived-asset storage, signing route + ~21GB free on phone.
+  Notes build/boot/phase41_fullbuild.md.
+- Storage 83.79GB/100GB. Public push source/docs only.
+- Next: apply small readiness fixes + regenerate MSL .msl, submenu
+  right/left + velocity logging, private full-build decision.

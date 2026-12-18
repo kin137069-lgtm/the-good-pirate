@@ -640,3 +640,13 @@ save still unproven (zero writes); left-stick north/south/west proven,
 east blocked unproven. ASTC SRV format override wired env-gated,
 263/263 SRV overrides on upload A/B, dry/default exact, guard
 cap6000 tex419. Next: private full SDK link + device proof.
+
+## Phase 41 status (2026-12-18)
+Save census exhausted main/submenu/Back entries with zero writes;
+blocker pinned (no SAVE_Write observed, persistence shims unbuilt).
+East movement block exonerated delivery/recipe, cause unproven.
+Data staging measured: payload 21,474,614,073B, installed ~21.73GB,
+all SP DLC in; MSL regeneration and staging dirs are blockers.
+Private full-build workflow template ready local; blockers are private
+CI billing/minutes, derived-asset storage approval, signing route.
+Guard cap6000 tex419 exit42, storage 83.79GB. See PLAN.md phase 41.

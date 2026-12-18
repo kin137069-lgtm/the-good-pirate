@@ -357,14 +357,24 @@ static void pad32_boot_connect(void){
         fprintf(stderr,"AC4 pad32: pad connected from boot (env)\n"); } }
 static void pad32_log(const char*what,Cpu*c,int connected,uint16_t buttons){
     static int on=-1; static unsigned n[8]; static uint16_t last[8];
+    static int16_t last_ax[8][4];
     if(on<0) on=getenv("AC4_TRACE_PAD32")?1:0;
     if(!on) return;
     int idx=what[7]-'0'; if(idx<0||idx>7) idx=0;
     unsigned k=++n[idx];
-    if(k<=8||buttons!=last[idx]||k%5000==0)
-        fprintf(stderr,"[pad32] %s #%u user=%u connected=%d buttons=0x%04x ret=0x%x\n",
-                what,k,arg(c,0),connected,buttons,mem_r32(c,c->esp));
-    last[idx]=buttons; }
+    /* Phase 41: also log axes (from input_state, same values
+     * XInputGetState copies out) on change, so east/west delivery
+     * to the guest is proven, not assumed. Trace-env only. */
+    uint8_t st[16]; int16_t ax[4]={0,0,0,0};
+    if(connected&&ac4_input_fill_xinput(st))
+        for(int i=0;i<4;i++) ax[i]=(int16_t)(st[8+2*i]|(st[9+2*i]<<8));
+    int axchg=memcmp(ax,last_ax[idx],sizeof ax)!=0;
+    if(k<=8||buttons!=last[idx]||axchg||k%5000==0)
+        fprintf(stderr,"[pad32] %s #%u user=%u connected=%d buttons=0x%04x "
+                "axes=%d,%d,%d,%d ret=0x%x\n",
+                what,k,arg(c,0),connected,buttons,ax[0],ax[1],ax[2],ax[3],
+                mem_r32(c,c->esp));
+    last[idx]=buttons; memcpy(last_ax[idx],ax,sizeof ax); }
 void ac4_boot_XINPUT1_3_Ordinal2(Cpu*c){ /* XInputGetState */
     /* Phase 29: pad state from AC4Input/GCController via input_state;
      * disconnected (host default) keeps ERROR_DEVICE_NOT_CONNECTED. */
@@ -1604,6 +1614,11 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
                 static int st38_on=-1,st38_menu_ready,st38_scene_ready;
                 static uint16_t st38_pad2[64]; static int st38_pad2_n;
                 static int st38_axes[4]; static int st38_pad2_set;
+                /* Phase 41: optional per-window axes sequence
+                 * AC4_INJECT2_PAD_AXES_SEQ="lx,ly,rx,ry;lx,ly,rx,ry;..."
+                 * indexed by phase2 window (last entry repeats).
+                 * Default unset = exact sustained-axes behaviour. */
+                static int st38_axes_seq[64][4]; static int st38_axes_seq_n;
                 if(st38_on<0){ const char*e=getenv("AC4_INJECT_STATE38");
                     st38_on=(e&&e[0]&&e[0]!='0')?1:0;
                     if(st38_on) fprintf(stderr,"[state38] enabled\n"); }
@@ -1727,7 +1742,24 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
                               if(ax2) sscanf(ax2,"%d,%d,%d,%d",
                                   &st38_axes[0],&st38_axes[1],
                                   &st38_axes[2],&st38_axes[3]);
-                              st38_pad2_set=(pd2||ax2)?1:0;
+                              { const char*aq=getenv(
+                                    "AC4_INJECT2_PAD_AXES_SEQ");
+                                if(aq){ char buf[4096];
+                                  snprintf(buf,sizeof buf,"%s",aq);
+                                  for(char*t=strtok(buf,";");
+                                      t&&st38_axes_seq_n<64;
+                                      t=strtok(NULL,";")){
+                                    int v[4]={0,0,0,0};
+                                    if(sscanf(t,"%d,%d,%d,%d",&v[0],&v[1],
+                                              &v[2],&v[3])>=2)
+                                      memcpy(st38_axes_seq[
+                                          st38_axes_seq_n++],v,sizeof v);
+                                    else fprintf(stderr,"AC4 inject: "
+                                      "bad axes_seq '%s' ignored\n",t); }
+                                  if(st38_axes_seq_n) fprintf(stderr,
+                                    "[state38] axes_seq windows=%d\n",
+                                    st38_axes_seq_n); } }
+                              st38_pad2_set=(pd2||ax2||st38_axes_seq_n)?1:0;
                               if(st38_pad2_set) fprintf(stderr,
                                 "[state38] pad2 buttons=%d axes=%d,%d,"
                                 "%d,%d\n",st38_pad2_n,st38_axes[0],
@@ -1775,6 +1807,15 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
                           uint16_t pb=st38_pad2_n?
                             st38_pad2[(inject_seq-inj2_after)%
                                       st38_pad2_n]:0;
+                          if(st38_axes_seq_n){
+                            long wi=inject_seq-inj2_after;
+                            int ai=wi<st38_axes_seq_n?(int)wi
+                                                     :st38_axes_seq_n-1;
+                            memcpy(st38_axes,st38_axes_seq[ai],
+                                   sizeof st38_axes);
+                            fprintf(stderr,"[state38] axes_seq win=%ld "
+                              "axes=%d,%d,%d,%d\n",wi,st38_axes[0],
+                              st38_axes[1],st38_axes[2],st38_axes[3]); }
                           ac4_input_set_pad_connected(1);
                           ac4_input_set_pad(pb,0,0,(int16_t)st38_axes[0],
                             (int16_t)st38_axes[1],(int16_t)st38_axes[2],
