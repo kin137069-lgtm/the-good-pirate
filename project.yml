@@ -46,16 +46,24 @@ targets:
         PRODUCT_NAME: TheGoodPirate
         HEADER_SEARCH_PATHS: src/runtime src/metal src/ios
         OTHER_LDFLAGS: "-framework Metal -framework QuartzCore -framework UIKit -framework Foundation -framework GameController -framework AVFoundation"
-    preBuildScripts:
+    # Post-build (pre-codesign) so staged data cannot be wiped by the
+    # build phases; rsync -a keeps repeat builds from recopying ~21 GB.
+    # Staged layout expected by src/ios/AC4Game.mm: game/, msl/,
+    # pipeline_keys.bin, astc_phase38_sidecar.bin in bundle root.
+    # Absent data = shell-only build (public CI), still exits 0.
+    # Alternative for device proof: skip bundling and copy game/ + msl/
+    # + sidecar into the app Documents folder (file sharing enabled in
+    # Info.plist; AC4Game falls back to Documents when bundle has none).
+    postBuildScripts:
       - name: Stage local data + MSL (if present, never in public repo)
         script: |
           set -e
           DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
           mkdir -p "$DEST"
-          # Converted data layout (later phase): build/data/game, build/data/msl
-          [ -d "$SRCROOT/build/data/game" ] && cp -R "$SRCROOT/build/data/game" "$DEST/" || echo "note: no build/data/game (shell-only)"
-          [ -d "$SRCROOT/build/data/msl" ] && cp -R "$SRCROOT/build/data/msl" "$DEST/" || echo "note: no build/data/msl"
+          if [ -d "$SRCROOT/build/data/game" ]; then rsync -a "$SRCROOT/build/data/game" "$DEST/"; else echo "note: no build/data/game (shell-only)"; fi
+          if [ -d "$SRCROOT/build/data/msl" ]; then rsync -a "$SRCROOT/build/data/msl" "$DEST/"; else echo "note: no build/data/msl"; fi
           [ -f "$SRCROOT/build/data/pipeline_keys.bin" ] && cp "$SRCROOT/build/data/pipeline_keys.bin" "$DEST/" || true
+          [ -f "$SRCROOT/build/data/astc_phase38_sidecar.bin" ] && cp "$SRCROOT/build/data/astc_phase38_sidecar.bin" "$DEST/" || true
   TheGoodPirateFull:
     type: application
     platform: iOS
@@ -104,6 +112,8 @@ targets:
         GCC_PREPROCESSOR_DEFINITIONS:
           - AC4_HAVE_LIFTED_CHUNKS=1
           - $(inherited)
+        OTHER_CFLAGS: "-fno-strict-aliasing -fwrapv"
+        OTHER_CPLUSPLUSFLAGS: "-fno-strict-aliasing -fwrapv"
         # Pinned for the 161k-function target instead of inheriting
         # Xcode/XcodeGen defaults: -O1, no debug symbols, strip all
         # (161k fn_* globals must not ship in the executable).
@@ -114,13 +124,21 @@ targets:
         STRIP_INSTALLED_PRODUCT: YES
         COPY_PHASE_STRIP: YES
         STRIP_STYLE: all
-    preBuildScripts:
+    # Post-build (pre-codesign) so staged data cannot be wiped by the
+    # build phases; rsync -a keeps repeat builds from recopying ~21 GB.
+    # Staged layout expected by src/ios/AC4Game.mm: game/, msl/,
+    # pipeline_keys.bin, astc_phase38_sidecar.bin in bundle root.
+    # Absent data = shell-only build (public CI), still exits 0.
+    # Alternative for device proof: skip bundling and copy game/ + msl/
+    # + sidecar into the app Documents folder (file sharing enabled in
+    # Info.plist; AC4Game falls back to Documents when bundle has none).
+    postBuildScripts:
       - name: Stage local data + MSL (if present, never in public repo)
         script: |
           set -e
           DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
           mkdir -p "$DEST"
-          # Converted data layout (later phase): build/data/game, build/data/msl
-          [ -d "$SRCROOT/build/data/game" ] && cp -R "$SRCROOT/build/data/game" "$DEST/" || echo "note: no build/data/game (shell-only)"
-          [ -d "$SRCROOT/build/data/msl" ] && cp -R "$SRCROOT/build/data/msl" "$DEST/" || echo "note: no build/data/msl"
+          if [ -d "$SRCROOT/build/data/game" ]; then rsync -a "$SRCROOT/build/data/game" "$DEST/"; else echo "note: no build/data/game (shell-only)"; fi
+          if [ -d "$SRCROOT/build/data/msl" ]; then rsync -a "$SRCROOT/build/data/msl" "$DEST/"; else echo "note: no build/data/msl"; fi
           [ -f "$SRCROOT/build/data/pipeline_keys.bin" ] && cp "$SRCROOT/build/data/pipeline_keys.bin" "$DEST/" || true
+          [ -f "$SRCROOT/build/data/astc_phase38_sidecar.bin" ] && cp "$SRCROOT/build/data/astc_phase38_sidecar.bin" "$DEST/" || true

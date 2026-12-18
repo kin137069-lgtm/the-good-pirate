@@ -21,9 +21,26 @@ static void bake_cb(float f, void *ctx){
 + (instancetype)shared{static AC4Game*s;static dispatch_once_t o;
     dispatch_once(&o,^{s=[AC4Game new];});return s;}
 - (BOOL)running{return _running;}
+- (NSString *)documentsRoot{
+    return NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,
+        NSUserDomainMask,YES).firstObject;}
+/* Bundle game/ wins; Documents/game (copied via Files/Finder file
+   sharing) is the fast device-proof path that keeps the IPA ~300 MB
+   instead of bundling ~21 GB of data. Same fallback for msl/sidecar. */
 - (NSString *)gameRoot{
     NSString *r=[NSBundle.mainBundle pathForResource:@"game" ofType:nil];
+    NSFileManager *fm=NSFileManager.defaultManager;
+    if(r&&[fm fileExistsAtPath:[r stringByAppendingPathComponent:@"AC4BFSP.exe"]])
+        return r;
+    NSString *docs=[self.documentsRoot stringByAppendingPathComponent:@"game"];
+    if([fm fileExistsAtPath:[docs stringByAppendingPathComponent:@"AC4BFSP.exe"]])
+        return docs;
     return r?:[NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"game"];}
+- (NSString *)resourceOrDocuments:(NSString *)name{
+    NSString *r=[NSBundle.mainBundle pathForResource:name ofType:nil];
+    if(r) return r;
+    NSString *docs=[self.documentsRoot stringByAppendingPathComponent:name];
+    return [NSFileManager.defaultManager fileExistsAtPath:docs]?docs:nil;}
 - (NSString *)saveRoot{
     NSString *docs=NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,
         NSUserDomainMask,YES).firstObject;
@@ -52,8 +69,16 @@ static void bake_cb(float f, void *ctx){
         AC4Settings *set=AC4Settings.shared;
         NSString *archive=[self.supportRoot
             stringByAppendingPathComponent:@"ac4-pipelines.mtlarchive"];
-        NSString *msl=[NSBundle.mainBundle pathForResource:@"msl" ofType:nil]
+        NSString *msl=[self resourceOrDocuments:@"msl"]
             ?: [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"msl"];
+        /* ASTC sidecar is env-gated in src/metal/astc_sidecar.c and
+           nothing on iOS set it; wire it when the payload is present
+           (bundle or Documents). Absent = exact prior placeholder path. */
+        NSString *sidecar=[self resourceOrDocuments:@"astc_phase38_sidecar.bin"];
+        if(sidecar){
+            setenv("AC4_ASTC_SIDECAR",sidecar.UTF8String,1);
+            setenv("AC4_ASTC_UPLOAD","1",1);
+            NSLog(@"AC4 ASTC sidecar: %@",sidecar);}
         Ac4MetalConfig cfg={};
         cfg.max_live_pipelines=set.maxLivePipelines;
         cfg.texture_budget_mb=set.textureBudgetMB;

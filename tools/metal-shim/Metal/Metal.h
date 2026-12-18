@@ -113,6 +113,7 @@ typedef void (^MTLCommandBufferHandler)(id<MTLCommandBuffer>);
 - (void)replaceRegion:(MTLRegion)region mipmapLevel:(NSUInteger)level
                 slice:(NSUInteger)slice withBytes:(const void *)bytes
           bytesPerRow:(NSUInteger)row bytesPerImage:(NSUInteger)image;
+- (id<MTLTexture>)newTextureViewWithPixelFormat:(MTLPixelFormat)format;
 @end
 @protocol MTLFunction
 @end

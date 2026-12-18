@@ -219,6 +219,21 @@ int main(void) {
            s.astc_upload_rejects == s0.astc_upload_rejects);
     ac4_astc_sidecar_free_upload(&up);
     assert(!up.subs && !up.blob);
+    /* phase40: SRV of the uploaded texture carries ASTC 6x6,
+     * not the BC-mapped placeholder label (same id here, so the
+     * override counter is the proof); no-override SRV falls back */
+    ac4_metal_stats(&s0);
+    Ac4ViewDesc vd40 = {71, 4, 0, 3, 0, AC4_MTL_ASTC_6x6};
+    ac4_metal_create_view(0x3250, 0x3200, &vd40, 0);
+    assert(ac4_metal_view_mtl_format(0x3250) == AC4_MTL_ASTC_6x6);
+    vd40.astc_mtl_format_override = 0;
+    ac4_metal_create_view(0x3251, 0x3200, &vd40, 0);
+    ac4_metal_stats(&s);
+    assert(s.astc_view_overrides == s0.astc_view_overrides + 1 &&
+           s.astc_view_override_srv == s0.astc_view_override_srv + 1 &&
+           s.astc_view_fallback == s0.astc_view_fallback + 1 &&
+           s.astc_view_override_rejects ==
+               s0.astc_view_override_rejects);
     /* miss + dim mismatch + no-subs in upload mode: fallback exact */
     static unsigned char other[128 * 16];
     memset(other, 0x11, sizeof other);

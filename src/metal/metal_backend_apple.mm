@@ -57,6 +57,8 @@ struct Res {
     id<MTLTexture> tex = nil;
     Ac4BufferDesc bdesc{}; Ac4Tex2DDesc tdesc{}; Ac4SwapDesc sdesc{};
     uint32_t mtl_format = 0; bool astc_placeholder = false;
+    bool astc_uploaded = false; /* phase 40: validated ASTC upload
+                                 * created the texture (not placeholder) */
     /* view */
     Ac4MetalHandle resource = 0; int view_kind = 0; Ac4ViewDesc vdesc{};
     /* shader */
@@ -162,6 +164,15 @@ std::shared_ptr<Ctx> find_ctx(Ac4MetalHandle h) {
 id<MTLTexture> tex_of(Ac4MetalHandle h, uint32_t *fmt_out = nullptr, ResPtr *owner = nullptr) {
     ResPtr r = find_res(h); if (!r) return nil;
     if (r->kind == RK_VIEW) {
+        /* Phase 40: an ASTC-override view owns a real MTL texture
+         * view (same ASTC format); bind that, owner still the
+         * resource texture. Other views: exact prior recursion. */
+        if (r->tex) {
+            ResPtr o = find_res(r->resource);
+            if (owner) *owner = o;
+            if (fmt_out) *fmt_out = r->mtl_format;
+            return r->tex;
+        }
         id<MTLTexture> t = tex_of(r->resource, fmt_out, owner);
         if (t && fmt_out && r->mtl_format) *fmt_out = r->mtl_format;
         return t;
@@ -1184,6 +1195,11 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
         logf_throttled("astc texture creation failed", h,
                        d->astc_mtl_format_override);
     }
+    /* Phase 40 view-override gate: the MTL object really is ASTC.
+     * (Incomplete replaceRegion below still leaves an ASTC-format
+     * object, so views must match it; astc_upload_textures keeps
+     * the stricter all-subs-replaced meaning from phase 39.) */
+    r->astc_uploaded = astc_upload_valid && r->tex && !r->astc_placeholder;
     G.tex_resident_bytes += r->tex_bytes;
     if (G.cfg.texture_budget_mb &&
         G.tex_resident_bytes > (uint64_t)G.cfg.texture_budget_mb << 20)
@@ -1261,14 +1277,57 @@ void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
     AC4_LOCK();
     auto r = std::make_shared<Res>(); r->kind = RK_VIEW;
     r->resource = resource; r->view_kind = view_kind;
-    if (d) {
-        r->vdesc = *d;
-        int astc = 0;
-        r->mtl_format = d->format ? ac4_metal_format_map(d->format, &astc) : 0;
+    if (d) r->vdesc = *d;
+    /* Phase 40: same shared resolution as the portable backend.
+     * Override only for a texture that really uploaded as ASTC
+     * (phase 39 gate); reject/fallback keep the exact prior
+     * BC-mapped/inherit format. Default/dry-run: no uploaded
+     * textures and the caller never sets the override, so this
+     * is the prior path with all new counters zero. */
+    ResPtr o = find_res(resource);
+    bool uploaded = o && o->kind == RK_TEXTURE && o->astc_uploaded;
+    uint32_t resolved = 0;
+    int outcome = ac4_metal_astc_resolve_view_format(
+        d ? d->format : 0, d ? d->astc_mtl_format_override : 0,
+        view_kind, uploaded ? 1 : 0, o ? o->mtl_format : 0,
+        o ? o->tdesc.format : 0, &resolved);
+    r->mtl_format = resolved;
+    if (outcome == AC4_VIEW_FMT_OVERRIDE) {
+        /* Real MTL texture view in the ASTC format (whole
+         * texture: mip/slice subsetting is not parsed in this
+         * ABI yet, same as the prior wrapper). If Metal refuses
+         * the view, binding falls back to the resource texture
+         * (itself ASTC) and the refusal is counted as a reject
+         * in addition to the applied format override. */
+        if (o && o->tex)
+            r->tex = [o->tex newTextureViewWithPixelFormat:
+                          (MTLPixelFormat)resolved];
+        G.stats.astc_view_overrides++;
+        if (view_kind == 0) G.stats.astc_view_override_srv++;
+        else if (view_kind == 1) G.stats.astc_view_override_uav++;
+        else if (view_kind == 2) G.stats.astc_view_override_rtv++;
+        else if (view_kind == 3) G.stats.astc_view_override_dsv++;
+        if (!r->tex) {
+            G.stats.astc_view_override_rejects++;
+            logf_throttled("astc texture view creation failed, "
+                           "resource texture bound", h, resolved);
+        }
+    } else if (outcome == AC4_VIEW_FMT_REJECT) {
+        G.stats.astc_view_override_rejects++;
+        logf_throttled("astc view override reject, prior format",
+                       h, d ? d->astc_mtl_format_override : 0);
+    } else if (outcome == AC4_VIEW_FMT_FALLBACK) {
+        G.stats.astc_view_fallback++;
     }
     /* Wrapper object holding texture/buffer + desc; resolution follows
-     * the resource handle, so swapchain resize is picked up live. */
+     * the resource handle, so swapchain resize is picked up live.
+     * (ASTC-override views hold their MTL view in r->tex instead.) */
     G.res[h] = r; G.stats.views++;
+}
+uint32_t ac4_metal_view_mtl_format(Ac4MetalHandle h) {
+    AC4_LOCK();
+    ResPtr r = find_res(h);
+    return (r && r->kind == RK_VIEW) ? r->mtl_format : 0;
 }
 void ac4_metal_create_shader(Ac4MetalHandle h, int stage, uint32_t dxbc_fnv,
                              uint32_t dxbc_bytes) {
@@ -1639,7 +1698,9 @@ void ac4_metal_stats_dump(void) {
         "shaders=%llu states=%llu skipped_gs_hs_ds=%llu astc_ph=%llu "
         "commands=%llu live_pipelines=%u evictions=%llu tex_mb=%llu "
         "tex_init_subs=%llu tex_init_bytes=%llu astc_up_tex=%llu "
-        "astc_up_subs=%llu astc_up_bytes=%llu astc_up_reject=%llu\n",
+        "astc_up_subs=%llu astc_up_bytes=%llu astc_up_reject=%llu "
+        "astc_view_ovr=%llu srv=%llu uav=%llu rtv=%llu dsv=%llu "
+        "astc_view_reject=%llu astc_view_fallback=%llu\n",
         (unsigned long long)s.draws, (unsigned long long)s.draw_indexed,
         (unsigned long long)s.dispatches, (unsigned long long)s.presents,
         (unsigned long long)s.maps, (unsigned long long)s.unmaps,
@@ -1654,7 +1715,14 @@ void ac4_metal_stats_dump(void) {
         (unsigned long long)s.astc_upload_textures,
         (unsigned long long)s.astc_upload_subs,
         (unsigned long long)s.astc_upload_bytes,
-        (unsigned long long)s.astc_upload_rejects);
+        (unsigned long long)s.astc_upload_rejects,
+        (unsigned long long)s.astc_view_overrides,
+        (unsigned long long)s.astc_view_override_srv,
+        (unsigned long long)s.astc_view_override_uav,
+        (unsigned long long)s.astc_view_override_rtv,
+        (unsigned long long)s.astc_view_override_dsv,
+        (unsigned long long)s.astc_view_override_rejects,
+        (unsigned long long)s.astc_view_fallback);
 }
 } /* extern "C" */
 #endif /* __APPLE__ */

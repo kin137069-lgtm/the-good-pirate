@@ -1111,8 +1111,64 @@ static int tex_mip_geom(uint32_t fmt,uint32_t mw,uint32_t mh,
         case 2: bpp=16; break; default: break; }
     if(!bpp) return 0;
     *row=mw*bpp; *rows=mh; return 1; }
+/* Phase 40: guest handles recorded as ASTC-uploaded textures
+ * (phase 39 HIT_UPLOAD only, i.e. sidecar path +
+ * AC4_ASTC_UPLOAD=1 + validated hit), so view creation can set
+ * Ac4ViewDesc.astc_mtl_format_override for exactly those
+ * resources. Default/dry-run: table stays empty, override never
+ * set, exact prior path. Cleared on final Release and on any
+ * metal-forwarded create reusing the handle; backends still
+ * re-validate against their own uploaded flag, so a stale entry
+ * can only produce a counted reject, never a wrong format.
+ * All access under d3d_lock (dispatch). Open addressing,
+ * 0=empty, 0xffffffff=tombstone (never a guest heap VA). */
+#define ASTC_VIEW_TRACK_N 8192
+static struct { uint32_t va, mtl, dxgi; }
+    astc_view_track[ASTC_VIEW_TRACK_N];
+static uint32_t astc_view_track_slot(uint32_t va){
+    return (va*2654435761u)>>(32-13); } /* N=8192 */
+static void astc_view_track_set(uint32_t va,uint32_t mtl,uint32_t dxgi){
+    if(!va||va==0xffffffffu) return;
+    uint32_t i=astc_view_track_slot(va), tomb=ASTC_VIEW_TRACK_N;
+    for(uint32_t n=0;n<ASTC_VIEW_TRACK_N;n++){
+        uint32_t j=(i+n)&(ASTC_VIEW_TRACK_N-1);
+        if(astc_view_track[j].va==va){
+            astc_view_track[j].mtl=mtl; astc_view_track[j].dxgi=dxgi;
+            return; }
+        if(astc_view_track[j].va==0xffffffffu&&tomb==ASTC_VIEW_TRACK_N)
+            tomb=j;
+        if(!astc_view_track[j].va){
+            uint32_t k=tomb<ASTC_VIEW_TRACK_N?tomb:j;
+            astc_view_track[k].va=va; astc_view_track[k].mtl=mtl;
+            astc_view_track[k].dxgi=dxgi; return; } }
+    /* full: view falls back (backend counts it), never wrong */
+}
+static void astc_view_track_clear(uint32_t va){
+    if(!va) return;
+    uint32_t i=astc_view_track_slot(va);
+    for(uint32_t n=0;n<ASTC_VIEW_TRACK_N;n++){
+        uint32_t j=(i+n)&(ASTC_VIEW_TRACK_N-1);
+        if(astc_view_track[j].va==va){
+            astc_view_track[j].va=0xffffffffu;
+            astc_view_track[j].mtl=0; astc_view_track[j].dxgi=0;
+            return; }
+        if(!astc_view_track[j].va) return; }
+}
+static int astc_view_track_get(uint32_t va,uint32_t*mtl,uint32_t*dxgi){
+    if(!va) return 0;
+    uint32_t i=astc_view_track_slot(va);
+    for(uint32_t n=0;n<ASTC_VIEW_TRACK_N;n++){
+        uint32_t j=(i+n)&(ASTC_VIEW_TRACK_N-1);
+        if(astc_view_track[j].va==va){
+            if(mtl)*mtl=astc_view_track[j].mtl;
+            if(dxgi)*dxgi=astc_view_track[j].dxgi;
+            return 1; }
+        if(!astc_view_track[j].va) return 0; }
+    return 0;
+}
 static void metal_forward_create(Cpu*c,int iface,int method,uint32_t nv){
     if(!metal_on()||!nv) return;
+    astc_view_track_clear(nv); /* phase 40: handle reuse, see above */
     uint32_t d=arg(c,1);
     if(iface==AC4_IF_FACTORY&&method==10&&gok(c,arg(c,2),64)){
         uint32_t q=arg(c,2); Ac4SwapDesc sd={mem_r32(c,q),mem_r32(c,q+4),
@@ -1172,13 +1228,27 @@ static void metal_forward_create(Cpu*c,int iface,int method,uint32_t nv){
         if(up_rc==AC4_ASTC_DECIDE_HIT_UPLOAD){
             td.astc_mtl_format_override=up.mtl_format;
             ac4_metal_create_texture2d_subs(nv,&td,up.subs,up.nsubs);
+            /* Phase 40: record for view-format override. Only
+             * reachable under the phase 39 upload gate. */
+            astc_view_track_set(nv,up.mtl_format,td.format);
             ac4_astc_sidecar_free_upload(&up);
         } else
             ac4_metal_create_texture2d_subs(nv,&td,subs,nsubs);
-    } else if(method>=7&&method<=10){ Ac4ViewDesc vd={0,0,0,0,0};
+    } else if(method>=7&&method<=10){ Ac4ViewDesc vd={0,0,0,0,0,0};
         uint32_t q=arg(c,2); if(gok(c,q,20)){ vd.format=mem_r32(c,q);
           vd.dimension=mem_r32(c,q+4); vd.a=mem_r32(c,q+8);
           vd.b=mem_r32(c,q+12); vd.c=mem_r32(c,q+16); }
+        /* Phase 40: SRV/UAV/RTV/DSV of an ASTC-uploaded texture
+         * carries the ASTC MTL format instead of the BC-mapped
+         * placeholder, when the guest view format is the
+         * texture's own DXGI (71/74/77) or 0 (NULL desc/inherit).
+         * Any other view format (sRGB/typeless/other family)
+         * keeps the exact prior path; the backend counts it as
+         * fallback. Dry-run/default: table empty, never set. */
+        { uint32_t mtl=0,dxgi=0;
+          if(astc_view_track_get(arg(c,1),&mtl,&dxgi)&&
+             (vd.format==0||vd.format==dxgi))
+              vd.astc_mtl_format_override=mtl; }
         ac4_metal_create_view(nv,arg(c,1),&vd,method-7);
     } else if(method>=12&&method<=18){
         static const int stages[]={0,1,1,2,3,4,5};
@@ -1450,6 +1520,7 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
     } else if(method==1){ ret=o?(uint32_t)++o->ref:2; }
     else if(method==2){ ret=(o&&o->ref>0)?(uint32_t)--o->ref:0;
         if(o&&o->ref==0&&self!=device_va&&self!=context_va){
+            astc_view_track_clear(self); /* phase 40, empty unless upload */
             if(o->map_va) ac4_heap_free(c,o->map_va);
             ac4_heap_free(c,self);
             if(reg34_enabled()) reg34_final[iface]++;

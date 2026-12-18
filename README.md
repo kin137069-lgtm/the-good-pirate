@@ -630,3 +630,13 @@ LDR 204/206/208/212; A/B cap6000 uploaded 263/263 textures
 63.8MB, guard tex419 exit42. project.yml split shell (public CI
 unchanged) vs private full target (chunk path/define/opt-strip
 fixed, arm64 -O1 samples measured). Storage 80.99GB. See PLAN.md.
+
+## Phase 40 status (2026-12-18)
+Full lifted archive compiled locally: 65/65 arm64 -O1 TUs, 0 failures,
+255 MB private archive (never public), SDK-less link probe formed
+236 MB Mach-O PIE missing only 20 libSystem/libm symbols strict.
+Menu hunt: Start submenu entries and Back page mapped by census,
+save still unproven (zero writes); left-stick north/south/west proven,
+east blocked unproven. ASTC SRV format override wired env-gated,
+263/263 SRV overrides on upload A/B, dry/default exact, guard
+cap6000 tex419. Next: private full SDK link + device proof.

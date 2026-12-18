@@ -81,3 +81,30 @@ int ac4_metal_astc_validate_subs(uint32_t fmt, uint32_t w, uint32_t h,
     if(bytes_out) *bytes_out=total;
     return 1;
 }
+
+int ac4_metal_astc_resolve_view_format(uint32_t view_dxgi,
+    uint32_t override_mtl, int view_kind,
+    int resource_astc_uploaded, uint32_t resource_mtl,
+    uint32_t resource_dxgi, uint32_t *resolved_out){
+    /* Exact prior format: guest DXGI BC-mapped (placeholder label
+     * for BC), 0 = inherit resource format at bind/key time. */
+    uint32_t prior=view_dxgi?ac4_metal_format_map(view_dxgi,NULL):0;
+    if(resolved_out) *resolved_out=prior;
+    if(!override_mtl)
+        return resource_astc_uploaded?AC4_VIEW_FMT_FALLBACK
+                                     :AC4_VIEW_FMT_PRIOR;
+    /* Override supplied: only a real phase-39 upload may carry it.
+     * A BC placeholder texture also has an ASTC MTL id (6x6), so
+     * the uploaded flag -- never the format alone -- is the gate,
+     * and the override must be that texture's exact format and
+     * DXGI family (71/74/77, or 0 = inherit desc). sRGB/typeless
+     * view formats reject: payloads are linear LDR for UNORM. */
+    if(view_kind<0||view_kind>3||!resource_astc_uploaded||
+       !ac4_metal_astc_block_for_format(override_mtl,NULL,NULL)||
+       override_mtl!=resource_mtl||
+       !(resource_dxgi==71||resource_dxgi==74||resource_dxgi==77)||
+       !(view_dxgi==0||view_dxgi==resource_dxgi))
+        return AC4_VIEW_FMT_REJECT;
+    if(resolved_out) *resolved_out=override_mtl;
+    return AC4_VIEW_FMT_OVERRIDE;
+}

@@ -12,6 +12,10 @@
 typedef struct { Ac4MetalHandle h; int kind; /*0 buf 1 tex 2 view 3 shader 4 layout 5 state 6 swap*/
     uint32_t bytes, format, stage, fnv; void *backing; uint32_t map_off;
     Ac4MetalHandle resource; /* view -> resource (phase 29 key recording) */
+    int view_kind; /* phase 40: 0 SRV 1 UAV 2 RTV 3 DSV */
+    int astc_uploaded; /* phase 40: texture consumed validated ASTC
+                        * subs (phase 39); placeholder != uploaded */
+    uint32_t dxgi_format; /* texture guest DXGI (phase 40 family check) */
     int state_kind; uint32_t words[18]; uint32_t nwords; } Res;
 static Res res[MAX_RES]; static int nres;
 static Ac4MetalConfig cfg; static int inited;
@@ -35,7 +39,10 @@ static Ac4PipelineKey rec_keys[MAX_REC_KEYS]; static uint32_t nrec_keys;
 static Res*find_res(Ac4MetalHandle h){
     for(int i=0;i<nres;i++) if(res[i].h==h) return &res[i]; return NULL; }
 static Res*new_res(Ac4MetalHandle h,int kind){
-    Res*r=find_res(h); if(r){ r->kind=kind; return r; }
+    Res*r=find_res(h); if(r){ r->kind=kind;
+        /* handle reuse: never inherit phase-40 upload/view state */
+        r->astc_uploaded=0; r->dxgi_format=0; r->view_kind=0;
+        r->resource=0; return r; }
     if(nres>=MAX_RES) return NULL;
     r=&res[nres++]; memset(r,0,sizeof*r); r->h=h; r->kind=kind; return r; }
 
@@ -87,6 +94,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,const Ac4Tex2DDesc*d,
     pthread_mutex_lock(&lock); if(!inited)ac4_metal_init(NULL);
     Res*r=new_res(h,1); int astc=0;
     if(r&&d){ r->format=ac4_metal_format_map(d->format,&astc);
+        r->dxgi_format=d->format; r->astc_uploaded=0;
         r->bytes=d->width*d->height*4;
         if(d->astc_mtl_format_override){
             /* Phase 39 real ASTC: validate exact tight subs before
@@ -102,6 +110,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,const Ac4Tex2DDesc*d,
                    d->astc_mtl_format_override,d->width,d->height,
                    mips,slices,subs,nsubs,&bytes)){
                 r->format=d->astc_mtl_format_override; astc=0;
+                r->astc_uploaded=1; /* phase 40 view-override gate */
                 r->bytes=(uint32_t)bytes;
                 st.astc_upload_textures++;
                 st.astc_upload_subs+=nsubs;
@@ -127,10 +136,40 @@ void ac4_metal_create_texture2d(Ac4MetalHandle h,const Ac4Tex2DDesc*d,
     ac4_metal_create_texture2d_subs(h,d,init?&s0:NULL,init?1:0); }
 void ac4_metal_create_view(Ac4MetalHandle h,Ac4MetalHandle resource,
                            const Ac4ViewDesc*d,int kind){
-    (void)kind; pthread_mutex_lock(&lock);
+    pthread_mutex_lock(&lock);
+    /* Phase 40: resolve against the resource BEFORE new_res(h)
+     * (h==resource would reset its upload state). Override only
+     * for a texture that consumed validated ASTC subs; every
+     * other outcome is the exact prior BC-mapped/inherit format.
+     * Default/dry-run: no uploaded textures, override never set
+     * by the caller, all new counters stay zero. */
+    Res*o=find_res(resource);
+    int uploaded=(o&&o->kind==1&&o->astc_uploaded)?1:0;
+    uint32_t resolved=0;
+    int outcome=ac4_metal_astc_resolve_view_format(
+        d?d->format:0,d?d->astc_mtl_format_override:0,kind,
+        uploaded,o?o->format:0,o?o->dxgi_format:0,&resolved);
+    if(outcome==AC4_VIEW_FMT_OVERRIDE){ st.astc_view_overrides++;
+        if(kind==0)st.astc_view_override_srv++;
+        else if(kind==1)st.astc_view_override_uav++;
+        else if(kind==2)st.astc_view_override_rtv++;
+        else if(kind==3)st.astc_view_override_dsv++; }
+    else if(outcome==AC4_VIEW_FMT_REJECT){
+        st.astc_view_override_rejects++;
+        fprintf(stderr,"[metal] astc view override reject h=0x%x "
+                "resource=0x%x kind=%d view_fmt=%u override=%u "
+                "uploaded=%d res_mtl=%u res_dxgi=%u "
+                "(prior format fallback)\n",h,resource,kind,
+                d?d->format:0,d?d->astc_mtl_format_override:0,
+                uploaded,o?o->format:0,o?o->dxgi_format:0); }
+    else if(outcome==AC4_VIEW_FMT_FALLBACK) st.astc_view_fallback++;
     Res*r=new_res(h,2); if(r){ r->resource=resource;
-        if(d) r->format=ac4_metal_format_map(d->format,NULL); }
+        r->view_kind=kind; r->format=resolved; }
     st.views++; st.commands++; pthread_mutex_unlock(&lock); }
+uint32_t ac4_metal_view_mtl_format(Ac4MetalHandle h){
+    pthread_mutex_lock(&lock); Res*r=find_res(h);
+    uint32_t f=(r&&r->kind==2)?r->format:0;
+    pthread_mutex_unlock(&lock); return f; }
 void ac4_metal_create_shader(Ac4MetalHandle h,int stage,uint32_t fnv,uint32_t bytes){
     (void)bytes; pthread_mutex_lock(&lock);
     Res*r=new_res(h,3); if(r){r->stage=(uint32_t)stage;r->fnv=fnv;}
@@ -348,7 +387,9 @@ void ac4_metal_stats_dump(void){
       "present=%llu map=%llu buffers=%llu tex=%llu views=%llu shaders=%llu "
       "live_pipelines=%u evictions=%u skipped_gs_hs_ds=%llu astc_ph=%llu "
       "tex_init_subs=%llu tex_init_bytes=%llu astc_up_tex=%llu "
-      "astc_up_subs=%llu astc_up_bytes=%llu astc_up_reject=%llu\n",
+      "astc_up_subs=%llu astc_up_bytes=%llu astc_up_reject=%llu "
+      "astc_view_ovr=%llu srv=%llu uav=%llu rtv=%llu dsv=%llu "
+      "astc_view_reject=%llu astc_view_fallback=%llu\n",
       ac4_metal_is_apple(),(unsigned long long)st.draws,
       (unsigned long long)st.draw_indexed,(unsigned long long)st.dispatches,
       (unsigned long long)st.presents,(unsigned long long)st.maps,
@@ -361,7 +402,14 @@ void ac4_metal_stats_dump(void){
       (unsigned long long)st.astc_upload_textures,
       (unsigned long long)st.astc_upload_subs,
       (unsigned long long)st.astc_upload_bytes,
-      (unsigned long long)st.astc_upload_rejects);
+      (unsigned long long)st.astc_upload_rejects,
+      (unsigned long long)st.astc_view_overrides,
+      (unsigned long long)st.astc_view_override_srv,
+      (unsigned long long)st.astc_view_override_uav,
+      (unsigned long long)st.astc_view_override_rtv,
+      (unsigned long long)st.astc_view_override_dsv,
+      (unsigned long long)st.astc_view_override_rejects,
+      (unsigned long long)st.astc_view_fallback);
     fprintf(stderr,"[metal] recorded_pipeline_keys=%u key_bytes=%u\n",
       nrec_keys,(uint32_t)sizeof(Ac4PipelineKey));
     { const char*pk=getenv("AC4_PIPELINE_KEYS_OUT");

@@ -14,10 +14,10 @@ int main(void){
  Ac4SwapDesc sd={1920,1080,28,60,1,1,1,1}; ac4_metal_create_swapchain(0x1000,&sd);
  Ac4BufferDesc bd={256,2,4,0x30000,0,0}; unsigned char init[256]={0};
  ac4_metal_create_buffer(0x2000,&bd,init,256);
- Ac4Tex2DDesc td={256,256,1,1,77,1,0,0,8,0,0};
+ Ac4Tex2DDesc td={256,256,1,1,77,1,0,0,8,0,0,0};
  ac4_metal_create_texture2d(0x3000,&td,NULL,0,0);
  /* phase 30 mip-chain init: 3 subs forwarded + counted */
- { Ac4Tex2DDesc td2={64,64,3,1,28,1,0,1,8,0,0};
+ { Ac4Tex2DDesc td2={64,64,3,1,28,1,0,1,8,0,0,0};
    static unsigned char px[64*64*4];
    Ac4TexSubInit subs[3]={{px,64*64*4,256,0},{px,32*32*4,128,0},
                           {px,16*16*4,64,0}};
@@ -47,5 +47,66 @@ int main(void){
  Ac4PipelineKey keys[16]; uint32_t nk=ac4_metal_recorded_pipeline_keys(keys,16);
  assert(nk==10&&keys[0].vs_fnv==111&&keys[0].ps_fnv==1000);
  assert(ac4_metal_dump_pipeline_keys("/tmp/ac4_pipeline_keys_test.bin")==10);
+ /* phase 40 view-format override: BC3 64x64 mip1 uploaded as
+  * ASTC 4x4 (row ceil(64/4)*16=256, bytes 256*16=4096) */
+ { static unsigned char astc[4096]; memset(astc,0x3c,sizeof astc);
+   Ac4TexSubInit asub[1]={{astc,sizeof astc,256,4096}};
+   Ac4Tex2DDesc td3={64,64,1,1,77,1,0,1,8,0,0,AC4_MTL_ASTC_4x4};
+   ac4_metal_create_texture2d_subs(0x8000,&td3,asub,1);
+   Ac4ViewDesc vd={77,4,0,1,0,AC4_MTL_ASTC_4x4};
+   ac4_metal_create_view(0x8100,0x8000,&vd,0); /* SRV */
+   ac4_metal_create_view(0x8101,0x8000,&vd,1); /* UAV same path */
+   ac4_metal_create_view(0x8102,0x8000,&vd,2); /* RTV same path */
+   ac4_metal_create_view(0x8103,0x8000,&vd,3); /* DSV same path */
+   assert(ac4_metal_view_mtl_format(0x8100)==AC4_MTL_ASTC_4x4);
+   assert(ac4_metal_view_mtl_format(0x8102)==AC4_MTL_ASTC_4x4);
+   vd.format=0; /* NULL-desc inherit + override */
+   ac4_metal_create_view(0x8104,0x8000,&vd,0);
+   assert(ac4_metal_view_mtl_format(0x8104)==AC4_MTL_ASTC_4x4);
+   vd.format=77; vd.astc_mtl_format_override=0; /* fallback */
+   ac4_metal_create_view(0x8105,0x8000,&vd,0);
+   assert(ac4_metal_view_mtl_format(0x8105)==AC4_MTL_ASTC_6x6);
+   /* rejects -> exact prior format (BC-mapped 208) */
+   vd.astc_mtl_format_override=AC4_MTL_ASTC_6x6; /* mismatch */
+   ac4_metal_create_view(0x8106,0x8000,&vd,0);
+   vd.astc_mtl_format_override=198; /* unknown/sRGB id */
+   ac4_metal_create_view(0x8107,0x8000,&vd,0);
+   vd.format=71; vd.astc_mtl_format_override=AC4_MTL_ASTC_4x4;
+   ac4_metal_create_view(0x8108,0x8000,&vd,0); /* wrong family */
+   vd.format=77;
+   ac4_metal_create_view(0x8109,0x8000,&vd,9); /* bad kind */
+   vd.astc_mtl_format_override=AC4_MTL_ASTC_6x6;
+   ac4_metal_create_view(0x810a,0x3000,&vd,0); /* placeholder tex */
+   vd.astc_mtl_format_override=AC4_MTL_ASTC_4x4;
+   ac4_metal_create_view(0x810b,0x9999,&vd,0); /* missing resource */
+   for(int i=6;i<=11;i++)
+     assert(ac4_metal_view_mtl_format(0x8100+i)==AC4_MTL_ASTC_6x6);
+   /* prior path: placeholder SRV + RGBA SRV, no new counts */
+   vd.astc_mtl_format_override=0;
+   ac4_metal_create_view(0x810c,0x3000,&vd,0);
+   assert(ac4_metal_view_mtl_format(0x810c)==AC4_MTL_ASTC_6x6);
+   vd.format=28; ac4_metal_create_view(0x810d,0x3100,&vd,0);
+   assert(ac4_metal_view_mtl_format(0x810d)==AC4_MTL_RGBA8_UNORM);
+   /* handle reuse as plain BC: uploaded state must not stick */
+   td3.astc_mtl_format_override=0;
+   ac4_metal_create_texture2d_subs(0x8000,&td3,NULL,0);
+   vd.format=77; vd.astc_mtl_format_override=AC4_MTL_ASTC_4x4;
+   ac4_metal_create_view(0x810e,0x8000,&vd,0);
+   assert(ac4_metal_view_mtl_format(0x810e)==AC4_MTL_ASTC_6x6);
+   /* shared resolver units (sRGB view format rejects) */
+   uint32_t rf=0;
+   assert(ac4_metal_astc_resolve_view_format(78,204,0,1,204,77,&rf)
+          ==AC4_VIEW_FMT_REJECT&&rf==AC4_MTL_ASTC_6x6);
+   assert(ac4_metal_astc_resolve_view_format(77,0,0,0,208,77,&rf)
+          ==AC4_VIEW_FMT_PRIOR&&rf==AC4_MTL_ASTC_6x6);
+   assert(ac4_metal_astc_resolve_view_format(0,0,0,1,204,77,&rf)
+          ==AC4_VIEW_FMT_FALLBACK&&rf==0);
+   Ac4MetalStats s40; ac4_metal_stats(&s40);
+   assert(s40.astc_upload_textures==1);
+   assert(s40.astc_view_overrides==5&&s40.astc_view_override_srv==2&&
+          s40.astc_view_override_uav==1&&s40.astc_view_override_rtv==1&&
+          s40.astc_view_override_dsv==1);
+   assert(s40.astc_view_override_rejects==7&&s40.astc_view_fallback==1);
+   assert(s40.astc_placeholders==2); /* 0x3000 + reused 0x8000 */ }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

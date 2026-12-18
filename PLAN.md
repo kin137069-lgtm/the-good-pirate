@@ -1862,3 +1862,20 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
   chunks, game/derived data stay local.
 - Next: Start/Back + d-pad/A menu navigation/save-option census,
   LS direction map, SRV format override, private full-build decision.
+
+## Phase 40 (2026-12-18) — full archive, menu hunt, SRV override
+- Full archive: 65/65 lifted TUs compiled Mach-O arm64 -O1, 0 failures,
+  objects 251,938,272 B, liblifted-arm64.a 255,063,272 B (local/private,
+  never public). Strict SDK-less link misses exactly 20 libSystem/libm
+  symbols, no fn/runtime gaps; dynamic-lookup probe 236,340,824 B PIE,
+  __text 225.5 MB. Formation proof only, not signed/run. Blocker:
+  private Mac/CI real-SDK full link (billing + derived-storage approval),
+  signing/sideload, data staging, first-launch bake, device proof.
+- Menu hunt: Start/Back/submenu page signatures distinct; Back delay
+  release-bound (43-68 presents at HOLD40); Start entries k=2,3,4 open
+  submenu, B returns retaining selection, Back page dpad/A inert B exits.
+  Save still unproven everywhere (write_opens0, no SAVE_Write). LS map:
+  north NE, south, west proven; east holds spawn (blocked cause unproven).
+- SRV override: ASTC view-format ABI env-gated, dry/default exact;
+  upload A/B cap6000 view override 263/263 SRV reject0 fallback0.
+  Guard cap6000 tex419 exit42. Storage ~83.3GB/100GB.

@@ -87,7 +87,45 @@ typedef struct { uint32_t width, height, mip_levels, array_size, format,
                  uint32_t astc_mtl_format_override; } Ac4Tex2DDesc;
 typedef struct { uint32_t width, height, format, refresh_num, refresh_den,
                  sample_count, buffer_count, windowed; } Ac4SwapDesc;
-typedef struct { uint32_t format, dimension, a, b, c; } Ac4ViewDesc;
+typedef struct { uint32_t format, dimension, a, b, c;
+                 /* Phase 40: ASTC view-format override, mirroring
+                  * Ac4Tex2DDesc.astc_mtl_format_override. 0 = none
+                  * (guest DXGI view format BC-mapped exactly as
+                  * before, incl. the ASTC 6x6 placeholder label).
+                  * Nonzero = AC4_MTL_ASTC_* LDR id of the ASTC
+                  * texture the resource was actually uploaded as
+                  * (phase 39, sidecar path + AC4_ASTC_UPLOAD=1
+                  * only; the caller sets this solely for handles
+                  * it recorded as HIT_UPLOAD, so default/dry-run
+                  * never sets it). Backends re-validate against
+                  * the resource (uploaded flag, not placeholder;
+                  * format + DXGI family must match) and reject
+                  * to the exact prior format on any mismatch.
+                  * Appended last so existing positional
+                  * initializers zero-fill it. Applies to every
+                  * view kind on this path (0 SRV 1 UAV 2 RTV
+                  * 3 DSV); in D3D11 only SRVs of BC textures are
+                  * legal, the rest are counted if they occur. */
+                 uint32_t astc_mtl_format_override; } Ac4ViewDesc;
+/* Phase 40 shared view-format resolution (metal_format.c, used
+ * identically by portable + Apple create_view). Prior format =
+ * format_map(view_dxgi) (0 when view_dxgi==0, i.e. inherit).
+ * Returns outcome, *resolved_out (if non-NULL) = MTL format the
+ * view carries:
+ *   0 prior:    no override, resource not ASTC-uploaded.
+ *   1 override: override validated (wired ASTC LDR id, resource
+ *               ASTC-uploaded, override == resource MTL format,
+ *               view_dxgi 0 or == resource DXGI 71/74/77,
+ *               view_kind 0..3); resolved = override.
+ *   2 reject:   override supplied but invalid; resolved = prior.
+ *   3 fallback: resource ASTC-uploaded but no override supplied;
+ *               resolved = prior (BC-mapped/inherit). */
+enum { AC4_VIEW_FMT_PRIOR=0, AC4_VIEW_FMT_OVERRIDE=1,
+       AC4_VIEW_FMT_REJECT=2, AC4_VIEW_FMT_FALLBACK=3 };
+int ac4_metal_astc_resolve_view_format(uint32_t view_dxgi,
+    uint32_t override_mtl, int view_kind,
+    int resource_astc_uploaded, uint32_t resource_mtl,
+    uint32_t resource_dxgi, uint32_t *resolved_out);
 
 enum { AC4_STAGE_VS=0, AC4_STAGE_GS, AC4_STAGE_PS, AC4_STAGE_HS,
        AC4_STAGE_DS, AC4_STAGE_CS };
@@ -143,6 +181,10 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                                      uint32_t nsubs);
 void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
                            const Ac4ViewDesc *d, int view_kind); /*0 SRV 1 UAV 2 RTV 3 DSV*/
+/* Phase 40 diagnostic: MTL format a view resolved to at creation
+ * (override ASTC id, BC-mapped prior, or 0 = inherit resource).
+ * 0 also for unknown/non-view handles. */
+uint32_t ac4_metal_view_mtl_format(Ac4MetalHandle h);
 void ac4_metal_create_shader(Ac4MetalHandle h, int stage, uint32_t dxbc_fnv,
                              uint32_t dxbc_bytes);
 void ac4_metal_create_input_layout(Ac4MetalHandle h, uint32_t elem_count,
@@ -237,6 +279,17 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * as placeholders instead, never uploaded). */
                  uint64_t astc_upload_textures, astc_upload_subs,
                           astc_upload_bytes, astc_upload_rejects;
+                 /* Phase 40 ASTC view-format override (appended):
+                  * overrides applied (total + per kind), supplied
+                  * overrides rejected to the prior format, and
+                  * views of ASTC-uploaded textures created with
+                  * no override (fallback to BC-mapped/inherit).
+                  * All zero in default/dry-run: no texture is
+                  * uploaded there, so no view can trigger them. */
+                 uint64_t astc_view_overrides, astc_view_override_srv,
+                          astc_view_override_uav, astc_view_override_rtv,
+                          astc_view_override_dsv, astc_view_override_rejects,
+                          astc_view_fallback;
                } Ac4MetalStats;
 void ac4_metal_stats(Ac4MetalStats *out);
 void ac4_metal_stats_dump(void);
