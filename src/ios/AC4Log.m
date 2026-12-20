@@ -13,7 +13,18 @@
  * bound across launches: past the cap the old file rotates to
  * ac4.prev.log (one generation kept for crash evidence) and a fresh
  * ac4.log starts. Within a launch we only ever append. */
-static const unsigned long long kAC4LogCapBytes = 8ull * 1024 * 1024;
+/* Phase 66: Hamza sends logs from phone; keep each file small.
+ * At launch keep only the tail, delete .prev generations. */
+static NSString *ac4_log_path(NSString *name);
+static void ac4_log_trim_tail(NSString *name, unsigned long long keep){
+    NSString *path=ac4_log_path(name); if(!path)return;
+    NSFileManager *fm=NSFileManager.defaultManager;
+    unsigned long long sz=[fm attributesOfItemAtPath:path error:nil].fileSize;
+    if(sz<=keep)return;
+    NSFileHandle *h=[NSFileHandle fileHandleForReadingAtPath:path];
+    if(!h)return; [h seekToFileOffset:sz-keep];
+    NSData *tail=[h readDataToEndOfFile]; [h closeFile];
+    [tail writeToFile:path atomically:NO]; }
 
 static NSFileHandle *g_handle;
 static NSDateFormatter *g_stamp;
@@ -37,12 +48,11 @@ void AC4LogStart(void) {
         NSString *path = ac4_log_path(@"ac4.log");
         if (!path) { pthread_mutex_unlock(&g_mutex); return; }
         NSFileManager *fm = NSFileManager.defaultManager;
-        NSDictionary *attrs = [fm attributesOfItemAtPath:path error:nil];
-        if (attrs.fileSize > kAC4LogCapBytes) {
-            NSString *prev = ac4_log_path(@"ac4.prev.log");
-            [fm removeItemAtPath:prev error:nil];
-            [fm moveItemAtPath:path toPath:prev error:nil];
-        }
+        ac4_log_trim_tail(@"ac4.log",256ull*1024);
+        ac4_log_trim_tail(@"ac4-bake.log",256ull*1024);
+        ac4_log_trim_tail(@"ac4-crash.log",128ull*1024);
+        [fm removeItemAtPath:ac4_log_path(@"ac4.prev.log") error:nil];
+        [fm removeItemAtPath:ac4_log_path(@"ac4-stderr.prev.log") error:nil];
         if (![fm fileExistsAtPath:path])
             [fm createFileAtPath:path contents:nil attributes:nil];
         g_handle = [NSFileHandle fileHandleForWritingAtPath:path];
@@ -52,12 +62,7 @@ void AC4LogStart(void) {
         NSString *epath = ac4_log_path(@"ac4-stderr.log");
         /* Phase 58: stderr appended across launches without bound
          * (2.1MB in one 0.56 session). Rotate past 16MB like ac4.log. */
-        if (epath && [fm attributesOfItemAtPath:epath error:nil].fileSize
-                > 16ull*1024*1024) {
-            NSString *eprev = ac4_log_path(@"ac4-stderr.prev.log");
-            [fm removeItemAtPath:eprev error:nil];
-            [fm moveItemAtPath:epath toPath:eprev error:nil];
-        }
+        ac4_log_trim_tail(@"ac4-stderr.log",256ull*1024);
         int efd = epath ? open(epath.UTF8String,
             O_WRONLY|O_CREAT|O_APPEND,0644) : -1;
         if (efd >= 0) { dup2(efd,1); dup2(efd,2); if (efd>2) close(efd);

@@ -1450,8 +1450,11 @@ static int inj36_parse_pairs(const char*cl,int xs[64],int ys[64]){
 
 static void dinput_dispatch(Cpu*c,int iface,int method){
     const ComIface*I=&dinput_ifaces[iface]; const ComMethod*M=&I->m[method];
-    fprintf(stderr,"[dinput] %s::%s this=0x%x args=%08x %08x %08x %08x\n",
-        I->name,M->name,arg(c,0),arg(c,1),arg(c,2),arg(c,3),arg(c,4));
+    { static unsigned di_n[4][32]; unsigned dn=0;
+      if(iface<4&&method<32) dn=++di_n[iface][method];
+      if(dn<=4||dn%300==0)
+        fprintf(stderr,"[dinput] %s::%s #%u this=0x%x args=%08x %08x %08x %08x\n",
+        I->name,M->name,dn,arg(c,0),arg(c,1),arg(c,2),arg(c,3),arg(c,4)); }
     uint32_t ret=0;
     if(method==0){ if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),arg(c,0)); }
     else if(method==1||method==2) ret=2;

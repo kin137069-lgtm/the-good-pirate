@@ -2159,8 +2159,12 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
                 "[reg34] untracked-call #%u present=%u %s::%s this=0x%x arg1=0x%x ret=0x%x tid=%u\n",
                 n,reg34_present,I->name,M->name,self,arg(c,1),
                 mem_r32(c,c->esp),ac4_teb_r32(c,0x24)); } }
-    if(!d3d_quiet()) fprintf(stderr,"[d3d] %s::%s this=0x%x args=%08x %08x %08x %08x %08x %08x\n",
-        I->name,M->name,self,arg(c,1),arg(c,2),arg(c,3),arg(c,4),arg(c,5),arg(c,6));
+    { static unsigned com_n[16][128]; unsigned cn=0;
+      if(iface<16&&method<128) cn=++com_n[iface][method];
+      /* phase66 log cap: sample COM spam, census counts all */
+      if(!d3d_quiet()&&(cn<=4||cn%500==0))
+        fprintf(stderr,"[d3d] %s::%s #%u this=0x%x args=%08x %08x %08x %08x %08x %08x\n",
+        I->name,M->name,cn,self,arg(c,1),arg(c,2),arg(c,3),arg(c,4),arg(c,5),arg(c,6)); }
     uint32_t ret=S_OK;
     /* generic out-object creation (Create/Enum/GetBuffer/GetDevice) */
     int enum_oob=((iface==AC4_IF_FACTORY&&(method==7||method==12))||(iface==AC4_IF_ADAPTER&&method==7))&&arg(c,1)>0;
@@ -2297,7 +2301,8 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
             if((o->aux+1)%w36_every==0) w36_sample(c,o->aux+1,"sample"); }
         if(metal_on()) ac4_metal_present(self,arg(c,1));
         if(o) o->aux++;
-        fprintf(stderr,"[d3d] Present #%u sync=%u flags=0x%x (no pixels, trace COM)\n",
+        if(!o||o->aux<=5||o->aux%30==0)
+          fprintf(stderr,"[d3d] Present #%u sync=%u flags=0x%x\n",
             o?o->aux:0,arg(c,1),arg(c,2));
         { static int mt=-1; if(mt<0) mt=getenv("AC4_TRACE_MOVIE")?1:0;
           if(mt&&o&&(o->aux<=3||o->aux%500==0)){ struct timespec ts;

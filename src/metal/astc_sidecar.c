@@ -385,7 +385,8 @@ static int decide_core(uint32_t dxgi_fmt, uint32_t w, uint32_t h,
         if (mtl_out) *mtl_out = mtl;
     }
     if (rc != AC4_ASTC_DECIDE_HIT_UPLOAD) g_stats.fallback++;
-    if (rc == AC4_ASTC_DECIDE_HIT_UPLOAD)
+    if (rc == AC4_ASTC_DECIDE_HIT_UPLOAD &&
+        (g_stats.bc_creates<=20 || g_stats.bc_creates%100==0))
         fprintf(stderr, "[astc-sidecar] decide bc#%llu fmt=%u %ux%u "
                 "mips=%u slices=%u nsubs=%u fnv=%016llx lookup=%s "
                 "would_override_mtl=%u action=upload-astc dryrun=0 "
