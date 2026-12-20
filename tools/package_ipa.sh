@@ -168,6 +168,30 @@ if not os.path.isfile(plist_path):
     sys.exit("no Info.plist in %s" % app)
 with open(plist_path, "rb") as f:
     plist = plistlib.load(f)
+# A manually packaged IPA must carry the EXPANDED plist Xcode would
+# emit. Shipping src/ios/Info.plist raw leaves $(PRODUCT_BUNDLE_IDENTIFIER)
+# unexpanded and CFBundleExecutable missing, and LiveContainer then
+# fails mapping ".../$(PRODUCT_BUNDLE_IDENTIFIER).app/(null)"
+# (phase 53 device photo, 2026-12-20). Reject any build-setting
+# placeholder anywhere in the plist, not just the known keys.
+def _strings(v):
+    if isinstance(v, str):
+        yield v
+    elif isinstance(v, dict):
+        for x in v.values():
+            yield from _strings(x)
+    elif isinstance(v, (list, tuple)):
+        for x in v:
+            yield from _strings(x)
+_placeholders = sorted({s for s in _strings(plist) if "$(" in s})
+if _placeholders:
+    sys.exit("Info.plist has unexpanded build-setting placeholders %r; "
+             "expand CFBundleIdentifier/CFBundleExecutable/version to "
+             "literals before packaging" % _placeholders)
+for _key in ("CFBundleIdentifier", "CFBundleShortVersionString",
+             "CFBundleVersion"):
+    if not plist.get(_key):
+        sys.exit("Info.plist has no %s" % _key)
 exe_name = plist.get("CFBundleExecutable")
 if not exe_name:
     sys.exit("Info.plist has no CFBundleExecutable")

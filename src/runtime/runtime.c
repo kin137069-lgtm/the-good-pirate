@@ -121,6 +121,9 @@ void ac4_trace_import(Cpu*c,const char*dll,const char*name){
     if(ac4_trace_on<0){ const char*e=getenv("AC4_TRACE_IMPORTS");
         ac4_trace_on=(e&&e[0]&&e[0]!='0')?1:0; }
     if(!ac4_trace_on) return;
+    { static long max=-1; if(max<0){ const char*e=getenv("AC4_TRACE_IMPORTS_MAX");
+        max=e?atol(e):0; }
+      if(max>0&&trace_seq>=(unsigned long)max) return; }
     { const char*f=getenv("AC4_TRACE_IMPORTS_FILTER");
       if(f&&f[0]&&!strstr(name,f)&&!strstr(dll,f)) return; }
     fprintf(stderr,"[imp %lu] %s!%s esp=0x%x args=%08x %08x %08x %08x %08x %08x ret=0x%x\n",
@@ -513,6 +516,14 @@ static void i34_post(Cpu*c,uint32_t va){
 }
 
 void ac4_call(Cpu*c, uint32_t target_va){
+    { static long first_max=-1; static unsigned long first_seq;
+      if(first_max<0){ const char*e=getenv("AC4_TRACE_FIRST_CALLS");
+        first_max=e?atol(e):0; }
+      if(first_max>0){ unsigned long n=__atomic_add_fetch(&first_seq,1,__ATOMIC_RELAXED);
+        if(n<=(unsigned long)first_max) fprintf(stderr,
+          "[firstcall %lu] va=0x%08x ret=0x%08x esp=0x%08x ecx=0x%08x eax=0x%08x tid=%u\n",
+          n,target_va,(c->esp&&c->esp<c->mem_size-4)?mem_r32(c,c->esp):0,
+          c->esp,c->ecx,c->eax,ac4_teb_r32(c,0x24)); } }
     i34_pre(c,target_va);
     r21_pre(c,target_va);
     r20_pre(c,target_va);

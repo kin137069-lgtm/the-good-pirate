@@ -2039,3 +2039,28 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
   (exe+Info.plist+PkgInfo). Uploaded to Hamza Drive replacing
   phase46 file (same link, md5 verified). Device retest pending;
   next dyld/signer risk unknown until his photo/log.
+
+## Phase 48 dyld fix-all (2026-12-18) — real-SDK CI objects, import audit
+- Hamza photo2: _dispatch_get_main_queue not found in libSystem
+  (inline -> __dispatch_main_q). Order: fix ALL, not one by one;
+  bazomba lesson = real macOS SDK CI compile/link.
+- Audit phase47 193 imports vs public CI shell (run 50267507503)
+  ground truth: 13 library mismatches (NSArray/NSConstantArray/
+  NSData/NSDate/NSTimer/NSURL/NSUserDefaults Foundation->
+  CoreFoundation; NSObject+metaclass Foundation->libobjc;
+  __cxa_begin_catch/__gxx_personality_v0 libc++abi->libc++;
+  __ZdlPv/__Znwm libc++abi->weak-def) + nonexistent
+  _dispatch_get_main_queue, _stderr/_stdout (Darwin
+  ___stderrp/___stdoutp). NSLayoutConstraint=Foundation proven.
+- Route applied: workflow uploads real-SDK objects artifact
+  (commit 0d45467 public-safe, run 50327979903 success, 22 objs);
+  link locally CI objs minus AC4BootFnsStub + -all_load lifted
+  archive (derived local only) vs TBDs generated from CI
+  dyld_info imports + audited extras. Strict link rc0, minos14
+  sdk26.5, strip+adhoc entitlements verify 14003/14003.
+- Final imports 271: ZERO mismatch vs CI ground truth, CI-not-in-
+  final none, final-not-in-CI only 9 lifted math (atan2 cos expm1
+  fmod frexp remainder scalbn sin tan, libSystem). Dylibs match
+  CI set (no libc++abi). IPA phase48_link 73,158,523B sha256
+  d18bfc4e...5868f, Drive same file replaced md5 verified.
+  Device retest pending; signer/LiveContainer risk remains.

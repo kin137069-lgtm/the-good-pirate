@@ -26,6 +26,7 @@ static void bake_cb(float f, void *ctx){
     AC4LogBake(@"AC4 bake progress %.3f",f);
     if(g.bakeProgress) g.bakeProgress(f, @"Baking Metal pipelines");}
 @implementation AC4Game{ BOOL _running; }
+- (void)bootThreadMain{ [self bootThread]; }
 + (instancetype)shared{static AC4Game*s;static dispatch_once_t o;
     dispatch_once(&o,^{s=[AC4Game new];});return s;}
 - (BOOL)running{return _running;}
@@ -79,7 +80,12 @@ static void bake_cb(float f, void *ctx){
     AC4Log(@"AC4 settings: %@",AC4Settings.shared.summary);
     [AC4Perf.shared startWithLogPath:
         [self.supportRoot stringByAppendingPathComponent:@"ac4-perf.log"] interval:2.0];
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
+    { NSThread *bt=[[NSThread alloc]initWithTarget:self
+          selector:@selector(bootThreadMain) object:nil];
+      bt.stackSize=64*1024*1024; bt.name=@"AC4Boot"; [bt start]; }
+    return YES;}
+- (void)bootThread{
+        NSString *exe=[self.gameRoot stringByAppendingPathComponent:@"AC4BFSP.exe"];
         AC4StageSet("boot-thread");
         AC4Settings *set=AC4Settings.shared;
         NSString *archive=[self.supportRoot
@@ -163,9 +169,11 @@ static void bake_cb(float f, void *ctx){
         Ac4Fn entry=ac4_lookup_fn(img.entry_va);
         if(!entry){AC4Log(@"AC4 entry not in closure");return;}
         ac4_tls_cpu=&g_cpu;
+        setenv("AC4_TRACE_IMPORTS","1",1);
+        setenv("AC4_TRACE_IMPORTS_MAX","3000",1);
+        setenv("AC4_TRACE_FIRST_CALLS","3000",1);
         AC4StageSet("guest-entry");
         entry(&g_cpu);
         AC4Log(@"AC4 entry returned eax=0x%x",g_cpu.eax);
-    });
-    return YES;}
+}
 @end

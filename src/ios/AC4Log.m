@@ -6,6 +6,8 @@
 #include <fcntl.h>
 #include <string.h>
 #include <stdlib.h>
+#include <stdio.h>
+#include <execinfo.h>
 
 /* Cap the mirror so perf ticks (every 2 s) cannot grow it without
  * bound across launches: past the cap the old file rotates to
@@ -45,6 +47,14 @@ void AC4LogStart(void) {
             [fm createFileAtPath:path contents:nil attributes:nil];
         g_handle = [NSFileHandle fileHandleForWritingAtPath:path];
         [g_handle seekToEndOfFile];
+        /* Phase 55: runtime abort reasons go to stderr, which iOS
+         * discards; capture stdout+stderr unbuffered to Documents. */
+        NSString *epath = ac4_log_path(@"ac4-stderr.log");
+        int efd = epath ? open(epath.UTF8String,
+            O_WRONLY|O_CREAT|O_APPEND,0644) : -1;
+        if (efd >= 0) { dup2(efd,1); dup2(efd,2); if (efd>2) close(efd);
+            setvbuf(stdout,NULL,_IONBF,0); setvbuf(stderr,NULL,_IONBF,0);
+            fprintf(stderr,"AC4 stderr capture start\n"); }
     }
     pthread_mutex_unlock(&g_mutex);
     if (!first) return;
@@ -106,7 +116,10 @@ static void ac4_signal_handler(int sig){
     if(g_crash_fd>=0){
         char buf[512]; int n=snprintf(buf,sizeof buf,
           "CRASH signal=%d stage=%s\n",sig,g_stage);
-        write(g_crash_fd,buf,n); fsync(g_crash_fd);}
+        write(g_crash_fd,buf,n);
+        void *bt[32]; int bn=backtrace(bt,32);
+        backtrace_symbols_fd(bt,bn,g_crash_fd);
+        fsync(g_crash_fd);}
     signal(sig,SIG_DFL); raise(sig);}
 static void ac4_exception_handler(NSException *e){
     ac4_write_file_sync(@"ac4-crash.log",
