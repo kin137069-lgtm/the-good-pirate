@@ -505,9 +505,9 @@ class Translator:
         if t == 25 or t == 26 or t == 27:  # control point / patch constant
             return None
         if t == 28: return 'vDomain'      # DS barycentric (stub function arg)
-        if t == 32: return 'float4(ac4_thread_id)'
-        if t == 33: return 'float4(ac4_thread_group_id)'
-        if t == 34: return 'float4(ac4_thread_id_in_group)'
+        if t == 32: return 'as_type<float4>(uint4(ac4_thread_id, 0u))'
+        if t == 33: return 'as_type<float4>(uint4(ac4_thread_group_id, 0u))'
+        if t == 34: return 'as_type<float4>(uint4(ac4_thread_id_in_group, 0u))'
         if t == 35: return 'float4(float(ac4_coverage))'
         if t == 36: return 'float4(float(ac4_thread_index_in_group))'
         if t == 22: return 'float4(float(ac4_control_point_id))'

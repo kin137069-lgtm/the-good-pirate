@@ -212,7 +212,14 @@ uint32_t bpp_for_mtl(uint32_t fmt) {
     }
 }
 bool is_depth_fmt(uint32_t fmt) {
-    return fmt == AC4_MTL_DEPTH32_FLOAT || fmt == AC4_MTL_DEPTH24_STENCIL8;
+    return fmt == AC4_MTL_DEPTH32_FLOAT || fmt == AC4_MTL_DEPTH24_STENCIL8
+        || fmt == 255; /* legacy baked D24S8 keys */
+}
+uint32_t normalize_ds_fmt(uint32_t fmt) {
+    /* MTLPixelFormatDepth24Unorm_Stencil8 (255) is macOS-only; setting it
+     * on iOS throws/aborts. Pipeline 11 was the first baked key with
+     * ds=255 and bake died there (signal 6). Map to D32F_S8 (260). */
+    return fmt == 255 ? (uint32_t)AC4_MTL_DEPTH32_FLOAT_STENCIL8 : fmt;
 }
 
 /* ---- encoder / command-buffer lifecycle (mutex held) ---- */
@@ -483,14 +490,16 @@ void archive_add_render(MTLRenderPipelineDescriptor *d) {
     if (!G.archive) return;
     if (@available(iOS 14.0, macOS 11.0, *)) {
         NSError *err = nil;
-        [G.archive addRenderPipelineFunctionsWithDescriptor:d error:&err];
+        @try { [G.archive addRenderPipelineFunctionsWithDescriptor:d error:&err]; }
+        @catch (NSException *e) { ac4_bake_log("archive addRender exception %s %s",e.name.UTF8String,e.reason.UTF8String); }
     }
 }
 void archive_add_compute(MTLComputePipelineDescriptor *d) {
     if (!G.archive) return;
     if (@available(iOS 14.0, macOS 11.0, *)) {
         NSError *err = nil;
-        [G.archive addComputePipelineFunctionsWithDescriptor:d error:&err];
+        @try { [G.archive addComputePipelineFunctionsWithDescriptor:d error:&err]; }
+        @catch (NSException *e) { ac4_bake_log("archive addCompute exception %s %s",e.name.UTF8String,e.reason.UTF8String); }
     }
 }
 bool archive_serialize() {
@@ -529,10 +538,10 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
         }
     }
     if (key.ds_format) {
-        if (key.ds_format == AC4_MTL_DEPTH24_STENCIL8) {
-            d.depthAttachmentPixelFormat = (MTLPixelFormat)key.ds_format;
-            d.stencilAttachmentPixelFormat = (MTLPixelFormat)key.ds_format;
-        } else d.depthAttachmentPixelFormat = (MTLPixelFormat)key.ds_format;
+        uint32_t ds = normalize_ds_fmt(key.ds_format);
+        d.depthAttachmentPixelFormat = (MTLPixelFormat)ds;
+        if (ds == AC4_MTL_DEPTH32_FLOAT_STENCIL8)
+            d.stencilAttachmentPixelFormat = (MTLPixelFormat)ds;
     }
     if (layout_elems) {
         /* ABI carries only elem_count+desc_fnv, not element semantics:
@@ -579,8 +588,16 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
         MTLRenderPipelineDescriptor *d = render_desc(attempts[a].v, attempts[a].p,
                                                      key, blend, sample_count, attempts[a].elems);
         NSError *err = nil;
-        id<MTLRenderPipelineState> pso =
-            [G.device newRenderPipelineStateWithDescriptor:d error:&err];
+        id<MTLRenderPipelineState> pso = nil;
+        @try { pso = [G.device newRenderPipelineStateWithDescriptor:d error:&err]; }
+        @catch (NSException *e) {
+            ac4_bake_log("render pipeline exception vs=%08x ps=%08x ds=%u rt0=%u %s %s",
+                key.vs_fnv,key.ps_fnv,key.ds_format,key.rt_formats[0],
+                e.name.UTF8String,e.reason.UTF8String);
+            pso = nil;
+        }
+        if (!pso && err) ac4_bake_log("render pipeline error vs=%08x ps=%08x ds=%u err=%s",
+            key.vs_fnv,key.ps_fnv,key.ds_format,err.localizedDescription.UTF8String);
         if (pso) {
             archive_add_render(d);
             PipeEntry e; e.rps = pso; e.last_use = ++G.pipe_tick;
@@ -607,8 +624,13 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
         if (@available(iOS 14.0, macOS 11.0, *)) d.binaryArchives = @[G.archive];
     }
     NSError *err = nil;
-    id<MTLComputePipelineState> pso =
-        [G.device newComputePipelineStateWithDescriptor:d options:0 reflection:nil error:&err];
+    id<MTLComputePipelineState> pso = nil;
+    @try { pso = [G.device newComputePipelineStateWithDescriptor:d options:0 reflection:nil error:&err]; }
+    @catch (NSException *e) {
+        ac4_bake_log("compute pipeline exception cs=%08x %s %s",cs_fnv,e.name.UTF8String,e.reason.UTF8String);
+        pso = nil;
+    }
+    if (!pso && err) ac4_bake_log("compute pipeline error cs=%08x err=%s",cs_fnv,err.localizedDescription.UTF8String);
     if (!pso) { logf_throttled("compute pipeline creation failed", cs_fnv); return nil; }
     archive_add_compute(d);
     PipeEntry e; e.cps = pso; e.last_use = ++G.pipe_tick;
@@ -1177,7 +1199,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     MTLTextureDescriptor *td = [[MTLTextureDescriptor alloc] init];
     td.textureType = (d->misc & 0x4) ? MTLTextureTypeCube
                    : d->array_size > 1 ? MTLTextureType2DArray : MTLTextureType2D;
-    td.pixelFormat = (MTLPixelFormat)r->mtl_format;
+    td.pixelFormat = (MTLPixelFormat)normalize_ds_fmt(r->mtl_format);
     td.width = w; td.height = ht; td.mipmapLevelCount = mips;
     td.arrayLength = td.textureType == MTLTextureType2DArray
                    ? std::max(1u, d->array_size) : 1;
@@ -1646,25 +1668,43 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
     }
     uint32_t done = start;
     ac4_bake_log("bake begin n=%u start=%u msl_dir=%s archive=%s",n,start,G.msl_dir.c_str(),G.archive_path.c_str());
+    uint32_t skipped = 0;
     for (uint32_t i = start; i < n; i++) {
         const Ac4PipelineKey &k = keys[i];
-        ac4_bake_log("bake pipeline %u/%u vs=%08x ps=%08x cs=%08x state=%08x",i+1,n,k.vs_fnv,k.ps_fnv,k.cs_fnv,k.state_fnv);
-        if (k.cs_fnv && !k.vs_fnv) {
-            id<MTLFunction> fn = function_for_fnv(k.cs_fnv, AC4_STAGE_CS);
-            if (fn) compute_pipeline(k.cs_fnv, fn);
-        } else if (k.vs_fnv) {
-            id<MTLFunction> vs = function_for_fnv(k.vs_fnv, AC4_STAGE_VS);
-            id<MTLFunction> ps = k.ps_fnv ? function_for_fnv(k.ps_fnv, AC4_STAGE_PS) : nil;
-            auto bit = G.blend_by_state_fnv.find(k.state_fnv);
-            render_pipeline(k, vs, ps,
-                            bit == G.blend_by_state_fnv.end() ? nullptr : &bit->second,
-                            1, 0);
+        ac4_bake_log("bake pipeline %u/%u vs=%08x ps=%08x cs=%08x state=%08x rt=%u,%u,%u,%u ds=%u ds_norm=%u",
+            i+1,n,k.vs_fnv,k.ps_fnv,k.cs_fnv,k.state_fnv,
+            k.rt_formats[0],k.rt_formats[1],k.rt_formats[2],k.rt_formats[3],
+            k.ds_format,normalize_ds_fmt(k.ds_format));
+        bool ok = false;
+        @try {
+            if (k.cs_fnv && !k.vs_fnv) {
+                ac4_bake_log("bake %u step=cs-load",i+1);
+                id<MTLFunction> fn = function_for_fnv(k.cs_fnv, AC4_STAGE_CS);
+                ac4_bake_log("bake %u step=cs-create fn=%p",i+1,(void*)fn);
+                ok = fn && compute_pipeline(k.cs_fnv, fn) != nil;
+            } else if (k.vs_fnv) {
+                ac4_bake_log("bake %u step=vs-load",i+1);
+                id<MTLFunction> vs = function_for_fnv(k.vs_fnv, AC4_STAGE_VS);
+                ac4_bake_log("bake %u step=ps-load vs=%p",i+1,(void*)vs);
+                id<MTLFunction> ps = k.ps_fnv ? function_for_fnv(k.ps_fnv, AC4_STAGE_PS) : nil;
+                ac4_bake_log("bake %u step=render-create vs=%p ps=%p",i+1,(void*)vs,(void*)ps);
+                auto bit = G.blend_by_state_fnv.find(k.state_fnv);
+                ok = vs && render_pipeline(k, vs, ps,
+                                bit == G.blend_by_state_fnv.end() ? nullptr : &bit->second,
+                                1, 0) != nil;
+            }
+        } @catch (NSException *e) {
+            ac4_bake_log("bake pipeline %u/%u EXCEPTION skipped %s %s",i+1,n,
+                e.name.UTF8String,e.reason.UTF8String);
+            ok = false;
         }
+        if (!ok) { skipped++; ac4_bake_log("bake pipeline %u/%u SKIPPED (bake continues)",i+1,n); }
         done = i + 1;
-        ac4_bake_log("bake pipeline %u/%u done",done,n);
+        ac4_bake_log("bake pipeline %u/%u done ok=%d skipped_total=%u",done,n,ok?1:0,skipped);
         if (done % 32 == 0 || done == n) {
             ac4_bake_log("bake archive serialize at %u",done);
-            archive_serialize();
+            @try { archive_serialize(); }
+            @catch (NSException *e) { ac4_bake_log("bake archive serialize EXCEPTION %s %s",e.name.UTF8String,e.reason.UTF8String); }
             ac4_bake_log("bake archive serialized at %u",done);
             if (!G.archive_path.empty()) {
                 std::ofstream out(sidecar, std::ios::trunc);

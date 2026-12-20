@@ -39,7 +39,8 @@ enum {
     AC4_MTL_R8_UNORM=10, AC4_MTL_R16_FLOAT=25, AC4_MTL_R16_UNORM=20,
     AC4_MTL_RG8_UNORM=30, AC4_MTL_RG16_FLOAT=65, AC4_MTL_R32_FLOAT=55,
     AC4_MTL_R32_UINT=53, AC4_MTL_R32_SINT=54,
-    AC4_MTL_DEPTH32_FLOAT=252, AC4_MTL_DEPTH24_STENCIL8=255,
+    AC4_MTL_DEPTH32_FLOAT=252, /* D24S8 unsupported on iOS: use D32F_S8 */
+    AC4_MTL_DEPTH24_STENCIL8=260, AC4_MTL_DEPTH32_FLOAT_STENCIL8=260,
     /* ASTC LDR (linear): sidecar payloads are astcenc -cl for UNORM
      * DXGI 71/74/77, so the LDR ids are the correct ones, NOT the
      * sRGB ids (186/188/190/194...). Phase 39 verification against
