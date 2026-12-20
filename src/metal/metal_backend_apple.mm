@@ -70,6 +70,7 @@ struct Res {
     /* phase63: shader-declared depth texture / comparison sampler
      * slots parsed from MSL; sampler state comparison flag */
     std::vector<int> depth_tex_slots, cmp_sampler_slots;
+    bool bufinfo_count = false; /* phase64: declares uN_count [[buffer(30)]] */
     bool sampler_comparison = false;
     /* input layout */
     uint32_t elem_count = 0, desc_fnv = 0;
@@ -141,6 +142,7 @@ struct Global {
     std::unordered_map<uint32_t, bool> fn_is_placeholder; /* phase63 */
     std::unordered_map<uint32_t, std::vector<int>> depth_slots_by_fnv;
     std::unordered_map<uint32_t, std::vector<int>> cmp_slots_by_fnv;
+    std::unordered_map<uint32_t, bool> count_by_fnv; /* phase64 */
     CAMetalLayer *layer = nil; /* retained by app shell; assign here */
     id<MTLBinaryArchive> archive = nil;
     id<MTLDepthStencilState> default_depth = nil;
@@ -557,6 +559,7 @@ bool load_shader_function(ResPtr r) {
              * depth slot is a Metal validation-abort class, newly
              * reachable now that sample_compare shaders compile. */
             r->depth_tex_slots.clear(); r->cmp_sampler_slots.clear();
+            r->bufinfo_count = src.find("_count [[buffer(30)]]") != std::string::npos;
             for (size_t pos = 0; (pos = src.find("depth", pos)) !=
                      std::string::npos; pos += 5) {
                 size_t a = src.find("[[texture(", pos);
@@ -595,6 +598,7 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
     G.fn_is_placeholder[fnv] = r->placeholder;
     G.depth_slots_by_fnv[fnv] = r->depth_tex_slots;
     G.cmp_slots_by_fnv[fnv] = r->cmp_sampler_slots;
+    G.count_by_fnv[fnv] = r->bufinfo_count;
     return r->fn;
 }
 
@@ -614,6 +618,7 @@ bool ensure_shader_fn(ResPtr r) {
         r->placeholder = G.fn_is_placeholder[r->fnv];
         r->depth_tex_slots = G.depth_slots_by_fnv[r->fnv];
         r->cmp_sampler_slots = G.cmp_slots_by_fnv[r->fnv];
+        r->bufinfo_count = G.count_by_fnv[r->fnv];
         auto tg = G.tg_by_fnv.find(r->fnv);
         if (tg != G.tg_by_fnv.end()) {
             r->tg[0]=tg->second[0]; r->tg[1]=tg->second[1];
@@ -629,6 +634,7 @@ bool ensure_shader_fn(ResPtr r) {
         G.fn_is_placeholder[r->fnv] = r->placeholder;
         G.depth_slots_by_fnv[r->fnv] = r->depth_tex_slots;
         G.cmp_slots_by_fnv[r->fnv] = r->cmp_sampler_slots;
+        G.count_by_fnv[r->fnv] = r->bufinfo_count;
         G.tg_by_fnv[r->fnv] = {r->tg[0], r->tg[1], r->tg[2]};
     }
     return r->fn != nil;
@@ -844,6 +850,7 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
         it->second.last_use = ++G.pipe_tick; return it->second.rps;
     }
     if (!G.device || !vs) return nil;
+    fprintf(stderr, "[ac4-metal] stage new render pipeline vs=%08x ps=%08x presents=%llu\n", key.vs_fnv, key.ps_fnv, (unsigned long long)G.stats.presents); fflush(stderr);
     /* Fallback chain: exact layout -> generic -> no descriptor ->
      * placeholders. A draw is never dropped for descriptor alone. */
     struct Attempt { id<MTLFunction> v, p; int mode; };
@@ -890,6 +897,7 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
         it->second.last_use = ++G.pipe_tick; return it->second.cps;
     }
     if (!G.device || !fn) return nil;
+    fprintf(stderr, "[ac4-metal] stage new compute pipeline cs=%08x presents=%llu\n", cs_fnv, (unsigned long long)G.stats.presents); fflush(stderr);
     MTLComputePipelineDescriptor *d = [[MTLComputePipelineDescriptor alloc] init];
     d.computeFunction = fn;
     if (G.archive) {
@@ -1267,6 +1275,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                        indexBuffer:ib indexBufferOffset:off
                      instanceCount:instances baseVertex:base_vertex
                       baseInstance:start_instance];
+        if (!G.stats.draw_indexed) { fprintf(stderr, "[ac4-metal] stage first indexed draw presents=%llu\n", (unsigned long long)G.stats.presents); fflush(stderr); }
         G.stats.draw_indexed++;
     } else {
         [enc drawPrimitives:prim vertexStart:start vertexCount:verts
@@ -1296,6 +1305,18 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                    if (!cb) return; G.cenc = [cb computeCommandEncoder]; }
     id<MTLComputeCommandEncoder> enc = G.cenc;
     [enc setComputePipelineState:pso];
+    /* Phase64: same unbound-slot guard as render (phase59); a CS
+     * fetch from a nil binding is a GPU-fault/validation class.
+     * Real binds below overwrite their slots. */
+    if (G.placeholder_buf)
+        for (NSUInteger i = 0; i < 31; i++)
+            [enc setBuffer:G.placeholder_buf offset:0 atIndex:i];
+    if (G.placeholder_tex)
+        for (NSUInteger i = 0; i < 31; i++)
+            [enc setTexture:G.placeholder_tex atIndex:i];
+    if (G.default_sampler)
+        for (NSUInteger i = 0; i < 16; i++)
+            [enc setSamplerState:G.default_sampler atIndex:i];
     for (int slot = 0; slot < 14; slot++) {
         const CbBind &b = c.cb[AC4_STAGE_CS][slot]; if (!b.h) continue;
         id<MTLBuffer> buf = b.ring_valid ? b.ring : buf_of(b.h);
@@ -1318,6 +1339,13 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         else if (id<MTLBuffer> b = buf_of(h))
             if (24+slot<31) [enc setBuffer:b offset:0 atIndex:(NSUInteger)(24 + slot)];
     }
+    /* Phase64: bufinfo count uniform at buffer(30) (was illegal
+     * 31); bind placeholder (zero count) only for shaders that
+     * declare it, after real binds so UAV6/SRV14 users keep 30. */
+    if (cs->bufinfo_count && G.placeholder_buf)
+        [enc setBuffer:G.placeholder_buf offset:0 atIndex:30];
+    if (!G.stats.dispatches)
+        { fprintf(stderr, "[ac4-metal] stage first dispatch cs=%08x presents=%llu\n", cs->fnv, (unsigned long long)G.stats.presents); fflush(stderr); }
     MTLSize groups = MTLSizeMake(std::max(1u,x), std::max(1u,y), std::max(1u,z));
     uint32_t tx=std::max(1u,cs->tg[0]),ty=std::max(1u,cs->tg[1]),tz=std::max(1u,cs->tg[2]);
     NSUInteger maxtg = pso.maxTotalThreadsPerThreadgroup ? pso.maxTotalThreadsPerThreadgroup : 1024;

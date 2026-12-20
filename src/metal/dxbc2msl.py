@@ -917,7 +917,12 @@ class Translator:
         if n == 'bfi':
             width, off, a, b = S(1,'uint'), S(2,'uint'), S(3,'uint'), S(4,'uint')
             if not need(width, off, a, b): return self.unsupported_stmt(ins)
-            e = 'as_type<float4>(insert_bits(%s, %s, %s, %s))' % (b, a, off, width)
+            # Metal insert_bits offset/bits are scalar uint (DXBC bfi is
+            # per-component): emit one call per component. Phase64:
+            # 33c6a257/d8291a1a/dbdbf3e9 failed on uint4 offset/bits.
+            e = 'as_type<float4>(uint4(%s))' % ', '.join(
+                'insert_bits((%s).%s, (%s).%s, (%s).%s, (%s).%s)'
+                % (b,c,a,c,off,c,width,c) for c in 'xyzw')
             return A(e) or self.unsupported_stmt(ins)
         # integer / bitwise
         int_bin = {'iadd':('int','+'),'imul':('int','*'),
@@ -1050,6 +1055,11 @@ class Translator:
             u = self.uavs.get(slot, dict(dim=3, return_type=5))
             if u.get('dim') == 1:
                 e = 'u%d.read(uint((%s).x))' % (slot, coord)
+            elif u.get('dim') in (5, 8, 10):
+                # texture3d / 2d-array UAV: coord is xyz (phase64:
+                # 34051fcf/5a3e1e12/721a1299/8e03a232/eaeb6197 wrote
+                # uint2 to texture3d, no matching write()).
+                e = 'u%d.read(uint3((%s).xyz))' % (slot, coord)
             else:
                 e = 'u%d.read(uint2((%s).xy))' % (slot, coord)
             return self._wrap_tex_result(e, u)
@@ -1080,6 +1090,8 @@ class Translator:
             elif u.get('return_type') == 3: v = 'as_type<int4>(%s)' % val
             if u.get('dim') == 1:
                 return 'u%d.write(%s, uint((%s).x));' % (slot, v, coord)
+            if u.get('dim') in (5, 8, 10):
+                return 'u%d.write(%s, uint3((%s).xyz));' % (slot, v, coord)
             return 'u%d.write(%s, uint2((%s).xy));' % (slot, v, coord)
         if n == 'store_raw':
             name, info = self._buffer_name(ops[0])
@@ -1139,8 +1151,17 @@ class Translator:
                     attr = '[[user(locn%d)]]%s' % (r, interp_attr)
                 lines.append('    float4 v%d %s;%s' % (r, attr, sig_comment(e)))
             lines.append('};')
-        if stage in ('vs', 'ps') and (out_regs or 12 in used_otypes or 15 in used_otypes):
+        # Phase64: VS with no SV_POSITION output (rain/stream VS:
+        # 1b318a78/60526812/dea6309c/e4b109cf/eecff886) is invalid
+        # in Metal; add a synthetic [[position]] (0,0,0.5,1).
+        vs_no_position = stage == 'vs' and not any(
+            (out_sig.get(r) or {}).get('system_value') == 1 or
+            ((out_sig.get(r) or {}).get('name') or '').upper() == 'SV_POSITION'
+            for r in out_regs)
+        if stage in ('vs', 'ps') and (out_regs or vs_no_position or 12 in used_otypes or 15 in used_otypes):
             lines.append('struct Ac4Out {')
+            if vs_no_position:
+                lines.append('    float4 ac4_pos [[position]]; // synthetic, no SV_POSITION')
             for r in out_regs:
                 e = out_sig.get(r)
                 sysv = e['system_value'] if e else 0
@@ -1219,12 +1240,12 @@ class Translator:
         if any(ins.name == 'bufinfo' for ins in sh.insns):
             for ins in sh.insns:
                 if ins.name == 'bufinfo' and len(ins.operands) > 1:
-                    params.append('constant uint& u%d_count [[buffer(31)]]'
+                    params.append('constant uint& u%d_count [[buffer(30)]]'  # phase64: Metal buffer index max 30 (6b5915ce)
                                   % ins.operands[1].reg())
                     break
         fname = 'ac4_%s_%s' % (stage, sh.fnv)
         if stage == 'vs':
-            ret = 'Ac4Out' if out_regs else 'void'
+            ret = 'Ac4Out' if (out_regs or vs_no_position) else 'void'
             lines.append('vertex %s %s(%s) {' % (ret, fname, ', '.join(params)))
         elif stage == 'ps':
             ret = 'Ac4Out' if (out_regs or 12 in used_otypes) else 'void'
@@ -1279,8 +1300,10 @@ class Translator:
             self.caveats['input coverage mask as constant all-ones'] += 1
 
         def return_stmt():
-            if stage in ('vs', 'ps') and (out_regs or 12 in used_otypes or 15 in used_otypes):
+            if stage in ('vs', 'ps') and (out_regs or vs_no_position or 12 in used_otypes or 15 in used_otypes):
                 parts = ['Ac4Out out;']
+                if vs_no_position:
+                    parts.append('out.ac4_pos = float4(0.0f, 0.0f, 0.5f, 1.0f);')
                 for r in out_regs:
                     parts.append('out.o%d = o%d;' % (r, r))
                 if stage == 'ps' and (12 in used_otypes or 38 in used_otypes or 39 in used_otypes):

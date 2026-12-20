@@ -171,11 +171,11 @@ static void shader_cb(float f, void *ctx){
               bytes+=[fm3 attributesOfItemAtPath:
                   [msl stringByAppendingPathComponent:f] error:nil].fileSize; }
           NSString *marker=[archive stringByAppendingString:@".shaders-done"];
-          /* Phase 63: marker version bumped (sample_compare splat
+          /* Phase 64: marker version bumped (fail14 MSL fixes; was sample_compare splat
            * MSL) so the fixed shaders rebuild even where count and
            * total bytes could otherwise look unchanged. */
           NSString *want=[NSString stringWithFormat:
-              @"v=63-samplecmp n=%lu bytes=%llu\n",
+              @"v=64-fail14 n=%lu bytes=%llu\n",
               (unsigned long)count,bytes];
           NSString *have=[NSString stringWithContentsOfFile:marker
               encoding:NSUTF8StringEncoding error:nil];
