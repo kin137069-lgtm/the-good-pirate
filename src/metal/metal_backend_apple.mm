@@ -645,7 +645,6 @@ uint32_t vertex_format_bytes(MTLVertexFormat f) {
     case MTLVertexFormatUShort2: case MTLVertexFormatShort2Normalized:
     case MTLVertexFormatShort2: case MTLVertexFormatFloat:
     case MTLVertexFormatUInt: case MTLVertexFormatInt: return 4;
-    case MTLVertexFormatUChar4Normalized:
     case MTLVertexFormatUChar4Normalized: case MTLVertexFormatUChar4:
     case MTLVertexFormatChar4Normalized: case MTLVertexFormatChar4: return 4;
     case MTLVertexFormatUChar2Normalized: case MTLVertexFormatUChar2:
