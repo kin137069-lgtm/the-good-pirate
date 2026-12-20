@@ -101,12 +101,17 @@
     /* Phase 60 heartbeat: last-known state survives a kill with
      * no signal (0.58 stopped after Present #329, no crash
      * line); next launch reports this stage. */
-    { char hb[160];
+    { char hb[256];
       snprintf(hb,sizeof hb,
-        "heartbeat presents=%llu draws=%llu indexed=%llu bg=%llu",
+        "heartbeat presents=%llu draws=%llu indexed=%llu bg=%llu/%llu cb=%llu err=%llu tout=%llu gpu=%lluMB",
         (unsigned long long)st.presents,(unsigned long long)st.draws,
         (unsigned long long)st.draw_indexed,
-        (unsigned long long)st.background_presents);
+        (unsigned long long)st.background_presents,
+        (unsigned long long)st.background_discards,
+        (unsigned long long)st.cb_inflight,
+        (unsigned long long)st.cb_errors,
+        (unsigned long long)st.cb_timeouts,
+        (unsigned long long)st.gpu_alloc_mb);
       AC4StageSet(hb); }
     if(st.draw_indexed>0&&_bakeLabel.alpha>0)
         [UIView animateWithDuration:0.4 animations:^{

@@ -49,7 +49,7 @@
        "att=%llu/%llu/%llu skip_rt=%llu skip_pipe=%llu skip_ib=%llu "
        "copy_region=%llu resolves=%llu blits=%llu def=%llu/%llu "
        "pressure=%llu drawable_skip=%llu tex_down=%llu fb_rt=%llu/%llu "
-       "avail=%.0fMB limit=%.0fMB",
+       "avail=%.0fMB limit=%.0fMB cb=%llu/%llu err=%llu tout=%llu gpu=%lluMB bg=%llu/%llu",
       fp/1048576.0,cap,_fps,(unsigned long long)st.presents,
       (unsigned long long)st.draws,(unsigned long long)st.draw_indexed,
       (unsigned long long)st.dispatches,ac4_metal_live_pipelines(),
@@ -70,7 +70,12 @@
       (unsigned long long)st.tex_budget_downgrades,
       (unsigned long long)st.fallback_rt_draws,
       (unsigned long long)st.fallback_rt_clears,
-      av/1048576.0,lim/1048576.0];}
+      av/1048576.0,lim/1048576.0,
+      (unsigned long long)st.cb_inflight,(unsigned long long)st.cb_completed,
+      (unsigned long long)st.cb_errors,(unsigned long long)st.cb_timeouts,
+      (unsigned long long)st.gpu_alloc_mb,
+      (unsigned long long)st.background_presents,
+      (unsigned long long)st.background_discards];}
 - (void)tick{Ac4MetalStats st;ac4_metal_stats(&st);NSDate*now=[NSDate date];
     if(_lastTime){double dt=[now timeIntervalSinceDate:_lastTime];
         if(dt>0)_fps=(st.presents-_lastPresents)/dt;}

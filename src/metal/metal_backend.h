@@ -379,6 +379,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * discarded while backgrounded instead of
                   * submitted to the GPU. */
                  uint64_t background_presents, background_discards;
+                 /* Phase 61: bounded GPU submission + alloc. */
+                 uint64_t cb_inflight, cb_completed, cb_errors,
+                          cb_timeouts, gpu_alloc_mb;
                } Ac4MetalStats;
 void ac4_metal_stats(Ac4MetalStats *out);
 void ac4_metal_stats_dump(void);

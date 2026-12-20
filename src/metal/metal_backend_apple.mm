@@ -117,6 +117,8 @@ struct PipeEntry {
 struct Global {
     bool inited = false;
     std::atomic<int> background{0}; /* phase60 lifecycle */
+    std::atomic<uint64_t> cb_inflight{0}, cb_completed{0}, cb_errors{0}, cb_timeouts{0};
+    dispatch_semaphore_t cb_sem = dispatch_semaphore_create(3); /* phase61 bound */
     Ac4MetalConfig cfg{};
     std::string archive_path, msl_dir;
     id<MTLDevice> device = nil;
@@ -279,16 +281,40 @@ void commit_cb(bool wait = false) {
         return;
     }
     if (G.cb) {
+        /* Phase 61: bound in-flight command buffers (max 3).
+         * 0.58/0.59 both died silently at the logo->TitleScreen
+         * transition with no signal/crash line, RAM far from cap:
+         * unbounded GPU submission accumulating during streaming
+         * is the adjacent proven-risk class. On timeout discard
+         * this buffer instead of submitting more work to a
+         * stalled GPU; guest redraws next present. Completion
+         * handlers take no lock, so waiting here cannot deadlock
+         * against them. */
+        if (dispatch_semaphore_wait(G.cb_sem,
+                dispatch_time(DISPATCH_TIME_NOW, 1000000000)) != 0) {
+            G.cb_timeouts.fetch_add(1);
+            fprintf(stderr, "[ac4-metal] cb bound timeout inflight=%llu "
+                    "presents=%llu; discarding\n",
+                    (unsigned long long)G.cb_inflight.load(),
+                    (unsigned long long)G.stats.presents);
+            G.cb = nil;
+            return;
+        }
         int seg = (int)G.ring_seg;
         G.ring_inflight[seg].fetch_add(1);
+        G.cb_inflight.fetch_add(1);
         [G.cb addCompletedHandler:^(id<MTLCommandBuffer> buf) {
             if (buf.error) {
-                static std::atomic<int> cb_errs{0};
-                if (cb_errs.fetch_add(1) < 20)
-                    fprintf(stderr, "[ac4-metal] command buffer error: %s\n",
+                uint64_t n = G.cb_errors.fetch_add(1) + 1;
+                if (n <= 20)
+                    fprintf(stderr, "[ac4-metal] command buffer error "
+                            "#%llu: %s\n", (unsigned long long)n,
                             buf.error.localizedDescription.UTF8String);
             }
+            G.cb_completed.fetch_add(1);
+            G.cb_inflight.fetch_sub(1);
             G.ring_inflight[seg].fetch_sub(1);
+            dispatch_semaphore_signal(G.cb_sem);
         }];
         [G.cb commit];
         if (wait) [G.cb waitUntilCompleted];
@@ -1705,11 +1731,11 @@ void ac4_metal_set_background(int background) {
         fprintf(stderr, "[ac4-metal] background=%d presents=%llu\n",
                 background ? 1 : 0,
                 (unsigned long long)G.stats.presents);
-    if (background) {
-        AC4_LOCK();
-        end_encoders();
-        if (G.cb) { G.cb = nil; G.stats.background_discards++; }
-    }
+    /* Phase 61: flag only, never AC4_LOCK from the main thread.
+     * Guest present holds the lock across nextDrawable; main
+     * blocking on it during resign-active can stall the very
+     * runloop the compositor needs. Guest commit/present check
+     * the flag and discard encoded work themselves. */
 }
 void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d) {
     AC4_LOCK(); if (!G.inited || !d) return;
@@ -2770,7 +2796,13 @@ void ac4_metal_memory_pressure(int level) {
     }
 }
 void ac4_metal_stats(Ac4MetalStats *out) {
-    AC4_LOCK(); if (out) *out = G.stats;
+    AC4_LOCK(); if (!out) return; *out = G.stats;
+    out->cb_inflight = G.cb_inflight.load();
+    out->cb_completed = G.cb_completed.load();
+    out->cb_errors = G.cb_errors.load();
+    out->cb_timeouts = G.cb_timeouts.load();
+    out->gpu_alloc_mb = G.device ?
+        (uint64_t)(G.device.currentAllocatedSize >> 20) : 0;
 }
 void ac4_metal_stats_dump(void) {
     AC4_LOCK();

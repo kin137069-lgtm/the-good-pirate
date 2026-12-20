@@ -87,7 +87,8 @@ void *ac4_binkvid_open(const char *guest_path, uint32_t w, uint32_t h,
     (void)fps_num; (void)fps_den;
     if (!guest_path || !w || !h) return NULL;
     @autoreleasepool {
-        NSString *path = [NSString stringWithUTF8String:guest_path];
+        NSString *path = [[NSString stringWithUTF8String:guest_path]
+            stringByReplacingOccurrencesOfString:@"\\" withString:@"/"]; /* guest Windows path: lastPathComponent only splits on / (0.59 disclaimer black fallback proved it) */
         NSString *stem = path.lastPathComponent.stringByDeletingPathExtension;
         NSURL *url = stem.length ? ac4_binkvid_locate(stem) : nil;
         if (!url) {
