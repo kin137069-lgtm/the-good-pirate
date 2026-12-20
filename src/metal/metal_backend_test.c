@@ -136,5 +136,27 @@ int main(void){
    assert(a.deferred_executed==b.deferred_executed+1);
    assert(a.pressure_events==b.pressure_events+1);
    assert(ac4_metal_live_pipelines()==0); }
+ /* phase 59: OMSet(7, all-NULL array, 0) + ClearRTV(NULL) video
+  * draw falls back to swapchain; valid RT / depth-only do not */
+ { Ac4MetalStats b,a; ac4_metal_stats(&b);
+   Ac4SwapDesc sd59={1920,1080,28,1,1,0x60,1,0};
+   ac4_metal_create_swapchain(0x5900,&sd59);
+   Ac4MetalHandle nulls[7]={0,0,0,0,0,0,0};
+   ac4_metal_ctx_set_render_targets(0x9000,nulls,7,0);
+   float col[4]={0,0,0,1};
+   ac4_metal_ctx_clear_rtv(0x9000,0,col);
+   ac4_metal_ctx_draw(0x9000,6,0);
+   ac4_metal_stats(&a);
+   assert(a.fallback_rt_draws==b.fallback_rt_draws+1);
+   assert(a.fallback_rt_clears==b.fallback_rt_clears+1);
+   assert(a.draws==b.draws+1);
+   /* valid RTV bound: no fallback */
+   ac4_metal_ctx_set_render_targets(0x9000,(Ac4MetalHandle[]){0x1200},1,0);
+   ac4_metal_ctx_draw(0x9000,6,0);
+   /* depth-only: no fallback (0x1200 as stand-in DSV handle) */
+   ac4_metal_ctx_set_render_targets(0x9000,NULL,0,0x1200);
+   ac4_metal_ctx_draw(0x9000,6,0);
+   ac4_metal_stats(&a);
+   assert(a.fallback_rt_draws==b.fallback_rt_draws+1); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

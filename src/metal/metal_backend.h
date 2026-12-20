@@ -361,6 +361,13 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           deferred_recorded, deferred_executed,
                           pressure_events, drawable_skips,
                           tex_budget_downgrades;
+                 /* Phase 59 (appended): draws encoded to the
+                  * swapchain fallback attachment because the guest
+                  * OM state had no valid RT/DS (device 0.57:
+                  * OMSet(7, array, 0) with no valid RTV in the
+                  * array, ClearRTV(NULL); every video draw
+                  * skipped no-RT). */
+                 uint64_t fallback_rt_draws, fallback_rt_clears;
                } Ac4MetalStats;
 void ac4_metal_stats(Ac4MetalStats *out);
 void ac4_metal_stats_dump(void);

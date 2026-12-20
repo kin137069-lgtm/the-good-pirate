@@ -125,6 +125,9 @@ struct Global {
     id<MTLComputeCommandEncoder> cenc = nil;
     id<MTLBlitCommandEncoder> benc = nil;
     Ac4MetalHandle pass_rtv[8] = {}; uint32_t pass_nrtv = 0; Ac4MetalHandle pass_dsv = 0;
+    Ac4MetalHandle swapchain_h = 0; /* phase59 fallback attachment */
+    id<MTLBuffer> placeholder_buf = nil; /* phase59 unbound-slot guard */
+    id<MTLTexture> placeholder_tex = nil;
     CAMetalLayer *layer = nil; /* retained by app shell; assign here */
     id<MTLBinaryArchive> archive = nil;
     id<MTLDepthStencilState> default_depth = nil;
@@ -821,9 +824,47 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
 }
 
 /* ---- render pass / encoder binding ---- */
+/* Phase 59: effective attachment set, shared by pipeline format
+ * selection and pass creation so they can never disagree.
+ * Device 0.57 proof: guest OMSetRenderTargets(7, array, 0) +
+ * ClearRenderTargetView(NULL) before the Bink video Draw(6); no
+ * valid RTV in the array and no DSV, so every draw skipped
+ * no-RT (att193 skip_rt192, indexed0) while Present blitted the
+ * blank swapchain. The guest never creates an RTV on the
+ * backbuffer in this path. When (and only when) the guest OM
+ * state has no valid color RT and no valid DS, attach the
+ * swapchain texture as RT0 instead of dropping the draw.
+ * A valid guest RT or a depth-only pass is never overridden. */
+struct EffRT { Ac4MetalHandle rtv[8] = {}; uint32_t nrtv = 0;
+               Ac4MetalHandle dsv = 0; bool fallback = false; };
+EffRT effective_rt(const Ctx &c) {
+    EffRT e; e.nrtv = std::min(c.nrtv, 8u); e.dsv = c.dsv;
+    for (uint32_t i = 0; i < 8; i++) e.rtv[i] = c.rtv[i];
+    bool any_color = false;
+    for (uint32_t i = 0; i < e.nrtv; i++) {
+        id<MTLTexture> t = tex_of(e.rtv[i]);
+        if (t && !is_depth_fmt((uint32_t)t.pixelFormat) &&
+            !is_astc_fmt((uint32_t)t.pixelFormat)) any_color = true;
+    }
+    bool any_ds = false;
+    if (e.dsv) { id<MTLTexture> t = tex_of(e.dsv);
+        any_ds = t && is_depth_fmt((uint32_t)t.pixelFormat); }
+    if (!any_color && !any_ds && G.swapchain_h) {
+        id<MTLTexture> t = tex_of(G.swapchain_h);
+        if (t && !is_depth_fmt((uint32_t)t.pixelFormat) &&
+            !is_astc_fmt((uint32_t)t.pixelFormat)) {
+            for (uint32_t i = 0; i < 8; i++) e.rtv[i] = 0;
+            e.rtv[0] = G.swapchain_h; e.nrtv = 1; e.dsv = 0;
+            e.fallback = true;
+        }
+    }
+    return e;
+}
 bool pass_matches(const Ctx &c) {
-    if (!G.renc || G.pass_nrtv != c.nrtv || G.pass_dsv != c.dsv) return false;
-    for (uint32_t i = 0; i < c.nrtv; i++) if (G.pass_rtv[i] != c.rtv[i]) return false;
+    if (!G.renc) return false;
+    EffRT e = effective_rt(c);
+    if (G.pass_nrtv != e.nrtv || G.pass_dsv != e.dsv) return false;
+    for (uint32_t i = 0; i < e.nrtv; i++) if (G.pass_rtv[i] != e.rtv[i]) return false;
     return true;
 }
 id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c) {
@@ -831,15 +872,16 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c) {
     end_encoders();
     id<MTLCommandBuffer> cb = ensure_cb(); if (!cb) return nil;
     MTLRenderPassDescriptor *pd = [MTLRenderPassDescriptor renderPassDescriptor];
+    EffRT eff = effective_rt(c);
     bool any = false; NSUInteger aw=0,ah=0,asc=0;
-    for (uint32_t i = 0; i < c.nrtv && i < 8; i++) {
-        id<MTLTexture> t = tex_of(c.rtv[i]); if (!t) continue;
-        if (is_depth_fmt((uint32_t)t.pixelFormat) || is_astc_fmt((uint32_t)t.pixelFormat)) { logf_throttled("rtv depth/astc skipped",c.rtv[i],(uint32_t)t.pixelFormat); continue; }
+    for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
+        id<MTLTexture> t = tex_of(eff.rtv[i]); if (!t) continue;
+        if (is_depth_fmt((uint32_t)t.pixelFormat) || is_astc_fmt((uint32_t)t.pixelFormat)) { logf_throttled("rtv depth/astc skipped",eff.rtv[i],(uint32_t)t.pixelFormat); continue; }
         if (!aw) { aw=t.width; ah=t.height; asc=t.sampleCount; }
-        else if (t.width!=aw||t.height!=ah||t.sampleCount!=asc) { logf_throttled("rtv size/sample mismatch skipped",c.rtv[i]); continue; }
+        else if (t.width!=aw||t.height!=ah||t.sampleCount!=asc) { logf_throttled("rtv size/sample mismatch skipped",eff.rtv[i]); continue; }
         auto *att = pd.colorAttachments[i];
         att.texture = t; att.storeAction = MTLStoreActionStore; any = true;
-        auto cl = G.clear_rtv.find(c.rtv[i]);
+        auto cl = G.clear_rtv.find(eff.rtv[i]);
         if (cl != G.clear_rtv.end()) {
             att.loadAction = MTLLoadActionClear;
             att.clearColor = MTLClearColorMake(cl->second[0], cl->second[1],
@@ -847,14 +889,14 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c) {
             G.clear_rtv.erase(cl);
         } else att.loadAction = MTLLoadActionLoad;
     }
-    if (c.dsv) {
-        id<MTLTexture> t = tex_of(c.dsv);
-        if (t && !is_depth_fmt((uint32_t)t.pixelFormat)) { logf_throttled("dsv non-depth skipped",c.dsv,(uint32_t)t.pixelFormat); t=nil; }
-        if (t && aw && (t.width!=aw||t.height!=ah||t.sampleCount!=asc)) { logf_throttled("dsv size/sample mismatch skipped",c.dsv); t=nil; }
+    if (eff.dsv) {
+        id<MTLTexture> t = tex_of(eff.dsv);
+        if (t && !is_depth_fmt((uint32_t)t.pixelFormat)) { logf_throttled("dsv non-depth skipped",eff.dsv,(uint32_t)t.pixelFormat); t=nil; }
+        if (t && aw && (t.width!=aw||t.height!=ah||t.sampleCount!=asc)) { logf_throttled("dsv size/sample mismatch skipped",eff.dsv); t=nil; }
         if (t) {
             pd.depthAttachment.texture = t;
             pd.depthAttachment.storeAction = MTLStoreActionStore; any = true;
-            auto cl = G.clear_dsv.find(c.dsv);
+            auto cl = G.clear_dsv.find(eff.dsv);
             if (cl != G.clear_dsv.end()) {
                 pd.depthAttachment.loadAction = MTLLoadActionClear;
                 pd.depthAttachment.clearDepth = cl->second[0];
@@ -870,8 +912,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c) {
     }
     if (!any) return nil;
     @try { G.renc = [cb renderCommandEncoderWithDescriptor:pd]; } @catch(NSException*e){ fprintf(stderr,"[metal] render encoder exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
-    G.pass_nrtv = c.nrtv; G.pass_dsv = c.dsv;
-    for (int i = 0; i < 8; i++) G.pass_rtv[i] = c.rtv[i];
+    G.pass_nrtv = eff.nrtv; G.pass_dsv = eff.dsv;
+    for (int i = 0; i < 8; i++) G.pass_rtv[i] = eff.rtv[i];
     return G.renc;
 }
 void bind_cb(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex) {
@@ -916,6 +958,25 @@ bool gs_hs_ds_bound(Ctx &c) {
 }
 void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPipelineState> pso) {
     [enc setRenderPipelineState:pso];
+    /* Phase 59 GPU page-fault pre-fix (class, not proven slot):
+     * one fault after Present#2 on 0.57. Encoded draws can leave
+     * shader-read buffer/texture slots unbound (guest state-cache
+     * applies max-size arrays full of NULLs; CB/VB offset-oob
+     * binds are skipped). A fetch from a nil binding can fault
+     * on A13. Bind a zero placeholder to every slot first; real
+     * binds below overwrite their slots. */
+    if (G.placeholder_buf) {
+        for (NSUInteger i = 0; i < 31; i++) {
+            [enc setVertexBuffer:G.placeholder_buf offset:0 atIndex:i];
+            [enc setFragmentBuffer:G.placeholder_buf offset:0 atIndex:i];
+        }
+    }
+    if (G.placeholder_tex) {
+        for (NSUInteger i = 0; i < 31; i++) {
+            [enc setVertexTexture:G.placeholder_tex atIndex:i];
+            [enc setFragmentTexture:G.placeholder_tex atIndex:i];
+        }
+    }
     ResPtr depth = find_res(c.depth);
     [enc setDepthStencilState:(depth && depth->depth_state) ? depth->depth_state
                                                             : G.default_depth];
@@ -946,7 +1007,8 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
             sr.y = (NSUInteger)std::max(0, c.sc[i][1]);
             sr.width = (NSUInteger)std::max(0, c.sc[i][2] - c.sc[i][0]);
             sr.height = (NSUInteger)std::max(0, c.sc[i][3] - c.sc[i][1]);
-            id<MTLTexture> rt0 = c.nrtv?tex_of(c.rtv[0]):(c.dsv?tex_of(c.dsv):nil);
+            EffRT eff = effective_rt(c);
+            id<MTLTexture> rt0 = eff.nrtv?tex_of(eff.rtv[0]):(eff.dsv?tex_of(eff.dsv):nil);
             if (rt0) { if (sr.x>=rt0.width||sr.y>=rt0.height) break;
                 sr.width=std::min(sr.width,rt0.width-sr.x);
                 sr.height=std::min(sr.height,rt0.height-sr.y); }
@@ -987,9 +1049,10 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c) {
      * so pipeline and pass disagreed (validation class). */
     uint32_t sample_count = 1;
     NSUInteger aw = 0, ah = 0, asc = 0;
-    for (uint32_t i = 0; i < c.nrtv && i < 8; i++) {
+    EffRT eff = effective_rt(c); /* phase59: rt_format = fallback tex */
+    for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
         uint32_t fmt = 0; ResPtr owner;
-        id<MTLTexture> t = tex_of(c.rtv[i], &fmt, &owner);
+        id<MTLTexture> t = tex_of(eff.rtv[i], &fmt, &owner);
         if (!t || is_depth_fmt((uint32_t)t.pixelFormat) ||
             is_astc_fmt((uint32_t)t.pixelFormat)) continue;
         if (!aw) { aw = t.width; ah = t.height; asc = t.sampleCount; }
@@ -999,8 +1062,8 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c) {
         if (t.sampleCount > sample_count)
             sample_count = (uint32_t)t.sampleCount;
     }
-    if (c.dsv) {
-        uint32_t fmt = 0; id<MTLTexture> t = tex_of(c.dsv, &fmt);
+    if (eff.dsv) {
+        uint32_t fmt = 0; id<MTLTexture> t = tex_of(eff.dsv, &fmt);
         if (t && is_depth_fmt((uint32_t)t.pixelFormat) &&
             (!aw || (t.width == aw && t.height == ah &&
                      t.sampleCount == asc))) {
@@ -1056,8 +1119,9 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
     id<MTLRenderCommandEncoder> enc = ensure_render_encoder(c);
     if (!enc) { G.stats.skipped_no_rt++;
         logf_throttled("draw skipped: no render target",
-                       c.nrtv ? c.rtv[0] : 0, c.dsv);
+                       c.nrtv, c.nrtv ? c.rtv[0] : 0);
         return; }
+    if (effective_rt(c).fallback) G.stats.fallback_rt_draws++;
     apply_render_state(enc, c, pso);
     MTLPrimitiveType prim = primitive_type(c.topology);
     if (indexed) {
@@ -1127,6 +1191,15 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     G.stats.dispatches++;
 }
 void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
+    /* Phase 59: guest clears NULL RTV before the video draw; that
+     * clear belongs to the fallback swapchain attachment. */
+    id<MTLTexture> ct = tex_of(rtv);
+    if ((!ct || is_depth_fmt((uint32_t)ct.pixelFormat) ||
+         is_astc_fmt((uint32_t)ct.pixelFormat)) && G.swapchain_h &&
+        tex_of(G.swapchain_h)) {
+        rtv = G.swapchain_h; G.stats.fallback_rt_clears++;
+        logf_throttled("clearRTV fallback to swapchain", rtv);
+    }
     G.clear_rtv[rtv] = {rgba[0], rgba[1], rgba[2], rgba[3]};
     if (G.renc) { /* mid-pass clear: restart pass so loadAction applies */
         Ctx saved = c; saved.rtv[0] = rtv; saved.nrtv = 1; saved.dsv = 0;
@@ -1554,6 +1627,19 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
     for (int i = 0; i < 3; i++)
         G.ring[i] = [G.device newBufferWithLength:G.ring_seg_bytes
                                           options:MTLResourceStorageModeShared];
+    G.placeholder_buf = [G.device newBufferWithLength:65536
+        options:MTLResourceStorageModeShared];
+    if (G.placeholder_buf) memset(G.placeholder_buf.contents, 0, 65536);
+    { MTLTextureDescriptor *ptd = [MTLTextureDescriptor
+          texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+          width:1 height:1 mipmapped:NO];
+      ptd.usage = MTLTextureUsageShaderRead;
+      ptd.storageMode = MTLStorageModeShared;
+      @try { G.placeholder_tex = [G.device newTextureWithDescriptor:ptd]; }
+      @catch (NSException *e) { G.placeholder_tex = nil; }
+      if (G.placeholder_tex) { uint32_t px = 0;
+          [G.placeholder_tex replaceRegion:MTLRegionMake2D(0,0,1,1)
+              mipmapLevel:0 withBytes:&px bytesPerRow:4]; } }
     std::vector<uint32_t> dw = {1,1,2,0,0xff,0xff,1,1,1,8,1,1,1,8};
     G.default_depth = make_depth_state(dw);
     std::vector<uint32_t> sw = {0x15,3,3,3,0,1,2,0,0,0,0,0,0x7f7fffff};
@@ -1629,6 +1715,7 @@ void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d) {
         G.layer.pixelFormat = (MTLPixelFormat)r->mtl_format;
         G.layer.drawableSize = CGSizeMake(w, ht);
     }
+    G.swapchain_h = h; /* phase59 */
     G.res[h] = r;
 }
 void ac4_metal_swapchain_resize(Ac4MetalHandle h, uint32_t w, uint32_t ht) {
@@ -1666,6 +1753,7 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
     @autoreleasepool {
     AC4_LOCK(); (void)sync_interval; /* vsync is the layer's displaySync */
     end_encoders();
+    if (h && tex_of(h)) G.swapchain_h = h; /* phase59 authoritative */
     ResPtr swap = find_res(h);
     id<MTLTexture> swap_tex = tex_of(h);
     if (G.layer && swap_tex) {
@@ -2649,7 +2737,7 @@ void ac4_metal_stats_dump(void) {
         "att=%llu/%llu/%llu skip_rt=%llu skip_pipe=%llu skip_ib=%llu "
         "copy_region=%llu resolves=%llu blits=%llu def_rec=%llu "
         "def_exec=%llu pressure=%llu drawable_skip=%llu "
-        "tex_downgrade=%llu\n",
+        "tex_downgrade=%llu fb_rt=%llu/%llu\n",
         (unsigned long long)s.draws, (unsigned long long)s.draw_indexed,
         (unsigned long long)s.dispatches, (unsigned long long)s.presents,
         (unsigned long long)s.maps, (unsigned long long)s.unmaps,
@@ -2685,7 +2773,9 @@ void ac4_metal_stats_dump(void) {
         (unsigned long long)s.deferred_executed,
         (unsigned long long)s.pressure_events,
         (unsigned long long)s.drawable_skips,
-        (unsigned long long)s.tex_budget_downgrades);
+        (unsigned long long)s.tex_budget_downgrades,
+        (unsigned long long)s.fallback_rt_draws,
+        (unsigned long long)s.fallback_rt_clears);
 }
 } /* extern "C" */
 #endif /* __APPLE__ */

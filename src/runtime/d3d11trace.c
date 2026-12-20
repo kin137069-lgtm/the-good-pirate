@@ -1307,7 +1307,7 @@ static void metal_forward_ctx(Cpu*c,int iface,int method,Obj*o){
     if(iface==AC4_IF_SWAPCHAIN&&method==13){ /* ResizeBuffers */
         ac4_metal_swapchain_resize(self,arg(c,2),arg(c,3)); return; }
     if(iface!=AC4_IF_CONTEXT) return;
-    Ac4MetalHandle hs[32]; uint32_t n;
+    Ac4MetalHandle hs[32]={0}; uint32_t n; /* phase59: log-safe */
     switch(method){
     case 7: case 16: case 22: case 62: case 66: case 71: { /* SetCB */
         int stg=method==7?0:method==16?2:method==22?1:method==62?3:method==66?4:5;
@@ -1384,6 +1384,11 @@ static void metal_forward_ctx(Cpu*c,int iface,int method,Obj*o){
              arg(c,3),arg(c,4)); break;
     case 24: ac4_metal_ctx_set_topology(self,arg(c,1)); break;
     case 33: n=arg(c,1); metal_handles(c,arg(c,2),n,hs);
+        { static unsigned om59_n; unsigned k=++om59_n;
+          if(k<=8||k%1000==0) fprintf(stderr,
+            "[d3d] OMSetRenderTargets #%u n=%u rtv=%x %x %x %x %x %x %x %x dsv=%x\n",
+            k,n,hs[0],n>1?hs[1]:0,n>2?hs[2]:0,n>3?hs[3]:0,
+            n>4?hs[4]:0,n>5?hs[5]:0,n>6?hs[6]:0,n>7?hs[7]:0,arg(c,3)); }
         ac4_metal_ctx_set_render_targets(self,hs,n,arg(c,3)); break;
     case 34: { /* OMSetRenderTargetsAndUnorderedAccessViews */
         Ac4MetalHandle uhs[32]; uint32_t nu=arg(c,5);

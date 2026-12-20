@@ -48,7 +48,7 @@
        "indexed=%llu dispatch=%llu pipelines=%u evictions=%u astc_ph=%llu "
        "att=%llu/%llu/%llu skip_rt=%llu skip_pipe=%llu skip_ib=%llu "
        "copy_region=%llu resolves=%llu blits=%llu def=%llu/%llu "
-       "pressure=%llu drawable_skip=%llu tex_down=%llu "
+       "pressure=%llu drawable_skip=%llu tex_down=%llu fb_rt=%llu/%llu "
        "avail=%.0fMB limit=%.0fMB",
       fp/1048576.0,cap,_fps,(unsigned long long)st.presents,
       (unsigned long long)st.draws,(unsigned long long)st.draw_indexed,
@@ -68,6 +68,8 @@
       (unsigned long long)st.pressure_events,
       (unsigned long long)st.drawable_skips,
       (unsigned long long)st.tex_budget_downgrades,
+      (unsigned long long)st.fallback_rt_draws,
+      (unsigned long long)st.fallback_rt_clears,
       av/1048576.0,lim/1048576.0];}
 - (void)tick{Ac4MetalStats st;ac4_metal_stats(&st);NSDate*now=[NSDate date];
     if(_lastTime){double dt=[now timeIntervalSinceDate:_lastTime];
