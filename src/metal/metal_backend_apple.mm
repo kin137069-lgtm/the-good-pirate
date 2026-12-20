@@ -1487,13 +1487,13 @@ void impl_clear_dsv(Ctx &c, Ac4MetalHandle dsv, uint32_t flags, float depth, uin
 /* Phase 68 wrappers below (before replay): copy/copyRegion/mips/
  * clearUAV/update encode log-not-abort, same as draw/dispatch. */
 void impl_copy(Ac4MetalHandle dst_h, Ac4MetalHandle src_h);
-void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
+void impl_copy_region(Ac4MetalHandle dst_h, uint32_t dst_sub,
                       uint32_t dx, uint32_t dy, uint32_t dz,
                       Ac4MetalHandle src_h, uint32_t src_sub,
                       const uint32_t box[6], bool has_box);
 void impl_generate_mips(Ac4MetalHandle srv);
 void impl_clear_uav(Ac4MetalHandle uav, const uint32_t v[4], bool is_float);
-void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
+void impl_update(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
                  size_t bytes, uint32_t row_pitch);
 void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
     id<MTLBuffer> db = buf_of(dst_h), sb = buf_of(src_h);
@@ -1555,7 +1555,7 @@ bool impl_resolve_tex(id<MTLTexture> dt, uint32_t dmip, uint32_t dslice,
     G.stats.resolves++;
     return true;
 }
-void impl_copy_region(Ac4MetalHandle dst_h, uint32_t dst_sub,
+void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
                       uint32_t dx, uint32_t dy, uint32_t dz,
                       Ac4MetalHandle src_h, uint32_t src_sub,
                       const uint32_t box[6], bool has_box) {
@@ -1715,7 +1715,7 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
     }
     logf_throttled("clearUAV: no resource", uav);
 }
-void impl_update(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
+void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
                  size_t bytes, uint32_t row_pitch) {
     if (!data || !bytes) return;
     ResPtr owner; id<MTLBuffer> b = buf_of(dst_h, &owner);
