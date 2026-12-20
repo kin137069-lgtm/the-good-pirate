@@ -102,9 +102,12 @@
     /* Phase 60 heartbeat: last-known state survives a kill with
      * no signal (0.58 stopped after Present #329, no crash
      * line); next launch reports this stage. */
-    { char hb[256];
+    { char hb[320];
+      /* Phase 63: heartbeat carries RAM/avail + live pipelines so
+       * a silent kill at a transition reports memory state, not
+       * just presents (0.61 died ram401 gpu92 cb err0). */
       snprintf(hb,sizeof hb,
-        "heartbeat presents=%llu draws=%llu indexed=%llu bg=%llu/%llu cb=%llu err=%llu tout=%llu gpu=%lluMB",
+        "heartbeat presents=%llu draws=%llu indexed=%llu bg=%llu/%llu cb=%llu err=%llu tout=%llu gpu=%lluMB ram=%lluMB avail=%lluMB pipe=%u",
         (unsigned long long)st.presents,(unsigned long long)st.draws,
         (unsigned long long)st.draw_indexed,
         (unsigned long long)st.background_presents,
@@ -112,7 +115,10 @@
         (unsigned long long)st.cb_inflight,
         (unsigned long long)st.cb_errors,
         (unsigned long long)st.cb_timeouts,
-        (unsigned long long)st.gpu_alloc_mb);
+        (unsigned long long)st.gpu_alloc_mb,
+        (unsigned long long)(AC4Perf.physFootprintBytes>>20),
+        (unsigned long long)(AC4Perf.availableMemoryBytes>>20),
+        ac4_metal_live_pipelines());
       AC4StageSet(hb); }
     /* Phase 62: real pixels (Bink Draw(6), indexed still 0) hide
      * the line; it only shows while building (progress<1). */

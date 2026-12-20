@@ -451,8 +451,10 @@ class Translator:
                     self.icb.append(tuple(vals[i:i+4]))
             elif n == 'dcl_thread_group' and len(ins.payload) >= 3:
                 self.thread_group = tuple(ins.payload[:3])
-            elif n in ('sample_c','sample_c_lz','gather4_c') and len(ins.operands) >= 3:
-                slot = ins.operands[2].reg()
+            elif n in ('sample_c','sample_c_lz','gather4_c','gather4_po_c') \
+                    and len(ins.operands) >= 4:
+                # gather4_po_c: dest, coord, offset, resource, sampler, ref
+                slot = ins.operands[3 if n == 'gather4_po_c' else 2].reg()
                 if slot is not None: self.depth_resources.add(slot)
         for e in self.sh.inputs + self.sh.outputs:
             if e['component_type'] in (1, 2) and not e['system_value']:
@@ -638,9 +640,15 @@ class Translator:
         return expr
 
     def tex_sample(self, ins, mode):
-        """mode: sample|sample_l|sample_b|sample_c|sample_c_lz|sample_d|gather4"""
+        """mode: sample|sample_l|sample_b|sample_c|sample_c_lz|sample_d|
+        gather4|gather4_c|gather4_po|gather4_po_c. Operand layouts:
+        gather4_po[_c] inserts a programmable offset at operand 2,
+        shifting resource/sampler[/ref] one slot later."""
         ops = ins.operands
-        coord = self.src(ops[1]); res_slot = ops[2].reg(); samp_slot = ops[3].reg()
+        po = mode in ('gather4_po', 'gather4_po_c')
+        ri = 3 if po else 2          # resource operand index
+        coord = self.src(ops[1]); res_slot = ops[ri].reg()
+        samp_slot = ops[ri + 1].reg()
         if coord is None or res_slot is None or samp_slot is None:
             return None
         res = self.resources.get(res_slot, dict(dim=3, return_type=5))
@@ -667,9 +675,30 @@ class Translator:
                 self.caveats['sample_c_lz: Metal sample_compare has no explicit '
                              'LOD; emitted plain sample_compare, runtime must '
                              'bind a lod-clamped (level 0) comparison sampler'] += 1
-            return '%s.sample_compare(%s, %s%s, (%s).x%s)' % (
+            # Phase 63: MSL sample_compare returns a scalar float, but
+            # assign() selects dest-mask components off the result
+            # (r5.w = (...).w), which does not compile on a scalar
+            # ("member reference base type 'float' is not a structure").
+            # DXBC sample_c writes the scalar to every masked dest
+            # component, so splat it to float4 first.
+            return 'float4(%s.sample_compare(%s, %s%s, (%s).x%s))' % (
                 t, s, c, array_arg, ref, off_arg)
-        if mode == 'gather4':
+        if mode in ('gather4', 'gather4_c', 'gather4_po', 'gather4_po_c'):
+            if po:
+                poff = self.src(ops[2], 'int')
+                if poff is None: return None
+                # programmable offset replaces the immediate offset;
+                # MSL gather offset is int2 (2d/depth2d only)
+                off_arg = ', int2((%s).xy)' % poff
+            if mode in ('gather4_c', 'gather4_po_c'):
+                ref = self.src(ops[ri + 2])
+                if ref is None: return None
+                # gather_compare already returns float4 (one compare
+                # result per gathered texel): no splat, no swizzle fix.
+                # Cube forms take no offset argument in MSL.
+                goff = '' if dim in (6, 10) else off_arg
+                return '%s.gather_compare(%s, %s%s, (%s).x%s)' % (
+                    t, s, c, array_arg, ref, goff)
             e = '%s.gather(%s, %s%s%s)' % (t, s, c, array_arg, off_arg)
             return self._wrap_tex_result(e, res)
         extra = ''
@@ -946,7 +975,8 @@ class Translator:
             return A(e) or self.unsupported_stmt(ins)
         # texture ops
         if n in ('sample','sample_l','sample_b','sample_c','sample_c_lz',
-                 'sample_d','gather4'):
+                 'sample_d','gather4','gather4_c','gather4_po',
+                 'gather4_po_c'):
             e = self.tex_sample(ins, n)
             if e is None: return self.unsupported_stmt(ins)
             return A(e) or self.unsupported_stmt(ins)

@@ -67,6 +67,10 @@ struct Res {
     /* shader */
     int stage = 0; uint32_t fnv = 0; id<MTLFunction> fn = nil;
     uint32_t tg[3] = {64,1,1}; bool placeholder = false;
+    /* phase63: shader-declared depth texture / comparison sampler
+     * slots parsed from MSL; sampler state comparison flag */
+    std::vector<int> depth_tex_slots, cmp_sampler_slots;
+    bool sampler_comparison = false;
     /* input layout */
     uint32_t elem_count = 0, desc_fnv = 0;
     std::vector<Ac4InputElem> elems; /* phase 58 real elements */
@@ -132,6 +136,11 @@ struct Global {
     Ac4MetalHandle swapchain_h = 0; /* phase59 fallback attachment */
     id<MTLBuffer> placeholder_buf = nil; /* phase59 unbound-slot guard */
     id<MTLTexture> placeholder_tex = nil;
+    id<MTLTexture> placeholder_depth_tex = nil; /* phase63 */
+    id<MTLSamplerState> placeholder_cmp_sampler = nil; /* phase63 */
+    std::unordered_map<uint32_t, bool> fn_is_placeholder; /* phase63 */
+    std::unordered_map<uint32_t, std::vector<int>> depth_slots_by_fnv;
+    std::unordered_map<uint32_t, std::vector<int>> cmp_slots_by_fnv;
     CAMetalLayer *layer = nil; /* retained by app shell; assign here */
     id<MTLBinaryArchive> archive = nil;
     id<MTLDepthStencilState> default_depth = nil;
@@ -538,6 +547,33 @@ bool load_shader_function(ResPtr r) {
             if (tg && sscanf(tg, "dcl_thread_group %u, %u, %u", &x, &y, &z) == 3 && x && y && z) {
                 r->tg[0]=x; r->tg[1]=y; r->tg[2]=z;
             }
+            /* Phase 63: record depth/comparison slots this shader
+             * declares (depth2d<float> t15 [[texture(15)]],
+             * sampler s15 [[sampler(15)]] /* comparison sampler */)
+             * so apply_render_state can bind class-correct
+             * placeholders when the guest leaves them unbound or
+             * binds a non-depth texture / non-comparison sampler.
+             * The BGRA placeholder + default sampler at a used
+             * depth slot is a Metal validation-abort class, newly
+             * reachable now that sample_compare shaders compile. */
+            r->depth_tex_slots.clear(); r->cmp_sampler_slots.clear();
+            for (size_t pos = 0; (pos = src.find("depth", pos)) !=
+                     std::string::npos; pos += 5) {
+                size_t a = src.find("[[texture(", pos);
+                if (a == std::string::npos || a - pos > 48) continue;
+                int slot = atoi(src.c_str() + a + 10);
+                if (slot >= 0 && slot < 31)
+                    r->depth_tex_slots.push_back(slot);
+            }
+            for (size_t pos = 0; (pos = src.find(
+                     "/* comparison sampler */", pos)) !=
+                     std::string::npos; pos += 24) {
+                size_t a = src.rfind("[[sampler(", pos);
+                if (a == std::string::npos || pos - a > 48) continue;
+                int slot = atoi(src.c_str() + a + 10);
+                if (slot >= 0 && slot < 16)
+                    r->cmp_sampler_slots.push_back(slot);
+            }
             r->fn = compile_msl(src, entry);
             if (r->fn) { r->placeholder = false; return true; }
         }
@@ -553,8 +589,12 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
     if (it != G.fn_by_fnv.end()) return it->second;
     auto r = std::make_shared<Res>(); r->kind = RK_SHADER; r->stage = stage; r->fnv = fnv;
     if (!load_shader_function(r)) return nil;
-    if (G.fn_by_fnv.size() > 4096) { G.fn_by_fnv.clear(); G.tg_by_fnv.clear(); }
+    if (G.fn_by_fnv.size() > 4096) { G.fn_by_fnv.clear(); G.tg_by_fnv.clear();
+        G.fn_is_placeholder.clear(); }
     G.fn_by_fnv[fnv] = r->fn; G.tg_by_fnv[fnv] = {r->tg[0], r->tg[1], r->tg[2]};
+    G.fn_is_placeholder[fnv] = r->placeholder;
+    G.depth_slots_by_fnv[fnv] = r->depth_tex_slots;
+    G.cmp_slots_by_fnv[fnv] = r->cmp_sampler_slots;
     return r->fn;
 }
 
@@ -569,6 +609,11 @@ bool ensure_shader_fn(ResPtr r) {
     auto cached = G.fn_by_fnv.find(r->fnv);
     if (cached != G.fn_by_fnv.end() && cached->second) {
         r->fn = cached->second;
+        /* phase63: building pre-compiled this fn; restore its
+         * placeholder flag + depth/comparison slots */
+        r->placeholder = G.fn_is_placeholder[r->fnv];
+        r->depth_tex_slots = G.depth_slots_by_fnv[r->fnv];
+        r->cmp_sampler_slots = G.cmp_slots_by_fnv[r->fnv];
         auto tg = G.tg_by_fnv.find(r->fnv);
         if (tg != G.tg_by_fnv.end()) {
             r->tg[0]=tg->second[0]; r->tg[1]=tg->second[1];
@@ -578,8 +623,12 @@ bool ensure_shader_fn(ResPtr r) {
     }
     if (!load_shader_function(r)) return false;
     if (r->fn) {
-        if (G.fn_by_fnv.size() > 4096) { G.fn_by_fnv.clear(); G.tg_by_fnv.clear(); }
+        if (G.fn_by_fnv.size() > 4096) { G.fn_by_fnv.clear(); G.tg_by_fnv.clear();
+            G.fn_is_placeholder.clear(); }
         G.fn_by_fnv[r->fnv] = r->fn;
+        G.fn_is_placeholder[r->fnv] = r->placeholder;
+        G.depth_slots_by_fnv[r->fnv] = r->depth_tex_slots;
+        G.cmp_slots_by_fnv[r->fnv] = r->cmp_sampler_slots;
         G.tg_by_fnv[r->fnv] = {r->tg[0], r->tg[1], r->tg[2]};
     }
     return r->fn != nil;
@@ -1057,6 +1106,41 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
     bind_cb(enc, c, AC4_STAGE_PS, false);
     bind_srv_sampler(enc, c, AC4_STAGE_VS, true);
     bind_srv_sampler(enc, c, AC4_STAGE_PS, false);
+    /* Phase 63: class-correct placeholders for shader-declared
+     * depth/comparison slots the guest left unbound or bound with
+     * the wrong class (BGRA placeholder tex / non-comparison
+     * default sampler there is a validation-abort class at draw
+     * time, newly reachable with sample_compare shaders fixed).
+     * Guest bindings of the right class are never touched. */
+    for (int stage_i = 0; stage_i < 2; stage_i++) {
+        int stage = stage_i ? AC4_STAGE_PS : AC4_STAGE_VS;
+        bool vertex = stage_i == 0;
+        ResPtr sh = find_res(c.shader[stage]);
+        if (!sh || sh->placeholder) continue;
+        for (int slot : sh->depth_tex_slots) {
+            id<MTLTexture> t = tex_of(c.srv[stage][slot]);
+            if (t && is_depth_fmt((uint32_t)t.pixelFormat)) continue;
+            if (!G.placeholder_depth_tex) continue;
+            logf_throttled("depth slot placeholder bound", slot,
+                           t ? (uint32_t)t.pixelFormat : 0);
+            if (vertex) [enc setVertexTexture:G.placeholder_depth_tex
+                                      atIndex:(NSUInteger)slot];
+            else [enc setFragmentTexture:G.placeholder_depth_tex
+                                 atIndex:(NSUInteger)slot];
+        }
+        for (int slot : sh->cmp_sampler_slots) {
+            ResPtr sr = find_res(c.sampler[stage][slot]);
+            if (sr && sr->sampler_state && sr->sampler_comparison)
+                continue;
+            if (!G.placeholder_cmp_sampler) continue;
+            logf_throttled("comparison sampler placeholder bound", slot,
+                           sr ? 1 : 0);
+            if (vertex) [enc setVertexSamplerState:G.placeholder_cmp_sampler
+                                          atIndex:(NSUInteger)slot];
+            else [enc setFragmentSamplerState:G.placeholder_cmp_sampler
+                                     atIndex:(NSUInteger)slot];
+        }
+    }
     for (int slot = 0; slot < 15; slot++) { /* PS UAVs: tex idx<31 */
         Ac4MetalHandle h = c.uav[slot]; if (!h) continue;
         if (id<MTLTexture> t = tex_of(h))
@@ -1160,6 +1244,10 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                        c.nrtv, c.nrtv ? c.rtv[0] : 0);
         return; }
     if (effective_rt(c).fallback) G.stats.fallback_rt_draws++;
+    /* Phase 63 log-not-abort: a Metal validation NSException while
+     * encoding must skip this draw and discard the command buffer,
+     * never kill the process at a scene transition. */
+    @try {
     apply_render_state(enc, c, pso);
     MTLPrimitiveType prim = primitive_type(c.topology);
     if (indexed) {
@@ -1184,6 +1272,16 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         [enc drawPrimitives:prim vertexStart:start vertexCount:verts
               instanceCount:instances baseInstance:start_instance];
         G.stats.draws++;
+    }
+    } @catch (NSException *e) {
+        fprintf(stderr, "[ac4-metal] draw encode exception skipped "
+                "presents=%llu draws=%llu: %s\n",
+                (unsigned long long)G.stats.presents,
+                (unsigned long long)G.stats.draws,
+                e.reason ? e.reason.UTF8String : "?");
+        G.stats.skipped_no_pipeline++;
+        end_encoders();
+        if (G.cb) { G.cb = nil; G.stats.background_discards++; }
     }
 }
 void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
@@ -1225,8 +1323,16 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     NSUInteger maxtg = pso.maxTotalThreadsPerThreadgroup ? pso.maxTotalThreadsPerThreadgroup : 1024;
     while ((uint64_t)tx*ty*tz > maxtg) { if (tz>1) tz--; else if (ty>1) ty--; else if (tx>1) tx--; else break; }
     MTLSize tg = MTLSizeMake(tx,ty,tz);
-    [enc dispatchThreadgroups:groups threadsPerThreadgroup:tg];
-    G.stats.dispatches++;
+    @try { [enc dispatchThreadgroups:groups threadsPerThreadgroup:tg];
+           G.stats.dispatches++; }
+    @catch (NSException *e) {
+        fprintf(stderr, "[ac4-metal] dispatch encode exception skipped "
+                "presents=%llu: %s\n",
+                (unsigned long long)G.stats.presents,
+                e.reason ? e.reason.UTF8String : "?");
+        end_encoders();
+        if (G.cb) { G.cb = nil; G.stats.background_discards++; }
+    }
 }
 void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
     /* Phase 59: guest clears NULL RTV before the video draw; that
@@ -1682,6 +1788,24 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
     G.default_depth = make_depth_state(dw);
     std::vector<uint32_t> sw = {0x15,3,3,3,0,1,2,0,0,0,0,0,0x7f7fffff};
     G.default_sampler = make_sampler_state(sw);
+    { /* Phase 63 class-correct placeholders (see load_shader_function) */
+      MTLTextureDescriptor *dtd = [MTLTextureDescriptor
+          texture2DDescriptorWithPixelFormat:(MTLPixelFormat)AC4_MTL_DEPTH32_FLOAT
+          width:1 height:1 mipmapped:NO];
+      dtd.usage = MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget;
+      dtd.storageMode = MTLStorageModePrivate;
+      @try { G.placeholder_depth_tex = [G.device newTextureWithDescriptor:dtd]; }
+      @catch (NSException *e) { G.placeholder_depth_tex = nil; }
+      MTLSamplerDescriptor *csd = [[MTLSamplerDescriptor alloc] init];
+      csd.minFilter = MTLSamplerMinMagFilterLinear;
+      csd.magFilter = MTLSamplerMinMagFilterLinear;
+      csd.mipFilter = MTLSamplerMipFilterNearest;
+      csd.sAddressMode = MTLSamplerAddressModeClampToEdge;
+      csd.tAddressMode = MTLSamplerAddressModeClampToEdge;
+      csd.compareFunction = MTLCompareFunctionLessEqual;
+      @try { G.placeholder_cmp_sampler =
+                 [G.device newSamplerStateWithDescriptor:csd]; }
+      @catch (NSException *e) { G.placeholder_cmp_sampler = nil; } }
     if (!G.archive_path.empty()) {
         if (@available(iOS 14.0, macOS 11.0, *)) {
             MTLBinaryArchiveDescriptor *ad = [[MTLBinaryArchiveDescriptor alloc] init];
@@ -2268,7 +2392,9 @@ void ac4_metal_create_state(Ac4MetalHandle h, int kind,
                     = r->blend; break;
         case 1: r->depth_state = make_depth_state(r->words); break;
         case 2: r->raster = parse_raster(r->words); break;
-        case 3: r->sampler_state = make_sampler_state(r->words); break;
+        case 3: r->sampler_state = make_sampler_state(r->words);
+                r->sampler_comparison =
+                    (word_at(r->words, 0, 0x15) & 0x80) != 0; break;
         }
     }
     G.res[h] = r; G.stats.states++;
@@ -2770,7 +2896,15 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
                 int st = !strcmp(stage,"vs") ? AC4_STAGE_VS :
                          !strcmp(stage,"ps") ? AC4_STAGE_PS :
                          !strcmp(stage,"cs") ? AC4_STAGE_CS : -1;
-                if (st >= 0 && function_for_fnv(fnv, st)) ok++; else fail++;
+                /* Phase 63: a placeholder fallback is a FAILED
+                 * build, not ok -- 0.61 reported ok=1649 while 143
+                 * sample_compare shaders had not compiled. */
+                bool real = st >= 0 && function_for_fnv(fnv, st) &&
+                            !G.fn_is_placeholder[fnv];
+                if (real) ok++;
+                else { fail++;
+                       if (fail <= 20)
+                           ac4_bake_log("shader build FAIL %s", f.UTF8String); }
             } else fail++;
         }
         if (progress && ((i + 1) % 16 == 0 || i + 1 == n))
