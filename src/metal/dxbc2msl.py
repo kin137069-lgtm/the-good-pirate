@@ -633,6 +633,25 @@ class Translator:
                         s4((e >> 17) & 0xf))
         return None
 
+    def _res_swizzle(self, operand, expr):
+        """Phase 70 green root, exact: the DXBC resource operand
+        swizzle permutes the sampled/loaded result (sample r0, uv,
+        t1.yxzw, s1 => r0.y = texel.x). Ignoring it read cR as
+        texel.y = 0 on the R8 Bink plane -> green disclaimer/
+        logos/title/menu, while decode/upload/bind logs all
+        proved chroma present (mean ~128, bound 640x360 R8).
+        Census: 1495 sample/sample_l/ld/ld_ms + 470 resinfo
+        insns in 395+ shaders carry non-identity swizzles.
+        Gather/sample_c excluded: gather swizzle selects the
+        gathered component (all identity in census), sample_c
+        result is a splatted scalar."""
+        if operand is None or operand.selection != 1:
+            return expr
+        sw = tuple(operand.swizzle)
+        if sw == (0, 1, 2, 3):
+            return expr
+        return '(%s).%s' % (expr, ''.join(COMP[s] for s in sw))
+
     def _wrap_tex_result(self, expr, res):
         rt = res.get('return_type', 5) if res else 5
         if rt == 4: return 'as_type<float4>(uint4(%s))' % expr
@@ -719,8 +738,9 @@ class Translator:
         # depth texture sampled normally returns float; widen
         if res_slot in self.depth_resources:
             e = 'float4(%s, 0.0f, 0.0f, 1.0f)' % e
-            return e
-        return self._wrap_tex_result(e, res)
+            return self._res_swizzle(ops[ri], e)
+        return self._res_swizzle(ops[ri],
+                                  self._wrap_tex_result(e, res))
 
     def tex_load(self, ins, ms=False):
         ops = ins.operands
@@ -749,8 +769,10 @@ class Translator:
             e = '%s.read(uint2((%s).xy) + uint2(int2(%d, %d)), uint((%s).w))' % (
                 t, coord_i, ox, oy, coord_i)
         if res_slot in self.depth_resources:
-            return 'float4(%s, 0.0f, 0.0f, 1.0f)' % e
-        return self._wrap_tex_result(e, res)
+            return self._res_swizzle(
+                ops[2], 'float4(%s, 0.0f, 0.0f, 1.0f)' % e)
+        return self._res_swizzle(ops[2],
+                                  self._wrap_tex_result(e, res))
 
     def resinfo_expr(self, ins):
         ops = ins.operands
@@ -775,10 +797,12 @@ class Translator:
             dims = 'uint4(%s.get_width(uint((%s).x)), %s.get_height(uint((%s).x)), 1u, %s.get_num_mip_levels())' % (
                 t, mip, t, mip, t)
         if ret == 2:
-            return 'as_type<float4>(%s)' % dims
-        if ret == 1:
-            return '(1.0f / float4(%s))' % dims
-        return 'float4(%s)' % dims
+            e = 'as_type<float4>(%s)' % dims
+        elif ret == 1:
+            e = '(1.0f / float4(%s))' % dims
+        else:
+            e = 'float4(%s)' % dims
+        return self._res_swizzle(ops[2], e)
 
     # ---- one instruction -> statement(s)
     def translate_insn(self, ins):
