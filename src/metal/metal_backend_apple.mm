@@ -36,6 +36,7 @@ static_assert(AC4_MTL_ASTC_6x6 == MTLPixelFormatASTC_6x6_LDR,
               "ASTC 6x6 LDR id drift");
 static_assert(AC4_MTL_ASTC_8x8 == MTLPixelFormatASTC_8x8_LDR,
               "ASTC 8x8 LDR id drift");
+static_assert(AC4_MTL_A8_UNORM == MTLPixelFormatA8Unorm, "A8 id drift");
 
 namespace {
 
@@ -217,7 +218,7 @@ void record_pipeline_key(const Ac4PipelineKey &k) {
 }
 uint32_t bpp_for_mtl(uint32_t fmt) {
     switch (fmt) {
-    case AC4_MTL_R8_UNORM: return 1;
+    case AC4_MTL_R8_UNORM: case AC4_MTL_A8_UNORM: return 1;
     case AC4_MTL_R16_FLOAT: case AC4_MTL_R16_UNORM: case AC4_MTL_RG8_UNORM: return 2;
     case AC4_MTL_R32_FLOAT: case AC4_MTL_R32_UINT: case AC4_MTL_R32_SINT:
     case AC4_MTL_BGRA8_UNORM: case AC4_MTL_BGRA8_UNORM_SRGB:
@@ -2748,6 +2749,36 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
     }
     if (progress && n == 0) progress(1.0f, ctx);
     return (int)done;
+}
+int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
+    AC4_LOCK();
+    if (!G.inited || G.msl_dir.empty()) return -1;
+    NSString *dir = [NSString stringWithUTF8String:G.msl_dir.c_str()];
+    NSArray<NSString *> *files = [[NSFileManager defaultManager]
+        contentsOfDirectoryAtPath:dir error:nil];
+    NSMutableArray<NSString *> *msl = [NSMutableArray array];
+    for (NSString *f in files)
+        if ([f hasSuffix:@".msl"]) [msl addObject:f];
+    [msl sortUsingSelector:@selector(compare:)];
+    uint32_t n = (uint32_t)msl.count, ok = 0, fail = 0;
+    ac4_bake_log("shader build begin n=%u dir=%s", n, G.msl_dir.c_str());
+    for (uint32_t i = 0; i < n; i++) {
+        @autoreleasepool {
+            NSString *f = msl[i]; /* <fnv8>_<stage>.msl */
+            unsigned fnv = 0; char stage[8] = {0};
+            if (sscanf(f.UTF8String, "%8x_%7[^.]", &fnv, stage) == 2) {
+                int st = !strcmp(stage,"vs") ? AC4_STAGE_VS :
+                         !strcmp(stage,"ps") ? AC4_STAGE_PS :
+                         !strcmp(stage,"cs") ? AC4_STAGE_CS : -1;
+                if (st >= 0 && function_for_fnv(fnv, st)) ok++; else fail++;
+            } else fail++;
+        }
+        if (progress && ((i + 1) % 16 == 0 || i + 1 == n))
+            progress(n ? (float)(i + 1) / (float)n : 1.0f, ctx);
+    }
+    ac4_bake_log("shader build done ok=%u fail=%u/%u", ok, fail, n);
+    if (progress) progress(1.0f, ctx);
+    return (int)ok;
 }
 uint32_t ac4_metal_recorded_pipeline_keys(Ac4PipelineKey *out, uint32_t max) {
     AC4_LOCK();

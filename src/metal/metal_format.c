@@ -12,6 +12,7 @@ uint32_t ac4_metal_format_map(uint32_t f, int *astc){
     case AC4_FMT_RGBA16_FLOAT: return AC4_MTL_RGBA16_FLOAT;
     case AC4_FMT_RGBA32_FLOAT: return AC4_MTL_RGBA32_FLOAT;
     case AC4_FMT_R8_UNORM: return AC4_MTL_R8_UNORM;
+    case AC4_FMT_A8_UNORM: return AC4_MTL_A8_UNORM; /* phase62: Bink chroma planes are A8; unmapped -> BGRA8 placeholder, copyRegion format-mismatch skipped chroma upload, shader sampled 0 -> green disclaimer */
     case AC4_FMT_R16_FLOAT: return AC4_MTL_R16_FLOAT;
     case AC4_FMT_R16_UNORM: return AC4_MTL_R16_UNORM;
     case AC4_FMT_RG8_UNORM: return AC4_MTL_RG8_UNORM;

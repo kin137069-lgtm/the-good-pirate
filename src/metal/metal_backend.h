@@ -28,12 +28,13 @@ enum {
     AC4_FMT_BC1_UNORM_SRGB=72, AC4_FMT_BC2_UNORM=74, AC4_FMT_BC3_UNORM=77,
     AC4_FMT_BC3_UNORM_SRGB=78, AC4_FMT_BC4_UNORM=80, AC4_FMT_BC5_UNORM=83,
     AC4_FMT_BC6H_UF16=95, AC4_FMT_BC7_UNORM=98, AC4_FMT_BC7_UNORM_SRGB=99,
-    AC4_FMT_R32_UINT=42, AC4_FMT_R32_SINT=43, AC4_FMT_D32_FLOAT=40
+    AC4_FMT_R32_UINT=42, AC4_FMT_R32_SINT=43, AC4_FMT_D32_FLOAT=40,
+    AC4_FMT_A8_UNORM=65
 };
 /* Metal pixel-format ids (mirror MTLPixelFormat values used by .mm;
  * kept numeric so portable code/tests need no Apple headers). */
 enum {
-    AC4_MTL_INVALID=0, AC4_MTL_BGRA8_UNORM=80, AC4_MTL_BGRA8_UNORM_SRGB=81,
+    AC4_MTL_INVALID=0, AC4_MTL_A8_UNORM=1, AC4_MTL_BGRA8_UNORM=80, AC4_MTL_BGRA8_UNORM_SRGB=81,
     AC4_MTL_RGBA8_UNORM=70, AC4_MTL_RGBA8_UNORM_SRGB=71,
     AC4_MTL_RGBA16_FLOAT=115, AC4_MTL_RGBA32_FLOAT=125,
     AC4_MTL_R8_UNORM=10, AC4_MTL_R16_FLOAT=25, AC4_MTL_R16_UNORM=20,
@@ -319,6 +320,9 @@ typedef struct { uint32_t vs_fnv, ps_fnv, cs_fnv, layout_fnv;
 uint64_t ac4_metal_pipeline_key_hash(const Ac4PipelineKey *k);
 int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
                              void (*progress)(float, void *), void *ctx);
+/* Phase 62: compile every MSL shader in cfg.msl_dir before guest
+ * entry (Hamza: wait till building is done). Returns ok count. */
+int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx);
 uint32_t ac4_metal_live_pipelines(void);
 /* Phase 58 crash guard: iOS memory warning / dispatch-source pressure.
  * level 1 = warning, 2 = critical. Evicts pipeline/function caches and

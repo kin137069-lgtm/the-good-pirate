@@ -53,11 +53,12 @@
         dispatch_async(dispatch_get_main_queue(),^{
             self->_bakeBar.progress=f;
             self->_bakeLabel.text=[NSString stringWithFormat:@"%@ %.0f%%",stage,f*100];
-            if(f>=1.0f){self->_bakeLabel.text=@"Loading The Good Pirate…";
-                self->_bakeBar.progress=1.0f;}
-            /* stays until first indexed draw encodes (phase 58:
-             * presents alone proved nothing -- 0.56 presented 488
-             * blank frames with indexed=0) */});};
+            if(f>=1.0f){self->_bakeBar.progress=1.0f;
+                /* Phase 62: building done -> line hides before
+                 * guest first frame; never over disclaimer/menu. */
+                self->_bakeBar.alpha=0;self->_bakeLabel.alpha=0;}
+            else{self->_bakeBar.alpha=1;self->_bakeLabel.alpha=1;}
+            });};
     /* Phase 58 crash guard: memory warning + dispatch-source
      * pressure evict Metal caches before jetsam; guest resources
      * stay alive. RAM was climbing ~55MB/2s in 0.56 streaming. */
@@ -113,16 +114,12 @@
         (unsigned long long)st.cb_timeouts,
         (unsigned long long)st.gpu_alloc_mb);
       AC4StageSet(hb); }
-    if(st.draw_indexed>0&&_bakeLabel.alpha>0)
+    /* Phase 62: real pixels (Bink Draw(6), indexed still 0) hide
+     * the line; it only shows while building (progress<1). */
+    if((st.draws>0||_bakeBar.progress>=1.0f)&&_bakeLabel.alpha>0)
         [UIView animateWithDuration:0.4 animations:^{
             self->_bakeBar.alpha=0;self->_bakeLabel.alpha=0;}];
-    else if(st.draw_indexed==0){
-        if(_bakeBar.progress>=1.0f)
-            _bakeLabel.text=[NSString stringWithFormat:
-                @"Loading The Good Pirate… presents=%llu draws=%llu indexed=%llu",
-                (unsigned long long)st.presents,
-                (unsigned long long)st.draws,
-                (unsigned long long)st.draw_indexed];
+    else if(_bakeLabel.alpha>0){
         [self.view bringSubviewToFront:_bakeLabel];
         [self.view bringSubviewToFront:_bakeBar];
         [self.view bringSubviewToFront:_perfLabel];}}
@@ -130,7 +127,7 @@
 - (void)buildBakeOverlay{
     _bakeLabel=[UILabel new];_bakeLabel.textColor=UIColor.whiteColor;
     _bakeLabel.textAlignment=NSTextAlignmentCenter;
-    _bakeLabel.text=@"Loading The Good Pirate…";_bakeLabel.translatesAutoresizingMaskIntoConstraints=NO;
+    _bakeLabel.text=@"Building shaders…";_bakeLabel.translatesAutoresizingMaskIntoConstraints=NO;
     _bakeBar=[UIProgressView new];_bakeBar.translatesAutoresizingMaskIntoConstraints=NO;
     [self.view addSubview:_bakeLabel];[self.view addSubview:_bakeBar];
     [NSLayoutConstraint activateConstraints:@[

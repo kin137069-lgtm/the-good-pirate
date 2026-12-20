@@ -24,7 +24,10 @@ static uint64_t ac4_fnv1a(NSData *d){
 static void bake_cb(float f, void *ctx){
     AC4Game *g=(__bridge AC4Game *)ctx;
     AC4LogBake(@"AC4 bake progress %.3f",f);
-    if(g.bakeProgress) g.bakeProgress(f, @"Baking Metal pipelines");}
+    if(g.bakeProgress) g.bakeProgress(f, @"Building pipelines");}
+static void shader_cb(float f, void *ctx){
+    AC4Game *g=(__bridge AC4Game *)ctx;
+    if(g.bakeProgress) g.bakeProgress(f, @"Building shaders");}
 @implementation AC4Game{ BOOL _running; }
 - (void)bootThreadMain{ [self bootThread]; }
 + (instancetype)shared{static AC4Game*s;static dispatch_once_t o;
@@ -153,7 +156,41 @@ static void bake_cb(float f, void *ctx){
                              encoding:NSUTF8StringEncoding error:nil];
             }
         } else if(self.bakeProgress)
-            self.bakeProgress(1.0,@"Pipelines compile on demand");
+            self.bakeProgress(0.0,@"Building shaders");
+        /* Phase 62 (Hamza: "make it wait till the building is
+         * done"): guest entry waits until EVERY MSL shader is
+         * compiled, not just the 108 baked pipeline keys, so no
+         * building/loading overlay ever sits over real frames.
+         * Marker = msl file count + total bytes; changed msl
+         * folder rebuilds. Loading line shows only here. */
+        { NSFileManager *fm3=NSFileManager.defaultManager;
+          NSArray *files=[fm3 contentsOfDirectoryAtPath:msl error:nil];
+          unsigned long long bytes=0; NSUInteger count=0;
+          for(NSString *f in files) if([f hasSuffix:@".msl"]){
+              count++;
+              bytes+=[fm3 attributesOfItemAtPath:
+                  [msl stringByAppendingPathComponent:f] error:nil].fileSize; }
+          NSString *marker=[archive stringByAppendingString:@".shaders-done"];
+          NSString *want=[NSString stringWithFormat:@"n=%lu bytes=%llu\n",
+              (unsigned long)count,bytes];
+          NSString *have=[NSString stringWithContentsOfFile:marker
+              encoding:NSUTF8StringEncoding error:nil];
+          if(count&&[have isEqualToString:want]){
+              AC4Log(@"AC4 shader build: skipped, %lu already built",
+                  (unsigned long)count);
+              if(self.bakeProgress)self.bakeProgress(1.0,@"Building done");
+          }else if(count){
+              AC4StageSet("shader-build");
+              if(self.bakeProgress)self.bakeProgress(0.0,@"Building shaders");
+              int ok=ac4_metal_build_all_shaders(
+                  shader_cb,(__bridge void *)self);
+              AC4StageSet("shader-build-done");
+              AC4LogBake(@"AC4 shader build: ok=%d/%lu",ok,(unsigned long)count);
+              if(ok>0)
+                  [want writeToFile:marker atomically:YES
+                           encoding:NSUTF8StringEncoding error:nil];
+              if(self.bakeProgress)self.bakeProgress(1.0,@"Building done");
+          } }
         AC4StageSet("guest-mem");
         if(ac4_guest_mem_init(&g_cpu)!=0){AC4Log(@"AC4 guest mem init failed");return;}
         AC4StageSet("kernel32-init");
