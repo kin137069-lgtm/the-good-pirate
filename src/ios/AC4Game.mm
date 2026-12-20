@@ -94,8 +94,16 @@ static void shader_cb(float f, void *ctx){
         AC4Settings *set=AC4Settings.shared;
         NSString *archive=[self.supportRoot
             stringByAppendingPathComponent:@"ac4-pipelines.mtlarchive"];
-        NSString *msl=[self resourceOrDocuments:@"msl"]
-            ?: [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"msl"];
+        /* Phase 65 (Hamza: "add the msl to the ipa to replace
+         * it"): bundled msl wins outright, checked by explicit
+         * bundle path so a stale Documents/msl can never override
+         * the fixed shaders shipped in this IPA. Documents/msl is
+         * only a fallback for shell builds with no bundled msl. */
+        NSString *bundledMsl=[NSBundle.mainBundle.bundlePath
+            stringByAppendingPathComponent:@"msl"];
+        NSString *msl=[NSFileManager.defaultManager
+                fileExistsAtPath:bundledMsl] ? bundledMsl
+            : ([self resourceOrDocuments:@"msl"] ?: bundledMsl);
         /* ASTC sidecar is env-gated in src/metal/astc_sidecar.c and
            nothing on iOS set it; wire it when the payload is present
            (bundle or Documents). Absent = exact prior placeholder path. */
@@ -114,8 +122,9 @@ static void shader_cb(float f, void *ctx){
         AC4StageSet("msl-check");
         { NSFileManager *fm2=NSFileManager.defaultManager;
           NSArray *mslFiles=[fm2 contentsOfDirectoryAtPath:msl error:nil];
-          AC4LogBake(@"AC4 msl dir=%@ exists=%d files=%lu",msl,
-              [fm2 fileExistsAtPath:msl],(unsigned long)mslFiles.count); }
+          AC4LogBake(@"AC4 msl dir=%@ exists=%d files=%lu source=%@",msl,
+              [fm2 fileExistsAtPath:msl],(unsigned long)mslFiles.count,
+              [msl isEqualToString:bundledMsl]?@"bundled":@"documents"); }
         AC4StageSet("metal-init");
         int metalRc=ac4_metal_init(&cfg);
         AC4LogBake(@"AC4 metal init rc=%d archive=%@",metalRc,archive);
@@ -171,11 +180,11 @@ static void shader_cb(float f, void *ctx){
               bytes+=[fm3 attributesOfItemAtPath:
                   [msl stringByAppendingPathComponent:f] error:nil].fileSize; }
           NSString *marker=[archive stringByAppendingString:@".shaders-done"];
-          /* Phase 64: marker version bumped (fail14 MSL fixes; was sample_compare splat
-           * MSL) so the fixed shaders rebuild even where count and
-           * total bytes could otherwise look unchanged. */
+          /* Phase 65: marker version bumped (bundled fail14 MSL)
+           * so the bundled fixed shaders rebuild even where an old
+           * Documents/msl build left a matching count/bytes marker. */
           NSString *want=[NSString stringWithFormat:
-              @"v=64-fail14 n=%lu bytes=%llu\n",
+              @"v=65-bundled-msl n=%lu bytes=%llu\n",
               (unsigned long)count,bytes];
           NSString *have=[NSString stringWithContentsOfFile:marker
               encoding:NSUTF8StringEncoding error:nil];
