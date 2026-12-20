@@ -22,7 +22,7 @@
 - (void)loadView{self.view=[AC4MetalView new];}
 - (CAMetalLayer *)metalLayer{return (CAMetalLayer *)self.view.layer;}
 - (void)viewDidLoad{[super viewDidLoad];
-    self.view.backgroundColor=UIColor.blackColor;
+    self.view.backgroundColor=[UIColor colorWithRed:0.02 green:0.05 blue:0.10 alpha:1];
     CAMetalLayer *layer=self.metalLayer;
     layer.pixelFormat=MTLPixelFormatBGRA8Unorm;
     layer.framebufferOnly=NO; /* backend blits swapchain into drawable */
@@ -34,8 +34,8 @@
         dispatch_async(dispatch_get_main_queue(),^{
             self->_bakeBar.progress=f;
             self->_bakeLabel.text=[NSString stringWithFormat:@"%@ %.0f%%",stage,f*100];
-            if(f>=1.0f)[UIView animateWithDuration:0.4 animations:^{
-                self->_bakeBar.alpha=0;self->_bakeLabel.alpha=0;}];});};
+            if(f>=1.0f){self->_bakeLabel.text=@"Loading The Good Pirate…";
+                self->_bakeBar.progress=1.0f;} /* stays until first present */});};
     [AC4Game.shared start];
     _perfTimer=[NSTimer scheduledTimerWithTimeInterval:1.0 target:self
         selector:@selector(perfTick) userInfo:nil repeats:YES];
@@ -53,12 +53,19 @@
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations{
     return UIInterfaceOrientationMaskLandscape;}
 - (void)perfTick{_perfLabel.hidden=!AC4Settings.shared.showPerfOverlay;
-    _perfLabel.text=AC4Perf.shared.line;}
+    _perfLabel.text=AC4Perf.shared.line;
+    Ac4MetalStats st;ac4_metal_stats(&st);
+    if(st.presents>0&&_bakeLabel.alpha>0)
+        [UIView animateWithDuration:0.4 animations:^{
+            self->_bakeBar.alpha=0;self->_bakeLabel.alpha=0;}];
+    else if(st.presents==0){[self.view bringSubviewToFront:_bakeLabel];
+        [self.view bringSubviewToFront:_bakeBar];
+        [self.view bringSubviewToFront:_perfLabel];}}
 /* ---- bake overlay ---- */
 - (void)buildBakeOverlay{
     _bakeLabel=[UILabel new];_bakeLabel.textColor=UIColor.whiteColor;
     _bakeLabel.textAlignment=NSTextAlignmentCenter;
-    _bakeLabel.text=@"Preparing…";_bakeLabel.translatesAutoresizingMaskIntoConstraints=NO;
+    _bakeLabel.text=@"Loading The Good Pirate…";_bakeLabel.translatesAutoresizingMaskIntoConstraints=NO;
     _bakeBar=[UIProgressView new];_bakeBar.translatesAutoresizingMaskIntoConstraints=NO;
     [self.view addSubview:_bakeLabel];[self.view addSubview:_bakeBar];
     [NSLayoutConstraint activateConstraints:@[

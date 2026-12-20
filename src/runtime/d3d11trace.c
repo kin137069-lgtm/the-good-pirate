@@ -2036,15 +2036,15 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
             memcpy(no->desc,c->mem+arg(c,2),64); /* swapchain desc */
         if(iface==AC4_IF_FACTORY&&method==10&&gok(c,arg(c,2),64)){
             uint32_t d=arg(c,2);
-            fprintf(stderr,"[d3d] swapchain desc %ux%u fmt=%u refresh=%u/%u samples=%u quality=%u usage=0x%x buffers=%u hwnd=0x%x windowed=%u swapEffect=%u flags=0x%x\n",
+            if(!d3d_quiet()) fprintf(stderr,"[d3d] swapchain desc %ux%u fmt=%u refresh=%u/%u samples=%u quality=%u usage=0x%x buffers=%u hwnd=0x%x windowed=%u swapEffect=%u flags=0x%x\n",
               mem_r32(c,d),mem_r32(c,d+4),mem_r32(c,d+16),mem_r32(c,d+8),mem_r32(c,d+12),
               mem_r32(c,d+28),mem_r32(c,d+32),mem_r32(c,d+36),mem_r32(c,d+40),
               mem_r32(c,d+44),mem_r32(c,d+48),mem_r32(c,d+52),mem_r32(c,d+56)); }
         if(iface==AC4_IF_DEVICE&&gok(c,arg(c,1),64)){
             uint32_t d=arg(c,1);
-            if(method==3) fprintf(stderr,"[d3d] buffer desc bytes=%u usage=%u bind=0x%x cpu=0x%x misc=0x%x stride=%u\n",
+            if(method==3) if(!d3d_quiet()) fprintf(stderr,"[d3d] buffer desc bytes=%u usage=%u bind=0x%x cpu=0x%x misc=0x%x stride=%u\n",
               mem_r32(c,d),mem_r32(c,d+4),mem_r32(c,d+8),mem_r32(c,d+12),mem_r32(c,d+16),mem_r32(c,d+20));
-            if(method==5) fprintf(stderr,"[d3d] tex2d desc %ux%u mips=%u array=%u fmt=%u samples=%u usage=%u bind=0x%x cpu=0x%x misc=0x%x\n",
+            if(method==5) if(!d3d_quiet()) fprintf(stderr,"[d3d] tex2d desc %ux%u mips=%u array=%u fmt=%u samples=%u usage=%u bind=0x%x cpu=0x%x misc=0x%x\n",
               mem_r32(c,d),mem_r32(c,d+4),mem_r32(c,d+8),mem_r32(c,d+12),mem_r32(c,d+16),
               mem_r32(c,d+20),mem_r32(c,d+28),mem_r32(c,d+32),mem_r32(c,d+36),mem_r32(c,d+40)); }
             if(iface==AC4_IF_DEVICE&&method>=7&&method<=10&&arg(c,2)>=0x10000&&gok(c,arg(c,2),20)){ uint32_t vd=arg(c,2);
@@ -2054,7 +2054,7 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
             if(iface==AC4_IF_DEVICE&&method>=12&&method<=18){ /* Create*Shader: arg1=DXBC,arg2=size */
               uint32_t bp=arg(c,1),bs=arg(c,2); uint32_t h=2166136261u;
               if(gok(c,bp,bs)) for(uint32_t i=0;i<bs;i++){h^=c->mem[bp+i];h*=16777619u;}
-              fprintf(stderr,"[d3d] shader create method=%d dxbc=%u bytes fnv=%08x magic=%08x\n",
+              if(!d3d_quiet()) fprintf(stderr,"[d3d] shader create method=%d dxbc=%u bytes fnv=%08x magic=%08x\n",
                 method,bs,h,gok(c,bp,4)?mem_r32(c,bp):0);
               /* Phase 10 Track B: dump each distinct DXBC once per run to
                * $AC4_SHADER_DUMP_DIR (default build/shaders) as
@@ -2064,7 +2064,7 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
               if(!dup&&gok(c,bp,bs)&&bs>0&&bs<(64u<<20)){
                 if(nseen<8192){ seen_h[nseen]=h; seen_s[nseen]=bs; nseen++; }
                 const char*dir=getenv("AC4_SHADER_DUMP_DIR");
-                if(!dir||!dir[0]) dir="build/shaders";
+                if(!dir||!dir[0]) goto shader_dump_done; /* iOS: no dump spam */
                 /* mkdir -p for up to a few path components (relative or abs) */
                 char dbuf[512]; snprintf(dbuf,sizeof dbuf,"%s",dir);
                 for(char*q=dbuf+1;*q;q++) if(*q=='/'){ *q=0; mkdir(dbuf,0777); *q='/'; }
@@ -2075,7 +2075,7 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
                 FILE*f=fopen(path,"wb");
                 if(f){ fwrite(c->mem+bp,1,bs,f); fclose(f); }
                 else fprintf(stderr,"[d3d] shader dump FAILED %s errno=%d\n",path,errno);
-              } }
+              } shader_dump_done:; }
     }
     if(iface==AC4_IF_DEVICE&&method==5) texcorr_log_create(c);
     if(iface==AC4_IF_CONTEXT&&method==48&&ac4_texcorr_on())

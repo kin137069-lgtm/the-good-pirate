@@ -76,6 +76,7 @@ static void bake_cb(float f, void *ctx){
         if(self.bakeProgress)self.bakeProgress(1.0,@"Game data not bundled");
         return NO;}
     _running=YES;
+    setenv("AC4_D3D_QUIET","1",1); /* no per-shader stderr spam on device */
     [AC4Settings.shared exportEnvironment];
     AC4Log(@"AC4 settings: %@",AC4Settings.shared.summary);
     [AC4Perf.shared startWithLogPath:
@@ -170,8 +171,8 @@ static void bake_cb(float f, void *ctx){
         if(!entry){AC4Log(@"AC4 entry not in closure");return;}
         ac4_tls_cpu=&g_cpu;
         setenv("AC4_TRACE_IMPORTS","1",1);
-        setenv("AC4_TRACE_IMPORTS_MAX","3000",1);
-        setenv("AC4_TRACE_FIRST_CALLS","3000",1);
+        setenv("AC4_TRACE_IMPORTS_MAX","1000",1);
+        setenv("AC4_TRACE_FIRST_CALLS","1000",1);
         AC4StageSet("guest-entry");
         entry(&g_cpu);
         AC4Log(@"AC4 entry returned eax=0x%x",g_cpu.eax);

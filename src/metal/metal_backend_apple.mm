@@ -1464,7 +1464,12 @@ void ac4_metal_create_shader(Ac4MetalHandle h, int stage, uint32_t dxbc_fnv,
     AC4_LOCK(); (void)dxbc_bytes;
     auto r = std::make_shared<Res>(); r->kind = RK_SHADER;
     r->stage = stage; r->fnv = dxbc_fnv;
-    load_shader_function(r);
+    auto cached = G.fn_by_fnv.find(dxbc_fnv);
+    if (cached != G.fn_by_fnv.end() && cached->second) {
+        r->fn = cached->second;
+        auto tg = G.tg_by_fnv.find(dxbc_fnv);
+        if (tg != G.tg_by_fnv.end()) { r->tg[0]=tg->second[0]; r->tg[1]=tg->second[1]; r->tg[2]=tg->second[2]; }
+    } else load_shader_function(r);
     if (r->fn) {
         G.fn_by_fnv[dxbc_fnv] = r->fn;
         G.tg_by_fnv[dxbc_fnv] = {r->tg[0], r->tg[1], r->tg[2]};
