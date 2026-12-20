@@ -9,8 +9,12 @@
 #ifdef AC4_IOS_SHIM
 typedef struct { long _opaque[8]; } pthread_mutex_t;
 typedef struct { long _opaque[8]; } pthread_cond_t;
+typedef struct { long _opaque[8]; } pthread_attr_t;
 typedef unsigned long pthread_t;
 int pthread_create(pthread_t*,const void*,void*(*)(void*),void*);
+int pthread_attr_init(pthread_attr_t*);
+int pthread_attr_destroy(pthread_attr_t*);
+int pthread_attr_setstacksize(pthread_attr_t*,unsigned long);
 int pthread_mutex_init(pthread_mutex_t*,const void*);
 int pthread_mutex_lock(pthread_mutex_t*); int pthread_mutex_unlock(pthread_mutex_t*);
 int pthread_cond_init(pthread_cond_t*,const void*);
@@ -158,8 +162,24 @@ Ac4Thread* ac4_thread_create(Cpu*main_cpu,uint32_t start_va,uint32_t param,
     mem_w32(c,c->esp+4,param);          /* stdcall arg0 */
     c->eip=start_va; c->eflags=0x202; c->x87_cw=0x027f; c->mxcsr=0x1f80;
     if(tid_out) *tid_out=t->tid;
-    if(pthread_create(&t->host,NULL,thread_main,t)!=0){
-        fprintf(stderr,"AC4 thread: pthread_create failed\n"); return NULL;
-    }
+    /* Phase 68: guest threads run lifted code with deep deserialize
+     * recursion on the streaming worker; the boot thread already
+     * gets 64MB (AC4Game) but guest pthreads took the platform
+     * default (small on iOS, 8MB on Linux host, which masks stack
+     * overflow in host traces). Match the boot thread; virtual
+     * reservation only, committed on use. Exact prior behaviour
+     * (default attr) is the fallback if attr/create fails. */
+    { pthread_attr_t attr; int have_attr=0;
+      if(pthread_attr_init(&attr)==0){
+          have_attr=1;
+          if(pthread_attr_setstacksize(&attr,64u*1024u*1024u)!=0)
+              have_attr=0; }
+      int rc=pthread_create(&t->host,have_attr?&attr:NULL,thread_main,t);
+      if(have_attr) pthread_attr_destroy(&attr);
+      if(rc!=0 && have_attr)
+          rc=pthread_create(&t->host,NULL,thread_main,t);
+      if(rc!=0){
+          fprintf(stderr,"AC4 thread: pthread_create failed\n");
+          return NULL; } }
     return t;
 }

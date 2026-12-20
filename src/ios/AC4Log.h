@@ -16,6 +16,11 @@ void AC4Log(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
 void AC4LogBake(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
 void AC4StageSet(const char *stage);
 void AC4CrashInstall(void);
+/* Phase 68: direct-write stage marker (ac4-marker.log). stderr now
+ * goes through a pipe drained by a writer thread, so a kill can
+ * lose the buffered tail exactly where it matters; markers are
+ * rare/sampled, written + fsynced synchronously, and survive. */
+void AC4Marker(const char *format, ...);
 #ifdef __cplusplus
 }
 #endif

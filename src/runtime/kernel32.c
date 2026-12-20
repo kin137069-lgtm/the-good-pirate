@@ -850,13 +850,19 @@ static void texcorr_log_read(Cpu*c,uint32_t h,const char*file,int64_t off,
  * GetOverlappedResult) -- thousands of lines, file IO on the
  * streaming path. Sample: first 20, then every 1000th; errors
  * always. AC4_OVERLAPPED_LOG=1 restores full logging. */
-static int overlapped_log_sample(int is_err){
+/* Phase 68: return the sample sequence (k) when logging, -1 when
+ * sampled out, so a device tail line names its exact position in
+ * the streaming sequence (0.66 last line was the k=2000 sampled
+ * GetOverlappedResult, not the last guest call). Same sampling
+ * points as before: first 20, then every 1000th; errors/verbose
+ * always (seq still counted). */
+static long overlapped_log_sample(int is_err){
     static unsigned n; static int verbose=-1;
     if(verbose<0){ const char*e=getenv("AC4_OVERLAPPED_LOG");
         verbose=(e&&e[0]&&e[0]!='0')?1:0; }
-    if(verbose||is_err) return 1;
     unsigned k=__atomic_fetch_add(&n,1,__ATOMIC_RELAXED);
-    return k<20||k%1000==0; }
+    if(verbose||is_err||k<20||k%1000==0) return (long)k;
+    return -1; }
 /* Seek with bounds: offset past EOF is EOF (0 bytes), never a
  * wild fseek; negative/huge guest offsets are rejected. Returns
  * position or -1 on seek failure (caller treats as EOF/error). */
@@ -869,9 +875,11 @@ static void overlapped_complete(Cpu*c,uint32_t ov,uint32_t bytes,uint32_t err,co
     mem_w32(c,ov+0,err?0xc0000011u:0u); /* Internal: STATUS_END_OF_FILE / SUCCESS */
     mem_w32(c,ov+4,bytes);              /* InternalHigh */
     uint32_t hev=mem_r32(c,ov+16);
-    if(overlapped_log_sample(err!=0))
-        fprintf(stderr,"AC4 overlapped complete ov=0x%x bytes=%u err=%u hEvent=0x%x file=%s off=0x%llx\n",
-            ov,bytes,err,hev,file?file:"?",(unsigned long long)off);
+    { long seq=overlapped_log_sample(err!=0);
+      if(seq>=0)
+        fprintf(stderr,"AC4 overlapped complete seq=%ld ov=0x%x bytes=%u err=%u hEvent=0x%x file=%s off=0x%llx tid=%u\n",
+            seq,ov,bytes,err,hev,file?file:"?",(unsigned long long)off,
+            ac4_teb_r32(c,0x24)); }
     if(hev){ Handle*hd=handle_get(hev);
         if(hd && hd->type==H_EVENT){ glock(); hd->signaled=1; gunlock(); } }
 }
@@ -883,12 +891,22 @@ void ac4_k32_ReadFile(Cpu*c){
     uint32_t h=arg(c,0), buf=arg(c,1), count=arg(c,2), outp=arg(c,3);
     if(guest_ok(c,outp,4)) mem_w32(c,outp,0);
     if(h==STD_IN_HANDLE){ ret_stdcall(c,1,5); return; } /* no stdin: EOF */
-    Handle*hd=handle_get(h);
-    if(!hd || hd->type!=H_FILE){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,5); return; }
     if(count && !guest_ok(c,buf,count)){ set_err(c,ERR_INVALID_PARAMETER);
         ret_stdcall(c,0,5); return; }
-    uint32_t ov=arg(c,4); size_t n;
+    /* Phase 68: file lock held from handle lookup through transfer
+     * (and dirpath copied out under it). Before, CloseHandle on
+     * another guest thread could fclose + free/reuse the slot
+     * between the type check and fread, or while dirpath was read
+     * after unlock: use-after-close on the streaming path.
+     * Lock order file->global everywhere; no path takes global
+     * then file. */
     pthread_mutex_lock(&ac4_file_lock);
+    Handle*hd=handle_get(h);
+    if(!hd || hd->type!=H_FILE || !hd->f){
+        pthread_mutex_unlock(&ac4_file_lock);
+        set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,5); return; }
+    char dirpath[1024]; snprintf(dirpath,sizeof dirpath,"%s",hd->dirpath);
+    uint32_t ov=arg(c,4); size_t n;
     int64_t off=overlapped_offset(c,ov);
     int seek_ok=1;
     if(off>=0&&overlapped_seek(hd->f,off)<0) seek_ok=0;
@@ -899,7 +917,7 @@ void ac4_k32_ReadFile(Cpu*c){
     texcorr_log_read(c,h,hd->dirpath,pos_before,count,(uint32_t)n,buf);
     pthread_mutex_unlock(&ac4_file_lock);
     if(guest_ok(c,outp,4)) mem_w32(c,outp,(uint32_t)n);
-    if(ov) overlapped_complete(c,ov,(uint32_t)n,(n<count&&count)?38:0,hd->dirpath,off);
+    if(ov) overlapped_complete(c,ov,(uint32_t)n,(n<count&&count)?38:0,dirpath,off);
     ret_stdcall(c,1,5); /* EOF is success with 0 bytes, as Win32 */
 }
 void ac4_k32_WriteFile(Cpu*c){
@@ -911,33 +929,41 @@ void ac4_k32_WriteFile(Cpu*c){
         fwrite(c->mem+buf,1,count,h==STD_OUT_HANDLE?stdout:stderr);
         if(guest_ok(c,outp,4)) mem_w32(c,outp,count);
         ret_stdcall(c,1,5); return; }
+    pthread_mutex_lock(&ac4_file_lock); /* phase68: see ReadFile */
     Handle*hd=handle_get(h);
-    if(!hd || hd->type!=H_FILE){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,5); return; }
+    if(!hd || hd->type!=H_FILE || !hd->f){
+        pthread_mutex_unlock(&ac4_file_lock);
+        set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,5); return; }
+    char dirpath[1024]; snprintf(dirpath,sizeof dirpath,"%s",hd->dirpath);
     uint32_t ov=arg(c,4); size_t n;
-    pthread_mutex_lock(&ac4_file_lock);
     int64_t off=overlapped_offset(c,ov);
     int seek_ok=1;
     if(off>=0&&overlapped_seek(hd->f,off)<0) seek_ok=0;
     int64_t wpos=off>=0?off:(int64_t)ftello(hd->f);
     n=(count&&seek_ok)?fwrite(c->mem+buf,1,count,hd->f):0;
     pthread_mutex_unlock(&ac4_file_lock);
-    w36_io(hd->dirpath,1,wpos,(uint32_t)n);
+    w36_io(dirpath,1,wpos,(uint32_t)n);
     if(guest_ok(c,outp,4)) mem_w32(c,outp,(uint32_t)n);
-    if(ov) overlapped_complete(c,ov,(uint32_t)n,n==count?0:5,hd->dirpath,off);
+    if(ov) overlapped_complete(c,ov,(uint32_t)n,n==count?0:5,dirpath,off);
     ret_stdcall(c,n==count?1:0,5);
 }
 void ac4_k32_SetFilePointer(Cpu*c){
     uint32_t h=arg(c,0); int32_t dist=(int32_t)arg(c,1);
     uint32_t highp=arg(c,2), method=arg(c,3);
+    pthread_mutex_lock(&ac4_file_lock); /* phase68: see ReadFile */
     Handle*hd=handle_get(h);
-    if(!hd || hd->type!=H_FILE){ set_err(c,ERR_INVALID_HANDLE);
+    if(!hd || hd->type!=H_FILE || !hd->f){
+        pthread_mutex_unlock(&ac4_file_lock);
+        set_err(c,ERR_INVALID_HANDLE);
         ret_stdcall(c,0xffffffffu,4); return; }
     int64_t off=dist;
     if(guest_ok(c,highp,4)) off=((int64_t)(int32_t)mem_r32(c,highp)<<32)|(uint32_t)dist;
     int whence=method==0?SEEK_SET:method==1?SEEK_CUR:method==2?SEEK_END:-1;
     if(whence<0 || fseek(hd->f,(long)off,whence)!=0){
+        pthread_mutex_unlock(&ac4_file_lock);
         set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0xffffffffu,4); return; }
     long pos=ftell(hd->f);
+    pthread_mutex_unlock(&ac4_file_lock);
     if(guest_ok(c,highp,4)) mem_w32(c,highp,(uint32_t)((uint64_t)pos>>32));
     set_err(c,ERR_SUCCESS);
     ret_stdcall(c,(uint32_t)pos,4);
@@ -947,20 +973,29 @@ static int64_t file_size_of(FILE*f){
     long end=ftell(f); fseek(f,cur,SEEK_SET); return end;
 }
 void ac4_k32_GetFileSize(Cpu*c){
-    Handle*hd=handle_get(arg(c,0)); uint32_t highp=arg(c,1);
-    if(!hd || hd->type!=H_FILE){ set_err(c,ERR_INVALID_HANDLE);
+    uint32_t highp=arg(c,1);
+    pthread_mutex_lock(&ac4_file_lock); /* phase68: see ReadFile */
+    Handle*hd=handle_get(arg(c,0));
+    if(!hd || hd->type!=H_FILE || !hd->f){
+        pthread_mutex_unlock(&ac4_file_lock);
+        set_err(c,ERR_INVALID_HANDLE);
         ret_stdcall(c,0xffffffffu,2); return; }
     int64_t sz=file_size_of(hd->f);
+    pthread_mutex_unlock(&ac4_file_lock);
     if(sz<0){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0xffffffffu,2); return; }
     if(guest_ok(c,highp,4)) mem_w32(c,highp,(uint32_t)((uint64_t)sz>>32));
     set_err(c,ERR_SUCCESS);
     ret_stdcall(c,(uint32_t)sz,2);
 }
 void ac4_k32_GetFileSizeEx(Cpu*c){
-    Handle*hd=handle_get(arg(c,0)); uint32_t outp=arg(c,1);
-    if(!hd || hd->type!=H_FILE || !guest_ok(c,outp,8)){
+    uint32_t outp=arg(c,1);
+    pthread_mutex_lock(&ac4_file_lock); /* phase68: see ReadFile */
+    Handle*hd=handle_get(arg(c,0));
+    if(!hd || hd->type!=H_FILE || !hd->f || !guest_ok(c,outp,8)){
+        pthread_mutex_unlock(&ac4_file_lock);
         set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,2); return; }
     int64_t sz=file_size_of(hd->f);
+    pthread_mutex_unlock(&ac4_file_lock);
     if(sz<0){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
     mem_w64(c,outp,(uint64_t)sz); ret_stdcall(c,1,2);
 }
@@ -969,6 +1004,9 @@ void ac4_k32_CloseHandle(Cpu*c){
     if(h==STD_IN_HANDLE||h==STD_OUT_HANDLE||h==STD_ERR_HANDLE
        || h==0xffffffffu /* GetCurrentProcess pseudo */ || h==0xfffffffeu){
         ret_stdcall(c,1,1); return; } /* pseudo/std: no-op (documented) */
+    /* Phase 68: file lock outer (file->global order) so fclose
+     * cannot race a concurrent ReadFile/WriteFile transfer. */
+    pthread_mutex_lock(&ac4_file_lock);
     glock(); Handle*hd=handle_get(h); uint32_t ok=0;
     { static int te=-1; if(te<0) te=getenv("AC4_TRACE_EVENTS")?1:0;
       if(te&&hd&&hd->type==H_EVENT) fprintf(stderr,"[ev18] close-event h=%x ret=%x\n",
@@ -981,6 +1019,7 @@ void ac4_k32_CloseHandle(Cpu*c){
             if(hd->type==H_FIND && hd->d) closedir(hd->d);
             hd->type=H_FREE; hd->f=NULL; hd->d=NULL; ok=1; }
     gunlock();
+    pthread_mutex_unlock(&ac4_file_lock);
     if(!ok) set_err(c,ERR_INVALID_HANDLE);
     ret_stdcall(c,ok,1);
 }
@@ -992,19 +1031,27 @@ void ac4_k32_GetFileType(Cpu*c){
     ret_stdcall(c,t,1);
 }
 void ac4_k32_SetEndOfFile(Cpu*c){
+    pthread_mutex_lock(&ac4_file_lock); /* phase68: see ReadFile */
     Handle*hd=handle_get(arg(c,0));
-    if(!hd || hd->type!=H_FILE){ set_err(c,ERR_INVALID_HANDLE);
+    if(!hd || hd->type!=H_FILE || !hd->f){
+        pthread_mutex_unlock(&ac4_file_lock);
+        set_err(c,ERR_INVALID_HANDLE);
         ret_stdcall(c,0,1); return; }
     fflush(hd->f); long pos=ftell(hd->f);
     int ok=ftruncate(fileno(hd->f),pos)==0;
+    pthread_mutex_unlock(&ac4_file_lock);
     if(!ok) set_err(c,ERR_ACCESS_DENIED);
     ret_stdcall(c,ok?1:0,1);
 }
 void ac4_k32_FlushFileBuffers(Cpu*c){
+    pthread_mutex_lock(&ac4_file_lock); /* phase68: see ReadFile */
     Handle*hd=handle_get(arg(c,0));
-    if(!hd || hd->type!=H_FILE){ set_err(c,ERR_INVALID_HANDLE);
+    if(!hd || hd->type!=H_FILE || !hd->f){
+        pthread_mutex_unlock(&ac4_file_lock);
+        set_err(c,ERR_INVALID_HANDLE);
         ret_stdcall(c,0,1); return; }
     fflush(hd->f); fsync(fileno(hd->f));
+    pthread_mutex_unlock(&ac4_file_lock);
     ret_stdcall(c,1,1);
 }
 static uint32_t delete_file_common(Cpu*c,const char*guest){
@@ -1577,19 +1624,36 @@ static int wait_one(Handle*hd,uint32_t timeout_ms){
 #define WAIT_IO_COMPLETION 0xc0u
 static uint32_t call_guest_stdcall(Cpu*c,uint32_t va,const uint32_t*args,int nargs);
 typedef struct { uint32_t cb,err,bytes,ov; } Ac4Apc;
-static __thread Ac4Apc apc_queue[64];
-static __thread unsigned apc_head, apc_tail;
+/* Phase 68: the fixed 64-entry ring DROPPED the completion when
+ * full (the log line claimed inline delivery; the code returned
+ * without queueing or delivering). A lost ReadFileEx completion
+ * hangs the Wwise streaming thread waiting in an alertable wait.
+ * Growable thread-local queue instead: same order, same alertable
+ * delivery points, never dropped. Delivery copies each entry out
+ * before calling guest code, so a callback that queues more APCs
+ * (realloc) cannot invalidate the drain loop. */
+static __thread Ac4Apc *apc_queue;
+static __thread unsigned apc_head, apc_tail, apc_cap;
 static void apc_queue_current(uint32_t cb,uint32_t err,uint32_t bytes,uint32_t ov){
-    unsigned next=(apc_tail+1)%64;
-    if(next==apc_head){ fprintf(stderr,"AC4 APC queue full, delivering inline cb=0x%x\n",cb);
-        return; }
-    apc_queue[apc_tail]=(Ac4Apc){cb,err,bytes,ov}; apc_tail=next;
+    if(apc_tail==apc_cap){
+        if(apc_head>0){ /* compact before growing */
+            memmove(apc_queue,apc_queue+apc_head,
+                    (apc_tail-apc_head)*sizeof(Ac4Apc));
+            apc_tail-=apc_head; apc_head=0; }
+        if(apc_tail==apc_cap){
+            unsigned ncap=apc_cap?apc_cap*2:64;
+            Ac4Apc*nq=realloc(apc_queue,ncap*sizeof(Ac4Apc));
+            if(!nq){ fprintf(stderr,"AC4 APC queue grow failed cb=0x%x\n",cb);
+                return; }
+            apc_queue=nq; apc_cap=ncap; } }
+    apc_queue[apc_tail++]=(Ac4Apc){cb,err,bytes,ov};
 }
 static int apc_pending(void){ return apc_head!=apc_tail; }
 static int apc_deliver_current(Cpu*c){
     int n=0;
     while(apc_head!=apc_tail){
-        Ac4Apc a=apc_queue[apc_head]; apc_head=(apc_head+1)%64;
+        Ac4Apc a=apc_queue[apc_head++];
+        if(apc_head==apc_tail) apc_head=apc_tail=0;
         uint32_t args[3]={a.err,a.bytes,a.ov};
         call_guest_stdcall(c,a.cb,args,3); n++;
     }
@@ -2366,13 +2430,18 @@ void ac4_k32_GetFileTime(Cpu*c){
     ret_stdcall(c,1,4); }
 void ac4_k32_SetFileTime(Cpu*c){ ret_stdcall(c,1,4); }
 void ac4_k32_GetFileInformationByHandle(Cpu*c){
-    Handle*hd=handle_get(arg(c,0)); uint32_t buf=arg(c,1);
-    if(!hd||!guest_ok(c,buf,52)){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,2); return; }
+    uint32_t buf=arg(c,1);
+    pthread_mutex_lock(&ac4_file_lock); /* phase68: see ReadFile */
+    Handle*hd=handle_get(arg(c,0));
+    if(!hd||!guest_ok(c,buf,52)){
+        pthread_mutex_unlock(&ac4_file_lock);
+        set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,2); return; }
     memset(c->mem+buf,0,52);
     mem_w32(c,buf,0x80); /* FILE_ATTRIBUTE_NORMAL */
     if(hd->type==H_FILE&&hd->f){ long cur=ftell(hd->f); fseek(hd->f,0,SEEK_END);
         long sz=ftell(hd->f); fseek(hd->f,cur,SEEK_SET);
         mem_w32(c,buf+28,(uint32_t)(sz>>32)); mem_w32(c,buf+32,(uint32_t)sz); }
+    pthread_mutex_unlock(&ac4_file_lock);
     mem_w32(c,buf+40,1); /* nNumberOfLinks */
     ret_stdcall(c,1,2); }
 void ac4_k32_FindFirstFileExA(Cpu*c){
@@ -2389,9 +2458,11 @@ void ac4_k32_GetOverlappedResult(Cpu*c){
     uint32_t bytes=(ov&&guest_ok(c,ov,20))?mem_r32(c,ov+4):0;
     uint32_t internal=(ov&&guest_ok(c,ov,20))?mem_r32(c,ov):0;
     if(guest_ok(c,outp,4)) mem_w32(c,outp,bytes);
-    if(overlapped_log_sample(internal==0xc0000011u))
-        fprintf(stderr,"AC4 GetOverlappedResult ov=0x%x internal=0x%x bytes=%u wait=%u\n",
-            ov,internal,bytes,arg(c,3));
+    { long seq=overlapped_log_sample(internal==0xc0000011u);
+      if(seq>=0)
+        fprintf(stderr,"AC4 GetOverlappedResult seq=%ld ov=0x%x internal=0x%x bytes=%u wait=%u h=0x%x tid=%u ret=0x%x\n",
+            seq,ov,internal,bytes,arg(c,3),arg(c,0),
+            ac4_teb_r32(c,0x24),mem_r32(c,c->esp)); }
     if(internal==0xc0000011u){ set_err(c,38); ret_stdcall(c,0,4); return; }
     ret_stdcall(c,1,4); }
 void ac4_k32_CancelIo(Cpu*c){ ret_stdcall(c,1,1); }
@@ -2882,11 +2953,15 @@ void ac4_k32_CreateProcessW(Cpu*c){
     fprintf(stderr,"AC4 CreateProcessW app=%s cmd=%s (not supported, FALSE)\n",app,cmd);
     set_err(c,50); ret_stdcall(c,0,10); }
 static void file_ex_common(Cpu*c,int is_write){
-    Handle*hd=handle_get(arg(c,0)); uint32_t buf=arg(c,1),n=arg(c,2);
+    uint32_t buf=arg(c,1),n=arg(c,2);
     uint32_t ov=arg(c,3),cb=arg(c,4); uint32_t done=0; uint32_t err=0;
-    if(!hd||hd->type!=H_FILE||!hd->f){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,5); return; }
     if(n&&!guest_ok(c,buf,n)){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,5); return; }
-    pthread_mutex_lock(&ac4_file_lock);
+    pthread_mutex_lock(&ac4_file_lock); /* phase68: see ReadFile */
+    Handle*hd=handle_get(arg(c,0));
+    if(!hd||hd->type!=H_FILE||!hd->f){
+        pthread_mutex_unlock(&ac4_file_lock);
+        set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,5); return; }
+    char dirpath[1024]; snprintf(dirpath,sizeof dirpath,"%s",hd->dirpath);
     int64_t off=overlapped_offset(c,ov);
     int seek_ok=1;
     if(off>=0&&overlapped_seek(hd->f,off)<0) seek_ok=0;
@@ -2894,10 +2969,10 @@ static void file_ex_common(Cpu*c,int is_write){
     if(!seek_ok) done=0;
     else if(is_write) done=(uint32_t)fwrite(c->mem+buf,1,n,hd->f);
     else { done=(uint32_t)fread(c->mem+buf,1,n,hd->f); hd->bytes_read+=done;
-        w36_io(hd->dirpath,0,pos_before,done);
-        texcorr_log_read(c,arg(c,0),hd->dirpath,pos_before,n,done,buf); }
+        w36_io(dirpath,0,pos_before,done);
+        texcorr_log_read(c,arg(c,0),dirpath,pos_before,n,done,buf); }
     pthread_mutex_unlock(&ac4_file_lock);
-    if(is_write) w36_io(hd->dirpath,1,pos_before,done);
+    if(is_write) w36_io(dirpath,1,pos_before,done);
     if(done<n) err=is_write?5u:38u; /* ERROR_ACCESS_DENIED-ish / HANDLE_EOF */
     /* Publish completion, then QUEUE routine as APC (phase 17);
      * it must not run before this call returns. */

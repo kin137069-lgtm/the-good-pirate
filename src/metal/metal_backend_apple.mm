@@ -38,6 +38,7 @@ static_assert(AC4_MTL_ASTC_8x8 == MTLPixelFormatASTC_8x8_LDR,
               "ASTC 8x8 LDR id drift");
 static_assert(AC4_MTL_A8_UNORM == MTLPixelFormatA8Unorm, "A8 id drift");
 
+extern "C" void AC4Marker(const char *format, ...); /* AC4Log.m */
 namespace {
 
 std::recursive_mutex g_mu; /* dispatch mutex: every public entry locks it */
@@ -272,13 +273,41 @@ uint32_t normalize_ds_fmt(uint32_t fmt) {
 
 /* ---- encoder / command-buffer lifecycle (mutex held) ---- */
 id<MTLCommandBuffer> ensure_cb() {
-    if (!G.cb && G.queue) G.cb = [G.queue commandBuffer];
+    /* Phase 68: log-not-abort sweep. Draw/dispatch encode were
+     * guarded (phase63/67); encoder/command-buffer creation,
+     * blit/copy/update encode, present and commit were not, so a
+     * Metal validation NSException there killed the process at
+     * the TitleScreen transition with no marker. Same class,
+     * same guard: log, discard the command buffer, guest redraws
+     * next present. */
+    if (!G.cb && G.queue) {
+        @try { G.cb = [G.queue commandBuffer]; }
+        @catch (NSException *e) {
+            fprintf(stderr, "[metal] commandBuffer exception %s\n",
+                    e.reason ? e.reason.UTF8String : "?");
+            G.cb = nil; } }
     return G.cb;
 }
 void end_encoders() {
-    if (G.renc) { [G.renc endEncoding]; G.renc = nil; G.pass_nrtv = 0; G.pass_dsv = 0; }
-    if (G.cenc) { [G.cenc endEncoding]; G.cenc = nil; }
-    if (G.benc) { [G.benc endEncoding]; G.benc = nil; }
+    @try { if (G.renc) [G.renc endEncoding]; }
+    @catch (NSException *e) { fprintf(stderr,"[metal] renc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
+    G.renc = nil; G.pass_nrtv = 0; G.pass_dsv = 0;
+    @try { if (G.cenc) [G.cenc endEncoding]; }
+    @catch (NSException *e) { fprintf(stderr,"[metal] cenc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
+    G.cenc = nil;
+    @try { if (G.benc) [G.benc endEncoding]; }
+    @catch (NSException *e) { fprintf(stderr,"[metal] benc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
+    G.benc = nil;
+}
+void discard_cb_after_exception(const char *where, NSException *e) {
+    AC4Marker("[ac4-metal] stage %s encode exception skipped "
+              "presents=%llu draws=%llu indexed=%llu: %s\n",
+              where, (unsigned long long)G.stats.presents,
+              (unsigned long long)G.stats.draws,
+              (unsigned long long)G.stats.draw_indexed,
+              e.reason ? e.reason.UTF8String : "?");
+    end_encoders();
+    if (G.cb) { G.cb = nil; G.stats.background_discards++; }
 }
 void commit_cb(bool wait = false) {
     end_encoders();
@@ -326,32 +355,48 @@ void commit_cb(bool wait = false) {
             if (buf.error) {
                 uint64_t n = G.cb_errors.fetch_add(1) + 1;
                 if (n <= 20) {
-                    fprintf(stderr, "[ac4-metal] stage cb error seq=%llu "
+                    AC4Marker("[ac4-metal] stage cb error seq=%llu "
                             "presents=%llu #%llu code=%ld: %s\n",
                             (unsigned long long)seq,
                             (unsigned long long)pres,
                             (unsigned long long)n,
                             (long)buf.error.code,
-                            buf.error.localizedDescription.UTF8String);
-                    fflush(stderr); }
+                            buf.error.localizedDescription.UTF8String); }
             } else if (seq <= 3 || seq % 500 == 0) {
-                fprintf(stderr, "[ac4-metal] stage cb completed seq=%llu "
+                AC4Marker("[ac4-metal] stage cb completed seq=%llu "
                         "presents=%llu\n", (unsigned long long)seq,
-                        (unsigned long long)pres);
-                fflush(stderr); }
+                        (unsigned long long)pres); }
             G.cb_completed.fetch_add(1);
             G.cb_inflight.fetch_sub(1);
             G.ring_inflight[seg].fetch_sub(1);
             dispatch_semaphore_signal(G.cb_sem);
         }];
-        [G.cb commit];
-        if (wait) [G.cb waitUntilCompleted];
+        @try {
+            [G.cb commit];
+            if (wait) [G.cb waitUntilCompleted];
+        } @catch (NSException *e) {
+            /* Commit never happened: completion handler will not
+             * fire, so roll back the in-flight accounting or the
+             * cb bound leaks shut after 3 failures. */
+            AC4Marker("[ac4-metal] stage cb commit exception seq=%llu "
+                      "presents=%llu: %s\n",
+                      (unsigned long long)seq,
+                      (unsigned long long)pres,
+                      e.reason ? e.reason.UTF8String : "?");
+            G.cb_inflight.fetch_sub(1);
+            G.ring_inflight[seg].fetch_sub(1);
+            dispatch_semaphore_signal(G.cb_sem);
+        }
         G.cb = nil;
     }
 }
 id<MTLBlitCommandEncoder> ensure_blit() {
     if (!G.benc) { end_encoders(); id<MTLCommandBuffer> cb = ensure_cb();
-                   if (cb) G.benc = [cb blitCommandEncoder]; }
+                   if (cb) { @try { G.benc = [cb blitCommandEncoder]; }
+                       @catch (NSException *e) {
+                           fprintf(stderr,"[metal] blit encoder exception %s\n",
+                                   e.reason?e.reason.UTF8String:"?");
+                           G.benc = nil; } } }
     return G.benc;
 }
 
@@ -866,7 +911,7 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
         it->second.last_use = ++G.pipe_tick; return it->second.rps;
     }
     if (!G.device || !vs) return nil;
-    fprintf(stderr, "[ac4-metal] stage new render pipeline vs=%08x ps=%08x presents=%llu\n", key.vs_fnv, key.ps_fnv, (unsigned long long)G.stats.presents); fflush(stderr);
+    AC4Marker("[ac4-metal] stage new render pipeline vs=%08x ps=%08x presents=%llu\n", key.vs_fnv, key.ps_fnv, (unsigned long long)G.stats.presents);
     /* Fallback chain: exact layout -> generic -> no descriptor ->
      * placeholders. A draw is never dropped for descriptor alone. */
     struct Attempt { id<MTLFunction> v, p; int mode; };
@@ -897,18 +942,18 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
             archive_add_render(d);
             PipeEntry e; e.rps = pso; e.last_use = ++G.pipe_tick;
             G.pipelines[h] = e; evict_pipelines();
-            fprintf(stderr, "[ac4-metal] stage render pipeline created "
+            AC4Marker("[ac4-metal] stage render pipeline created "
                     "vs=%08x ps=%08x attempt=%d presents=%llu pipes=%zu\n",
                     key.vs_fnv, key.ps_fnv, a,
                     (unsigned long long)G.stats.presents,
-                    G.pipelines.size()); fflush(stderr);
+                    G.pipelines.size());
             if (a) logf_throttled("pipeline fallback used", (uint32_t)a, key.vs_fnv);
             return pso;
         }
     }
-    fprintf(stderr, "[ac4-metal] stage render pipeline FAILED "
+    AC4Marker("[ac4-metal] stage render pipeline FAILED "
             "vs=%08x ps=%08x presents=%llu\n", key.vs_fnv, key.ps_fnv,
-            (unsigned long long)G.stats.presents); fflush(stderr);
+            (unsigned long long)G.stats.presents);
     logf_throttled("render pipeline creation failed", key.vs_fnv, key.ps_fnv);
     return nil;
 }
@@ -921,7 +966,7 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
         it->second.last_use = ++G.pipe_tick; return it->second.cps;
     }
     if (!G.device || !fn) return nil;
-    fprintf(stderr, "[ac4-metal] stage new compute pipeline cs=%08x presents=%llu\n", cs_fnv, (unsigned long long)G.stats.presents); fflush(stderr);
+    AC4Marker("[ac4-metal] stage new compute pipeline cs=%08x presents=%llu\n", cs_fnv, (unsigned long long)G.stats.presents);
     MTLComputePipelineDescriptor *d = [[MTLComputePipelineDescriptor alloc] init];
     d.computeFunction = fn;
     if (G.archive) {
@@ -935,13 +980,13 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
         pso = nil;
     }
     if (!pso && err) ac4_bake_log("compute pipeline error cs=%08x err=%s",cs_fnv,err.localizedDescription.UTF8String);
-    if (!pso) { fprintf(stderr, "[ac4-metal] stage compute pipeline FAILED "
+    if (!pso) { AC4Marker("[ac4-metal] stage compute pipeline FAILED "
             "cs=%08x presents=%llu\n", cs_fnv,
-            (unsigned long long)G.stats.presents); fflush(stderr);
+            (unsigned long long)G.stats.presents);
         logf_throttled("compute pipeline creation failed", cs_fnv); return nil; }
-    fprintf(stderr, "[ac4-metal] stage compute pipeline created cs=%08x "
+    AC4Marker("[ac4-metal] stage compute pipeline created cs=%08x "
             "presents=%llu\n", cs_fnv,
-            (unsigned long long)G.stats.presents); fflush(stderr);
+            (unsigned long long)G.stats.presents);
     archive_add_compute(d);
     PipeEntry e; e.cps = pso; e.last_use = ++G.pipe_tick;
     G.pipelines[h] = e; evict_pipelines();
@@ -1269,13 +1314,12 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                uint32_t start_index, int32_t base_vertex) {
     if (indexed) { static uint64_t idx_attempts;
         if (++idx_attempts <= 3) {
-            fprintf(stderr, "[ac4-metal] stage indexed attempt #%llu "
+            AC4Marker("[ac4-metal] stage indexed attempt #%llu "
                     "indices=%u presents=%llu draws=%llu indexed=%llu\n",
                     (unsigned long long)idx_attempts, indices,
                     (unsigned long long)G.stats.presents,
                     (unsigned long long)G.stats.draws,
-                    (unsigned long long)G.stats.draw_indexed);
-            fflush(stderr); } }
+                    (unsigned long long)G.stats.draw_indexed); } }
     if (gs_hs_ds_bound(c)) { G.stats.skipped_gs_hs_ds++;
         logf_throttled("draw skipped: GS/HS/DS bound",
                        c.shader[AC4_STAGE_GS], c.shader[AC4_STAGE_HS]);
@@ -1311,15 +1355,15 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         indices = (uint32_t)std::min<NSUInteger>(indices,(ib.length-off)/isz);
         if (!indices) return;
         if (!G.stats.draw_indexed) {
-            fprintf(stderr, "[ac4-metal] stage first indexed encode "
+            AC4Marker("[ac4-metal] stage first indexed encode "
                     "indices=%u off=%lu ib_len=%lu presents=%llu\n",
                     indices, (unsigned long)off, (unsigned long)ib.length,
-                    (unsigned long long)G.stats.presents); fflush(stderr); }
+                    (unsigned long long)G.stats.presents); }
         [enc drawIndexedPrimitives:prim indexCount:indices indexType:it
                        indexBuffer:ib indexBufferOffset:off
                      instanceCount:instances baseVertex:base_vertex
                       baseInstance:start_instance];
-        if (!G.stats.draw_indexed) { fprintf(stderr, "[ac4-metal] stage first indexed draw presents=%llu\n", (unsigned long long)G.stats.presents); fflush(stderr); }
+        if (!G.stats.draw_indexed) { AC4Marker("[ac4-metal] stage first indexed draw presents=%llu\n", (unsigned long long)G.stats.presents); }
         G.stats.draw_indexed++;
     } else {
         [enc drawPrimitives:prim vertexStart:start vertexCount:verts
@@ -1346,7 +1390,12 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     id<MTLComputePipelineState> pso = compute_pipeline(cs->fnv, cs->fn);
     if (!pso) { G.stats.skipped_no_pipeline++; return; }
     if (!G.cenc) { end_encoders(); id<MTLCommandBuffer> cb = ensure_cb();
-                   if (!cb) return; G.cenc = [cb computeCommandEncoder]; }
+                   if (!cb) return;
+                   @try { G.cenc = [cb computeCommandEncoder]; }
+                   @catch (NSException *e) {
+                       discard_cb_after_exception("computeEncoder", e);
+                       return; }
+                   if (!G.cenc) return; }
     id<MTLComputeCommandEncoder> enc = G.cenc;
     @try {
     [enc setComputePipelineState:pso];
@@ -1390,7 +1439,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     if (cs->bufinfo_count && G.placeholder_buf)
         [enc setBuffer:G.placeholder_buf offset:0 atIndex:30];
     if (!G.stats.dispatches)
-        { fprintf(stderr, "[ac4-metal] stage first dispatch cs=%08x presents=%llu\n", cs->fnv, (unsigned long long)G.stats.presents); fflush(stderr); }
+        { AC4Marker("[ac4-metal] stage first dispatch cs=%08x presents=%llu\n", cs->fnv, (unsigned long long)G.stats.presents); }
     MTLSize groups = MTLSizeMake(std::max(1u,x), std::max(1u,y), std::max(1u,z));
     uint32_t tx=std::max(1u,cs->tg[0]),ty=std::max(1u,cs->tg[1]),tz=std::max(1u,cs->tg[2]);
     NSUInteger maxtg = pso.maxTotalThreadsPerThreadgroup ? pso.maxTotalThreadsPerThreadgroup : 1024;
@@ -1398,9 +1447,9 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     MTLSize tg = MTLSizeMake(tx,ty,tz);
     [enc dispatchThreadgroups:groups threadsPerThreadgroup:tg];
     if (!G.stats.dispatches) {
-        fprintf(stderr, "[ac4-metal] stage first dispatch encoded "
+        AC4Marker("[ac4-metal] stage first dispatch encoded "
                 "cs=%08x presents=%llu\n", cs->fnv,
-                (unsigned long long)G.stats.presents); fflush(stderr); }
+                (unsigned long long)G.stats.presents); }
     G.stats.dispatches++;
     } @catch (NSException *e) {
         fprintf(stderr, "[ac4-metal] dispatch encode exception skipped "
@@ -1435,7 +1484,18 @@ void impl_clear_dsv(Ctx &c, Ac4MetalHandle dsv, uint32_t flags, float depth, uin
         end_encoders(); ensure_render_encoder(saved); end_encoders();
     }
 }
-void impl_copy(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
+/* Phase 68 wrappers below (before replay): copy/copyRegion/mips/
+ * clearUAV/update encode log-not-abort, same as draw/dispatch. */
+void impl_copy(Ac4MetalHandle dst_h, Ac4MetalHandle src_h);
+void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
+                      uint32_t dx, uint32_t dy, uint32_t dz,
+                      Ac4MetalHandle src_h, uint32_t src_sub,
+                      const uint32_t box[6], bool has_box);
+void impl_generate_mips(Ac4MetalHandle srv);
+void impl_clear_uav(Ac4MetalHandle uav, const uint32_t v[4], bool is_float);
+void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
+                 size_t bytes, uint32_t row_pitch);
+void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
     id<MTLBuffer> db = buf_of(dst_h), sb = buf_of(src_h);
     id<MTLTexture> dt = tex_of(dst_h), st = tex_of(src_h);
     id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
@@ -1625,7 +1685,7 @@ void impl_resolve(Ac4MetalHandle dst_h, uint32_t dst_sub,
     impl_copy_region(dst_h, dst_sub, 0, 0, 0, src_h, src_sub,
                      nullptr, false);
 }
-void impl_generate_mips(Ac4MetalHandle srv) {
+void impl_generate_mips_inner(Ac4MetalHandle srv) {
     id<MTLTexture> t = tex_of(srv);
     if (!t || t.mipmapLevelCount <= 1 || t.sampleCount > 1 ||
         is_depth_fmt((uint32_t)t.pixelFormat) ||
@@ -1633,7 +1693,7 @@ void impl_generate_mips(Ac4MetalHandle srv) {
     id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
     [enc generateMipmapsForTexture:t];
 }
-void impl_clear_uav(Ac4MetalHandle uav, const uint32_t v[4], bool is_float) {
+void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float) {
     id<MTLTexture> t = tex_of(uav);
     if (t && !is_depth_fmt((uint32_t)t.pixelFormat) &&
         !is_astc_fmt((uint32_t)t.pixelFormat) && t.sampleCount == 1) {
@@ -1693,6 +1753,26 @@ void impl_update(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
         [t replaceRegion:region mipmapLevel:mip withBytes:data bytesPerRow:pitch];
     }
 }
+void impl_copy(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
+    @try { impl_copy_inner(dst_h, src_h); }
+    @catch (NSException *e) { discard_cb_after_exception("copy", e); } }
+void impl_copy_region(Ac4MetalHandle dst_h, uint32_t dst_sub,
+                      uint32_t dx, uint32_t dy, uint32_t dz,
+                      Ac4MetalHandle src_h, uint32_t src_sub,
+                      const uint32_t box[6], bool has_box) {
+    @try { impl_copy_region_inner(dst_h, dst_sub, dx, dy, dz,
+                                  src_h, src_sub, box, has_box); }
+    @catch (NSException *e) { discard_cb_after_exception("copyRegion", e); } }
+void impl_generate_mips(Ac4MetalHandle srv) {
+    @try { impl_generate_mips_inner(srv); }
+    @catch (NSException *e) { discard_cb_after_exception("generateMips", e); } }
+void impl_clear_uav(Ac4MetalHandle uav, const uint32_t v[4], bool is_float) {
+    @try { impl_clear_uav_inner(uav, v, is_float); }
+    @catch (NSException *e) { discard_cb_after_exception("clearUAV", e); } }
+void impl_update(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
+                 size_t bytes, uint32_t row_pitch) {
+    @try { impl_update_inner(dst_h, sub, data, bytes, row_pitch); }
+    @catch (NSException *e) { discard_cb_after_exception("update", e); } }
 void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
     /* Phase 58: deferred contexts record state only; encoding
      * happens at ExecuteCommandList. Before, deferred draws encoded
@@ -2045,6 +2125,7 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
                 id<MTLTexture> dt = drawable.texture;
                 if (dt.pixelFormat != swap_tex.pixelFormat) { logf_throttled("present format mismatch copy skipped",(uint32_t)dt.pixelFormat,(uint32_t)swap_tex.pixelFormat); end_encoders(); }
                 else {
+                @try {
                 [enc copyFromTexture:swap_tex sourceSlice:0 sourceLevel:0
                         sourceOrigin:MTLOriginMake(0,0,0)
                           sourceSize:MTLSizeMake(std::min(swap_tex.width, dt.width),
@@ -2052,11 +2133,18 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
                            toTexture:dt destinationSlice:0 destinationLevel:0
                    destinationOrigin:MTLOriginMake(0,0,0)];
                 G.stats.present_blits++;
+                } @catch (NSException *e) {
+                    discard_cb_after_exception("presentBlit", e); }
                 end_encoders(); }
             }
             id<MTLCommandBuffer> cb = ensure_cb();
             if (cb) {
-                [cb presentDrawable:drawable];
+                @try { [cb presentDrawable:drawable]; }
+                @catch (NSException *e) {
+                    AC4Marker("[ac4-metal] stage presentDrawable exception "
+                              "presents=%llu: %s\n",
+                              (unsigned long long)G.stats.presents,
+                              e.reason ? e.reason.UTF8String : "?"); }
                 /* Retain drawable until GPU completion, not just
                  * until this call returns. */
                 id<CAMetalDrawable> keep = drawable;
@@ -2278,12 +2366,21 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
             logf_throttled("texture sub init too small, skipped", h, sub);
             continue;
         }
+        @try {
         [r->tex replaceRegion:MTLRegionMake2D(0, 0, mw, mh)
                   mipmapLevel:mip slice:slice withBytes:subs[sub].data
                   bytesPerRow:pitch
                 bytesPerImage:subs[sub].slice_pitch ? subs[sub].slice_pitch
                              : blk ? pitch * ((mh + blk - 1) / blk)
                                    : pitch * mh];
+        } @catch (NSException *e) {
+            AC4Marker("[ac4-metal] stage tex sub replaceRegion exception "
+                      "h=%u sub=%u %ux%u fmt=%u pitch=%u presents=%llu: %s\n",
+                      h, sub, mw, mh, d->format, pitch,
+                      (unsigned long long)G.stats.presents,
+                      e.reason ? e.reason.UTF8String : "?");
+            continue;
+        }
         if (astc_upload_valid) {
             astc_replaced++;
             G.stats.astc_upload_subs++;

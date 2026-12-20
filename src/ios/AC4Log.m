@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <errno.h>
 #include <execinfo.h>
+#include <stdarg.h>
 
 /* Cap the mirror so perf ticks (every 2 s) cannot grow it without
  * bound across launches: past the cap the old file rotates to
@@ -72,6 +73,23 @@ static void *ac4_stderr_writer(void *arg){
     }
     return NULL; }
 
+static int g_marker_fd = -1;
+static pthread_mutex_t g_marker_mutex = PTHREAD_MUTEX_INITIALIZER;
+void AC4Marker(const char *format, ...) {
+    char buf[512]; va_list ap; va_start(ap, format);
+    int n = vsnprintf(buf, sizeof buf, format, ap); va_end(ap);
+    if (n <= 0) return;
+    if (n >= (int)sizeof buf) n = (int)sizeof buf - 1;
+    pthread_mutex_lock(&g_marker_mutex);
+    if (g_marker_fd >= 0) {
+        ssize_t off = 0;
+        while (off < n) { ssize_t w = write(g_marker_fd, buf + off, n - off);
+            if (w <= 0) break; off += w; }
+        fsync(g_marker_fd);
+    }
+    pthread_mutex_unlock(&g_marker_mutex);
+    fprintf(stderr, "%s", buf); fflush(stderr);
+}
 static NSString *ac4_log_path(NSString *name) {
     NSString *docs = NSSearchPathForDirectoriesInDomains(
         NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
@@ -92,6 +110,10 @@ void AC4LogStart(void) {
         ac4_log_trim_tail(@"ac4.log",128ull*1024);
         ac4_log_trim_tail(@"ac4-bake.log",128ull*1024);
         ac4_log_trim_tail(@"ac4-crash.log",128ull*1024);
+        ac4_log_trim_tail(@"ac4-marker.log",128ull*1024);
+        { NSString *mp = ac4_log_path(@"ac4-marker.log");
+          if (mp) g_marker_fd = open(mp.UTF8String,
+              O_WRONLY|O_CREAT|O_APPEND, 0644); }
         [fm removeItemAtPath:ac4_log_path(@"ac4.prev.log") error:nil];
         [fm removeItemAtPath:ac4_log_path(@"ac4-stderr.prev.log") error:nil];
         if (![fm fileExistsAtPath:path])
@@ -219,6 +241,15 @@ void AC4CrashInstall(void){
     NSString *cp=ac4_log_path(@"ac4-crash.log");
     if(cp) g_crash_fd=open(cp.UTF8String,O_WRONLY|O_CREAT|O_APPEND,0644);
     NSSetUncaughtExceptionHandler(ac4_exception_handler);
+    /* Phase 68: alternate signal stack, so a guest-thread stack
+     * overflow (silent-kill class: handler cannot run on the
+     * exhausted stack) still writes the crash report. */
+    static char alt_stack[256*1024];
+    stack_t ss; ss.ss_sp=alt_stack; ss.ss_size=sizeof alt_stack;
+    ss.ss_flags=0; sigaltstack(&ss,NULL);
+    struct sigaction sa; memset(&sa,0,sizeof sa);
+    sa.sa_handler=ac4_signal_handler; sa.sa_flags=SA_ONSTACK;
+    sigemptyset(&sa.sa_mask);
     int sigs[]={SIGSEGV,SIGABRT,SIGBUS,SIGILL,SIGFPE,SIGTRAP};
-    for(int i=0;i<6;i++) signal(sigs[i],ac4_signal_handler);
+    for(int i=0;i<6;i++) sigaction(sigs[i],&sa,NULL);
     AC4StageSet("crash-handler-installed");}
