@@ -2300,6 +2300,39 @@ void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
     } else if (outcome == AC4_VIEW_FMT_FALLBACK) {
         G.stats.astc_view_fallback++;
     }
+    /* Phase 66 green disclaimer, exact: Bink cR/cB planes are
+     * DXGI A8_UNORM; Metal A8Unorm samples (0,0,0,value) but the
+     * guest YUV PS (a2bbb1b2/e8ca4134) reads .x of every plane,
+     * so chroma read 0 instead of ~0.5 -> green (Y plane is R8,
+     * text stayed visible). Font-atlas A8 shaders read .w.
+     * Swizzle view alpha->rgba satisfies both: .x=value for
+     * chroma, .w=value for font. SRV only; RT/UAV unchanged. */
+    if (!r->tex && view_kind == 0 && o && o->tex &&
+        o->mtl_format == AC4_MTL_A8_UNORM) {
+        @try {
+            MTLTextureSwizzleChannels sw = MTLTextureSwizzleChannelsMake(
+                MTLTextureSwizzleAlpha, MTLTextureSwizzleAlpha,
+                MTLTextureSwizzleAlpha, MTLTextureSwizzleAlpha);
+            r->tex = [o->tex newTextureViewWithPixelFormat:MTLPixelFormatA8Unorm
+                textureType:o->tex.textureType
+                levels:NSMakeRange(0, o->tex.mipmapLevelCount)
+                slices:NSMakeRange(0, o->tex.arrayLength)
+                swizzle:sw];
+            if (r->tex) {
+                if (!r->mtl_format) r->mtl_format = AC4_MTL_A8_UNORM;
+                static unsigned a8swz = 0;
+                if (++a8swz <= 8)
+                    fprintf(stderr, "[ac4-metal] A8 SRV swizzle alpha->rgba "
+                            "%lux%lu x%u\n",
+                            (unsigned long)o->tex.width,
+                            (unsigned long)o->tex.height, a8swz);
+            }
+        } @catch(NSException*e){
+            fprintf(stderr,"[metal] A8 swizzle view exception %s\n",
+                    e.reason?e.reason.UTF8String:"?");
+            r->tex=nil;
+        }
+    }
     /* Wrapper object holding texture/buffer + desc; resolution follows
      * the resource handle, so swapchain resize is picked up live.
      * (ASTC-override views hold their MTL view in r->tex instead.) */
