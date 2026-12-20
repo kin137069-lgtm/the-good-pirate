@@ -2593,11 +2593,23 @@ void ac4_boot_BinkDoFrame(Cpu*c){ bink_count(2); uint32_t h=arg(c,0);
             if(!ok) bink_fill_black(c,s);
             s->decoded_frame=fn; s->decoded_ok=ok;
             if(!s->logged_decode){ s->logged_decode=1;
+                /* Phase 69 green verdict: plane means prove decode
+                 * chroma (~128) vs zero at the guest buffers. */
+                unsigned ym=0,crm=0,cbm=0;
+                if(gok(c,s->y_ptr,s->w)) for(uint32_t i=0;i<s->w;i+=16)
+                    ym+=c->mem[s->y_ptr+i];
+                if(gok(c,s->cr_ptr,s->w/2)) for(uint32_t i=0;i<s->w/2;i+=8)
+                    crm+=c->mem[s->cr_ptr+i];
+                if(gok(c,s->cb_ptr,s->w/2)) for(uint32_t i=0;i<s->w/2;i+=8)
+                    cbm+=c->mem[s->cb_ptr+i];
                 fprintf(stderr,"AC4 BinkDoFrame %s frame %u/%u planes "
-                    "Y=0x%x/%d cR=0x%x/%d cB=0x%x/%d decode=%s\n",
+                    "Y=0x%x/%d cR=0x%x/%d cB=0x%x/%d decode=%s "
+                    "meanY=%u meanCR=%u meanCB=%u\n",
                     s->path,fn,s->frames,s->y_ptr,s->y_pitch,
                     s->cr_ptr,s->cr_pitch,s->cb_ptr,s->cb_pitch,
-                    ok?"pre-translated":"BLACK fallback"); } } }
+                    ok?"pre-translated":"BLACK fallback",
+                    s->w?ym/(s->w/16):0, s->w?crm/(s->w/16):0,
+                    s->w?cbm/(s->w/16):0); } } }
     ret_s(c,0,1); }
 void ac4_boot_BinkWait(Cpu*c){ bink_count(3); uint32_t h=arg(c,0);
     /* 0 = frame ready, 1 = not yet. Pace multi-frame movies to

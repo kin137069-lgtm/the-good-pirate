@@ -5,32 +5,86 @@
 uint32_t ac4_metal_format_map(uint32_t f, int *astc){
     if(astc) *astc=0;
     switch(f){
-    case AC4_FMT_RGBA8_UNORM: return AC4_MTL_RGBA8_UNORM;
+    /* Phase 69 sweep (see metal_backend.h): every format the guest
+     * creates host cap3000 / device 0.67, plus typeless family.
+     * Typeless storage picks the family default; depth typeless
+     * picks real depth storage so DSV + depth SRV both bind. */
+    case AC4_FMT_RGBA32_TYPELESS: case AC4_FMT_RGBA32_FLOAT:
+        return AC4_MTL_RGBA32_FLOAT;
+    case AC4_FMT_RGBA32_UINT: return AC4_MTL_RGBA32_UINT;
+    case AC4_FMT_RGBA32_SINT: return AC4_MTL_RGBA32_SINT;
+    case AC4_FMT_RGBA16_TYPELESS: case AC4_FMT_RGBA16_FLOAT:
+        return AC4_MTL_RGBA16_FLOAT;
+    case AC4_FMT_RGBA16_UNORM: return AC4_MTL_RGBA16_UNORM;
+    case AC4_FMT_RGBA16_UINT: return AC4_MTL_RGBA16_UINT;
+    case AC4_FMT_RGBA16_SNORM: return AC4_MTL_RGBA16_SNORM;
+    case AC4_FMT_RGBA16_SINT: return AC4_MTL_RGBA16_SINT;
+    case AC4_FMT_RG32_TYPELESS: case AC4_FMT_RG32_FLOAT:
+        return AC4_MTL_RG32_FLOAT;
+    case AC4_FMT_RG32_UINT: return AC4_MTL_RG32_UINT;
+    case AC4_FMT_RG32_SINT: return AC4_MTL_RG32_SINT;
+    case AC4_FMT_R32G8X24_TYPELESS: case AC4_FMT_D32_FLOAT_S8X24:
+    case AC4_FMT_R32_FLOAT_X8X24: case AC4_FMT_X32_G8X24:
+        return AC4_MTL_DEPTH32_FLOAT_STENCIL8;
+    case AC4_FMT_RGB10A2_TYPELESS: case AC4_FMT_RGB10A2_UNORM:
+        return AC4_MTL_RGB10A2_UNORM;
+    case AC4_FMT_RGB10A2_UINT: return AC4_MTL_RGB10A2_UINT;
+    case AC4_FMT_RG11B10_FLOAT: return AC4_MTL_RG11B10_FLOAT;
+    case AC4_FMT_RGBA8_TYPELESS: case AC4_FMT_RGBA8_UNORM:
+        return AC4_MTL_RGBA8_UNORM;
     case AC4_FMT_RGBA8_UNORM_SRGB: return AC4_MTL_RGBA8_UNORM_SRGB;
-    case AC4_FMT_BGRA8_UNORM: return AC4_MTL_BGRA8_UNORM;
-    case AC4_FMT_BGRA8_UNORM_SRGB: return AC4_MTL_BGRA8_UNORM_SRGB;
-    case AC4_FMT_RGBA16_FLOAT: return AC4_MTL_RGBA16_FLOAT;
-    case AC4_FMT_RGBA32_FLOAT: return AC4_MTL_RGBA32_FLOAT;
-    case AC4_FMT_R8_UNORM: return AC4_MTL_R8_UNORM;
-    case AC4_FMT_A8_UNORM: return AC4_MTL_A8_UNORM; /* phase62: Bink chroma planes are A8; unmapped -> BGRA8 placeholder, copyRegion format-mismatch skipped chroma upload, shader sampled 0 -> green disclaimer */
-    case AC4_FMT_R16_FLOAT: return AC4_MTL_R16_FLOAT;
-    case AC4_FMT_R16_UNORM: return AC4_MTL_R16_UNORM;
-    case AC4_FMT_RG8_UNORM: return AC4_MTL_RG8_UNORM;
-    case AC4_FMT_RG16_FLOAT: return AC4_MTL_RG16_FLOAT;
+    case AC4_FMT_RGBA8_UINT: return AC4_MTL_RGBA8_UINT;
+    case AC4_FMT_RGBA8_SNORM: return AC4_MTL_RGBA8_SNORM;
+    case AC4_FMT_RGBA8_SINT: return AC4_MTL_RGBA8_SINT;
+    case AC4_FMT_RG16_TYPELESS: case AC4_FMT_RG16_FLOAT:
+        return AC4_MTL_RG16_FLOAT;
+    case AC4_FMT_RG16_UNORM: return AC4_MTL_RG16_UNORM;
+    case AC4_FMT_RG16_UINT: return AC4_MTL_RG16_UINT;
+    case AC4_FMT_RG16_SNORM: return AC4_MTL_RG16_SNORM;
+    case AC4_FMT_RG16_SINT: return AC4_MTL_RG16_SINT;
+    case AC4_FMT_R32_TYPELESS: case AC4_FMT_D32_FLOAT:
+        return AC4_MTL_DEPTH32_FLOAT;
     case AC4_FMT_R32_FLOAT: return AC4_MTL_R32_FLOAT;
     case AC4_FMT_R32_UINT: return AC4_MTL_R32_UINT;
     case AC4_FMT_R32_SINT: return AC4_MTL_R32_SINT;
-    case AC4_FMT_D32_FLOAT: return AC4_MTL_DEPTH32_FLOAT;
-    case AC4_FMT_D24_UNORM_S8: case AC4_FMT_R24_UNORM_X8:
+    case AC4_FMT_R24G8_TYPELESS: case AC4_FMT_D24_UNORM_S8:
+    case AC4_FMT_R24_UNORM_X8: case AC4_FMT_X24_G8:
         return AC4_MTL_DEPTH24_STENCIL8;
-    case AC4_FMT_BC1_UNORM: case AC4_FMT_BC1_UNORM_SRGB:
-    case AC4_FMT_BC2_UNORM: case AC4_FMT_BC3_UNORM:
-    case AC4_FMT_BC3_UNORM_SRGB: case AC4_FMT_BC4_UNORM:
-    case AC4_FMT_BC5_UNORM: case AC4_FMT_BC6H_UF16:
+    case AC4_FMT_RG8_TYPELESS: case AC4_FMT_RG8_UNORM:
+        return AC4_MTL_RG8_UNORM;
+    case AC4_FMT_RG8_UINT: return AC4_MTL_RG8_UINT;
+    case AC4_FMT_RG8_SNORM: return AC4_MTL_RG8_SNORM;
+    case AC4_FMT_RG8_SINT: return AC4_MTL_RG8_SINT;
+    case AC4_FMT_R16_TYPELESS: case AC4_FMT_D16_UNORM:
+        return AC4_MTL_DEPTH16_UNORM;
+    case AC4_FMT_R16_FLOAT: return AC4_MTL_R16_FLOAT;
+    case AC4_FMT_R16_UNORM: return AC4_MTL_R16_UNORM;
+    case AC4_FMT_R16_UINT: return AC4_MTL_R16_UINT;
+    case AC4_FMT_R16_SNORM: return AC4_MTL_R16_SNORM;
+    case AC4_FMT_R16_SINT: return AC4_MTL_R16_SINT;
+    case AC4_FMT_R8_TYPELESS: case AC4_FMT_R8_UNORM:
+        return AC4_MTL_R8_UNORM;
+    case AC4_FMT_R8_UINT: return AC4_MTL_R8_UINT;
+    case AC4_FMT_R8_SNORM: return AC4_MTL_R8_SNORM;
+    case AC4_FMT_R8_SINT: return AC4_MTL_R8_SINT;
+    case AC4_FMT_A8_UNORM: return AC4_MTL_A8_UNORM;
+    case AC4_FMT_RGB9E5: return AC4_MTL_RGB9E5_FLOAT;
+    case AC4_FMT_BGRA8_UNORM: return AC4_MTL_BGRA8_UNORM;
+    case AC4_FMT_BGRA8_UNORM_SRGB: return AC4_MTL_BGRA8_UNORM_SRGB;
+    case AC4_FMT_BC1_TYPELESS: case AC4_FMT_BC1_UNORM:
+    case AC4_FMT_BC1_UNORM_SRGB: case AC4_FMT_BC2_TYPELESS:
+    case AC4_FMT_BC2_UNORM: case AC4_FMT_BC3_TYPELESS:
+    case AC4_FMT_BC3_UNORM: case AC4_FMT_BC3_UNORM_SRGB:
+    case AC4_FMT_BC4_TYPELESS: case AC4_FMT_BC4_UNORM:
+    case AC4_FMT_BC4_SNORM: case AC4_FMT_BC5_TYPELESS:
+    case AC4_FMT_BC5_UNORM: case AC4_FMT_BC5_SNORM:
+    case AC4_FMT_BC6H_TYPELESS: case AC4_FMT_BC6H_UF16:
+    case AC4_FMT_BC6H_SF16: case AC4_FMT_BC7_TYPELESS:
     case AC4_FMT_BC7_UNORM: case AC4_FMT_BC7_UNORM_SRGB:
         /* Pre-converted data ships ASTC; live BC upload = placeholder. */
         if(astc) *astc=1;
-        return (f==AC4_FMT_BC7_UNORM||f==AC4_FMT_BC7_UNORM_SRGB)
+        return (f==AC4_FMT_BC7_TYPELESS||f==AC4_FMT_BC7_UNORM||
+                f==AC4_FMT_BC7_UNORM_SRGB)
                ? AC4_MTL_ASTC_4x4 : AC4_MTL_ASTC_6x6;
     default: return AC4_MTL_INVALID;
     }
