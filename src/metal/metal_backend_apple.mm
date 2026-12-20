@@ -605,7 +605,7 @@ MTLVertexFormat vertex_format(uint32_t dxgi) {
     case 16: return MTLVertexFormatFloat2;  /* R32G32_FLOAT */
     case 17: return MTLVertexFormatUInt2; case 18: return MTLVertexFormatInt2;
     case 28: return MTLVertexFormatUChar4Normalized; /* R8G8B8A8_UNORM */
-    case 29: return MTLVertexFormatUChar4NormalizedSRGB;
+    case 29: return MTLVertexFormatUChar4Normalized;
     case 30: return MTLVertexFormatUChar4; case 31: return MTLVertexFormatChar4Normalized;
     case 32: return MTLVertexFormatChar4;
     case 34: return MTLVertexFormatHalf2;   /* R16G16_FLOAT */
@@ -646,7 +646,7 @@ uint32_t vertex_format_bytes(MTLVertexFormat f) {
     case MTLVertexFormatShort2: case MTLVertexFormatFloat:
     case MTLVertexFormatUInt: case MTLVertexFormatInt: return 4;
     case MTLVertexFormatUChar4Normalized:
-    case MTLVertexFormatUChar4NormalizedSRGB: case MTLVertexFormatUChar4:
+    case MTLVertexFormatUChar4Normalized: case MTLVertexFormatUChar4:
     case MTLVertexFormatChar4Normalized: case MTLVertexFormatChar4: return 4;
     case MTLVertexFormatUChar2Normalized: case MTLVertexFormatUChar2:
     case MTLVertexFormatChar2Normalized: case MTLVertexFormatChar2:
