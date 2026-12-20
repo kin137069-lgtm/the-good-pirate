@@ -1680,14 +1680,14 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
             if (k.cs_fnv && !k.vs_fnv) {
                 ac4_bake_log("bake %u step=cs-load",i+1);
                 id<MTLFunction> fn = function_for_fnv(k.cs_fnv, AC4_STAGE_CS);
-                ac4_bake_log("bake %u step=cs-create fn=%p",i+1,(void*)fn);
+                ac4_bake_log("bake %u step=cs-create fn=%p",i+1,(__bridge void*)fn);
                 ok = fn && compute_pipeline(k.cs_fnv, fn) != nil;
             } else if (k.vs_fnv) {
                 ac4_bake_log("bake %u step=vs-load",i+1);
                 id<MTLFunction> vs = function_for_fnv(k.vs_fnv, AC4_STAGE_VS);
-                ac4_bake_log("bake %u step=ps-load vs=%p",i+1,(void*)vs);
+                ac4_bake_log("bake %u step=ps-load vs=%p",i+1,(__bridge void*)vs);
                 id<MTLFunction> ps = k.ps_fnv ? function_for_fnv(k.ps_fnv, AC4_STAGE_PS) : nil;
-                ac4_bake_log("bake %u step=render-create vs=%p ps=%p",i+1,(void*)vs,(void*)ps);
+                ac4_bake_log("bake %u step=render-create vs=%p ps=%p",i+1,(__bridge void*)vs,(__bridge void*)ps);
                 auto bit = G.blend_by_state_fnv.find(k.state_fnv);
                 ok = vs && render_pipeline(k, vs, ps,
                                 bit == G.blend_by_state_fnv.end() ? nullptr : &bit->second,
