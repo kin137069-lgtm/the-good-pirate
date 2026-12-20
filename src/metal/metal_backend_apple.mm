@@ -548,8 +548,8 @@ bool load_shader_function(ResPtr r) {
                 r->tg[0]=x; r->tg[1]=y; r->tg[2]=z;
             }
             /* Phase 63: record depth/comparison slots this shader
-             * declares (depth2d<float> t15 [[texture(15)]],
-             * sampler s15 [[sampler(15)]] /* comparison sampler */)
+             * declares (depth2d t15 at texture 15, comparison
+             * sampler s15 at sampler 15)
              * so apply_render_state can bind class-correct
              * placeholders when the guest leaves them unbound or
              * binds a non-depth texture / non-comparison sampler.
