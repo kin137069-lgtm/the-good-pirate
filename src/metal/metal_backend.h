@@ -144,6 +144,15 @@ int  ac4_metal_is_apple(void); /* 1 real Metal, 0 recording backend */
 /* Device / swapchain */
 void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d);
 void ac4_metal_swapchain_resize(Ac4MetalHandle h, uint32_t w, uint32_t ht);
+/* Phase 58: IDXGISwapChain::GetBuffer returns a NEW guest handle for
+ * the swapchain texture. It was never registered with the backend, so
+ * an RTV created on the backbuffer resolved to no Metal texture and
+ * every draw to it was dropped (device 0.56: presents 488, draws 1,
+ * indexed 0, pipelines 5). Register bb as an alias view of swap so
+ * tex_of(bb) follows resize live. Same for QueryInterface aliases. */
+void ac4_metal_alias_resource(Ac4MetalHandle alias, Ac4MetalHandle target);
+void ac4_metal_alias_context(Ac4MetalHandle alias, Ac4MetalHandle target);
+void ac4_metal_ctx_set_deferred(Ac4MetalHandle ctx, int deferred);
 void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval);
 void ac4_metal_set_drawable_source(void *cametal_layer); /* app shell, Apple */
 
@@ -190,6 +199,22 @@ void ac4_metal_create_shader(Ac4MetalHandle h, int stage, uint32_t dxbc_fnv,
                              uint32_t dxbc_bytes);
 void ac4_metal_create_input_layout(Ac4MetalHandle h, uint32_t elem_count,
                                    uint32_t desc_fnv);
+/* Phase 58: real input-layout elements (D3D11_INPUT_ELEMENT_DESC is
+ * 28 bytes: SemanticName*, SemanticIndex, Format, InputSlot,
+ * AlignedByteOffset, InputSlotClass, InstanceDataStepRate). Only the
+ * count+fnv were forwarded, so the Apple backend guessed float4
+ * attributes at stride elem_count*16 on stream 0 -- wrong vertices
+ * for every real layout. Elements + bound VB strides now build the
+ * MTLVertexDescriptor. */
+typedef struct { uint32_t format, slot, offset, slot_class, step_rate; }
+    Ac4InputElem;
+void ac4_metal_create_input_layout_elems(Ac4MetalHandle h,
+    const Ac4InputElem *elems, uint32_t elem_count, uint32_t desc_fnv);
+/* Phase 58: Texture1D/3D creates were not forwarded at all (census
+ * Texture3D x2); SRVs of them resolved to nothing. desc reuses
+ * Ac4Tex2DDesc with height=1 (1D) or array_size=depth (3D). */
+void ac4_metal_create_texture1d(Ac4MetalHandle h, const Ac4Tex2DDesc *d);
+void ac4_metal_create_texture3d(Ac4MetalHandle h, const Ac4Tex2DDesc *d);
 void ac4_metal_create_state(Ac4MetalHandle h, int kind, /*0 blend 1 depth 2 raster 3 sampler*/
                             const uint32_t *desc_words, uint32_t nwords);
 void ac4_metal_release(Ac4MetalHandle h);
@@ -235,11 +260,31 @@ void ac4_metal_ctx_draw_indexed_instanced(Ac4MetalHandle ctx, uint32_t indices,
 void ac4_metal_ctx_dispatch(Ac4MetalHandle ctx, uint32_t x, uint32_t y, uint32_t z);
 void ac4_metal_ctx_copy_resource(Ac4MetalHandle ctx, Ac4MetalHandle dst,
                                  Ac4MetalHandle src);
+/* Phase 58: CopySubresourceRegion (host census x26,458) and
+ * ResolveSubresource were never forwarded -- the final copy/resolve
+ * into the backbuffer simply did not happen on device. box is
+ * D3D11_BOX {left,top,front,right,bottom,back} or NULL = whole src. */
+void ac4_metal_ctx_copy_subresource_region(Ac4MetalHandle ctx,
+    Ac4MetalHandle dst, uint32_t dst_sub, uint32_t dst_x, uint32_t dst_y,
+    uint32_t dst_z, Ac4MetalHandle src, uint32_t src_sub,
+    const uint32_t box6[6]);
+void ac4_metal_ctx_resolve_subresource(Ac4MetalHandle ctx,
+    Ac4MetalHandle dst, uint32_t dst_sub, Ac4MetalHandle src,
+    uint32_t src_sub, uint32_t format);
+void ac4_metal_ctx_generate_mips(Ac4MetalHandle ctx, Ac4MetalHandle srv);
+void ac4_metal_ctx_clear_uav(Ac4MetalHandle ctx, Ac4MetalHandle uav,
+                             const uint32_t values4[4], int is_float);
+void ac4_metal_ctx_set_render_targets_uavs(Ac4MetalHandle ctx,
+    const Ac4MetalHandle *rtvs, uint32_t nrtv, Ac4MetalHandle dsv,
+    uint32_t uav_start, const Ac4MetalHandle *uavs, uint32_t nuav);
+void ac4_metal_ctx_clear_state(Ac4MetalHandle ctx);
 void ac4_metal_ctx_update_subresource(Ac4MetalHandle ctx, Ac4MetalHandle dst,
     uint32_t sub, const void *data, size_t bytes, uint32_t row_pitch);
 void ac4_metal_ctx_flush(Ac4MetalHandle ctx);
 void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list);
 void ac4_metal_ctx_execute_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list);
+void ac4_metal_ctx_execute_command_list_restore(Ac4MetalHandle ctx,
+    Ac4MetalHandle list, int restore_state);
 
 /* Map/Unmap: constant buffers (Map x1,066,772 census) go through a
  * triple-buffered ring: Map returns host pointer into ring segment,
@@ -248,6 +293,15 @@ void ac4_metal_ctx_execute_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list)
 void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
                     uint32_t map_type, uint32_t flags, uint32_t *row_pitch);
 void ac4_metal_unmap(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub);
+/* Phase 58: the guest writes Map data through its own guest VA, not
+ * the host pointer ac4_metal_map returns, so dynamic CB/VB/IB bytes
+ * never reached Metal (zero matrices/indices). The dispatcher now
+ * hands the guest bytes to unmap_data (copied into ring/backing/
+ * texture) and pulls readback_data into guest memory at Map. */
+void ac4_metal_unmap_data(Ac4MetalHandle ctx, Ac4MetalHandle res,
+    uint32_t sub, const void *data, size_t bytes, uint32_t row_pitch);
+size_t ac4_metal_readback_data(Ac4MetalHandle res, uint32_t sub,
+    void *dst, size_t cap, uint32_t *row_pitch);
 
 /* Pipeline cache: key = VS/PS(or CS) fnv + layout fnv + RT/DS formats +
  * blend/depth/raster state fnv. First launch bakes all known keys into
@@ -259,6 +313,11 @@ uint64_t ac4_metal_pipeline_key_hash(const Ac4PipelineKey *k);
 int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
                              void (*progress)(float, void *), void *ctx);
 uint32_t ac4_metal_live_pipelines(void);
+/* Phase 58 crash guard: iOS memory warning / dispatch-source pressure.
+ * level 1 = warning, 2 = critical. Evicts pipeline/function caches and
+ * scratch state; never drops guest resources (that would break draws).
+ * Log-not-abort: safe before init and from any thread. */
+void ac4_metal_memory_pressure(int level);
 uint32_t ac4_metal_pipeline_evictions(void);
 /* Phase 29: distinct pipeline keys actually touched by draws/dispatch
  * (full key: shaders+layout+RT/DS MTL formats+state hash, constructed
@@ -291,6 +350,17 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           astc_view_override_uav, astc_view_override_rtv,
                           astc_view_override_dsv, astc_view_override_rejects,
                           astc_view_fallback;
+                 /* Phase 58 (appended): guest-issued attempts vs
+                  * encoded, and why draws were dropped. Device
+                  * 0.56 perf could not tell guest-stall from
+                  * backend-drop; these counters can. */
+                 uint64_t draw_attempts, indexed_attempts,
+                          dispatch_attempts, skipped_no_rt,
+                          skipped_no_pipeline, skipped_no_ib,
+                          copy_regions, resolves, present_blits,
+                          deferred_recorded, deferred_executed,
+                          pressure_events, drawable_skips,
+                          tex_budget_downgrades;
                } Ac4MetalStats;
 void ac4_metal_stats(Ac4MetalStats *out);
 void ac4_metal_stats_dump(void);

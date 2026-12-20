@@ -50,6 +50,14 @@ void AC4LogStart(void) {
         /* Phase 55: runtime abort reasons go to stderr, which iOS
          * discards; capture stdout+stderr unbuffered to Documents. */
         NSString *epath = ac4_log_path(@"ac4-stderr.log");
+        /* Phase 58: stderr appended across launches without bound
+         * (2.1MB in one 0.56 session). Rotate past 16MB like ac4.log. */
+        if (epath && [fm attributesOfItemAtPath:epath error:nil].fileSize
+                > 16ull*1024*1024) {
+            NSString *eprev = ac4_log_path(@"ac4-stderr.prev.log");
+            [fm removeItemAtPath:eprev error:nil];
+            [fm moveItemAtPath:epath toPath:eprev error:nil];
+        }
         int efd = epath ? open(epath.UTF8String,
             O_WRONLY|O_CREAT|O_APPEND,0644) : -1;
         if (efd >= 0) { dup2(efd,1); dup2(efd,2); if (efd>2) close(efd);

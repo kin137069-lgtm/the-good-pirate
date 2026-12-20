@@ -10,6 +10,8 @@
 @property id<MTLDevice> device;
 @property MTLPixelFormat pixelFormat;
 @property CGSize drawableSize;
+@property NSUInteger maximumDrawableCount;
+@property BOOL allowsNextDrawableTimeout;
 - (id<CAMetalDrawable>)nextDrawable;
 @end
 #endif

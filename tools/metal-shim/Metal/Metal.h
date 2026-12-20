@@ -7,6 +7,7 @@
 
 typedef NSUInteger MTLPixelFormat;
 enum { MTLPixelFormatInvalid=0, MTLPixelFormatBGRA8Unorm=80,
+       MTLPixelFormatR32Uint=53, MTLPixelFormatR32Sint=54,
        /* ASTC LDR ids verified phase 39 against the MTLPixelFormat
         * enum table (native header binding); Apple TU static_asserts
         * the AC4_MTL_ASTC_* constants against these names so the
@@ -21,7 +22,7 @@ typedef NSUInteger MTLTextureUsage;
 enum { MTLTextureUsageShaderRead=1, MTLTextureUsageShaderWrite=2,
        MTLTextureUsageRenderTarget=4 };
 typedef NSUInteger MTLTextureType;
-enum { MTLTextureType2D=2, MTLTextureType2DArray=3, MTLTextureType2DMultisample=4, MTLTextureTypeCube=5, MTLTextureType2DMultisampleArray=8 };
+enum { MTLTextureType1D=0, MTLTextureType1DArray=1, MTLTextureType2D=2, MTLTextureType2DArray=3, MTLTextureType2DMultisample=4, MTLTextureTypeCube=5, MTLTextureType3D=7, MTLTextureType2DMultisampleArray=8 };
 typedef NSUInteger MTLPrimitiveType;
 enum { MTLPrimitiveTypePoint=0, MTLPrimitiveTypeLine=1, MTLPrimitiveTypeLineStrip=2,
        MTLPrimitiveTypeTriangle=3, MTLPrimitiveTypeTriangleStrip=4 };
@@ -30,7 +31,7 @@ enum { MTLIndexTypeUInt16=0, MTLIndexTypeUInt32=1 };
 typedef NSUInteger MTLLoadAction;
 enum { MTLLoadActionDontCare=0, MTLLoadActionLoad=1, MTLLoadActionClear=2 };
 typedef NSUInteger MTLStoreAction;
-enum { MTLStoreActionDontCare=0, MTLStoreActionStore=1 };
+enum { MTLStoreActionDontCare=0, MTLStoreActionStore=1, MTLStoreActionMultisampleResolve=2 };
 typedef NSUInteger MTLBlendFactor;
 enum { MTLBlendFactorZero=0, MTLBlendFactorOne=1, MTLBlendFactorSourceColor=2,
        MTLBlendFactorOneMinusSourceColor=3, MTLBlendFactorSourceAlpha=4,
@@ -72,9 +73,24 @@ typedef NSUInteger MTLSamplerBorderColor;
 enum { MTLSamplerBorderColorTransparentBlack=0, MTLSamplerBorderColorOpaqueBlack=1,
        MTLSamplerBorderColorOpaqueWhite=2 };
 typedef NSUInteger MTLVertexFormat;
-enum { MTLVertexFormatFloat4=30 };
+enum { MTLVertexFormatInvalid=0, MTLVertexFormatUChar2=1, MTLVertexFormatUChar4=2,
+ MTLVertexFormatChar2=3, MTLVertexFormatChar4=4, MTLVertexFormatUChar2Normalized=5,
+ MTLVertexFormatUChar4Normalized=6, MTLVertexFormatChar2Normalized=7,
+ MTLVertexFormatChar4Normalized=8, MTLVertexFormatUShort2=9, MTLVertexFormatUShort4=10,
+ MTLVertexFormatShort2=11, MTLVertexFormatShort4=12, MTLVertexFormatUShort2Normalized=13,
+ MTLVertexFormatUShort4Normalized=14, MTLVertexFormatShort2Normalized=15,
+ MTLVertexFormatShort4Normalized=16, MTLVertexFormatHalf2=17, MTLVertexFormatHalf4=18,
+ MTLVertexFormatFloat=23, MTLVertexFormatFloat2=24, MTLVertexFormatFloat3=25,
+ MTLVertexFormatFloat4=30, MTLVertexFormatInt=26, MTLVertexFormatInt2=27,
+ MTLVertexFormatInt3=28, MTLVertexFormatInt4=29, MTLVertexFormatUInt=31,
+ MTLVertexFormatUInt2=32, MTLVertexFormatUInt3=33, MTLVertexFormatUInt4=34,
+ MTLVertexFormatShort=35, MTLVertexFormatUShort=36,
+ MTLVertexFormatShortNormalized=37, MTLVertexFormatUShortNormalized=38,
+ MTLVertexFormatHalf=39, MTLVertexFormatChar=40, MTLVertexFormatUChar=41,
+ MTLVertexFormatCharNormalized=42, MTLVertexFormatUCharNormalized=43,
+ MTLVertexFormatUChar4NormalizedSRGB=44 };
 typedef NSUInteger MTLVertexStepFunction;
-enum { MTLVertexStepFunctionPerVertex=1 };
+enum { MTLVertexStepFunctionConstant=0, MTLVertexStepFunctionPerVertex=1, MTLVertexStepFunctionPerInstance=2 };
 typedef NSUInteger MTLPipelineOption;
 
 typedef struct { NSUInteger width, height, depth; } MTLSize;
@@ -106,8 +122,14 @@ typedef void (^MTLCommandBufferHandler)(id<MTLCommandBuffer>);
 @property (readonly) void *contents;
 @end
 @protocol MTLTexture
-@property (readonly) NSUInteger width, height, sampleCount;
+@property (readonly) NSUInteger width, height, depth, sampleCount;
+@property (readonly) NSUInteger mipmapLevelCount, arrayLength;
+@property (readonly) MTLPixelFormat pixelFormat;
+@property (readonly) MTLTextureType textureType;
 @property (readonly) MTLStorageMode storageMode;
+- (void)getBytes:(void *)bytes bytesPerRow:(NSUInteger)row
+   bytesPerImage:(NSUInteger)img fromRegion:(MTLRegion)region
+     mipmapLevel:(NSUInteger)level slice:(NSUInteger)slice;
 - (void)replaceRegion:(MTLRegion)region mipmapLevel:(NSUInteger)level
             withBytes:(const void *)bytes bytesPerRow:(NSUInteger)row;
 - (void)replaceRegion:(MTLRegion)region mipmapLevel:(NSUInteger)level
@@ -115,7 +137,13 @@ typedef void (^MTLCommandBufferHandler)(id<MTLCommandBuffer>);
           bytesPerRow:(NSUInteger)row bytesPerImage:(NSUInteger)image;
 - (id<MTLTexture>)newTextureViewWithPixelFormat:(MTLPixelFormat)format;
 @end
+@class MTLVertexAttribute;
 @protocol MTLFunction
+@property (readonly) NSArray<MTLVertexAttribute *> *vertexAttributes;
+@end
+@interface MTLVertexAttribute : NSObject
+@property (readonly) NSString *name;
+@property (readonly) NSUInteger attributeIndex;
 @end
 @protocol MTLLibrary
 @property (readonly) NSArray<NSString *> *functionNames;
@@ -124,6 +152,7 @@ typedef void (^MTLCommandBufferHandler)(id<MTLCommandBuffer>);
 @protocol MTLRenderPipelineState
 @end
 @protocol MTLComputePipelineState
+@property (readonly) NSUInteger maxTotalThreadsPerThreadgroup;
 @end
 @protocol MTLDepthStencilState
 @end
@@ -186,9 +215,17 @@ typedef void (^MTLCommandBufferHandler)(id<MTLCommandBuffer>);
      sourceBytesPerRow:(NSUInteger)row sourceBytesPerImage:(NSUInteger)img
             sourceSize:(MTLSize)sz toTexture:(id<MTLTexture>)d
       destinationSlice:(NSUInteger)ds destinationLevel:(NSUInteger)dl
-     destinationOrigin:(MTLOrigin)do_;
+            destinationOrigin:(MTLOrigin)do_;
+- (void)copyFromTexture:(id<MTLTexture>)s sourceSlice:(NSUInteger)ss
+            sourceLevel:(NSUInteger)sl sourceOrigin:(MTLOrigin)so
+             sourceSize:(MTLSize)sz toBuffer:(id<MTLBuffer>)d
+      destinationOffset:(NSUInteger)doff destinationBytesPerRow:(NSUInteger)row
+  destinationBytesPerImage:(NSUInteger)img;
+- (void)generateMipmapsForTexture:(id<MTLTexture>)t;
+- (void)fillBuffer:(id<MTLBuffer>)b range:(NSRange)range value:(uint8_t)v;
 @end
 @protocol MTLCommandBuffer
+@property (readonly) NSError *error;
 - (id<MTLRenderCommandEncoder>)renderCommandEncoderWithDescriptor:(MTLRenderPassDescriptor *)d;
 - (id<MTLComputeCommandEncoder>)computeCommandEncoder;
 - (id<MTLBlitCommandEncoder>)blitCommandEncoder;
@@ -218,6 +255,7 @@ typedef void (^MTLCommandBufferHandler)(id<MTLCommandBuffer>);
 - (id<MTLSamplerState>)newSamplerStateWithDescriptor:(MTLSamplerDescriptor *)d;
 - (id<MTLBinaryArchive>)newBinaryArchiveWithDescriptor:(MTLBinaryArchiveDescriptor *)d
                                                  error:(NSError **)err;
+- (BOOL)supportsTextureSampleCount:(NSUInteger)n;
 @end
 #ifdef __cplusplus
 extern "C" {
@@ -232,12 +270,14 @@ id<MTLDevice> MTLCreateSystemDefaultDevice(void);
     width:(NSUInteger)w height:(NSUInteger)h mipmapped:(BOOL)m;
 @property MTLTextureType textureType;
 @property MTLPixelFormat pixelFormat;
-@property NSUInteger width, height, mipmapLevelCount, arrayLength, sampleCount;
+@property NSUInteger width, height, depth, mipmapLevelCount, arrayLength, sampleCount;
 @property MTLTextureUsage usage;
 @property MTLStorageMode storageMode;
 @end
 @interface MTLRenderPassAttachmentDescriptor : NSObject
 @property id<MTLTexture> texture;
+@property id<MTLTexture> resolveTexture;
+@property NSUInteger resolveLevel, resolveSlice;
 @property MTLLoadAction loadAction;
 @property MTLStoreAction storeAction;
 @end
@@ -275,7 +315,7 @@ id<MTLDevice> MTLCreateSystemDefaultDevice(void);
 @property NSUInteger offset, bufferIndex;
 @end
 @interface MTLVertexBufferLayoutDescriptor : NSObject
-@property NSUInteger stride;
+@property NSUInteger stride, stepRate;
 @property MTLVertexStepFunction stepFunction;
 @end
 @interface MTLVertexAttributeDescriptorArray : NSObject

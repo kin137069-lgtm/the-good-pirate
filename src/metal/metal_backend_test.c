@@ -108,5 +108,33 @@ int main(void){
           s40.astc_view_override_dsv==1);
    assert(s40.astc_view_override_rejects==7&&s40.astc_view_fallback==1);
    assert(s40.astc_placeholders==2); /* 0x3000 + reused 0x8000 */ }
+ /* phase 58: backbuffer alias + deferred record/execute + copy
+  * region + memory pressure (portable counters) */
+ { Ac4MetalStats b,a; ac4_metal_stats(&b);
+   ac4_metal_alias_resource(0x1100,0x1000); /* GetBuffer alias */
+   Ac4ViewDesc rvd={28,4,0,0,0,0};
+   ac4_metal_create_view(0x1200,0x1100,&rvd,2); /* RTV on backbuffer */
+   ac4_metal_ctx_set_shader(0x9000,AC4_STAGE_VS,0x4000);
+   ac4_metal_ctx_set_shader(0x9000,AC4_STAGE_PS,0x5000);
+   ac4_metal_ctx_set_render_targets(0x9000,(Ac4MetalHandle[]){0x1200},1,0);
+   ac4_metal_ctx_draw_indexed(0x9000,36,0,0);
+   ac4_metal_ctx_copy_subresource_region(0x9000,0x1100,0,0,0,0,
+       0x3100,0,NULL);
+   ac4_metal_ctx_set_deferred(0x9100,1);
+   ac4_metal_ctx_set_shader(0x9100,AC4_STAGE_VS,0x4000);
+   ac4_metal_ctx_set_shader(0x9100,AC4_STAGE_PS,0x5000);
+   ac4_metal_ctx_draw_indexed(0x9100,36,0,0); /* recorded only */
+   ac4_metal_stats(&a);
+   assert(a.draw_indexed==b.draw_indexed+1); /* deferred not yet */
+   assert(a.deferred_recorded==b.deferred_recorded+1);
+   assert(a.copy_regions==b.copy_regions+1);
+   ac4_metal_ctx_finish_command_list(0x9100,0x9200);
+   ac4_metal_ctx_execute_command_list_restore(0x9000,0x9200,1);
+   ac4_metal_memory_pressure(2);
+   ac4_metal_stats(&a);
+   assert(a.draw_indexed==b.draw_indexed+2);
+   assert(a.deferred_executed==b.deferred_executed+1);
+   assert(a.pressure_events==b.pressure_events+1);
+   assert(ac4_metal_live_pipelines()==0); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

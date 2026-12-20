@@ -31,7 +31,11 @@ static uint32_t npipe, pipe_clock, pipe_evict;
 #define MAX_CTX 64
 static struct { Ac4MetalHandle ctx; Ac4MetalHandle sh[6];
     Ac4MetalHandle layout, rtv[8], dsv, blend, depth, raster;
-    uint32_t nrtv; } ctxs[MAX_CTX];
+    uint32_t nrtv; int deferred;
+    uint64_t pend_draws, pend_indexed, pend_dispatch; } ctxs[MAX_CTX];
+/* Phase 58: finished deferred lists (counts only, recording backend) */
+static struct { Ac4MetalHandle list; uint64_t draws, indexed, dispatch; }
+    lists58[256];
 /* Distinct touched pipeline keys (phase 29), insertion order. */
 #define MAX_REC_KEYS 8192
 static Ac4PipelineKey rec_keys[MAX_REC_KEYS]; static uint32_t nrec_keys;
@@ -75,9 +79,22 @@ void ac4_metal_create_swapchain(Ac4MetalHandle h,const Ac4SwapDesc*d){
 void ac4_metal_swapchain_resize(Ac4MetalHandle h,uint32_t w,uint32_t ht){
     pthread_mutex_lock(&lock); Res*r=find_res(h);
     if(r) r->bytes=w*ht*4; st.commands++; pthread_mutex_unlock(&lock); }
+void ac4_metal_alias_resource(Ac4MetalHandle alias,Ac4MetalHandle target){
+    pthread_mutex_lock(&lock); if(!inited)ac4_metal_init(NULL);
+    Res*t=find_res(target);
+    if(t&&alias&&alias!=target){ Res*r=new_res(alias,2);
+        if(r){ r->resource=target; r->view_kind=4; r->format=t->format; } }
+    st.commands++; pthread_mutex_unlock(&lock); }
+void ac4_metal_alias_context(Ac4MetalHandle alias,Ac4MetalHandle target){
+    (void)alias;(void)target; pthread_mutex_lock(&lock);
+    st.commands++; pthread_mutex_unlock(&lock); }
+static int ctx_idx(Ac4MetalHandle ctx);
+void ac4_metal_ctx_set_deferred(Ac4MetalHandle ctx,int deferred){
+    pthread_mutex_lock(&lock); ctxs[ctx_idx(ctx)].deferred=deferred;
+    st.commands++; pthread_mutex_unlock(&lock); }
 void ac4_metal_present(Ac4MetalHandle h,uint32_t sync){
     (void)h;(void)sync; pthread_mutex_lock(&lock);
-    st.presents++; ring_seg=(ring_seg+1)%3; ring_head=(size_t)ring_seg*(ring_size/3);
+    st.presents++; st.present_blits++; ring_seg=(ring_seg+1)%3; ring_head=(size_t)ring_seg*(ring_size/3);
     pthread_mutex_unlock(&lock); }
 
 void ac4_metal_create_buffer(Ac4MetalHandle h,const Ac4BufferDesc*d,
@@ -178,6 +195,13 @@ void ac4_metal_create_input_layout(Ac4MetalHandle h,uint32_t n,uint32_t fnv){
     (void)n; pthread_mutex_lock(&lock);
     Res*r=new_res(h,4); if(r)r->fnv=fnv; st.commands++;
     pthread_mutex_unlock(&lock); }
+void ac4_metal_create_input_layout_elems(Ac4MetalHandle h,
+    const Ac4InputElem*elems,uint32_t n,uint32_t fnv){
+    (void)elems; ac4_metal_create_input_layout(h,n,fnv); }
+void ac4_metal_create_texture1d(Ac4MetalHandle h,const Ac4Tex2DDesc*d){
+    if(d) ac4_metal_create_texture2d_subs(h,d,NULL,0); }
+void ac4_metal_create_texture3d(Ac4MetalHandle h,const Ac4Tex2DDesc*d){
+    if(d) ac4_metal_create_texture2d_subs(h,d,NULL,0); }
 void ac4_metal_create_state(Ac4MetalHandle h,int kind,const uint32_t*w,uint32_t n){
     pthread_mutex_lock(&lock);
     Res*r=new_res(h,5); uint32_t fnv=2166136261u;
@@ -259,6 +283,7 @@ static uint32_t hash_words29(const uint32_t*w,uint32_t n,uint32_t seed){
 static uint32_t view_mtl_format(Ac4MetalHandle h){
     Res*r=find_res(h); if(!r) return 0;
     if(r->kind==2){ Res*o=find_res(r->resource); if(!o) return 0;
+        if(o->kind==2) return r->format?r->format:view_mtl_format(r->resource);
         return r->format?r->format:o->format; }
     return r->format; }
 static void touch_pipeline(Ac4MetalHandle ctx,int is_compute){
@@ -299,24 +324,64 @@ static void touch_pipeline(Ac4MetalHandle ctx,int is_compute){
     if(npipe<MAX_PIPE){ pipe_keys[npipe]=h; pipe_age[npipe]=pipe_clock; npipe++; }
 }
 void ac4_metal_ctx_draw(Ac4MetalHandle ctx,uint32_t v,uint32_t s){
-    (void)v;(void)s;pthread_mutex_lock(&lock);
-    if(gs_hs_ds_bound(ctx)) st.skipped_gs_hs_ds++; else touch_pipeline(ctx,0);
-    st.draws++;st.commands++;pthread_mutex_unlock(&lock);}
+    (void)v;(void)s;pthread_mutex_lock(&lock); st.draw_attempts++;
+    int gs=gs_hs_ds_bound(ctx);
+    if(gs) st.skipped_gs_hs_ds++; else touch_pipeline(ctx,0);
+    int i=ctx_idx(ctx);
+    if(ctxs[i].deferred){ if(!gs)ctxs[i].pend_draws++; st.deferred_recorded++; }
+    else if(!gs) st.draws++;
+    st.commands++;pthread_mutex_unlock(&lock);}
 void ac4_metal_ctx_draw_indexed(Ac4MetalHandle ctx,uint32_t n,uint32_t s,int32_t b){
-    (void)n;(void)s;(void)b;pthread_mutex_lock(&lock);
-    if(gs_hs_ds_bound(ctx)) st.skipped_gs_hs_ds++; else touch_pipeline(ctx,0);
-    st.draw_indexed++;st.commands++;pthread_mutex_unlock(&lock);}
+    (void)n;(void)s;(void)b;pthread_mutex_lock(&lock); st.indexed_attempts++;
+    int gs=gs_hs_ds_bound(ctx);
+    if(gs) st.skipped_gs_hs_ds++; else touch_pipeline(ctx,0);
+    int i=ctx_idx(ctx);
+    if(ctxs[i].deferred){ if(!gs)ctxs[i].pend_indexed++; st.deferred_recorded++; }
+    else if(!gs) st.draw_indexed++;
+    st.commands++;pthread_mutex_unlock(&lock);}
 void ac4_metal_ctx_draw_instanced(Ac4MetalHandle ctx,uint32_t v,uint32_t i,
     uint32_t s,uint32_t si){(void)i;(void)si;ac4_metal_ctx_draw(ctx,v,s);}
 void ac4_metal_ctx_draw_indexed_instanced(Ac4MetalHandle ctx,uint32_t n,
     uint32_t i,uint32_t s,int32_t b,uint32_t si){(void)i;(void)si;
     ac4_metal_ctx_draw_indexed(ctx,n,s,b);}
 void ac4_metal_ctx_dispatch(Ac4MetalHandle ctx,uint32_t x,uint32_t y,uint32_t z){
-    (void)x;(void)y;(void)z;pthread_mutex_lock(&lock);touch_pipeline(ctx,1);
-    st.dispatches++;st.commands++;pthread_mutex_unlock(&lock);}
+    (void)x;(void)y;(void)z;pthread_mutex_lock(&lock);
+    st.dispatch_attempts++; touch_pipeline(ctx,1);
+    int i=ctx_idx(ctx);
+    if(ctxs[i].deferred){ ctxs[i].pend_dispatch++; st.deferred_recorded++; }
+    else st.dispatches++;
+    st.commands++;pthread_mutex_unlock(&lock);}
 void ac4_metal_ctx_copy_resource(Ac4MetalHandle ctx,Ac4MetalHandle d,
     Ac4MetalHandle s){(void)ctx;(void)d;(void)s;pthread_mutex_lock(&lock);
     st.commands++;pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_copy_subresource_region(Ac4MetalHandle ctx,
+    Ac4MetalHandle d,uint32_t ds,uint32_t x,uint32_t y,uint32_t z,
+    Ac4MetalHandle s,uint32_t ss,const uint32_t box[6]){
+    (void)ctx;(void)d;(void)ds;(void)x;(void)y;(void)z;(void)s;(void)ss;
+    (void)box; pthread_mutex_lock(&lock);
+    st.copy_regions++; st.commands++; pthread_mutex_unlock(&lock); }
+void ac4_metal_ctx_resolve_subresource(Ac4MetalHandle ctx,Ac4MetalHandle d,
+    uint32_t ds,Ac4MetalHandle s,uint32_t ss,uint32_t f){
+    (void)ctx;(void)d;(void)ds;(void)s;(void)ss;(void)f;
+    pthread_mutex_lock(&lock); st.resolves++; st.commands++;
+    pthread_mutex_unlock(&lock); }
+void ac4_metal_ctx_generate_mips(Ac4MetalHandle ctx,Ac4MetalHandle srv){
+    (void)ctx;(void)srv; pthread_mutex_lock(&lock); st.commands++;
+    pthread_mutex_unlock(&lock); }
+void ac4_metal_ctx_clear_uav(Ac4MetalHandle ctx,Ac4MetalHandle u,
+    const uint32_t v[4],int isf){ (void)ctx;(void)u;(void)v;(void)isf;
+    pthread_mutex_lock(&lock); st.commands++; pthread_mutex_unlock(&lock); }
+void ac4_metal_ctx_set_render_targets_uavs(Ac4MetalHandle ctx,
+    const Ac4MetalHandle*r,uint32_t n,Ac4MetalHandle d,uint32_t us,
+    const Ac4MetalHandle*u,uint32_t nu){
+    (void)us;(void)u;(void)nu;
+    ac4_metal_ctx_set_render_targets(ctx,r,n,d); }
+void ac4_metal_ctx_clear_state(Ac4MetalHandle ctx){
+    pthread_mutex_lock(&lock); int i=ctx_idx(ctx);
+    memset(ctxs[i].sh,0,sizeof ctxs[i].sh);
+    ctxs[i].layout=ctxs[i].dsv=ctxs[i].blend=ctxs[i].depth=ctxs[i].raster=0;
+    ctxs[i].nrtv=0; memset(ctxs[i].rtv,0,sizeof ctxs[i].rtv);
+    st.commands++; pthread_mutex_unlock(&lock); }
 void ac4_metal_ctx_update_subresource(Ac4MetalHandle ctx,Ac4MetalHandle d,
     uint32_t sub,const void*data,size_t n,uint32_t pitch){(void)ctx;(void)sub;
     (void)pitch;pthread_mutex_lock(&lock);Res*r=find_res(d);
@@ -325,11 +390,23 @@ void ac4_metal_ctx_update_subresource(Ac4MetalHandle ctx,Ac4MetalHandle d,
 void ac4_metal_ctx_flush(Ac4MetalHandle ctx){(void)ctx;
     pthread_mutex_lock(&lock);st.commands++;pthread_mutex_unlock(&lock);}
 void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx,Ac4MetalHandle l){
-    (void)ctx;(void)l;pthread_mutex_lock(&lock);st.commands++;
-    pthread_mutex_unlock(&lock);}
+    pthread_mutex_lock(&lock); int i=ctx_idx(ctx);
+    for(int j=0;j<256;j++) if(!lists58[j].list||lists58[j].list==l){
+        lists58[j].list=l; lists58[j].draws=ctxs[i].pend_draws;
+        lists58[j].indexed=ctxs[i].pend_indexed;
+        lists58[j].dispatch=ctxs[i].pend_dispatch; break; }
+    ctxs[i].pend_draws=ctxs[i].pend_indexed=ctxs[i].pend_dispatch=0;
+    memset(ctxs[i].sh,0,sizeof ctxs[i].sh); ctxs[i].nrtv=0; ctxs[i].dsv=0;
+    st.commands++; pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_execute_command_list_restore(Ac4MetalHandle ctx,
+    Ac4MetalHandle l,int restore){ (void)ctx;(void)restore;
+    pthread_mutex_lock(&lock);
+    for(int j=0;j<256;j++) if(lists58[j].list==l){
+        st.draws+=lists58[j].draws; st.draw_indexed+=lists58[j].indexed;
+        st.dispatches+=lists58[j].dispatch; st.deferred_executed++; break; }
+    st.commands++; pthread_mutex_unlock(&lock);}
 void ac4_metal_ctx_execute_command_list(Ac4MetalHandle ctx,Ac4MetalHandle l){
-    (void)ctx;(void)l;pthread_mutex_lock(&lock);st.commands++;
-    pthread_mutex_unlock(&lock);}
+    ac4_metal_ctx_execute_command_list_restore(ctx,l,0); }
 
 void*ac4_metal_map(Ac4MetalHandle ctx,Ac4MetalHandle h,uint32_t sub,
     uint32_t type,uint32_t flags,uint32_t*pitch){
@@ -353,6 +430,18 @@ void ac4_metal_unmap(Ac4MetalHandle ctx,Ac4MetalHandle h,uint32_t sub){
                r->bytes);
     st.unmaps++; pthread_mutex_unlock(&lock); }
 
+void ac4_metal_unmap_data(Ac4MetalHandle ctx,Ac4MetalHandle h,uint32_t sub,
+    const void*data,size_t n,uint32_t pitch){
+    (void)pitch; pthread_mutex_lock(&lock); Res*r=find_res(h);
+    if(r&&data&&n){ if(!r->backing) r->backing=malloc(r->bytes?r->bytes:16);
+        if(r->backing) memcpy(r->backing,data,n<r->bytes?n:r->bytes); }
+    pthread_mutex_unlock(&lock); ac4_metal_unmap(ctx,h,sub); }
+size_t ac4_metal_readback_data(Ac4MetalHandle h,uint32_t sub,void*dst,
+    size_t cap,uint32_t*pitch){ (void)sub; if(pitch)*pitch=0;
+    pthread_mutex_lock(&lock); Res*r=find_res(h); size_t n=0;
+    if(r&&r->backing&&dst){ n=cap<r->bytes?cap:r->bytes;
+        memcpy(dst,r->backing,n); }
+    pthread_mutex_unlock(&lock); return n; }
 uint64_t ac4_metal_pipeline_key_hash(const Ac4PipelineKey*k){
     uint64_t h=1469598103934665603ull; const uint32_t*w=(const uint32_t*)k;
     for(size_t i=0;i<sizeof(*k)/4;i++){h^=w[i];h*=1099511628211ull;}
@@ -380,6 +469,12 @@ int ac4_metal_dump_pipeline_keys(const char*path){
         path,n,(uint32_t)(n*sizeof(Ac4PipelineKey)),ok);
     return ok?(int)n:-1; }
 uint32_t ac4_metal_live_pipelines(void){ return npipe; }
+void ac4_metal_memory_pressure(int level){
+    pthread_mutex_lock(&lock); st.pressure_events++;
+    uint32_t keep=level>=2?0:npipe/2;
+    pipe_evict+=npipe-keep; npipe=keep;
+    if(level>=2)nrec_keys=0;
+    pthread_mutex_unlock(&lock); }
 uint32_t ac4_metal_pipeline_evictions(void){ return pipe_evict; }
 void ac4_metal_stats(Ac4MetalStats*out){ if(out)*out=st; }
 void ac4_metal_stats_dump(void){
@@ -389,7 +484,9 @@ void ac4_metal_stats_dump(void){
       "tex_init_subs=%llu tex_init_bytes=%llu astc_up_tex=%llu "
       "astc_up_subs=%llu astc_up_bytes=%llu astc_up_reject=%llu "
       "astc_view_ovr=%llu srv=%llu uav=%llu rtv=%llu dsv=%llu "
-      "astc_view_reject=%llu astc_view_fallback=%llu\n",
+      "astc_view_reject=%llu astc_view_fallback=%llu "
+      "attempts=%llu/%llu/%llu skip_rt=%llu skip_pipe=%llu skip_ib=%llu "
+      "copy_region=%llu resolve=%llu blits=%llu def_rec=%llu def_exec=%llu\n",
       ac4_metal_is_apple(),(unsigned long long)st.draws,
       (unsigned long long)st.draw_indexed,(unsigned long long)st.dispatches,
       (unsigned long long)st.presents,(unsigned long long)st.maps,
@@ -409,7 +506,18 @@ void ac4_metal_stats_dump(void){
       (unsigned long long)st.astc_view_override_rtv,
       (unsigned long long)st.astc_view_override_dsv,
       (unsigned long long)st.astc_view_override_rejects,
-      (unsigned long long)st.astc_view_fallback);
+      (unsigned long long)st.astc_view_fallback,
+      (unsigned long long)st.draw_attempts,
+      (unsigned long long)st.indexed_attempts,
+      (unsigned long long)st.dispatch_attempts,
+      (unsigned long long)st.skipped_no_rt,
+      (unsigned long long)st.skipped_no_pipeline,
+      (unsigned long long)st.skipped_no_ib,
+      (unsigned long long)st.copy_regions,
+      (unsigned long long)st.resolves,
+      (unsigned long long)st.present_blits,
+      (unsigned long long)st.deferred_recorded,
+      (unsigned long long)st.deferred_executed);
     fprintf(stderr,"[metal] recorded_pipeline_keys=%u key_bytes=%u\n",
       nrec_keys,(uint32_t)sizeof(Ac4PipelineKey));
     { const char*pk=getenv("AC4_PIPELINE_KEYS_OUT");

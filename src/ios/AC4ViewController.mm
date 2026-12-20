@@ -18,6 +18,7 @@
 @implementation AC4ViewController{
     UIProgressView *_bakeBar; UILabel *_bakeLabel,*_perfLabel;
     UIView *_touchLayer; NSTimer *_perfTimer; CGPoint _lookLast; BOOL _looking;
+    dispatch_source_t _pressureSource;
 }
 - (void)loadView{self.view=[AC4MetalView new];}
 - (CAMetalLayer *)metalLayer{return (CAMetalLayer *)self.view.layer;}
@@ -35,7 +36,22 @@
             self->_bakeBar.progress=f;
             self->_bakeLabel.text=[NSString stringWithFormat:@"%@ %.0f%%",stage,f*100];
             if(f>=1.0f){self->_bakeLabel.text=@"Loading The Good Pirate…";
-                self->_bakeBar.progress=1.0f;} /* stays until first present */});};
+                self->_bakeBar.progress=1.0f;}
+            /* stays until first indexed draw encodes (phase 58:
+             * presents alone proved nothing -- 0.56 presented 488
+             * blank frames with indexed=0) */});};
+    /* Phase 58 crash guard: memory warning + dispatch-source
+     * pressure evict Metal caches before jetsam; guest resources
+     * stay alive. RAM was climbing ~55MB/2s in 0.56 streaming. */
+    _pressureSource=dispatch_source_create(
+        DISPATCH_SOURCE_TYPE_MEMORYPRESSURE,0,
+        DISPATCH_MEMORYPRESSURE_WARN|DISPATCH_MEMORYPRESSURE_CRITICAL,
+        dispatch_get_global_queue(QOS_CLASS_UTILITY,0));
+    dispatch_source_set_event_handler(_pressureSource,^{
+        unsigned long flags=dispatch_source_get_data(self->_pressureSource);
+        int level=(flags&DISPATCH_MEMORYPRESSURE_CRITICAL)?2:1;
+        ac4_metal_memory_pressure(level);});
+    dispatch_resume(_pressureSource);
     [AC4Game.shared start];
     _perfTimer=[NSTimer scheduledTimerWithTimeInterval:1.0 target:self
         selector:@selector(perfTick) userInfo:nil repeats:YES];
@@ -49,16 +65,25 @@
                                             MAX(240,s.height*scale*rs));}
 - (void)viewDidLayoutSubviews{[super viewDidLayoutSubviews];
     [self applyDrawableSize];[self layoutTouch];}
+- (void)didReceiveMemoryWarning{[super didReceiveMemoryWarning];
+    ac4_metal_memory_pressure(1);}
 - (BOOL)prefersStatusBarHidden{return YES;}
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations{
     return UIInterfaceOrientationMaskLandscape;}
 - (void)perfTick{_perfLabel.hidden=!AC4Settings.shared.showPerfOverlay;
     _perfLabel.text=AC4Perf.shared.line;
     Ac4MetalStats st;ac4_metal_stats(&st);
-    if(st.presents>0&&_bakeLabel.alpha>0)
+    if(st.draw_indexed>0&&_bakeLabel.alpha>0)
         [UIView animateWithDuration:0.4 animations:^{
             self->_bakeBar.alpha=0;self->_bakeLabel.alpha=0;}];
-    else if(st.presents==0){[self.view bringSubviewToFront:_bakeLabel];
+    else if(st.draw_indexed==0){
+        if(_bakeBar.progress>=1.0f)
+            _bakeLabel.text=[NSString stringWithFormat:
+                @"Loading The Good Pirate… presents=%llu draws=%llu indexed=%llu",
+                (unsigned long long)st.presents,
+                (unsigned long long)st.draws,
+                (unsigned long long)st.draw_indexed];
+        [self.view bringSubviewToFront:_bakeLabel];
         [self.view bringSubviewToFront:_bakeBar];
         [self.view bringSubviewToFront:_perfLabel];}}
 /* ---- bake overlay ---- */

@@ -76,7 +76,9 @@ static const Ac4D3DIface ifaces[]={
 #define OBJ_MAX_BLOCKS 64
 #define MAX_OBJ (OBJ_BLOCK*OBJ_MAX_BLOCKS)
 typedef struct { uint32_t va; int iface; int ref; uint32_t desc[16];
-                 uint32_t aux; uint32_t map_va; int idx; } Obj;
+                 uint32_t aux; uint32_t map_va; int idx;
+                 uint32_t resource; /* phase58: view->resource,
+                     backbuffer->swapchain, list->deferred ctx */ } Obj;
 static Obj*obj_blocks[OBJ_MAX_BLOCKS]; static int nobjs;
 static int obj_free_stack[MAX_OBJ]; static int nobj_free;
 static Obj*obj_at(int idx){ return &obj_blocks[idx/OBJ_BLOCK][idx%OBJ_BLOCK]; }
@@ -1173,6 +1175,11 @@ static void metal_forward_create(Cpu*c,int iface,int method,uint32_t nv){
     if(!metal_on()||!nv) return;
     astc_view_track_clear(nv); /* phase 40: handle reuse, see above */
     uint32_t d=arg(c,1);
+    if(iface==AC4_IF_SWAPCHAIN&&method==9){
+        /* Phase 58 THE pixel bug: GetBuffer's new handle was never
+         * registered, so RTV(backbuffer) resolved to no texture and
+         * every draw to it dropped; Present blitted a blank swap. */
+        ac4_metal_alias_resource(nv,arg(c,0)); return; }
     if(iface==AC4_IF_FACTORY&&method==10&&gok(c,arg(c,2),64)){
         uint32_t q=arg(c,2); Ac4SwapDesc sd={mem_r32(c,q),mem_r32(c,q+4),
           mem_r32(c,q+16),mem_r32(c,q+8),mem_r32(c,q+12),mem_r32(c,q+28),
@@ -1237,6 +1244,18 @@ static void metal_forward_create(Cpu*c,int iface,int method,uint32_t nv){
             ac4_astc_sidecar_free_upload(&up);
         } else
             ac4_metal_create_texture2d_subs(nv,&td,subs,nsubs);
+    } else if(method==4&&gok(c,d,32)){ /* Texture1D desc 32B */
+        Ac4Tex2DDesc td={mem_r32(c,d),1,mem_r32(c,d+4),mem_r32(c,d+8),
+            mem_r32(c,d+12),1,0,mem_r32(c,d+16),mem_r32(c,d+20),
+            mem_r32(c,d+24),mem_r32(c,d+28),0};
+        ac4_metal_create_texture1d(nv,&td);
+    } else if(method==6&&gok(c,d,36)){ /* Texture3D desc 36B */
+        Ac4Tex2DDesc td={mem_r32(c,d),mem_r32(c,d+4),mem_r32(c,d+12),
+            mem_r32(c,d+8),mem_r32(c,d+16),1,0,mem_r32(c,d+20),
+            mem_r32(c,d+24),mem_r32(c,d+28),mem_r32(c,d+32),0};
+        ac4_metal_create_texture3d(nv,&td);
+    } else if(method==27){ /* CreateDeferredContext */
+        ac4_metal_ctx_set_deferred(nv,1);
     } else if(method>=7&&method<=10){ Ac4ViewDesc vd={0,0,0,0,0,0};
         uint32_t q=arg(c,2); if(gok(c,q,20)){ vd.format=mem_r32(c,q);
           vd.dimension=mem_r32(c,q+4); vd.a=mem_r32(c,q+8);
@@ -1258,12 +1277,27 @@ static void metal_forward_create(Cpu*c,int iface,int method,uint32_t nv){
         ac4_metal_create_shader(nv,stages[method-12],
             fnv_guest(c,arg(c,1),arg(c,2)),arg(c,2));
     } else if(method==11){
-        ac4_metal_create_input_layout(nv,arg(c,2),
-            fnv_guest(c,arg(c,1),arg(c,2)*32));
-    } else if(method>=21&&method<=24){
+        /* Phase 58: elements are 28B, not 32B; forward the real
+         * format/slot/offset/class/step instead of count+fnv only. */
+        uint32_t n=arg(c,2); if(n>31)n=31;
+        Ac4InputElem elems[31]; memset(elems,0,sizeof elems);
+        if(gok(c,arg(c,1),n*28)) for(uint32_t i=0;i<n;i++){
+            uint32_t e=arg(c,1)+28*i;
+            elems[i].format=mem_r32(c,e+8);
+            elems[i].slot=mem_r32(c,e+12);
+            elems[i].offset=mem_r32(c,e+16);
+            elems[i].slot_class=mem_r32(c,e+20);
+            elems[i].step_rate=mem_r32(c,e+24); }
+        ac4_metal_create_input_layout_elems(nv,elems,n,
+            fnv_guest(c,arg(c,1),n*28));
+    } else if(method>=20&&method<=23){
+        /* Phase 58: device 20=blend 21=depth 22=raster 23=sampler.
+         * Was forwarded 21..24 as kinds 0..3: blend never reached
+         * Metal, depth parsed as blend, raster as depth, sampler
+         * as raster, query as sampler. */
         static const uint32_t sz[]={72,52,40,52}; uint32_t w[18]={0};
-        if(gok(c,d,sz[method-21])) memcpy(w,c->mem+d,sz[method-21]);
-        ac4_metal_create_state(nv,method-21,w,sz[method-21]/4);
+        if(gok(c,d,sz[method-20])) memcpy(w,c->mem+d,sz[method-20]);
+        ac4_metal_create_state(nv,method-20,w,sz[method-20]/4);
     }
 }
 static void metal_forward_ctx(Cpu*c,int iface,int method,Obj*o){
@@ -1297,8 +1331,43 @@ static void metal_forward_ctx(Cpu*c,int iface,int method,Obj*o){
              (int32_t)arg(c,3)); break;
     case 13: ac4_metal_ctx_draw(self,arg(c,1),arg(c,2)); break;
     case 14: { uint32_t pitch=0;
-        ac4_metal_map(self,arg(c,1),arg(c,2),arg(c,3),arg(c,4),&pitch); } break;
-    case 15: ac4_metal_unmap(self,arg(c,1),arg(c,2)); break;
+        ac4_metal_map(self,arg(c,1),arg(c,2),arg(c,3),arg(c,4),&pitch);
+        /* Phase 58: guest reads/writes through its own map_va, not
+         * the Metal host pointer (discarded before). For READ maps
+         * (type 1/3) pull Metal contents into guest memory. */
+        Obj*r=find_obj(arg(c,1));
+        if(r&&r->map_va&&(arg(c,3)==1||arg(c,3)==3)){
+            uint32_t bytes=r->iface==6?r->desc[0]:
+                (r->iface==7?r->desc[0]*r->desc[1]*4:65536);
+            if(bytes>(64u<<20))bytes=64u<<20;
+            if(gok(c,r->map_va,bytes))
+                ac4_metal_readback_data(arg(c,1),arg(c,2),
+                    c->mem+r->map_va,bytes,&pitch);
+        } } break;
+    case 15: { /* Unmap: hand guest-written bytes to Metal */
+        Obj*r=find_obj(arg(c,1));
+        if(r&&r->map_va){
+            uint32_t bytes=0,row=0;
+            if(r->iface==6){ bytes=r->desc[0]; row=bytes; }
+            else if(r->iface==7){
+                uint32_t mips=r->desc[2]?r->desc[2]:1;
+                uint32_t mip=arg(c,2)%mips;
+                uint32_t mw=r->desc[0]>>mip?r->desc[0]>>mip:1;
+                uint32_t mh=r->desc[1]>>mip?r->desc[1]>>mip:1;
+                uint32_t rows=0;
+                if(tex_mip_geom(r->desc[4],mw,mh,&row,&rows))
+                    bytes=row*rows;
+            } else if(r->iface==8){ bytes=r->desc[0]*4; row=bytes; }
+            else if(r->iface==9){ bytes=r->desc[0]*r->desc[1]*4;
+                row=r->desc[0]*4; }
+            if(bytes>(64u<<20))bytes=64u<<20;
+            if(bytes&&gok(c,r->map_va,bytes)){
+                ac4_metal_unmap_data(self,arg(c,1),arg(c,2),
+                    c->mem+r->map_va,bytes,row);
+                break;
+            }
+        }
+        ac4_metal_unmap(self,arg(c,1),arg(c,2)); } break;
     case 17: ac4_metal_ctx_set_input_layout(self,arg(c,1)); break;
     case 18: { uint32_t strides[32]={0},offs[32]={0}; n=arg(c,2);
         metal_handles(c,arg(c,3),n,hs);
@@ -1316,6 +1385,14 @@ static void metal_forward_ctx(Cpu*c,int iface,int method,Obj*o){
     case 24: ac4_metal_ctx_set_topology(self,arg(c,1)); break;
     case 33: n=arg(c,1); metal_handles(c,arg(c,2),n,hs);
         ac4_metal_ctx_set_render_targets(self,hs,n,arg(c,3)); break;
+    case 34: { /* OMSetRenderTargetsAndUnorderedAccessViews */
+        Ac4MetalHandle uhs[32]; uint32_t nu=arg(c,5);
+        if(nu==0xffffffffu)nu=0; /* KEEP_UNORDERED_ACCESS_VIEWS */
+        n=arg(c,1);
+        if(n!=0xffffffffu) metal_handles(c,arg(c,2),n,hs);
+        metal_handles(c,arg(c,6),nu,uhs);
+        ac4_metal_ctx_set_render_targets_uavs(self,hs,n,arg(c,3),
+            arg(c,4),uhs,nu); } break;
     case 35: { float f[4]={0,0,0,0}; if(gok(c,arg(c,2),16))
             memcpy(f,c->mem+arg(c,2),16);
         ac4_metal_ctx_set_blend(self,arg(c,1),f,arg(c,3)); } break;
@@ -1328,21 +1405,61 @@ static void metal_forward_ctx(Cpu*c,int iface,int method,Obj*o){
     case 45: ac4_metal_ctx_set_scissors(self,
         gok(c,arg(c,2),16*arg(c,1))?(int32_t*)(c->mem+arg(c,2)):NULL,arg(c,1));
         break;
+    case 46: { /* CopySubresourceRegion: host census x26458, was
+                  never forwarded -- final copy into backbuffer
+                  simply did not happen. */
+        uint32_t box[6]={0,0,0,0,0,0}; const uint32_t*bp=NULL;
+        if(arg(c,8)&&gok(c,arg(c,8),24)){
+            memcpy(box,c->mem+arg(c,8),24); bp=box; }
+        ac4_metal_ctx_copy_subresource_region(self,arg(c,1),arg(c,2),
+            arg(c,3),arg(c,4),arg(c,5),arg(c,6),arg(c,7),bp);
+        } break;
     case 47: ac4_metal_ctx_copy_resource(self,arg(c,1),arg(c,2)); break;
-    case 48: ac4_metal_ctx_update_subresource(self,arg(c,1),arg(c,2),
-        gok(c,arg(c,4),arg(c,5))?c->mem+arg(c,4):NULL,arg(c,5),arg(c,5));
-        break;
+    case 48: { /* UpdateSubresource: arg5 is SrcRowPitch, was passed
+                  as byte count. Compute real span from desc. */
+        Obj*r=find_obj(arg(c,1)); uint32_t bytes=0;
+        if(r&&r->iface==6) bytes=r->desc[0];
+        else if(r&&r->iface==7){
+            uint32_t mips=r->desc[2]?r->desc[2]:1;
+            uint32_t mip=arg(c,2)%mips;
+            uint32_t mw=r->desc[0]>>mip?r->desc[0]>>mip:1;
+            uint32_t mh=r->desc[1]>>mip?r->desc[1]>>mip:1;
+            uint32_t row=0,rows=0;
+            if(tex_mip_geom(r->desc[4],mw,mh,&row,&rows)){
+                uint32_t pitch=arg(c,5)>=row?arg(c,5):row;
+                bytes=pitch*(rows-1)+row; }
+        } else if(r&&(r->iface==8||r->iface==9))
+            bytes=arg(c,5)?arg(c,5)*64:65536;
+        if(bytes>(64u<<20))bytes=64u<<20;
+        ac4_metal_ctx_update_subresource(self,arg(c,1),arg(c,2),
+            bytes&&gok(c,arg(c,4),bytes)?c->mem+arg(c,4):NULL,
+            bytes,arg(c,5));
+        } break;
+    case 51: case 52: { /* ClearUAV Uint/Float */
+        uint32_t v[4]={0,0,0,0};
+        if(gok(c,arg(c,2),16)) memcpy(v,c->mem+arg(c,2),16);
+        ac4_metal_ctx_clear_uav(self,arg(c,1),v,method==52);
+        } break;
     case 50: { float col[4]={0,0,0,0}; if(gok(c,arg(c,2),16))
             memcpy(col,c->mem+arg(c,2),16);
         ac4_metal_ctx_clear_rtv(self,arg(c,1),col); } break;
     case 53: { float dep; uint32_t bits=arg(c,3); memcpy(&dep,&bits,4);
         ac4_metal_ctx_clear_dsv(self,arg(c,1),arg(c,2),dep,arg(c,4)); } break;
-    case 58: ac4_metal_ctx_execute_command_list(self,arg(c,1)); break;
+    case 54: ac4_metal_ctx_generate_mips(self,arg(c,1)); break;
+    case 57: ac4_metal_ctx_resolve_subresource(self,arg(c,1),arg(c,2),
+        arg(c,3),arg(c,4),arg(c,5)); break;
+    case 58: ac4_metal_ctx_execute_command_list_restore(self,arg(c,1),
+        arg(c,2)?1:0); break;
     case 68: n=arg(c,2); metal_handles(c,arg(c,3),n,hs);
         ac4_metal_ctx_set_uavs(self,arg(c,1),hs,n); break;
+    case 110: ac4_metal_ctx_clear_state(self); break;
     case 111: ac4_metal_ctx_flush(self); break;
-    case 114: ac4_metal_ctx_finish_command_list(self,
-        gok(c,arg(c,1),4)?mem_r32(c,arg(c,1)):0); break;
+    case 114: /* FinishCommandList(BOOL, ID3D11CommandList**):
+                 list is arg2 out-ptr. Was read from arg1 (the BOOL),
+                 so every list stored under handle 0 and Execute
+                 never found it. */
+        ac4_metal_ctx_finish_command_list(self,
+            gok(c,arg(c,2),4)?mem_r32(c,arg(c,2)):0); break;
     default: break;
     }
 }
@@ -2029,6 +2146,14 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
                   :ac4_d3d_new(c,M->out_iface);
         if(gok(c,out,4)) mem_w32(c,out,nv);
         Obj*no=find_obj(nv); if(no&&deferred) no->aux=1; /* deferred ctx */
+        if(no){ /* phase58 resource links for GetResource/alias */
+            if(iface==AC4_IF_DEVICE&&method>=7&&method<=10)
+                no->resource=arg(c,1);
+            else if(iface==AC4_IF_SWAPCHAIN&&method==9)
+                no->resource=self;
+            else if(iface==AC4_IF_CONTEXT&&method==114)
+                no->resource=self;
+        }
         /* store desc copy for Create* (desc is arg1 for most creates) */
         if(no&&iface==AC4_IF_DEVICE&&gok(c,arg(c,1),64))
             memcpy(no->desc,c->mem+arg(c,1),64);
@@ -2097,7 +2222,18 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
             fprintf(stderr,"[d3d] %s guid=%08x-%08x target_iface=%d\n",
                 method==0?"QueryInterface":"GetParent",a,b,target); }
         if(target>=0){ uint32_t nv=(target==iface)?self:ac4_d3d_new(c,target);
-            if(gok(c,out,4)) mem_w32(c,out,nv); if(target==iface&&o) o->ref++; }
+            if(gok(c,out,4)) mem_w32(c,out,nv); if(target==iface&&o) o->ref++;
+            if(nv!=self){ Obj*no=find_obj(nv);
+                if(no&&o){ memcpy(no->desc,o->desc,64);
+                    no->resource=o->resource; no->aux=o->aux; }
+                /* phase58: QI handle must alias same Metal object,
+                 * else bindings split across two backend entries */
+                if(metal_on()){
+                    if(iface==AC4_IF_CONTEXT)
+                        ac4_metal_alias_context(nv,self);
+                    else if(iface>=3)
+                        ac4_metal_alias_resource(nv,self);
+                } } }
         else { if(gok(c,out,4)) mem_w32(c,out,0); ret=0x80004002u; } /* E_NOINTERFACE */
     } else if(method==1){ ret=o?(uint32_t)++o->ref:2; }
     else if(method==2){ ret=(o&&o->ref>0)?(uint32_t)--o->ref:0;
@@ -2192,6 +2328,21 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
             mem_w32(c,m,buf); mem_w32(c,m+4,row); mem_w32(c,m+8,bytes); }
     } else if(iface==AC4_IF_CONTEXT&&method==29){ /* GetData: ready, zeroed */
         if(gok(c,arg(c,2),arg(c,3))) memset(c->mem+arg(c,2),0,arg(c,3));
+    } else if(iface>=10&&iface<=13&&method==7&&o){ /* view GetResource:
+        return the real resource handle, not a fresh untracked object */
+        uint32_t res=o->resource;
+        uint32_t made=gok(c,arg(c,1),4)?mem_r32(c,arg(c,1)):0;
+        if(res){
+            if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),res);
+            Obj*ro=find_obj(res); if(ro) ro->ref++;
+            /* generic creation made `made`; alias it in Metal too in
+             * case guest kept a copy, and copy desc for GetDesc */
+            Obj*mo=find_obj(made);
+            if(mo&&ro){ memcpy(mo->desc,ro->desc,64);
+                mo->resource=res; }
+            if(metal_on()&&made&&made!=res)
+                ac4_metal_alias_resource(made,res);
+        }
     } else if(iface>=6&&method==10&&o){ /* resource/view/state GetDesc: exact desc sizes,
         64B copy clobbered caller locals past D3D11_TEXTURE2D_DESC (44B) */
         static const uint8_t dsz[]={24,44,32,40,32,32,32,32,0,0,0,0,0,0,0,72,52,40,52,8,8,0,12,0};

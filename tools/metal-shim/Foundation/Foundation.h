@@ -21,6 +21,8 @@ typedef struct CGSize { double width, height; } CGSize;
 static inline CGSize CGSizeMake(double w, double h) { CGSize s; s.width=w; s.height=h; return s; }
 
 @class NSString, NSError, NSURL;
+typedef struct { NSUInteger location, length; } NSRange;
+static inline NSRange NSMakeRange(NSUInteger l, NSUInteger n){ NSRange r; r.location=l; r.length=n; return r; }
 @interface NSObject
 + (id)alloc;
 - (id)init;
@@ -36,6 +38,10 @@ static inline CGSize CGSizeMake(double w, double h) { CGSize s; s.width=w; s.hei
 - (NSString *)stringByDeletingLastPathComponent;
 @end
 @interface NSError : NSObject
+@property (readonly) NSString *localizedDescription;
+@end
+@interface NSException : NSObject
+@property (readonly) NSString *name, *reason;
 @end
 @interface NSURL : NSObject
 + (NSURL *)fileURLWithPath:(NSString *)path;
@@ -45,5 +51,7 @@ static inline CGSize CGSizeMake(double w, double h) { CGSize s; s.width=w; s.hei
 - (BOOL)fileExistsAtPath:(NSString *)path;
 - (BOOL)createDirectoryAtPath:(NSString *)path
   withIntermediateDirectories:(BOOL)flag attributes:(id)attrs error:(NSError **)err;
+- (BOOL)removeItemAtPath:(NSString *)path error:(NSError **)err;
+- (BOOL)removeItemAtPath:(NSString *)path error:(NSError **)err;
 @end
 #endif

@@ -837,12 +837,32 @@ static void texcorr_log_read(Cpu*c,uint32_t h,const char*file,int64_t off,
         ac4_texcorr_seq(),ac4_teb_r32(c,0x24),h,file,
         (unsigned long long)off,req,bytes,buf,
         (unsigned long long)ac4_texcorr_fnv64(c,buf,bytes),head); }
+/* Phase 58 crash guard: overlapped completion logging was one
+ * unbuffered stderr line per 256KB forge chunk (+2 per
+ * GetOverlappedResult) -- thousands of lines, file IO on the
+ * streaming path. Sample: first 20, then every 1000th; errors
+ * always. AC4_OVERLAPPED_LOG=1 restores full logging. */
+static int overlapped_log_sample(int is_err){
+    static unsigned n; static int verbose=-1;
+    if(verbose<0){ const char*e=getenv("AC4_OVERLAPPED_LOG");
+        verbose=(e&&e[0]&&e[0]!='0')?1:0; }
+    if(verbose||is_err) return 1;
+    unsigned k=__atomic_fetch_add(&n,1,__ATOMIC_RELAXED);
+    return k<20||k%1000==0; }
+/* Seek with bounds: offset past EOF is EOF (0 bytes), never a
+ * wild fseek; negative/huge guest offsets are rejected. Returns
+ * position or -1 on seek failure (caller treats as EOF/error). */
+static int64_t overlapped_seek(FILE*f,int64_t off){
+    if(off<0) return -1;
+    if(fseeko(f,(off_t)off,SEEK_SET)!=0) return -1;
+    return off; }
 static void overlapped_complete(Cpu*c,uint32_t ov,uint32_t bytes,uint32_t err,const char*file,int64_t off){
     if(!ov || !guest_ok(c,ov,20)) return;
     mem_w32(c,ov+0,err?0xc0000011u:0u); /* Internal: STATUS_END_OF_FILE / SUCCESS */
     mem_w32(c,ov+4,bytes);              /* InternalHigh */
     uint32_t hev=mem_r32(c,ov+16);
-    fprintf(stderr,"AC4 overlapped complete ov=0x%x bytes=%u err=%u hEvent=0x%x file=%s off=0x%llx\n",
+    if(overlapped_log_sample(err!=0))
+        fprintf(stderr,"AC4 overlapped complete ov=0x%x bytes=%u err=%u hEvent=0x%x file=%s off=0x%llx\n",
             ov,bytes,err,hev,file?file:"?",(unsigned long long)off);
     if(hev){ Handle*hd=handle_get(hev);
         if(hd && hd->type==H_EVENT){ glock(); hd->signaled=1; gunlock(); } }
@@ -862,9 +882,10 @@ void ac4_k32_ReadFile(Cpu*c){
     uint32_t ov=arg(c,4); size_t n;
     pthread_mutex_lock(&ac4_file_lock);
     int64_t off=overlapped_offset(c,ov);
-    if(off>=0) fseek(hd->f,(long)off,SEEK_SET);
-    int64_t pos_before=off>=0?off:(int64_t)ftell(hd->f);
-    n=count?fread(c->mem+buf,1,count,hd->f):0;
+    int seek_ok=1;
+    if(off>=0&&overlapped_seek(hd->f,off)<0) seek_ok=0;
+    int64_t pos_before=off>=0?off:(int64_t)ftello(hd->f);
+    n=(count&&seek_ok)?fread(c->mem+buf,1,count,hd->f):0;
     hd->bytes_read+=n;
     w36_io(hd->dirpath,0,pos_before,(uint32_t)n);
     texcorr_log_read(c,h,hd->dirpath,pos_before,count,(uint32_t)n,buf);
@@ -887,9 +908,10 @@ void ac4_k32_WriteFile(Cpu*c){
     uint32_t ov=arg(c,4); size_t n;
     pthread_mutex_lock(&ac4_file_lock);
     int64_t off=overlapped_offset(c,ov);
-    if(off>=0) fseek(hd->f,(long)off,SEEK_SET);
-    int64_t wpos=off>=0?off:(int64_t)ftell(hd->f);
-    n=count?fwrite(c->mem+buf,1,count,hd->f):0;
+    int seek_ok=1;
+    if(off>=0&&overlapped_seek(hd->f,off)<0) seek_ok=0;
+    int64_t wpos=off>=0?off:(int64_t)ftello(hd->f);
+    n=(count&&seek_ok)?fwrite(c->mem+buf,1,count,hd->f):0;
     pthread_mutex_unlock(&ac4_file_lock);
     w36_io(hd->dirpath,1,wpos,(uint32_t)n);
     if(guest_ok(c,outp,4)) mem_w32(c,outp,(uint32_t)n);
@@ -2356,7 +2378,8 @@ void ac4_k32_GetOverlappedResult(Cpu*c){
     uint32_t bytes=(ov&&guest_ok(c,ov,20))?mem_r32(c,ov+4):0;
     uint32_t internal=(ov&&guest_ok(c,ov,20))?mem_r32(c,ov):0;
     if(guest_ok(c,outp,4)) mem_w32(c,outp,bytes);
-    fprintf(stderr,"AC4 GetOverlappedResult ov=0x%x internal=0x%x bytes=%u wait=%u\n",
+    if(overlapped_log_sample(internal==0xc0000011u))
+        fprintf(stderr,"AC4 GetOverlappedResult ov=0x%x internal=0x%x bytes=%u wait=%u\n",
             ov,internal,bytes,arg(c,3));
     if(internal==0xc0000011u){ set_err(c,38); ret_stdcall(c,0,4); return; }
     ret_stdcall(c,1,4); }
@@ -2853,9 +2876,11 @@ static void file_ex_common(Cpu*c,int is_write){
     if(n&&!guest_ok(c,buf,n)){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,5); return; }
     pthread_mutex_lock(&ac4_file_lock);
     int64_t off=overlapped_offset(c,ov);
-    if(off>=0) fseek(hd->f,(long)off,SEEK_SET);
-    int64_t pos_before=off>=0?off:(int64_t)ftell(hd->f);
-    if(is_write) done=(uint32_t)fwrite(c->mem+buf,1,n,hd->f);
+    int seek_ok=1;
+    if(off>=0&&overlapped_seek(hd->f,off)<0) seek_ok=0;
+    int64_t pos_before=off>=0?off:(int64_t)ftello(hd->f);
+    if(!seek_ok) done=0;
+    else if(is_write) done=(uint32_t)fwrite(c->mem+buf,1,n,hd->f);
     else { done=(uint32_t)fread(c->mem+buf,1,n,hd->f); hd->bytes_read+=done;
         w36_io(hd->dirpath,0,pos_before,done);
         texcorr_log_read(c,arg(c,0),hd->dirpath,pos_before,n,done,buf); }
