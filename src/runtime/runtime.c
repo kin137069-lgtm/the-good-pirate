@@ -148,7 +148,7 @@ Ac4Fn ac4_lookup_fn(uint32_t target_va){
 }
 void ac4_call_import(Cpu*c, uint32_t iat_va){
     const Ac4Import*imp = ac4_import_by_iat(iat_va);
-    if(!imp){ fprintf(stderr,"AC4 call through unknown IAT slot 0x%08x\n",iat_va); abort(); }
+    if(!imp){ fprintf(stderr,"AC4 call through unknown IAT slot 0x%08x (returning 0)\n",iat_va); fflush(stderr); c->eax=0; return; }
     ac4_trace_import(c,imp->dll,imp->name);
     imp->fn(c);
 }
@@ -1109,10 +1109,12 @@ int ac4_runtime_init(Cpu*c, const char*game_dir){
 }
 void ac4_runtime_shutdown(Cpu*c){ ac4_kernel32_shutdown(c); }
 void ac4_win32_dispatch(Cpu*c,const char*dll,const char*fn){
-    fprintf(stderr,"AC4 Win32 shim not implemented: %s!%s\n",dll,fn); abort();
+    fprintf(stderr,"AC4 Win32 shim not implemented: %s!%s (returning 0)\n",dll,fn);
+    fflush(stderr); c->eax=0;
 }
 void ac4_uplay_dispatch(Cpu*c,const char*fn){
-    fprintf(stderr,"AC4 Uplay offline stub not implemented: %s\n",fn); abort();
+    fprintf(stderr,"AC4 Uplay offline stub not implemented: %s (returning 0)\n",fn);
+    fflush(stderr); c->eax=0;
 }
 Ac4Bink* ac4_bink_open(Cpu*c,const char*path){ (void)c;(void)path; return NULL; }
 int ac4_bink_next_frame(Ac4Bink*b,void*t){ (void)b;(void)t; return -1; }
