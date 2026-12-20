@@ -1959,7 +1959,8 @@ static void log_guid(Cpu*c,const char*what,uint32_t a){
         c->mem[a+12],c->mem[a+13],c->mem[a+14],c->mem[a+15]);
 }
 void ac4_boot_CoCreateInstance(Cpu*c){
-    log_guid(c,"clsid",arg(c,0)); log_guid(c,"iid",arg(c,3));
+    { static unsigned cc_n; unsigned k=__atomic_add_fetch(&cc_n,1,__ATOMIC_RELAXED);
+      if(k<=6||k%50==0){ log_guid(c,"clsid",arg(c,0)); log_guid(c,"iid",arg(c,3)); } }
     static const uint8_t mm_enum[]={0x95,0x03,0xde,0xbc,0x2f,0xe5,0x7c,0x46,
                                     0x8e,0x3d,0xc4,0x57,0x92,0x91,0x69,0x2e};
     static const uint8_t xaudio2[]={0x85,0x86,0x50,0x5a,0x54,0xa2,0xba,0x4f,
@@ -2294,8 +2295,9 @@ static uint32_t blob_new(Cpu*c,uint32_t src,uint32_t size){
 void ac4_boot_D3DCompile(Cpu*c){
     char entry[128],target[128];
     gstr(c,arg(c,5),entry,sizeof entry); gstr(c,arg(c,6),target,sizeof target);
-    fprintf(stderr,"AC4 D3DCompile src=0x%x size=%u entry=%s target=%s flags=0x%x (blob=source copy)\n",
-            arg(c,0),arg(c,1),entry,target,arg(c,7));
+    { static unsigned dc_n; unsigned k=__atomic_add_fetch(&dc_n,1,__ATOMIC_RELAXED);
+      if(k<=4||k%50==0) fprintf(stderr,"AC4 D3DCompile #%u src=0x%x size=%u entry=%s target=%s flags=0x%x (blob=source copy)\n",
+            k,arg(c,0),arg(c,1),entry,target,arg(c,7)); }
     if(gok(c,arg(c,9),4)) mem_w32(c,arg(c,9),blob_new(c,arg(c,0),arg(c,1)));
     if(gok(c,arg(c,10),4)) mem_w32(c,arg(c,10),0);
     ret_s(c,0,11); } /* D3DCompile has 11 args, not 12 (phase 7) */

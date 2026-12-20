@@ -315,14 +315,30 @@ void commit_cb(bool wait = false) {
         int seg = (int)G.ring_seg;
         G.ring_inflight[seg].fetch_add(1);
         G.cb_inflight.fetch_add(1);
+        /* Phase 67 discriminating markers: cb sequence + presents at
+         * commit, completion sampled, error always (cap 20), flushed.
+         * Silent-kill cause unproven; these separate GPU error /
+         * stall / never-completed at the TitleScreen transition. */
+        static std::atomic<uint64_t> cb_seq{0};
+        uint64_t seq = cb_seq.fetch_add(1) + 1;
+        uint64_t pres = G.stats.presents;
         [G.cb addCompletedHandler:^(id<MTLCommandBuffer> buf) {
             if (buf.error) {
                 uint64_t n = G.cb_errors.fetch_add(1) + 1;
-                if (n <= 20)
-                    fprintf(stderr, "[ac4-metal] command buffer error "
-                            "#%llu: %s\n", (unsigned long long)n,
+                if (n <= 20) {
+                    fprintf(stderr, "[ac4-metal] stage cb error seq=%llu "
+                            "presents=%llu #%llu code=%ld: %s\n",
+                            (unsigned long long)seq,
+                            (unsigned long long)pres,
+                            (unsigned long long)n,
+                            (long)buf.error.code,
                             buf.error.localizedDescription.UTF8String);
-            }
+                    fflush(stderr); }
+            } else if (seq <= 3 || seq % 500 == 0) {
+                fprintf(stderr, "[ac4-metal] stage cb completed seq=%llu "
+                        "presents=%llu\n", (unsigned long long)seq,
+                        (unsigned long long)pres);
+                fflush(stderr); }
             G.cb_completed.fetch_add(1);
             G.cb_inflight.fetch_sub(1);
             G.ring_inflight[seg].fetch_sub(1);
@@ -881,10 +897,18 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
             archive_add_render(d);
             PipeEntry e; e.rps = pso; e.last_use = ++G.pipe_tick;
             G.pipelines[h] = e; evict_pipelines();
+            fprintf(stderr, "[ac4-metal] stage render pipeline created "
+                    "vs=%08x ps=%08x attempt=%d presents=%llu pipes=%zu\n",
+                    key.vs_fnv, key.ps_fnv, a,
+                    (unsigned long long)G.stats.presents,
+                    G.pipelines.size()); fflush(stderr);
             if (a) logf_throttled("pipeline fallback used", (uint32_t)a, key.vs_fnv);
             return pso;
         }
     }
+    fprintf(stderr, "[ac4-metal] stage render pipeline FAILED "
+            "vs=%08x ps=%08x presents=%llu\n", key.vs_fnv, key.ps_fnv,
+            (unsigned long long)G.stats.presents); fflush(stderr);
     logf_throttled("render pipeline creation failed", key.vs_fnv, key.ps_fnv);
     return nil;
 }
@@ -911,7 +935,13 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
         pso = nil;
     }
     if (!pso && err) ac4_bake_log("compute pipeline error cs=%08x err=%s",cs_fnv,err.localizedDescription.UTF8String);
-    if (!pso) { logf_throttled("compute pipeline creation failed", cs_fnv); return nil; }
+    if (!pso) { fprintf(stderr, "[ac4-metal] stage compute pipeline FAILED "
+            "cs=%08x presents=%llu\n", cs_fnv,
+            (unsigned long long)G.stats.presents); fflush(stderr);
+        logf_throttled("compute pipeline creation failed", cs_fnv); return nil; }
+    fprintf(stderr, "[ac4-metal] stage compute pipeline created cs=%08x "
+            "presents=%llu\n", cs_fnv,
+            (unsigned long long)G.stats.presents); fflush(stderr);
     archive_add_compute(d);
     PipeEntry e; e.cps = pso; e.last_use = ++G.pipe_tick;
     G.pipelines[h] = e; evict_pipelines();
@@ -1237,6 +1267,15 @@ void record(Ctx &c, Cmd cmd) {
 void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                uint32_t start_instance, bool indexed, uint32_t indices,
                uint32_t start_index, int32_t base_vertex) {
+    if (indexed) { static uint64_t idx_attempts;
+        if (++idx_attempts <= 3) {
+            fprintf(stderr, "[ac4-metal] stage indexed attempt #%llu "
+                    "indices=%u presents=%llu draws=%llu indexed=%llu\n",
+                    (unsigned long long)idx_attempts, indices,
+                    (unsigned long long)G.stats.presents,
+                    (unsigned long long)G.stats.draws,
+                    (unsigned long long)G.stats.draw_indexed);
+            fflush(stderr); } }
     if (gs_hs_ds_bound(c)) { G.stats.skipped_gs_hs_ds++;
         logf_throttled("draw skipped: GS/HS/DS bound",
                        c.shader[AC4_STAGE_GS], c.shader[AC4_STAGE_HS]);
@@ -1271,6 +1310,11 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
             return; }
         indices = (uint32_t)std::min<NSUInteger>(indices,(ib.length-off)/isz);
         if (!indices) return;
+        if (!G.stats.draw_indexed) {
+            fprintf(stderr, "[ac4-metal] stage first indexed encode "
+                    "indices=%u off=%lu ib_len=%lu presents=%llu\n",
+                    indices, (unsigned long)off, (unsigned long)ib.length,
+                    (unsigned long long)G.stats.presents); fflush(stderr); }
         [enc drawIndexedPrimitives:prim indexCount:indices indexType:it
                        indexBuffer:ib indexBufferOffset:off
                      instanceCount:instances baseVertex:base_vertex
@@ -1304,6 +1348,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     if (!G.cenc) { end_encoders(); id<MTLCommandBuffer> cb = ensure_cb();
                    if (!cb) return; G.cenc = [cb computeCommandEncoder]; }
     id<MTLComputeCommandEncoder> enc = G.cenc;
+    @try {
     [enc setComputePipelineState:pso];
     /* Phase64: same unbound-slot guard as render (phase59); a CS
      * fetch from a nil binding is a GPU-fault/validation class.
@@ -1351,9 +1396,13 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     NSUInteger maxtg = pso.maxTotalThreadsPerThreadgroup ? pso.maxTotalThreadsPerThreadgroup : 1024;
     while ((uint64_t)tx*ty*tz > maxtg) { if (tz>1) tz--; else if (ty>1) ty--; else if (tx>1) tx--; else break; }
     MTLSize tg = MTLSizeMake(tx,ty,tz);
-    @try { [enc dispatchThreadgroups:groups threadsPerThreadgroup:tg];
-           G.stats.dispatches++; }
-    @catch (NSException *e) {
+    [enc dispatchThreadgroups:groups threadsPerThreadgroup:tg];
+    if (!G.stats.dispatches) {
+        fprintf(stderr, "[ac4-metal] stage first dispatch encoded "
+                "cs=%08x presents=%llu\n", cs->fnv,
+                (unsigned long long)G.stats.presents); fflush(stderr); }
+    G.stats.dispatches++;
+    } @catch (NSException *e) {
         fprintf(stderr, "[ac4-metal] dispatch encode exception skipped "
                 "presents=%llu: %s\n",
                 (unsigned long long)G.stats.presents,
@@ -1850,8 +1899,11 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
         }
     }
     G.inited = true;
-    fprintf(stderr, "[ac4-metal] init device=%s ring=%uMBx3 pipelines<=%u\n",
-            G.device.name.UTF8String, G.ring_seg_bytes >> 20, G.cfg.max_live_pipelines);
+    fprintf(stderr, "[ac4-metal] init device=%s ring=%uMBx3 pipelines<=%u "
+            "ph_buf=%d ph_tex=%d ph_depth=%d ph_cmp=%d\n",
+            G.device.name.UTF8String, G.ring_seg_bytes >> 20, G.cfg.max_live_pipelines,
+            G.placeholder_buf?1:0, G.placeholder_tex?1:0,
+            G.placeholder_depth_tex?1:0, G.placeholder_cmp_sampler?1:0);
     return 0;
 }
 void ac4_metal_shutdown(void) {

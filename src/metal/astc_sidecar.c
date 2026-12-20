@@ -231,6 +231,7 @@ int ac4_astc_sidecar_lookup(uint64_t fnv, uint32_t dxgi_fmt,
     if (e->dxgi_fmt != dxgi_fmt || e->w != w || e->h != h ||
         e->mips != mips || e->slices != slices) {
         g_stats.misses++; g_stats.dim_mismatch++;
+        if (g_stats.dim_mismatch<=4 || g_stats.dim_mismatch%100==0)
         fprintf(stderr, "[astc-sidecar] dim mismatch fnv=%016llx "
                 "entry %ux%u m%u s%u dxgi%u vs create %ux%u m%u s%u "
                 "dxgi%u\n", (unsigned long long)fnv, e->w, e->h,
@@ -385,26 +386,39 @@ static int decide_core(uint32_t dxgi_fmt, uint32_t w, uint32_t h,
         if (mtl_out) *mtl_out = mtl;
     }
     if (rc != AC4_ASTC_DECIDE_HIT_UPLOAD) g_stats.fallback++;
-    if (rc == AC4_ASTC_DECIDE_HIT_UPLOAD &&
-        (g_stats.bc_creates<=20 || g_stats.bc_creates%100==0))
-        fprintf(stderr, "[astc-sidecar] decide bc#%llu fmt=%u %ux%u "
-                "mips=%u slices=%u nsubs=%u fnv=%016llx lookup=%s "
-                "would_override_mtl=%u action=upload-astc dryrun=0 "
-                "upload_bytes=%llu upload_subs=%u\n",
-                (unsigned long long)g_stats.bc_creates, dxgi_fmt, w, h,
-                mips, slices, nsubs, (unsigned long long)fnv, why,
-                mtl, (unsigned long long)up_bytes, up_subs);
-    else
-        fprintf(stderr, "[astc-sidecar] decide bc#%llu fmt=%u %ux%u "
-                "mips=%u slices=%u nsubs=%u fnv=%016llx lookup=%s "
-                "would_override_mtl=%u action=fallback-prior-path "
-                "dryrun=%d\n",
-                (unsigned long long)g_stats.bc_creates, dxgi_fmt, w, h,
-                mips, slices, nsubs, (unsigned long long)fnv, why,
-                (rc == AC4_ASTC_DECIDE_MISS ||
-                 rc == AC4_ASTC_DECIDE_HIT_DRYRUN ||
-                 rc == AC4_ASTC_DECIDE_HIT_REJECT) ? mtl : 0,
-                allow_upload ? 0 : 1);
+    /* Phase 67: sampled decide lines for BOTH outcomes. Phase 66
+     * sampled only uploads and let unsampled uploads fall into the
+     * fallback print (lookup=hit-upload action=fallback-prior-path
+     * would_override_mtl=0), faking an ASTC regression on device.
+     * An upload must never print fallback; unsampled = silent. */
+    if (g_stats.bc_creates<=20 || g_stats.bc_creates%100==0) {
+        if (rc == AC4_ASTC_DECIDE_HIT_UPLOAD)
+            fprintf(stderr, "[astc-sidecar] decide bc#%llu fmt=%u %ux%u "
+                    "mips=%u slices=%u nsubs=%u fnv=%016llx lookup=%s "
+                    "would_override_mtl=%u action=upload-astc dryrun=0 "
+                    "upload_bytes=%llu upload_subs=%u\n",
+                    (unsigned long long)g_stats.bc_creates, dxgi_fmt, w, h,
+                    mips, slices, nsubs, (unsigned long long)fnv, why,
+                    mtl, (unsigned long long)up_bytes, up_subs);
+        else
+            fprintf(stderr, "[astc-sidecar] decide bc#%llu fmt=%u %ux%u "
+                    "mips=%u slices=%u nsubs=%u fnv=%016llx lookup=%s "
+                    "would_override_mtl=%u action=fallback-prior-path "
+                    "dryrun=%d\n",
+                    (unsigned long long)g_stats.bc_creates, dxgi_fmt, w, h,
+                    mips, slices, nsubs, (unsigned long long)fnv, why,
+                    (rc == AC4_ASTC_DECIDE_MISS ||
+                     rc == AC4_ASTC_DECIDE_HIT_DRYRUN ||
+                     rc == AC4_ASTC_DECIDE_HIT_REJECT) ? mtl : 0,
+                    allow_upload ? 0 : 1);
+    }
+    if (g_stats.bc_creates%100==0)
+        fprintf(stderr, "[astc-sidecar] verdict bc=%llu uploaded=%llu "
+                "fallback=%llu upload_bytes=%llu\n",
+                (unsigned long long)g_stats.bc_creates,
+                (unsigned long long)g_stats.uploaded,
+                (unsigned long long)g_stats.fallback,
+                (unsigned long long)g_stats.upload_bytes);
     return rc;
 }
 

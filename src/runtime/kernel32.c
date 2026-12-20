@@ -127,6 +127,13 @@ static struct {
     pthread_mutex_t lock; int lock_init;
 } G;
 
+/* Phase 67 log sampling: first N then every Mth per counter slot.
+ * Slots: 0 file-open 1 affinity 2 priority 3 loadlibrary
+ * 4 raise-thread-name 5 file-close. FAIL/forge lines bypass. */
+static int log_sample(int slot,unsigned first,unsigned every){
+    static unsigned n[8];
+    unsigned k=__atomic_add_fetch(&n[slot],1,__ATOMIC_RELAXED);
+    return k<=first||(every&&k%every==0); }
 static void glock(void){ if(!G.lock_init){ pthread_mutex_init(&G.lock,NULL); G.lock_init=1; }
                          pthread_mutex_lock(&G.lock); }
 static void gunlock(void){ pthread_mutex_unlock(&G.lock); }
@@ -770,7 +777,8 @@ static uint32_t create_file_common(Cpu*c,const char*guest,uint32_t access,
     gunlock();
     if(!h){ fclose(f); set_err(c,ERR_NOT_ENOUGH_MEMORY); return INVALID_HANDLE_VALUE; }
     w36_open(rel,access,disposition,1);
-    fprintf(stderr,"AC4 file open %s access=0x%x disp=%u h=0x%x\n",
+    if(strstr(rel,".forge")||log_sample(0,40,50))
+        fprintf(stderr,"AC4 file open %s access=0x%x disp=%u h=0x%x\n",
             rel,access,disposition,h);
     return h;
 }
@@ -966,7 +974,8 @@ void ac4_k32_CloseHandle(Cpu*c){
       if(te&&hd&&hd->type==H_EVENT) fprintf(stderr,"[ev18] close-event h=%x ret=%x\n",
         h,mem_r32(c,c->esp)); }
     if(hd){ if(hd->type==H_FILE && hd->f){
-                fprintf(stderr,"AC4 file close %s bytes_read=%llu\n",
+                if(strstr(hd->dirpath,".forge")||log_sample(5,40,50))
+                    fprintf(stderr,"AC4 file close %s bytes_read=%llu\n",
                         hd->dirpath,(unsigned long long)hd->bytes_read);
                 fclose(hd->f); }
             if(hd->type==H_FIND && hd->d) closedir(hd->d);
@@ -1816,14 +1825,14 @@ void ac4_k32_LoadLibraryA(Cpu*c){ /* no guest DLLs load; known imports only */
     char name[256];
     uint32_t r=guest_str(c,arg(c,0),name,sizeof name)<0?0:module_by_name(name);
     if(!r){ set_err(c,ERR_MOD_NOT_FOUND);
-        fprintf(stderr,"AC4 LoadLibraryA unknown module (no guest DLL loading)\n"); }
+        if(log_sample(3,4,50)) fprintf(stderr,"AC4 LoadLibraryA unknown module (no guest DLL loading)\n"); }
     ret_stdcall(c,r,1);
 }
 void ac4_k32_LoadLibraryW(Cpu*c){
     char name[256];
     uint32_t r=guest_wstr(c,arg(c,0),name,sizeof name)<0?0:module_by_name(name);
     if(!r){ set_err(c,ERR_MOD_NOT_FOUND);
-        fprintf(stderr,"AC4 LoadLibraryW unknown module (no guest DLL loading)\n"); }
+        if(log_sample(3,4,50)) fprintf(stderr,"AC4 LoadLibraryW unknown module (no guest DLL loading)\n"); }
     ret_stdcall(c,r,1);
 }
 void ac4_k32_FreeLibrary(Cpu*c){ ret_stdcall(c,module_name(arg(c,0))?1:0,1); }
@@ -2291,12 +2300,14 @@ void ac4_k32_GetProcessAffinityMask(Cpu*c){
     ret_stdcall(c,1,3); }
 void ac4_k32_SetProcessAffinityMask(Cpu*c){ ret_stdcall(c,1,2); }
 void ac4_k32_SetThreadAffinityMask(Cpu*c){
-    fprintf(stderr,"AC4 SetThreadAffinityMask h=0x%x mask=0x%x tid=%u ret=0x%x\n",
+    if(log_sample(1,7,70))
+        fprintf(stderr,"AC4 SetThreadAffinityMask h=0x%x mask=0x%x tid=%u ret=0x%x\n",
         arg(c,0),arg(c,1),ac4_teb_r32(c,0x24),mem_r32(c,c->esp));
     ret_stdcall(c,0x3f,2); }
 void ac4_k32_SetThreadPriority(Cpu*c){
     Handle*hd=handle_get(arg(c,0));
-    fprintf(stderr,"AC4 SetThreadPriority h=0x%x prio=%d tid=%u ret=0x%x\n",
+    if(log_sample(2,10,50))
+        fprintf(stderr,"AC4 SetThreadPriority h=0x%x prio=%d tid=%u ret=0x%x\n",
         arg(c,0),(int32_t)arg(c,1),ac4_teb_r32(c,0x24),mem_r32(c,c->esp));
     if(hd&&hd->type==H_THREAD&&hd->thread)
         ac4_thread_set_priority(hd->thread,(int32_t)arg(c,1));
@@ -2809,20 +2820,21 @@ void ac4_k32_RaiseException(Cpu*c){
     for(uint32_t i=0;i<nargs;i++)
         if(guest_ok(c,argp+4*i,4)) mem_w32(c,rec+0x14+4*i,mem_r32(c,argp+4*i));
     fill_context(c,ctx);
-    fprintf(stderr,"AC4 RaiseException code=0x%08x flags=0x%x nargs=%u\n",code,flags,nargs);
+    if(code!=0x406d1388u||log_sample(4,4,50))
+        fprintf(stderr,"AC4 RaiseException code=0x%08x flags=0x%x nargs=%u\n",code,flags,nargs);
     if(seh_dispatch(c,rec,ctx,0)==0){ ret_stdcall(c,0,4); return; }
     if(G.unhandled_filter){
         uint32_t ptrs=heap_alloc_raw(c,8,1);
         mem_w32(c,ptrs,rec); mem_w32(c,ptrs+4,ctx);
         uint32_t a[1]={ptrs};
         uint32_t r=call_guest_stdcall(c,G.unhandled_filter,a,1);
-        fprintf(stderr,"AC4 unhandled filter returned %u\n",r);
+        if(code!=0x406d1388u) fprintf(stderr,"AC4 unhandled filter returned %u\n",r);
         if(r==0xffffffffu){ ret_stdcall(c,0,4); return; } /* CONTINUE_EXECUTION */
     }
     if(code==0x406d1388u){
         /* MSVC thread-naming exception: debugger-only, swallow when
          * unhandled (same as Wine/no-debugger Windows). */
-        fprintf(stderr,"AC4 RaiseException thread-name exception swallowed\n");
+        /* sampled with the code line above (slot 4 count parity) */
         ret_stdcall(c,0,4); return;
     }
     fprintf(stderr,"AC4 RaiseException UNHANDLED code=0x%08x - aborting\n",code);

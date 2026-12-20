@@ -7,6 +7,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <errno.h>
 #include <execinfo.h>
 
 /* Cap the mirror so perf ticks (every 2 s) cannot grow it without
@@ -31,6 +32,46 @@ static NSDateFormatter *g_stamp;
 static BOOL g_started;
 static pthread_mutex_t g_mutex = PTHREAD_MUTEX_INITIALIZER;
 
+/* Phase 67 runtime log cap: launch tail-keep alone let stderr grow
+ * 256KB retained + ~290KB new = 547KB in one 0.65 run. stdout/stderr
+ * now go through a pipe drained by one writer thread that owns the
+ * file fd; past 240KB it rewrites keeping the last 160KB tail, so
+ * the file stays <256KB at all times (240KB trigger + one 8KB read
+ * chunk) and the crash-relevant tail survives. Pipe failure falls
+ * back to the exact prior direct-fd capture. ac4.log gets the same
+ * 240/160KB trim under g_mutex in AC4Log. */
+static const unsigned long long kAC4LogRuntimeCap = 240ull*1024;
+static const unsigned long long kAC4LogRuntimeKeep = 160ull*1024;
+static int g_err_fd = -1;
+static unsigned long long g_err_size = 0;
+static void ac4_trim_fd_tail(int fd, unsigned long long size,
+                             unsigned long long keep){
+    if(fd<0||size<=keep)return;
+    char *tail=malloc((size_t)keep); if(!tail)return;
+    ssize_t got=pread(fd,tail,(size_t)keep,(off_t)(size-keep));
+    if(got>0&&ftruncate(fd,0)==0){
+        ssize_t off=0;
+        while(off<got){ ssize_t w=pwrite(fd,tail+off,(size_t)(got-off),off);
+            if(w<=0)break; off+=w; }
+        lseek(fd,0,SEEK_END);
+    }
+    free(tail); }
+static void *ac4_stderr_writer(void *arg){
+    int rfd=(int)(long)arg; char buf[8192];
+    for(;;){
+        ssize_t n=read(rfd,buf,sizeof buf);
+        if(n<0){ if(errno==EINTR)continue; break; }
+        if(n==0)break;
+        ssize_t off=0;
+        while(off<n){ ssize_t w=write(g_err_fd,buf+off,(size_t)(n-off));
+            if(w<0){ if(errno==EINTR)continue; break; } off+=w; }
+        g_err_size+=(unsigned long long)n;
+        if(g_err_size>kAC4LogRuntimeCap){
+            ac4_trim_fd_tail(g_err_fd,g_err_size,kAC4LogRuntimeKeep);
+            g_err_size=kAC4LogRuntimeKeep; }
+    }
+    return NULL; }
+
 static NSString *ac4_log_path(NSString *name) {
     NSString *docs = NSSearchPathForDirectoriesInDomains(
         NSDocumentDirectory, NSUserDomainMask, YES).firstObject;
@@ -48,8 +89,8 @@ void AC4LogStart(void) {
         NSString *path = ac4_log_path(@"ac4.log");
         if (!path) { pthread_mutex_unlock(&g_mutex); return; }
         NSFileManager *fm = NSFileManager.defaultManager;
-        ac4_log_trim_tail(@"ac4.log",256ull*1024);
-        ac4_log_trim_tail(@"ac4-bake.log",256ull*1024);
+        ac4_log_trim_tail(@"ac4.log",128ull*1024);
+        ac4_log_trim_tail(@"ac4-bake.log",128ull*1024);
         ac4_log_trim_tail(@"ac4-crash.log",128ull*1024);
         [fm removeItemAtPath:ac4_log_path(@"ac4.prev.log") error:nil];
         [fm removeItemAtPath:ac4_log_path(@"ac4-stderr.prev.log") error:nil];
@@ -62,12 +103,27 @@ void AC4LogStart(void) {
         NSString *epath = ac4_log_path(@"ac4-stderr.log");
         /* Phase 58: stderr appended across launches without bound
          * (2.1MB in one 0.56 session). Rotate past 16MB like ac4.log. */
-        ac4_log_trim_tail(@"ac4-stderr.log",256ull*1024);
+        ac4_log_trim_tail(@"ac4-stderr.log",128ull*1024);
         int efd = epath ? open(epath.UTF8String,
-            O_WRONLY|O_CREAT|O_APPEND,0644) : -1;
-        if (efd >= 0) { dup2(efd,1); dup2(efd,2); if (efd>2) close(efd);
+            O_RDWR|O_CREAT|O_APPEND,0644) : -1;
+        if (efd >= 0) {
+            off_t sz=lseek(efd,0,SEEK_END);
+            g_err_size=sz>0?(unsigned long long)sz:0;
+            int pfd[2]={-1,-1}; pthread_t wth;
+            if(pipe(pfd)==0){
+                signal(SIGPIPE,SIG_IGN); /* log pipe must never kill */
+                g_err_fd=efd;
+                if(pthread_create(&wth,NULL,ac4_stderr_writer,
+                                  (void*)(long)pfd[0])==0){
+                    pthread_detach(wth);
+                    dup2(pfd[1],1); dup2(pfd[1],2);
+                    if(pfd[1]>2)close(pfd[1]);
+                } else { /* exact prior direct capture */
+                    close(pfd[0]); close(pfd[1]);
+                    dup2(efd,1); dup2(efd,2); if(efd>2)close(efd); }
+            } else { dup2(efd,1); dup2(efd,2); if(efd>2)close(efd); }
             setvbuf(stdout,NULL,_IONBF,0); setvbuf(stderr,NULL,_IONBF,0);
-            fprintf(stderr,"AC4 stderr capture start\n"); }
+            fprintf(stderr,"AC4 stderr capture start cap=240KB\n"); }
     }
     pthread_mutex_unlock(&g_mutex);
     if (!first) return;
@@ -88,9 +144,15 @@ void AC4Log(NSString *format, ...) {
         NSString *stamped = [NSString stringWithFormat:@"%@ %@\n",
             [g_stamp stringFromDate:[NSDate date]], line];
         @try {
-            [g_handle seekToEndOfFile];
-            [g_handle writeData:
-                [stamped dataUsingEncoding:NSUTF8StringEncoding]];
+            unsigned long long end=[g_handle seekToEndOfFile];
+            NSData *data=[stamped dataUsingEncoding:NSUTF8StringEncoding];
+            [g_handle writeData:data];
+            if(end+data.length>kAC4LogRuntimeCap){
+                /* phase67: same runtime cap as stderr, mutex held */
+                int fd=g_handle.fileDescriptor;
+                ac4_trim_fd_tail(fd,end+data.length,
+                                 kAC4LogRuntimeKeep);
+                [g_handle seekToEndOfFile]; }
             [g_handle synchronizeFile];
         } @catch (NSException *e) {
             g_handle = nil; /* disk full / revoked: NSLog still works */
@@ -107,9 +169,14 @@ static char g_stage[256]="boot";
 static int g_crash_fd=-1;
 static void ac4_write_file_sync(NSString *name, NSString *text, BOOL append){
     NSString *p=ac4_log_path(name); if(!p)return;
-    int fd=open(p.UTF8String,O_WRONLY|O_CREAT|(append?O_APPEND:O_TRUNC),0644);
+    int fd=open(p.UTF8String,O_RDWR|O_CREAT|(append?O_APPEND:O_TRUNC),0644);
     if(fd<0)return; const char *b=text.UTF8String;
-    write(fd,b,strlen(b)); fsync(fd); close(fd);}
+    write(fd,b,strlen(b));
+    if(append){ off_t sz=lseek(fd,0,SEEK_END);
+        if(sz>(off_t)kAC4LogRuntimeCap)
+            ac4_trim_fd_tail(fd,(unsigned long long)sz,
+                             kAC4LogRuntimeKeep); }
+    fsync(fd); close(fd);}
 void AC4StageSet(const char *stage){
     if(!stage)return; strncpy(g_stage,stage,sizeof(g_stage)-1);
     if(!g_started)AC4LogStart();
