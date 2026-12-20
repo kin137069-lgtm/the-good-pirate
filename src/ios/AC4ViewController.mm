@@ -7,6 +7,7 @@
 #import "AC4Input.h"
 #import "AC4Perf.h"
 #import "AC4Game.h"
+#import "AC4Log.h"
 #import <QuartzCore/CAMetalLayer.h>
 #include "../metal/metal_backend.h"
 
@@ -23,10 +24,27 @@
 - (void)loadView{self.view=[AC4MetalView new];}
 - (CAMetalLayer *)metalLayer{return (CAMetalLayer *)self.view.layer;}
 - (void)viewDidLoad{[super viewDidLoad];
-    self.view.backgroundColor=[UIColor colorWithRed:0.02 green:0.05 blue:0.10 alpha:1];
+    /* Phase 60: black bars, not navy (Hamza 0.58 photo 2 was
+     * the navy view showing around the green rect). Swapchain
+     * is 1920x1080 pinned by present; resize-aspect letterboxes
+     * it correctly on wider phones instead of stretch/crop. */
+    self.view.backgroundColor=UIColor.blackColor;
     CAMetalLayer *layer=self.metalLayer;
     layer.pixelFormat=MTLPixelFormatBGRA8Unorm;
+    layer.opaque=YES;
+    layer.contentsGravity=kCAGravityResizeAspect;
     layer.framebufferOnly=NO; /* backend blits swapchain into drawable */
+    /* Phase 60 lifecycle: stop GPU submission in background
+     * (0.58 log repeated BackgroundExecutionNotPermitted). */
+    NSNotificationCenter *nc=NSNotificationCenter.defaultCenter;
+    [nc addObserver:self selector:@selector(appResignActive)
+        name:UIApplicationWillResignActiveNotification object:nil];
+    [nc addObserver:self selector:@selector(appBecomeActive)
+        name:UIApplicationDidBecomeActiveNotification object:nil];
+    [nc addObserver:self selector:@selector(appEnterBackground)
+        name:UIApplicationDidEnterBackgroundNotification object:nil];
+    [nc addObserver:self selector:@selector(appEnterForeground)
+        name:UIApplicationWillEnterForegroundNotification object:nil];
     [self applyDrawableSize];
     ac4_metal_set_drawable_source((__bridge void *)layer);
     [AC4Input.shared startControllerMonitoring];
@@ -56,6 +74,13 @@
     _perfTimer=[NSTimer scheduledTimerWithTimeInterval:1.0 target:self
         selector:@selector(perfTick) userInfo:nil repeats:YES];
 }
+- (void)appResignActive{ac4_metal_set_background(1);
+    AC4Log(@"AC4 lifecycle willResignActive");}
+- (void)appBecomeActive{ac4_metal_set_background(0);
+    AC4Log(@"AC4 lifecycle didBecomeActive");}
+- (void)appEnterBackground{ac4_metal_set_background(1);
+    AC4Log(@"AC4 lifecycle didEnterBackground");}
+- (void)appEnterForeground{AC4Log(@"AC4 lifecycle willEnterForeground");}
 - (void)applyDrawableSize{
     CGFloat scale=UIScreen.mainScreen.nativeScale;
     CGSize s=self.view.bounds.size;
@@ -73,6 +98,16 @@
 - (void)perfTick{_perfLabel.hidden=!AC4Settings.shared.showPerfOverlay;
     _perfLabel.text=AC4Perf.shared.line;
     Ac4MetalStats st;ac4_metal_stats(&st);
+    /* Phase 60 heartbeat: last-known state survives a kill with
+     * no signal (0.58 stopped after Present #329, no crash
+     * line); next launch reports this stage. */
+    { char hb[160];
+      snprintf(hb,sizeof hb,
+        "heartbeat presents=%llu draws=%llu indexed=%llu bg=%llu",
+        (unsigned long long)st.presents,(unsigned long long)st.draws,
+        (unsigned long long)st.draw_indexed,
+        (unsigned long long)st.background_presents);
+      AC4StageSet(hb); }
     if(st.draw_indexed>0&&_bakeLabel.alpha>0)
         [UIView animateWithDuration:0.4 animations:^{
             self->_bakeBar.alpha=0;self->_bakeLabel.alpha=0;}];

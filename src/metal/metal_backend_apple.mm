@@ -116,6 +116,7 @@ struct PipeEntry {
 
 struct Global {
     bool inited = false;
+    std::atomic<int> background{0}; /* phase60 lifecycle */
     Ac4MetalConfig cfg{};
     std::string archive_path, msl_dir;
     id<MTLDevice> device = nil;
@@ -267,6 +268,16 @@ void end_encoders() {
 }
 void commit_cb(bool wait = false) {
     end_encoders();
+    if (G.cb && G.background.load()) {
+        /* Phase 60: never submit GPU work from background
+         * (0.58 log: repeated kIOGPUCommandBufferCallbackError
+         * BackgroundExecutionNotPermitted). Discard encoded
+         * work; guest state/CPU uploads are unaffected and the
+         * next foreground present redraws. */
+        G.cb = nil;
+        G.stats.background_discards++;
+        return;
+    }
     if (G.cb) {
         int seg = (int)G.ring_seg;
         G.ring_inflight[seg].fetch_add(1);
@@ -1688,6 +1699,18 @@ void ac4_metal_set_drawable_source(void *cametal_layer) {
         if (!G.layer.pixelFormat) G.layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
     }
 }
+void ac4_metal_set_background(int background) {
+    int was = G.background.exchange(background ? 1 : 0);
+    if (was != (background ? 1 : 0))
+        fprintf(stderr, "[ac4-metal] background=%d presents=%llu\n",
+                background ? 1 : 0,
+                (unsigned long long)G.stats.presents);
+    if (background) {
+        AC4_LOCK();
+        end_encoders();
+        if (G.cb) { G.cb = nil; G.stats.background_discards++; }
+    }
+}
 void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d) {
     AC4_LOCK(); if (!G.inited || !d) return;
     auto r = std::make_shared<Res>(); r->kind = RK_SWAP; r->sdesc = *d;
@@ -1752,6 +1775,17 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
      * life of the thread (RAM climb class). */
     @autoreleasepool {
     AC4_LOCK(); (void)sync_interval; /* vsync is the layer's displaySync */
+    if (G.background.load()) {
+        /* Phase 60: no nextDrawable/blit/presentDrawable and no
+         * GPU submission while backgrounded. */
+        end_encoders();
+        if (G.cb) { G.cb = nil; G.stats.background_discards++; }
+        G.stats.presents++; G.stats.background_presents++;
+        G.ring_seg = (G.ring_seg + 1) % 3; G.ring_cursor = 0;
+        for (auto &kv : G.ctxs)
+            if (!kv.second->deferred) kv.second->log.clear();
+        return;
+    }
     end_encoders();
     if (h && tex_of(h)) G.swapchain_h = h; /* phase59 authoritative */
     ResPtr swap = find_res(h);
@@ -2558,9 +2592,25 @@ void ac4_metal_unmap_data(Ac4MetalHandle ctx, Ac4MetalHandle res,
             ResPtr tex_owner;
             id<MTLTexture> t = tex_of(res, nullptr, &tex_owner);
             if (t && tex_owner) {
-                size_t n = std::min(bytes, tex_owner->map_staging.size());
-                if (n) memcpy(tex_owner->map_staging.data(), data, n);
-                if (row_pitch) tex_owner->map_row_pitch = row_pitch;
+                /* Phase 60: repack rows when the guest pitch
+                 * differs from the staging pitch instead of
+                 * memcpy + overwriting map_row_pitch (which
+                 * reinterpreted strided rows as tight). */
+                uint32_t dst_pitch = tex_owner->map_row_pitch;
+                if (row_pitch && dst_pitch && row_pitch != dst_pitch &&
+                    !tex_owner->map_staging.empty()) {
+                    size_t rows = tex_owner->map_staging.size() / dst_pitch;
+                    size_t row_bytes = std::min<size_t>(row_pitch, dst_pitch);
+                    for (size_t r = 0; r < rows; r++) {
+                        size_t src_off = r * (size_t)row_pitch;
+                        if (src_off + row_bytes > bytes) break;
+                        memcpy(tex_owner->map_staging.data() + r * dst_pitch,
+                               (const uint8_t *)data + src_off, row_bytes);
+                    }
+                } else {
+                    size_t n = std::min(bytes, tex_owner->map_staging.size());
+                    if (n) memcpy(tex_owner->map_staging.data(), data, n);
+                }
             }
         }
     }

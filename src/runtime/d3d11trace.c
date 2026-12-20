@@ -77,6 +77,7 @@ static const Ac4D3DIface ifaces[]={
 #define MAX_OBJ (OBJ_BLOCK*OBJ_MAX_BLOCKS)
 typedef struct { uint32_t va; int iface; int ref; uint32_t desc[16];
                  uint32_t aux; uint32_t map_va; int idx;
+                 uint32_t map_pitch, map_cap; /* phase60 Map pitch/cap */
                  uint32_t resource; /* phase58: view->resource,
                      backbuffer->swapchain, list->deferred ctx */ } Obj;
 static Obj*obj_blocks[OBJ_MAX_BLOCKS]; static int nobjs;
@@ -1116,6 +1117,28 @@ static int tex_mip_geom(uint32_t fmt,uint32_t mw,uint32_t mh,
         case 2: bpp=16; break; default: break; }
     if(!bpp) return 0;
     *row=mw*bpp; *rows=mh; return 1; }
+/* Phase 60: Map/Unmap geometry for a resource subresource.
+ * RowPitch must be the tight format row (R8 plane = width, not
+ * width*4): guest video upload copies plane rows at the Map
+ * pitch into map_va, and Unmap hands that span to Metal. The
+ * old width*4 pitch made guest and Metal disagree on every
+ * non-RGBA8 texture. Returns span bytes; *pitch = row pitch. */
+static uint32_t map_geom(Obj*r,uint32_t sub,uint32_t*pitch){
+    uint32_t row=0,rows=0;
+    if(r&&r->iface==6){ *pitch=r->desc[0]; return r->desc[0]; }
+    if(r&&r->iface==7){
+        uint32_t mips=r->desc[2]?r->desc[2]:1, mip=sub%mips;
+        uint32_t mw=r->desc[0]>>mip?r->desc[0]>>mip:1;
+        uint32_t mh=r->desc[1]>>mip?r->desc[1]>>mip:1;
+        if(tex_mip_geom(r->desc[4],mw,mh,&row,&rows)){
+            *pitch=row; return row*rows; } }
+    if(r&&r->iface==8){ /* Texture1D: desc w,mips,array,fmt */
+        if(tex_mip_geom(r->desc[3],r->desc[0],1,&row,&rows)){
+            *pitch=row; return row; } }
+    if(r&&r->iface==9){ /* Texture3D: desc w,h,depth,mips,fmt */
+        if(tex_mip_geom(r->desc[4],r->desc[0],r->desc[1],&row,&rows)){
+            *pitch=row; return row*rows*(r->desc[2]?r->desc[2]:1); } }
+    *pitch=8192; return 65536; }
 /* Phase 40: guest handles recorded as ASTC-uploaded textures
  * (phase 39 HIT_UPLOAD only, i.e. sidecar path +
  * AC4_ASTC_UPLOAD=1 + validated hit), so view creation can set
@@ -1216,7 +1239,13 @@ static void metal_forward_create(Cpu*c,int iface,int method,uint32_t nv){
             uint32_t span=pitch*(rows-1)+row;
             if(!gok(c,sys,span)) continue;
             subs[nsubs].data=c->mem+sys;
-            subs[nsubs].bytes=(size_t)row*rows;
+            /* Phase 60: bytes must cover the guest-pitch span,
+             * not just tight payload: Apple upload computes
+             * need=pitch*(rows-1)+tight_row and skipped padded
+             * subs as "too small" (3x in Hamza 0.58 log). ASTC
+             * prepare only requires bytes>=tight, so span is
+             * safe there too. */
+            subs[nsubs].bytes=(size_t)span;
             subs[nsubs].row_pitch=pitch;
             subs[nsubs].slice_pitch=slice;
             nsubs++; }
@@ -1337,33 +1366,25 @@ static void metal_forward_ctx(Cpu*c,int iface,int method,Obj*o){
          * (type 1/3) pull Metal contents into guest memory. */
         Obj*r=find_obj(arg(c,1));
         if(r&&r->map_va&&(arg(c,3)==1||arg(c,3)==3)){
-            uint32_t bytes=r->iface==6?r->desc[0]:
-                (r->iface==7?r->desc[0]*r->desc[1]*4:65536);
+            uint32_t bytes=map_geom(r,arg(c,2),&pitch);
             if(bytes>(64u<<20))bytes=64u<<20;
             if(gok(c,r->map_va,bytes))
                 ac4_metal_readback_data(arg(c,1),arg(c,2),
                     c->mem+r->map_va,bytes,&pitch);
         } } break;
-    case 15: { /* Unmap: hand guest-written bytes to Metal */
+    case 15: { /* Unmap: hand guest-written bytes to Metal.
+                   Phase 60: span/pitch are the ones Map returned
+                   (tight format row), so strided guest writes
+                   upload with the same pitch they were written. */
         Obj*r=find_obj(arg(c,1));
         if(r&&r->map_va){
-            uint32_t bytes=0,row=0;
-            if(r->iface==6){ bytes=r->desc[0]; row=bytes; }
-            else if(r->iface==7){
-                uint32_t mips=r->desc[2]?r->desc[2]:1;
-                uint32_t mip=arg(c,2)%mips;
-                uint32_t mw=r->desc[0]>>mip?r->desc[0]>>mip:1;
-                uint32_t mh=r->desc[1]>>mip?r->desc[1]>>mip:1;
-                uint32_t rows=0;
-                if(tex_mip_geom(r->desc[4],mw,mh,&row,&rows))
-                    bytes=row*rows;
-            } else if(r->iface==8){ bytes=r->desc[0]*4; row=bytes; }
-            else if(r->iface==9){ bytes=r->desc[0]*r->desc[1]*4;
-                row=r->desc[0]*4; }
+            uint32_t pitch=0;
+            uint32_t bytes=map_geom(r,arg(c,2),&pitch);
+            if(r->map_pitch) pitch=r->map_pitch;
             if(bytes>(64u<<20))bytes=64u<<20;
             if(bytes&&gok(c,r->map_va,bytes)){
                 ac4_metal_unmap_data(self,arg(c,1),arg(c,2),
-                    c->mem+r->map_va,bytes,row);
+                    c->mem+r->map_va,bytes,pitch);
                 break;
             }
         }
@@ -2324,11 +2345,20 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
             if(n<=10||n%10000==0) fprintf(stderr,
                 "[reg34] Map untracked-resource #%u present=%u resource=0x%x ret=0x%x\n",
                 n,reg34_present,arg(c,1),mem_r32(c,c->esp)); }
-        if(gok(c,m,12)){ uint32_t bytes=65536,row=8192;
-            if(r&&r->iface==6){ bytes=r->desc[0]; row=bytes; }
-            else if(r&&r->iface==7){ row=r->desc[0]*4; bytes=row*r->desc[1]; }
+        if(gok(c,m,12)){ uint32_t row=8192;
+            /* Phase 60: tight format pitch (was width*4 for every
+             * texture: R8 video planes got pitch 5120, guest
+             * copied rows strided, Metal read them tight).
+             * Backing grows to the real span (RGBA16F/32F spans
+             * exceed the old width*4 allocation). */
+            uint32_t bytes=map_geom(r,arg(c,2),&row);
             if(bytes<65536) bytes=65536; if(bytes>(64u<<20)) bytes=64u<<20;
-            if(r&&!r->map_va) r->map_va=ac4_heap_alloc(c,bytes,1);
+            if(r){
+                if(!r->map_va||r->map_cap<bytes){
+                    if(r->map_va) ac4_heap_free(c,r->map_va);
+                    r->map_va=ac4_heap_alloc(c,bytes,1);
+                    r->map_cap=r->map_va?bytes:0; }
+                r->map_pitch=row; }
             uint32_t buf=r?r->map_va:ac4_heap_alloc(c,bytes,1);
             mem_w32(c,m,buf); mem_w32(c,m+4,row); mem_w32(c,m+8,bytes); }
     } else if(iface==AC4_IF_CONTEXT&&method==29){ /* GetData: ready, zeroed */

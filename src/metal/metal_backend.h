@@ -155,6 +155,13 @@ void ac4_metal_alias_context(Ac4MetalHandle alias, Ac4MetalHandle target);
 void ac4_metal_ctx_set_deferred(Ac4MetalHandle ctx, int deferred);
 void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval);
 void ac4_metal_set_drawable_source(void *cametal_layer); /* app shell, Apple */
+/* Phase 60: app lifecycle. While backgrounded, iOS forbids GPU
+ * submission (device 0.58: ~20x "Insufficient Permission to
+ * submit GPU work from background" before the Present #329
+ * stop). Backend discards encoded command buffers and skips
+ * drawable/present instead of committing; CPU uploads
+ * (replaceRegion on shared textures) still apply. */
+void ac4_metal_set_background(int background);
 
 /* Resources. init_data may be NULL; guest VA + size for initial upload. */
 void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
@@ -368,6 +375,10 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * array, ClearRTV(NULL); every video draw
                   * skipped no-RT). */
                  uint64_t fallback_rt_draws, fallback_rt_clears;
+                 /* Phase 60 (appended): presents/command buffers
+                  * discarded while backgrounded instead of
+                  * submitted to the GPU. */
+                 uint64_t background_presents, background_discards;
                } Ac4MetalStats;
 void ac4_metal_stats(Ac4MetalStats *out);
 void ac4_metal_stats_dump(void);

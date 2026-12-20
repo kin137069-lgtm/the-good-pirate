@@ -40,6 +40,7 @@ static struct { Ac4MetalHandle list; uint64_t draws, indexed, dispatch; }
 #define MAX_REC_KEYS 8192
 static Ac4PipelineKey rec_keys[MAX_REC_KEYS]; static uint32_t nrec_keys;
 static Ac4MetalHandle swapchain_h59; /* phase59 fallback attachment */
+static int background60; /* phase60 lifecycle */
 
 static Res*find_res(Ac4MetalHandle h){
     for(int i=0;i<nres;i++) if(res[i].h==h) return &res[i]; return NULL; }
@@ -94,10 +95,16 @@ static int ctx_idx(Ac4MetalHandle ctx);
 void ac4_metal_ctx_set_deferred(Ac4MetalHandle ctx,int deferred){
     pthread_mutex_lock(&lock); ctxs[ctx_idx(ctx)].deferred=deferred;
     st.commands++; pthread_mutex_unlock(&lock); }
+void ac4_metal_set_background(int background){
+    pthread_mutex_lock(&lock); background60=background?1:0;
+    pthread_mutex_unlock(&lock); }
 void ac4_metal_present(Ac4MetalHandle h,uint32_t sync){
     (void)sync; pthread_mutex_lock(&lock);
     if(h&&find_res(h))swapchain_h59=h;
-    st.presents++; st.present_blits++; ring_seg=(ring_seg+1)%3; ring_head=(size_t)ring_seg*(ring_size/3);
+    st.presents++;
+    if(background60) st.background_presents++;
+    else st.present_blits++;
+    ring_seg=(ring_seg+1)%3; ring_head=(size_t)ring_seg*(ring_size/3);
     pthread_mutex_unlock(&lock); }
 
 void ac4_metal_create_buffer(Ac4MetalHandle h,const Ac4BufferDesc*d,

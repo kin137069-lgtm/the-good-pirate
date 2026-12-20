@@ -8,6 +8,7 @@
 #include "d3d11trace.h"
 #include "input_state.h"
 #include "audio_backend.h" /* phase 35 sink wiring */
+#include "bink_video.h" /* phase 60 pre-translated frames */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -2458,6 +2459,54 @@ static unsigned bink38_opens,bink38_closes; static int bink38_attract_open;
 static int bink_kb2_on(void){ static int v=-1;
     if(v<0){ const char*e=getenv("AC4_BINK_KB2");
         v=(e&&e[0]) ? (e[0]!='0') : 1; } return v; }
+/* Phase 60: real frame buffers. Device 0.58 proof: guest drew the
+ * Bink quad every Present (Draw(6), vp 1920x1080) sampling
+ * g_Ytex/g_cRtex/g_cBtex with NO SRVs bound, because
+ * BinkGetFrameBuffersInfo zeroed the info struct, so the guest
+ * allocated/registered no planes. The placeholder zero texture
+ * through the guest YUV->RGB constants is exactly the green
+ * fullscreen Hamza photographed (Y=cR=cB=0 -> G=0.529,R=B=0).
+ * Fix: report the real BINKFRAMEBUFFERS plane geometry
+ * (TotalFrames=1; Y w x h, cR/cB w/2 x h/2, no alpha; guest
+ * disasm 0x914870/0x912300/0x84f6a7 proves header is
+ * {TotalFrames,YW,YH,cRW,cRH,curIndex} and each frame is 4
+ * planes {gate,ptr,pitch} at +24/+36/+48/+60 -- the gate word
+ * is what guest tests before creating/uploading that plane
+ * texture, and +20 is the current-buffer index guest draws/
+ * uploads from, so it must start 0, not a dimension), capture
+ * the guest-registered plane pointers/pitches, and decode each
+ * frame into them in BinkDoFrame from the pre-translated source
+ * (bink_video.h). No source (host/public/.bk2) = TV-range black
+ * planes (Y=16,cR=cB=128), logged, never green. BinkWait paces
+ * multi-frame movies to their real fps (frame 1 immediate);
+ * the 1-frame disclaimer keeps Wait=0 exactly as before, since
+ * the guest holds it on its own timer (3643 Presents host). */
+typedef struct { uint32_t handle,w,h,frames,fpsn,fpsd;
+    char path[256]; void*vid; int vid_tried;
+    uint32_t y_ptr,cr_ptr,cb_ptr; int32_t y_pitch,cr_pitch,cb_pitch;
+    uint32_t decoded_frame; int decoded_ok, logged_decode;
+    uint64_t start_ms,pause_ms; int paused; } BinkState;
+static BinkState bink_states[8];
+static BinkState*bink_state(uint32_t h,int create){
+    BinkState*free_slot=NULL;
+    for(int i=0;i<8;i++){ if(bink_states[i].handle==h&&h)
+            return &bink_states[i];
+        if(!bink_states[i].handle&&!free_slot) free_slot=&bink_states[i]; }
+    if(create&&free_slot){ memset(free_slot,0,sizeof*free_slot);
+        free_slot->handle=h; return free_slot; }
+    return NULL; }
+static void bink_fill_black(Cpu*c,BinkState*s){
+    struct { uint32_t ptr; int32_t pitch; uint32_t w,h; uint8_t v; }
+    planes[3]={{s->y_ptr,s->y_pitch,s->w,s->h,16},
+               {s->cr_ptr,s->cr_pitch,s->w/2,s->h/2,128},
+               {s->cb_ptr,s->cb_pitch,s->w/2,s->h/2,128}};
+    for(int i=0;i<3;i++){ uint32_t p=planes[i].ptr;
+        int32_t pitch=planes[i].pitch;
+        if(!p||pitch<(int32_t)planes[i].w) continue;
+        for(uint32_t row=0;row<planes[i].h;row++){
+            uint32_t a=p+(uint32_t)(row*(uint32_t)pitch);
+            if(gok(c,a,planes[i].w))
+                memset(c->mem+a,planes[i].v,planes[i].w); } } }
 void ac4_boot_BinkOpen(Cpu*c){ bink_count(0);
     char f[256]; gstr(c,arg(c,0),f,sizeof f);
     uint32_t w=1280,hgt=720,frames=1,fpsn=30,fpsd=1; int real=0;
@@ -2507,14 +2556,59 @@ void ac4_boot_BinkOpen(Cpu*c){ bink_count(0);
     if(h){ mem_w32(c,h,w); mem_w32(c,h+4,hgt); mem_w32(c,h+8,frames);
            mem_w32(c,h+12,1); mem_w32(c,h+16,0);
            mem_w32(c,h+20,fpsn); mem_w32(c,h+24,fpsd); }
+    { BinkState*s=bink_state(h,1);
+      if(s){ s->w=w; s->h=hgt; s->frames=frames;
+             s->fpsn=fpsn; s->fpsd=fpsd;
+             snprintf(s->path,sizeof s->path,"%s",f); } }
     ret_s(c,h,2); }
 void ac4_boot_BinkClose(Cpu*c){ bink_count(1); uint32_t h=arg(c,0);
     bink38_closes++; if(bink38_closes>=bink38_opens) bink38_attract_open=0;
     if(gok(c,h,20)) fprintf(stderr,"AC4 BinkClose frame %u/%u\n",
                             mem_r32(c,h+12),mem_r32(c,h+8));
+    { BinkState*s=bink_state(h,0);
+      if(s){ if(s->vid) ac4_binkvid_close(s->vid);
+             memset(s,0,sizeof*s); } }
     ret_s(c,0,1); }
-void ac4_boot_BinkDoFrame(Cpu*c){ bink_count(2); ret_s(c,0,1); }
-void ac4_boot_BinkWait(Cpu*c){ bink_count(3); ret_s(c,0,1); } /* 0 = frame ready */
+void ac4_boot_BinkDoFrame(Cpu*c){ bink_count(2); uint32_t h=arg(c,0);
+    BinkState*s=bink_state(h,0);
+    if(s&&s->y_ptr&&gok(c,h,20)){
+        uint32_t fn=mem_r32(c,h+12);
+        if(fn<1)fn=1; if(fn>s->frames)fn=s->frames;
+        if(fn!=s->decoded_frame){
+            if(!s->vid_tried){ s->vid_tried=1;
+                s->vid=ac4_binkvid_open(s->path,s->w,s->h,s->frames,
+                                        s->fpsn,s->fpsd); }
+            int ok=0;
+            if(s->vid&&gok(c,s->y_ptr,1)&&gok(c,s->cr_ptr,1)&&
+               gok(c,s->cb_ptr,1))
+                ok=ac4_binkvid_frame(s->vid,fn,
+                    c->mem+s->y_ptr,s->y_pitch,
+                    c->mem+s->cr_ptr,s->cr_pitch,
+                    c->mem+s->cb_ptr,s->cb_pitch,s->w,s->h);
+            if(!ok) bink_fill_black(c,s);
+            s->decoded_frame=fn; s->decoded_ok=ok;
+            if(!s->logged_decode){ s->logged_decode=1;
+                fprintf(stderr,"AC4 BinkDoFrame %s frame %u/%u planes "
+                    "Y=0x%x/%d cR=0x%x/%d cB=0x%x/%d decode=%s\n",
+                    s->path,fn,s->frames,s->y_ptr,s->y_pitch,
+                    s->cr_ptr,s->cr_pitch,s->cb_ptr,s->cb_pitch,
+                    ok?"pre-translated":"BLACK fallback"); } } }
+    ret_s(c,0,1); }
+void ac4_boot_BinkWait(Cpu*c){ bink_count(3); uint32_t h=arg(c,0);
+    /* 0 = frame ready, 1 = not yet. Pace multi-frame movies to
+     * real fps so a 175-frame/25fps logo lasts 7s, not 175
+     * Presents. Frame 1 and past-end are always ready; the
+     * 1-frame disclaimer is never paced (guest timer holds it). */
+    BinkState*s=bink_state(h,0); uint32_t ready=0;
+    if(s&&s->frames>1&&!s->paused&&gok(c,h,20)){
+        uint32_t fn=mem_r32(c,h+12);
+        if(fn>1&&fn<=s->frames&&s->fpsn){
+            uint64_t now=mono_ms();
+            if(!s->start_ms) s->start_ms=now;
+            uint64_t due=s->start_ms+
+                (uint64_t)(fn-1)*1000ull*s->fpsd/s->fpsn;
+            if(now<due) ready=1; } }
+    ret_s(c,ready,1); }
 void ac4_boot_BinkShouldSkip(Cpu*c){ bink_count(4); ret_s(c,0,1); }
 void ac4_boot_BinkNextFrame(Cpu*c){ bink_count(5); uint32_t h=arg(c,0);
     if(gok(c,h,20)){ uint32_t frames=mem_r32(c,h+8),fn=mem_r32(c,h+12);
@@ -2539,18 +2633,81 @@ void ac4_boot_BinkNextFrame(Cpu*c){ bink_count(5); uint32_t h=arg(c,0);
 #define BINK_LOG1(i,name,fmt,...) do{ bink_count(i); \
     if(bink_counts[i]<=4) fprintf(stderr,"AC4 %s " fmt "\n",name,__VA_ARGS__); \
     }while(0)
-void ac4_boot_BinkPause(Cpu*c){ BINK_LOG1(6,"BinkPause","h=0x%x pause=%u",arg(c,0),arg(c,1)); ret_s(c,0,2); }
+void ac4_boot_BinkPause(Cpu*c){ BINK_LOG1(6,"BinkPause","h=0x%x pause=%u",arg(c,0),arg(c,1));
+    BinkState*s=bink_state(arg(c,0),0);
+    if(s){ if(arg(c,1)&&!s->paused){ s->paused=1;
+               s->pause_ms=mono_ms(); }
+           else if(!arg(c,1)&&s->paused){ s->paused=0;
+               if(s->start_ms) s->start_ms+=mono_ms()-s->pause_ms; } }
+    ret_s(c,0,2); }
 void ac4_boot_BinkGoto(Cpu*c){ BINK_LOG1(7,"BinkGoto","h=0x%x frame=%u flags=0x%x",arg(c,0),arg(c,1),arg(c,2));
     uint32_t h=arg(c,0);
     if(gok(c,h,20)) mem_w32(c,h+12,arg(c,1)?arg(c,1):1);
+    { BinkState*s=bink_state(h,0);
+      if(s){ s->decoded_frame=0; s->start_ms=mono_ms();
+             s->paused=0; } }
     ret_s(c,0,3); }
 void ac4_boot_BinkSetVolume(Cpu*c){ BINK_LOG1(8,"BinkSetVolume","a=0x%x b=0x%x c=0x%x",arg(c,0),arg(c,1),arg(c,2)); ret_s(c,0,3); }
 void ac4_boot_BinkSetSoundSystem(Cpu*c){ BINK_LOG1(9,"BinkSetSoundSystem","fn=0x%x param=0x%x",arg(c,0),arg(c,1)); ret_s(c,1,2); }
 void ac4_boot_BinkOpenXAudio2(Cpu*c){ BINK_LOG1(10,"BinkOpenXAudio2","param=0x%x",arg(c,0)); ret_s(c,1,1); }
 void ac4_boot_BinkSetSpeakerVolumes(Cpu*c){ BINK_LOG1(11,"BinkSetSpeakerVolumes","a=0x%x b=0x%x c=0x%x d=0x%x e=0x%x",arg(c,0),arg(c,1),arg(c,2),arg(c,3),arg(c,4)); ret_s(c,0,5); }
-void ac4_boot_BinkRegisterFrameBuffers(Cpu*c){ BINK_LOG1(12,"BinkRegisterFrameBuffers","h=0x%x info=0x%x",arg(c,0),arg(c,1)); ret_s(c,0,2); }
+void ac4_boot_BinkRegisterFrameBuffers(Cpu*c){ BINK_LOG1(12,"BinkRegisterFrameBuffers","h=0x%x info=0x%x",arg(c,0),arg(c,1));
+    /* Guest filled Frames[0] plane pointers/pitches after
+     * allocating its CPU planes. Capture them for BinkDoFrame;
+     * log the exact registered shape once per open. */
+    BinkState*s=bink_state(arg(c,0),0); uint32_t info=arg(c,1);
+    if(s&&gok(c,info,76)){
+        /* Empirical guest layout (words dump + disasm, phase
+         * 60): header {TotalFrames,YW,YH,cRW,cRH,curIndex},
+         * then per-plane {gate,ptr,pitch} at +24/+36/+48/+60
+         * (Y/cR/cB/A). Guest allocates an A CPU plane too even
+         * with A gate 0; it just never creates/uploads it. */
+        s->y_ptr=mem_r32(c,info+28); s->cr_ptr=mem_r32(c,info+40);
+        s->cb_ptr=mem_r32(c,info+52);
+        s->y_pitch=(int32_t)mem_r32(c,info+32);
+        s->cr_pitch=(int32_t)mem_r32(c,info+44);
+        s->cb_pitch=(int32_t)mem_r32(c,info+56);
+        s->decoded_frame=0;
+        { fprintf(stderr,"AC4 BinkRegisterFrameBuffers words %s:",s->path);
+          for(int wi=0;wi<32&&gok(c,info+4*wi,4);wi++)
+              fprintf(stderr," [%d]=0x%x",wi,mem_r32(c,info+4*wi));
+          fprintf(stderr,"\n"); }
+        fprintf(stderr,"AC4 BinkRegisterFrameBuffers %s total=%u "
+            "Y %ux%u ptr=0x%x pitch=%d cR %ux%u ptr=0x%x pitch=%d "
+            "cB %ux%u ptr=0x%x pitch=%d A gate=%u ptr=0x%x pitch=%d\n",
+            s->path,mem_r32(c,info),
+            mem_r32(c,info+4),mem_r32(c,info+8),s->y_ptr,s->y_pitch,
+            mem_r32(c,info+12),mem_r32(c,info+16),s->cr_ptr,s->cr_pitch,
+            s->w/2,s->h/2,s->cb_ptr,s->cb_pitch,
+            mem_r32(c,info+60),
+            mem_r32(c,info+64),(int32_t)mem_r32(c,info+68)); }
+    ret_s(c,0,2); }
 void ac4_boot_BinkGetFrameBuffersInfo(Cpu*c){ BINK_LOG1(13,"BinkGetFrameBuffersInfo","h=0x%x info=0x%x",arg(c,0),arg(c,1));
-    if(gok(c,arg(c,1),64)) memset(c->mem+arg(c,1),0,64); ret_s(c,0,2); }
+    /* BINKFRAMEBUFFERS as this guest actually reads it
+     * (disasm-proven, phase 60): header {TotalFrames, YW, YH,
+     * cRW, cRH, curIndex} (24B), then TotalFrames frames of
+     * 4 planes {gate, ptr, pitch} (48B). Guest creates a
+     * plane texture only when its gate word is nonzero
+     * (0x9149b3/0x9149e5/0x914a17/0x914a47), uploads only
+     * gated planes (0x912300), and draws/uploads buffer
+     * curIndex (0x84f6a7/0x91230b). First probe wrote cB
+     * dims at +20/+24: curIndex=640 and cR/cB gates 0, so
+     * only the Y texture existed and SRVs stayed default
+     * garbage. Report Y/cR/cB gates = plane heights, A gate
+     * 0 (Bink1 logos carry no alpha), curIndex 0,
+     * TotalFrames 1 (single buffer guest always uses). */
+    BinkState*s=bink_state(arg(c,0),0); uint32_t info=arg(c,1);
+    if(gok(c,info,72)){ memset(c->mem+info,0,72);
+        uint32_t w=s?s->w:1280,h=s?s->h:720;
+        mem_w32(c,info,1);                 /* TotalFrames */
+        mem_w32(c,info+4,w);  mem_w32(c,info+8,h);       /* Y */
+        mem_w32(c,info+12,w/2); mem_w32(c,info+16,h/2);  /* cR/cB */
+        mem_w32(c,info+20,0);              /* curIndex */
+        mem_w32(c,info+24,h);              /* Y gate */
+        mem_w32(c,info+36,h/2);            /* cR gate */
+        mem_w32(c,info+48,h/2);            /* cB gate */
+        mem_w32(c,info+60,0);              /* A gate: no alpha */ }
+    ret_s(c,0,2); }
 void ac4_boot_BinkSetMemory(Cpu*c){ BINK_LOG1(14,"BinkSetMemory","alloc=0x%x free=0x%x",arg(c,0),arg(c,1)); ret_s(c,0,2); }
 void ac4_boot_BinkSetIO(Cpu*c){ BINK_LOG1(15,"BinkSetIO","fn=0x%x",arg(c,0)); ret_s(c,0,1); }
 void ac4_boot_BinkSetSoundTrack(Cpu*c){ BINK_LOG1(16,"BinkSetSoundTrack","a=0x%x b=0x%x",arg(c,0),arg(c,1));
