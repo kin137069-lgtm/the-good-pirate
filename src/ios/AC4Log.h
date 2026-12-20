@@ -13,6 +13,9 @@ extern "C" {
 #endif
 void AC4LogStart(void);
 void AC4Log(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
+void AC4LogBake(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
+void AC4StageSet(const char *stage);
+void AC4CrashInstall(void);
 #ifdef __cplusplus
 }
 #endif

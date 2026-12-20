@@ -23,6 +23,7 @@ static uint64_t ac4_fnv1a(NSData *d){
     return h;}
 static void bake_cb(float f, void *ctx){
     AC4Game *g=(__bridge AC4Game *)ctx;
+    AC4LogBake(@"AC4 bake progress %.3f",f);
     if(g.bakeProgress) g.bakeProgress(f, @"Baking Metal pipelines");}
 @implementation AC4Game{ BOOL _running; }
 + (instancetype)shared{static AC4Game*s;static dispatch_once_t o;
@@ -61,6 +62,8 @@ static void bake_cb(float f, void *ctx){
     /* Phase 44: before the data check, so even a shell-only first
      * install (before staging ~21.7 GB) logs whether the increased-
      * memory entitlement survived re-signing. See phase43_signing.md. */
+    AC4CrashInstall();
+    AC4StageSet("launch-memory");
     [AC4Perf logLaunchMemory];
     NSFileManager *fm=NSFileManager.defaultManager;
     for(NSString *d in @[self.saveRoot,self.supportRoot])
@@ -77,6 +80,7 @@ static void bake_cb(float f, void *ctx){
     [AC4Perf.shared startWithLogPath:
         [self.supportRoot stringByAppendingPathComponent:@"ac4-perf.log"] interval:2.0];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
+        AC4StageSet("boot-thread");
         AC4Settings *set=AC4Settings.shared;
         NSString *archive=[self.supportRoot
             stringByAppendingPathComponent:@"ac4-pipelines.mtlarchive"];
@@ -85,6 +89,7 @@ static void bake_cb(float f, void *ctx){
         /* ASTC sidecar is env-gated in src/metal/astc_sidecar.c and
            nothing on iOS set it; wire it when the payload is present
            (bundle or Documents). Absent = exact prior placeholder path. */
+        AC4StageSet("data-check");
         NSString *sidecar=[self resourceOrDocuments:@"astc_phase38_sidecar.bin"];
         if(sidecar){
             setenv("AC4_ASTC_SIDECAR",sidecar.UTF8String,1);
@@ -96,7 +101,14 @@ static void bake_cb(float f, void *ctx){
         cfg.cb_ring_mb=set.cbRingMB;
         cfg.archive_path=archive.UTF8String;
         cfg.msl_dir=msl.UTF8String;
-        ac4_metal_init(&cfg);
+        AC4StageSet("msl-check");
+        { NSFileManager *fm2=NSFileManager.defaultManager;
+          NSArray *mslFiles=[fm2 contentsOfDirectoryAtPath:msl error:nil];
+          AC4LogBake(@"AC4 msl dir=%@ exists=%d files=%lu",msl,
+              [fm2 fileExistsAtPath:msl],(unsigned long)mslFiles.count); }
+        AC4StageSet("metal-init");
+        int metalRc=ac4_metal_init(&cfg);
+        AC4LogBake(@"AC4 metal init rc=%d archive=%@",metalRc,archive);
         /* First-launch bake: recorded keys as pipeline_keys.bin
          * (Ac4PipelineKey array), bundle or Documents (phase 42: same
          * fallback as game/msl/sidecar, so a data-less IPA + Documents
@@ -122,20 +134,25 @@ static void bake_cb(float f, void *ctx){
                 AC4Log(@"AC4 bake: skipped, %u keys already baked",n);
                 if(self.bakeProgress)self.bakeProgress(1.0,@"Pipelines ready");
             }else{
-                AC4Log(@"AC4 bake: %u pipeline keys (%@)",n,keysPath);
+                AC4StageSet("bake-start");
+                AC4LogBake(@"AC4 bake: %u pipeline keys (%@)",n,keysPath);
                 int done=ac4_metal_bake_pipelines(
                     (const Ac4PipelineKey *)keys.bytes,n,
                     bake_cb,(__bridge void *)self);
-                AC4Log(@"AC4 bake: done=%d/%u",done,n);
+                AC4StageSet("bake-done");
+                AC4LogBake(@"AC4 bake: done=%d/%u",done,n);
                 if(done>=(int)n)
                     [want writeToFile:marker atomically:YES
                              encoding:NSUTF8StringEncoding error:nil];
             }
         } else if(self.bakeProgress)
             self.bakeProgress(1.0,@"Pipelines compile on demand");
+        AC4StageSet("guest-mem");
         if(ac4_guest_mem_init(&g_cpu)!=0){AC4Log(@"AC4 guest mem init failed");return;}
+        AC4StageSet("kernel32-init");
         ac4_kernel32_init(&g_cpu,self.gameRoot.UTF8String,self.saveRoot.UTF8String);
         Ac4LoadedImage img;
+        AC4StageSet("pe-load");
         if(ac4_load_pe(&g_cpu,exe.UTF8String,&img)!=0){
             AC4Log(@"AC4 PE load failed");return;}
         ac4_register_fns(ac4_boot_fns,ac4_boot_fns_count);
@@ -146,6 +163,7 @@ static void bake_cb(float f, void *ctx){
         Ac4Fn entry=ac4_lookup_fn(img.entry_va);
         if(!entry){AC4Log(@"AC4 entry not in closure");return;}
         ac4_tls_cpu=&g_cpu;
+        AC4StageSet("guest-entry");
         entry(&g_cpu);
         AC4Log(@"AC4 entry returned eax=0x%x",g_cpu.eax);
     });

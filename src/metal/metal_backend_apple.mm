@@ -14,6 +14,8 @@
 #include <atomic>
 #include <cmath>
 #include <cstdio>
+#include <cstdarg>
+#include <unistd.h>
 #include <cstring>
 #include <fstream>
 #include <memory>
@@ -394,6 +396,12 @@ const char *stage_name(int stage) {
     static const char *n[6] = {"vs","gs","ps","hs","ds","cs"};
     return (stage >= 0 && stage < 6) ? n[stage] : "ps";
 }
+void ac4_bake_log(const char *fmt,...){
+    const char *dir=getenv("AC4_LOG_DIR"); if(!dir)return;
+    std::string p=std::string(dir)+"/ac4-bake.log";
+    FILE *f=fopen(p.c_str(),"a"); if(!f)return;
+    va_list ap;va_start(ap,fmt);vfprintf(f,fmt,ap);va_end(ap);
+    fputc('\n',f);fflush(f);fsync(fileno(f));fclose(f);}
 std::string read_file(const std::string &path) {
     std::ifstream in(path, std::ios::binary);
     if (!in) return std::string();
@@ -404,7 +412,7 @@ id<MTLFunction> compile_msl(const std::string &src, const std::string &entry) {
     NSError *err = nil;
     id<MTLLibrary> lib = [G.device newLibraryWithSource:
         [NSString stringWithUTF8String:src.c_str()] options:nil error:&err];
-    if (!lib) { logf_throttled("MSL compile failed"); return nil; }
+    if (!lib) { ac4_bake_log("MSL compile failed entry=%s err=%s",entry.c_str(),err?err.localizedDescription.UTF8String:"?"); logf_throttled("MSL compile failed"); return nil; }
     id<MTLFunction> fn = [lib newFunctionWithName:
         [NSString stringWithUTF8String:entry.c_str()]];
     if (!fn && lib.functionNames.count > 0)
@@ -1010,7 +1018,7 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
     G.archive_path = G.cfg.archive_path ? G.cfg.archive_path : "";
     G.msl_dir = G.cfg.msl_dir ? G.cfg.msl_dir : "";
     G.device = MTLCreateSystemDefaultDevice();
-    if (!G.device) { fprintf(stderr, "[ac4-metal] no Metal device\n"); return -1; }
+    if (!G.device) { ac4_bake_log("Metal device nil"); fprintf(stderr, "[ac4-metal] no Metal device\n"); return -1; }
     G.queue = [G.device newCommandQueue];
     if (!G.queue) return -1;
     for (int i = 0; i < 3; i++) G.ring_inflight[i].store(0);
@@ -1030,7 +1038,7 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
                 ad.url = [NSURL fileURLWithPath:path];
             NSError *err = nil;
             G.archive = [G.device newBinaryArchiveWithDescriptor:ad error:&err];
-            if (!G.archive) logf_throttled("binary archive load failed; compiling fresh");
+            if (!G.archive) { ac4_bake_log("binary archive failed err=%s",err?err.localizedDescription.UTF8String:"?"); logf_throttled("binary archive load failed; compiling fresh"); }
         }
     }
     G.inited = true;
@@ -1637,8 +1645,10 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
         if (start >= n) start = 0;
     }
     uint32_t done = start;
+    ac4_bake_log("bake begin n=%u start=%u msl_dir=%s archive=%s",n,start,G.msl_dir.c_str(),G.archive_path.c_str());
     for (uint32_t i = start; i < n; i++) {
         const Ac4PipelineKey &k = keys[i];
+        ac4_bake_log("bake pipeline %u/%u vs=%08x ps=%08x cs=%08x state=%08x",i+1,n,k.vs_fnv,k.ps_fnv,k.cs_fnv,k.state_fnv);
         if (k.cs_fnv && !k.vs_fnv) {
             id<MTLFunction> fn = function_for_fnv(k.cs_fnv, AC4_STAGE_CS);
             if (fn) compute_pipeline(k.cs_fnv, fn);
@@ -1651,8 +1661,11 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
                             1, 0);
         }
         done = i + 1;
+        ac4_bake_log("bake pipeline %u/%u done",done,n);
         if (done % 32 == 0 || done == n) {
+            ac4_bake_log("bake archive serialize at %u",done);
             archive_serialize();
+            ac4_bake_log("bake archive serialized at %u",done);
             if (!G.archive_path.empty()) {
                 std::ofstream out(sidecar, std::ios::trunc);
                 out << done << "\n";

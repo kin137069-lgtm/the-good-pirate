@@ -1,6 +1,11 @@
 #import "AC4Log.h"
 #include <stdarg.h>
 #include <pthread.h>
+#include <signal.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <string.h>
+#include <stdlib.h>
 
 /* Cap the mirror so perf ticks (every 2 s) cannot grow it without
  * bound across launches: past the cap the old file rotates to
@@ -63,9 +68,64 @@ void AC4Log(NSString *format, ...) {
             [g_handle seekToEndOfFile];
             [g_handle writeData:
                 [stamped dataUsingEncoding:NSUTF8StringEncoding]];
+            [g_handle synchronizeFile];
         } @catch (NSException *e) {
             g_handle = nil; /* disk full / revoked: NSLog still works */
         }
     }
     pthread_mutex_unlock(&g_mutex);
 }
+
+/* Phase 52: stage/bake/crash mechanism. ac4-stage.txt always holds the
+ * last stage entered (fsynced); ac4-bake.log per-pipeline bake lines;
+ * ac4-crash.log written by signal/exception handler with last stage.
+ * Next launch reports a previous crash/stage in ac4.log. Logging only. */
+static char g_stage[256]="boot";
+static int g_crash_fd=-1;
+static void ac4_write_file_sync(NSString *name, NSString *text, BOOL append){
+    NSString *p=ac4_log_path(name); if(!p)return;
+    int fd=open(p.UTF8String,O_WRONLY|O_CREAT|(append?O_APPEND:O_TRUNC),0644);
+    if(fd<0)return; const char *b=text.UTF8String;
+    write(fd,b,strlen(b)); fsync(fd); close(fd);}
+void AC4StageSet(const char *stage){
+    if(!stage)return; strncpy(g_stage,stage,sizeof(g_stage)-1);
+    if(!g_started)AC4LogStart();
+    ac4_write_file_sync(@"ac4-stage.txt",
+        [NSString stringWithFormat:@"%@ stage=%s\n",
+         [g_stamp stringFromDate:[NSDate date]],g_stage],NO);
+    AC4Log(@"AC4 stage: %s",g_stage);}
+void AC4LogBake(NSString *format,...){
+    va_list ap;va_start(ap,format);
+    NSString *line=[[NSString alloc]initWithFormat:format arguments:ap];va_end(ap);
+    if(!g_started)AC4LogStart();
+    ac4_write_file_sync(@"ac4-bake.log",
+        [NSString stringWithFormat:@"%@ %@\n",
+         [g_stamp stringFromDate:[NSDate date]],line],YES);
+    AC4Log(@"%@",line);}
+static void ac4_signal_handler(int sig){
+    if(g_crash_fd>=0){
+        char buf[512]; int n=snprintf(buf,sizeof buf,
+          "CRASH signal=%d stage=%s\n",sig,g_stage);
+        write(g_crash_fd,buf,n); fsync(g_crash_fd);}
+    signal(sig,SIG_DFL); raise(sig);}
+static void ac4_exception_handler(NSException *e){
+    ac4_write_file_sync(@"ac4-crash.log",
+      [NSString stringWithFormat:@"CRASH exception=%@ reason=%@ stage=%s\n%@\n",
+       e.name,e.reason,g_stage,e.callStackSymbols],YES);}
+void AC4CrashInstall(void){
+    if(!g_started)AC4LogStart();
+    NSString *docs=NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,
+        NSUserDomainMask,YES).firstObject;
+    if(docs) setenv("AC4_LOG_DIR",docs.UTF8String,1);
+    NSString *prevCrash=[NSString stringWithContentsOfFile:
+        ac4_log_path(@"ac4-crash.log") encoding:NSUTF8StringEncoding error:nil];
+    NSString *prevStage=[NSString stringWithContentsOfFile:
+        ac4_log_path(@"ac4-stage.txt") encoding:NSUTF8StringEncoding error:nil];
+    if(prevCrash.length) AC4Log(@"AC4 previous crash report:\n%@",prevCrash);
+    if(prevStage.length) AC4Log(@"AC4 previous last stage: %@",prevStage);
+    NSString *cp=ac4_log_path(@"ac4-crash.log");
+    if(cp) g_crash_fd=open(cp.UTF8String,O_WRONLY|O_CREAT|O_APPEND,0644);
+    NSSetUncaughtExceptionHandler(ac4_exception_handler);
+    int sigs[]={SIGSEGV,SIGABRT,SIGBUS,SIGILL,SIGFPE,SIGTRAP};
+    for(int i=0;i<6;i++) signal(sigs[i],ac4_signal_handler);
+    AC4StageSet("crash-handler-installed");}
