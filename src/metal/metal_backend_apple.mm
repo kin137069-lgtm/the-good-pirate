@@ -1096,9 +1096,16 @@ void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d) {
     MTLTextureDescriptor *td = [MTLTextureDescriptor
         texture2DDescriptorWithPixelFormat:(MTLPixelFormat)r->mtl_format
         width:w height:ht mipmapped:NO];
+    td.textureType = MTLTextureType2D; td.sampleCount = 1;
+    td.mipmapLevelCount = 1; td.arrayLength = 1;
     td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     td.storageMode = MTLStorageModeShared;
-    r->tex = [G.device newTextureWithDescriptor:td];
+    @try { r->tex = [G.device newTextureWithDescriptor:td]; }
+    @catch (NSException *e) {
+        fprintf(stderr, "[metal] swapchain tex exception: %s\n",
+                e.reason ? e.reason.UTF8String : "?");
+        r->tex = nil;
+    }
     if (G.layer) {
         G.layer.pixelFormat = (MTLPixelFormat)r->mtl_format;
         G.layer.drawableSize = CGSizeMake(w, ht);
@@ -1196,25 +1203,64 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     uint32_t w = std::max(1u, d->width), ht = std::max(1u, d->height);
     uint32_t mips = d->mip_levels ? d->mip_levels
         : (uint32_t)floor(log2((double)std::max(w, ht))) + 1;
+    /* Phase 56 (Hamza device stderr): Metal aborts when sampleCount>1
+     * is set on MTLTextureType2D ("sampleCount set but type does not
+     * allow sampleCount", tex 16x16 fmt10 samples4 at guest entry).
+     * MSAA requires MTLTextureType2DMultisample[/Array], 1 mip level.
+     * Cube/ASTC cannot be MSAA: downgrade to 1 sample, logged. */
+    uint32_t samples = (d->sample_count == 2 || d->sample_count == 4)
+                     ? d->sample_count : 1;
+    if (samples > 1 && ((d->misc & 0x4) || astc_upload_valid || astc)) {
+        logf_throttled("msaa downgraded cube/astc", d->sample_count, h);
+        samples = 1;
+    }
     MTLTextureDescriptor *td = [[MTLTextureDescriptor alloc] init];
-    td.textureType = (d->misc & 0x4) ? MTLTextureTypeCube
-                   : d->array_size > 1 ? MTLTextureType2DArray : MTLTextureType2D;
+    td.textureType = samples > 1
+                   ? (d->array_size > 1 ? MTLTextureType2DMultisampleArray
+                                        : MTLTextureType2DMultisample)
+                   : (d->misc & 0x4) ? MTLTextureTypeCube
+                   : d->array_size > 1 ? MTLTextureType2DArray
+                                       : MTLTextureType2D;
     td.pixelFormat = (MTLPixelFormat)normalize_ds_fmt(r->mtl_format);
-    td.width = w; td.height = ht; td.mipmapLevelCount = mips;
-    td.arrayLength = td.textureType == MTLTextureType2DArray
+    td.width = w; td.height = ht;
+    td.mipmapLevelCount = samples > 1 ? 1 : mips;
+    td.arrayLength = (td.textureType == MTLTextureType2DArray ||
+                      td.textureType == MTLTextureType2DMultisampleArray)
                    ? std::max(1u, d->array_size) : 1;
-    td.sampleCount = (d->sample_count == 2 || d->sample_count == 4)
-                   ? d->sample_count : 1;
+    td.sampleCount = samples;
     MTLTextureUsage usage = 0;
     if (d->bind_flags & 0x8) usage |= MTLTextureUsageShaderRead;    /* SRV */
     if (d->bind_flags & 0x80) usage |= MTLTextureUsageShaderWrite;  /* UAV */
     if (d->bind_flags & 0x60) usage |= MTLTextureUsageRenderTarget; /* RTV|DSV */
+    if (samples > 1) usage |= MTLTextureUsageRenderTarget;
     td.usage = usage ? usage : MTLTextureUsageShaderRead;
-    /* Depth/stencil must be private on iOS; everything else shared so
-     * Map/UpdateSubresource are direct. */
-    td.storageMode = is_depth_fmt(r->mtl_format) ? MTLStorageModePrivate
-                                                 : MTLStorageModeShared;
-    r->tex = [G.device newTextureWithDescriptor:td];
+    /* Depth/stencil and MSAA must be private on iOS; everything else
+     * shared so Map/UpdateSubresource are direct. */
+    td.storageMode = (is_depth_fmt(r->mtl_format) || samples > 1)
+                   ? MTLStorageModePrivate : MTLStorageModeShared;
+    @try {
+        r->tex = [G.device newTextureWithDescriptor:td];
+    } @catch (NSException *e) {
+        /* Validation guard: never abort guest entry on one texture;
+         * retry single-sample 2D and log the exact reason. */
+        fprintf(stderr, "[metal] tex create exception %ux%u fmt=%u "
+                "samples=%u type=%lu: %s\n", w, ht, d->format, samples,
+                (unsigned long)td.textureType,
+                e.reason ? e.reason.UTF8String : "?");
+        td.textureType = d->array_size > 1 ? MTLTextureType2DArray
+                                           : MTLTextureType2D;
+        td.sampleCount = 1; td.mipmapLevelCount = mips;
+        td.arrayLength = td.textureType == MTLTextureType2DArray
+                       ? std::max(1u, d->array_size) : 1;
+        td.storageMode = is_depth_fmt(r->mtl_format)
+                       ? MTLStorageModePrivate : MTLStorageModeShared;
+        @try { r->tex = [G.device newTextureWithDescriptor:td]; }
+        @catch (NSException *e2) {
+            fprintf(stderr, "[metal] tex fallback failed: %s\n",
+                    e2.reason ? e2.reason.UTF8String : "?");
+            r->tex = nil;
+        }
+    }
     r->tex_bytes = astc_upload_valid ? astc_upload_bytes
         : (uint64_t)w * ht * bpp_for_mtl(r->mtl_format) * 4 / 3;
     if (astc_upload_valid && !r->tex) {

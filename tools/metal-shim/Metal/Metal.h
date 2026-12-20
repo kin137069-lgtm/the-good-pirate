@@ -21,7 +21,7 @@ typedef NSUInteger MTLTextureUsage;
 enum { MTLTextureUsageShaderRead=1, MTLTextureUsageShaderWrite=2,
        MTLTextureUsageRenderTarget=4 };
 typedef NSUInteger MTLTextureType;
-enum { MTLTextureType2D=2, MTLTextureTypeCube=5, MTLTextureType2DArray=7 };
+enum { MTLTextureType2D=2, MTLTextureType2DArray=3, MTLTextureType2DMultisample=4, MTLTextureTypeCube=5, MTLTextureType2DMultisampleArray=8 };
 typedef NSUInteger MTLPrimitiveType;
 enum { MTLPrimitiveTypePoint=0, MTLPrimitiveTypeLine=1, MTLPrimitiveTypeLineStrip=2,
        MTLPrimitiveTypeTriangle=3, MTLPrimitiveTypeTriangleStrip=4 };
