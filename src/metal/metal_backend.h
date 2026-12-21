@@ -119,6 +119,11 @@ typedef struct {
     uint32_t cb_ring_mb;         /* constant-buffer Map ring (default 32) */
     const char *archive_path;    /* first-launch pipeline binary archive */
     const char *msl_dir;         /* pre-translated MSL by shader fnv name */
+    /* Phase85 (0.83, appended): preset values actually consumed.
+     * 0 = unset/full. render_scale_pct lowers reported display
+     * size guest-side; texture_quality 0/1 drop 2/1 mips on
+     * sampled textures; effects_quality 0 skips volumetric fog. */
+    uint32_t render_scale_pct, texture_quality, effects_quality;
 } Ac4MetalConfig;
 
 typedef struct { uint32_t byte_width, usage, bind_flags, cpu_access, misc, stride; } Ac4BufferDesc;
@@ -479,6 +484,14 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           fog_dispatch_uav_missing,
                           present_drawable_skipped_inflight;
                  int64_t last_fog_cb2_loop;
+                 /* Phase85 (0.83, appended): cutscene pacing +
+                  * preset proof. frame_*_ms over last <=120
+                  * present intervals; discarded = timeout +
+                  * background + drawable-skip presents. */
+                 uint64_t frame_p50_ms, frame_p95_ms, frame_max_ms,
+                          frame_samples, discarded_frames,
+                          fog_skipped_fx, tex_mip_dropped,
+                          rt_private, swap_w, swap_h;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting

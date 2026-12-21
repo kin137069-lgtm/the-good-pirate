@@ -1062,13 +1062,13 @@ static void fill_adapter_desc(Cpu*c,uint32_t d,int desc1){
 static void fill_output_desc(Cpu*c,uint32_t d){
     if(!gok(c,d,92)) return; memset(c->mem+d,0,92);
     put_wstr(c,d,"\\\\.\\DISPLAY1",32);
-    mem_w32(c,d+72,1920); mem_w32(c,d+76,1080); /* DesktopCoordinates br */
+    mem_w32(c,d+72,ac4_display_w()); mem_w32(c,d+76,ac4_display_h()); /* DesktopCoordinates br */
     mem_w32(c,d+80,1);                  /* AttachedToDesktop */
     mem_w32(c,d+88,0x50001);            /* Monitor */
 }
 static void fill_mode(Cpu*c,uint32_t d,uint32_t fmt){
     if(!gok(c,d,28)) return; memset(c->mem+d,0,28);
-    mem_w32(c,d,1920); mem_w32(c,d+4,1080);
+    mem_w32(c,d,ac4_display_w()); mem_w32(c,d+4,ac4_display_h());
     mem_w32(c,d+8,60); mem_w32(c,d+12,1);       /* 60/1 Hz */
     mem_w32(c,d+16,fmt?fmt:28);                 /* Format (28=RGBA8_UNORM) */
 }

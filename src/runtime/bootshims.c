@@ -19,6 +19,12 @@ int clock_gettime(int,struct timespec*);
 #include <time.h>
 #endif
 
+uint32_t ac4_display_w(void){static uint32_t v;if(!v){const char*e=getenv("AC4_RENDER_SCALE_PCT");
+    int pct=e?atoi(e):100;if(pct<50)pct=50;if(pct>100)pct=100;
+    v=(1920u*(uint32_t)pct/100u)&~1u;if(v<960)v=960;}return v;}
+uint32_t ac4_display_h(void){static uint32_t v;if(!v){const char*e=getenv("AC4_RENDER_SCALE_PCT");
+    int pct=e?atoi(e):100;if(pct<50)pct=50;if(pct>100)pct=100;
+    v=(1080u*(uint32_t)pct/100u)&~1u;if(v<540)v=540;}return v;}
 static uint32_t arg(Cpu*c,int n){ return mem_r32(c,c->esp+4+4*(uint32_t)n); }
 static void ret_s(Cpu*c,uint32_t v,int nargs){ /* stdcall */
     c->eax=v; c->eip=mem_r32(c,c->esp); c->esp+=4+4*(uint32_t)nargs; }
@@ -150,7 +156,7 @@ static void queue_activation(void){
     msg_post(FAKE_HWND,0x001c,1,0);            /* WM_ACTIVATEAPP TRUE */
     msg_post(FAKE_HWND,0x0006,1,0);            /* WM_ACTIVATE WA_ACTIVE */
     msg_post(FAKE_HWND,0x0007,0,0);            /* WM_SETFOCUS */
-    msg_post(FAKE_HWND,0x0005,0,(1080u<<16)|1920u); /* WM_SIZE RESTORED */
+    msg_post(FAKE_HWND,0x0005,0,(ac4_display_h()<<16)|ac4_display_w()); /* WM_SIZE RESTORED */
     msg_post(FAKE_HWND,0x000f,0,0);            /* WM_PAINT */
 }
 void ac4_boot_RegisterClassExA(Cpu*c){
@@ -239,11 +245,11 @@ void ac4_boot_GetActiveWindow(Cpu*c){ ret_s(c,FAKE_HWND,0); }
 void ac4_boot_GetForegroundWindow(Cpu*c){ ret_s(c,FAKE_HWND,0); }
 void ac4_boot_GetWindowRect(Cpu*c){ uint32_t r=arg(c,1);
     if(gok(c,r,16)){ mem_w32(c,r,0); mem_w32(c,r+4,0);
-        mem_w32(c,r+8,1920); mem_w32(c,r+12,1080); } ret_s(c,1,2); }
+        mem_w32(c,r+8,ac4_display_w()); mem_w32(c,r+12,ac4_display_h()); } ret_s(c,1,2); }
 void ac4_boot_GetClientRect(Cpu*c){ ac4_boot_GetWindowRect(c); }
 void ac4_boot_GetWindowPlacement(Cpu*c){ uint32_t r=arg(c,1);
     if(gok(c,r,44)){ memset(c->mem+r,0,44); mem_w32(c,r,44);
-        mem_w32(c,r+28,1920); mem_w32(c,r+32,1080); } ret_s(c,1,2); }
+        mem_w32(c,r+28,ac4_display_w()); mem_w32(c,r+32,ac4_display_h()); } ret_s(c,1,2); }
 void ac4_boot_EnumDisplayDevicesA(Cpu*c){ uint32_t dev=arg(c,2);
     if(arg(c,1)>0){ ret_s(c,0,4); return; }
     if(gok(c,dev,424)){ memset(c->mem+dev,0,424); mem_w32(c,dev,424);
@@ -256,8 +262,8 @@ void ac4_boot_MonitorFromWindow(Cpu*c){ ret_s(c,0x50001,2); }
 void ac4_boot_GetMonitorInfoA(Cpu*c){ uint32_t mi=arg(c,1);
     if(gok(c,mi,40)){ uint32_t sz=mem_r32(c,mi); memset(c->mem+mi,0,40);
         mem_w32(c,mi,sz?sz:40);
-        mem_w32(c,mi+12,1920); mem_w32(c,mi+16,1080); /* rcMonitor */
-        mem_w32(c,mi+28,1920); mem_w32(c,mi+32,1080); /* rcWork */
+        mem_w32(c,mi+12,ac4_display_w()); mem_w32(c,mi+16,ac4_display_h()); /* rcMonitor */
+        mem_w32(c,mi+28,ac4_display_w()); mem_w32(c,mi+32,ac4_display_h()); /* rcWork */
         mem_w32(c,mi+36,1); }
     ret_s(c,1,2); }
 void ac4_boot_MessageBoxA(Cpu*c){ char t[512],cap[128];
@@ -298,8 +304,8 @@ void ac4_boot_ShowCursor(Cpu*c){
     ret_s(c,(uint32_t)cursor_count,1); }
 void ac4_boot_GetSystemMetrics(Cpu*c){
     uint32_t r=0; switch(arg(c,0)){
-    case 0: case 59: r=1920; break;  /* CXSCREEN/CXVIRTUALSCREEN */
-    case 1: case 60: r=1080; break;
+    case 0: case 59: r=ac4_display_w(); break;  /* CXSCREEN/CXVIRTUALSCREEN */
+    case 1: case 60: r=ac4_display_h(); break;
     case 80: r=1; break;            /* SM_CMONITORS */
     case 43: r=3; break;            /* SM_CMOUSEBUTTONS */
     default: r=0; }
@@ -2053,7 +2059,7 @@ static void d3d9_dispatch(Cpu*c,int iface,int method){
     else if(iface==0&&(method==7||method==8)){       /* mode/displaymode */
         uint32_t out=arg(c,1+M->out_arg);
         if(gok(c,out,24)){ memset(c->mem+out,0,24);
-            mem_w32(c,out,1920); mem_w32(c,out+4,1080);
+            mem_w32(c,out,ac4_display_w()); mem_w32(c,out+4,ac4_display_h());
             mem_w32(c,out+8,60); mem_w32(c,out+12,22); } }
     else if(M->out_iface>=0){
         uint32_t out=arg(c,1+M->out_arg);
@@ -2325,8 +2331,8 @@ void ac4_boot_GFSDK_GSA_SetOptionValue(Cpu*c){ ret_c(c,0); }
 void ac4_boot_GFSDK_GSA_GetOptionValue(Cpu*c){ ret_c(c,0); }
 void ac4_boot_GFSDK_GSA_SetResolution(Cpu*c){ ret_c(c,0); }
 void ac4_boot_GFSDK_GSA_GetResolution(Cpu*c){
-    if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),1920);
-    if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),1080);
+    if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),ac4_display_w());
+    if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),ac4_display_h());
     ret_c(c,0); }
 void ac4_boot_GFSDK_MultiRes_CreateClassInterface(Cpu*c){
     /* Interface layout unknown: honest failure (feature off) beats

@@ -165,7 +165,10 @@ struct Global {
     bool inited = false;
     std::atomic<int> background{0}; /* phase60 lifecycle */
     std::atomic<uint64_t> cb_inflight{0}, cb_completed{0}, cb_errors{0}, cb_timeouts{0};
-    dispatch_semaphore_t cb_sem = dispatch_semaphore_create(2); /* phase61 bound; phase72: 2 not 3, one less queued frame of input lag at 30fps */
+    dispatch_semaphore_t cb_sem = dispatch_semaphore_create(2);
+    /* Phase85 pacing: last <=120 present intervals (ms). */
+    uint32_t frame_ms[120] = {}; uint32_t frame_n = 0, frame_head = 0;
+    double last_present_t = 0; /* phase61 bound; phase72: 2 not 3, one less queued frame of input lag at 30fps */
     Ac4MetalConfig cfg{};
     std::string archive_path, msl_dir;
     id<MTLDevice> device = nil;
@@ -479,7 +482,7 @@ void commit_cb(bool wait = false) {
          * handlers take no lock, so waiting here cannot deadlock
          * against them. */
         if (dispatch_semaphore_wait(G.cb_sem,
-                dispatch_time(DISPATCH_TIME_NOW, 1000000000)) != 0) {
+                dispatch_time(DISPATCH_TIME_NOW, 200000000)) != 0) { /* phase85: 200ms frame-discard, not 1s guest/audio stall */
             G.cb_timeouts.fetch_add(1);
             fprintf(stderr, "[ac4-metal] cb bound timeout inflight=%llu "
                     "presents=%llu; discarding\n",
@@ -1965,6 +1968,13 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
 }
 void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     ResPtr cs = find_res(c.shader[AC4_STAGE_CS]);
+    /* Phase85 low-fx preset: volumetric fog CS pair skipped.
+     * 0.82 proof: u0 never bound (fog_uav=0/390, om_clobber=0),
+     * placeholder writes + GPU hang/tout every present, white
+     * blocks from unwritten volume. fx>=1 keeps exact prior path. */
+    if (cs && G.cfg.effects_quality == 0 &&
+        (cs->fnv == 0x721a1299u || cs->fnv == 0x34051fcfu)) {
+        G.stats.fog_skipped_fx++; return; }
     if (!cs || !ensure_shader_fn(cs)) {
         G.stats.skipped_no_pipeline++;
         logf_throttled("dispatch skipped: no CS", c.shader[AC4_STAGE_CS]);
@@ -2872,6 +2882,7 @@ void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d) {
         G.layer.drawableSize = CGSizeMake(w, ht);
     }
     G.swapchain_h = h; /* phase59 */
+    G.stats.swap_w = w; G.stats.swap_h = ht; /* phase85 preset proof */
     G.res[h] = r;
 }
 void ac4_metal_swapchain_resize(Ac4MetalHandle h, uint32_t w, uint32_t ht) {
@@ -2907,7 +2918,15 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
      * temporaries from every present/create accumulate for the
      * life of the thread (RAM climb class). */
     @autoreleasepool {
-    AC4_LOCK(); (void)sync_interval; /* vsync is the layer's displaySync */
+    AC4_LOCK(); (void)sync_interval;
+    { double now = CACurrentMediaTime();
+      if (G.last_present_t > 0) {
+          uint32_t ms = (uint32_t)((now - G.last_present_t) * 1000.0);
+          if (ms > 5000) ms = 5000;
+          G.frame_ms[G.frame_head] = ms;
+          G.frame_head = (G.frame_head + 1) % 120;
+          if (G.frame_n < 120) G.frame_n++; }
+      G.last_present_t = now; } /* vsync is the layer's displaySync */
     if (G.background.load()) {
         /* Phase 60: no nextDrawable/blit/presentDrawable and no
          * GPU submission while backgrounded. */
@@ -3097,6 +3116,25 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
         r->mtl_format = AC4_MTL_BGRA8_UNORM;
     }
     uint32_t w = std::min(16384u,std::max(1u, d->width)), ht = std::min(16384u,std::max(1u, d->height));
+    /* Phase85 texture preset: tex1 drops mip0, tex0 drops 2
+     * mips, sampled ASTC/placeholder only (static; files stay
+     * full-res). Dynamic/RT/DS exact prior. */
+    uint32_t mip_drop = 0;
+    { uint32_t gm = d->mip_levels ? d->mip_levels : 1;
+      uint32_t want = G.cfg.texture_quality == 0 ? 2 :
+                      G.cfg.texture_quality == 1 ? 1 : 0;
+      if (want && !(d->bind_flags & 0x60) && (w > 512 || ht > 512) &&
+          (astc_upload_valid || astc) && gm > want && nsubs >= gm) {
+          mip_drop = want;
+          for (uint32_t i = 0; i < mip_drop; i++) {
+              w = std::max(1u, w / 2); ht = std::max(1u, ht / 2); }
+          G.stats.tex_mip_dropped++;
+          if (astc_upload_valid) {
+              uint64_t kept = 0;
+              for (uint32_t s2 = 0; s2 < nsubs; s2++)
+                  if (subs && (s2 % gm) >= mip_drop)
+                      kept += subs[s2].bytes;
+              astc_upload_bytes = kept; } } }
     /* Phase 58 crash guard: handle reuse must not double-count
      * resident bytes; and under real memory pressure (or >2x the
      * texture budget) a new large sampled texture downgrades to
@@ -3131,6 +3169,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     (void)budget_downgrade;
     uint32_t maxmips = (uint32_t)floor(log2((double)std::max(w, ht))) + 1;
     uint32_t mips = d->mip_levels ? std::min(d->mip_levels,maxmips) : maxmips;
+    if (mip_drop && mips > mip_drop) mips -= mip_drop;
     /* Phase 56 (Hamza device stderr): Metal aborts when sampleCount>1
      * is set on MTLTextureType2D ("sampleCount set but type does not
      * allow sampleCount", tex 16x16 fmt10 samples4 at guest entry).
@@ -3167,7 +3206,15 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     td.usage = usage ? usage : MTLTextureUsageShaderRead;
     /* Depth/stencil and MSAA must be private on iOS; everything else
      * shared so Map/UpdateSubresource are direct. */
-    td.storageMode = (is_depth_fmt(r->mtl_format) || samples > 1)
+    /* Phase85: RT/UAV textures private (GPU compression, no
+     * shared writeback per pass; 0.82 ~40 pass restarts/present
+     * Load+Store shared 1080p MRT). CPU-access/ASTC/sampled
+     * keep shared exact prior (Map/Update/replaceRegion). */
+    bool rt_private = (d->bind_flags & 0xa0) && !d->cpu_access &&
+                      !astc && !astc_upload_valid;
+    if (rt_private) G.stats.rt_private++;
+    td.storageMode = (is_depth_fmt(r->mtl_format) || samples > 1 ||
+                      rt_private)
                    ? MTLStorageModePrivate : MTLStorageModeShared;
     @try {
         r->tex = [G.device newTextureWithDescriptor:td];
@@ -3281,7 +3328,8 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
         /* Subresource order is slice-major/mip-minor over the
          * gathered levels (desc mips, or 1 when desc mips==0). */
         uint32_t gmips = d->mip_levels ? d->mip_levels : 1;
-        uint32_t mip = sub % gmips;
+        if ((sub % gmips) < mip_drop) continue; /* phase85 dropped mip */
+        uint32_t mip = (sub % gmips) - mip_drop;
         uint32_t slice = sub / gmips;
         if (mip >= mips || slice >= max_slice) continue;
         uint32_t mw = std::max(1u, w >> mip), mh = std::max(1u, ht >> mip);
@@ -3325,7 +3373,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
         }
     }
     if (astc_upload_valid) {
-        if (astc_replaced == nsubs && nsubs)
+        if (astc_replaced + (d->array_size ? d->array_size : 1) * mip_drop == nsubs && nsubs)
             G.stats.astc_upload_textures++;
         else {
             G.stats.astc_upload_rejects++;
@@ -4313,6 +4361,15 @@ void ac4_metal_stats(Ac4MetalStats *out) {
         last.buf_resident_mb = buf >> 20;
         last.fn_cache = G.fn_by_fnv.size();
     }
+    { uint32_t n = G.frame_n; last.frame_samples = n;
+      if (n) { uint32_t v[120]; memcpy(v, G.frame_ms, n * 4);
+          std::sort(v, v + n);
+          last.frame_p50_ms = v[n / 2];
+          last.frame_p95_ms = v[std::min(n - 1, (n * 95) / 100)];
+          last.frame_max_ms = v[n - 1]; }
+      last.discarded_frames = G.cb_timeouts.load() +
+          last.background_discards +
+          last.present_drawable_skipped_inflight; }
     *out = last;
     out->cb_inflight = G.cb_inflight.load();
     out->cb_completed = G.cb_completed.load();

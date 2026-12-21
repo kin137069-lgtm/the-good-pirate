@@ -7,6 +7,11 @@
 #define AC4_BOOTSHIMS_H
 #include "cpu.h"
 void ac4_boot_GFSDK_Generic(Cpu*c);
+/* Phase85: preset render scale -> reported display size.
+ * AC4_RENDER_SCALE_PCT (Low=60) scales 1920x1080 down (even,
+ * min 960x540); unset/100 = exact prior 1920x1080. Guest then
+ * creates swapchain/RTs at the lower size natively. */
+uint32_t ac4_display_w(void); uint32_t ac4_display_h(void);
 void ac4_audio_census_dump(void); /* phase 31: XAudio2/Bink counters to stderr */
 void ac4_watch36_input_dump(const char*tag); /* phase 36: inject delivery proof */
 uint32_t ac4_fake_com(Cpu*c,const char*name); /* guest COM object, logged vtable */

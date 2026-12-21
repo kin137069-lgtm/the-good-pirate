@@ -148,6 +148,9 @@ static void shader_cb(float f, void *ctx){
         cfg.cb_ring_mb=set.cbRingMB;
         cfg.archive_path=archive.UTF8String;
         cfg.msl_dir=msl.UTF8String;
+        cfg.render_scale_pct=(uint32_t)set.renderScalePct;
+        cfg.texture_quality=(uint32_t)set.textureQuality;
+        cfg.effects_quality=(uint32_t)set.effectsQuality;
         AC4StageSet("msl-check");
         { NSFileManager *fm2=NSFileManager.defaultManager;
           NSArray *mslFiles=[fm2 contentsOfDirectoryAtPath:msl error:nil];

@@ -62,7 +62,9 @@ static NSString *const kPreset=@"ac4.preset",*kTex=@"ac4.tex",*kScale=@"ac4.scal
     snprintf(b,sizeof b,"%u",self.appBudgetMB);setenv("AC4_RAM_BUDGET_MB",b,1);
     snprintf(b,sizeof b,"%ld",(long)self.textureQuality);setenv("AC4_TEX_QUALITY",b,1);
     snprintf(b,sizeof b,"%ld",(long)self.effectsQuality);setenv("AC4_FX_QUALITY",b,1);
-    snprintf(b,sizeof b,"%ld",(long)self.fpsCap);setenv("AC4_FPS_CAP",b,1);}
+    snprintf(b,sizeof b,"%ld",(long)self.fpsCap);setenv("AC4_FPS_CAP",b,1);
+    snprintf(b,sizeof b,"%ld",(long)self.renderScalePct);
+    setenv("AC4_RENDER_SCALE_PCT",b,1);}
 - (NSString *)summary{return [NSString stringWithFormat:
     @"preset %ld (resolved %ld) RAM %.1fGB budget %uMB tex %ld scale %ld%% fx %ld fpsCap %ld",
     (long)_preset,(long)self.resolvedPreset,AC4Settings.physicalMemoryBytes/1073741824.0,

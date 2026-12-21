@@ -130,7 +130,11 @@
                "fpsv=%s ramv=%s preset=%ld "
                "pipe_hits=%llu tex=%lluMB rt=%llu samp=%llu buf=%lluMB fn=%llu "
                "clear_red=%llu mask1=%llu arch=%llu/%llu tout=%llu fb=%llu "
-               "om_clobber=%llu fog_uav=%llu/%llu fog_loop=%lld drw_skip=%llu",
+               "om_clobber=%llu fog_uav=%llu/%llu fog_loop=%lld drw_skip=%llu "
+               "scale=%ld%% swap=%llux%llu texq=%ld fx=%ld "
+               "frame_p50=%llums p95=%llums max=%llums n=%llu "
+               "discarded=%llu fog_skip=%llu mip_drop=%llu rt_priv=%llu "
+               "au_rendered=%llu au_consumed=%llu au_drift_ms=%lld watch=%s",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -181,7 +185,28 @@
                (unsigned long long)st.fog_dispatch_uav_ok,
                (unsigned long long)st.fog_dispatch_uav_missing,
                (long long)st.last_fog_cb2_loop,
-               (unsigned long long)st.present_drawable_skipped_inflight);
+               (unsigned long long)st.present_drawable_skipped_inflight,
+               (long)AC4Settings.shared.renderScalePct,
+               (unsigned long long)st.swap_w,
+               (unsigned long long)st.swap_h,
+               (long)AC4Settings.shared.textureQuality,
+               (long)AC4Settings.shared.effectsQuality,
+               (unsigned long long)st.frame_p50_ms,
+               (unsigned long long)st.frame_p95_ms,
+               (unsigned long long)st.frame_max_ms,
+               (unsigned long long)st.frame_samples,
+               (unsigned long long)st.discarded_frames,
+               (unsigned long long)st.fog_skipped_fx,
+               (unsigned long long)st.tex_mip_dropped,
+               (unsigned long long)st.rt_private,
+               (unsigned long long)au.frames_rendered,
+               (unsigned long long)au.frames_consumed,
+               (long long)(((int64_t)au.frames_rendered -
+                   (int64_t)au.frames_consumed -
+                   (int64_t)au.underrun_frames) / 48),
+               (!st.dispatches ? "WAIT" :
+                (_fps >= 20.0 && st.frame_p95_ms <= 66 &&
+                 !st.cb_errors) ? "OK" : "LOW"));
     }
     if(_log){@try{[_log writeData:[l dataUsingEncoding:NSUTF8StringEncoding]];}
         @catch(NSException*e){_log=nil;}}}
