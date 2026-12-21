@@ -339,7 +339,7 @@ static void shader_cb(float f, void *ctx){
          * no-DLC package counts (0.84 log forge=22/25 exe=5/1
          * MISSING on a complete base install: 22 base forge =
          * 25 minus the 3 ULC pack forges, and the package
-         * ships 5 exe files, not 1). dlc_*/multi stay excluded
+         * ships 5 exe files, not 1). dlc and multi folders stay excluded
          * from the count, so DLC absence is not "missing". */
         { NSFileManager *fm4=NSFileManager.defaultManager;
           NSMutableDictionary *found=[NSMutableDictionary dictionary];
