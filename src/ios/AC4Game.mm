@@ -420,6 +420,12 @@ static void shader_cb(float f, void *ctx){
         setenv("AC4_TRACE_IMPORTS_MAX","1000",1);
         setenv("AC4_TRACE_FIRST_CALLS","1000",1);
         AC4StageSet("guest-entry");
+        /* Phase89: fsynced session line AT guest entry, so a
+         * crash before the first ~10s verdict tick (0.86
+         * signal10 presents=0) still leaves this session in
+         * ac4-session.log, not only the previous one. One
+         * cheap append+fsync, no behaviour change. */
+        AC4SessionAppend(@"AC4SESSION guest-entry verdict=WAIT presents=0");
         entry(&g_cpu);
         AC4Log(@"AC4 entry returned eax=0x%x",g_cpu.eax);
 }
