@@ -161,7 +161,7 @@
                "passes=%llu indices=%llu recipes=%llu/%llu msaa_fx=%llu "
                "pace_waits=%llu pace_wait_ms=%llu err_new=%llu disc_new=%llu "
                "blocks=%s blits_new=%llu skip_new=%llu "
-               "recipes_seed=%llu/%llu",
+               "recipes_seed=%llu/%llu rain_skip=%llu rain_loop=%lld",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -263,7 +263,9 @@
                (unsigned long long)(st.skipped_no_pipeline -
                                     _vSkipPipe),
                (unsigned long long)st.recipes_seeded,
-               (unsigned long long)st.recipes_seed_total);
+               (unsigned long long)st.recipes_seed_total,
+               (unsigned long long)st.rain_skipped_fx,
+               (long long)st.last_rain_cb2_loop);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

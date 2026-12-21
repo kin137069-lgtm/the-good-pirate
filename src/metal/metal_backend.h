@@ -529,6 +529,11 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * verdict never claims exact prebuild it did
                   * not do. 0.84 first session: recipes 0/0. */
                  uint64_t recipes_seeded, recipes_seed_total;
+                 /* Phase92 (0.89, appended): rain CS class
+                  * skipped at fx0 + sampled cb2.v[27].x loop
+                  * count (16d7116c), the GPU-hang discriminator. */
+                 uint64_t rain_skipped_fx;
+                 int64_t last_rain_cb2_loop;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting

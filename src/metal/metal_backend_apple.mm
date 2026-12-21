@@ -506,7 +506,7 @@ void commit_cb(bool wait = false) {
          * handlers take no lock, so waiting here cannot deadlock
          * against them. */
         if (dispatch_semaphore_wait(G.cb_sem,
-                dispatch_time(DISPATCH_TIME_NOW, 2000000000)) != 0) { /* phase91: 0.88 proof tout504/discarded1024/blits_new0/err11, frame_p50 295ms > 200ms bound, so every scene frame CB was discarded and stale/partial RT presented as grey/white/black blocks. Wait for a GPU slot instead of discarding (backpressure); discard only on a true 2s hang. ONE piece only: sem2/drawable2/no present wait/MSAA-off/1152x648/tex1 all exact 0.88; phase86 fps1 combo (sem3+300ms present wait+1s) NOT reintroduced. If fps floors again, undo this wait exactly. */
+                dispatch_time(DISPATCH_TIME_NOW, 200000000)) != 0) { /* phase92 UNDO phase91 2s wait exactly: 0.89 proof fps0.5 frame_p95 2090ms tout52 err5 gpu_ms_max9879 black diagonal vs 0.88 fps3.5 blocks; the 2s backpressure floored fps and fixed nothing, so restore proven 200ms bound. Per-CB last_op + gpu_ms guard logging kept (judged useful, not harmful). */
             G.cb_timeouts.fetch_add(1);
             fprintf(stderr, "[ac4-metal] cb bound timeout inflight=%llu "
                     "presents=%llu; discarding\n",
@@ -2166,6 +2166,41 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     if (cs && G.cfg.effects_quality == 0 &&
         (cs->fnv == 0x721a1299u || cs->fnv == 0x34051fcfu)) {
         G.stats.fog_skipped_fx++; return; }
+    /* Phase92 low-fx preset: rain CS class skipped (all 19
+     * RainDropSystemConstantscb/RainDrops/RainBlocking CS
+     * variants in the 14194 census, not only the 4 seen).
+     * 0.89 proof: scene collapse at first dispatch
+     * presents4744, GPU hang seq4610 presents4746,
+     * gpu_ms_avg ~8s, err5, black title-only frame;
+     * 16d7116c x8/frame loops cb2.v[27].x/128 per thread
+     * with atomics, 16e02f5c/e0b3729e/ec9cee57 loop on the
+     * same rain constants -- a stale/huge loop count hangs
+     * the whole frame CB for seconds (presentDrawable
+     * discarded with it = black). fx>=1 keeps exact prior
+     * path. rain_loop samples cb2.v[27].x before skipping
+     * so the verdict proves/refutes the huge-loop cause;
+     * rain_skip>0 with err_new=0/fps up = fix judged. */
+    if (cs && G.cfg.effects_quality == 0) {
+        static const uint32_t rain_cs[] = {
+            0x03abf03eu,0x05124178u,0x0b306827u,0x16d7116cu,
+            0x16e02f5cu,0x3100a52du,0x6b5915ceu,0x827d853eu,
+            0x9f0b528du,0xb6ed71f1u,0xbd2d9a11u,0xc10601c4u,
+            0xc466f090u,0xd7903aa7u,0xe0b3729eu,0xe9c6011fu,
+            0xeabd3f88u,0xec9cee57u,0xee855b5cu};
+        for (uint32_t rf : rain_cs) if (cs->fnv == rf) {
+            if (cs->fnv == 0x16d7116cu) {
+                const CbBind &b2 = c.cb[AC4_STAGE_CS][2];
+                NSUInteger off2 = 0;
+                id<MTLBuffer> buf2 = b2.h ? cb_latest(b2, &off2) : nil;
+                if (buf2 && buf2.storageMode != MTLStorageModePrivate &&
+                    buf2.contents && off2 + 27*16 + 4 <= buf2.length) {
+                    int32_t v; memcpy(&v,
+                        (const char *)buf2.contents + off2 + 27*16, 4);
+                    G.stats.last_rain_cb2_loop = v;
+                }
+            }
+            G.stats.rain_skipped_fx++; return; }
+    }
     if (!cs || !ensure_shader_fn(cs)) {
         G.stats.skipped_no_pipeline++;
         logf_throttled("dispatch skipped: no CS", c.shader[AC4_STAGE_CS]);
