@@ -1170,12 +1170,48 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c) {
     for (int i = 0; i < 8; i++) G.pass_rtv[i] = eff.rtv[i];
     return G.renc;
 }
+/* Phase 71: resolve a CB's ring slice at draw/dispatch encode
+ * time, not at SetConstantBuffers time. The guest updates CB
+ * contents via Map/Unmap far more often than it re-binds them
+ * (host census cap6000: Map/Unmap x883109 vs VSSetConstantBuffers
+ * x51275 + PSSetConstantBuffers x62426), which is legal D3D11:
+ * the binding persists and later draws see the new contents.
+ * Snapshotting the slice at set time froze every CB at its
+ * first-set contents (often the zero slice from before the first
+ * update): the title-menu final quad VS (2ff7cec1) reads its
+ * identity matrix from cb0.v[41..44], so a stale zero slice
+ * collapses all six verts to clip 0 and the swapchain stays
+ * black with no clear, while the Bink quad (no CB matrix) shows.
+ * Immediate contexts encode synchronously at the draw call, so
+ * the resource's latest slice here is exactly the contents D3D11
+ * would use for this draw; repeated Map/Unmap between draws
+ * still gives each draw its own slice. Deferred execute already
+ * re-snapshotted at execute time, so this is no worse there.
+ * Verdict counter logs how often the set-time snapshot was stale. */
+id<MTLBuffer> cb_latest(const CbBind &b, NSUInteger *off_out) {
+    ResPtr r = find_res(b.h);
+    if (r && r->ring_valid && r->ring_buf) {
+        if (!b.ring_valid || b.ring != r->ring_buf ||
+            b.ring_off != r->ring_offset) {
+            static uint64_t stale = 0;
+            if (++stale <= 3 || stale % 10000 == 0)
+                fprintf(stderr, "[ac4-metal] cb stale snapshot "
+                        "resolved latest x%llu presents=%llu\n",
+                        (unsigned long long)stale,
+                        (unsigned long long)G.stats.presents);
+        }
+        *off_out = r->ring_offset;
+        return r->ring_buf;
+    }
+    *off_out = b.ring_valid ? b.ring_off : 0;
+    return b.ring_valid ? b.ring : buf_of(b.h);
+}
 void bind_cb(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex) {
     for (int slot = 0; slot < 14; slot++) {
         const CbBind &b = c.cb[stage][slot]; if (!b.h) continue;
-        id<MTLBuffer> buf = b.ring_valid ? b.ring : buf_of(b.h);
+        NSUInteger off = 0;
+        id<MTLBuffer> buf = cb_latest(b, &off);
         if (!buf) continue;
-        NSUInteger off = b.ring_valid ? b.ring_off : 0;
         if (off >= buf.length) { logf_throttled("cb offset oob skipped",slot,(uint32_t)off); continue; }
         if (vertex) [enc setVertexBuffer:buf offset:off atIndex:(NSUInteger)slot];
         else [enc setFragmentBuffer:buf offset:off atIndex:(NSUInteger)slot];
@@ -1517,8 +1553,9 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             [enc setSamplerState:G.default_sampler atIndex:i];
     for (int slot = 0; slot < 14; slot++) {
         const CbBind &b = c.cb[AC4_STAGE_CS][slot]; if (!b.h) continue;
-        id<MTLBuffer> buf = b.ring_valid ? b.ring : buf_of(b.h);
-        if (buf && (!b.ring_valid || b.ring_off < buf.length)) [enc setBuffer:buf offset:(b.ring_valid ? b.ring_off : 0)
+        NSUInteger off = 0;
+        id<MTLBuffer> buf = cb_latest(b, &off); /* phase71: latest */
+        if (buf && off < buf.length) [enc setBuffer:buf offset:off
                         atIndex:(NSUInteger)slot];
     }
     for (int slot = 0; slot < 31; slot++) {
@@ -3060,9 +3097,10 @@ void ac4_metal_ctx_execute_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list)
 /* Map/Unmap. Constant buffers (bind_flags & 0x4) go through the
  * triple-buffered ring: Map bump-allocates a 256B-aligned slice of the
  * current segment and returns its host pointer; Unmap records the
- * ring buffer+offset on the resource, and set_cbuffers snapshots it, so
- * repeated Map/Unmap of one CB in a frame binds each draw to its own
- * slice. Segment rotates at Present; a segment still in flight on the
+ * ring buffer+offset on the resource; bind_cb resolves the latest
+ * slice at draw encode time (phase71), so repeated Map/Unmap of one
+ * CB in a frame binds each draw to its own slice even when the guest
+ * does not re-set the binding after updating contents. Segment rotates at Present; a segment still in flight on the
  * GPU is never reused — Map falls back to the buffer's own shared
  * backing store instead of blocking the guest. Other buffers map their
  * shared contents; textures map a staging copy uploaded at Unmap. */
