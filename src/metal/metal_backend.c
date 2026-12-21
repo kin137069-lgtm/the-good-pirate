@@ -200,6 +200,8 @@ uint32_t ac4_metal_view_mtl_format(Ac4MetalHandle h){
 void ac4_metal_create_shader(Ac4MetalHandle h,int stage,uint32_t fnv,uint32_t bytes){
     (void)bytes; pthread_mutex_lock(&lock);
     Res*r=new_res(h,3); if(r){r->stage=(uint32_t)stage;r->fnv=fnv;}
+    if(stage==AC4_STAGE_PS&&ac4_metal_is_big_ps(fnv))
+        st.shadow_ps_creates++; /* round5 */
     st.shaders++; st.commands++; pthread_mutex_unlock(&lock); }
 void ac4_metal_create_input_layout(Ac4MetalHandle h,uint32_t n,uint32_t fnv){
     (void)n; pthread_mutex_lock(&lock);

@@ -74,6 +74,11 @@ int main(void){
  ac4_metal_create_shader(0x4000,AC4_STAGE_VS,111,100);
  ac4_metal_create_shader(0x5000,AC4_STAGE_PS,222,100);
  ac4_metal_create_shader(0x6000,AC4_STAGE_GS,333,100);
+ /* round5 shadow-PS create counter: big PS counts, VS same
+  * fnv and ordinary PS do not */
+ assert(ac4_metal_is_big_ps(0xf47b6110u)&&!ac4_metal_is_big_ps(222));
+ ac4_metal_create_shader(0x6100,AC4_STAGE_PS,0xf47b6110u,100);
+ ac4_metal_create_shader(0x6200,AC4_STAGE_VS,0xf47b6110u,100);
  for(int i=0;i<10;i++){ /* pipeline LRU churn */
    ac4_metal_create_shader(0x7000+i,AC4_STAGE_PS,1000+i,10);
    ac4_metal_ctx_set_shader(0x9000,AC4_STAGE_VS,0x4000);
@@ -91,6 +96,7 @@ int main(void){
  Ac4MetalStats s; ac4_metal_stats(&s);
  assert(s.draw_indexed==10&&s.draws==1&&s.skipped_gs_hs_ds==1&&s.presents==1); /* phase74 GS fallback draw */
  assert(s.astc_placeholders==1);
+ assert(s.shadow_ps_creates==1); /* round5 */
  assert(s.tex_init_subs==3&&s.tex_init_bytes==(64*64+32*32+16*16)*4);
  /* phase 29 recorded keys: 10 PS variants; GS fallback reuses last key */
  Ac4PipelineKey keys[16]; uint32_t nk=ac4_metal_recorded_pipeline_keys(keys,16);

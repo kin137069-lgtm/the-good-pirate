@@ -2677,16 +2677,34 @@ static uint32_t ini_put_names(Cpu*c,uint32_t buf,uint32_t cap,
         pos+=l; mem_w16(c,buf+2*pos,0); pos++; }
     mem_w16(c,buf+2*pos,0);
     return truncated?cap-2:pos; }
+static int guest_low_on(void);
+static int guest_low_key(const char*sec,const char*key);
 void ac4_k32_GetPrivateProfileStringW(Cpu*c){
     char def[512]; uint32_t buf=arg(c,3),cap=arg(c,4);
     if(guest_wstr(c,arg(c,2),def,sizeof def)<0) def[0]=0;
-    if(!ini_persist_on()){ /* exact pre-37 stub */
+    if(!ini_persist_on()){ /* exact pre-37 stub, except
+         * round5 guest-Low quality keys read "0" as IntW */
+        char sec[256],key[256];
+        if(guest_low_on()&&arg(c,0)&&arg(c,1)
+           &&guest_wstr(c,arg(c,0),sec,sizeof sec)>=0
+           &&guest_wstr(c,arg(c,1),key,sizeof key)>=0
+           &&guest_low_key(sec,key)>=0){
+            if(buf&&cap) guest_put_wstr(c,buf,"0",cap);
+            ret_stdcall(c,cap>1?1:0,6); return; }
         if(buf&&cap) guest_put_wstr(c,buf,def,cap);
         ret_stdcall(c,(uint32_t)strlen(def),6); return; }
     char sec[256],key[256],file[512];
     int have_sec=arg(c,0)&&guest_wstr(c,arg(c,0),sec,sizeof sec)>=0;
     int have_key=arg(c,1)&&guest_wstr(c,arg(c,1),key,sizeof key)>=0;
     if(guest_wstr(c,arg(c,5),file,sizeof file)<0) file[0]=0;
+    /* Round5: string read of a quality key must agree with
+     * the IntW guest-Low override (guest proven IntW-only
+     * for Graphics_DX11, harness census; consistency only,
+     * section/key-name lists untouched). */
+    if(have_sec&&have_key&&guest_low_on()
+       &&guest_low_key(sec,key)>=0){
+        if(buf&&cap) guest_put_wstr(c,buf,"0",cap);
+        ret_stdcall(c,cap>1?1:0,6); return; }
     char rel[1024],rh[1024],wh[1024];
     ini_paths(file,rel,sizeof rel,rh,sizeof rh,wh,sizeof wh);
     pthread_mutex_lock(&ini_lock);
@@ -2727,8 +2745,9 @@ void ac4_k32_GetPrivateProfileStringW(Cpu*c){
  * At fx0 (AC4_FX_QUALITY=0, exported by AC4Settings) return
  * 0 for quality keys only. Display/refresh/adapter/VSync
  * untouched (phase86 display-size crash guard; present
- * pacing guarded). Writes untouched: guest writes back the
- * low values it read. AC4_GUEST_LOW=0 kill switch; env
+ * pacing guarded). Round5: quality-key writes suppressed
+ * while on (writeback pollution, see WritePrivateProfile).
+ * AC4_GUEST_LOW=0 kill switch; env
  * unset (host harness) = exact prior behaviour. */
 static int guest_low_on(void){ static int v=-1;
     if(v<0){ const char*fx=getenv("AC4_FX_QUALITY");
@@ -2804,6 +2823,24 @@ void ac4_k32_WritePrivateProfileStringW(Cpu*c){
     int have_key=arg(c,1)&&guest_wstr(c,arg(c,1),key,sizeof key)>=0;
     int have_val=arg(c,2)&&guest_wstr(c,arg(c,2),val,sizeof val)>=0;
     if(guest_wstr(c,arg(c,3),file,sizeof file)<0) file[0]=0;
+    /* Round5 writeback pollution: round4 harness proved the
+     * guest writes back the low values it read, unclamped.
+     * Persisting them would keep the guest Low forever even
+     * after the fx preset is raised (ini wins on relaunch,
+     * override only fires at fx0). Suppress quality-key
+     * writes while guest-Low is on (return success): the
+     * ini keeps its pre-Low values, fx0 reads still return
+     * 0, raising the preset + relaunch restores them.
+     * In-game quality changes at fx0 likewise do not
+     * persist -- the host preset governs at fx0.
+     * AC4_GUEST_LOW=0: reads+writes exact prior. */
+    if(have_sec&&have_key&&guest_low_on()){
+        int lk=guest_low_key(sec,key);
+        if(lk>=0){ static unsigned wseen[16];
+            if(lk<16&&!wseen[lk]++) fprintf(stderr,
+                "[guest-low] write %s suppressed (ini keeps "
+                "pre-Low value)\n",key);
+            ret_stdcall(c,1,4); return; } }
     if(!ini_persist_on()){ /* exact pre-37 stub */
         if(ac4_watch36_on()) fprintf(stderr,
             "[watch36] WRITE-EVENT WritePrivateProfileStringW sec=%s key=%s file=%s (stub, nothing written)\n",

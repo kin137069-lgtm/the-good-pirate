@@ -315,7 +315,22 @@ int main(void){
               "guest-low SSAO");
         CHECK(CALL4(ac4_k32_GetPrivateProfileIntW,sec,
                     gwstr("VSync"),1,ini)==1u,
-              "guest-low VSync untouched"); }
+              "guest-low VSync untouched");
+        /* round5: string read agrees; quality write while
+         * guest-Low suppressed (ini keeps pre-Low value, so
+         * raising fx preset + relaunch restores it). */
+        CALL6(ac4_k32_GetPrivateProfileStringW,sec,
+              gwstr("ShadowQuality"),gwstr("2"),dbuf,256,ini);
+        rdw(dbuf,got,sizeof got);
+        CHECK(!strcmp(got,low?"0":"2"),
+              "guest-low GetString ShadowQuality");
+        CHECK(CALL4(ac4_k32_WritePrivateProfileStringW,sec,
+                    gwstr("ShadowQuality"),gwstr("7"),ini)==1,
+              "guest-low write returns success");
+        CHECK(CALL4(ac4_k32_GetPrivateProfileIntW,sec,
+                    gwstr("ShadowQuality"),2,ini)
+              ==(low?0u:(ini_on?7u:2u)),
+              "guest-low write suppressed vs persisted"); }
       CALL6(ac4_k32_GetPrivateProfileStringW,sec,gwstr("CustomKey"),
             gwstr("none"),dbuf,256,ini);
       rdw(dbuf,got,sizeof got);

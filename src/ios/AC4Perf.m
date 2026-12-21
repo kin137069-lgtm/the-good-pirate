@@ -174,7 +174,8 @@
                "big_ps=%llu/%llu lens_skip=%llu "
                "big_ps_quad=%llu big_ps_geo=%llu "
                "attach_ld_mb_pf=%llu attach_st_mb_pf=%llu "
-               "load_pass=%llu mrt_pass=%llu ds_only=%llu",
+               "load_pass=%llu mrt_pass=%llu ds_only=%llu "
+               "shadow_ps_create=%llu",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -320,7 +321,8 @@
                      (st.presents - _vPresents) : 0),
                (unsigned long long)st.load_action_passes,
                (unsigned long long)st.mrt_passes,
-               (unsigned long long)st.ds_only_passes);
+               (unsigned long long)st.ds_only_passes,
+               (unsigned long long)st.shadow_ps_creates);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

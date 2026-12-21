@@ -575,6 +575,12 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           attach_load_bytes, attach_store_bytes,
                           load_action_passes, mrt_passes,
                           ds_only_passes;
+                 /* Round5: giant CSM shadow-resolve PS creates
+                  * (same top16 list as big_ps draws). Menu
+                  * harness: 0 created at any ShadowQuality;
+                  * scene creation/draw split judges whether
+                  * ShadowQuality=0 removes the class. */
+                 uint64_t shadow_ps_creates;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -583,6 +589,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
 static inline uint32_t ac4_metal_color_write_mask(uint32_t d3d){
     return ((d3d&1)?8u:0u)|((d3d&2)?4u:0u)|
            ((d3d&4)?2u:0u)|((d3d&8)?1u:0u); }
+/* Round5: top16 giant CSM shadow-resolve PS fnvs (round3
+ * census, round4 RDEF: tShadowMapArray PCF taps). One list
+ * for create + draw counters. */
+static inline int ac4_metal_is_big_ps(uint32_t fnv){
+    static const uint32_t big_ps[] = {
+        0xf47b6110u,0x681b8a1eu,0x755b365cu,0x1a3628cbu,
+        0x3d44054au,0x6fdcc07bu,0x234f5951u,0xf8e5f4c0u,
+        0x8daefc9eu,0x0391995eu,0x2a80af93u,0x6b016e1du,
+        0x6ee4ced9u,0x32b0b192u,0xc27a5b15u,0x004769f8u};
+    for(unsigned i=0;i<sizeof big_ps/sizeof big_ps[0];i++)
+        if(fnv==big_ps[i]) return 1;
+    return 0; }
 /* Phase93: declared MSL binding slots. dxbc2msl signatures carry
  * [[buffer(N)]]/[[texture(N)]]/[[sampler(N)]] for exactly the
  * slots the shader reads; binding every slot every pass cost

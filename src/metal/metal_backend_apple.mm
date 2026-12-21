@@ -2341,24 +2341,17 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
     ResPtr vsh = find_res(c.shader[AC4_STAGE_VS]); /* round3 */
     ResPtr psh = find_res(c.shader[AC4_STAGE_PS]);
     EffRT eff = effective_rt(c);
-    /* Round3 big-PS census counter (top16 deferred-lighting
-     * PS by MSL size/samples); counter only, no skip. */
-    if (psh) {
-        static const uint32_t big_ps[] = {
-            0xf47b6110u,0x681b8a1eu,0x755b365cu,0x1a3628cbu,
-            0x3d44054au,0x6fdcc07bu,0x234f5951u,0xf8e5f4c0u,
-            0x8daefc9eu,0x0391995eu,0x2a80af93u,0x6b016e1du,
-            0x6ee4ced9u,0x32b0b192u,0xc27a5b15u,0x004769f8u};
-        for (uint32_t bp : big_ps) if (psh->fnv == bp) {
-            G.stats.big_ps_draws++;
-            G.stats.big_ps_indices += indexed
-                ? (uint64_t)indices * instances : verts;
-            /* round4: quad shape = fullscreen shadow-resolve;
-             * geometry shape = per-object shadow sampling. */
-            if ((indexed ? indices : verts) <= 6)
-                G.stats.big_ps_quad_draws++;
-            else G.stats.big_ps_geo_draws++;
-            break; }
+    /* Round3 big-PS census counter (top16 CSM shadow-resolve
+     * PS, round4 RDEF); counter only, no skip. */
+    if (psh && ac4_metal_is_big_ps(psh->fnv)) {
+        G.stats.big_ps_draws++;
+        G.stats.big_ps_indices += indexed
+            ? (uint64_t)indices * instances : verts;
+        /* round4: quad shape = fullscreen shadow-resolve;
+         * geometry shape = per-object shadow sampling. */
+        if ((indexed ? indices : verts) <= 6)
+            G.stats.big_ps_quad_draws++;
+        else G.stats.big_ps_geo_draws++;
     }
     id<MTLRenderPipelineState> pso = pipeline_for_ctx(c, vsh, psh, eff);
     if (!pso) { G.stats.skipped_no_pipeline++;
@@ -4205,6 +4198,8 @@ void ac4_metal_create_shader(Ac4MetalHandle h, int stage, uint32_t dxbc_fnv,
         r->fn = cached->second;
         restore_shader_meta(r); /* phase78: was fn/tg only */
     }
+    if (stage == AC4_STAGE_PS && ac4_metal_is_big_ps(dxbc_fnv))
+        G.stats.shadow_ps_creates++; /* round5 */
     G.res[h] = r; G.stats.shaders++;
 }
 void ac4_metal_create_input_layout(Ac4MetalHandle h, uint32_t elem_count,
