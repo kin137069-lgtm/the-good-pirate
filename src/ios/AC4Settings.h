@@ -19,7 +19,7 @@ typedef NS_ENUM(NSInteger, AC4Preset) {
 @property (nonatomic) NSInteger textureQuality;  /* 0 low(mip+2) 1 med(mip+1) 2 full */
 @property (nonatomic) NSInteger renderScalePct;  /* 50..100 of native drawable */
 @property (nonatomic) NSInteger effectsQuality;  /* 0 low 1 medium 2 high */
-@property (nonatomic) NSInteger fpsCap;          /* 0 = device max, else 30/60 */
+@property (nonatomic) NSInteger fpsCap;          /* round9: always 0 uncapped (was fiction, no consumer) */
 @property (nonatomic) BOOL showPerfOverlay;
 @property (nonatomic) BOOL touchControlsVisible;
 + (instancetype)shared;

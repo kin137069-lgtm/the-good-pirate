@@ -2,6 +2,7 @@
 #import "AC4Settings.h"
 #import "AC4Perf.h"
 #import "AC4Log.h"
+#import "AC4Input.h" /* round9 guest-entry input clear */
 #include <string.h>
 #include <stdlib.h>
 extern "C" {
@@ -446,6 +447,10 @@ static void shader_cb(float f, void *ctx){
          * ac4-session.log, not only the previous one. One
          * cheap append+fsync, no behaviour change. */
         AC4SessionAppend(@"AC4SESSION guest-entry verdict=WAIT presents=0");
+        /* Round9: building-time touches cleared + Uplay cancel
+         * suppression clock starts at guest entry (was
+         * viewDidLoad; building ate the 30s window). */
+        [AC4Input.shared noteGuestEntry];
         entry(&g_cpu);
         AC4Log(@"AC4 entry returned eax=0x%x",g_cpu.eax);
 }

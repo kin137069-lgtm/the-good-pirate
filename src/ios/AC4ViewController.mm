@@ -16,10 +16,13 @@
 + (Class)layerClass{return CAMetalLayer.class;}
 @end
 
+@interface AC4ViewController () <UIGestureRecognizerDelegate>
+@end
 @implementation AC4ViewController{
     UIProgressView *_bakeBar; UILabel *_bakeLabel,*_perfLabel;
     UIView *_touchLayer; NSTimer *_perfTimer; CGPoint _lookLast; BOOL _looking;
     dispatch_source_t _pressureSource;
+    int _lifecycleEvents,_thermalEvents,_memWarnings; /* round9 */
 }
 - (void)loadView{self.view=[AC4MetalView new];}
 - (CAMetalLayer *)metalLayer{return (CAMetalLayer *)self.view.layer;}
@@ -45,6 +48,10 @@
         name:UIApplicationDidEnterBackgroundNotification object:nil];
     [nc addObserver:self selector:@selector(appEnterForeground)
         name:UIApplicationWillEnterForegroundNotification object:nil];
+    /* Round9 thermal: counted/logged, no behaviour change (no
+     * proven thermal throttle to apply; verdict carries state). */
+    [nc addObserver:self selector:@selector(thermalChanged)
+        name:NSProcessInfoThermalStateDidChangeNotification object:nil];
     [self applyDrawableSize];
     ac4_metal_set_drawable_source((__bridge void *)layer);
     [AC4Input.shared startControllerMonitoring];
@@ -76,12 +83,31 @@
         selector:@selector(perfTick) userInfo:nil repeats:YES];
 }
 - (void)appResignActive{ac4_metal_set_background(1);
-    AC4Log(@"AC4 lifecycle willResignActive");}
+    /* Round9 (bazomba resume lesson): Control Center / call /
+     * background must not leave held keys/sticks/triggers stuck
+     * in the guest on resume. */
+    [AC4Input.shared clearTransient];_lifecycleEvents++;
+    AC4Log(@"AC4 lifecycle willResignActive events=%d clears=%d",
+           _lifecycleEvents,AC4Input.shared.clearCount);}
 - (void)appBecomeActive{ac4_metal_set_background(0);
-    AC4Log(@"AC4 lifecycle didBecomeActive");}
+    _lifecycleEvents++;
+    /* Round9 drawable-loss recovery: re-assert drawable size
+     * after foreground (present also re-asserts vs swap tex). */
+    [self applyDrawableSize];
+    AC4Log(@"AC4 lifecycle didBecomeActive events=%d thermal=%ld",
+           _lifecycleEvents,
+           (long)NSProcessInfo.processInfo.thermalState);}
 - (void)appEnterBackground{ac4_metal_set_background(1);
-    AC4Log(@"AC4 lifecycle didEnterBackground");}
-- (void)appEnterForeground{AC4Log(@"AC4 lifecycle willEnterForeground");}
+    [AC4Input.shared clearTransient];_lifecycleEvents++;
+    AC4Log(@"AC4 lifecycle didEnterBackground events=%d",
+           _lifecycleEvents);}
+- (void)appEnterForeground{_lifecycleEvents++;
+    AC4Log(@"AC4 lifecycle willEnterForeground events=%d",
+           _lifecycleEvents);}
+- (void)thermalChanged{_thermalEvents++;
+    AC4Log(@"AC4 lifecycle thermal=%ld events=%d",
+           (long)NSProcessInfo.processInfo.thermalState,
+           _thermalEvents);}
 - (void)applyDrawableSize{
     CGFloat scale=UIScreen.mainScreen.nativeScale;
     CGSize s=self.view.bounds.size;
@@ -92,6 +118,8 @@
 - (void)viewDidLayoutSubviews{[super viewDidLayoutSubviews];
     [self applyDrawableSize];[self layoutTouch];}
 - (void)didReceiveMemoryWarning{[super didReceiveMemoryWarning];
+    _memWarnings++;
+    AC4Log(@"AC4 lifecycle memoryWarning x%d",_memWarnings);
     ac4_metal_memory_pressure(1);}
 - (BOOL)prefersStatusBarHidden{return YES;}
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations{
@@ -165,19 +193,38 @@
 }
 - (void)showSettings{
     AC4Settings *s=AC4Settings.shared;
+    /* Round9 truthful settings: preset values (guest display
+     * size, budgets, tex/fx) are consumed at boot only -- the
+     * old handler re-exported env + resized the drawable as if
+     * live, but bootshims caches display size, metal cfg is
+     * init-time, and present re-asserts drawableSize from the
+     * swapchain every frame. Say next-launch, persist only.
+     * Medium/High are clamped to Low on <5GB (phase78); label
+     * and disable them there instead of silently doing Low. */
+    BOOL smallRAM=AC4Settings.physicalMemoryBytes<(5ULL<<30);
     UIAlertController *a=[UIAlertController
         alertControllerWithTitle:@"AC4 Settings"
-        message:s.summary preferredStyle:UIAlertControllerStyleActionSheet];
-    NSArray *names=@[@"Auto (RAM)",@"Low — 2 GB cap",@"Medium",@"High"];
-    for(NSInteger i=0;i<4;i++)
-        [a addAction:[UIAlertAction actionWithTitle:names[i]
+        message:[s.summary stringByAppendingString:
+            @"\nPreset changes apply next launch. FPS uncapped "
+             @"(present-bound)."]
+        preferredStyle:UIAlertControllerStyleActionSheet];
+    NSArray *names=@[@"Auto (RAM)",@"Low — 2 GB cap",
+        smallRAM?@"Medium (needs 6 GB+)":@"Medium",
+        smallRAM?@"High (needs 8 GB+)":@"High"];
+    for(NSInteger i=0;i<4;i++){
+        UIAlertAction *act=[UIAlertAction actionWithTitle:names[i]
             style:UIAlertActionStyleDefault handler:^(UIAlertAction *x){
-            [s applyPreset:(AC4Preset)i];[s exportEnvironment];
-            [self applyDrawableSize];}]];
+            [s applyPreset:(AC4Preset)i];
+            AC4Log(@"AC4 settings: preset %ld saved, applies "
+                   @"next launch",(long)i);}];
+        if(smallRAM&&i>=2)act.enabled=NO;
+        [a addAction:act];}
     [a addAction:[UIAlertAction actionWithTitle:
         s.touchControlsVisible?@"Hide touch controls":@"Show touch controls"
         style:UIAlertActionStyleDefault handler:^(UIAlertAction *x){
         s.touchControlsVisible=!s.touchControlsVisible;[s save];
+        /* Round9: hiding mid-hold never fires btnUp. */
+        if(!s.touchControlsVisible)[AC4Input.shared clearTransient];
         self->_touchLayer.hidden=!s.touchControlsVisible;}]];
     [a addAction:[UIAlertAction actionWithTitle:@"Cancel"
         style:UIAlertActionStyleCancel handler:nil]];
@@ -194,23 +241,24 @@
  * without a GCController -- the Uplay YES/NO dialog and main menu
  * were uncontrollable (Hamza 0.70). */
 typedef struct { const char *title; uint8_t dik; uint8_t dik2;
-                 NSInteger mb; uint16_t pad; CGFloat fx, fy, d; } TouchBtn;
+                 NSInteger mb; uint16_t pad; CGFloat fx, fy, d;
+                 int8_t trig; } TouchBtn; /* trig: -1 none 0 LT 1 RT */
 static const TouchBtn kTouchBtns[] = {
-    {"A",  AC4_DIK_SPACE, AC4_DIK_RETURN, -1, AC4_PAD_A,     0.88,0.78,64},
-    {"B",  AC4_DIK_ESC,   AC4_DIK_BACK,   -1, AC4_PAD_B,     0.94,0.64,64},
-    {"X",  AC4_DIK_E,     0,              -1, AC4_PAD_X,     0.82,0.64,64},
-    {"Y",  AC4_DIK_Q,     0,              -1, AC4_PAD_Y,     0.88,0.50,64},
-    {"RT", 0,             0,               0, 0,             0.94,0.30,52},
-    {"LT", 0,             0,               1, 0,             0.06,0.30,52},
-    {"LB", AC4_DIK_LSHIFT,0,              -1, AC4_PAD_LB,    0.14,0.30,52},
-    {"RB", AC4_DIK_F,     0,              -1, AC4_PAD_RB,    0.86,0.30,52},
-    {"≡", AC4_DIK_RETURN,0,          -1, AC4_PAD_START, 0.50,0.08,52},
-    {"▦", AC4_DIK_TAB,   0,          -1, AC4_PAD_BACK,  0.42,0.08,52},
-    {"M",  AC4_DIK_M,     0,              -1, 0,             0.58,0.08,52},
-    {"↑", AC4_DIK_UP,    AC4_DIK_W,  -1, AC4_PAD_UP,    0.13,0.42,52},
-    {"↓", AC4_DIK_DOWN,  AC4_DIK_S,  -1, AC4_PAD_DOWN,  0.13,0.58,52},
-    {"←", AC4_DIK_LEFT,  AC4_DIK_A,  -1, AC4_PAD_LEFT,  0.05,0.50,52},
-    {"→", AC4_DIK_RIGHT, AC4_DIK_D,  -1, AC4_PAD_RIGHT, 0.21,0.50,52},
+    {"A",  AC4_DIK_SPACE, AC4_DIK_RETURN, -1, AC4_PAD_A,     0.88,0.78,64,-1},
+    {"B",  AC4_DIK_ESC,   AC4_DIK_BACK,   -1, AC4_PAD_B,     0.94,0.64,64,-1},
+    {"X",  AC4_DIK_E,     0,              -1, AC4_PAD_X,     0.82,0.64,64,-1},
+    {"Y",  AC4_DIK_Q,     0,              -1, AC4_PAD_Y,     0.88,0.50,64,-1},
+    {"RT", 0,             0,               0, 0,             0.94,0.30,52,1},
+    {"LT", 0,             0,               1, 0,             0.06,0.30,52,0},
+    {"LB", AC4_DIK_LSHIFT,0,              -1, AC4_PAD_LB,    0.14,0.30,52,-1},
+    {"RB", AC4_DIK_F,     0,              -1, AC4_PAD_RB,    0.86,0.30,52,-1},
+    {"≡", AC4_DIK_RETURN,0,          -1, AC4_PAD_START, 0.50,0.08,52,-1},
+    {"▦", AC4_DIK_TAB,   0,          -1, AC4_PAD_BACK,  0.42,0.08,52,-1},
+    {"M",  AC4_DIK_M,     0,              -1, 0,             0.58,0.08,52,-1},
+    {"↑", AC4_DIK_UP,    AC4_DIK_W,  -1, AC4_PAD_UP,    0.13,0.42,52,-1},
+    {"↓", AC4_DIK_DOWN,  AC4_DIK_S,  -1, AC4_PAD_DOWN,  0.13,0.58,52,-1},
+    {"←", AC4_DIK_LEFT,  AC4_DIK_A,  -1, AC4_PAD_LEFT,  0.05,0.50,52,-1},
+    {"→", AC4_DIK_RIGHT, AC4_DIK_D,  -1, AC4_PAD_RIGHT, 0.21,0.50,52,-1},
 };
 - (UIButton *)touchButton:(NSInteger)idx{
     const TouchBtn *t=&kTouchBtns[idx];
@@ -228,6 +276,10 @@ static const TouchBtn kTouchBtns[] = {
 - (void)btnSet:(UIButton *)b down:(BOOL)down{
     const TouchBtn *t=&kTouchBtns[b.tag-1000];
     if(t->mb>=0)[AC4Input.shared setMouseButton:t->mb down:down];
+    if(t->trig==0)[AC4Input.shared setTriggerLeft:down?255:0
+        right:AC4Input.shared.touchRightTrigger];
+    if(t->trig==1)[AC4Input.shared setTriggerLeft:
+        AC4Input.shared.touchLeftTrigger right:down?255:0];
     if(t->dik)[AC4Input.shared setKey:t->dik down:down];
     if(t->dik2)[AC4Input.shared setKey:t->dik2 down:down];
     if(t->pad)[AC4Input.shared setPadButton:t->pad down:down];}
@@ -241,7 +293,11 @@ static const TouchBtn kTouchBtns[] = {
     /* Right-half look drag (below buttons in z-order). */
     UIPanGestureRecognizer *look=[[UIPanGestureRecognizer alloc]
         initWithTarget:self action:@selector(lookPan:)];
-    look.maximumNumberOfTouches=1;[_touchLayer addGestureRecognizer:look];
+    look.maximumNumberOfTouches=1;
+    /* Round9 multi-touch: look pan must not cancel button
+     * touches (hold A + drag look) nor fight the stick pan. */
+    look.cancelsTouchesInView=NO;look.delegate=self;
+    [_touchLayer addGestureRecognizer:look];
     for(NSInteger i=0;i<(NSInteger)(sizeof(kTouchBtns)/sizeof(kTouchBtns[0]));i++)
         [self touchButton:i];
     [self layoutTouch];
@@ -262,22 +318,37 @@ static const TouchBtn kTouchBtns[] = {
         stick.layer.borderWidth=2;[_touchLayer insertSubview:stick atIndex:0];
         UIPanGestureRecognizer *p=[[UIPanGestureRecognizer alloc]
             initWithTarget:self action:@selector(stickPan:)];
+        p.cancelsTouchesInView=NO;p.delegate=self;
         [stick addGestureRecognizer:p];}
     CGFloat d=140;
     stick.frame=CGRectMake(b.size.width*0.13-d/2,b.size.height*0.72-d/2,d,d);
     stick.layer.cornerRadius=d/2;
 }
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)g
+    shouldRecognizeSimultaneouslyWithGestureRecognizer:
+    (UIGestureRecognizer *)other{return YES;}
 - (void)stickPan:(UIPanGestureRecognizer *)p{
     UIView *v=p.view;CGPoint t=[p translationInView:v];
     CGFloat r=v.bounds.size.width/2;
     float x=MAX(-1,MIN(1,t.x/r)),y=MAX(-1,MIN(1,-t.y/r));
     if(p.state==UIGestureRecognizerStateEnded||
-       p.state==UIGestureRecognizerStateCancelled)x=y=0;
+       p.state==UIGestureRecognizerStateCancelled||
+       p.state==UIGestureRecognizerStateFailed)x=y=0;
     [AC4Input.shared setLeftStickX:x y:y];}
 - (void)lookPan:(UIPanGestureRecognizer *)p{
     CGPoint loc=[p locationInView:_touchLayer];
-    if(loc.x<_touchLayer.bounds.size.width*0.4)return; /* left = stick */
     CGPoint t=[p translationInView:_touchLayer];
+    /* Round9: always consume translation -- returning early in
+     * the left zone let it accumulate and jump the camera when
+     * the finger crossed 40%. */
+    [p setTranslation:CGPointZero inView:_touchLayer];
+    if(p.state==UIGestureRecognizerStateEnded||
+       p.state==UIGestureRecognizerStateCancelled||
+       p.state==UIGestureRecognizerStateFailed){
+        [AC4Input.shared setRightStickTouchX:0 y:0];return;}
+    if(loc.x<_touchLayer.bounds.size.width*0.4)return; /* left = stick */
     [AC4Input.shared addMouseDeltaX:(int32_t)t.x*2 y:(int32_t)t.y*2];
-    [p setTranslation:CGPointZero inView:_touchLayer];}
+    /* Pad-mode camera: drag velocity as right-stick axes. */
+    [AC4Input.shared setRightStickTouchX:
+        MAX(-1,MIN(1,t.x/24.0)) y:MAX(-1,MIN(1,-t.y/24.0))];}
 @end

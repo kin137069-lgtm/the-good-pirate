@@ -46,6 +46,7 @@ static AVAudioFormat *g_format;
 static id g_interruption_observer;
 static id g_route_observer;
 static id g_config_observer;
+static id g_active_observer; /* round9 foreground restart */
 static int g_started;        /* sink wants audio (portable started) */
 static int g_interrupted;    /* interruption began, awaiting end */
 static Ac4AudioSinkAppleStats g_stats;
@@ -126,6 +127,16 @@ static void ac4_sink_observe(void){
             }
             ac4_sink_log_session("interruption");
         }];
+    /* Round9: interruption-ended without ShouldResume left the
+     * engine paused forever (clock frozen, guest parked) with
+     * no retry until a route/config event. Foreground return
+     * restarts if the sink wants audio and no interruption is
+     * active. Name as string: no UIKit import in this TU. */
+    g_active_observer = [nc addObserverForName:
+        @"UIApplicationDidBecomeActiveNotification"
+        object:nil queue:[NSOperationQueue mainQueue]
+        usingBlock:^(NSNotification *note){
+            (void)note; ac4_sink_restart("did-become-active"); }];
     g_route_observer = [nc addObserverForName:
         AVAudioSessionRouteChangeNotification
         object:nil queue:[NSOperationQueue mainQueue]
@@ -240,7 +251,7 @@ int ac4_audio_sink_apple_stop(void){
 void ac4_audio_sink_apple_stats(Ac4AudioSinkAppleStats *out){
     if (!out) return;
     (void)g_interruption_observer; (void)g_route_observer;
-    (void)g_config_observer; /* retained observer tokens */
+    (void)g_config_observer; (void)g_active_observer; /* retained */
     *out = g_stats;
     out->engine_running = (g_engine && g_engine.isRunning) ? 1 : 0;
 }

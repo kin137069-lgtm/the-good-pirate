@@ -229,10 +229,15 @@ void ac4_boot_GetAsyncKeyState(Cpu*c){
       {0x1b,0x01},{0x0d,0x1c},{0x20,0x39},{0x09,0x0f},{0x10,0x2a},
       {0x11,0x1d},{0x12,0x38},{0x57,0x11},{0x41,0x1e},{0x53,0x1f},
       {0x44,0x20},{0x45,0x12},{0x51,0x10},{0x46,0x21},{0x4d,0x32},
-      {0x26,0xc8},{0x28,0xd0},{0x25,0xcb},{0x27,0xcd}};
+      {0x26,0xc8},{0x28,0xd0},{0x25,0xcb},{0x27,0xcd},
+      {0x08,0x0e}}; /* round9 VK_BACK */
     uint32_t vk=arg(c,0)&0xff, r=0;
     for(unsigned i=0;i<sizeof(map)/sizeof(map[0]);i++)
         if(map[i].vk==vk&&ac4_input_key_down(map[i].dik)) r=0x8000;
+    /* Round9 VK_LBUTTON/RBUTTON/MBUTTON from the mouse shape. */
+    if(vk==0x01&&ac4_input_mouse_button_down(0)) r=0x8000;
+    if(vk==0x02&&ac4_input_mouse_button_down(1)) r=0x8000;
+    if(vk==0x04&&ac4_input_mouse_button_down(2)) r=0x8000;
     ret_s(c,r,1); }
 void ac4_boot_RegisterDeviceNotificationA(Cpu*c){ ret_s(c,0x40001,3); }
 void ac4_boot_RegisterDeviceNotificationW(Cpu*c){ ret_s(c,0x40001,3); }
@@ -405,6 +410,16 @@ void ac4_boot_XINPUT1_3_Ordinal4(Cpu*c){ /* GetCapabilities */
         pad32_log("Ordinal4",c,1,(uint16_t)(st[4]|(st[5]<<8)));
         memset(c->mem+arg(c,2),0,20); c->mem[arg(c,2)]=1; /* type gamepad */
         c->mem[arg(c,2)+1]=1; /* subtype */
+        /* Round9 truthful XINPUT_CAPABILITIES.Gamepad (was all
+         * zero: guest could read no buttons/triggers/sticks).
+         * wButtons all except Guide, triggers 255, thumbs
+         * 32767, vibration 255/255. Offsets: flags2, buttons4,
+         * lt6 rt7, lx8 ly10 rx12 ry14, vib16/18. */
+        mem_w16(c,arg(c,2)+4,0xf3ff);
+        c->mem[arg(c,2)+6]=255; c->mem[arg(c,2)+7]=255;
+        mem_w16(c,arg(c,2)+8,32767); mem_w16(c,arg(c,2)+10,32767);
+        mem_w16(c,arg(c,2)+12,32767); mem_w16(c,arg(c,2)+14,32767);
+        mem_w16(c,arg(c,2)+16,255); mem_w16(c,arg(c,2)+18,255);
         ret_s(c,0,3); return; }
     pad32_log("Ordinal4",c,0,0);
     ret_s(c,1167,3); }
@@ -1550,6 +1565,12 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
     else if(M->out_arg>=0&&M->out_iface>=0){
         uint32_t out=arg(c,1+M->out_arg);
         if(gok(c,out,4)) mem_w32(c,out,dinput_new_iface(c,M->out_iface));
+    }
+    else if(iface==1&&method==10){ /* GetDeviceData: buffered
+         * path unimplemented; report 0 events truthfully instead
+         * of DI_OK with the count left as guest garbage. State
+         * polling (GetDeviceState) is the proven path. */
+        if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),0);
     }
     else if(iface==1&&method==9){ /* GetDeviceState(cbData,lpvData) */
         uint32_t sz=arg(c,1),out=arg(c,2); if(sz>1024)sz=1024;

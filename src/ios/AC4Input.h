@@ -25,8 +25,17 @@ enum { AC4_PAD_UP=0x0001,AC4_PAD_DOWN=0x0002,AC4_PAD_LEFT=0x0004,
 - (void)addMouseDeltaX:(int32_t)dx y:(int32_t)dy;
 - (void)setMouseButton:(NSInteger)idx down:(BOOL)down;
 - (void)setPadButton:(uint16_t)bit down:(BOOL)down; /* touch pad */
+- (void)setTriggerLeft:(uint8_t)value right:(uint8_t)value2;
+- (void)clearTransient;   /* lifecycle/focus loss, pad stays connected */
+- (void)noteGuestEntry;   /* round9: Uplay window from guest entry */
+@property (nonatomic, readonly) int suppressedCount;
+@property (nonatomic, readonly) int confirmCount;
+@property (nonatomic, readonly) int clearCount;
+@property (nonatomic, readonly) uint8_t touchLeftTrigger;
+@property (nonatomic, readonly) uint8_t touchRightTrigger;
 - (void)setLeftStickX:(float)x y:(float)y;   /* -1..1, y up positive */
 - (void)setRightStickX:(float)x y:(float)y;
+- (void)setRightStickTouchX:(float)x y:(float)y; /* axes only, no mouse */
 /* Snapshot in guest formats; mouse deltas are consumed (zeroed). */
 - (void)fillKeyboardState:(uint8_t[_Nonnull 256])out;
 - (void)fillMouseState:(uint8_t[_Nonnull 20])out; /* lX,lY,lZ,buttons[8] */

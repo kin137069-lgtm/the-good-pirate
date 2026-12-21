@@ -1,5 +1,6 @@
 #import "AC4Perf.h"
 #import "AC4Settings.h"
+#import "AC4Input.h" /* round9 control counters */
 #import "AC4Log.h"
 #include <mach/mach.h>
 #include <dlfcn.h> /* runtime lookup only, see availableMemoryBytes */
@@ -119,11 +120,14 @@
             (int64_t)au.frames_consumed) / 48;
         uint64_t kb=0,mouse=0,nonzero=0;
         ac4_input_stats(&kb,&mouse,&nonzero);
+        Ac4InputStats inp; ac4_input_stats2(&inp); /* round9 */
         const char *red = st.cb_errors ? "FAIL" :
             (st.dispatches ? "OK_CANDIDATE" : "WAIT");
         const char *sound = (au.submits && au.peak > 0.01f) ? "OK" :
             (au.submits ? "SILENT_PCM" : "WAIT");
-        const char *control = nonzero ? "OK" : ((kb||mouse) ? "POLLING" : "WAIT");
+        /* Round9: pad-only input counts (was kb/mouse only). */
+        const char *control = (nonzero||inp.pad_nonzero) ? "OK" :
+            ((kb||mouse||inp.pad_fills) ? "POLLING" : "WAIT");
         /* Phase78 blue/fps/ram verdicts (photo still governs):
          * blue=OK_CANDIDATE iff dispatching, err=0, write-mask
          * remaps applied and structured lens binds flowing
@@ -201,7 +205,10 @@
                "pipe_fail_distinct=%llu pipe_fail_first=%08x/%08x "
                "pressure_freed_mb=%llu drawable_wait_max_ms=%llu "
                "content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
-               "adj_skip%llu depth_copy%llu srgb_bc%llu",
+               "adj_skip%llu depth_copy%llu srgb_bc%llu "
+               "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
+               "conf%d clears%llu/%d clamp%llu gc%d thermal%ld "
+               "fpscap%ld",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -405,7 +412,19 @@
                (unsigned long long)st.strip_cut_splits,
                (unsigned long long)st.adj_patch_skipped,
                (unsigned long long)st.depth_copies,
-               (unsigned long long)st.srgb_bc_creates);
+               (unsigned long long)st.srgb_bc_creates,
+               (unsigned long long)inp.pad_fills,
+               (unsigned long long)inp.pad_nonzero,
+               inp.pad_connected,(unsigned)inp.pad_buttons,
+               (unsigned)inp.pad_lt,(unsigned)inp.pad_rt,
+               AC4Input.shared.suppressedCount,
+               AC4Input.shared.confirmCount,
+               (unsigned long long)inp.clears,
+               AC4Input.shared.clearCount,
+               (unsigned long long)inp.mouse_clamps,
+               AC4Input.shared.controllerConnected?1:0,
+               (long)NSProcessInfo.processInfo.thermalState,
+               (long)AC4Settings.shared.fpsCap);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

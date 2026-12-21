@@ -19,6 +19,21 @@ static NSString *const kPreset=@"ac4.preset",*kTex=@"ac4.tex",*kScale=@"ac4.scal
             _preset=AC4PresetAuto;
         _textureQuality=[d integerForKey:kTex];_renderScalePct=[d integerForKey:kScale];
         _effectsQuality=[d integerForKey:kFx];_fpsCap=[d integerForKey:kFps];
+        /* Round9 clamp persisted values (corrupt/stale defaults
+         * fed uint32 casts in metal cfg: tex -1 -> huge). */
+        if(_textureQuality<0)_textureQuality=0;
+        if(_textureQuality>2)_textureQuality=2;
+        if(_effectsQuality<0)_effectsQuality=0;
+        if(_effectsQuality>2)_effectsQuality=2;
+        if(_renderScalePct<50)_renderScalePct=50;
+        if(_renderScalePct>100)_renderScalePct=100;
+        /* Round9 fpsCap fiction removed: AC4_FPS_CAP had no
+         * consumer anywhere (round7 audit); Low claimed 30 but
+         * nothing capped. Pacing is present bound2 + drawable
+         * pool3 + vsync. Normalise every saved value to 0 =
+         * uncapped; do not add a pacing cap (phase86/89/90/92
+         * pacing disasters) without device proof. */
+        _fpsCap=0; /* in-memory; next save persists (perf/touch not loaded yet here) */
         _showPerfOverlay=[d boolForKey:kPerf];_touchControlsVisible=[d boolForKey:kTouch];
         /* Phase 78 (0.76 Hamza: saved Medium cap3072 on 4GB
          * iPhone 11 Pro, ram1873 gpu1112 pressure12 fps4-9):
@@ -54,7 +69,7 @@ static NSString *const kPreset=@"ac4.preset",*kTex=@"ac4.tex",*kScale=@"ac4.scal
 - (void)applyPresetValues:(AC4Preset)p{switch(p){
     case AC4PresetHigh:_textureQuality=2;_renderScalePct=100;_effectsQuality=2;_fpsCap=0;break;
     case AC4PresetMedium:_textureQuality=2;_renderScalePct=75;_effectsQuality=1;_fpsCap=0;break;
-    default:_textureQuality=1;_renderScalePct=60;_effectsQuality=0;_fpsCap=30;break;}} /* phase89 Low restored proven 0.83: 1152x648 tex1 */
+    default:_textureQuality=1;_renderScalePct=60;_effectsQuality=0;_fpsCap=0;break;}} /* phase89 Low restored proven 0.83: 1152x648 tex1 */
 - (void)applyPreset:(AC4Preset)p{
     /* Phase 78: same <5GB clamp for overlay picks. */
     if(AC4Settings.physicalMemoryBytes<(5ULL<<30)&&
@@ -82,7 +97,7 @@ static NSString *const kPreset=@"ac4.preset",*kTex=@"ac4.tex",*kScale=@"ac4.scal
     snprintf(b,sizeof b,"%ld",(long)self.renderScalePct);
     setenv("AC4_RENDER_SCALE_PCT",b,1);}
 - (NSString *)summary{return [NSString stringWithFormat:
-    @"preset %ld (resolved %ld) RAM %.1fGB budget %uMB tex %ld scale %ld%% fx %ld fpsCap %ld",
+    @"preset %ld (resolved %ld) RAM %.1fGB cap(advisory) %uMB tex %ld scale %ld%% fx %ld fpsCap %ld (uncapped)",
     (long)_preset,(long)self.resolvedPreset,AC4Settings.physicalMemoryBytes/1073741824.0,
     self.appBudgetMB,(long)_textureQuality,(long)_renderScalePct,
     (long)_effectsQuality,(long)_fpsCap];}
