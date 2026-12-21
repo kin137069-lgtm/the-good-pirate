@@ -80,6 +80,16 @@ static void shader_cb(float f, void *ctx){
         return NO;}
     _running=YES;
     setenv("AC4_D3D_QUIET","1",1); /* no per-shader stderr spam on device */
+    /* Phase 76 (Hamza 0.74: no sound, Video_34 audio track digital
+     * silence, zero SubmitSourceBuffer in log): the Wwise callback
+     * delivery + AVAudioEngine sink were built phases 32-35 but
+     * both env gates defaulted OFF and nothing on iOS set them, so
+     * OnVoiceProcessingPassStart never fired, Wwise never submitted
+     * PCM and no audio session/engine ever started. Enable both
+     * before the boot thread spawns the guest. */
+    setenv("AC4_AUDIO_CALLBACK","1",1);
+    setenv("AC4_AUDIO_SINK","1",1);
+    AC4Log(@"AC4 audio: callback+sink enabled (phase76)");
     [AC4Settings.shared exportEnvironment];
     AC4Log(@"AC4 settings: %@",AC4Settings.shared.summary);
     [AC4Perf.shared startWithLogPath:

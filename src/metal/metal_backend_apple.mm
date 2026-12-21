@@ -102,7 +102,7 @@ struct Res {
     uint32_t tg[3] = {64,1,1}; bool placeholder = false;
     /* phase63: shader-declared depth texture / comparison sampler
      * slots parsed from MSL; sampler state comparison flag */
-    std::vector<int> depth_tex_slots, cmp_sampler_slots;
+    std::vector<int> depth_tex_slots, cmp_sampler_slots, tex3d_tex_slots; /* phase76 */
     bool bufinfo_count = false; /* phase64: declares uN_count [[buffer(30)]] */
     bool sampler_comparison = false;
     /* input layout */
@@ -171,6 +171,7 @@ struct Global {
     id<MTLBuffer> placeholder_buf = nil; /* phase59 unbound-slot guard */
     id<MTLTexture> placeholder_tex = nil;
     id<MTLTexture> placeholder_depth_tex = nil; /* phase63 */
+    id<MTLTexture> placeholder_tex3d = nil; /* phase76 fog volume class */
     id<MTLSamplerState> placeholder_cmp_sampler = nil; /* phase63 */
     /* Phase 72 bind cache: apply_render_state re-bound every
      * placeholder/CB/SRV/sampler/VB slot on every draw (~124+
@@ -188,6 +189,7 @@ struct Global {
     std::unordered_map<uint32_t, bool> fn_is_placeholder; /* phase63 */
     std::unordered_map<uint32_t, std::vector<int>> depth_slots_by_fnv;
     std::unordered_map<uint32_t, std::vector<int>> cmp_slots_by_fnv;
+    std::unordered_map<uint32_t, std::vector<int>> tex3d_slots_by_fnv; /* phase76 */
     std::unordered_map<uint32_t, bool> count_by_fnv; /* phase64 */
     CAMetalLayer *layer = nil; /* retained by app shell; assign here */
     id<MTLBinaryArchive> archive = nil;
@@ -209,6 +211,13 @@ struct Global {
     dispatch_queue_t pipe_queue = dispatch_queue_create(
         "ac4.pipe-compile", DISPATCH_QUEUE_CONCURRENT);
     std::atomic<int> queue_poisoned{0};
+    /* Phase 76 fault verdict: last encoded op (kind 1=draw
+     * vs/ps fnv, 2=dispatch cs fnv) so a cb page-fault log names
+     * the encode stream tail instead of only the present count.
+     * 0.74: err=17 at presents2959-3016, scene black+red diagonal
+     * after; exact faulting encode was unproven from the log. */
+    std::atomic<uint32_t> last_op_kind{0}, last_op_a{0}, last_op_b{0};
+    std::atomic<uint64_t> last_op_presents{0};
     std::atomic<int> archive_dirty{0};
     uint64_t last_archive_present = 0;
     std::vector<Ac4PipelineKey> rec_keys; /* phase 29 distinct touched keys */
@@ -485,7 +494,12 @@ void commit_cb(bool wait = false) {
                             (unsigned long long)pres,
                             (unsigned long long)n,
                             (long)buf.error.code,
-                            buf.error.localizedDescription.UTF8String); }
+                            buf.error.localizedDescription.UTF8String);
+                    AC4Marker("[ac4-metal] stage cb error last_op "
+                            "kind=%u a=%08x b=%08x presents=%llu\n",
+                            G.last_op_kind.load(), G.last_op_a.load(),
+                            G.last_op_b.load(),
+                            (unsigned long long)G.last_op_presents.load()); }
             } else if (seq <= 3 || seq % 500 == 0) {
                 AC4Marker("[ac4-metal] stage cb completed seq=%llu "
                         "presents=%llu\n", (unsigned long long)seq,
@@ -744,6 +758,7 @@ bool load_shader_function(ResPtr r) {
              * depth slot is a Metal validation-abort class, newly
              * reachable now that sample_compare shaders compile. */
             r->depth_tex_slots.clear(); r->cmp_sampler_slots.clear();
+            r->tex3d_tex_slots.clear(); /* phase76 */
             r->bufinfo_count = src.find("_count [[buffer(30)]]") != std::string::npos;
             for (size_t pos = 0; (pos = src.find("depth", pos)) !=
                      std::string::npos; pos += 5) {
@@ -761,6 +776,14 @@ bool load_shader_function(ResPtr r) {
                 int slot = atoi(src.c_str() + a + 10);
                 if (slot >= 0 && slot < 16)
                     r->cmp_sampler_slots.push_back(slot);
+            }
+            for (size_t pos = 0; (pos = src.find("texture3d", pos)) !=
+                     std::string::npos; pos += 9) {
+                size_t a = src.find("[[texture(", pos);
+                if (a == std::string::npos || a - pos > 64) continue;
+                int slot = atoi(src.c_str() + a + 10);
+                if (slot >= 0 && slot < 31)
+                    r->tex3d_tex_slots.push_back(slot);
             }
             r->fn = compile_msl(src, entry);
             if (r->fn) { r->placeholder = false; return true; }
@@ -783,6 +806,7 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
     G.fn_is_placeholder[fnv] = r->placeholder;
     G.depth_slots_by_fnv[fnv] = r->depth_tex_slots;
     G.cmp_slots_by_fnv[fnv] = r->cmp_sampler_slots;
+    G.tex3d_slots_by_fnv[fnv] = r->tex3d_tex_slots;
     G.count_by_fnv[fnv] = r->bufinfo_count;
     return r->fn;
 }
@@ -803,6 +827,7 @@ bool ensure_shader_fn(ResPtr r) {
         r->placeholder = G.fn_is_placeholder[r->fnv];
         r->depth_tex_slots = G.depth_slots_by_fnv[r->fnv];
         r->cmp_sampler_slots = G.cmp_slots_by_fnv[r->fnv];
+        r->tex3d_tex_slots = G.tex3d_slots_by_fnv[r->fnv];
         r->bufinfo_count = G.count_by_fnv[r->fnv];
         auto tg = G.tg_by_fnv.find(r->fnv);
         if (tg != G.tg_by_fnv.end()) {
@@ -819,6 +844,7 @@ bool ensure_shader_fn(ResPtr r) {
         G.fn_is_placeholder[r->fnv] = r->placeholder;
         G.depth_slots_by_fnv[r->fnv] = r->depth_tex_slots;
         G.cmp_slots_by_fnv[r->fnv] = r->cmp_sampler_slots;
+        G.tex3d_slots_by_fnv[r->fnv] = r->tex3d_tex_slots;
         G.count_by_fnv[r->fnv] = r->bufinfo_count;
         G.tg_by_fnv[r->fnv] = {r->tg[0], r->tg[1], r->tg[2]};
     }
@@ -864,7 +890,9 @@ bool archive_serialize() {
         [[NSFileManager defaultManager] createDirectoryAtPath:dir
             withIntermediateDirectories:YES attributes:nil error:nil];
         NSError *err = nil;
-        @try { return [G.archive serializeToURL:[NSURL fileURLWithPath:path] error:&err]; } @catch(NSException*e){ ac4_bake_log("archive serialize exception %s",e.reason?e.reason.UTF8String:"?"); return false; }
+        @try { bool ok=[G.archive serializeToURL:[NSURL fileURLWithPath:path] error:&err];
+               if(!ok) fprintf(stderr,"[ac4-metal] archive serialize FAILED %s\n",err?err.localizedDescription.UTF8String:"?");
+               return ok; } @catch(NSException*e){ ac4_bake_log("archive serialize exception %s",e.reason?e.reason.UTF8String:"?"); return false; }
     }
     return false;
 }
@@ -1562,6 +1590,17 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
                            sr ? 1 : 0);
             bc_set_samp(enc, vertex, G.placeholder_cmp_sampler, (NSUInteger)slot);
         }
+        /* Phase 76: texture3d-declared slot (fog composite PS
+         * 39d8576f t0) must never see the 2D BGRA placeholder or a
+         * 2D guest texture; class mismatch is a GPU-fault class. */
+        for (int slot : sh->tex3d_tex_slots) {
+            id<MTLTexture> t = tex_of(c.srv[stage][slot]);
+            if (t && t.textureType == MTLTextureType3D) continue;
+            if (!G.placeholder_tex3d) continue;
+            logf_throttled("tex3d slot placeholder bound", slot,
+                           t ? (uint32_t)t.textureType : 0);
+            bc_set_tex(enc, vertex, G.placeholder_tex3d, (NSUInteger)slot);
+        }
     }
     for (int slot = 0; slot < 15; slot++) { /* PS UAVs: tex idx<31 */
         Ac4MetalHandle h = c.uav[slot]; if (!h) continue;
@@ -1725,6 +1764,12 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
      * never kill the process at a scene transition. */
     @try {
     apply_render_state(enc, c, pso);
+    { ResPtr vsr = find_res(c.shader[AC4_STAGE_VS]);
+      ResPtr psr2 = find_res(c.shader[AC4_STAGE_PS]);
+      G.last_op_kind.store(1);
+      G.last_op_a.store(vsr ? vsr->fnv : 0);
+      G.last_op_b.store(psr2 ? psr2->fnv : 0);
+      G.last_op_presents.store(G.stats.presents); }
     MTLPrimitiveType prim = primitive_type(c.topology);
     if (indexed) {
         id<MTLBuffer> ib = buf_of(c.ib);
@@ -1824,6 +1869,46 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
      * declare it, after real binds so UAV6/SRV14 users keep 30. */
     if (cs->bufinfo_count && G.placeholder_buf)
         [enc setBuffer:G.placeholder_buf offset:0 atIndex:30];
+    /* Phase 76: compute path never got the phase63 class-correct
+     * placeholders. 0.74 first dispatches: ec9cee57 declares
+     * depth2d t15 + comparison sampler s15, fog 721a1299/34051fcf
+     * declare texture3d u0 with NO UAV bound in the dispatch log,
+     * so those slots held the 2D BGRA placeholder / default
+     * sampler -- the same validation/GPU-fault class phase63 fixed
+     * for render, in the exact cb stream that page-faulted x17.
+     * Bind class-correct placeholders when the guest binding is
+     * missing or the wrong class; right-class guest binds (real
+     * depth tex, comparison sampler, 3D UAV/SRV) are untouched. */
+    if (!cs->placeholder) {
+        for (int slot : cs->depth_tex_slots) {
+            id<MTLTexture> t = tex_of(c.srv[AC4_STAGE_CS][slot]);
+            if (t && is_depth_fmt((uint32_t)t.pixelFormat)) continue;
+            if (!G.placeholder_depth_tex) continue;
+            logf_throttled("cs depth slot placeholder bound", slot,
+                           t ? (uint32_t)t.pixelFormat : 0);
+            [enc setTexture:G.placeholder_depth_tex atIndex:(NSUInteger)slot];
+        }
+        for (int slot : cs->cmp_sampler_slots) {
+            ResPtr sr = find_res(c.sampler[AC4_STAGE_CS][slot]);
+            if (sr && sr->sampler_state && sr->sampler_comparison) continue;
+            if (!G.placeholder_cmp_sampler) continue;
+            logf_throttled("cs comparison sampler placeholder bound", slot,
+                           sr ? 1 : 0);
+            [enc setSamplerState:G.placeholder_cmp_sampler atIndex:(NSUInteger)slot];
+        }
+        for (int slot : cs->tex3d_tex_slots) {
+            id<MTLTexture> t = nil;
+            if (slot >= 16) t = tex_of(c.uav[slot - 16]);
+            else t = tex_of(c.srv[AC4_STAGE_CS][slot]);
+            if (t && t.textureType == MTLTextureType3D) continue;
+            if (!G.placeholder_tex3d) continue;
+            logf_throttled("cs tex3d slot placeholder bound", slot,
+                           t ? (uint32_t)t.textureType : 0);
+            [enc setTexture:G.placeholder_tex3d atIndex:(NSUInteger)slot];
+        }
+    }
+    G.last_op_kind.store(2); G.last_op_a.store(cs->fnv);
+    G.last_op_b.store(0); G.last_op_presents.store(G.stats.presents);
     if (!G.stats.dispatches)
         { AC4Marker("[ac4-metal] stage first dispatch cs=%08x presents=%llu\n", cs->fnv, (unsigned long long)G.stats.presents); }
     /* Phase 74: D3D11 dispatch group limit is 65535/dim; a
@@ -1839,26 +1924,28 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                   "groups=%u,%u,%u tg=%u,%u,%u presents=%llu uav:",
                   disp_logs, cs->fnv, x, y, z, cs->tg[0], cs->tg[1],
                   cs->tg[2], (unsigned long long)G.stats.presents);
-          for (int slot = 0; slot < 8; slot++) {
+          for (int slot = 0; slot < 16; slot++) {
               Ac4MetalHandle uh = c.uav[slot]; if (!uh) continue;
               id<MTLTexture> t = tex_of(uh);
               id<MTLBuffer> b = t ? nil : buf_of(uh);
               fprintf(stderr, " u%d=%s", slot, t ? "tex" : "buf");
-              if (t) fprintf(stderr, "%lux%lu", (unsigned long)t.width,
-                             (unsigned long)t.height);
+              if (t) fprintf(stderr, "%lux%lux%lu ty%lu", (unsigned long)t.width,
+                             (unsigned long)t.height, (unsigned long)t.depth,
+                             (unsigned long)t.textureType);
               else if (b) fprintf(stderr, "%luB@%lu",
                                   (unsigned long)guest_buf_len(uh, b),
                                   (unsigned long)buf_view_offset(uh, b));
           }
           fprintf(stderr, " srv:");
-          for (int slot = 0; slot < 8; slot++) {
+          for (int slot = 0; slot < 16; slot++) {
               Ac4MetalHandle sh = c.srv[AC4_STAGE_CS][slot];
               if (!sh) continue;
               id<MTLTexture> t = tex_of(sh);
               id<MTLBuffer> b = t ? nil : buf_of(sh);
-              if (t) fprintf(stderr, " t%d=tex%lux%lu", slot,
+              if (t) fprintf(stderr, " t%d=tex%lux%lux%lu ty%lu", slot,
                              (unsigned long)t.width,
-                             (unsigned long)t.height);
+                             (unsigned long)t.height, (unsigned long)t.depth,
+                             (unsigned long)t.textureType);
               else if (b) fprintf(stderr, " t%d=buf%luB@%lu", slot,
                                   (unsigned long)guest_buf_len(sh, b),
                                   (unsigned long)buf_view_offset(sh, b));
@@ -2414,6 +2501,18 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
       @try { G.placeholder_tex = [G.device newTextureWithDescriptor:ptd]; }
       @catch (NSException *e) { G.placeholder_tex = nil; }
       /* zero-filled by allocation; no replaceRegion needed */ }
+    { /* Phase 76: 3D placeholder sized to the fog volume grid
+       * (160x96x128 dispatch extent in 0.74 log) so unbound/wrong-
+       * class texture3d writes stay in-bounds. BGRA8, ~7.9MB. */
+      MTLTextureDescriptor *vtd = [[MTLTextureDescriptor alloc] init];
+      vtd.textureType = MTLTextureType3D;
+      vtd.pixelFormat = MTLPixelFormatBGRA8Unorm;
+      vtd.width = 160; vtd.height = 96; vtd.depth = 128;
+      vtd.mipmapLevelCount = 1; vtd.arrayLength = 1; vtd.sampleCount = 1;
+      vtd.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+      vtd.storageMode = MTLStorageModeShared;
+      @try { G.placeholder_tex3d = [G.device newTextureWithDescriptor:vtd]; }
+      @catch (NSException *e) { G.placeholder_tex3d = nil; } }
     std::vector<uint32_t> dw = {1,1,2,0,0xff,0xff,1,1,1,8,1,1,1,8};
     G.default_depth = make_depth_state(dw);
     std::vector<uint32_t> sw = {0x15,3,3,3,0,1,2,0,0,0,0,0,0x7f7fffff};
