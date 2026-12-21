@@ -245,6 +245,8 @@ struct Global {
 } G;
 
 void logf_throttled(const char *what, uint32_t a = 0, uint32_t b = 0) {
+    /* Phase82: shader build compiles on worker threads. */
+    static std::mutex log_mu; std::lock_guard<std::mutex> _ll(log_mu);
     /* Phase 58: was one shared 1/1024 counter, so the first (and
      * only diagnostic) occurrence of each skip reason was almost
      * always suppressed -- device 0.56 log proved nothing about why
@@ -699,6 +701,7 @@ const char *stage_name(int stage) {
     return (stage >= 0 && stage < 6) ? n[stage] : "ps";
 }
 void ac4_bake_log(const char *fmt,...){
+    static std::mutex bake_mu; std::lock_guard<std::mutex> _bl(bake_mu);
     const char *dir=getenv("AC4_LOG_DIR"); if(!dir)return;
     std::string p=std::string(dir)+"/ac4-bake.log";
     FILE *f=fopen(p.c_str(),"a"); if(!f)return;
@@ -717,7 +720,12 @@ id<MTLFunction> compile_msl(const std::string &src, const std::string &entry) {
     id<MTLLibrary> lib = nil;
     @try { lib = [G.device newLibraryWithSource:nssrc options:nil error:&err]; }
     @catch(NSException*e){ ac4_bake_log("MSL compile exception entry=%s %s",entry.c_str(),e.reason?e.reason.UTF8String:"?"); return nil; }
-    if (!lib) { ac4_bake_log("MSL compile failed entry=%s err=%s",entry.c_str(),err?err.localizedDescription.UTF8String:"?"); logf_throttled("MSL compile failed"); return nil; }
+    if (!lib) { /* Phase82: cap the compiler dump (0.79 bake log
+                 * carried full candidate lists per failure). */
+        NSString *e = err ? err.localizedDescription : @"?";
+        if (e.length > 240) e = [e substringToIndex:240];
+        ac4_bake_log("MSL compile failed entry=%s err=%s",entry.c_str(),e.UTF8String);
+        logf_throttled("MSL compile failed"); return nil; }
     id<MTLFunction> fn = [lib newFunctionWithName:
         [NSString stringWithUTF8String:entry.c_str()]];
     if (!fn && lib.functionNames.count > 0)
@@ -827,15 +835,29 @@ bool load_shader_function(ResPtr r) {
     }
     r->fn = compile_msl(placeholder_msl(r->stage),
                         std::string("ac4_placeholder_") + stage_name(r->stage));
-    r->placeholder = true; G.stats.placeholder_shaders++;
+    r->placeholder = true;
+    { std::lock_guard<std::recursive_mutex> _l(g_mu);
+      G.stats.placeholder_shaders++; }
     if (r->fn) logf_throttled("placeholder shader (no MSL)", r->fnv, (uint32_t)r->stage);
     return r->fn != nil;
 }
 id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
-    auto it = G.fn_by_fnv.find(fnv);
-    if (it != G.fn_by_fnv.end()) return it->second;
+    /* Phase82 (Hamza 0.79 stuck Building shaders 0%): compile
+     * OUTSIDE g_mu. The old build held AC4_LOCK for all 14194
+     * serial compiles, so the main thread's 1s perfTick blocked
+     * on g_mu in ac4_metal_stats/live_pipelines and the queued
+     * progress updates never ran (heartbeat + stage froze at
+     * shader-build, pipelines=13, presents=0). Cache maps are
+     * touched only under brief locks; MTLDevice library compile
+     * is thread-safe, so workers compile in parallel. */
+    { std::lock_guard<std::recursive_mutex> _l(g_mu);
+      auto it = G.fn_by_fnv.find(fnv);
+      if (it != G.fn_by_fnv.end()) return it->second; }
     auto r = std::make_shared<Res>(); r->kind = RK_SHADER; r->stage = stage; r->fnv = fnv;
     if (!load_shader_function(r)) return nil;
+    std::lock_guard<std::recursive_mutex> _l(g_mu);
+    auto it = G.fn_by_fnv.find(fnv);
+    if (it != G.fn_by_fnv.end()) return it->second;
     if (G.fn_by_fnv.size() > 8192) G.fn_by_fnv.clear(); /* phase81: keep slot metadata */
     G.fn_by_fnv[fnv] = r->fn; G.tg_by_fnv[fnv] = {r->tg[0], r->tg[1], r->tg[2]};
     G.fn_is_placeholder[fnv] = r->placeholder;
@@ -925,6 +947,15 @@ void evict_pipelines() {
 }
 void archive_add_render(MTLRenderPipelineDescriptor *d) {
     if (!G.archive) return;
+    /* Phase82: 0.79 archive serialize FAILED "expecting 'fragment'
+     * stage in pipeline no. 34" -- a depth-only/no-PS descriptor
+     * was added and poisoned every serialize, so nothing baked
+     * persisted. Skip fragment-less descriptors (runtime still
+     * compiles them sync on demand). */
+    if (!d.fragmentFunction) {
+        logf_throttled("archive addRender skipped no fragment");
+        return;
+    }
     G.archive_dirty.store(1); /* phase74: serialize periodically */
     if (@available(iOS 14.0, macOS 11.0, *)) {
         NSError *err = nil;
@@ -3922,7 +3953,9 @@ size_t ac4_metal_readback_data(Ac4MetalHandle res, uint32_t sub,
  * creation simply misses the archive and compiles. */
 int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
                              void (*progress)(float, void *), void *ctx) {
-    AC4_LOCK();
+    /* Phase82: no outer AC4_LOCK (see function_for_fnv); shader
+     * compile runs unlocked, pipeline/archive work locks briefly,
+     * progress + perfTick stay live. */
     if (!G.inited || !keys) return -1;
     std::string sidecar = G.archive_path + ".count";
     /* Phase79: always walk ALL keys from 0 (archive hits are
@@ -3944,6 +3977,7 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
                 ac4_bake_log("bake %u step=cs-load",i+1);
                 id<MTLFunction> fn = function_for_fnv(k.cs_fnv, AC4_STAGE_CS);
                 ac4_bake_log("bake %u step=cs-create fn=%p",i+1,(__bridge void*)fn);
+                std::lock_guard<std::recursive_mutex> _l(g_mu);
                 ok = fn && compute_pipeline(k.cs_fnv, fn, true) != nil;
             } else if (k.vs_fnv) {
                 ac4_bake_log("bake %u step=vs-load",i+1);
@@ -3951,6 +3985,7 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
                 ac4_bake_log("bake %u step=ps-load vs=%p",i+1,(__bridge void*)vs);
                 id<MTLFunction> ps = k.ps_fnv ? function_for_fnv(k.ps_fnv, AC4_STAGE_PS) : nil;
                 ac4_bake_log("bake %u step=render-create vs=%p ps=%p",i+1,(__bridge void*)vs,(__bridge void*)ps);
+                std::lock_guard<std::recursive_mutex> _l(g_mu);
                 auto bit = G.blend_by_state_fnv.find(k.state_fnv);
                 ok = vs && render_pipeline(k, vs, ps,
                                 bit == G.blend_by_state_fnv.end() ? nullptr : &bit->second,
@@ -3966,7 +4001,8 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
         ac4_bake_log("bake pipeline %u/%u done ok=%d skipped_total=%u",done,n,ok?1:0,skipped);
         if (done % 32 == 0 || done == n) {
             ac4_bake_log("bake archive serialize at %u",done);
-            @try { archive_serialize(); }
+            @try { std::lock_guard<std::recursive_mutex> _l(g_mu);
+                   archive_serialize(); }
             @catch (NSException *e) { ac4_bake_log("bake archive serialize EXCEPTION %s %s",e.name.UTF8String,e.reason.UTF8String); }
             ac4_bake_log("bake archive serialized at %u",done);
             if (!G.archive_path.empty()) {
@@ -3985,7 +4021,16 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
     return (int)(n - skipped);
 }
 int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
-    AC4_LOCK();
+    /* Phase82 (Hamza 0.79 stuck 0%, pipelines=13, ram=40MB,
+     * presents=0): parallel batches + resumable progress, no
+     * outer AC4_LOCK. Batches of 512 compile on 4 workers
+     * (dispatch_apply chunks); after each batch the archive is
+     * serialized and <archive>.shader-build-progress is persisted
+     * (identity = FNV of sorted names+sizes), so a kill/relaunch
+     * resumes at the next batch instead of restarting 14194.
+     * Progress fires every 16 completions from workers; the UI
+     * block dispatch_asyncs to main, which is no longer blocked
+     * in perfTick on g_mu. */
     if (!G.inited || G.msl_dir.empty()) return -1;
     NSString *dir = [NSString stringWithUTF8String:G.msl_dir.c_str()];
     NSArray<NSString *> *files = [[NSFileManager defaultManager]
@@ -3994,49 +4039,111 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     for (NSString *f in files)
         if ([f hasSuffix:@".msl"]) [msl addObject:f];
     [msl sortUsingSelector:@selector(compare:)];
-    uint32_t n = (uint32_t)msl.count, ok = 0, fail = 0;
-    uint32_t nvs = 0, nps = 0, ncs = 0, cs_ok = 0, cs_fail = 0;
-    ac4_bake_log("shader build begin ALL n=%u dir=%s", n, G.msl_dir.c_str());
-    for (uint32_t i = 0; i < n; i++) {
-        @autoreleasepool {
-            NSString *f = msl[i]; /* <fnv8>_<stage>.msl */
-            unsigned fnv = 0; char stage[8] = {0};
-            if (sscanf(f.UTF8String, "%8x_%7[^.]", &fnv, stage) == 2) {
-                int st = !strcmp(stage,"vs") ? AC4_STAGE_VS :
-                         !strcmp(stage,"ps") ? AC4_STAGE_PS :
-                         !strcmp(stage,"cs") ? AC4_STAGE_CS : -1;
-                if (st == AC4_STAGE_VS) nvs++;
-                else if (st == AC4_STAGE_PS) nps++;
-                else if (st == AC4_STAGE_CS) ncs++;
-                /* Phase 63: a placeholder fallback is a FAILED
-                 * build, not ok -- 0.61 reported ok=1649 while 143
-                 * sample_compare shaders had not compiled. */
-                id<MTLFunction> fn = st >= 0 ? function_for_fnv(fnv, st) : nil;
-                bool real = fn && !G.fn_is_placeholder[fnv];
-                /* Phase81: build every CS pipeline into the archive
-                 * now too (render pipelines need a VS/PS/state key;
-                 * recorded keys bake separately, unseen sync). */
-                if (real && st == AC4_STAGE_CS) {
-                    if (compute_pipeline(fnv, fn, true)) cs_ok++;
-                    else { cs_fail++; real = false; }
-                }
-                if (real) ok++;
-                else { fail++;
-                       if (fail <= 40)
-                           ac4_bake_log("shader build FAIL %s", f.UTF8String); }
-            } else fail++;
-        }
-        if ((i + 1) % 512 == 0) archive_serialize();
-        if (progress && ((i + 1) % 16 == 0 || i + 1 == n))
-            progress(n ? (float)(i + 1) / (float)n : 1.0f, ctx);
+    uint32_t n = (uint32_t)msl.count;
+    uint32_t nvs = 0, nps = 0, ncs = 0;
+    uint64_t ident = 1469598103934665603ull;
+    for (NSString *f in msl) {
+        if ([f hasSuffix:@"_vs.msl"]) nvs++;
+        else if ([f hasSuffix:@"_ps.msl"]) nps++;
+        else if ([f hasSuffix:@"_cs.msl"]) ncs++;
+        const char *b = f.UTF8String;
+        for (size_t i = 0; b[i]; i++) { ident ^= (uint8_t)b[i]; ident *= 1099511628211ull; }
+        unsigned long long sz = [[NSFileManager defaultManager]
+            attributesOfItemAtPath:[dir stringByAppendingPathComponent:f]
+                             error:nil].fileSize;
+        ident ^= sz + 0x9e3779b97f4a7c15ull; ident *= 1099511628211ull;
     }
-    archive_serialize();
-    G.stats.shaders_built = ok;
-    G.stats.cs_pipelines_built = cs_ok;
-    ac4_bake_log("shader build done ALL ok=%u fail=%u/%u vs=%u ps=%u cs=%u cs_pipe_ok=%u cs_pipe_fail=%u",
-                 ok, fail, n, nvs, nps, ncs, cs_ok, cs_fail);
+    std::string prog_path = G.archive_path + ".shader-build-progress";
+    uint32_t start = 0, ok0 = 0, fail0 = 0, cs_ok0 = 0, cs_fail0 = 0;
+    if (!G.archive_path.empty()) {
+        std::ifstream in(prog_path);
+        std::string line; std::getline(in, line);
+        unsigned long long idr = 0; uint32_t nr = 0;
+        if (sscanf(line.c_str(),
+                   "v82 ident=%llx n=%u done=%u ok=%u fail=%u cs_ok=%u cs_fail=%u",
+                   &idr, &nr, &start, &ok0, &fail0, &cs_ok0, &cs_fail0) == 7 &&
+            idr == ident && nr == n && start <= n) {
+            ac4_bake_log("shader build resume done=%u/%u ok=%u fail=%u",
+                         start, n, ok0, fail0);
+        } else { start = ok0 = fail0 = cs_ok0 = cs_fail0 = 0; }
+    }
+    std::atomic<uint32_t> ok{ok0}, fail{fail0}, cs_ok{cs_ok0},
+        cs_fail{cs_fail0}, completed{start};
+    ac4_bake_log("shader build begin ALL n=%u start=%u workers=4 batch=512 dir=%s",
+                 n, start, G.msl_dir.c_str());
+    if (progress) progress(n ? (float)start / (float)n : 1.0f, ctx);
+    const uint32_t BATCH = 512, WORKERS = 4;
+    for (uint32_t base = start; base < n; base += BATCH) {
+        uint32_t end = std::min(n, base + BATCH);
+        dispatch_apply(WORKERS,
+            dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0),
+            ^(size_t w) {
+            for (uint32_t i = base + (uint32_t)w; i < end; i += WORKERS) {
+                @autoreleasepool {
+                    NSString *f = msl[i]; /* <fnv8>_<stage>.msl */
+                    unsigned fnv = 0; char stage[8] = {0};
+                    bool real = false;
+                    if (sscanf(f.UTF8String, "%8x_%7[^.]", &fnv, stage) == 2) {
+                        int st = !strcmp(stage,"vs") ? AC4_STAGE_VS :
+                                 !strcmp(stage,"ps") ? AC4_STAGE_PS :
+                                 !strcmp(stage,"cs") ? AC4_STAGE_CS : -1;
+                        /* Phase 63: placeholder fallback = FAILED. */
+                        id<MTLFunction> fn = st >= 0 ?
+                            function_for_fnv(fnv, st) : nil;
+                        bool ph = true;
+                        { std::lock_guard<std::recursive_mutex> _l(g_mu);
+                          auto pit = G.fn_is_placeholder.find(fnv);
+                          ph = pit == G.fn_is_placeholder.end() ||
+                               pit->second; }
+                        real = fn && !ph;
+                        /* Phase81: every CS pipeline into archive. */
+                        if (real && st == AC4_STAGE_CS) {
+                            std::lock_guard<std::recursive_mutex> _l(g_mu);
+                            if (compute_pipeline(fnv, fn, true)) cs_ok++;
+                            else { cs_fail++; real = false; }
+                        }
+                    }
+                    if (real) ok++;
+                    else {
+                        uint32_t fc = ++fail;
+                        if (fc <= 40)
+                            ac4_bake_log("shader build FAIL %s",
+                                         f.UTF8String);
+                    }
+                }
+                uint32_t c = ++completed;
+                if (progress && (c % 16 == 0 || c == n))
+                    progress((float)c / (float)n, ctx);
+            }
+        });
+        { std::lock_guard<std::recursive_mutex> _l(g_mu);
+          archive_serialize(); }
+        ac4_bake_log("shader build batch done=%u/%u ok=%u fail=%u cs_ok=%u cs_fail=%u",
+                     end, n, ok.load(), fail.load(),
+                     cs_ok.load(), cs_fail.load());
+        if (!G.archive_path.empty() && end < n) {
+            std::string tmp = prog_path + ".tmp";
+            { std::ofstream out(tmp, std::ios::trunc);
+              out << "v82 ident=" << std::hex << ident << std::dec
+                  << " n=" << n << " done=" << end
+                  << " ok=" << ok.load() << " fail=" << fail.load()
+                  << " cs_ok=" << cs_ok.load()
+                  << " cs_fail=" << cs_fail.load() << "\n";
+              out.flush(); }
+            rename(tmp.c_str(), prog_path.c_str());
+        }
+        if (progress) progress((float)end / (float)n, ctx);
+    }
+    if (!G.archive_path.empty()) remove(prog_path.c_str());
+    { std::lock_guard<std::recursive_mutex> _l(g_mu);
+      archive_serialize();
+      G.stats.shaders_built = ok.load();
+      G.stats.cs_pipelines_built = cs_ok.load(); }
+    ac4_bake_log("shader build done ALL ok=%u fail=%u/%u vs=%u ps=%u cs=%u cs_pipe_ok=%u cs_pipe_fail=%u resumed_from=%u",
+                 ok.load(), fail.load(), n, nvs, nps, ncs,
+                 cs_ok.load(), cs_fail.load(), start);
     if (progress) progress(1.0f, ctx);
-    return (int)ok;
+    return (int)ok.load();
 }
 void ac4_metal_trim_after_bake(void) {
     AC4_LOCK();
@@ -4065,7 +4172,11 @@ int ac4_metal_dump_pipeline_keys(const char *path) {
     return ok ? (int)G.rec_keys.size() : -1;
 }
 uint32_t ac4_metal_live_pipelines(void) {
-    AC4_LOCK(); return (uint32_t)G.pipelines.size();
+    /* Phase82: perfTick (main) must never block on g_mu. */
+    static std::atomic<uint32_t> last{0};
+    std::unique_lock<std::recursive_mutex> _l(g_mu, std::try_to_lock);
+    if (_l.owns_lock()) last = (uint32_t)G.pipelines.size();
+    return last.load();
 }
 uint32_t ac4_metal_pipeline_evictions(void) {
     AC4_LOCK(); return (uint32_t)G.evictions;
@@ -4099,7 +4210,13 @@ void ac4_metal_memory_pressure(int level) {
     }
 }
 void ac4_metal_stats(Ac4MetalStats *out) {
-    AC4_LOCK(); if (!out) return; *out = G.stats;
+    if (!out) return;
+    /* Phase82: try-lock + last snapshot; main-thread perfTick
+     * blocking here froze Building shaders at 0% in 0.79. */
+    static Ac4MetalStats last{};
+    std::unique_lock<std::recursive_mutex> _l(g_mu, std::try_to_lock);
+    if (_l.owns_lock()) last = G.stats;
+    *out = last;
     out->cb_inflight = G.cb_inflight.load();
     out->cb_completed = G.cb_completed.load();
     out->cb_errors = G.cb_errors.load();

@@ -772,10 +772,24 @@ class Translator:
                  % (t, coord_i, ox, oy, off[2] if off else 0,
                     t, mip, t, mip, t, mip, mip))
         elif dim == 8:
+            # Phase82: texture2d_array<sample> has no
+            # get_array_length() on device (1b1e29af/9b549527 PS
+            # failed); array index unclamped, as sample() already
+            # emits it. Coord xy + mip stay clamped.
             e = ('%s.read(min(uint2((%s).xy) + uint2(int2(%d, %d)), '
                  'uint2(%s.get_width(%s) - 1u, %s.get_height(%s) - 1u)), '
-                 'min(uint((%s).z), %s.get_array_length() - 1u), %s)'
-                 % (t, coord_i, ox, oy, t, mip, t, mip, coord_i, t, mip))
+                 'uint((%s).z), %s)'
+                 % (t, coord_i, ox, oy, t, mip, t, mip, coord_i, mip))
+        elif dim == 9:
+            # Phase82: texture2d_ms_array read(coord, array,
+            # sample); 2-arg form failed 3 CS on device.
+            sample_idx = self.src(ops[3], 'int') if len(ops) > 3 else 'int4(0)'
+            if sample_idx is None: return None
+            e = ('%s.read(min(uint2((%s).xy) + uint2(int2(%d, %d)), '
+                 'uint2(%s.get_width() - 1u, %s.get_height() - 1u)), '
+                 'uint((%s).z), '
+                 'min(uint((%s).x), %s.get_num_samples() - 1u))'
+                 % (t, coord_i, ox, oy, t, t, coord_i, sample_idx, t))
         elif ms or dim == 4:
             sample_idx = self.src(ops[3], 'int') if len(ops) > 3 else 'int4(0)'
             if sample_idx is None: return None
@@ -808,8 +822,12 @@ class Translator:
             dims = 'uint4(%s.get_width(uint((%s).x)), %s.get_height(uint((%s).x)), %s.get_depth(uint((%s).x)), %s.get_num_mip_levels())' % (
                 t, mip, t, mip, t, mip, t)
         elif dim == 8:
-            dims = 'uint4(%s.get_width(uint((%s).x)), %s.get_height(uint((%s).x)), %s.get_array_length(), %s.get_num_mip_levels())' % (
-                t, mip, t, mip, t, t)
+            # Phase82: no get_array_length() on sample-access
+            # array textures; report 1 (caveat) instead of
+            # failing the whole shader compile.
+            self.caveats['resinfo array length reported 1 (no MSL API)'] += 1
+            dims = 'uint4(%s.get_width(uint((%s).x)), %s.get_height(uint((%s).x)), 1u, %s.get_num_mip_levels())' % (
+                t, mip, t, mip, t)
         elif dim == 2:
             dims = 'uint4(%s.get_width(uint((%s).x)), 1u, 1u, %s.get_num_mip_levels())' % (t, mip, t)
         else:

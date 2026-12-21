@@ -224,6 +224,7 @@ static void shader_cb(float f, void *ctx){
          * building/loading overlay ever sits over real frames.
          * Marker = msl file count + total bytes; changed msl
          * folder rebuilds. Loading line shows only here. */
+        __block int shaderOk=-1; __block NSUInteger shaderN=0;
         { NSFileManager *fm3=NSFileManager.defaultManager;
           NSArray *files=[fm3 contentsOfDirectoryAtPath:msl error:nil];
           unsigned long long bytes=0; NSUInteger count=0;
@@ -236,13 +237,14 @@ static void shader_cb(float f, void *ctx){
            * so the bundled fixed shaders rebuild even where an old
            * Documents/msl build left a matching count/bytes marker. */
           NSString *want=[NSString stringWithFormat:
-              @"v=81-allshaders-sync-nomagenta n=%lu bytes=%llu\n",
+              @"v=82-parallel-resume n=%lu bytes=%llu\n",
               (unsigned long)count,bytes];
           NSString *have=[NSString stringWithContentsOfFile:marker
               encoding:NSUTF8StringEncoding error:nil];
           if(count&&[have isEqualToString:want]){
               AC4Log(@"AC4 shader build: skipped, %lu already built",
                   (unsigned long)count);
+              shaderOk=(int)count; shaderN=count;
               if(self.bakeProgress)self.bakeProgress(1.0,@"Building done");
           }else if(count){
               AC4StageSet("shader-build");
@@ -252,9 +254,15 @@ static void shader_cb(float f, void *ctx){
               AC4StageSet("shader-build-done");
               AC4LogBake(@"AC4 shader build: ok=%d/%lu fail=%d",ok,
                   (unsigned long)count,(int)count-ok);
-              if(ok>0)
+              shaderOk=ok; shaderN=count;
+              /* Phase82: marker ONLY when every shader really
+               * built (0.79 wrote it on ok>0, hiding failures);
+               * any fail re-runs next launch (cache/resume make
+               * it cheap) and census/verdict tell the count. */
+              if(ok>=(int)count)
                   [want writeToFile:marker atomically:YES
                            encoding:NSUTF8StringEncoding error:nil];
+              ac4_metal_trim_after_bake();
               if(self.bakeProgress)self.bakeProgress(1.0,@"Building done");
           } }
 
@@ -297,7 +305,8 @@ static void shader_cb(float f, void *ctx){
               [archive stringByAppendingString:@".keys"]];
           AC4Log(@"AC4CENSUS game forge=%d/25 pck=%d/3 bk2=%d/11 "
                  @"bik=%d/24 exe=%d/1 msl=%lu/%lu sidecar=%llu/"
-                 @"3008806832 pipekeys=%u recorded=%lu missing=%@ "
+                 @"3008806832 pipekeys=%u recorded=%lu "
+                 @"shader_built=%d/%lu shader_fail=%d missing=%@ "
                  @"verdict=%@",
               [found[@"forge"] intValue],[found[@"pck"] intValue],
               [found[@"bk2"] intValue],[found[@"bik"] intValue],
@@ -306,6 +315,8 @@ static void shader_cb(float f, void *ctx){
               sidecarBytes,
               keys?(uint32_t)(keys.length/sizeof(Ac4PipelineKey)):0,
               (unsigned long)(rec2.length/sizeof(Ac4PipelineKey)),
+              shaderOk,(unsigned long)shaderN,
+              shaderOk>=0?(int)shaderN-shaderOk:-1,
               miss.length?miss:@"none",
               (!miss.length&&mslN>=mslExp&&sidecarBytes>=3008806832)?
                   @"ALL_THERE":@"MISSING"); }

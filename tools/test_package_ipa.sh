@@ -38,6 +38,8 @@ with open(os.path.join(app, "Info.plist"), "wb") as f:
         "CFBundleIdentifier": "local.hamza.thegoodpirate.full",
         "CFBundleName": "The Good Pirate",
         "CFBundlePackageType": "APPL",
+        "CFBundleShortVersionString": "0.78",
+        "CFBundleVersion": "78",
     }, f)
 # Minimal thin Mach-O 64 header: MH_MAGIC_64 + CPU_TYPE_ARM64.
 exe = os.path.join(app, "TheGoodPirateFull")
@@ -103,6 +105,26 @@ for poison in game msl shaders sidecar keys; do
         && ok "no output on rejection: $poison" \
         || bad "output produced despite rejection: $poison"
 done
+
+# 3b. Unexpanded Xcode placeholders are refused (LiveContainer maps the
+# literal $(PRODUCT_BUNDLE_IDENTIFIER).app/$(EXECUTABLE_NAME) path).
+rm -rf "$WORK/Placeholder.app"; make_app "$WORK/Placeholder.app"
+python3 - "$WORK/Placeholder.app/Info.plist" <<'PYEOF'
+import plistlib, sys
+with open(sys.argv[1], "rb") as f:
+    plist = plistlib.load(f)
+plist["CFBundleIdentifier"] = "$(PRODUCT_BUNDLE_IDENTIFIER)"
+plist["CFBundleExecutable"] = "$(EXECUTABLE_NAME)"
+with open(sys.argv[1], "wb") as f:
+    plistlib.dump(plist, f)
+PYEOF
+rm -f "$WORK/placeholder-out.ipa"
+expect_exit 2 "unexpanded plist placeholders refused" \
+    "$PKG" --dry-run --output "$WORK/placeholder-out.ipa" \
+    "$WORK/Placeholder.app"
+[ ! -e "$WORK/placeholder-out.ipa" ] \
+    && ok "no output on placeholder rejection" \
+    || bad "output produced despite placeholder rejection"
 
 # 4. Entitlements gate: file without the claim is refused (exit 2).
 printf '<?xml version="1.0"?><plist version="1.0"><dict/></plist>\n' \
