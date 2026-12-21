@@ -368,6 +368,7 @@ uint32_t normalize_ds_fmt(uint32_t fmt) {
 }
 
 /* ---- encoder / command-buffer lifecycle (mutex held) ---- */
+void end_encoders(); /* phase74: queue recovery in ensure_cb */
 id<MTLCommandBuffer> ensure_cb() {
     /* Phase 68: log-not-abort sweep. Draw/dispatch encode were
      * guarded (phase63/67); encoder/command-buffer creation,
