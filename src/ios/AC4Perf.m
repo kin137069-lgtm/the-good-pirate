@@ -165,7 +165,11 @@
                "recipes_seed=%llu/%llu rain_skip=%llu rain_loop=%lld "
                "passes_pf=%llu attach_mb_pf=%llu copy_mb_pf=%llu "
                "maps_pf=%llu ring_full=%llu clear_pass=%llu "
-               "clear_coal=%llu blit_retry=%llu",
+               "clear_coal=%llu blit_retry=%llu "
+               "clear_pend=%llu clear_drop=%llu brk_copy=%llu "
+               "brk_disp=%llu brk_rt=%llu ring_ovf=%llu "
+               "ring_back=%llu ph_srv=%llu pipe_fail_vs=%08x "
+               "pipe_fail_ps=%08x",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -286,7 +290,16 @@
                (unsigned long long)st.ring_full_maps,
                (unsigned long long)st.clear_passes,
                (unsigned long long)st.clear_coalesced,
-               (unsigned long long)st.present_blit_retries);
+               (unsigned long long)st.present_blit_retries,
+               (unsigned long long)st.clear_pended,
+               (unsigned long long)st.clear_dropped,
+               (unsigned long long)st.pass_break_copy,
+               (unsigned long long)st.pass_break_dispatch,
+               (unsigned long long)st.pass_break_rt,
+               (unsigned long long)st.ring_overflow_maps,
+               (unsigned long long)st.ring_backing_maps,
+               (unsigned long long)st.placeholder_srv_binds,
+               st.last_pipe_fail_vs, st.last_pipe_fail_ps);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

@@ -31,7 +31,23 @@ int main(void){
    assert(sm==((1u<<0)|(1u<<9)));
    assert(ac4_metal_parse_slot_masks("kernel void k(){}",&bm,&tm,&sm)==0);
    assert(bm==0&&tm==0&&sm==0);
-   assert(ac4_metal_parse_slot_masks(NULL,&bm,&tm,&sm)==0); }
+   assert(ac4_metal_parse_slot_masks(NULL,&bm,&tm,&sm)==0);
+   /* round2 spaced attribute forms */
+   assert(ac4_metal_parse_slot_masks(
+     "[[ buffer(2) ]] [[texture (3)]] [[sampler( 4)]]",
+     &bm,&tm,&sm)==1);
+   assert(bm==(1u<<2)&&tm==(1u<<3)&&sm==(1u<<4));
+   /* stage_in / user attributes are not binding slots */
+   assert(ac4_metal_parse_slot_masks(
+     "[[stage_in]] [[color(0)]]",&bm,&tm,&sm)==0); }
+ /* round2 clear action + ring pick */
+ assert(ac4_metal_clear_action(0,5)==0);
+ assert(ac4_metal_clear_action(1,0)==1);
+ assert(ac4_metal_clear_action(1,3)==2);
+ assert(ac4_metal_ring_pick_seg(0,0)==1);
+ assert(ac4_metal_ring_pick_seg(0,2)==2);
+ assert(ac4_metal_ring_pick_seg(0,6)==0);
+ assert(ac4_metal_ring_pick_seg(2,1)==1);
  Ac4SwapDesc sd={1920,1080,28,60,1,1,1,1}; ac4_metal_create_swapchain(0x1000,&sd);
  Ac4BufferDesc bd={256,2,4,0x30000,0,0}; unsigned char init[256]={0};
  ac4_metal_create_buffer(0x2000,&bd,init,256);

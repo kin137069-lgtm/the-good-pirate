@@ -545,6 +545,15 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t attach_bytes, copy_bytes,
                           clear_passes, clear_coalesced,
                           ring_full_maps, present_blit_retries;
+                 /* Phase93 round2: pended (not-in-pass) clears,
+                  * dropped invalid clears, pass-break causes,
+                  * ring overflow/backing split, placeholder SRV
+                  * binds, last failed pipeline pair. */
+                 uint64_t clear_pended, clear_dropped,
+                          pass_break_copy, pass_break_dispatch,
+                          pass_break_rt, ring_overflow_maps,
+                          ring_backing_maps, placeholder_srv_binds;
+                 uint32_t last_pipe_fail_vs, last_pipe_fail_ps;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -564,18 +573,39 @@ static inline int ac4_metal_parse_slot_masks(const char *src,
     *buf_mask=*tex_mask=*samp_mask=0;
     if(!src) return 0;
     int found=0;
-    const char *tags[3]={"[[buffer(","[[texture(","[[sampler("};
+    const char *names[3]={"buffer","texture","sampler"};
     uint32_t *outs[3]={buf_mask,tex_mask,samp_mask};
     int lims[3]={31,31,16};
     for(int k=0;k<3;k++){
-        const char *p=src; size_t tl=0; while(tags[k][tl]) tl++;
-        while((p=strstr(p,tags[k]))!=NULL){
-            p+=tl; if(*p<'0'||*p>'9') continue;
+        const char *p=src; size_t nl=0; while(names[k][nl]) nl++;
+        while((p=strstr(p,"[["))!=NULL){
+            p+=2; while(*p==' '||*p=='\t') p++;
+            if(strncmp(p,names[k],nl)!=0) continue;
+            p+=nl; while(*p==' '||*p=='\t') p++;
+            if(*p!='(') continue;
+            p++; while(*p==' '||*p=='\t') p++;
+            if(*p<'0'||*p>'9') continue;
             int v=0; while(*p>='0'&&*p<='9'){ v=v*10+(*p-'0'); p++; }
             if(v<lims[k]){ *outs[k]|=(1u<<v); found=1; }
         }
     }
     return found;
+}
+/* Phase93 round2 clear action: 0 pend (cleared RT not in live
+ * pass; next binding loadClears, reads flush first), 1 end-only
+ * (in live pass, nothing drawn), 2 restart clear-only pass
+ * (in live pass after draws). */
+static inline int ac4_metal_clear_action(int in_live_pass,
+                                         uint64_t pass_draws){
+    if(!in_live_pass) return 0;
+    return pass_draws ? 2 : 1;
+}
+/* Next ring segment not in flight; returns cur when all busy
+ * (caller then appends/overflows instead of overwriting). */
+static inline int ac4_metal_ring_pick_seg(int cur, uint32_t inflight_mask){
+    for(int i=1;i<3;i++){ int n=(cur+i)%3;
+        if(!(inflight_mask&(1u<<n))) return n; }
+    return cur;
 }
 void ac4_metal_stats(Ac4MetalStats *out);
 void ac4_metal_stats_dump(void);
