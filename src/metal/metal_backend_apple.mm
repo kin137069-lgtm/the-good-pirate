@@ -4075,6 +4075,9 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     const uint32_t BATCH = 512, WORKERS = 4;
     for (uint32_t base = start; base < n; base += BATCH) {
         uint32_t end = std::min(n, base + BATCH);
+        /* Blocks capture locals by const copy; atomics go by ptr. */
+        std::atomic<uint32_t> *okp=&ok,*failp=&fail,*cs_okp=&cs_ok,
+            *cs_failp=&cs_fail,*completedp=&completed;
         dispatch_apply(WORKERS,
             dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0),
             ^(size_t w) {
@@ -4099,19 +4102,19 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
                         /* Phase81: every CS pipeline into archive. */
                         if (real && st == AC4_STAGE_CS) {
                             std::lock_guard<std::recursive_mutex> _l(g_mu);
-                            if (compute_pipeline(fnv, fn, true)) cs_ok++;
-                            else { cs_fail++; real = false; }
+                            if (compute_pipeline(fnv, fn, true)) (*cs_okp)++;
+                            else { (*cs_failp)++; real = false; }
                         }
                     }
-                    if (real) ok++;
+                    if (real) (*okp)++;
                     else {
-                        uint32_t fc = ++fail;
+                        uint32_t fc = ++(*failp);
                         if (fc <= 40)
                             ac4_bake_log("shader build FAIL %s",
                                          f.UTF8String);
                     }
                 }
-                uint32_t c = ++completed;
+                uint32_t c = ++(*completedp);
                 if (progress && (c % 16 == 0 || c == n))
                     progress((float)c / (float)n, ctx);
             }
