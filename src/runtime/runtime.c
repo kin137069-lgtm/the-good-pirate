@@ -9,6 +9,7 @@
 #include <time.h>
 #include <string.h>
 #include <signal.h>
+#include <pthread.h>
 #ifdef AC4_IOS_SHIM
 unsigned int alarm(unsigned int); void _exit(int);
 #endif
@@ -548,7 +549,25 @@ void ac4_call(Cpu*c, uint32_t target_va){
         const Ac4Import*imp = ac4_import_by_iat(target_va);
         if(imp) ac4_trace_import(c,imp->dll,imp->name); }
     Ac4Fn fn = ac4_lookup_fn(target_va);
-    if(!fn) ac4_unknown_va(c,target_va,"call");
+    if(!fn){
+        /* Phase 73: Wwise callback-list iteration (d14580/ceb220) can
+         * observe a heap pointer if registration reallocates the list
+         * concurrently (device 0.71: unknown VA 0x30de0000, ret
+         * d145dc, audio thread). Both call sites are cdecl one-arg
+         * callbacks whose caller cleans the stack, so skipping an
+         * invalid entry is stack-safe and must not abort the app.
+         * The host recursive lock below serializes registration vs
+         * iteration; this guard is the belt-and-braces path. */
+        uint32_t ret=(c->esp&&c->esp<c->mem_size-4)?mem_r32(c,c->esp):0;
+        if(ret==0xd145dcu||ret==0xceb277u){
+            static unsigned bad_cb;
+            unsigned n=__atomic_add_fetch(&bad_cb,1,__ATOMIC_RELAXED);
+            if(n<=8||(n&(n-1))==0)
+                fprintf(stderr,"AC4 skipping invalid Wwise callback 0x%08x ret=0x%x #%u\n",target_va,ret,n);
+            c->eax=0; return;
+        }
+        ac4_unknown_va(c,target_va,"call");
+    }
     /* AC4_TRACE_WATCH=1: entry/exit regs for the input-init chain
      * (phase 7 edi/ebp clobber hunt); off unless requested. */
     static int watch=-1; static uint32_t watch_vas[64]; static int watch_n;
@@ -987,7 +1006,28 @@ void ac4_call(Cpu*c, uint32_t target_va){
             mem_r32(c,c->ecx+0x30):0; ++d19_refill; }
       } }
     if(prof22_enabled()) prof22_enter(c,target_va);
-    fn(c);
+    /* Phase 73 root fix: direct registration/removal callers of
+     * cead20/cead90 bypass the guest critical section that d14580
+     * holds while iterating the same callback vector, so a grow can
+     * free/reuse the storage mid-iteration. Serialize those four
+     * entry points with a host recursive mutex (recursive because a
+     * callback may itself register/unregister on the same thread). */
+    {
+        static pthread_mutex_t cb_mtx; static volatile int cb_mtx_ready;
+        int cb_lock=(target_va==0xd14580u||target_va==0xceb220u||
+                     target_va==0xcead20u||target_va==0xcead90u);
+        if(cb_lock){
+            if(__sync_bool_compare_and_swap(&cb_mtx_ready,0,1)){
+                pthread_mutexattr_t at; pthread_mutexattr_init(&at);
+                pthread_mutexattr_settype(&at,PTHREAD_MUTEX_RECURSIVE);
+                pthread_mutex_init(&cb_mtx,&at); pthread_mutexattr_destroy(&at);
+                __atomic_store_n(&cb_mtx_ready,2,__ATOMIC_RELEASE);
+            } else while(__atomic_load_n(&cb_mtx_ready,__ATOMIC_ACQUIRE)!=2) usleep(10);
+            pthread_mutex_lock(&cb_mtx);
+        }
+        fn(c);
+        if(cb_lock) pthread_mutex_unlock(&cb_mtx);
+    }
     if(prof22_enabled()) prof22_exit();
     i34_post(c,target_va);
     r21_post(c,target_va);
