@@ -138,6 +138,8 @@ int main(void){
     assert(accepted == 1024);
     assert(stats().overflow_dropped_frames ==
            s0.overflow_dropped_frames + 976);
+    /* Round6: ringed-frames counter (queue occupancy proof). */
+    assert(stats().frames_submitted == s0.frames_submitted + 1024);
     assert(stats().dropped_submits == s0.dropped_submits + 1);
     assert(ac4_audio_sink_render_planar(L, R, 1024) == 1024);
     assert(feq(L[0], 0.0f) && feq(L[1023], 0.1023f));

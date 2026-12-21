@@ -72,6 +72,7 @@ static struct {
     uint64_t frames_rendered, overflow_dropped_frames;
     uint64_t clipped_frames, render_calls, flushed_buffers;
     uint64_t submit_rejected, stored_not_applied_calls, loop_unsupported;
+    uint64_t frames_submitted; /* round6 ringed frames */
     uint32_t peak_bits; /* render writes, stats reads */
 } g;
 
@@ -188,6 +189,7 @@ void ac4_audio_backend_stats(Ac4AudioStats *out){
     out->submit_rejected = ld64(&g.submit_rejected);
     out->stored_not_applied_calls = ld64(&g.stored_not_applied_calls);
     out->loop_unsupported = ld64(&g.loop_unsupported);
+    out->frames_submitted = ld64(&g.frames_submitted);
     out->peak = ldvol(&g.peak_bits);
     out->enabled = 1;
     out->started = ldint(&g.started) ? 1 : 0;
@@ -385,6 +387,7 @@ static int submit_core(Ac4AudioVoice *v, const Ac4WaveFormat *fmt,
     st32(&v->head, head + accepted); /* release PCM to consumer */
     add64(&g.submits, 1);
     add64(&g.submit_bytes, stats_bytes);
+    add64(&g.frames_submitted, accepted);
     if (accepted_out) *accepted_out = accepted;
     if ((uint64_t)accepted < total){
         add64(&g.overflow_dropped_frames, total - accepted);

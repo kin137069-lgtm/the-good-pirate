@@ -691,7 +691,8 @@ typedef struct {
     int sink_wired;
     uint64_t sink_submit_ok, sink_submit_partial, sink_submit_err,
              sink_pull_calls, sink_pull_frames, sink_pull_silence,
-             sink_pull_err, sink_resyncs, sink_stall_logs;
+             sink_pull_err, sink_resyncs, sink_stall_logs,
+             sink_catchups; /* round6 bounded catch-up ticks */
 } AudiocbVoice;
 static AudiocbVoice audiocb_voices[AUDIOCB_MAX_VOICES];
 static pthread_mutex_t audiocb_mtx = PTHREAD_MUTEX_INITIALIZER;
@@ -803,15 +804,32 @@ static void audiocb_thread_main(Cpu*c){
     uint64_t deadline=audiocb_mono_ns()+period_ns;
     uint64_t boundary=ac4_audio_sink_clock_frames()+quantum;
     for(;;){
+        int extra=0; /* round6 bounded catch-up ticks */
         if(apple_clock){
             if(audiosink_wait_clock(v,boundary)) break;
             boundary+=quantum;
             uint64_t clock=ac4_audio_sink_clock_frames();
-            if(boundary+4ull*quantum<clock){ /* thread stalled >4
-                quanta behind the device: resync instead of a
-                burst of catch-up PassStarts (mirrors wall resync) */
-                boundary=clock+quantum;
-                __sync_fetch_and_add(&v->sink_resyncs,1);
+            /* Round6: the old resync dropped every missed
+             * PassStart when this thread stalled >4 quanta
+             * (scene load: underrun 160768 frames = 3.35s),
+             * so Wwise never rendered those quanta and guest
+             * SamplesPlayed drifted permanently behind the
+             * device clock. Real XAudio2 calls PassStart per
+             * processing pass; do bounded catch-up (max 8
+             * extra quanta = 170ms, ring is 16384 frames and
+             * the guest queue caps at 4 buffers, so a full
+             * queue simply refuses) and resync only the
+             * remainder past the bound. */
+            if(clock>boundary+quantum){
+                uint64_t missed=(clock-boundary)/quantum;
+                extra=missed>8?8:(int)missed;
+                __sync_fetch_and_add(&v->sink_catchups,
+                                     (uint64_t)extra);
+                boundary+=(uint64_t)extra*quantum;
+                if(boundary+4ull*quantum<clock){
+                    boundary=clock+quantum;
+                    __sync_fetch_and_add(&v->sink_resyncs,1);
+                }
             }
         }else{
             audiocb_sleep_until(deadline);
@@ -819,6 +837,7 @@ static void audiocb_thread_main(Cpu*c){
             uint64_t now=audiocb_mono_ns();
             if(deadline+period_ns<now) deadline=now+period_ns; /* stalled host: resync, no burst catch-up */
         }
+        for(;;){ /* one tick + bounded catch-up ticks */
         /* flushed buffers end even while stopped */
         uint32_t fctx[AUDIOCB_QCAP]; int fn=0, destroyed, started;
         audiocb_lock();
@@ -828,8 +847,8 @@ static void audiocb_thread_main(Cpu*c){
         if(fn) v->buffer_end+=(uint64_t)fn;
         audiocb_unlock();
         for(int i=0;i<fn;i++) audiocb_call(c,v,4,fctx[i],1); /* OnBufferEnd */
-        if(destroyed) break;
-        if(!started) continue;
+        if(destroyed) goto audiocb_exit;
+        if(!started) break;
         audiocb_lock(); v->ticks++; v->pass_start++; audiocb_unlock();
         audiocb_call(c,v,0,quantum*v->frame_bytes,1); /* OnVoiceProcessingPassStart(bytes) */
         /* consume one quantum; collect callback events under lock,
@@ -914,7 +933,11 @@ static void audiocb_thread_main(Cpu*c){
                 (unsigned long long)st.underrun_frames,
                 (unsigned long long)st.overflow_dropped_frames,st.peak);
         }
+        if(extra<=0) break;
+        extra--;
+        } /* catch-up ticks */
     }
+    audiocb_exit:
     free(scratch);
     audiocb_lock(); v->thread_started=0; audiocb_unlock();
     fprintf(stderr,"[audiocb] callback thread voice=0x%x exiting (destroyed)\n",
@@ -982,7 +1005,7 @@ static void audiocb_census_dump(void){
             fprintf(stderr,"[audiosink-voice] voice=0x%x wired=%d "
                 "submit_ok=%llu submit_partial=%llu submit_err=%llu "
                 "pull_calls=%llu pull_frames=%llu pull_silence=%llu "
-                "pull_err=%llu resyncs=%llu stall_logs=%llu "
+                "pull_err=%llu resyncs=%llu stall_logs=%llu catchups=%llu "
                 "sink_queued=%u sink_samples=%llu sink_ctx=0x%x "
                 "cb_queued=%d cb_samples=%llu\n",
                 v->voice_va,v->sink_wired,
@@ -995,6 +1018,7 @@ static void audiocb_census_dump(void){
                 (unsigned long long)v->sink_pull_err,
                 (unsigned long long)v->sink_resyncs,
                 (unsigned long long)v->sink_stall_logs,
+                (unsigned long long)v->sink_catchups,
                 squeued,(unsigned long long)ssamples,sctx,
                 v->q_len,(unsigned long long)v->samples_played);
         }
@@ -2347,6 +2371,9 @@ void ac4_boot_GFSDK_PSM_Create(Cpu*c){
     if(arg(c,0)>=0x10000&&gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),0);
     ret_c(c,1); }
 
+/* Round6 movie/save counters (defined with Bink state below;
+ * declared here so UPLAY_SAVE stubs count into the verdict). */
+static Ac4BinkStats bink_stats;
 /* ---- Uplay offline (cdecl). DLC owned, no network, no events. ---- */
 /* Phase 16 track B: AC4_TRACE_UPLAY=1 logs every offline Uplay/Steam
  * shim answer (first 3 + every 1000th per name) with args and caller,
@@ -2419,8 +2446,18 @@ void ac4_boot_UPLAY_OVERLAY_Show(Cpu*c){ uplay_log(c,"UPLAY_OVERLAY_Show",0); re
 void ac4_boot_UPLAY_OVERLAY_SetShopUrl(Cpu*c){ uplay_log(c,"UPLAY_OVERLAY_SetShopUrl",0); ret_c(c,0); }
 void ac4_boot_UPLAY_SAVE_Open(Cpu*c){ uplay_log(c,"UPLAY_SAVE_Open",0); ret_c(c,0); }
 void ac4_boot_UPLAY_SAVE_Close(Cpu*c){ uplay_log(c,"UPLAY_SAVE_Close",1); ret_c(c,1); }
-void ac4_boot_UPLAY_SAVE_Read(Cpu*c){ uplay_log(c,"UPLAY_SAVE_Read",0); ret_c(c,0); }
-void ac4_boot_UPLAY_SAVE_Write(Cpu*c){ uplay_log(c,"UPLAY_SAVE_Write",1); ret_c(c,1); }
+void ac4_boot_UPLAY_SAVE_Read(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_save_reads,1); uplay_log(c,"UPLAY_SAVE_Read",0); ret_c(c,0); }
+void ac4_boot_UPLAY_SAVE_Write(Cpu*c){
+    /* Round6: this stub persists NOTHING. Count + log loudly
+     * (first 4) so a save attempt is verdict-visible; real
+     * persistence needs the guest save format/args proven,
+     * not guessed. Guest file writes (.sav) are the other
+     * path and are timed/counted in kernel32 io stats. */
+    uint64_t n=__sync_fetch_and_add(&bink_stats.uplay_save_writes,1)+1;
+    if(n<=4) fprintf(stderr,"AC4 UPLAY_SAVE_Write #%llu args=%08x %08x %08x %08x "
+        "(offline stub: NOT persisted)\n",(unsigned long long)n,
+        arg(c,0),arg(c,1),arg(c,2),arg(c,3));
+    uplay_log(c,"UPLAY_SAVE_Write",1); ret_c(c,1); }
 void ac4_boot_UPLAY_SAVE_SetName(Cpu*c){ uplay_log(c,"UPLAY_SAVE_SetName",1); ret_c(c,1); }
 void ac4_boot_UPLAY_SAVE_Remove(Cpu*c){ uplay_log(c,"UPLAY_SAVE_Remove",1); ret_c(c,1); }
 void ac4_boot_UPLAY_SAVE_GetSavegames(Cpu*c){
@@ -2467,6 +2504,14 @@ void ac4_boot_SteamAPI_UnregisterCallback(Cpu*c){ uplay_log(c,"SteamAPI_Unregist
 /* Phase 38 movie state for state-driven confirm: open/close counts
  * + attract-open flag. Counters only, no guest-visible change. */
 static unsigned bink38_opens,bink38_closes; static int bink38_attract_open;
+static void bink_stat_add(uint64_t*f,uint64_t v){
+    __sync_fetch_and_add(f,v); }
+void ac4_bink_stats(Ac4BinkStats*out){
+    if(!out) return;
+    uint64_t*dst=(uint64_t*)out;
+    const uint64_t*src=(const uint64_t*)&bink_stats;
+    for(unsigned i=0;i<sizeof(Ac4BinkStats)/sizeof(uint64_t);i++)
+        dst[i]=__sync_fetch_and_add((uint64_t*)&src[i],0); }
 static int bink_kb2_on(void){ static int v=-1;
     if(v<0){ const char*e=getenv("AC4_BINK_KB2");
         v=(e&&e[0]) ? (e[0]!='0') : 1; } return v; }
@@ -2560,7 +2605,8 @@ void ac4_boot_BinkOpen(Cpu*c){ bink_count(0);
                 (bink_kb2_on()&&!sane)?", INSANE header":"");
         }
     }
-    bink38_opens++; if(strstr(f,"attract")) bink38_attract_open=1;
+    bink38_opens++; bink_stat_add(&bink_stats.opens,1);
+    if(strstr(f,"attract")) bink38_attract_open=1;
     fprintf(stderr,"AC4 BinkOpen %s flags=0x%x %ux%u frames=%u fps=%u/%u%s\n",
             f,arg(c,1),w,hgt,frames,fpsn,fpsd,real?"":" (header NOT found, defaults)");
     uint32_t h=ac4_heap_alloc(c,256,1);
@@ -2573,7 +2619,8 @@ void ac4_boot_BinkOpen(Cpu*c){ bink_count(0);
              snprintf(s->path,sizeof s->path,"%s",f); } }
     ret_s(c,h,2); }
 void ac4_boot_BinkClose(Cpu*c){ bink_count(1); uint32_t h=arg(c,0);
-    bink38_closes++; if(bink38_closes>=bink38_opens) bink38_attract_open=0;
+    bink38_closes++; bink_stat_add(&bink_stats.closes,1);
+    if(bink38_closes>=bink38_opens) bink38_attract_open=0;
     if(gok(c,h,20)) fprintf(stderr,"AC4 BinkClose frame %u/%u\n",
                             mem_r32(c,h+12),mem_r32(c,h+8));
     { BinkState*s=bink_state(h,0);
@@ -2581,11 +2628,14 @@ void ac4_boot_BinkClose(Cpu*c){ bink_count(1); uint32_t h=arg(c,0);
              memset(s,0,sizeof*s); } }
     ret_s(c,0,1); }
 void ac4_boot_BinkDoFrame(Cpu*c){ bink_count(2); uint32_t h=arg(c,0);
+    bink_stat_add(&bink_stats.doframe,1);
     BinkState*s=bink_state(h,0);
     if(s&&s->y_ptr&&gok(c,h,20)){
         uint32_t fn=mem_r32(c,h+12);
         if(fn<1)fn=1; if(fn>s->frames)fn=s->frames;
+        if(fn==1&&!s->start_ms&&!s->paused) s->start_ms=mono_ms();
         if(fn!=s->decoded_frame){
+            uint64_t dt0=audiocb_mono_ns();
             if(!s->vid_tried){ s->vid_tried=1;
                 s->vid=ac4_binkvid_open(s->path,s->w,s->h,s->frames,
                                         s->fpsn,s->fpsd); }
@@ -2597,6 +2647,16 @@ void ac4_boot_BinkDoFrame(Cpu*c){ bink_count(2); uint32_t h=arg(c,0);
                     c->mem+s->cr_ptr,s->cr_pitch,
                     c->mem+s->cb_ptr,s->cb_pitch,s->w,s->h);
             if(!ok) bink_fill_black(c,s);
+            { uint64_t dus=(audiocb_mono_ns()-dt0)/1000;
+              bink_stat_add(&bink_stats.decode_us,dus);
+              uint64_t cur=__sync_fetch_and_add(
+                  &bink_stats.decode_max_us,0);
+              while(dus>cur&&!__sync_bool_compare_and_swap(
+                  &bink_stats.decode_max_us,cur,dus))
+                  cur=__sync_fetch_and_add(
+                      &bink_stats.decode_max_us,0);
+              bink_stat_add(ok?&bink_stats.decoded
+                              :&bink_stats.black_fallback,1); }
             s->decoded_frame=fn; s->decoded_ok=ok;
             if(!s->logged_decode){ s->logged_decode=1;
                 /* Phase 69 green verdict: plane means prove decode
@@ -2628,11 +2688,24 @@ void ac4_boot_BinkWait(Cpu*c){ bink_count(3); uint32_t h=arg(c,0);
         if(fn>1&&fn<=s->frames&&s->fpsn){
             uint64_t now=mono_ms();
             if(!s->start_ms) s->start_ms=now;
-            uint64_t due=s->start_ms+
-                (uint64_t)(fn-1)*1000ull*s->fpsd/s->fpsn;
-            if(now<due) ready=1; } }
+            uint64_t due=ac4_bink_due_ms(s->start_ms,fn,
+                                         s->fpsn,s->fpsd);
+            if(now<due){ ready=1;
+                bink_stat_add(&bink_stats.wait_notready,1); } } }
     ret_s(c,ready,1); }
-void ac4_boot_BinkShouldSkip(Cpu*c){ bink_count(4); ret_s(c,0,1); }
+void ac4_boot_BinkShouldSkip(Cpu*c){ bink_count(4);
+    /* Round6: was stubbed 0. Behind schedule by >1 frame the
+     * guest must skip decode or the movie slow-motions and
+     * never catches up (cutscene watchability). Frame 1, the
+     * 1-frame disclaimer and paused movies never skip. */
+    uint32_t h=arg(c,0); BinkState*s=bink_state(h,0);
+    uint32_t skip=0;
+    if(s&&s->frames>1&&!s->paused&&s->start_ms&&gok(c,h,20)){
+        uint32_t fn=mem_r32(c,h+12);
+        if(fn>1&&fn<=s->frames&&ac4_bink_should_skip(
+               mono_ms(),s->start_ms,fn,s->fpsn,s->fpsd)){
+            skip=1; bink_stat_add(&bink_stats.skipped,1); } }
+    ret_s(c,skip,1); }
 void ac4_boot_BinkNextFrame(Cpu*c){ bink_count(5); uint32_t h=arg(c,0);
     if(gok(c,h,20)){ uint32_t frames=mem_r32(c,h+8),fn=mem_r32(c,h+12);
         mem_w32(c,h+16,fn); /* LastFrameNum */
@@ -2667,8 +2740,15 @@ void ac4_boot_BinkGoto(Cpu*c){ BINK_LOG1(7,"BinkGoto","h=0x%x frame=%u flags=0x%
     uint32_t h=arg(c,0);
     if(gok(c,h,20)) mem_w32(c,h+12,arg(c,1)?arg(c,1):1);
     { BinkState*s=bink_state(h,0);
-      if(s){ s->decoded_frame=0; s->start_ms=mono_ms();
-             s->paused=0; } }
+      if(s){ uint32_t fn=arg(c,1)?arg(c,1):1;
+             s->decoded_frame=0; s->paused=0;
+             /* Round6: rebase so frame fn is due NOW. The old
+              * start=now made Wait block (fn-1) intervals
+              * (seek to frame 1000 at 24fps = 41s freeze). */
+             uint64_t now=mono_ms();
+             uint64_t back=ac4_bink_due_ms(0,fn,s->fpsn,s->fpsd);
+             s->start_ms=now>back?now-back:1;
+             bink_stat_add(&bink_stats.gotos,1); } }
     ret_s(c,0,3); }
 void ac4_boot_BinkSetVolume(Cpu*c){ BINK_LOG1(8,"BinkSetVolume","a=0x%x b=0x%x c=0x%x",arg(c,0),arg(c,1),arg(c,2)); ret_s(c,0,3); }
 void ac4_boot_BinkSetSoundSystem(Cpu*c){ BINK_LOG1(9,"BinkSetSoundSystem","fn=0x%x param=0x%x",arg(c,0),arg(c,1)); ret_s(c,1,2); }

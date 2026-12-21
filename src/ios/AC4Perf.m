@@ -6,6 +6,8 @@
 #include "../metal/metal_backend.h"
 #include "../runtime/audio_backend.h"
 #include "../runtime/input_state.h"
+#include "../runtime/kernel32.h" /* round6 io stats */
+#include "../runtime/bink_video.h" /* round6 bink stats */
 @implementation AC4Perf{ NSTimer*_timer; NSFileHandle*_log;
     uint64_t _lastPresents; NSDate*_lastTime; double _fps;
     uint64_t _ticks;
@@ -14,6 +16,8 @@
     uint64_t _vSkipPipe,_vBlits;
     uint64_t _vPasses,_vAttach,_vCopy,_vMaps; /* phase93 */
     uint64_t _vAttachLd,_vAttachSt; /* round4 */
+    Ac4IoStats _vIo; uint64_t _vSyncPipeUs,_vTexUpUs;
+    uint64_t _vCommitWaitUs,_vLockWaitUs,_vUnderrun; /* round6 */
     /* Phase88 session maxima for persistent summary. */
     double _maxFps,_maxRamMB; uint64_t _maxPresents; }
 + (instancetype)shared{static AC4Perf*s;static dispatch_once_t o;
@@ -108,6 +112,10 @@
     if((++_ticks % 5) == 1){
         Ac4MetalStats st; ac4_metal_stats(&st);
         Ac4AudioStats au; ac4_audio_backend_stats(&au);
+        Ac4IoStats io; ac4_k32_io_stats(&io); /* round6 */
+        Ac4BinkStats bk; ac4_bink_stats(&bk);
+        int64_t au_queue_ms = (int64_t)((int64_t)au.frames_submitted -
+            (int64_t)au.frames_consumed) / 48;
         uint64_t kb=0,mouse=0,nonzero=0;
         ac4_input_stats(&kb,&mouse,&nonzero);
         const char *red = st.cb_errors ? "FAIL" :
@@ -175,7 +183,16 @@
                "big_ps_quad=%llu big_ps_geo=%llu "
                "attach_ld_mb_pf=%llu attach_st_mb_pf=%llu "
                "load_pass=%llu mrt_pass=%llu ds_only=%llu "
-               "shadow_ps_create=%llu",
+               "shadow_ps_create=%llu "
+               "load_rd_ms=%llu load_forge_ms=%llu load_wr_ms=%llu "
+               "load_open_ms=%llu load_flush_ms=%llu load_wait_ms=%llu "
+               "load_pipe_ms=%llu load_texup_ms=%llu "
+               "load_commit_ms=%llu load_lock_ms=%llu "
+               "io_rd_mb=%llu io_forge_mb=%llu io_wr_mb=%llu "
+               "save_wr_kb=%llu io_lock_ms=%llu wait_max_ms=%llu "
+               "guest_low=%llu/%llu bink=%llu/%llu/%llu/%llu/%llu "
+               "bink_decode_ms=%llu uplay_save_wr=%llu "
+               "au_queue_ms=%lld au_underrun_new=%llu",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -242,9 +259,8 @@
                (unsigned long long)st.rt_private,
                (unsigned long long)au.frames_rendered,
                (unsigned long long)au.frames_consumed,
-               (long long)(((int64_t)au.frames_rendered -
-                   (int64_t)au.frames_consumed -
-                   (int64_t)au.underrun_frames) / 48),
+               (long long)au_queue_ms, /* round6: was rendered-
+                * consumed-underrun, identically ~0 (1 voice) */
                /* Phase86 truthful watch: recent window since
                 * last verdict, not cumulative err (one early
                 * hang must not fail forever, and discarded
@@ -322,7 +338,34 @@
                (unsigned long long)st.load_action_passes,
                (unsigned long long)st.mrt_passes,
                (unsigned long long)st.ds_only_passes,
-               (unsigned long long)st.shadow_ps_creates);
+               (unsigned long long)st.shadow_ps_creates,
+               (unsigned long long)((io.read_us-_vIo.read_us)/1000),
+               (unsigned long long)((io.forge_read_us-_vIo.forge_read_us)/1000),
+               (unsigned long long)((io.write_us-_vIo.write_us)/1000),
+               (unsigned long long)((io.open_us-_vIo.open_us)/1000),
+               (unsigned long long)((io.flush_us-_vIo.flush_us)/1000),
+               (unsigned long long)((io.wait_us-_vIo.wait_us)/1000),
+               (unsigned long long)((st.sync_pipe_us-_vSyncPipeUs)/1000),
+               (unsigned long long)((st.tex_upload_us-_vTexUpUs)/1000),
+               (unsigned long long)((st.commit_wait_us-_vCommitWaitUs)/1000),
+               (unsigned long long)((st.lock_wait_us-_vLockWaitUs)/1000),
+               (unsigned long long)(io.read_bytes>>20),
+               (unsigned long long)(io.forge_read_bytes>>20),
+               (unsigned long long)(io.write_bytes>>20),
+               (unsigned long long)(io.save_write_bytes>>10),
+               (unsigned long long)(io.lock_wait_us/1000),
+               (unsigned long long)(io.wait_max_us/1000),
+               (unsigned long long)io.guest_low_reads,
+               (unsigned long long)io.guest_low_writes_suppressed,
+               (unsigned long long)bk.opens,
+               (unsigned long long)bk.doframe,
+               (unsigned long long)bk.decoded,
+               (unsigned long long)bk.black_fallback,
+               (unsigned long long)bk.skipped,
+               (unsigned long long)(bk.decode_us/1000),
+               (unsigned long long)bk.uplay_save_writes,
+               (long long)au_queue_ms,
+               (unsigned long long)(au.underrun_frames-_vUnderrun));
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */
@@ -360,6 +403,11 @@
         _vCopy = st.copy_bytes; _vMaps = st.maps; /* phase93 */
         _vAttachLd = st.attach_load_bytes;
         _vAttachSt = st.attach_store_bytes; /* round4 */
+        _vIo = io; _vSyncPipeUs = st.sync_pipe_us; /* round6 */
+        _vTexUpUs = st.tex_upload_us;
+        _vCommitWaitUs = st.commit_wait_us;
+        _vLockWaitUs = st.lock_wait_us;
+        _vUnderrun = au.underrun_frames;
     }
     if(_log){@try{[_log writeData:[l dataUsingEncoding:NSUTF8StringEncoding]];
         [_log synchronizeFile]; /* phase88 flush periodic */ }

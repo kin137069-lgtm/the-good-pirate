@@ -304,9 +304,10 @@ int main(void){
       /* round4 guest Low: AC4_FX_QUALITY=0 (cached per process,
        * run binary with it set and unset) forces quality keys
        * to 0, display keys exact prior. */
-      { const char*fx=getenv("AC4_FX_QUALITY");
-        const char*gl=getenv("AC4_GUEST_LOW");
-        int low=fx&&fx[0]=='0'&&!fx[1]&&!(gl&&gl[0]=='0');
+      const char*fx=getenv("AC4_FX_QUALITY");
+      const char*gl=getenv("AC4_GUEST_LOW");
+      int low=fx&&fx[0]=='0'&&!fx[1]&&!(gl&&gl[0]=='0');
+      {
         CHECK(CALL4(ac4_k32_GetPrivateProfileIntW,sec,
                     gwstr("ShadowQuality"),2,ini)==(low?0u:2u),
               "guest-low ShadowQuality");
@@ -399,12 +400,29 @@ int main(void){
               gwstr("gone"),dbuf,256,ini);
         rdw(dbuf,got,sizeof got);
         CHECK(!strcmp(got,"gone"),"ini deleted section reads default");
+        /* Round6: Graphics_DX11 section delete at fx0 must be
+         * suppressed (display values preserved); otherwise the
+         * exact prior delete semantics apply. */
+        CHECK(CALL4(ac4_k32_WritePrivateProfileStringW,sec,0,0,ini)
+              ==1,"ini delete Graphics_DX11 section returns success");
+        CALL6(ac4_k32_GetPrivateProfileStringW,sec,
+              gwstr("DisplayWidth"),gwstr("1920"),dbuf,256,ini);
+        rdw(dbuf,got,sizeof got);
+        CHECK(!strcmp(got,low?"2560":"1920"),
+              "guest-low section delete suppressed vs deleted");
       } else {
         r=CALL3(ac4_k32_GetPrivateProfileSectionNamesW,dbuf,256,ini);
         CHECK(r==0&&mem_r16(&cpu,dbuf)==0,"ini SectionNames stub empty");
       }
     }
 
+    /* Round6 load_ms split counters moved. */
+    { Ac4IoStats io; ac4_k32_io_stats(&io);
+      CHECK(io.open_calls>0&&io.read_bytes>=9&&io.write_bytes>=16,
+            "io stats open/read/write counted");
+      CHECK(io.forge_read_bytes>=9,"io stats forge reads split");
+      CHECK(io.save_write_bytes>=16,"io stats save writes split");
+      CHECK(io.flush_calls>=1,"io stats flush counted"); }
     ac4_kernel32_shutdown(&cpu);
     printf("kernel32_test: %d checks, %d failures (root %s)\n",checks,failures,root);
     return failures?1:0;

@@ -40,6 +40,36 @@ int ac4_binkvid_frame(void *ctx, uint32_t frame_num,
                       uint8_t *cb, int32_t cb_pitch,
                       uint32_t w, uint32_t h);
 void ac4_binkvid_close(void *ctx);
+/* Phase93 round6 pacing model (pure, host-tested): frame fn
+ * (1-based) is due at start + (fn-1) intervals. ShouldSkip is
+ * the real Bink contract the shim previously stubbed to 0:
+ * when presentation falls more than one frame behind schedule
+ * the guest must be told to skip decoding this frame, or a
+ * slow present path stretches the movie in slow motion and it
+ * never catches up to its audio/clock. */
+static inline uint64_t ac4_bink_due_ms(uint64_t start_ms,
+        uint32_t frame_num, uint32_t fps_num, uint32_t fps_den){
+    if(!fps_num || frame_num<=1) return start_ms;
+    return start_ms + (uint64_t)(frame_num-1)*1000ull*
+           (fps_den?fps_den:1)/fps_num; }
+static inline int ac4_bink_should_skip(uint64_t now_ms,
+        uint64_t start_ms, uint32_t frame_num,
+        uint32_t fps_num, uint32_t fps_den){
+    if(!start_ms || !fps_num || frame_num<=1) return 0;
+    uint64_t due=ac4_bink_due_ms(start_ms,frame_num,fps_num,fps_den);
+    uint64_t interval=1000ull*(fps_den?fps_den:1)/fps_num;
+    if(!interval) interval=1;
+    return now_ms>=due+interval; }
+/* Cumulative movie/save counters for the verdict (bootshims.c
+ * owns them; uplay_save_* count the offline SAVE stubs, whose
+ * Write persists nothing today -- counted loudly, not hidden). */
+typedef struct {
+    uint64_t opens, closes, doframe, decoded, black_fallback;
+    uint64_t skipped, wait_notready, gotos;
+    uint64_t decode_us, decode_max_us;
+    uint64_t uplay_save_writes, uplay_save_reads;
+} Ac4BinkStats;
+void ac4_bink_stats(Ac4BinkStats *out);
 #ifdef __cplusplus
 }
 #endif

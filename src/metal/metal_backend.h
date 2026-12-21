@@ -581,6 +581,16 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * scene creation/draw split judges whether
                   * ShadowQuality=0 removes the class. */
                  uint64_t shadow_ps_creates;
+                 /* Phase93 round6 load_ms split (appended):
+                  * sync pipeline compile time, texture
+                  * replaceRegion upload time, commit semaphore
+                  * wait, and backend-mutex wait (every public
+                  * entry serializes on one recursive mutex, so
+                  * streaming creates block draw encode). */
+                 uint64_t sync_pipe_us, sync_pipe_max_us;
+                 uint64_t tex_upload_us, tex_upload_max_us;
+                 uint64_t commit_wait_us, commit_wait_max_us;
+                 uint64_t lock_wait_us, lock_wait_max_us;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting

@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <pthread.h>
 
 #define AC4_FNV_BASIS 1469598103934665603ull
 #define AC4_FNV_PRIME 1099511628211ull
@@ -18,13 +19,23 @@ static int g_state; /* 0 uninit, 1 manifest, 2 disabled, 3 failed,
                        4 counting-only dry-run (env = "1") */
 static Ac4AstcSidecarStats g_stats;
 static int g_upload_requested; /* AC4_ASTC_UPLOAD=1, read at init */
+/* Phase93 round6: texture creates can arrive on several guest
+ * threads (D3D11 device creation is thread-safe); the shared
+ * sidecar FILE* fseek+fread and the init state were unlocked,
+ * so concurrent lookups could read each other's blob offsets
+ * and upload wrong ASTC payloads. Lock init + blob read only;
+ * BC hashing stays parallel, counters are atomic. */
+static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
+#define STAT_INC(f) __atomic_fetch_add(&g_stats.f,1,__ATOMIC_RELAXED)
+#define STAT_ADD(f,v) __atomic_fetch_add(&g_stats.f,(v),__ATOMIC_RELAXED)
+#define STAT_GET(f) __atomic_load_n(&g_stats.f,__ATOMIC_RELAXED)
 
 static uint32_t rd32(const unsigned char *p) {
     return (uint32_t)p[0] | (uint32_t)p[1] << 8 |
            (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
 }
 
-int ac4_astc_sidecar_init_from_env(void) {
+static int sidecar_init_locked(void) {
     if (g_state)
         return (g_state == 1 || g_state == 4) ? 1
                : g_state == 2 ? 0 : -1;
@@ -92,6 +103,12 @@ int ac4_astc_sidecar_init_from_env(void) {
     return 1;
 }
 
+int ac4_astc_sidecar_init_from_env(void) {
+    pthread_mutex_lock(&g_lock);
+    int rc = sidecar_init_locked();
+    pthread_mutex_unlock(&g_lock);
+    return rc;
+}
 int ac4_astc_sidecar_enabled(void) {
     return ac4_astc_sidecar_init_from_env() == 1;
 }
@@ -102,7 +119,10 @@ int ac4_astc_sidecar_requested(void) {
 }
 
 void ac4_astc_sidecar_stats(Ac4AstcSidecarStats *out) {
-    if (out) *out = g_stats;
+    if (!out) return;
+    pthread_mutex_lock(&g_lock);
+    *out = g_stats;
+    pthread_mutex_unlock(&g_lock);
 }
 
 void ac4_astc_sidecar_stats_dump(void) {
@@ -142,10 +162,12 @@ void ac4_astc_sidecar_stats_dump(void) {
 }
 
 void ac4_astc_sidecar_shutdown(void) {
+    pthread_mutex_lock(&g_lock);
     free(g_entries); g_entries = NULL; g_count = 0;
     if (g_file) fclose(g_file);
     g_file = NULL; g_state = 0; g_upload_requested = 0;
     memset(&g_stats, 0, sizeof g_stats);
+    pthread_mutex_unlock(&g_lock);
 }
 
 static uint32_t bc_block_bytes(uint32_t dxgi_fmt) {
@@ -167,7 +189,7 @@ int ac4_astc_hash_bc_subs(uint32_t dxgi_fmt, uint32_t w, uint32_t h,
         nsubs != mips * slices)
         return -1;
     uint64_t hash = AC4_FNV_BASIS;
-    g_stats.hash_calls++;
+    STAT_INC(hash_calls);
     for (uint32_t s = 0; s < slices; s++)
         for (uint32_t m = 0; m < mips; m++) {
             const Ac4TexSubInit *sub = &subs[s * mips + m];
@@ -216,7 +238,7 @@ int ac4_astc_sidecar_lookup(uint64_t fnv, uint32_t dxgi_fmt,
     if (blob_out) *blob_out = NULL;
     ac4_astc_sidecar_init_from_env();
     if (g_state == 2) return 0; /* disabled: no counter, no log */
-    if (g_state != 1) { g_stats.misses++; return 0; }
+    if (g_state != 1) { STAT_INC(misses); return 0; }
     /* counting-only (4) and load-failed (3) have no payloads:
      * every lookup is an honest miss, never a substitute. */
     uint32_t lo = 0, hi = g_count;
@@ -227,11 +249,11 @@ int ac4_astc_sidecar_lookup(uint64_t fnv, uint32_t dxgi_fmt,
         else if (g_entries[mid].fnv > fnv) hi = mid;
         else { e = &g_entries[mid]; break; }
     }
-    if (!e) { g_stats.misses++; return 0; }
+    if (!e) { STAT_INC(misses); return 0; }
     if (e->dxgi_fmt != dxgi_fmt || e->w != w || e->h != h ||
         e->mips != mips || e->slices != slices) {
-        g_stats.misses++; g_stats.dim_mismatch++;
-        if (g_stats.dim_mismatch<=4 || g_stats.dim_mismatch%100==0)
+        STAT_INC(misses); STAT_INC(dim_mismatch);
+        if (STAT_GET(dim_mismatch)<=4 || STAT_GET(dim_mismatch)%100==0)
         fprintf(stderr, "[astc-sidecar] dim mismatch fnv=%016llx "
                 "entry %ux%u m%u s%u dxgi%u vs create %ux%u m%u s%u "
                 "dxgi%u\n", (unsigned long long)fnv, e->w, e->h,
@@ -245,14 +267,18 @@ int ac4_astc_sidecar_lookup(uint64_t fnv, uint32_t dxgi_fmt,
                                                    e->block_h);
     if (!expect || expect != e->blob_bytes || !mtl || !subs_out ||
         max_subs < mips * slices || !blob_out) {
-        g_stats.misses++;
+        STAT_INC(misses);
         return -1;
     }
     void *blob = malloc(e->blob_bytes ? e->blob_bytes : 1);
-    if (!blob) { g_stats.misses++; return -1; }
-    if (fseek(g_file, (long)e->blob_off, SEEK_SET) != 0 ||
-        fread(blob, 1, e->blob_bytes, g_file) != e->blob_bytes) {
-        free(blob); g_stats.misses++;
+    if (!blob) { STAT_INC(misses); return -1; }
+    pthread_mutex_lock(&g_lock);
+    int read_ok = g_file &&
+        fseek(g_file, (long)e->blob_off, SEEK_SET) == 0 &&
+        fread(blob, 1, e->blob_bytes, g_file) == e->blob_bytes;
+    pthread_mutex_unlock(&g_lock);
+    if (!read_ok) {
+        free(blob); STAT_INC(misses);
         return -1;
     }
     unsigned char *p = blob;
@@ -273,7 +299,7 @@ int ac4_astc_sidecar_lookup(uint64_t fnv, uint32_t dxgi_fmt,
     if (nsubs_out) *nsubs_out = n;
     if (mtl_format_out) *mtl_format_out = mtl;
     *blob_out = blob;
-    g_stats.hits++;
+    STAT_INC(hits);
     return 1;
 }
 
@@ -308,27 +334,27 @@ static int decide_core(uint32_t dxgi_fmt, uint32_t w, uint32_t h,
     if (g_state == 2) return AC4_ASTC_DECIDE_DISABLED;
     uint32_t mtl = policy_mtl(dxgi_fmt);
     if (!mtl) return AC4_ASTC_DECIDE_NOT_BC;
-    g_stats.bc_creates++;
+    STAT_INC(bc_creates);
     const char *why = NULL;
     int rc;
     uint64_t fnv = 0, up_bytes = 0;
     uint32_t up_subs = 0;
     if (!nsubs || !subs) {
-        g_stats.no_subs++; why = "no-subs";
+        STAT_INC(no_subs); why = "no-subs";
         rc = AC4_ASTC_DECIDE_NO_SUBS;
     } else if (nsubs != mips * slices) {
-        g_stats.incomplete++; why = "incomplete-subs";
+        STAT_INC(incomplete); why = "incomplete-subs";
         rc = AC4_ASTC_DECIDE_INCOMPLETE;
     } else if (ac4_astc_hash_bc_subs(dxgi_fmt, w, h, mips, slices,
                                      subs, nsubs, &fnv) != 0) {
-        g_stats.hash_fail++; why = "hash-fail";
+        STAT_INC(hash_fail); why = "hash-fail";
         rc = AC4_ASTC_DECIDE_HASH_FAIL;
     } else {
-        g_stats.hashed++;
-        g_stats.would_override++;
-        if (dxgi_fmt == 71) g_stats.would_bc1++;
-        else if (dxgi_fmt == 74) g_stats.would_bc2++;
-        else g_stats.would_bc3++;
+        STAT_INC(hashed);
+        STAT_INC(would_override);
+        if (dxgi_fmt == 71) STAT_INC(would_bc1);
+        else if (dxgi_fmt == 74) STAT_INC(would_bc2);
+        else STAT_INC(would_bc3);
         /* Lookup for real (manifest) or honest miss (counting /
          * load-failed). Dim mismatch is a miss inside lookup. */
         Ac4TexSubInit *astc_subs =
@@ -350,18 +376,18 @@ static int decide_core(uint32_t dxgi_fmt, uint32_t w, uint32_t h,
                 hit_mtl, w, h, mips, slices, astc_subs, astc_nsubs,
                 &bytes) && astc_nsubs == nsubs && bytes > 0;
             if (!valid) {
-                g_stats.upload_reject++;
+                STAT_INC(upload_reject);
                 why = "hit-reject-invalid-astc-subs";
                 rc = AC4_ASTC_DECIDE_HIT_REJECT;
                 ac4_astc_sidecar_free_blob(blob);
                 free(astc_subs);
             } else if (allow_upload && out) {
-                g_stats.uploaded++;
-                if (dxgi_fmt == 71) g_stats.uploaded_bc1++;
-                else if (dxgi_fmt == 74) g_stats.uploaded_bc2++;
-                else g_stats.uploaded_bc3++;
-                g_stats.upload_bytes += bytes;
-                g_stats.upload_subs += astc_nsubs;
+                STAT_INC(uploaded);
+                if (dxgi_fmt == 71) STAT_INC(uploaded_bc1);
+                else if (dxgi_fmt == 74) STAT_INC(uploaded_bc2);
+                else STAT_INC(uploaded_bc3);
+                STAT_ADD(upload_bytes, bytes);
+                STAT_ADD(upload_subs, astc_nsubs);
                 up_bytes = bytes; up_subs = astc_nsubs;
                 out->subs = astc_subs; out->nsubs = astc_nsubs;
                 out->mtl_format = hit_mtl; out->blob = blob;
@@ -369,14 +395,14 @@ static int decide_core(uint32_t dxgi_fmt, uint32_t w, uint32_t h,
                 why = "hit-upload";
                 rc = AC4_ASTC_DECIDE_HIT_UPLOAD;
             } else {
-                g_stats.override_suppressed++;
+                STAT_INC(override_suppressed);
                 why = "hit-dryrun-suppressed";
                 rc = AC4_ASTC_DECIDE_HIT_DRYRUN;
                 ac4_astc_sidecar_free_blob(blob);
                 free(astc_subs);
             }
         } else {
-            if (!astc_subs) g_stats.misses++;
+            if (!astc_subs) STAT_INC(misses);
             why = "miss";
             rc = AC4_ASTC_DECIDE_MISS;
             ac4_astc_sidecar_free_blob(blob);
@@ -385,13 +411,13 @@ static int decide_core(uint32_t dxgi_fmt, uint32_t w, uint32_t h,
         if (fnv_out) *fnv_out = fnv;
         if (mtl_out) *mtl_out = mtl;
     }
-    if (rc != AC4_ASTC_DECIDE_HIT_UPLOAD) g_stats.fallback++;
+    if (rc != AC4_ASTC_DECIDE_HIT_UPLOAD) STAT_INC(fallback);
     /* Phase 67: sampled decide lines for BOTH outcomes. Phase 66
      * sampled only uploads and let unsampled uploads fall into the
      * fallback print (lookup=hit-upload action=fallback-prior-path
      * would_override_mtl=0), faking an ASTC regression on device.
      * An upload must never print fallback; unsampled = silent. */
-    if (g_stats.bc_creates<=20 || g_stats.bc_creates%100==0) {
+    if (STAT_GET(bc_creates)<=20 || STAT_GET(bc_creates)%100==0) {
         if (rc == AC4_ASTC_DECIDE_HIT_UPLOAD)
             fprintf(stderr, "[astc-sidecar] decide bc#%llu fmt=%u %ux%u "
                     "mips=%u slices=%u nsubs=%u fnv=%016llx lookup=%s "
@@ -412,7 +438,7 @@ static int decide_core(uint32_t dxgi_fmt, uint32_t w, uint32_t h,
                      rc == AC4_ASTC_DECIDE_HIT_REJECT) ? mtl : 0,
                     allow_upload ? 0 : 1);
     }
-    if (g_stats.bc_creates%100==0)
+    if (STAT_GET(bc_creates)%100==0)
         fprintf(stderr, "[astc-sidecar] verdict bc=%llu uploaded=%llu "
                 "fallback=%llu upload_bytes=%llu\n",
                 (unsigned long long)g_stats.bc_creates,

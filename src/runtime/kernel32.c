@@ -100,6 +100,14 @@ typedef struct {
     int type; FILE*f; DIR*d; char pattern[128]; char dirpath[1024];
     int signaled, manual_reset; int32_t count, max_count;
     uint64_t bytes_read; /* phase 10: forge streaming census (dirpath=rel path) */
+    /* Phase93 round6: per-handle file lock + pin refs. The old
+     * single global lock serialized forge streaming, Wwise .pck
+     * reads and save fsync against each other for the whole
+     * transfer; now only same-handle seek+transfer serializes
+     * (shared FILE position), different handles run parallel.
+     * refs includes the owner ref dropped by CloseHandle; a
+     * slot with refs>0 is never reused/memset. */
+    pthread_mutex_t*flock; int refs, closing;
     uint32_t start_va, param, tid; pthread_t owner; int owner_valid;
     uint32_t owner_tid, last_set_tid, last_set_ret; /* phase25 diag */
     Ac4Thread*thread;
@@ -148,6 +156,19 @@ static uint64_t mono_us(void){
     struct timespec ts; clock_gettime(AC4_CLOCK_MONOTONIC,&ts);
     return (uint64_t)ts.tv_sec*1000000ull + (uint64_t)(ts.tv_nsec/1000);
 }
+/* Phase93 round6 IO/wait timing (see kernel32.h Ac4IoStats). */
+static Ac4IoStats io_stats;
+static void io_add(uint64_t*f,uint64_t v){
+    __atomic_fetch_add(f,v,__ATOMIC_RELAXED); }
+static void io_max(uint64_t*f,uint64_t v){
+    uint64_t cur=__atomic_load_n(f,__ATOMIC_RELAXED);
+    while(v>cur&&!__atomic_compare_exchange_n(f,&cur,v,0,
+        __ATOMIC_RELAXED,__ATOMIC_RELAXED)){} }
+void ac4_k32_io_stats(Ac4IoStats*out){
+    if(!out) return;
+    uint64_t*dst=(uint64_t*)out; const uint64_t*src=(const uint64_t*)&io_stats;
+    for(unsigned i=0;i<sizeof(Ac4IoStats)/sizeof(uint64_t);i++)
+        dst[i]=__atomic_load_n(&src[i],__ATOMIC_RELAXED); }
 static void sleep_ms(uint32_t ms){
     struct timespec ts; ts.tv_sec=ms/1000; ts.tv_nsec=(long)(ms%1000)*1000000l;
     nanosleep(&ts,NULL);
@@ -419,7 +440,8 @@ static int copy_file(const char*src,const char*dst){
 
 /* ---- handle table ---- */
 static uint32_t handle_new(int type){
-    for(int i=0;i<MAX_HANDLES;i++) if(G.handles[i].type==H_FREE){
+    for(int i=0;i<MAX_HANDLES;i++) if(G.handles[i].type==H_FREE
+        &&G.handles[i].refs==0){ /* round6: pinned slot not reused */
         memset(&G.handles[i],0,sizeof(Handle)); G.handles[i].type=type;
         return 0x100u+4u*(uint32_t)i; }
     return 0;
@@ -438,6 +460,7 @@ static Handle*handle_get(uint32_t h){
 int ac4_kernel32_init(Cpu*c,const char*game_root,const char*save_root){
     for(int i=0;i<MAX_HANDLES;i++){ Handle*h=&G.handles[i];
         if(h->type==H_FILE && h->f) fclose(h->f);
+        if(h->flock){ pthread_mutex_destroy(h->flock); free(h->flock); }
         if(h->type==H_FIND && h->d) closedir(h->d); }
     for(int i=0;i<G.ncss;i++){ pthread_mutex_destroy(&G.css[i]->mtx);
         pthread_cond_destroy(&G.css[i]->cond); free(G.css[i]); }
@@ -483,6 +506,9 @@ int ac4_kernel32_init(Cpu*c,const char*game_root,const char*save_root){
 void ac4_kernel32_shutdown(Cpu*c){ (void)c;
     for(int i=0;i<MAX_HANDLES;i++){ Handle*h=&G.handles[i];
         if(h->type==H_FILE && h->f) fclose(h->f);
+        if(h->flock){ pthread_mutex_destroy(h->flock);
+            free(h->flock); h->flock=NULL; }
+        h->refs=0; h->closing=0;
         if(h->type==H_FIND && h->d) closedir(h->d); h->type=H_FREE; }
 }
 
@@ -716,7 +742,7 @@ void ac4_watch36_file_dump(const char*tag){
     pthread_mutex_unlock(&w36_lock); }
 
 /* ---- file I/O ---- */
-static uint32_t create_file_common(Cpu*c,const char*guest,uint32_t access,
+static uint32_t create_file_inner(Cpu*c,const char*guest,uint32_t access,
                                    uint32_t disposition){
     char rel[1024], host[1024];
     normalize_rel(guest,rel,sizeof rel);
@@ -771,15 +797,28 @@ static uint32_t create_file_common(Cpu*c,const char*guest,uint32_t access,
         fprintf(stderr,"AC4 file open FAIL %s access=0x%x disp=%u (fopen)\n",rel,access,disposition);
         set_err(c,host_errno()==2?ERR_FILE_NOT_FOUND:ERR_ACCESS_DENIED);
         return INVALID_HANDLE_VALUE; }
-    glock(); uint32_t h=handle_new(H_FILE);
+    pthread_mutex_t*flock=malloc(sizeof*flock);
+    if(flock) pthread_mutex_init(flock,NULL);
+    glock(); uint32_t h=flock?handle_new(H_FILE):0;
     if(h){ Handle*hd=handle_get(h); hd->f=f; hd->bytes_read=0;
+           hd->flock=flock; hd->refs=1; hd->closing=0;
            snprintf(hd->dirpath,sizeof hd->dirpath,"%s",rel); }
     gunlock();
-    if(!h){ fclose(f); set_err(c,ERR_NOT_ENOUGH_MEMORY); return INVALID_HANDLE_VALUE; }
+    if(!h){ if(flock){ pthread_mutex_destroy(flock); free(flock); }
+        fclose(f); set_err(c,ERR_NOT_ENOUGH_MEMORY); return INVALID_HANDLE_VALUE; }
     w36_open(rel,access,disposition,1);
     if(strstr(rel,".forge")||log_sample(0,40,50))
         fprintf(stderr,"AC4 file open %s access=0x%x disp=%u h=0x%x\n",
             rel,access,disposition,h);
+    return h;
+}
+static uint32_t create_file_common(Cpu*c,const char*guest,uint32_t access,
+                                   uint32_t disposition){
+    uint64_t t0=mono_us();
+    uint32_t h=create_file_inner(c,guest,access,disposition);
+    uint64_t dt=mono_us()-t0;
+    io_add(&io_stats.open_calls,1); io_add(&io_stats.open_us,dt);
+    io_max(&io_stats.open_max_us,dt);
     return h;
 }
 int ac4_k32_read_bundle_file(const char*guest_path,void*buf,int cap){
@@ -816,6 +855,42 @@ static pthread_mutex_t ac4_file_lock = {{0}};
 #else
 static pthread_mutex_t ac4_file_lock = PTHREAD_MUTEX_INITIALIZER;
 #endif
+/* Phase93 round6 pin protocol: ac4_file_lock now only guards
+ * handle lookup/pin/close bookkeeping (brief); seek+transfer
+ * runs under the per-handle flock, so forge streaming, Wwise
+ * .pck reads and a save fsync on different handles proceed in
+ * parallel instead of serializing on one global lock held for
+ * the whole fread/fwrite/fsync. Same-handle order is exact
+ * prior semantics. Close marks closing + drops the owner ref;
+ * the flock is destroyed by whoever drops the last ref, and a
+ * pinned slot (refs>0) is never reused by handle_new. */
+static Handle*file_pin(uint32_t h,char*dirpath,int dir_cap){
+    pthread_mutex_lock(&ac4_file_lock);
+    Handle*hd=handle_get(h);
+    if(!hd||hd->type!=H_FILE||!hd->f||!hd->flock||hd->closing){
+        pthread_mutex_unlock(&ac4_file_lock); return NULL; }
+    hd->refs++;
+    if(dirpath) snprintf(dirpath,(size_t)dir_cap,"%s",hd->dirpath);
+    pthread_mutex_unlock(&ac4_file_lock);
+    return hd;
+}
+static void file_unpin(Handle*hd){
+    pthread_mutex_t*dead=NULL;
+    pthread_mutex_lock(&ac4_file_lock);
+    if(--hd->refs==0&&hd->closing){ dead=hd->flock; hd->flock=NULL; }
+    pthread_mutex_unlock(&ac4_file_lock);
+    if(dead){ pthread_mutex_destroy(dead); free(dead); }
+}
+/* Lock the handle flock (timed); 0 if closed under us. */
+static int file_lock_handle(Handle*hd){
+    uint64_t t0=mono_us();
+    pthread_mutex_lock(hd->flock);
+    io_add(&io_stats.lock_wait_us,mono_us()-t0);
+    if(hd->closing){ pthread_mutex_unlock(hd->flock); return 0; }
+    return 1;
+}
+static int io_is_save_path(const char*path){
+    return path&&(strstr(path,".sav")||strstr(path,".SAV")); }
 /* Phase 29 texcorr helpers (see kernel32.h). */
 int ac4_texcorr_on(void){ static int v=-1;
     if(v<0){ const char*e=getenv("AC4_TRACE_TEXCORR");
@@ -893,19 +968,15 @@ void ac4_k32_ReadFile(Cpu*c){
     if(h==STD_IN_HANDLE){ ret_stdcall(c,1,5); return; } /* no stdin: EOF */
     if(count && !guest_ok(c,buf,count)){ set_err(c,ERR_INVALID_PARAMETER);
         ret_stdcall(c,0,5); return; }
-    /* Phase 68: file lock held from handle lookup through transfer
-     * (and dirpath copied out under it). Before, CloseHandle on
-     * another guest thread could fclose + free/reuse the slot
-     * between the type check and fread, or while dirpath was read
-     * after unlock: use-after-close on the streaming path.
-     * Lock order file->global everywhere; no path takes global
-     * then file. */
-    pthread_mutex_lock(&ac4_file_lock);
-    Handle*hd=handle_get(h);
-    if(!hd || hd->type!=H_FILE || !hd->f){
-        pthread_mutex_unlock(&ac4_file_lock);
+    /* Phase68 use-after-close guard, round6 per-handle: pin
+     * under the brief global lock, transfer under this
+     * handle's flock only (parallel across handles). */
+    char dirpath[1024];
+    Handle*hd=file_pin(h,dirpath,sizeof dirpath);
+    if(!hd){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,5); return; }
+    if(!file_lock_handle(hd)){ file_unpin(hd);
         set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,5); return; }
-    char dirpath[1024]; snprintf(dirpath,sizeof dirpath,"%s",hd->dirpath);
+    uint64_t t0=mono_us();
     uint32_t ov=arg(c,4); size_t n;
     int64_t off=overlapped_offset(c,ov);
     int seek_ok=1;
@@ -913,9 +984,16 @@ void ac4_k32_ReadFile(Cpu*c){
     int64_t pos_before=off>=0?off:(int64_t)ftello(hd->f);
     n=(count&&seek_ok)?fread(c->mem+buf,1,count,hd->f):0;
     hd->bytes_read+=n;
-    w36_io(hd->dirpath,0,pos_before,(uint32_t)n);
-    texcorr_log_read(c,h,hd->dirpath,pos_before,count,(uint32_t)n,buf);
-    pthread_mutex_unlock(&ac4_file_lock);
+    w36_io(dirpath,0,pos_before,(uint32_t)n);
+    texcorr_log_read(c,h,dirpath,pos_before,count,(uint32_t)n,buf);
+    uint64_t dt=mono_us()-t0;
+    pthread_mutex_unlock(hd->flock);
+    file_unpin(hd);
+    io_add(&io_stats.read_calls,1); io_add(&io_stats.read_bytes,n);
+    io_add(&io_stats.read_us,dt); io_max(&io_stats.read_max_us,dt);
+    if(texcorr_is_forge(dirpath)){
+        io_add(&io_stats.forge_read_bytes,n);
+        io_add(&io_stats.forge_read_us,dt); }
     if(guest_ok(c,outp,4)) mem_w32(c,outp,(uint32_t)n);
     if(ov) overlapped_complete(c,ov,(uint32_t)n,(n<count&&count)?38:0,dirpath,off);
     ret_stdcall(c,1,5); /* EOF is success with 0 bytes, as Win32 */
@@ -929,19 +1007,24 @@ void ac4_k32_WriteFile(Cpu*c){
         fwrite(c->mem+buf,1,count,h==STD_OUT_HANDLE?stdout:stderr);
         if(guest_ok(c,outp,4)) mem_w32(c,outp,count);
         ret_stdcall(c,1,5); return; }
-    pthread_mutex_lock(&ac4_file_lock); /* phase68: see ReadFile */
-    Handle*hd=handle_get(h);
-    if(!hd || hd->type!=H_FILE || !hd->f){
-        pthread_mutex_unlock(&ac4_file_lock);
+    char dirpath[1024];
+    Handle*hd=file_pin(h,dirpath,sizeof dirpath);
+    if(!hd){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,5); return; }
+    if(!file_lock_handle(hd)){ file_unpin(hd);
         set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,5); return; }
-    char dirpath[1024]; snprintf(dirpath,sizeof dirpath,"%s",hd->dirpath);
+    uint64_t t0=mono_us();
     uint32_t ov=arg(c,4); size_t n;
     int64_t off=overlapped_offset(c,ov);
     int seek_ok=1;
     if(off>=0&&overlapped_seek(hd->f,off)<0) seek_ok=0;
     int64_t wpos=off>=0?off:(int64_t)ftello(hd->f);
     n=(count&&seek_ok)?fwrite(c->mem+buf,1,count,hd->f):0;
-    pthread_mutex_unlock(&ac4_file_lock);
+    uint64_t dt=mono_us()-t0;
+    pthread_mutex_unlock(hd->flock);
+    file_unpin(hd);
+    io_add(&io_stats.write_calls,1); io_add(&io_stats.write_bytes,n);
+    io_add(&io_stats.write_us,dt); io_max(&io_stats.write_max_us,dt);
+    if(io_is_save_path(dirpath)) io_add(&io_stats.save_write_bytes,n);
     w36_io(dirpath,1,wpos,(uint32_t)n);
     if(guest_ok(c,outp,4)) mem_w32(c,outp,(uint32_t)n);
     if(ov) overlapped_complete(c,ov,(uint32_t)n,n==count?0:5,dirpath,off);
@@ -950,20 +1033,20 @@ void ac4_k32_WriteFile(Cpu*c){
 void ac4_k32_SetFilePointer(Cpu*c){
     uint32_t h=arg(c,0); int32_t dist=(int32_t)arg(c,1);
     uint32_t highp=arg(c,2), method=arg(c,3);
-    pthread_mutex_lock(&ac4_file_lock); /* phase68: see ReadFile */
-    Handle*hd=handle_get(h);
-    if(!hd || hd->type!=H_FILE || !hd->f){
-        pthread_mutex_unlock(&ac4_file_lock);
+    Handle*hd=file_pin(h,NULL,0);
+    if(!hd){ set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0xffffffffu,4); return; }
+    if(!file_lock_handle(hd)){ file_unpin(hd);
         set_err(c,ERR_INVALID_HANDLE);
         ret_stdcall(c,0xffffffffu,4); return; }
     int64_t off=dist;
     if(guest_ok(c,highp,4)) off=((int64_t)(int32_t)mem_r32(c,highp)<<32)|(uint32_t)dist;
     int whence=method==0?SEEK_SET:method==1?SEEK_CUR:method==2?SEEK_END:-1;
     if(whence<0 || fseek(hd->f,(long)off,whence)!=0){
-        pthread_mutex_unlock(&ac4_file_lock);
+        pthread_mutex_unlock(hd->flock); file_unpin(hd);
         set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0xffffffffu,4); return; }
     long pos=ftell(hd->f);
-    pthread_mutex_unlock(&ac4_file_lock);
+    pthread_mutex_unlock(hd->flock); file_unpin(hd);
     if(guest_ok(c,highp,4)) mem_w32(c,highp,(uint32_t)((uint64_t)pos>>32));
     set_err(c,ERR_SUCCESS);
     ret_stdcall(c,(uint32_t)pos,4);
@@ -974,14 +1057,14 @@ static int64_t file_size_of(FILE*f){
 }
 void ac4_k32_GetFileSize(Cpu*c){
     uint32_t highp=arg(c,1);
-    pthread_mutex_lock(&ac4_file_lock); /* phase68: see ReadFile */
-    Handle*hd=handle_get(arg(c,0));
-    if(!hd || hd->type!=H_FILE || !hd->f){
-        pthread_mutex_unlock(&ac4_file_lock);
+    Handle*hd=file_pin(arg(c,0),NULL,0);
+    if(!hd){ set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0xffffffffu,2); return; }
+    if(!file_lock_handle(hd)){ file_unpin(hd);
         set_err(c,ERR_INVALID_HANDLE);
         ret_stdcall(c,0xffffffffu,2); return; }
     int64_t sz=file_size_of(hd->f);
-    pthread_mutex_unlock(&ac4_file_lock);
+    pthread_mutex_unlock(hd->flock); file_unpin(hd);
     if(sz<0){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0xffffffffu,2); return; }
     if(guest_ok(c,highp,4)) mem_w32(c,highp,(uint32_t)((uint64_t)sz>>32));
     set_err(c,ERR_SUCCESS);
@@ -989,13 +1072,13 @@ void ac4_k32_GetFileSize(Cpu*c){
 }
 void ac4_k32_GetFileSizeEx(Cpu*c){
     uint32_t outp=arg(c,1);
-    pthread_mutex_lock(&ac4_file_lock); /* phase68: see ReadFile */
-    Handle*hd=handle_get(arg(c,0));
-    if(!hd || hd->type!=H_FILE || !hd->f || !guest_ok(c,outp,8)){
-        pthread_mutex_unlock(&ac4_file_lock);
+    Handle*hd=file_pin(arg(c,0),NULL,0);
+    if(!hd || !guest_ok(c,outp,8)){ if(hd) file_unpin(hd);
+        set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,2); return; }
+    if(!file_lock_handle(hd)){ file_unpin(hd);
         set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,2); return; }
     int64_t sz=file_size_of(hd->f);
-    pthread_mutex_unlock(&ac4_file_lock);
+    pthread_mutex_unlock(hd->flock); file_unpin(hd);
     if(sz<0){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
     mem_w64(c,outp,(uint64_t)sz); ret_stdcall(c,1,2);
 }
@@ -1004,19 +1087,32 @@ void ac4_k32_CloseHandle(Cpu*c){
     if(h==STD_IN_HANDLE||h==STD_OUT_HANDLE||h==STD_ERR_HANDLE
        || h==0xffffffffu /* GetCurrentProcess pseudo */ || h==0xfffffffeu){
         ret_stdcall(c,1,1); return; } /* pseudo/std: no-op (documented) */
-    /* Phase 68: file lock outer (file->global order) so fclose
-     * cannot race a concurrent ReadFile/WriteFile transfer. */
+    /* Round6: file handles close via pin protocol (closing +
+     * owner-ref drop; in-flight transfers on this handle finish
+     * or abort, other handles never block). Other handle types
+     * keep the exact prior file->global order. */
     pthread_mutex_lock(&ac4_file_lock);
-    glock(); Handle*hd=handle_get(h); uint32_t ok=0;
+    Handle*hd=handle_get(h);
+    if(hd&&hd->type==H_FILE&&hd->f&&hd->flock){
+        char dirpath[1024];
+        snprintf(dirpath,sizeof dirpath,"%s",hd->dirpath);
+        uint64_t br=hd->bytes_read;
+        hd->type=H_FREE; hd->closing=1;
+        pthread_mutex_unlock(&ac4_file_lock);
+        if(strstr(dirpath,".forge")||log_sample(5,40,50))
+            fprintf(stderr,"AC4 file close %s bytes_read=%llu\n",
+                    dirpath,(unsigned long long)br);
+        pthread_mutex_lock(hd->flock);
+        fclose(hd->f); hd->f=NULL;
+        pthread_mutex_unlock(hd->flock);
+        file_unpin(hd); /* owner ref */
+        ret_stdcall(c,1,1); return;
+    }
+    glock(); uint32_t ok=0;
     { static int te=-1; if(te<0) te=getenv("AC4_TRACE_EVENTS")?1:0;
       if(te&&hd&&hd->type==H_EVENT) fprintf(stderr,"[ev18] close-event h=%x ret=%x\n",
         h,mem_r32(c,c->esp)); }
-    if(hd){ if(hd->type==H_FILE && hd->f){
-                if(strstr(hd->dirpath,".forge")||log_sample(5,40,50))
-                    fprintf(stderr,"AC4 file close %s bytes_read=%llu\n",
-                        hd->dirpath,(unsigned long long)hd->bytes_read);
-                fclose(hd->f); }
-            if(hd->type==H_FIND && hd->d) closedir(hd->d);
+    if(hd){ if(hd->type==H_FIND && hd->d) closedir(hd->d);
             hd->type=H_FREE; hd->f=NULL; hd->d=NULL; ok=1; }
     gunlock();
     pthread_mutex_unlock(&ac4_file_lock);
@@ -1026,32 +1122,34 @@ void ac4_k32_CloseHandle(Cpu*c){
 void ac4_k32_GetFileType(Cpu*c){
     uint32_t h=arg(c,0); uint32_t t=0; /* FILE_TYPE_UNKNOWN */
     if(h==STD_IN_HANDLE||h==STD_OUT_HANDLE||h==STD_ERR_HANDLE) t=2; /* CHAR */
-    else { Handle*hd=handle_get(h); if(hd && hd->type==H_FILE) t=1; /* DISK */ }
+    else { pthread_mutex_lock(&ac4_file_lock);
+           Handle*hd=handle_get(h);
+           if(hd && hd->type==H_FILE) t=1; /* DISK */
+           pthread_mutex_unlock(&ac4_file_lock); }
     if(!t) set_err(c,ERR_INVALID_HANDLE);
     ret_stdcall(c,t,1);
 }
 void ac4_k32_SetEndOfFile(Cpu*c){
-    pthread_mutex_lock(&ac4_file_lock); /* phase68: see ReadFile */
-    Handle*hd=handle_get(arg(c,0));
-    if(!hd || hd->type!=H_FILE || !hd->f){
-        pthread_mutex_unlock(&ac4_file_lock);
-        set_err(c,ERR_INVALID_HANDLE);
-        ret_stdcall(c,0,1); return; }
+    Handle*hd=file_pin(arg(c,0),NULL,0);
+    if(!hd){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,1); return; }
+    if(!file_lock_handle(hd)){ file_unpin(hd);
+        set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,1); return; }
     fflush(hd->f); long pos=ftell(hd->f);
     int ok=ftruncate(fileno(hd->f),pos)==0;
-    pthread_mutex_unlock(&ac4_file_lock);
+    pthread_mutex_unlock(hd->flock); file_unpin(hd);
     if(!ok) set_err(c,ERR_ACCESS_DENIED);
     ret_stdcall(c,ok?1:0,1);
 }
 void ac4_k32_FlushFileBuffers(Cpu*c){
-    pthread_mutex_lock(&ac4_file_lock); /* phase68: see ReadFile */
-    Handle*hd=handle_get(arg(c,0));
-    if(!hd || hd->type!=H_FILE || !hd->f){
-        pthread_mutex_unlock(&ac4_file_lock);
-        set_err(c,ERR_INVALID_HANDLE);
-        ret_stdcall(c,0,1); return; }
+    Handle*hd=file_pin(arg(c,0),NULL,0);
+    if(!hd){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,1); return; }
+    if(!file_lock_handle(hd)){ file_unpin(hd);
+        set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,1); return; }
+    uint64_t t0=mono_us();
     fflush(hd->f); fsync(fileno(hd->f));
-    pthread_mutex_unlock(&ac4_file_lock);
+    uint64_t dt=mono_us()-t0;
+    pthread_mutex_unlock(hd->flock); file_unpin(hd);
+    io_add(&io_stats.flush_calls,1); io_add(&io_stats.flush_us,dt);
     ret_stdcall(c,1,1);
 }
 static uint32_t delete_file_common(Cpu*c,const char*guest){
@@ -1610,6 +1708,7 @@ static int wait_one(Handle*hd,uint32_t timeout_ms){
         if(sig) return 1;
         if(timeout_ms==0) return 0;
         if(timeout_ms!=0xffffffffu && mono_us()>=deadline) return 0;
+        io_add(&io_stats.wait_polls,1);
         sleep_ms(1);
     }
 }
@@ -1670,7 +1769,11 @@ void ac4_k32_WaitForSingleObject(Cpu*c){
         h,hd->type,hd->manual_reset,hd->signaled,mem_r32(c,c->esp)); }
     if(spin23_on()&&timeout==0xffffffffu) spin23_log(c,"wfso-infinite",h,(uint32_t)hd->type);
     int w25=cs25_wait_begin(c,"wfso",h,timeout);
+    uint64_t wt0=mono_us();
     int r=wait_one(hd,timeout);
+    uint64_t wdt=mono_us()-wt0;
+    io_add(&io_stats.wait_calls,1); io_add(&io_stats.wait_us,wdt);
+    io_max(&io_stats.wait_max_us,wdt);
     cs25_wait_end(w25);
     if(r&&hd->type==H_MUTEX) hd->owner_tid=ac4_teb_r32(c,0x24);
     { static int te=-1; if(te<0) te=getenv("AC4_TRACE_EVENTS")?1:0;
@@ -1726,6 +1829,7 @@ void ac4_k32_WaitForMultipleObjects(Cpu*c){
         if(timeout==0){ cs25_wait_end(w25); ret_stdcall(c,WAIT_TIMEOUT,4); return; }
         if(timeout!=0xffffffffu && mono_us()>=deadline){
             cs25_wait_end(w25); ret_stdcall(c,WAIT_TIMEOUT,4); return; }
+        io_add(&io_stats.wait_polls,1);
         sleep_ms(1);
     }
 }
@@ -2401,6 +2505,7 @@ void ac4_k32_WaitForMultipleObjectsEx(Cpu*c){
         if(r){ cs25_wait_end(w25); ret_stdcall(c,WAIT_OBJECT_0+(wait_all?0:first),5); return; }
         if(timeout==0||(timeout!=0xffffffffu&&mono_us()>=deadline)){
             cs25_wait_end(w25); ret_stdcall(c,WAIT_TIMEOUT,5); return; }
+        io_add(&io_stats.wait_polls,1);
         sleep_ms(1); } }
 void ac4_k32_MoveFileA(Cpu*c){ char a[512],b[512],ra[1024],rb[1024],src[1024],dst[1024];
     if(guest_str(c,arg(c,0),a,sizeof a)<0||guest_str(c,arg(c,1),b,sizeof b)<0){
@@ -2431,17 +2536,17 @@ void ac4_k32_GetFileTime(Cpu*c){
 void ac4_k32_SetFileTime(Cpu*c){ ret_stdcall(c,1,4); }
 void ac4_k32_GetFileInformationByHandle(Cpu*c){
     uint32_t buf=arg(c,1);
-    pthread_mutex_lock(&ac4_file_lock); /* phase68: see ReadFile */
-    Handle*hd=handle_get(arg(c,0));
-    if(!hd||!guest_ok(c,buf,52)){
-        pthread_mutex_unlock(&ac4_file_lock);
+    Handle*hd=file_pin(arg(c,0),NULL,0);
+    if(!hd||!guest_ok(c,buf,52)){ if(hd) file_unpin(hd);
+        set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,2); return; }
+    if(!file_lock_handle(hd)){ file_unpin(hd);
         set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,2); return; }
     memset(c->mem+buf,0,52);
     mem_w32(c,buf,0x80); /* FILE_ATTRIBUTE_NORMAL */
-    if(hd->type==H_FILE&&hd->f){ long cur=ftell(hd->f); fseek(hd->f,0,SEEK_END);
+    { long cur=ftell(hd->f); fseek(hd->f,0,SEEK_END);
         long sz=ftell(hd->f); fseek(hd->f,cur,SEEK_SET);
         mem_w32(c,buf+28,(uint32_t)(sz>>32)); mem_w32(c,buf+32,(uint32_t)sz); }
-    pthread_mutex_unlock(&ac4_file_lock);
+    pthread_mutex_unlock(hd->flock); file_unpin(hd);
     mem_w32(c,buf+40,1); /* nNumberOfLinks */
     ret_stdcall(c,1,2); }
 void ac4_k32_FindFirstFileExA(Cpu*c){
@@ -2810,6 +2915,7 @@ void ac4_k32_GetPrivateProfileIntW(Cpu*c){
         sec,key,def,ret,parsed?"found":(found?"unparsable":"default"),file);
     { int lk=guest_low_on()?guest_low_key(sec,key):-1;
       if(lk>=0){ static unsigned seen[10];
+        io_add(&io_stats.guest_low_reads,1);
         /* name each overridden knob once (verdict evidence) */
         if(!seen[lk]++) fprintf(stderr,
             "[guest-low] %s %u->0 (fx0 Low preset)\n",
@@ -2834,9 +2940,22 @@ void ac4_k32_WritePrivateProfileStringW(Cpu*c){
      * In-game quality changes at fx0 likewise do not
      * persist -- the host preset governs at fx0.
      * AC4_GUEST_LOW=0: reads+writes exact prior. */
+    if(have_sec&&guest_low_on()&&!have_key){
+        /* Round6 save guard: deleting the whole Graphics_DX11
+         * section at fx0 would also drop Display/VSync values
+         * guest-Low must never touch; suppress like quality
+         * key writes (success, ini preserved). */
+        if(guest_low_key(sec,"SSAO")>=0){
+            static unsigned sseen;
+            if(!sseen++) fprintf(stderr,
+                "[guest-low] section delete %s suppressed "
+                "(ini keeps display+quality values)\n",sec);
+            io_add(&io_stats.guest_low_writes_suppressed,1);
+            ret_stdcall(c,1,4); return; } }
     if(have_sec&&have_key&&guest_low_on()){
         int lk=guest_low_key(sec,key);
         if(lk>=0){ static unsigned wseen[16];
+            io_add(&io_stats.guest_low_writes_suppressed,1);
             if(lk<16&&!wseen[lk]++) fprintf(stderr,
                 "[guest-low] write %s suppressed (ini keeps "
                 "pre-Low value)\n",key);
@@ -3038,12 +3157,12 @@ static void file_ex_common(Cpu*c,int is_write){
     uint32_t buf=arg(c,1),n=arg(c,2);
     uint32_t ov=arg(c,3),cb=arg(c,4); uint32_t done=0; uint32_t err=0;
     if(n&&!guest_ok(c,buf,n)){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,5); return; }
-    pthread_mutex_lock(&ac4_file_lock); /* phase68: see ReadFile */
-    Handle*hd=handle_get(arg(c,0));
-    if(!hd||hd->type!=H_FILE||!hd->f){
-        pthread_mutex_unlock(&ac4_file_lock);
+    char dirpath[1024];
+    Handle*hd=file_pin(arg(c,0),dirpath,sizeof dirpath);
+    if(!hd){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,5); return; }
+    if(!file_lock_handle(hd)){ file_unpin(hd);
         set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,5); return; }
-    char dirpath[1024]; snprintf(dirpath,sizeof dirpath,"%s",hd->dirpath);
+    uint64_t t0=mono_us();
     int64_t off=overlapped_offset(c,ov);
     int seek_ok=1;
     if(off>=0&&overlapped_seek(hd->f,off)<0) seek_ok=0;
@@ -3053,7 +3172,19 @@ static void file_ex_common(Cpu*c,int is_write){
     else { done=(uint32_t)fread(c->mem+buf,1,n,hd->f); hd->bytes_read+=done;
         w36_io(dirpath,0,pos_before,done);
         texcorr_log_read(c,arg(c,0),dirpath,pos_before,n,done,buf); }
-    pthread_mutex_unlock(&ac4_file_lock);
+    uint64_t dt=mono_us()-t0;
+    pthread_mutex_unlock(hd->flock); file_unpin(hd);
+    if(is_write){ io_add(&io_stats.write_calls,1);
+        io_add(&io_stats.write_bytes,done);
+        io_add(&io_stats.write_us,dt); io_max(&io_stats.write_max_us,dt);
+        if(io_is_save_path(dirpath))
+            io_add(&io_stats.save_write_bytes,done); }
+    else { io_add(&io_stats.read_calls,1);
+        io_add(&io_stats.read_bytes,done);
+        io_add(&io_stats.read_us,dt); io_max(&io_stats.read_max_us,dt);
+        if(texcorr_is_forge(dirpath)){
+            io_add(&io_stats.forge_read_bytes,done);
+            io_add(&io_stats.forge_read_us,dt); } }
     if(is_write) w36_io(dirpath,1,pos_before,done);
     if(done<n) err=is_write?5u:38u; /* ERROR_ACCESS_DENIED-ish / HANDLE_EOF */
     /* Publish completion, then QUEUE routine as APC (phase 17);

@@ -63,6 +63,23 @@ int  ac4_k32_read_bundle_file(const char*guest_path, void*buf, int cap);
  * Logging only; guest semantics unchanged on or off. */
 int  ac4_watch36_on(void);
 void ac4_watch36_file_dump(const char*tag);
+/* Phase93 round6 load_ms split: cumulative guest file/wait timing
+ * so the verdict separates forge streaming reads, other reads,
+ * save writes, opens (case-insensitive resolve), FlushFileBuffers
+ * fsync, per-handle lock wait and guest event waits from GPU /
+ * pipeline / texture-upload time. Counters only; semantics exact. */
+typedef struct {
+    uint64_t read_calls, read_bytes, read_us, read_max_us;
+    uint64_t forge_read_bytes, forge_read_us;
+    uint64_t write_calls, write_bytes, write_us, write_max_us;
+    uint64_t save_write_bytes;
+    uint64_t open_calls, open_us, open_max_us;
+    uint64_t flush_calls, flush_us;
+    uint64_t lock_wait_us;
+    uint64_t wait_calls, wait_us, wait_max_us, wait_polls;
+    uint64_t guest_low_reads, guest_low_writes_suppressed;
+} Ac4IoStats;
+void ac4_k32_io_stats(Ac4IoStats*out);
 
 /* Implemented shims (one per imported name; see kernel32.c for semantics
  * and documented simplifications). */

@@ -75,7 +75,33 @@ extern "C" void AC4Marker(const char *format, ...); /* AC4Log.m */
 namespace {
 
 std::recursive_mutex g_mu; /* dispatch mutex: every public entry locks it */
-#define AC4_LOCK() std::lock_guard<std::recursive_mutex> _lock(g_mu)
+/* Round6: time mutex acquisition (load_ms split). Recursive
+ * re-entry is immediate; cross-thread waits are the stall. */
+static std::atomic<uint64_t> g_lock_wait_us{0}, g_lock_wait_max_us{0};
+static inline uint64_t mono_us_now() {
+    struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000000ull +
+           (uint64_t)(ts.tv_nsec / 1000);
+}
+static inline void stat_time_add(uint64_t &total, uint64_t &mx,
+                                 uint64_t dt) {
+    total += dt; if (dt > mx) mx = dt;
+}
+struct TimedLock {
+    std::unique_lock<std::recursive_mutex> lk;
+    explicit TimedLock(std::recursive_mutex &m) {
+        uint64_t t0 = mono_us_now();
+        lk = std::unique_lock<std::recursive_mutex>(m);
+        uint64_t dt = mono_us_now() - t0;
+        if (dt) {
+            g_lock_wait_us.fetch_add(dt);
+            uint64_t cur = g_lock_wait_max_us.load();
+            while (dt > cur &&
+                   !g_lock_wait_max_us.compare_exchange_weak(cur, dt)) {}
+        }
+    }
+};
+#define AC4_LOCK() TimedLock _lock(g_mu)
 
 struct BlendParsed {
     bool enable = false, alpha_to_coverage = false, independent = false;
@@ -228,7 +254,15 @@ struct Global {
     std::unordered_map<uint32_t, std::array<uint32_t,4>> slot_masks_by_fnv; /* phase93 buf/tex/samp/parsed */
     uint64_t pass_draws = 0; /* phase93 draws in live render pass */
     bool present_dirty = false; /* phase93 swapchain awaits blit */
-    std::atomic<int> present_cb_inflight{0}; /* phase93 bound 1 */
+    /* Phase93 bound 1, round6 bound 2 (cadence model in
+     * metal_backend_test): bound 1 caps screen updates at
+     * ~1/(2*frame_gpu) because each blit queues behind 2
+     * inflight frame CBs and the next blit cannot queue
+     * until it completes (D=100ms: 3.3 updates/s; bound 2:
+     * 6.7/s; D=300: 1.7 -> 3.4/s). Bound 2 still leaves one
+     * drawable of the default 3-pool spare so nextDrawable
+     * cannot block the guest behind seconds-long CBs. */
+    std::atomic<int> present_cb_inflight{0};
     /* Phase93 per-CB composition snapshot at CB creation. */
     uint64_t cb_snap_passes=0, cb_snap_draws=0, cb_snap_indices=0,
              cb_snap_dispatch=0, cb_snap_copy=0, cb_snap_attach=0,
@@ -585,8 +619,13 @@ void commit_cb(bool wait = false) {
          * stalled GPU; guest redraws next present. Completion
          * handlers take no lock, so waiting here cannot deadlock
          * against them. */
-        if (dispatch_semaphore_wait(G.cb_sem,
-                dispatch_time(DISPATCH_TIME_NOW, 200000000)) != 0) { /* phase92 UNDO phase91 2s wait exactly: 0.89 proof fps0.5 frame_p95 2090ms tout52 err5 gpu_ms_max9879 black diagonal vs 0.88 fps3.5 blocks; the 2s backpressure floored fps and fixed nothing, so restore proven 200ms bound. Per-CB last_op + gpu_ms guard logging kept (judged useful, not harmful). */
+        uint64_t commit_t0 = mono_us_now();
+        long commit_wait_rc = dispatch_semaphore_wait(G.cb_sem,
+                dispatch_time(DISPATCH_TIME_NOW, 200000000));
+        stat_time_add(G.stats.commit_wait_us,
+                      G.stats.commit_wait_max_us,
+                      mono_us_now() - commit_t0);
+        if (commit_wait_rc != 0) { /* phase92 UNDO phase91 2s wait exactly: 0.89 proof fps0.5 frame_p95 2090ms tout52 err5 gpu_ms_max9879 black diagonal vs 0.88 fps3.5 blocks; the 2s backpressure floored fps and fixed nothing, so restore proven 200ms bound. Per-CB last_op + gpu_ms guard logging kept (judged useful, not harmful). */
             G.cb_timeouts.fetch_add(1);
             fprintf(stderr, "[ac4-metal] cb bound timeout inflight=%llu "
                     "presents=%llu; discarding\n",
@@ -1480,6 +1519,7 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
     if (G.pipe_failed.count(h)) return nil;
     (void)sync_compile; /* phase81: always sync, no async gameplay compile */
     G.stats.sync_pipe_compiles++;
+    uint64_t pipe_t0 = mono_us_now(); (void)pipe_t0;
     AC4Marker("[ac4-metal] stage new render pipeline vs=%08x ps=%08x presents=%llu\n", key.vs_fnv, key.ps_fnv, (unsigned long long)G.stats.presents);
     /* Phase81: no attempt-3 magenta placeholder pipeline (0.78:
      * 13 pipelines, SV_IsFrontFace locn mismatch). A real failure
@@ -1529,9 +1569,14 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
                     (unsigned long long)G.stats.presents,
                     G.pipelines.size());
             if (a) logf_throttled("pipeline fallback used", (uint32_t)a, key.vs_fnv);
+            stat_time_add(G.stats.sync_pipe_us,
+                          G.stats.sync_pipe_max_us,
+                          mono_us_now() - pipe_t0);
             return pso;
         }
     }
+    stat_time_add(G.stats.sync_pipe_us, G.stats.sync_pipe_max_us,
+                  mono_us_now() - pipe_t0);
     G.pipe_failed.insert(h); G.stats.pipe_failures++;
     G.stats.last_pipe_fail_vs = key.vs_fnv; /* round2 */
     G.stats.last_pipe_fail_ps = key.ps_fnv;
@@ -1553,6 +1598,7 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
     if (!G.device || !fn) return nil;
     if (G.pipe_failed.count(h)) return nil;
     (void)sync_compile; G.stats.sync_pipe_compiles++;
+    uint64_t pipe_t0 = mono_us_now();
     AC4Marker("[ac4-metal] stage new compute pipeline cs=%08x presents=%llu\n", cs_fnv, (unsigned long long)G.stats.presents);
     MTLComputePipelineDescriptor *d = [[MTLComputePipelineDescriptor alloc] init];
     d.computeFunction = fn;
@@ -1567,6 +1613,8 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
         pso = nil;
     }
     if (!pso && err) ac4_bake_log("compute pipeline error cs=%08x err=%s",cs_fnv,err.localizedDescription.UTF8String);
+    stat_time_add(G.stats.sync_pipe_us, G.stats.sync_pipe_max_us,
+                  mono_us_now() - pipe_t0);
     if (!pso) { G.pipe_failed.insert(h); G.stats.pipe_failures++;
         AC4Marker("[ac4-metal] stage compute pipeline FAILED "
             "cs=%08x presents=%llu\n", cs_fnv,
@@ -3588,13 +3636,14 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
      * updates at GPU completion rate instead of ~never, and a
      * discarded frame never takes a drawable with it (phase84
      * leak class closed by construction). Present CB bound is
-     * 1 inflight, no cb_sem slot, never blocks the guest;
-     * dirty flag retries next present until a blit encodes. */
+     * 2 inflight (round6 cadence model), no cb_sem slot,
+     * never blocks the guest; dirty flag retries next
+     * present until a blit encodes. */
     flush_pending_clears_for(&h, 1); /* round2 clear+present */
     G.present_dirty = true;
     commit_cb();
     if (G.present_dirty && G.layer && swap_tex &&
-        G.present_cb_inflight.load() == 0) {
+        G.present_cb_inflight.load() < 2) {
         if (G.layer.drawableSize.width != swap_tex.width ||
             G.layer.drawableSize.height != swap_tex.height)
             G.layer.drawableSize = CGSizeMake(swap_tex.width,
@@ -3623,6 +3672,7 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
                      @catch (NSException *e) { enc = nil; }
             if (enc) {
                 id<MTLTexture> dt = drawable.texture;
+                bool pcb_counted = false, pcb_committed = false;
                 @try {
                 [enc copyFromTexture:swap_tex sourceSlice:0 sourceLevel:0
                         sourceOrigin:MTLOriginMake(0,0,0)
@@ -3634,15 +3684,23 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
                 [pcb presentDrawable:drawable];
                 G.stats.present_blits++;
                 G.present_dirty = false;
-                G.present_cb_inflight.store(1);
+                G.present_cb_inflight.fetch_add(1);
+                pcb_counted = true;
                 id<CAMetalDrawable> keep = drawable;
                 [pcb addCompletedHandler:^(id<MTLCommandBuffer> bb) {
                     (void)bb; (void)keep;
-                    G.present_cb_inflight.store(0);
+                    G.present_cb_inflight.fetch_sub(1);
                 }];
                 [pcb commit];
+                pcb_committed = true;
                 } @catch (NSException *e) {
-                    G.present_cb_inflight.store(0);
+                    /* Decrement only our own counted slot, and
+                     * only if commit did not happen (the
+                     * completion handler owns it after commit). */
+                    if (pcb_counted && !pcb_committed) {
+                        G.present_dirty = true;
+                        G.present_cb_inflight.fetch_sub(1);
+                    }
                     G.stats.present_blit_retries++;
                     fprintf(stderr, "[ac4-metal] present blit exception "
                             "presents=%llu: %s\n",
@@ -3977,6 +4035,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
      * counted as consumed only when actually replaced.
      * Depth/private textures cannot take replaceRegion here. */
     uint32_t astc_replaced = 0;
+    uint64_t upload_t0 = mono_us_now();
     uint32_t max_slice = td.textureType == MTLTextureTypeCube ? 6
                        : td.arrayLength;
     for (uint32_t sub = 0; sub < nsubs; sub++) {
@@ -4031,6 +4090,8 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
             G.stats.astc_upload_bytes += subs[sub].bytes;
         }
     }
+    stat_time_add(G.stats.tex_upload_us, G.stats.tex_upload_max_us,
+                  mono_us_now() - upload_t0);
     if (astc_upload_valid) {
         if (astc_replaced + (d->array_size ? d->array_size : 1) * mip_drop == nsubs && nsubs)
             G.stats.astc_upload_textures++;
@@ -5211,6 +5272,8 @@ void ac4_metal_stats(Ac4MetalStats *out) {
         last.gpu_ms_sum = G.gpu_ms_sum.load(); /* phase86 */
         last.gpu_cb_n = G.gpu_cb_n.load();
         last.gpu_ms_max = G.gpu_ms_max.load();
+        last.lock_wait_us = g_lock_wait_us.load(); /* round6 */
+        last.lock_wait_max_us = g_lock_wait_max_us.load();
         /* Phase83: split gpu total by class (0.80 gpu1828 with
          * tex_mb922 unexplained remainder). */
         uint64_t rt = 0, samp = 0, buf = 0;

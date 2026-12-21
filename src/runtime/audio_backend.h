@@ -133,6 +133,12 @@ typedef struct {
     uint64_t stored_not_applied_calls, loop_unsupported;
     float peak;
     uint32_t enabled, started;
+    /* Phase93 round6: frames actually ringed at submit.
+     * Ring occupancy = frames_submitted - frames_consumed
+     * (minus flushed); the old verdict drift formula
+     * rendered-consumed-underrun is identically ~0 for one
+     * voice and proved nothing. Queue ms judges starvation. */
+    uint64_t frames_submitted;
 } Ac4AudioStats;
 
 /* 0 = enabled, 1 = disabled by env gate (inert), <0 = error.

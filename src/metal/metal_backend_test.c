@@ -1,4 +1,5 @@
 #include "metal_backend.h"
+#include "../runtime/bink_video.h" /* round6 pacing model */
 #include <stdio.h>
 #include <string.h>
 #include <assert.h>
@@ -53,6 +54,56 @@ int main(void){
  assert(!ac4_metal_log_gate(4)&&!ac4_metal_log_gate(999));
  assert(ac4_metal_log_gate(1000)&&ac4_metal_log_gate(2000));
  assert(!ac4_metal_log_gate(1001));
+ /* Round6 Bink pacing: 24fps, frame 25 due at 1000ms;
+  * skip only when >1 frame behind; frame1/disclaimer never. */
+ assert(ac4_bink_due_ms(5000,1,24,1)==5000);
+ assert(ac4_bink_due_ms(5000,25,24,1)==6000);
+ assert(!ac4_bink_should_skip(6000,5000,25,24,1));
+ assert(!ac4_bink_should_skip(6040,5000,25,24,1));
+ assert(ac4_bink_should_skip(6041,5000,25,24,1)); /* interval 41ms */
+ assert(!ac4_bink_should_skip(99999,5000,1,24,1));
+ assert(!ac4_bink_should_skip(99999,0,25,24,1));
+ /* Round6 present/blit cadence model: serial GPU queue,
+  * guest encode E ms/frame, frame CB GPU D ms, cb_sem=2
+  * with 200ms commit wait then discard, decoupled present
+  * blit 1ms bound 2 inflight queued FIFO after frame CBs
+  * (bound 1 measured 661/200/101 updates/min at D=30/100/
+  * 300 E=16 -- ~1/(2D); bound 2 doubles it and leaves one
+  * drawable spare; bound 3 risks nextDrawable blocking).
+  * Returns screen updates (blit completions) per minute. */
+ { static const int Ds[3]={30,100,300};
+   for(int di=0;di<3;di++) for(int ei=0;ei<2;ei++){
+     int D=Ds[di], E=ei?50:16;
+     double t=0, gpu_free=0, frame_done[4096]; int fn=0;
+     double pcb_done[2]={-1,-1}; long presents=0,discards=0,blits=0;
+     while(t<60000){
+       t+=E; presents++;
+       int inflight=0; double earliest=1e18;
+       for(int i=0;i<fn;i++) if(frame_done[i]>t){ inflight++;
+         if(frame_done[i]<earliest) earliest=frame_done[i]; }
+       if(inflight>=2){
+         if(earliest-t>200){ t+=200; discards++; }
+         else { t=earliest;
+           double start=gpu_free>t?gpu_free:t;
+           gpu_free=start+D; frame_done[fn++]=gpu_free; }
+       } else {
+         double start=gpu_free>t?gpu_free:t;
+         gpu_free=start+D; frame_done[fn++]=gpu_free; }
+       { int slot=pcb_done[0]<=t?0:(pcb_done[1]<=t?1:-1);
+         if(slot>=0){ double start=gpu_free>t?gpu_free:t;
+           gpu_free=start+1; pcb_done[slot]=gpu_free; blits++; } }
+       if(fn>4000){ fn=0; }
+     }
+     printf("present-model D=%dms E=%dms presents/min=%ld "
+            "discards/min=%ld screen_updates/min=%ld (%.2f/s)\n",
+            D,E,presents,discards,blits,blits/60.0);
+     /* Decoupled present must update the screen at a rate
+      * tied to GPU completion, never the 0.90 frozen class
+      * (~1 update per tens of seconds at D=300). */
+     if(D==30) assert(blits>1100);
+     if(D==100) assert(blits>350);
+     if(D==300) assert(blits>180);
+   } }
  /* round3 pipeline hash: deterministic + field-sensitive */
  { Ac4PipelineKey k={0}; k.vs_fnv=1; k.ps_fnv=2;
    uint64_t h1=ac4_metal_pipeline_key_hash(&k);
