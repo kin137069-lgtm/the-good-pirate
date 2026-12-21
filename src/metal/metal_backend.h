@@ -431,6 +431,14 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* Phase 61: bounded GPU submission + alloc. */
                  uint64_t cb_inflight, cb_completed, cb_errors,
                           cb_timeouts, gpu_alloc_mb;
+                 /* Phase 77 verdict counters (appended): class-
+                  * correct placeholder binds by texture class,
+                  * wrong-class guest binds replaced, structured
+                  * lens binds, dispatch with a declared UAV slot
+                  * left unbound by the guest (fog u0 in 0.75). */
+                 uint64_t ph_depth, ph_cmp, ph_tex3d, ph_ms,
+                          ph_cube, ph_array, wrong_class_binds,
+                          lens_binds, uav_missing_dispatch;
                } Ac4MetalStats;
 void ac4_metal_stats(Ac4MetalStats *out);
 void ac4_metal_stats_dump(void);

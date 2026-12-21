@@ -933,8 +933,14 @@ class Translator:
             a, b = S(2, kind), S(3, kind)
             if not need(a, b): return self.unsupported_stmt(ins)
             if n == 'udiv':
-                hi = 'as_type<float4>(%s %% %s)' % (a, b)   # remainder dest
-                lo = 'as_type<float4>(%s / %s)' % (a, b)    # quotient dest
+                # Phase77: D3D11 udiv by zero = quotient 0xffffffff,
+                # remainder = dividend; Metal int div/mod by zero is
+                # undefined (rain 16d7116c: counter % u0[2], u0 is an
+                # 8B buffer so the count load is OOB->0 in D3D, and
+                # the undefined remainder indexed Randoms t0 raw =
+                # GPU page fault class, 0.75 err=454 red scene).
+                hi = 'as_type<float4>(select(%s %% max(%s, uint4(1u)), %s, %s == uint4(0u)))' % (a, b, a, b)
+                lo = 'as_type<float4>(select(%s / max(%s, uint4(1u)), uint4(0xffffffffu), %s == uint4(0u)))' % (a, b, b)
                 # DXBC order: destQuotient, destRemainder
                 s1 = self.assign(ops[0], lo, sat)
                 s2 = self.assign(ops[1], hi, sat)
@@ -1055,24 +1061,54 @@ class Translator:
         qual = ' const' if const and o.type == 7 else ''
         return 'reinterpret_cast<%s%s uint*>(%s)' % (space, qual, name)
 
+    def _lens_idx(self, o):
+        # Metal buffer index of a structured/raw SRV/UAV, for the
+        # ac4_buf_lens[31] guest byte-length array at buffer(15)
+        # (phase77; 14/15 are the only indices no CB/SRV/UAV/VB
+        # bind uses). TGSM has no lens entry.
+        if o.type == 7: return 16 + o.reg()
+        if o.type == 30: return 24 + o.reg()
+        return None
+
     def _byte_load(self, name, o, byte_expr, mask):
         # Only masked components are read: a .z-only load at the
         # end of a 16B buffer must not read bytes 16..23.
+        # Phase77: D3D11 structured/raw OOB load returns 0; a raw
+        # Metal pointer OOB page-faults (0.75: err=454, one fault
+        # per dispatching frame, red/black scene, err stops in
+        # pause when dispatch stops). Clamp per component against
+        # the guest byte length the runtime binds at buffer(15).
         ptr = self._uint_ptr(name, o, const=True)
+        li = self._lens_idx(o)
         parts = []
         for i in range(4):
             if (mask >> i) & 1:
-                parts.append('as_type<float>(%s[(%s) / 4u + %du])'
-                             % (ptr, byte_expr, i))
+                if li is not None and li < 31:
+                    parts.append('(((%s) / 4u + %du) < ac4_buf_lens[%d] / 4u'
+                                 ' ? as_type<float>(%s[(%s) / 4u + %du])'
+                                 ' : 0.0f)'
+                                 % (byte_expr, i, li, ptr, byte_expr, i))
+                else:
+                    parts.append('as_type<float>(%s[(%s) / 4u + %du])'
+                                 % (ptr, byte_expr, i))
             else:
                 parts.append('0.0f')
         return 'float4(%s)' % ', '.join(parts)
 
     def _byte_store(self, name, o, byte_expr, val, mask):
+        # Phase77: D3D11 OOB structured/raw store is dropped;
+        # guard each component (see _byte_load).
         ptr = self._uint_ptr(name, o)
-        stmts = ['%s[(%s) / 4u + %du] = as_type<uint>((%s).%s);'
-                 % (ptr, byte_expr, i, val, COMP[i])
-                 for i in range(4) if (mask >> i) & 1]
+        li = self._lens_idx(o)
+        stmts = []
+        for i in range(4):
+            if not (mask >> i) & 1: continue
+            stmt = '%s[(%s) / 4u + %du] = as_type<uint>((%s).%s);' % (
+                ptr, byte_expr, i, val, COMP[i])
+            if li is not None and li < 31:
+                stmt = 'if (((%s) / 4u + %du) < ac4_buf_lens[%d] / 4u) %s' % (
+                    byte_expr, i, li, stmt)
+            stmts.append(stmt)
         return ' '.join(stmts) if stmts else '(void)(%s);' % val
 
     def imm_atomic(self, ins, n):
@@ -1091,6 +1127,12 @@ class Translator:
         else:
             idx = '(uint((%s).x) * %du + uint((%s).y) / 4u)' % (
                 coord, max(1, stride // 4), coord)
+        li = self._lens_idx(ops[1])
+        if li is not None and li < 31:
+            # Phase77: clamp OOB atomic to the last valid uint
+            # instead of page-faulting (D3D drops it; in-bounds
+            # atomics -- rain counter at byte4 of 8B -- unchanged).
+            idx = 'min(%s, max(ac4_buf_lens[%d] / 4u, 1u) - 1u)' % (idx, li)
         ptr = '&(reinterpret_cast<device atomic_uint*>(%s)[%s])' % (name, idx) \
             if ops[1].type != 31 else '&(reinterpret_cast<threadgroup atomic_uint*>(%s)[%s])' % (name, idx)
         fn = {'imm_atomic_iadd':'atomic_fetch_add_explicit',
@@ -1146,7 +1188,7 @@ class Translator:
         stride = info.get('stride', 16) or 16
         self.caveats['structured buffer byte-addressed, stride %dB' %
                      stride] += 1
-        if stride % 16 == 0 and self.dest_mask(ops[0]) == 0xf:
+        if stride % 16 == 0 and self.dest_mask(ops[0]) == 0xf and ops[3].type == 31:
             # Exact prior float4 path (guarded shaders unchanged);
             # byte path below only where float4 units were wrong
             # (stride 4/8/24) or a partial mask could over-read.
@@ -1187,7 +1229,7 @@ class Translator:
         stride = info.get('stride', 16) or 16
         self.caveats['structured buffer byte-addressed, stride %dB' %
                      stride] += 1
-        if stride % 16 == 0 and (ops[0].mask or 0xf) == 0xf:
+        if stride % 16 == 0 and (ops[0].mask or 0xf) == 0xf and ops[0].type == 31:
             return '%s[uint((%s).x) * %du + uint((%s).x) / 16u] = %s;' % (
                 name, idx, stride // 16, off, val)
         return self._byte_store(
@@ -1338,6 +1380,11 @@ class Translator:
             else:
                 params.append('device float4* u%d_buf [[buffer(%d)]]'
                               % (slot, 24 + slot))
+        if any(ins.name in ('ld_structured','ld_raw','store_structured',
+                            'store_raw') or ins.name.startswith('imm_atomic_')
+               for ins in sh.insns):
+            # Phase77 structured/raw bounds lengths (see _byte_load).
+            params.append('constant uint* ac4_buf_lens [[buffer(15)]]')
         if any(ins.name == 'bufinfo' for ins in sh.insns):
             for ins in sh.insns:
                 if ins.name == 'bufinfo' and len(ins.operands) > 1:

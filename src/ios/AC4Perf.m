@@ -4,8 +4,11 @@
 #include <mach/mach.h>
 #include <dlfcn.h> /* runtime lookup only, see availableMemoryBytes */
 #include "../metal/metal_backend.h"
+#include "../runtime/audio_backend.h"
+#include "../runtime/input_state.h"
 @implementation AC4Perf{ NSTimer*_timer; NSFileHandle*_log;
-    uint64_t _lastPresents; NSDate*_lastTime; double _fps; }
+    uint64_t _lastPresents; NSDate*_lastTime; double _fps;
+    uint64_t _ticks; }
 + (instancetype)shared{static AC4Perf*s;static dispatch_once_t o;
     dispatch_once(&o,^{s=[AC4Perf new];});return s;}
 + (uint64_t)physFootprintBytes{
@@ -82,6 +85,52 @@
     _lastPresents=st.presents;_lastTime=now;
     NSString*l=[self.line stringByAppendingString:@"\n"];
     AC4Log(@"%@",self.line); /* NSLog + Documents/ac4.log */
+    /* Phase77 AC4VERDICT (Hamza: logs must tell if it works):
+     * one cheap sampled line every 5th tick (~10s), flushed via
+     * AC4Log like AC4PERF, inside the existing <256KB tail caps.
+     * red=FAIL iff GPU cb errors while dispatching (0.75 shape:
+     * err=454 dispatch=5725); OK_CANDIDATE = dispatching with
+     * err=0 (photo still governs); WAIT = scene not reached.
+     * sound=OK iff submits>0 and peak>0.01; control=OK iff guest
+     * input fills served with nonzero snapshots. */
+    if((++_ticks % 5) == 1){
+        Ac4MetalStats st; ac4_metal_stats(&st);
+        Ac4AudioStats au; ac4_audio_backend_stats(&au);
+        uint64_t kb=0,mouse=0,nonzero=0;
+        ac4_input_stats(&kb,&mouse,&nonzero);
+        const char *red = st.cb_errors ? "FAIL" :
+            (st.dispatches ? "OK_CANDIDATE" : "WAIT");
+        const char *sound = (au.submits && au.peak > 0.01f) ? "OK" :
+            (au.submits ? "SILENT_PCM" : "WAIT");
+        const char *control = nonzero ? "OK" : ((kb||mouse) ? "POLLING" : "WAIT");
+        AC4Log(@"AC4VERDICT red=%s err=%llu dispatch=%llu presents=%llu "
+               "ram=%.0fMB cap=%uMB fps=%.1f gpu=%lluMB pipes=%u evict=%llu "
+               "ph=depth%llu/cmp%llu/tex3d%llu/ms%llu/cube%llu/array%llu "
+               "wrong_class=%llu lens=%llu uav_missing=%llu "
+               "sound=%s submits=%llu peak=%.3f underrun=%llu "
+               "control=%s kb=%llu mouse=%llu nonzero=%llu",
+               red,(unsigned long long)st.cb_errors,
+               (unsigned long long)st.dispatches,
+               (unsigned long long)st.presents,
+               self.footprintBytes/1048576.0,
+               AC4Settings.shared.appBudgetMB,_fps,
+               (unsigned long long)st.gpu_alloc_mb,
+               ac4_metal_live_pipelines(),
+               (unsigned long long)ac4_metal_pipeline_evictions(),
+               (unsigned long long)st.ph_depth,
+               (unsigned long long)st.ph_cmp,
+               (unsigned long long)st.ph_tex3d,
+               (unsigned long long)st.ph_ms,
+               (unsigned long long)st.ph_cube,
+               (unsigned long long)st.ph_array,
+               (unsigned long long)st.wrong_class_binds,
+               (unsigned long long)st.lens_binds,
+               (unsigned long long)st.uav_missing_dispatch,
+               sound,(unsigned long long)au.submits,au.peak,
+               (unsigned long long)au.underrun_frames,
+               control,(unsigned long long)kb,
+               (unsigned long long)mouse,(unsigned long long)nonzero);
+    }
     if(_log){@try{[_log writeData:[l dataUsingEncoding:NSUTF8StringEncoding]];}
         @catch(NSException*e){_log=nil;}}}
 - (void)startWithLogPath:(NSString *)path interval:(NSTimeInterval)sec{
