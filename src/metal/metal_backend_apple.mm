@@ -1559,8 +1559,14 @@ void bc_reset_if_needed() {
     G.bc_pso = nil; G.bc_depth = nil; G.bc_stencil_ref = 0xffffffffu;
     G.bc_cull = G.bc_winding = G.bc_fill = -1;
     G.bc_dbias = G.bc_slope = G.bc_dclamp = 1e30f;
-    for (int i = 0; i < 4; i++) { G.bc_blend[i] = 1e30f; G.bc_sc[i] = -1; }
-    for (int i = 0; i < 6; i++) G.bc_vp[i] = 1e30;
+    /* memcpy, not fill loops: clang patternizes those to
+     * memset_pattern16, a new TBD import (phase85 lesson). */
+    { static const float nb[4] = {1e30f,1e30f,1e30f,1e30f};
+      static const int64_t ns[4] = {-1,-1,-1,-1};
+      static const double nv[6] = {1e30,1e30,1e30,1e30,1e30,1e30};
+      memcpy(G.bc_blend, nb, sizeof nb);
+      memcpy(G.bc_sc, ns, sizeof ns);
+      memcpy(G.bc_vp, nv, sizeof nv); }
     G.bc_valid = true;
 }
 void bc_set_buf(id<MTLRenderCommandEncoder> enc, bool vertex,
