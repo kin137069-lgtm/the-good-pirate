@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <cstdarg>
 #include <unistd.h>
+#include <time.h> /* phase85 pacing clock (already in TBD) */
 #include <cstring>
 #include <fstream>
 #include <memory>
@@ -2919,7 +2920,8 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
      * life of the thread (RAM climb class). */
     @autoreleasepool {
     AC4_LOCK(); (void)sync_interval;
-    { double now = CACurrentMediaTime();
+    { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
+      double now = ts.tv_sec + ts.tv_nsec / 1e9;
       if (G.last_present_t > 0) {
           uint32_t ms = (uint32_t)((now - G.last_present_t) * 1000.0);
           if (ms > 5000) ms = 5000;
@@ -4363,7 +4365,8 @@ void ac4_metal_stats(Ac4MetalStats *out) {
     }
     { uint32_t n = G.frame_n; last.frame_samples = n;
       if (n) { uint32_t v[120]; memcpy(v, G.frame_ms, n * 4);
-          std::sort(v, v + n);
+          for (uint32_t i = 1; i < n; i++) { uint32_t x = v[i], j = i;
+              while (j && v[j-1] > x) { v[j] = v[j-1]; j--; } v[j] = x; }
           last.frame_p50_ms = v[n / 2];
           last.frame_p95_ms = v[std::min(n - 1, (n * 95) / 100)];
           last.frame_max_ms = v[n - 1]; }
