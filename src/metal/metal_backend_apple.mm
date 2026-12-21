@@ -23,6 +23,7 @@
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -199,6 +200,17 @@ struct Global {
     std::unordered_map<uint32_t, std::array<uint32_t,3>> tg_by_fnv;
     std::unordered_map<uint32_t, BlendParsed> blend_by_state_fnv;
     std::unordered_map<uint64_t, PipeEntry> pipelines;
+    /* Phase 74: async pipeline compile + queue-poison recovery.
+     * Device 0.72: first CS/GS scene frame (presents=2499) GPU
+     * page-faulted, then every later cb was SubmissionsIgnored
+     * (err 270) = black forever; and 100+ pipelines compiled
+     * synchronously on the guest thread mid-load (fps 6.5-13). */
+    std::unordered_set<uint64_t> pipe_pending, pipe_failed;
+    dispatch_queue_t pipe_queue = dispatch_queue_create(
+        "ac4.pipe-compile", DISPATCH_QUEUE_CONCURRENT);
+    std::atomic<int> queue_poisoned{0};
+    std::atomic<int> archive_dirty{0};
+    uint64_t last_archive_present = 0;
     std::vector<Ac4PipelineKey> rec_keys; /* phase 29 distinct touched keys */
     uint64_t pipe_tick = 0, evictions = 0;
     /* pending clears, keyed by view/swap handle */
@@ -364,6 +376,18 @@ id<MTLCommandBuffer> ensure_cb() {
      * the TitleScreen transition with no marker. Same class,
      * same guard: log, discard the command buffer, guest redraws
      * next present. */
+    if (G.queue_poisoned.exchange(0) && G.device) {
+        /* Phase 74: a page fault poisons the MTLCommandQueue
+         * (every later submission ignored, 0.72 err=270 black).
+         * Resources/pipelines are device-level, so a fresh queue
+         * recovers rendering instead of black forever. */
+        end_encoders(); G.cb = nil;
+        G.queue = [G.device newCommandQueue];
+        fprintf(stderr, "[ac4-metal] command queue recreated after "
+                "cb error presents=%llu err=%llu\n",
+                (unsigned long long)G.stats.presents,
+                (unsigned long long)G.cb_errors.load());
+    }
     if (!G.cb && G.queue) {
         @try { G.cb = [G.queue commandBuffer]; }
         @catch (NSException *e) {
@@ -438,6 +462,7 @@ void commit_cb(bool wait = false) {
         uint64_t pres = G.stats.presents;
         [G.cb addCompletedHandler:^(id<MTLCommandBuffer> buf) {
             if (buf.error) {
+                G.queue_poisoned.store(1); /* phase74 recovery */
                 uint64_t n = G.cb_errors.fetch_add(1) + 1;
                 if (n <= 20) {
                     AC4Marker("[ac4-metal] stage cb error seq=%llu "
@@ -801,6 +826,7 @@ void evict_pipelines() {
 }
 void archive_add_render(MTLRenderPipelineDescriptor *d) {
     if (!G.archive) return;
+    G.archive_dirty.store(1); /* phase74: serialize periodically */
     if (@available(iOS 14.0, macOS 11.0, *)) {
         NSError *err = nil;
         @try { [G.archive addRenderPipelineFunctionsWithDescriptor:d error:&err]; }
@@ -809,6 +835,7 @@ void archive_add_render(MTLRenderPipelineDescriptor *d) {
 }
 void archive_add_compute(MTLComputePipelineDescriptor *d) {
     if (!G.archive) return;
+    G.archive_dirty.store(1);
     if (@available(iOS 14.0, macOS 11.0, *)) {
         NSError *err = nil;
         @try { [G.archive addComputePipelineFunctionsWithDescriptor:d error:&err]; }
@@ -995,9 +1022,17 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
     }
     return d;
 }
+/* Phase 74 async pipeline compile: device 0.72 compiled 100+
+ * pipelines synchronously on the guest thread during scene load
+ * (pipes 151->382, fps 6.5-13). A cache miss now compiles on a
+ * serial background queue and the draw/dispatch is skipped for
+ * that frame (guest redraws next present); building/bake passes
+ * sync_compile=true and keeps the exact prior behaviour. Failed
+ * keys are remembered so a bad descriptor is not retried forever. */
 id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
         id<MTLFunction> vs, id<MTLFunction> ps, const BlendParsed *blend,
-        uint32_t sample_count, const VtxLayout *vl) {
+        uint32_t sample_count, const VtxLayout *vl,
+        bool sync_compile = false) {
     record_pipeline_key(key); /* phase 29 */
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
     auto it = G.pipelines.find(h);
@@ -1005,9 +1040,67 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
         it->second.last_use = ++G.pipe_tick; return it->second.rps;
     }
     if (!G.device || !vs) return nil;
+    if (G.pipe_failed.count(h)) return nil;
+    if (!sync_compile) {
+        if (G.pipe_pending.count(h)) return nil;
+        G.pipe_pending.insert(h);
+        Ac4PipelineKey k = key;
+        id<MTLFunction> v = vs, f = ps;
+        id<MTLFunction> phv = function_for_fnv(0xac400001u, AC4_STAGE_VS);
+        id<MTLFunction> php = function_for_fnv(0xac400002u, AC4_STAGE_PS);
+        BlendParsed bl; bool has_blend = blend != nullptr;
+        if (blend) bl = *blend;
+        std::vector<Ac4InputElem> elems;
+        std::array<uint32_t,16> strides{}; uint32_t elem_count = 0;
+        bool has_vl = vl && vl->elems && !vl->elems->empty();
+        if (vl) { elem_count = vl->elem_count;
+                  memcpy(strides.data(), vl->strides, sizeof vl->strides);
+                  if (vl->elems) elems = *vl->elems; }
+        uint64_t pres = G.stats.presents;
+        dispatch_async(G.pipe_queue, ^{
+            @autoreleasepool {
+            VtxLayout l; l.elems = has_vl ? &elems : nullptr;
+            memcpy(l.strides, strides.data(), sizeof l.strides);
+            l.elem_count = elem_count;
+            struct Attempt { id<MTLFunction> v, p; int mode; };
+            Attempt attempts[4] = {{v, f, 0}, {v, f, 1}, {v, f, 2},
+                                   {phv, php, 2}};
+            id<MTLRenderPipelineState> pso = nil;
+            MTLRenderPipelineDescriptor *used = nil; int used_a = -1;
+            for (int a = 0; a < 4 && !pso; a++) {
+                if (a == 3 && !attempts[a].v) break;
+                if (a == 0 && !has_vl) continue;
+                MTLRenderPipelineDescriptor *d = render_desc(
+                    attempts[a].v, attempts[a].p, k,
+                    has_blend ? &bl : nullptr, sample_count, &l,
+                    attempts[a].mode);
+                NSError *err = nil;
+                @try { pso = [G.device
+                    newRenderPipelineStateWithDescriptor:d error:&err]; }
+                @catch (NSException *e) { pso = nil; }
+                if (pso) { used = d; used_a = a; }
+            }
+            AC4_LOCK();
+            G.pipe_pending.erase(h);
+            if (pso) {
+                if (used) archive_add_render(used);
+                PipeEntry e; e.rps = pso; e.last_use = ++G.pipe_tick;
+                G.pipelines[h] = e; evict_pipelines();
+                fprintf(stderr, "[ac4-metal] async render pipeline "
+                        "vs=%08x ps=%08x attempt=%d presents=%llu "
+                        "pipes=%zu\n", k.vs_fnv, k.ps_fnv, used_a,
+                        (unsigned long long)pres, G.pipelines.size());
+            } else {
+                G.pipe_failed.insert(h);
+                fprintf(stderr, "[ac4-metal] async render pipeline "
+                        "FAILED vs=%08x ps=%08x presents=%llu\n",
+                        k.vs_fnv, k.ps_fnv, (unsigned long long)pres);
+            }
+            }
+        });
+        return nil; /* skipped this frame, ready next presents */
+    }
     AC4Marker("[ac4-metal] stage new render pipeline vs=%08x ps=%08x presents=%llu\n", key.vs_fnv, key.ps_fnv, (unsigned long long)G.stats.presents);
-    /* Fallback chain: exact layout -> generic -> no descriptor ->
-     * placeholders. A draw is never dropped for descriptor alone. */
     struct Attempt { id<MTLFunction> v, p; int mode; };
     Attempt attempts[4] = {{vs, ps, 0}, {vs, ps, 1}, {vs, ps, 2},
                            {nil, nil, 2}};
@@ -1034,8 +1127,14 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
             key.vs_fnv,key.ps_fnv,key.ds_format,err.localizedDescription.UTF8String);
         if (pso) {
             archive_add_render(d);
-            PipeEntry e; e.rps = pso; e.last_use = ++G.pipe_tick;
-            G.pipelines[h] = e; evict_pipelines();
+            /* Phase 74: bake (vl=nullptr) builds a generic-layout
+             * descriptor; caching it under the exact runtime key
+             * would serve wrong vertex layout at draw time. Keep
+             * it archive-only; runtime compiles exact (async). */
+            if (vl) {
+                PipeEntry e; e.rps = pso; e.last_use = ++G.pipe_tick;
+                G.pipelines[h] = e; evict_pipelines();
+            }
             AC4Marker("[ac4-metal] stage render pipeline created "
                     "vs=%08x ps=%08x attempt=%d presents=%llu pipes=%zu\n",
                     key.vs_fnv, key.ps_fnv, a,
@@ -1045,13 +1144,15 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
             return pso;
         }
     }
+    G.pipe_failed.insert(h);
     AC4Marker("[ac4-metal] stage render pipeline FAILED "
             "vs=%08x ps=%08x presents=%llu\n", key.vs_fnv, key.ps_fnv,
             (unsigned long long)G.stats.presents);
     logf_throttled("render pipeline creation failed", key.vs_fnv, key.ps_fnv);
     return nil;
 }
-id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn) {
+id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn,
+        bool sync_compile = false) {
     Ac4PipelineKey key{}; key.cs_fnv = cs_fnv;
     record_pipeline_key(key); /* phase 29 */
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
@@ -1060,6 +1161,45 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
         it->second.last_use = ++G.pipe_tick; return it->second.cps;
     }
     if (!G.device || !fn) return nil;
+    if (G.pipe_failed.count(h)) return nil;
+    if (!sync_compile) {
+        if (G.pipe_pending.count(h)) return nil;
+        G.pipe_pending.insert(h);
+        uint64_t pres = G.stats.presents;
+        dispatch_async(G.pipe_queue, ^{
+            @autoreleasepool {
+            MTLComputePipelineDescriptor *d =
+                [[MTLComputePipelineDescriptor alloc] init];
+            d.computeFunction = fn;
+            if (G.archive) {
+                if (@available(iOS 14.0, macOS 11.0, *))
+                    d.binaryArchives = @[G.archive];
+            }
+            NSError *err = nil;
+            id<MTLComputePipelineState> pso = nil;
+            @try { pso = [G.device
+                newComputePipelineStateWithDescriptor:d options:0
+                reflection:nil error:&err]; }
+            @catch (NSException *e) { pso = nil; }
+            AC4_LOCK();
+            G.pipe_pending.erase(h);
+            if (pso) {
+                archive_add_compute(d);
+                PipeEntry e; e.cps = pso; e.last_use = ++G.pipe_tick;
+                G.pipelines[h] = e; evict_pipelines();
+                fprintf(stderr, "[ac4-metal] async compute pipeline "
+                        "cs=%08x presents=%llu\n", cs_fnv,
+                        (unsigned long long)pres);
+            } else {
+                G.pipe_failed.insert(h);
+                fprintf(stderr, "[ac4-metal] async compute pipeline "
+                        "FAILED cs=%08x presents=%llu\n", cs_fnv,
+                        (unsigned long long)pres);
+            }
+            }
+        });
+        return nil;
+    }
     AC4Marker("[ac4-metal] stage new compute pipeline cs=%08x presents=%llu\n", cs_fnv, (unsigned long long)G.stats.presents);
     MTLComputePipelineDescriptor *d = [[MTLComputePipelineDescriptor alloc] init];
     d.computeFunction = fn;
@@ -1074,7 +1214,8 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
         pso = nil;
     }
     if (!pso && err) ac4_bake_log("compute pipeline error cs=%08x err=%s",cs_fnv,err.localizedDescription.UTF8String);
-    if (!pso) { AC4Marker("[ac4-metal] stage compute pipeline FAILED "
+    if (!pso) { G.pipe_failed.insert(h);
+        AC4Marker("[ac4-metal] stage compute pipeline FAILED "
             "cs=%08x presents=%llu\n", cs_fnv,
             (unsigned long long)G.stats.presents);
         logf_throttled("compute pipeline creation failed", cs_fnv); return nil; }
@@ -1269,6 +1410,25 @@ void bind_cb(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex) {
         bc_set_buf(enc, vertex, buf, off, (NSUInteger)slot);
     }
 }
+/* Phase 74: buffer SRV/UAV view FirstElement offset. Binding at
+ * offset 0 always (prior) read/wrote the wrong subrange for
+ * structured/raw views. dimension 1 = BUFFER, a = FirstElement,
+ * stride from the resource desc (structured) or view format. */
+NSUInteger buf_view_offset(Ac4MetalHandle h, id<MTLBuffer> b) {
+    ResPtr r = find_res(h);
+    if (!r || r->kind != RK_VIEW || r->vdesc.dimension != 1 || !b)
+        return 0;
+    ResPtr o = find_res(r->resource);
+    uint32_t stride = (o && o->bdesc.stride) ? o->bdesc.stride
+        : bpp_for_mtl(r->mtl_format);
+    uint64_t off = (uint64_t)r->vdesc.a * stride;
+    if (off >= b.length) {
+        logf_throttled("buffer view offset oob, bind 0",
+                       r->vdesc.a, stride);
+        return 0;
+    }
+    return (NSUInteger)off;
+}
 void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex) {
     for (int slot = 0; slot < 31; slot++) {
         Ac4MetalHandle h = c.srv[stage][slot]; if (!h) continue;
@@ -1276,7 +1436,8 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
         if (t) {
             bc_set_tex(enc, vertex, t, (NSUInteger)slot);
         } else if (id<MTLBuffer> b = buf_of(h)) { /* structured/raw SRV */
-            if (16+slot<31) bc_set_buf(enc, vertex, b, 0, (NSUInteger)(16 + slot));
+            if (16+slot<31) bc_set_buf(enc, vertex, b,
+                buf_view_offset(h, b), (NSUInteger)(16 + slot));
         }
     }
     for (int slot = 0; slot < 16; slot++) {
@@ -1393,7 +1554,8 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
         if (id<MTLTexture> t = tex_of(h))
             bc_set_tex(enc, false, t, (NSUInteger)(16 + slot));
         else if (id<MTLBuffer> b = buf_of(h))
-            if (24+slot<31) bc_set_buf(enc, false, b, 0, (NSUInteger)(24 + slot));
+            if (24+slot<31) bc_set_buf(enc, false, b,
+                buf_view_offset(h, b), (NSUInteger)(24 + slot));
     }
     for (int slot = 0; slot < 16; slot++) { /* VB stream i -> buffer 30-i */
         if (!c.vb[slot].h) continue;
@@ -1444,19 +1606,33 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c) {
                 sample_count = (uint32_t)t.sampleCount;
         }
     }
-    ResPtr blend = find_res(c.blend), depth = find_res(c.depth),
-           raster = find_res(c.raster);
+    ResPtr blend = find_res(c.blend);
     uint32_t words_hash = 0;
     if (blend) words_hash = hash_words(blend->words.data(), blend->words.size(), words_hash ^ 0xB1);
-    if (depth) words_hash = hash_words(depth->words.data(), depth->words.size(), words_hash ^ 0xD1);
-    if (raster) words_hash = hash_words(raster->words.data(), raster->words.size(), words_hash ^ 0xA1);
+    /* Phase 74 key dedup (proven 0.72: same vs/ps created 4x in
+     * one frame, pipes 151->382): depth/raster state are separate
+     * encoder state, NOT part of the pipeline descriptor, so
+     * hashing them minted duplicate pipelines. Likewise only
+     * layout-used VB slots enter the vertex descriptor; hashing
+     * all 16 (stale guest strides in unused slots) did the same.
+     * Hash exactly the effective descriptor inputs. */
     VtxLayout vl;
     if (layout) {
         vl.elems = &layout->elems;
         vl.elem_count = layout->elem_count;
         for (int i = 0; i < 16; i++) vl.strides[i] = c.vb[i].stride;
-        /* Strides are part of the vertex descriptor, hence the key. */
-        words_hash = hash_words(vl.strides, 16, words_hash ^ 0x58);
+        uint32_t need[16] = {};
+        for (auto &e : layout->elems) {
+            uint32_t slot = std::min(e.slot, 15u);
+            need[slot] = std::max(need[slot], e.offset +
+                vertex_format_bytes(vertex_format(e.format)));
+        }
+        uint32_t eff[16] = {};
+        for (int i = 0; i < 16; i++) if (need[i]) {
+            uint32_t st = vl.strides[i] ? vl.strides[i] : need[i];
+            eff[i] = std::min(2048u, std::max(st, need[i]));
+        }
+        words_hash = hash_words(eff, 16, words_hash ^ 0x58);
     }
     key.state_fnv = words_hash;
     return render_pipeline(key, vs->fn, ps ? ps->fn : nil,
@@ -1479,6 +1655,10 @@ void record(Ctx &c, Cmd cmd) {
 void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                uint32_t start_instance, bool indexed, uint32_t indices,
                uint32_t start_index, int32_t base_vertex) {
+    if (instances > (1u<<20)) { /* phase74 garbage-count guard */
+        logf_throttled("draw instances clamped", instances, verts);
+        instances = 1u<<20;
+    }
     if (indexed) { static uint64_t idx_attempts;
         if (++idx_attempts <= 3) {
             AC4Marker("[ac4-metal] stage indexed attempt #%llu "
@@ -1488,9 +1668,17 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                     (unsigned long long)G.stats.draws,
                     (unsigned long long)G.stats.draw_indexed); } }
     if (gs_hs_ds_bound(c)) { G.stats.skipped_gs_hs_ds++;
-        logf_throttled("draw skipped: GS/HS/DS bound",
-                       c.shader[AC4_STAGE_GS], c.shader[AC4_STAGE_HS]);
-        return; }
+        /* Phase 74 GS fallback: 0.72 skipped 5000 GS-bound draws
+         * (first at presents=2499, scene entry). Metal has no GS,
+         * but drawing VS/PS without it (points/triangles as bound)
+         * renders the scene content instead of dropping it whole;
+         * particle/vegetation expansion is degraded, not black.
+         * HS/DS tessellation likewise falls back to the base mesh. */
+        ResPtr gs = find_res(c.shader[AC4_STAGE_GS]);
+        ResPtr hs = find_res(c.shader[AC4_STAGE_HS]);
+        logf_throttled("draw GS/HS/DS fallback (no GS stage)",
+                       gs ? gs->fnv : (hs ? hs->fnv : 0), c.topology);
+    }
     id<MTLRenderPipelineState> pso = pipeline_for_ctx(c);
     if (!pso) { G.stats.skipped_no_pipeline++;
         logf_throttled("draw skipped: no pipeline",
@@ -1604,7 +1792,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     for (int slot = 0; slot < 31; slot++) {
         Ac4MetalHandle h = c.srv[AC4_STAGE_CS][slot]; if (!h) continue;
         if (id<MTLTexture> t = tex_of(h)) [enc setTexture:t atIndex:(NSUInteger)slot];
-        else if (id<MTLBuffer> b = buf_of(h)) { if (16+slot<31) [enc setBuffer:b offset:0 atIndex:(NSUInteger)(16 + slot)]; }
+        else if (id<MTLBuffer> b = buf_of(h)) { if (16+slot<31) [enc setBuffer:b offset:buf_view_offset(h,b) atIndex:(NSUInteger)(16 + slot)]; }
     }
     for (int slot = 0; slot < 16; slot++) {
         ResPtr s = find_res(c.sampler[AC4_STAGE_CS][slot]);
@@ -1615,7 +1803,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         Ac4MetalHandle h = c.uav[slot]; if (!h) continue;
         if (id<MTLTexture> t = tex_of(h)) [enc setTexture:t atIndex:(NSUInteger)(16 + slot)];
         else if (id<MTLBuffer> b = buf_of(h))
-            if (24+slot<31) [enc setBuffer:b offset:0 atIndex:(NSUInteger)(24 + slot)];
+            if (24+slot<31) [enc setBuffer:b offset:buf_view_offset(h,b) atIndex:(NSUInteger)(24 + slot)];
     }
     /* Phase64: bufinfo count uniform at buffer(30) (was illegal
      * 31); bind placeholder (zero count) only for shaders that
@@ -1624,7 +1812,31 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         [enc setBuffer:G.placeholder_buf offset:0 atIndex:30];
     if (!G.stats.dispatches)
         { AC4Marker("[ac4-metal] stage first dispatch cs=%08x presents=%llu\n", cs->fnv, (unsigned long long)G.stats.presents); }
+    /* Phase 74: D3D11 dispatch group limit is 65535/dim; a
+     * garbage count would fault/timeout the GPU queue. */
+    if (x > 65535 || y > 65535 || z > 65535)
+        logf_throttled("dispatch groups clamped", x, y);
+    x = std::min(x, 65535u); y = std::min(y, 65535u);
+    z = std::min(z, 65535u);
     MTLSize groups = MTLSizeMake(std::max(1u,x), std::max(1u,y), std::max(1u,z));
+    { static unsigned disp_logs = 0;
+      if (++disp_logs <= 16) {
+          fprintf(stderr, "[ac4-metal] dispatch #%u cs=%08x "
+                  "groups=%u,%u,%u tg=%u,%u,%u presents=%llu uav:",
+                  disp_logs, cs->fnv, x, y, z, cs->tg[0], cs->tg[1],
+                  cs->tg[2], (unsigned long long)G.stats.presents);
+          for (int slot = 0; slot < 8; slot++) {
+              Ac4MetalHandle uh = c.uav[slot]; if (!uh) continue;
+              id<MTLTexture> t = tex_of(uh);
+              id<MTLBuffer> b = t ? nil : buf_of(uh);
+              fprintf(stderr, " u%d=%s", slot, t ? "tex" : "buf");
+              if (t) fprintf(stderr, "%lux%lu", (unsigned long)t.width,
+                             (unsigned long)t.height);
+              else if (b) fprintf(stderr, "%luB",
+                                  (unsigned long)b.length);
+          }
+          fprintf(stderr, "\n");
+      } }
     uint32_t tx=std::max(1u,cs->tg[0]),ty=std::max(1u,cs->tg[1]),tz=std::max(1u,cs->tg[2]);
     NSUInteger maxtg = pso.maxTotalThreadsPerThreadgroup ? pso.maxTotalThreadsPerThreadgroup : 1024;
     while ((uint64_t)tx*ty*tz > maxtg) { if (tz>1) tz--; else if (ty>1) ty--; else if (tx>1) tx--; else break; }
@@ -2153,19 +2365,23 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
     for (int i = 0; i < 3; i++)
         G.ring[i] = [G.device newBufferWithLength:G.ring_seg_bytes
                                           options:MTLResourceStorageModeShared];
-    G.placeholder_buf = [G.device newBufferWithLength:65536
+    /* Phase 74: 64KB placeholder = 4096 float4. CS rain/fog
+     * shaders write u*_buf[thread/cb index]; an unbound or
+     * mis-slotted UAV landing on the placeholder writes past
+     * 64KB = GPU page fault (0.72 first fault = first dispatch
+     * frame presents=2499, then queue poisoned/black). 16MB
+     * zero guard absorbs those indices; real binds overwrite. */
+    G.placeholder_buf = [G.device newBufferWithLength:(16u<<20)
         options:MTLResourceStorageModeShared];
-    if (G.placeholder_buf) memset(G.placeholder_buf.contents, 0, 65536);
+    if (G.placeholder_buf) memset(G.placeholder_buf.contents, 0, 16u<<20);
     { MTLTextureDescriptor *ptd = [MTLTextureDescriptor
           texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
-          width:1 height:1 mipmapped:NO];
-      ptd.usage = MTLTextureUsageShaderRead;
+          width:512 height:512 mipmapped:NO];
+      ptd.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
       ptd.storageMode = MTLStorageModeShared;
       @try { G.placeholder_tex = [G.device newTextureWithDescriptor:ptd]; }
       @catch (NSException *e) { G.placeholder_tex = nil; }
-      if (G.placeholder_tex) { uint32_t px = 0;
-          [G.placeholder_tex replaceRegion:MTLRegionMake2D(0,0,1,1)
-              mipmapLevel:0 withBytes:&px bytesPerRow:4]; } }
+      /* zero-filled by allocation; no replaceRegion needed */ }
     std::vector<uint32_t> dw = {1,1,2,0,0xff,0xff,1,1,1,8,1,1,1,8};
     G.default_depth = make_depth_state(dw);
     std::vector<uint32_t> sw = {0x15,3,3,3,0,1,2,0,0,0,0,0,0x7f7fffff};
@@ -2386,6 +2602,28 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
     }
     commit_cb();
     G.stats.presents++;
+    /* Phase 74: runtime-created pipelines were added to the
+     * binary archive in memory but never serialized (only bake
+     * did), so every launch recompiled scene pipelines mid-load.
+     * Serialize + dump recorded keys every 600 presents when
+     * dirty; next launch building/bake hits the archive. */
+    if (G.archive_dirty.load() &&
+        G.stats.presents - G.last_archive_present >= 600) {
+        G.last_archive_present = G.stats.presents;
+        G.archive_dirty.store(0);
+        bool ok = archive_serialize();
+        if (!G.archive_path.empty()) {
+            std::string kp = G.archive_path + ".keys";
+            FILE *kf = fopen(kp.c_str(), "wb");
+            if (kf) { fwrite(G.rec_keys.data(),
+                             sizeof(Ac4PipelineKey),
+                             G.rec_keys.size(), kf); fclose(kf); }
+        }
+        fprintf(stderr, "[ac4-metal] archive serialize ok=%d "
+                "keys=%zu presents=%llu\n", ok ? 1 : 0,
+                G.rec_keys.size(),
+                (unsigned long long)G.stats.presents);
+    }
     G.ring_seg = (G.ring_seg + 1) % 3; G.ring_cursor = 0;
     /* Frame boundary: immediate logs are replay scratch, but a
      * deferred log is a command list still being recorded. */
@@ -3358,7 +3596,7 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
                 ac4_bake_log("bake %u step=cs-load",i+1);
                 id<MTLFunction> fn = function_for_fnv(k.cs_fnv, AC4_STAGE_CS);
                 ac4_bake_log("bake %u step=cs-create fn=%p",i+1,(__bridge void*)fn);
-                ok = fn && compute_pipeline(k.cs_fnv, fn) != nil;
+                ok = fn && compute_pipeline(k.cs_fnv, fn, true) != nil;
             } else if (k.vs_fnv) {
                 ac4_bake_log("bake %u step=vs-load",i+1);
                 id<MTLFunction> vs = function_for_fnv(k.vs_fnv, AC4_STAGE_VS);
@@ -3368,7 +3606,7 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
                 auto bit = G.blend_by_state_fnv.find(k.state_fnv);
                 ok = vs && render_pipeline(k, vs, ps,
                                 bit == G.blend_by_state_fnv.end() ? nullptr : &bit->second,
-                                1, nullptr) != nil;
+                                1, nullptr, true) != nil;
             }
         } @catch (NSException *e) {
             ac4_bake_log("bake pipeline %u/%u EXCEPTION skipped %s %s",i+1,n,

@@ -11,7 +11,8 @@ static int16_t axis16(float v){ if(v>1)v=1; if(v<-1)v=-1;
     return (int16_t)(v*32767.0f); }
 @implementation AC4Input{ float _lx,_ly,_rx,_ry; BOOL _controllerConnected;
     uint16_t _padButtons; uint8_t _lt,_rt;
-    int _confirmCount; NSTimeInterval _cancelSuppressUntil,_lastConfirm; }
+    int _confirmCount; NSTimeInterval _cancelSuppressUntil,_lastConfirm;
+    NSTimeInterval _bootTime; int _suppressLogCount; }
 + (instancetype)shared{static AC4Input*s;static dispatch_once_t o;
     dispatch_once(&o,^{s=[AC4Input new];});return s;}
 - (BOOL)controllerConnected{return _controllerConnected;}
@@ -28,26 +29,39 @@ static int16_t axis16(float v){ if(v>1)v=1; if(v<-1)v=-1;
  * that B/Esc work normally for menu back. A still confirms
  * YES if a dialog ever appears. */
 - (BOOL)cancelSuppressed{
-    return [NSDate date].timeIntervalSince1970<_cancelSuppressUntil;}
+    /* Phase 74: dialog still appeared in Video_33 with no cancel
+     * input logged after confirm #2 -- the guest connecting steps
+     * run longer than the old 12s/first-2-confirms window and a
+     * late tap lands as cancel. Suppress cancel for the first
+     * 30s after boot and 20s after each of the first four
+     * confirms; B/Esc work normally after that. */
+    NSTimeInterval now=[NSDate date].timeIntervalSince1970;
+    return now<_cancelSuppressUntil||
+           (_bootTime>0&&now-_bootTime<30.0);}
+- (void)noteSuppressed:(NSString *)what{
+    if(++_suppressLogCount<=3||_suppressLogCount%20==0)
+        AC4Log(@"AC4 uplay auto-skip: %@ suppressed x%d",what,
+               _suppressLogCount);}
 - (void)noteConfirm{
     NSTimeInterval now=[NSDate date].timeIntervalSince1970;
     if(now-_lastConfirm<1.0)return; /* one press = Space+Enter+A */
     _lastConfirm=now;
-    if(++_confirmCount<=2){
-        _cancelSuppressUntil=[NSDate date].timeIntervalSince1970+12.0;
-        AC4Log(@"AC4 uplay auto-skip: cancel suppressed 12s after confirm #%d",
+    if(++_confirmCount<=4){
+        _cancelSuppressUntil=[NSDate date].timeIntervalSince1970+20.0;
+        AC4Log(@"AC4 uplay auto-skip: cancel suppressed 20s after confirm #%d",
                _confirmCount);}}
 - (void)setKey:(uint8_t)dik down:(BOOL)down{
     if(down&&(dik==AC4_DIK_SPACE||dik==AC4_DIK_RETURN))[self noteConfirm];
     if(down&&(dik==AC4_DIK_ESC||dik==AC4_DIK_BACK)&&[self cancelSuppressed]){
-        AC4Log(@"AC4 uplay auto-skip: cancel key 0x%02x suppressed",dik);
+        [self noteSuppressed:[NSString stringWithFormat:
+            @"cancel key 0x%02x",dik]];
         return;}
     ac4_input_set_key(dik,down);}
 - (void)addMouseDeltaX:(int32_t)dx y:(int32_t)dy{
     ac4_input_add_mouse_delta(dx,dy,0);}
 - (void)setMouseButton:(NSInteger)i down:(BOOL)d{
-    if(d&&i==0&&[self cancelSuppressed]){
-        AC4Log(@"AC4 uplay auto-skip: mouse click suppressed");return;}
+    if(d&&[self cancelSuppressed]){
+        [self noteSuppressed:@"mouse click"];return;}
     ac4_input_set_mouse_button((int)i,d);}
 - (void)pushPad{ac4_input_set_pad(_padButtons,_lt,_rt,
     axis16(_lx),axis16(_ly),axis16(_rx),axis16(_ry));}
@@ -55,7 +69,7 @@ static int16_t axis16(float v){ if(v>1)v=1; if(v<-1)v=-1;
 - (void)setPadButton:(uint16_t)bit down:(BOOL)down{
     if(down&&bit==AC4_PAD_A&&!(_padButtons&AC4_PAD_A))[self noteConfirm];
     if(down&&bit==AC4_PAD_B&&[self cancelSuppressed]){
-        AC4Log(@"AC4 uplay auto-skip: pad B suppressed");return;}
+        [self noteSuppressed:@"pad B"];return;}
     if(down)_padButtons|=bit;else _padButtons&=~bit;[self pushPad];}
 - (void)setLeftStickX:(float)x y:(float)y{_lx=x;_ly=y;[self pushAxes];
     /* Stick also drives WASD so menus/game respond before pad wiring. */
@@ -126,5 +140,6 @@ static int16_t axis16(float v){ if(v>1)v=1; if(v<-1)v=-1;
      * phase39/40) is live without a physical controller. Before,
      * pad_connected was GC-only and touch A=Space/B=Ctrl/no-Esc
      * could not confirm or back out of the Uplay YES/NO dialog. */
+    _bootTime=[NSDate date].timeIntervalSince1970;
     ac4_input_set_pad_connected(1);[self pushPad];}
 @end

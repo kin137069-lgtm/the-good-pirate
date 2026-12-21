@@ -320,12 +320,11 @@ static void touch_pipeline(Ac4MetalHandle ctx,int is_compute){
         if(ctx_fallback_rt(ctx))
             k.rt_formats[0]=view_mtl_format(swapchain_h59);
         if(ctxs[i].dsv) k.ds_format=view_mtl_format(ctxs[i].dsv);
-        Res*blend=find_res(ctxs[i].blend),*depth=find_res(ctxs[i].depth),
-           *raster=find_res(ctxs[i].raster);
+        Res*blend=find_res(ctxs[i].blend);
         uint32_t wh=0;
         if(blend) wh=hash_words29(blend->words,blend->nwords,wh^0xB1);
-        if(depth) wh=hash_words29(depth->words,depth->nwords,wh^0xD1);
-        if(raster) wh=hash_words29(raster->words,raster->nwords,wh^0xA1);
+        /* phase74 parity: depth/raster are not pipeline-descriptor
+         * inputs; hashing them minted duplicate pipelines. */
         k.state_fnv=wh;
     }
     { int dup=0; for(uint32_t j=0;j<nrec_keys;j++)
@@ -349,19 +348,21 @@ void ac4_metal_ctx_draw(Ac4MetalHandle ctx,uint32_t v,uint32_t s){
     (void)v;(void)s;pthread_mutex_lock(&lock); st.draw_attempts++;
     if(ctx_fallback_rt(ctx)&&!ctxs[ctx_idx(ctx)].deferred)st.fallback_rt_draws++;
     int gs=gs_hs_ds_bound(ctx);
-    if(gs) st.skipped_gs_hs_ds++; else touch_pipeline(ctx,0);
+    if(gs) st.skipped_gs_hs_ds++; /* phase74: fallback draw, not skip */
+    touch_pipeline(ctx,0);
     int i=ctx_idx(ctx);
-    if(ctxs[i].deferred){ if(!gs)ctxs[i].pend_draws++; st.deferred_recorded++; }
-    else if(!gs) st.draws++;
+    if(ctxs[i].deferred){ ctxs[i].pend_draws++; st.deferred_recorded++; }
+    else st.draws++;
     st.commands++;pthread_mutex_unlock(&lock);}
 void ac4_metal_ctx_draw_indexed(Ac4MetalHandle ctx,uint32_t n,uint32_t s,int32_t b){
     (void)n;(void)s;(void)b;pthread_mutex_lock(&lock); st.indexed_attempts++;
     if(ctx_fallback_rt(ctx)&&!ctxs[ctx_idx(ctx)].deferred)st.fallback_rt_draws++;
     int gs=gs_hs_ds_bound(ctx);
-    if(gs) st.skipped_gs_hs_ds++; else touch_pipeline(ctx,0);
+    if(gs) st.skipped_gs_hs_ds++; /* phase74: fallback draw, not skip */
+    touch_pipeline(ctx,0);
     int i=ctx_idx(ctx);
-    if(ctxs[i].deferred){ if(!gs)ctxs[i].pend_indexed++; st.deferred_recorded++; }
-    else if(!gs) st.draw_indexed++;
+    if(ctxs[i].deferred){ ctxs[i].pend_indexed++; st.deferred_recorded++; }
+    else st.draw_indexed++;
     st.commands++;pthread_mutex_unlock(&lock);}
 void ac4_metal_ctx_draw_instanced(Ac4MetalHandle ctx,uint32_t v,uint32_t i,
     uint32_t s,uint32_t si){(void)i;(void)si;ac4_metal_ctx_draw(ctx,v,s);}

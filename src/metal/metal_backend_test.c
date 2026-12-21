@@ -40,10 +40,10 @@ int main(void){
  ac4_metal_unmap(0x9000,0x2000,0);
  ac4_metal_present(0x1000,1);
  Ac4MetalStats s; ac4_metal_stats(&s);
- assert(s.draw_indexed==10&&s.skipped_gs_hs_ds==1&&s.presents==1);
+ assert(s.draw_indexed==10&&s.draws==1&&s.skipped_gs_hs_ds==1&&s.presents==1); /* phase74 GS fallback draw */
  assert(s.astc_placeholders==1);
  assert(s.tex_init_subs==3&&s.tex_init_bytes==(64*64+32*32+16*16)*4);
- /* phase 29 recorded keys: 10 PS variants + GS-skip draw not recorded */
+ /* phase 29 recorded keys: 10 PS variants; GS fallback reuses last key */
  Ac4PipelineKey keys[16]; uint32_t nk=ac4_metal_recorded_pipeline_keys(keys,16);
  assert(nk==10&&keys[0].vs_fnv==111&&keys[0].ps_fnv==1000);
  assert(ac4_metal_dump_pipeline_keys("/tmp/ac4_pipeline_keys_test.bin")==10);

@@ -166,6 +166,35 @@ static void shader_cb(float f, void *ctx){
             }
         } else if(self.bakeProgress)
             self.bakeProgress(0.0,@"Building shaders");
+        /* Phase 74: prebuild last session's recorded pipeline
+         * keys (dumped by the backend every 600 presents) during
+         * building, before guest entry, so scene pipelines are
+         * archive/function-warm instead of compiling mid-load.
+         * Marker = keys identity; changed keys re-bake. */
+        { NSString *recPath=[archive stringByAppendingString:@".keys"];
+          NSData *rec=[NSData dataWithContentsOfFile:recPath];
+          if(rec.length>=sizeof(Ac4PipelineKey)){
+              uint32_t n=(uint32_t)(rec.length/sizeof(Ac4PipelineKey));
+              if(n>4096)n=4096;
+              NSString *marker=[archive stringByAppendingString:
+                  @".keys-done"];
+              NSString *want=[NSString stringWithFormat:
+                  @"n=%u fnv=%016llx\n",n,
+                  (unsigned long long)ac4_fnv1a(rec)];
+              NSString *have=[NSString stringWithContentsOfFile:marker
+                  encoding:NSUTF8StringEncoding error:nil];
+              if(![have isEqualToString:want]){
+                  AC4StageSet("bake-recorded");
+                  AC4LogBake(@"AC4 bake recorded: %u keys",n);
+                  int done=ac4_metal_bake_pipelines(
+                      (const Ac4PipelineKey *)rec.bytes,n,
+                      bake_cb,(__bridge void *)self);
+                  AC4LogBake(@"AC4 bake recorded: done=%d/%u",done,n);
+                  if(done>=(int)n)
+                      [want writeToFile:marker atomically:YES
+                               encoding:NSUTF8StringEncoding error:nil];
+              } else AC4Log(@"AC4 bake recorded: skipped, %u keys",n);
+          } }
         /* Phase 62 (Hamza: "make it wait till the building is
          * done"): guest entry waits until EVERY MSL shader is
          * compiled, not just the 108 baked pipeline keys, so no
