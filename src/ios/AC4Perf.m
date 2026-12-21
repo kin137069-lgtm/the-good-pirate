@@ -9,6 +9,18 @@
 #include "../runtime/input_state.h"
 #include "../runtime/kernel32.h" /* round6 io stats */
 #include "../runtime/bink_video.h" /* round6 bink stats */
+/* Round12 build identity for verdict/session lines: tail-trim
+ * can cut the launch line, so every verdict/session line
+ * carries ver=<short>/<build> from the bundle, read once. */
+static NSString *AC4BuildVer(void){
+    static NSString *v; static dispatch_once_t o;
+    dispatch_once(&o,^{
+        NSDictionary *info=NSBundle.mainBundle.infoDictionary;
+        NSString *s=info[@"CFBundleShortVersionString"];
+        NSString *b=info[@"CFBundleVersion"];
+        v=[NSString stringWithFormat:@"%@/%@",
+           s.length?s:@"?",b.length?b:@"?"];});
+    return v;}
 @implementation AC4Perf{ NSTimer*_timer; NSFileHandle*_log;
     uint64_t _lastPresents; NSDate*_lastTime; double _fps;
     uint64_t _ticks;
@@ -155,7 +167,7 @@
         const char *fpsv = !st.dispatches ? "WAIT" :
             (_fps >= 15.0 ? "OK" : "LOW");
         const char *ramv = ramMB > capMB ? "OVER" : "OK";
-        AC4Log(@"AC4VERDICT red=%s err=%llu dispatch=%llu presents=%llu "
+        AC4Log(@"AC4VERDICT ver=%@ red=%s err=%llu dispatch=%llu presents=%llu "
                "ram=%.0fMB cap=%uMB fps=%.1f gpu=%lluMB pipes=%u evict=%llu "
                "ph=depth%llu/cmp%llu/tex3d%llu/ms%llu/cube%llu/array%llu "
                "wrong_class=%llu lens=%llu uav_missing=%llu "
@@ -217,7 +229,7 @@
                "cs_wait_ms%llu coal%llu realloc_ip%llu wake%llu "
                "rdh%llu/%llu/%llu/%llu forge_rd%llu pck%lluMB/%llu "
                "gfsdk%llu frag%llu/%lluMB",
-               red,(unsigned long long)st.cb_errors,
+               AC4BuildVer(),red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
                self.footprintBytes/1048576.0,
@@ -471,14 +483,14 @@
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */
         { NSString *sess=[NSString stringWithFormat:
-              @"AC4SESSION presents=%llu max_presents=%llu "
+              @"AC4SESSION ver=%@ presents=%llu max_presents=%llu "
                "fps=%.1f fps_max=%.1f ram=%.0fMB ram_max=%.0fMB "
                "watch=%s blocks=%s fpsv=%s ramv=%s sound=%s "
                "control=%s dispatch=%llu err=%llu disc=%llu "
                "sync_pipe=%llu skip_pipe=%llu recipes=%llu/%llu "
                "recipes_seed=%llu/%llu swap=%llux%llu "
                "frame_p95=%llums gpu_ms_max=%llu",
-              (unsigned long long)st.presents,
+              AC4BuildVer(),(unsigned long long)st.presents,
               (unsigned long long)_maxPresents,_fps,_maxFps,
               ramMB,_maxRamMB,watch,blocks,fpsv,ramv,sound,
               control,(unsigned long long)st.dispatches,

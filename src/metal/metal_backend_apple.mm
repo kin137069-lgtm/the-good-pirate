@@ -4770,11 +4770,22 @@ void ac4_metal_release(Ac4MetalHandle h) {
     if (r) G.stats.destroys++; /* round7 create/destroy rates */
     if (r && r->kind == RK_TEXTURE)
         G.tex_resident_bytes -= std::min(G.tex_resident_bytes, r->tex_bytes);
+    /* Round12: clear keys are (res<<32|mip<<16|slice) since
+     * round8, so round7's raw-handle erase never matched and
+     * pended clears of a released resource survived forever
+     * (leak + stale clear on handle reuse). Sweep both maps
+     * by resource key, computed before G.res.erase(h) drops
+     * the view->resource mapping res_key needs. */
+    const Ac4MetalHandle clear_res = res_key(h);
     G.res.erase(h); G.pending_maps.erase(h);
-    /* Round7: pended clears + finished lists keyed by a dead
-     * handle were retained forever (flush dropped clears
-     * eventually; lists never). */
-    G.clear_rtv.erase(h); G.clear_dsv.erase(h);
+    for (auto it = G.clear_rtv.begin(); it != G.clear_rtv.end();)
+        if (ac4_metal_clear_key_for_res(it->first, clear_res))
+            it = G.clear_rtv.erase(it);
+        else ++it;
+    for (auto it = G.clear_dsv.begin(); it != G.clear_dsv.end();)
+        if (ac4_metal_clear_key_for_res(it->first, clear_res))
+            it = G.clear_dsv.erase(it);
+        else ++it;
     G.lists.erase(h);
     /* Encoders/pipelines retain what they use; ctx bindings to h simply
      * fail lookup and are skipped. */

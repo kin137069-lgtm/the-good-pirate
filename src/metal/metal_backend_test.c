@@ -317,6 +317,26 @@ int main(void){
           ac4_metal_clear_key(0x1234,0,0));
    assert(ac4_metal_clear_key_res(
        ac4_metal_clear_key(0x1234,2,3))==0x1234);
+   /* round12 release-sweep model: pended clears of the
+    * released resource (every mip/slice, both maps) go, other
+    * resources' clears stay; raw-handle key never equals a
+    * composite clear key (the round7 erase bug). */
+   { uint64_t rtv[4]={ac4_metal_clear_key(0x1234,0,0),
+       ac4_metal_clear_key(0x1234,2,3),
+       ac4_metal_clear_key(0x5678,0,0),
+       ac4_metal_clear_key(0x1234,1,0)};
+     uint64_t dsv[2]={ac4_metal_clear_key(0x1234,0,0),
+       ac4_metal_clear_key(0x5678,0,1)};
+     int nr=0,nd=0;
+     for(int i=0;i<4;i++)
+       if(!ac4_metal_clear_key_for_res(rtv[i],0x1234)) rtv[nr++]=rtv[i];
+     for(int i=0;i<2;i++)
+       if(!ac4_metal_clear_key_for_res(dsv[i],0x1234)) dsv[nd++]=dsv[i];
+     assert(nr==1&&rtv[0]==ac4_metal_clear_key(0x5678,0,0));
+     assert(nd==1&&dsv[0]==ac4_metal_clear_key(0x5678,0,1));
+     assert(ac4_metal_clear_key(0x1234,0,0)!=0x1234);
+     assert(!ac4_metal_clear_key_for_res(
+       ac4_metal_clear_key(0x5678,0,0),0x1234)); }
    /* strip-cut ranges */
    uint32_t idx[]={0,1,2,3,0xffff,4,5,6,0xffff,7,8};
    uint32_t rg[8];

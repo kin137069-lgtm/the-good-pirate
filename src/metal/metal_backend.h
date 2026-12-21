@@ -831,6 +831,12 @@ static inline uint64_t ac4_metal_clear_key(uint32_t res,
 }
 static inline uint32_t ac4_metal_clear_key_res(uint64_t k){
     return (uint32_t)(k>>32); }
+/* Round12 release sweep predicate: a pended clear belongs to a
+ * resource iff its key's resource field matches, whatever the
+ * mip/slice. Raw-handle erase can never match a composite key. */
+static inline int ac4_metal_clear_key_for_res(uint64_t k,
+        uint32_t res){
+    return ac4_metal_clear_key_res(k)==res; }
 /* Strip-cut split: Metal has no primitive restart. Given index
  * list and cut value, write [start,count] ranges of non-cut
  * runs with count>=min_count (3 tri strip, 2 line strip).
