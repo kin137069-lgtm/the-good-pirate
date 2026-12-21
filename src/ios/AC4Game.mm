@@ -102,16 +102,22 @@ static void shader_cb(float f, void *ctx){
         NSString *exe=[self.gameRoot stringByAppendingPathComponent:@"AC4BFSP.exe"];
         AC4StageSet("boot-thread");
         AC4Settings *set=AC4Settings.shared;
-        /* Phase81: archive v81 forces ALL extracted shaders (forge census, not just captured 1649) + CS pipelines + recorded render keys rebuild before guest; unseen keys compile sync, never async/magenta. Phase 79: typed bake descriptor + census. Phase 78: writeMask remapped
+        /* Phase83: archive v83 fresh. The v81 archive (0.79) holds
+         * a fragment-less pipeline entry; 0.80 serialize still
+         * FAILED "expecting fragment stage in pipeline no. 112",
+         * so baked pipelines never persisted. Recorded keys carry
+         * v81->v83; building (recorded bake + all 14194 shaders,
+         * progress + resume) reruns before guest. Phase81: archive
+         * v81 forces ALL extracted shaders (forge census, not just captured 1649) + CS pipelines + recorded render keys rebuild before guest; unseen keys compile sync, never async/magenta. Phase 79: typed bake descriptor + census. Phase 78: writeMask remapped
          * (D3D RGB -> Metal R|G|B); version the archive so
          * building recompiles with red writable before guest
          * entry. Recorded keys carried over. MSL unchanged,
          * still bundled in the IPA and winning over Documents. */
         NSString *archive=[self.supportRoot
-            stringByAppendingPathComponent:@"ac4-pipelines-v81.mtlarchive"];
+            stringByAppendingPathComponent:@"ac4-pipelines-v83.mtlarchive"];
         { NSFileManager *fm0=NSFileManager.defaultManager;
           NSString *oldKeys=[[self.supportRoot
-              stringByAppendingPathComponent:@"ac4-pipelines-v78.mtlarchive"]
+              stringByAppendingPathComponent:@"ac4-pipelines-v81.mtlarchive"]
               stringByAppendingString:@".keys"];
           NSString *newKeys=[archive stringByAppendingString:@".keys"];
           if(![fm0 fileExistsAtPath:newKeys]&&
@@ -237,7 +243,7 @@ static void shader_cb(float f, void *ctx){
            * so the bundled fixed shaders rebuild even where an old
            * Documents/msl build left a matching count/bytes marker. */
           NSString *want=[NSString stringWithFormat:
-              @"v=82-parallel-resume n=%lu bytes=%llu\n",
+              @"v=83-nolayout-cache n=%lu bytes=%llu\n",
               (unsigned long)count,bytes];
           NSString *have=[NSString stringWithContentsOfFile:marker
               encoding:NSUTF8StringEncoding error:nil];

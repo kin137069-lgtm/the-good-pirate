@@ -127,7 +127,9 @@
                "blue=%s mask_remap=%llu astc_ph=%llu astc_filled=%llu "
                "meta=%llu skip_pipe=%llu pressure=%llu "
                "sync_pipe=%llu pipe_fail=%llu ph_shader=%llu ph_pipe=%llu built=%llu cs_pipe=%llu "
-               "fpsv=%s ramv=%s preset=%ld",
+               "fpsv=%s ramv=%s preset=%ld "
+               "pipe_hits=%llu tex=%lluMB rt=%llu samp=%llu buf=%lluMB fn=%llu "
+               "clear_red=%llu mask1=%llu arch=%llu/%llu tout=%llu fb=%llu",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -161,7 +163,19 @@
                (unsigned long long)st.placeholder_pipelines,
                (unsigned long long)st.shaders_built,
                (unsigned long long)st.cs_pipelines_built,
-               fpsv,ramv,(long)AC4Settings.shared.resolvedPreset);
+               fpsv,ramv,(long)AC4Settings.shared.resolvedPreset,
+               (unsigned long long)st.pipe_cache_hits,
+               (unsigned long long)st.tex_resident_mb,
+               (unsigned long long)st.tex_rt_mb,
+               (unsigned long long)st.tex_sampled_mb,
+               (unsigned long long)st.buf_resident_mb,
+               (unsigned long long)st.fn_cache,
+               (unsigned long long)st.clear_red,
+               (unsigned long long)st.mask_red_only,
+               (unsigned long long)st.archive_ok,
+               (unsigned long long)st.archive_fail,
+               (unsigned long long)st.cb_timeouts,
+               (unsigned long long)st.fallback_rt_draws);
     }
     if(_log){@try{[_log writeData:[l dataUsingEncoding:NSUTF8StringEncoding]];}
         @catch(NSException*e){_log=nil;}}}

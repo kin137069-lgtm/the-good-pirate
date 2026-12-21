@@ -981,6 +981,7 @@ bool archive_serialize() {
             withIntermediateDirectories:YES attributes:nil error:nil];
         NSError *err = nil;
         @try { bool ok=[G.archive serializeToURL:[NSURL fileURLWithPath:path] error:&err];
+               if(ok) G.stats.archive_ok++; else G.stats.archive_fail++;
                if(!ok) fprintf(stderr,"[ac4-metal] archive serialize FAILED %s\n",err?err.localizedDescription.UTF8String:"?");
                return ok; } @catch(NSException*e){ ac4_bake_log("archive serialize exception %s",e.reason?e.reason.UTF8String:"?"); return false; }
     }
@@ -1092,6 +1093,7 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             att.writeMask = (MTLColorWriteMask)
                 ac4_metal_color_write_mask(rt.mask);
             if (rt.mask != 0xf) G.stats.write_mask_remaps++;
+            if (rt.mask == 0x1) G.stats.mask_red_only++; /* phase83 red probe */
         }
     }
     if (key.ds_format) {
@@ -1192,12 +1194,14 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
 id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
         id<MTLFunction> vs, id<MTLFunction> ps, const BlendParsed *blend,
         uint32_t sample_count, const VtxLayout *vl,
-        bool sync_compile = false) {
+        bool sync_compile = false, bool from_bake = false) {
     record_pipeline_key(key); /* phase 29 */
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
     auto it = G.pipelines.find(h);
     if (it != G.pipelines.end() && it->second.rps) {
-        it->second.last_use = ++G.pipe_tick; return it->second.rps;
+        it->second.last_use = ++G.pipe_tick;
+        G.stats.pipe_cache_hits++; /* phase83 */
+        return it->second.rps;
     }
     if (!G.device || !vs) return nil;
     if (G.pipe_failed.count(h)) return nil;
@@ -1227,11 +1231,21 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
             key.vs_fnv,key.ps_fnv,key.ds_format,err.localizedDescription.UTF8String);
         if (pso) {
             archive_add_render(d);
-            /* Phase 74: bake (vl=nullptr) builds a generic-layout
-             * descriptor; caching it under the exact runtime key
-             * would serve wrong vertex layout at draw time. Keep
-             * it archive-only; runtime compiles exact (async). */
-            if (vl) {
+            /* Phase83 ROOT (0.80 red/fps1/ram2322): runtime draws
+             * with NO input layout (rain drops 1b318a78/b2e23b68,
+             * fullscreen/copy passes; guest correctly sets no
+             * layout for SV_VertexID shaders) passed vl=nullptr
+             * and the old `if (vl)` cache gate recompiled the
+             * same pipeline on EVERY draw: 982 creations in 45
+             * presents (rain pair x744), sync_pipe=1621, pipes
+             * stuck 189 evict=0, ~22 sync compiles + archive
+             * adds per frame = fps1 and gpu +10MB/frame. Cache
+             * every runtime pipeline; the key already carries
+             * layout_fnv=0 + state/rt/ds, so a no-layout PSO can
+             * never serve a layout draw. Bake stays archive-only
+             * (generic descriptor under an exact recorded key
+             * would serve wrong vertex layout, phase74). */
+            if (!from_bake) {
                 PipeEntry e; e.rps = pso; e.last_use = ++G.pipe_tick;
                 G.pipelines[h] = e; evict_pipelines();
             }
@@ -2142,6 +2156,13 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
         rtv = G.swapchain_h; G.stats.fallback_rt_clears++;
         logf_throttled("clearRTV fallback to swapchain", rtv);
     }
+    /* Phase83 red probe: 0.80 solid red has no red placeholder/
+     * clear in our code (placeholder PS + ASTC fill are grey),
+     * so count guest red-dominant clears; verdict clear_red
+     * separates guest-clear-visible (discarded frames) from
+     * shader-output red. */
+    if (rgba[0] > 0.5f && rgba[1] < 0.1f && rgba[2] < 0.1f)
+        G.stats.clear_red++;
     G.clear_rtv[rtv] = {rgba[0], rgba[1], rgba[2], rgba[3]};
     if (G.renc) { /* mid-pass clear: restart pass so loadAction applies */
         Ctx saved = c; saved.rtv[0] = rtv; saved.nrtv = 1; saved.dsv = 0;
@@ -3041,9 +3062,14 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
         uint64_t budget = G.cfg.texture_budget_mb
             ? (uint64_t)G.cfg.texture_budget_mb << 20 : 0;
         uint64_t est = (uint64_t)w * ht * bpp_for_mtl(r->mtl_format);
-        if ((G.pressure_level >= 2 && budget &&
-             G.tex_resident_bytes + est > budget) ||
-            (budget && G.tex_resident_bytes > budget * 2)) {
+        /* Phase83: 0.80 tex_mb=922 vs budget640, pressure did
+         * nothing (pipelines 183->183) and this gate only fired
+         * at pressure>=2 or resident>2x budget, so sampled
+         * textures streamed past the cap into ram2322. Enforce
+         * the budget at creation: over-budget sampled textures
+         * halve to <=256px. RT/DS (pass geometry) and validated
+         * ASTC uploads (subs sized to the original) untouched. */
+        if (budget && G.tex_resident_bytes + est > budget) {
             while (w > 256 || ht > 256) { w = std::max(1u, w/2);
                                           ht = std::max(1u, ht/2); }
             budget_downgrade = true;
@@ -3989,7 +4015,7 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
                 auto bit = G.blend_by_state_fnv.find(k.state_fnv);
                 ok = vs && render_pipeline(k, vs, ps,
                                 bit == G.blend_by_state_fnv.end() ? nullptr : &bit->second,
-                                1, nullptr, true) != nil;
+                                1, nullptr, true, true) != nil; /* phase83 bake: archive-only */
             }
         } @catch (NSException *e) {
             ac4_bake_log("bake pipeline %u/%u EXCEPTION skipped %s %s",i+1,n,
@@ -4218,7 +4244,25 @@ void ac4_metal_stats(Ac4MetalStats *out) {
      * blocking here froze Building shaders at 0% in 0.79. */
     static Ac4MetalStats last{};
     std::unique_lock<std::recursive_mutex> _l(g_mu, std::try_to_lock);
-    if (_l.owns_lock()) last = G.stats;
+    if (_l.owns_lock()) {
+        last = G.stats;
+        /* Phase83: split gpu total by class (0.80 gpu1828 with
+         * tex_mb922 unexplained remainder). */
+        uint64_t rt = 0, samp = 0, buf = 0;
+        for (auto &kv : G.res) {
+            const ResPtr &r = kv.second; if (!r) continue;
+            if (r->kind == RK_TEXTURE) {
+                if (r->tdesc.bind_flags & 0x60) rt += r->tex_bytes;
+                else samp += r->tex_bytes;
+            } else if (r->kind == RK_BUFFER && r->buf)
+                buf += r->buf.length;
+        }
+        last.tex_resident_mb = G.tex_resident_bytes >> 20;
+        last.tex_rt_mb = rt >> 20;
+        last.tex_sampled_mb = samp >> 20;
+        last.buf_resident_mb = buf >> 20;
+        last.fn_cache = G.fn_by_fnv.size();
+    }
     *out = last;
     out->cb_inflight = G.cb_inflight.load();
     out->cb_completed = G.cb_completed.load();

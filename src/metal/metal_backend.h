@@ -457,6 +457,19 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t sync_pipe_compiles, pipe_failures,
                           placeholder_shaders, placeholder_pipelines,
                           shaders_built, cs_pipelines_built;
+                 /* Phase83 (0.81, appended): 0.80 gameplay red/
+                  * fps1/ram2322. pipe_cache_hits vs sync_pipe
+                  * proves no-layout pipelines now cache (0.80:
+                  * 982 creations/45 presents, pipes189 evict0).
+                  * tex class MB + buf MB + fn_cache split the
+                  * gpu total; clear_red/mask_red_only test the
+                  * red-screen source (guest red clear or red-only
+                  * write mask vs discarded frames tout/err);
+                  * archive ok/fail proves serialize persistence. */
+                 uint64_t pipe_cache_hits, tex_resident_mb,
+                          tex_rt_mb, tex_sampled_mb, buf_resident_mb,
+                          fn_cache, clear_red, mask_red_only,
+                          archive_ok, archive_fail;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
