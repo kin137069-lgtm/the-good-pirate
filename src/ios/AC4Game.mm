@@ -102,16 +102,16 @@ static void shader_cb(float f, void *ctx){
         NSString *exe=[self.gameRoot stringByAppendingPathComponent:@"AC4BFSP.exe"];
         AC4StageSet("boot-thread");
         AC4Settings *set=AC4Settings.shared;
-        /* Phase 79: typed bake descriptor + census; archive v78 forces ALL shaders+pipelines rebuild before guest. Phase 78: writeMask remapped
+        /* Phase81: archive v81 forces ALL extracted shaders (forge census, not just captured 1649) + CS pipelines + recorded render keys rebuild before guest; unseen keys compile sync, never async/magenta. Phase 79: typed bake descriptor + census. Phase 78: writeMask remapped
          * (D3D RGB -> Metal R|G|B); version the archive so
          * building recompiles with red writable before guest
          * entry. Recorded keys carried over. MSL unchanged,
          * still bundled in the IPA and winning over Documents. */
         NSString *archive=[self.supportRoot
-            stringByAppendingPathComponent:@"ac4-pipelines-v78.mtlarchive"];
+            stringByAppendingPathComponent:@"ac4-pipelines-v81.mtlarchive"];
         { NSFileManager *fm0=NSFileManager.defaultManager;
           NSString *oldKeys=[[self.supportRoot
-              stringByAppendingPathComponent:@"ac4-pipelines-v77.mtlarchive"]
+              stringByAppendingPathComponent:@"ac4-pipelines-v78.mtlarchive"]
               stringByAppendingString:@".keys"];
           NSString *newKeys=[archive stringByAppendingString:@".keys"];
           if(![fm0 fileExistsAtPath:newKeys]&&
@@ -236,7 +236,7 @@ static void shader_cb(float f, void *ctx){
            * so the bundled fixed shaders rebuild even where an old
            * Documents/msl build left a matching count/bytes marker. */
           NSString *want=[NSString stringWithFormat:
-              @"v=78-allbuild-census n=%lu bytes=%llu\n",
+              @"v=81-allshaders-sync-nomagenta n=%lu bytes=%llu\n",
               (unsigned long)count,bytes];
           NSString *have=[NSString stringWithContentsOfFile:marker
               encoding:NSUTF8StringEncoding error:nil];
@@ -279,22 +279,35 @@ static void shader_cb(float f, void *ctx){
           NSUInteger mslN=0;
           for(NSString *f in [fm4 contentsOfDirectoryAtPath:msl error:nil])
               if([f hasSuffix:@".msl"]) mslN++;
+          /* Phase81: expected MSL count from the bundled forge
+           * census manifest, not the old captured-1649 constant. */
+          NSUInteger mslExp=1649;
+          NSString *censusTxt=[NSString stringWithContentsOfFile:
+              [msl stringByAppendingPathComponent:@"shader_census.txt"]
+              encoding:NSUTF8StringEncoding error:nil];
+          for(NSString *line in [censusTxt componentsSeparatedByString:@"\n"])
+              if([line hasPrefix:@"msl="])
+                  mslExp=(NSUInteger)[[line substringFromIndex:4] integerValue];
+          if(mslN<mslExp)
+              [miss appendFormat:@"msl:%lu/%lu ",(unsigned long)mslN,
+                  (unsigned long)mslExp];
           unsigned long long sidecarBytes=sidecar?
               [fm4 attributesOfItemAtPath:sidecar error:nil].fileSize:0;
           NSData *rec2=[NSData dataWithContentsOfFile:
               [archive stringByAppendingString:@".keys"]];
           AC4Log(@"AC4CENSUS game forge=%d/25 pck=%d/3 bk2=%d/11 "
-                 @"bik=%d/24 exe=%d/1 msl=%lu/1649 sidecar=%llu/"
+                 @"bik=%d/24 exe=%d/1 msl=%lu/%lu sidecar=%llu/"
                  @"3008806832 pipekeys=%u recorded=%lu missing=%@ "
                  @"verdict=%@",
               [found[@"forge"] intValue],[found[@"pck"] intValue],
               [found[@"bk2"] intValue],[found[@"bik"] intValue],
               [found[@"exe"] intValue],(unsigned long)mslN,
+              (unsigned long)mslExp,
               sidecarBytes,
               keys?(uint32_t)(keys.length/sizeof(Ac4PipelineKey)):0,
               (unsigned long)(rec2.length/sizeof(Ac4PipelineKey)),
               miss.length?miss:@"none",
-              (!miss.length&&mslN>=1649&&sidecarBytes>=3008806832)?
+              (!miss.length&&mslN>=mslExp&&sidecarBytes>=3008806832)?
                   @"ALL_THERE":@"MISSING"); }
         AC4StageSet("guest-mem");
         if(ac4_guest_mem_init(&g_cpu)!=0){AC4Log(@"AC4 guest mem init failed");return;}

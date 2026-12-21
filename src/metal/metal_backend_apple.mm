@@ -734,7 +734,7 @@ std::string placeholder_msl(int stage) {
         return "#include <metal_stdlib>\nusing namespace metal;\n"
                "kernel void ac4_placeholder_cs() {}\n";
     return "#include <metal_stdlib>\nusing namespace metal;\n"
-           "fragment float4 ac4_placeholder_ps() { return float4(1.0,0.0,1.0,1.0); }\n";
+           "fragment float4 ac4_placeholder_ps() { return float4(0.5,0.5,0.5,1.0); /* phase81 grey, never magenta */ }\n";
 }
 bool load_shader_function(ResPtr r) {
     if (r->stage == AC4_STAGE_GS || r->stage == AC4_STAGE_HS || r->stage == AC4_STAGE_DS)
@@ -827,7 +827,7 @@ bool load_shader_function(ResPtr r) {
     }
     r->fn = compile_msl(placeholder_msl(r->stage),
                         std::string("ac4_placeholder_") + stage_name(r->stage));
-    r->placeholder = true;
+    r->placeholder = true; G.stats.placeholder_shaders++;
     if (r->fn) logf_throttled("placeholder shader (no MSL)", r->fnv, (uint32_t)r->stage);
     return r->fn != nil;
 }
@@ -836,8 +836,7 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
     if (it != G.fn_by_fnv.end()) return it->second;
     auto r = std::make_shared<Res>(); r->kind = RK_SHADER; r->stage = stage; r->fnv = fnv;
     if (!load_shader_function(r)) return nil;
-    if (G.fn_by_fnv.size() > 4096) { G.fn_by_fnv.clear(); G.tg_by_fnv.clear();
-        G.fn_is_placeholder.clear(); }
+    if (G.fn_by_fnv.size() > 8192) G.fn_by_fnv.clear(); /* phase81: keep slot metadata */
     G.fn_by_fnv[fnv] = r->fn; G.tg_by_fnv[fnv] = {r->tg[0], r->tg[1], r->tg[2]};
     G.fn_is_placeholder[fnv] = r->placeholder;
     G.depth_slots_by_fnv[fnv] = r->depth_tex_slots;
@@ -895,8 +894,7 @@ bool ensure_shader_fn(ResPtr r) {
     }
     if (!load_shader_function(r)) return false;
     if (r->fn) {
-        if (G.fn_by_fnv.size() > 4096) { G.fn_by_fnv.clear(); G.tg_by_fnv.clear();
-            G.fn_is_placeholder.clear(); }
+        if (G.fn_by_fnv.size() > 8192) G.fn_by_fnv.clear();
         G.fn_by_fnv[r->fnv] = r->fn;
         G.fn_is_placeholder[r->fnv] = r->placeholder;
         G.depth_slots_by_fnv[r->fnv] = r->depth_tex_slots;
@@ -1172,75 +1170,15 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
     }
     if (!G.device || !vs) return nil;
     if (G.pipe_failed.count(h)) return nil;
-    if (!sync_compile) {
-        if (G.pipe_pending.count(h)) return nil;
-        G.pipe_pending.insert(h);
-        Ac4PipelineKey k = key;
-        id<MTLFunction> v = vs, f = ps;
-        id<MTLFunction> phv = function_for_fnv(0xac400001u, AC4_STAGE_VS);
-        id<MTLFunction> php = function_for_fnv(0xac400002u, AC4_STAGE_PS);
-        BlendParsed bl; bool has_blend = blend != nullptr;
-        if (blend) bl = *blend;
-        std::vector<Ac4InputElem> elems;
-        std::array<uint32_t,16> strides{}; uint32_t elem_count = 0;
-        bool has_vl = vl && vl->elems && !vl->elems->empty();
-        if (vl) { elem_count = vl->elem_count;
-                  memcpy(strides.data(), vl->strides, sizeof vl->strides);
-                  if (vl->elems) elems = *vl->elems; }
-        uint64_t pres = G.stats.presents;
-        dispatch_async(G.pipe_queue, ^{
-            @autoreleasepool {
-            VtxLayout l; l.elems = has_vl ? &elems : nullptr;
-            memcpy(l.strides, strides.data(), sizeof l.strides);
-            l.elem_count = elem_count;
-            struct Attempt { id<MTLFunction> v, p; int mode; };
-            Attempt attempts[4] = {{v, f, 0}, {v, f, 1}, {v, f, 2},
-                                   {phv, php, 2}};
-            id<MTLRenderPipelineState> pso = nil;
-            MTLRenderPipelineDescriptor *used = nil; int used_a = -1;
-            for (int a = 0; a < 4 && !pso; a++) {
-                if (a == 3 && !attempts[a].v) break;
-                if (a == 0 && !has_vl) continue;
-                MTLRenderPipelineDescriptor *d = render_desc(
-                    attempts[a].v, attempts[a].p, k,
-                    has_blend ? &bl : nullptr, sample_count, &l,
-                    attempts[a].mode);
-                NSError *err = nil;
-                @try { pso = [G.device
-                    newRenderPipelineStateWithDescriptor:d error:&err]; }
-                @catch (NSException *e) { pso = nil; }
-                if (pso) { used = d; used_a = a; }
-            }
-            AC4_LOCK();
-            G.pipe_pending.erase(h);
-            if (pso) {
-                if (used) archive_add_render(used);
-                PipeEntry e; e.rps = pso; e.last_use = ++G.pipe_tick;
-                G.pipelines[h] = e; evict_pipelines();
-                fprintf(stderr, "[ac4-metal] async render pipeline "
-                        "vs=%08x ps=%08x attempt=%d presents=%llu "
-                        "pipes=%zu\n", k.vs_fnv, k.ps_fnv, used_a,
-                        (unsigned long long)pres, G.pipelines.size());
-            } else {
-                G.pipe_failed.insert(h);
-                fprintf(stderr, "[ac4-metal] async render pipeline "
-                        "FAILED vs=%08x ps=%08x presents=%llu\n",
-                        k.vs_fnv, k.ps_fnv, (unsigned long long)pres);
-            }
-            }
-        });
-        return nil; /* skipped this frame, ready next presents */
-    }
+    (void)sync_compile; /* phase81: always sync, no async gameplay compile */
+    G.stats.sync_pipe_compiles++;
     AC4Marker("[ac4-metal] stage new render pipeline vs=%08x ps=%08x presents=%llu\n", key.vs_fnv, key.ps_fnv, (unsigned long long)G.stats.presents);
+    /* Phase81: no attempt-3 magenta placeholder pipeline (0.78:
+     * 13 pipelines, SV_IsFrontFace locn mismatch). A real failure
+     * skips the draw and counts pipe_failures in the verdict. */
     struct Attempt { id<MTLFunction> v, p; int mode; };
-    Attempt attempts[4] = {{vs, ps, 0}, {vs, ps, 1}, {vs, ps, 2},
-                           {nil, nil, 2}};
-    for (int a = 0; a < 4; a++) {
-        if (a == 3) {
-            attempts[a].v = function_for_fnv(0xac400001u, AC4_STAGE_VS);
-            attempts[a].p = function_for_fnv(0xac400002u, AC4_STAGE_PS);
-            if (!attempts[a].v) break;
-        }
+    Attempt attempts[3] = {{vs, ps, 0}, {vs, ps, 1}, {vs, ps, 2}};
+    for (int a = 0; a < 3; a++) {
         if (a == 0 && !(vl && vl->elems && !vl->elems->empty())) continue;
         MTLRenderPipelineDescriptor *d = render_desc(attempts[a].v, attempts[a].p,
                                                      key, blend, sample_count,
@@ -1275,7 +1213,7 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
             return pso;
         }
     }
-    G.pipe_failed.insert(h);
+    G.pipe_failed.insert(h); G.stats.pipe_failures++;
     AC4Marker("[ac4-metal] stage render pipeline FAILED "
             "vs=%08x ps=%08x presents=%llu\n", key.vs_fnv, key.ps_fnv,
             (unsigned long long)G.stats.presents);
@@ -1293,44 +1231,7 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
     }
     if (!G.device || !fn) return nil;
     if (G.pipe_failed.count(h)) return nil;
-    if (!sync_compile) {
-        if (G.pipe_pending.count(h)) return nil;
-        G.pipe_pending.insert(h);
-        uint64_t pres = G.stats.presents;
-        dispatch_async(G.pipe_queue, ^{
-            @autoreleasepool {
-            MTLComputePipelineDescriptor *d =
-                [[MTLComputePipelineDescriptor alloc] init];
-            d.computeFunction = fn;
-            if (G.archive) {
-                if (@available(iOS 14.0, macOS 11.0, *))
-                    d.binaryArchives = @[G.archive];
-            }
-            NSError *err = nil;
-            id<MTLComputePipelineState> pso = nil;
-            @try { pso = [G.device
-                newComputePipelineStateWithDescriptor:d options:0
-                reflection:nil error:&err]; }
-            @catch (NSException *e) { pso = nil; }
-            AC4_LOCK();
-            G.pipe_pending.erase(h);
-            if (pso) {
-                archive_add_compute(d);
-                PipeEntry e; e.cps = pso; e.last_use = ++G.pipe_tick;
-                G.pipelines[h] = e; evict_pipelines();
-                fprintf(stderr, "[ac4-metal] async compute pipeline "
-                        "cs=%08x presents=%llu\n", cs_fnv,
-                        (unsigned long long)pres);
-            } else {
-                G.pipe_failed.insert(h);
-                fprintf(stderr, "[ac4-metal] async compute pipeline "
-                        "FAILED cs=%08x presents=%llu\n", cs_fnv,
-                        (unsigned long long)pres);
-            }
-            }
-        });
-        return nil;
-    }
+    (void)sync_compile; G.stats.sync_pipe_compiles++;
     AC4Marker("[ac4-metal] stage new compute pipeline cs=%08x presents=%llu\n", cs_fnv, (unsigned long long)G.stats.presents);
     MTLComputePipelineDescriptor *d = [[MTLComputePipelineDescriptor alloc] init];
     d.computeFunction = fn;
@@ -1345,7 +1246,7 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
         pso = nil;
     }
     if (!pso && err) ac4_bake_log("compute pipeline error cs=%08x err=%s",cs_fnv,err.localizedDescription.UTF8String);
-    if (!pso) { G.pipe_failed.insert(h);
+    if (!pso) { G.pipe_failed.insert(h); G.stats.pipe_failures++;
         AC4Marker("[ac4-metal] stage compute pipeline FAILED "
             "cs=%08x presents=%llu\n", cs_fnv,
             (unsigned long long)G.stats.presents);
@@ -1537,7 +1438,9 @@ void bind_cb(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex) {
         NSUInteger off = 0;
         id<MTLBuffer> buf = cb_latest(b, &off);
         if (!buf) continue;
-        if (off >= buf.length) { logf_throttled("cb offset oob skipped",slot,(uint32_t)off); continue; }
+        if (off + 16 > buf.length) { logf_throttled("cb offset oob placeholder",slot,(uint32_t)off);
+            if (G.placeholder_buf) bc_set_buf(enc, vertex, G.placeholder_buf, 0, (NSUInteger)slot);
+            continue; }
         bc_set_buf(enc, vertex, buf, off, (NSUInteger)slot);
     }
 }
@@ -1785,6 +1688,29 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
             if (24+slot<31) bc_set_buf(enc, false, b,
                 buf_view_offset(h, b), (NSUInteger)(24 + slot));
     }
+    /* Phase81: PS typed-UAV texture classes (texture3d/ms/cube/
+     * array u<slot> at texture 16+slot) got the 2D BGRA
+     * placeholder when the guest UAV was missing/wrong-class --
+     * same fault class as CS. Bind class placeholders + count. */
+    { ResPtr sh = find_res(c.shader[AC4_STAGE_PS]);
+      if (sh && !sh->placeholder) {
+        const std::vector<int> *cls_slots[4] = {
+            &sh->ms_tex_slots, &sh->cube_tex_slots,
+            &sh->array_tex_slots, &sh->tex3d_tex_slots};
+        for (int cls = 0; cls < 4; cls++) {
+            id<MTLTexture> ph = class_placeholder(cls);
+            if (!ph) continue;
+            for (int slot : *cls_slots[cls]) {
+                if (slot < 16) continue;
+                id<MTLTexture> t = tex_of(c.uav[slot - 16]);
+                if (tex_class_ok(t, cls)) continue;
+                count_class_bind(cls, t != nil);
+                if (!c.uav[slot - 16]) G.stats.uav_missing_dispatch++;
+                logf_throttled("ps uav class placeholder bound", slot, (uint32_t)cls);
+                bc_set_tex(enc, false, ph, (NSUInteger)slot);
+            }
+        }
+      } }
     for (int slot = 0; slot < 16; slot++) { /* VB stream i -> buffer 30-i */
         if (!c.vb[slot].h) continue;
         if (id<MTLBuffer> b = buf_of(c.vb[slot].h)) { if (c.vb[slot].offset < b.length)
@@ -2098,6 +2024,8 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                 else t = tex_of(c.srv[AC4_STAGE_CS][slot]);
                 if (tex_class_ok(t, cls)) continue;
                 count_class_bind(cls, t != nil);
+                if (slot >= 16 && !c.uav[slot - 16])
+                    G.stats.uav_missing_dispatch++;
                 logf_throttled("cs class slot placeholder bound", slot,
                                (uint32_t)cls);
                 [enc setTexture:ph atIndex:(NSUInteger)slot];
@@ -3007,7 +2935,10 @@ void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
      * not an unmapped page that poisons every later cb. Untouched
      * pad pages stay non-resident; guest size unchanged. */
     NSUInteger alloc = bytes;
-    if ((d->bind_flags & 0x88) && alloc < (64u<<10)) alloc = 64u<<10;
+    /* Phase81: pad VB/IB/CB/SRV/UAV buffers by 64KB too: vertex/
+     * index/CB fetch a few elements past the guest end is a GPU
+     * page-fault class (0.78 err=145), D3D returns 0 there. */
+    if (d->bind_flags & 0x8f) alloc = bytes + (64u<<10);
     @try { r->buf = [G.device newBufferWithLength:alloc options:MTLResourceStorageModeShared]; }
     @catch(NSException*e){ fprintf(stderr,"[metal] buffer exception %s\n",e.reason?e.reason.UTF8String:"?"); r->buf=nil; }
     if (r->buf && alloc > bytes)
@@ -4064,7 +3995,8 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
         if ([f hasSuffix:@".msl"]) [msl addObject:f];
     [msl sortUsingSelector:@selector(compare:)];
     uint32_t n = (uint32_t)msl.count, ok = 0, fail = 0;
-    ac4_bake_log("shader build begin n=%u dir=%s", n, G.msl_dir.c_str());
+    uint32_t nvs = 0, nps = 0, ncs = 0, cs_ok = 0, cs_fail = 0;
+    ac4_bake_log("shader build begin ALL n=%u dir=%s", n, G.msl_dir.c_str());
     for (uint32_t i = 0; i < n; i++) {
         @autoreleasepool {
             NSString *f = msl[i]; /* <fnv8>_<stage>.msl */
@@ -4073,23 +4005,47 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
                 int st = !strcmp(stage,"vs") ? AC4_STAGE_VS :
                          !strcmp(stage,"ps") ? AC4_STAGE_PS :
                          !strcmp(stage,"cs") ? AC4_STAGE_CS : -1;
+                if (st == AC4_STAGE_VS) nvs++;
+                else if (st == AC4_STAGE_PS) nps++;
+                else if (st == AC4_STAGE_CS) ncs++;
                 /* Phase 63: a placeholder fallback is a FAILED
                  * build, not ok -- 0.61 reported ok=1649 while 143
                  * sample_compare shaders had not compiled. */
-                bool real = st >= 0 && function_for_fnv(fnv, st) &&
-                            !G.fn_is_placeholder[fnv];
+                id<MTLFunction> fn = st >= 0 ? function_for_fnv(fnv, st) : nil;
+                bool real = fn && !G.fn_is_placeholder[fnv];
+                /* Phase81: build every CS pipeline into the archive
+                 * now too (render pipelines need a VS/PS/state key;
+                 * recorded keys bake separately, unseen sync). */
+                if (real && st == AC4_STAGE_CS) {
+                    if (compute_pipeline(fnv, fn, true)) cs_ok++;
+                    else { cs_fail++; real = false; }
+                }
                 if (real) ok++;
                 else { fail++;
-                       if (fail <= 20)
+                       if (fail <= 40)
                            ac4_bake_log("shader build FAIL %s", f.UTF8String); }
             } else fail++;
         }
+        if ((i + 1) % 512 == 0) archive_serialize();
         if (progress && ((i + 1) % 16 == 0 || i + 1 == n))
             progress(n ? (float)(i + 1) / (float)n : 1.0f, ctx);
     }
-    ac4_bake_log("shader build done ok=%u fail=%u/%u", ok, fail, n);
+    archive_serialize();
+    G.stats.shaders_built = ok;
+    G.stats.cs_pipelines_built = cs_ok;
+    ac4_bake_log("shader build done ALL ok=%u fail=%u/%u vs=%u ps=%u cs=%u cs_pipe_ok=%u cs_pipe_fail=%u",
+                 ok, fail, n, nvs, nps, ncs, cs_ok, cs_fail);
     if (progress) progress(1.0f, ctx);
     return (int)ok;
+}
+void ac4_metal_trim_after_bake(void) {
+    AC4_LOCK();
+    size_t fn_before = G.fn_by_fnv.size(), pipe_before = G.pipelines.size();
+    evict_pipelines();
+    G.fn_by_fnv.clear(); /* archive + MSL files keep shaders warm */
+    ac4_bake_log("trim after bake fn %zu->0 pipelines %zu->%zu cap=%u",
+                 fn_before, pipe_before, G.pipelines.size(),
+                 G.cfg.max_live_pipelines);
 }
 uint32_t ac4_metal_recorded_pipeline_keys(Ac4PipelineKey *out, uint32_t max) {
     AC4_LOCK();

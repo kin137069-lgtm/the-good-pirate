@@ -126,6 +126,7 @@
                "control=%s kb=%llu mouse=%llu nonzero=%llu "
                "blue=%s mask_remap=%llu astc_ph=%llu astc_filled=%llu "
                "meta=%llu skip_pipe=%llu pressure=%llu "
+               "sync_pipe=%llu pipe_fail=%llu ph_shader=%llu ph_pipe=%llu built=%llu cs_pipe=%llu "
                "fpsv=%s ramv=%s preset=%ld",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
@@ -154,6 +155,12 @@
                (unsigned long long)st.meta_restored,
                (unsigned long long)st.skipped_no_pipeline,
                (unsigned long long)st.pressure_events,
+               (unsigned long long)st.sync_pipe_compiles,
+               (unsigned long long)st.pipe_failures,
+               (unsigned long long)st.placeholder_shaders,
+               (unsigned long long)st.placeholder_pipelines,
+               (unsigned long long)st.shaders_built,
+               (unsigned long long)st.cs_pipelines_built,
                fpsv,ramv,(long)AC4Settings.shared.resolvedPreset);
     }
     if(_log){@try{[_log writeData:[l dataUsingEncoding:NSUTF8StringEncoding]];}

@@ -755,24 +755,38 @@ class Translator:
         dim = res.get('dim', 3); t = 't%d' % res_slot
         off = self._sample_offset(ins)
         ox, oy = (off[0], off[1]) if off else (0, 0)
+        # Phase81: D3D ld OOB returns 0; Metal read OOB is
+        # undefined/GPU-fault class (0.78 err=145 page faults in
+        # simple draws). Clamp coord+mip to the bound texture
+        # (placeholder textures included); in-bounds unchanged.
+        mip = 'min(uint((%s).w), %s.get_num_mip_levels() - 1u)' % (coord_i, t)
         if dim == 1:  # buffer
-            e = '%s.read(uint((%s).x))' % (t, coord_i)
+            e = '%s.read(min(uint((%s).x), %s.get_width() - 1u))' % (t, coord_i, t)
         elif dim == 2:
-            e = '%s.read(uint((%s).x + %d), uint((%s).w))' % (t, coord_i, ox, coord_i)
+            e = ('%s.read(min(uint((%s).x + %d), %s.get_width(%s) - 1u), %s)'
+                 % (t, coord_i, ox, t, mip, mip))
         elif dim in (5, 6):
-            e = '%s.read(uint3((%s).xyz) + uint3(int3(%d, %d, %d)), uint((%s).w))' % (
-                t, coord_i, ox, oy, off[2] if off else 0, coord_i)
+            e = ('%s.read(min(uint3((%s).xyz) + uint3(int3(%d, %d, %d)), '
+                 'uint3(%s.get_width(%s) - 1u, %s.get_height(%s) - 1u, '
+                 '%s.get_depth(%s) - 1u)), %s)'
+                 % (t, coord_i, ox, oy, off[2] if off else 0,
+                    t, mip, t, mip, t, mip, mip))
         elif dim == 8:
-            e = '%s.read(uint2((%s).xy) + uint2(int2(%d, %d)), uint((%s).z), uint((%s).w))' % (
-                t, coord_i, ox, oy, coord_i, coord_i)
+            e = ('%s.read(min(uint2((%s).xy) + uint2(int2(%d, %d)), '
+                 'uint2(%s.get_width(%s) - 1u, %s.get_height(%s) - 1u)), '
+                 'min(uint((%s).z), %s.get_array_length() - 1u), %s)'
+                 % (t, coord_i, ox, oy, t, mip, t, mip, coord_i, t, mip))
         elif ms or dim == 4:
             sample_idx = self.src(ops[3], 'int') if len(ops) > 3 else 'int4(0)'
             if sample_idx is None: return None
-            e = '%s.read(uint2((%s).xy) + uint2(int2(%d, %d)), uint((%s).x))' % (
-                t, coord_i, ox, oy, sample_idx)
+            e = ('%s.read(min(uint2((%s).xy) + uint2(int2(%d, %d)), '
+                 'uint2(%s.get_width() - 1u, %s.get_height() - 1u)), '
+                 'min(uint((%s).x), %s.get_num_samples() - 1u))'
+                 % (t, coord_i, ox, oy, t, t, sample_idx, t))
         else:
-            e = '%s.read(uint2((%s).xy) + uint2(int2(%d, %d)), uint((%s).w))' % (
-                t, coord_i, ox, oy, coord_i)
+            e = ('%s.read(min(uint2((%s).xy) + uint2(int2(%d, %d)), '
+                 'uint2(%s.get_width(%s) - 1u, %s.get_height(%s) - 1u)), %s)'
+                 % (t, coord_i, ox, oy, t, mip, t, mip, mip))
         if res_slot in self.depth_resources:
             return self._res_swizzle(
                 ops[2], 'float4(%s, 0.0f, 0.0f, 1.0f)' % e)
@@ -850,6 +864,18 @@ class Translator:
         if n == 'endloop': return '}'
         if n == 'break': return 'break;'
         if n == 'continue': return 'continue;'
+        if n == 'switch':
+            c = S(0, 'int')
+            if c is None: return self.unsupported_stmt(ins)
+            return 'switch ((%s).x) {' % c
+        if n == 'case':
+            if not ops or not ops[0].immediate:
+                return self.unsupported_stmt(ins)
+            v = ops[0].immediate[0]
+            if v >= 0x80000000: v -= 0x100000000
+            return 'case %d:' % v
+        if n == 'default': return 'default:'
+        if n == 'endswitch': return '}'
         if n == 'sync':
             flags = (ins.token >> 11) & 0xf
             mem = []
@@ -1163,15 +1189,22 @@ class Translator:
             coord = self.src(ops[1], 'int'); slot = ops[2].reg()
             if coord is None or slot is None: return None
             u = self.uavs.get(slot, dict(dim=3, return_type=5))
+            # Phase81: clamp UAV coords (fog dispatch extent
+            # 160x92x128 vs 160x96x64 placeholder; D3D drops OOB).
             if u.get('dim') == 1:
-                e = 'u%d.read(uint((%s).x))' % (slot, coord)
-            elif u.get('dim') in (5, 8, 10):
-                # texture3d / 2d-array UAV: coord is xyz (phase64:
-                # 34051fcf/5a3e1e12/721a1299/8e03a232/eaeb6197 wrote
-                # uint2 to texture3d, no matching write()).
-                e = 'u%d.read(uint3((%s).xyz))' % (slot, coord)
+                e = 'u%d.read(min(uint((%s).x), u%d.get_width() - 1u))' % (slot, coord, slot)
+            elif u.get('dim') in (5, 10):
+                e = ('u%d.read(min(uint3((%s).xyz), uint3(u%d.get_width() - 1u, '
+                     'u%d.get_height() - 1u, u%d.get_depth() - 1u)))'
+                     % (slot, coord, slot, slot, slot))
+            elif u.get('dim') == 8:
+                e = ('u%d.read(min(uint2((%s).xy), uint2(u%d.get_width() - 1u, '
+                     'u%d.get_height() - 1u)), min(uint((%s).z), '
+                     'u%d.get_array_length() - 1u))'
+                     % (slot, coord, slot, slot, coord, slot))
             else:
-                e = 'u%d.read(uint2((%s).xy))' % (slot, coord)
+                e = ('u%d.read(min(uint2((%s).xy), uint2(u%d.get_width() - 1u, '
+                     'u%d.get_height() - 1u)))' % (slot, coord, slot, slot))
             return self._wrap_tex_result(e, u)
         if n == 'ld_raw':
             off = self.src(ops[1], 'int')
@@ -1209,10 +1242,21 @@ class Translator:
             if u.get('return_type') == 4: v = 'uint4(as_type<int4>(%s))' % val
             elif u.get('return_type') == 3: v = 'as_type<int4>(%s)' % val
             if u.get('dim') == 1:
-                return 'u%d.write(%s, uint((%s).x));' % (slot, v, coord)
-            if u.get('dim') in (5, 8, 10):
-                return 'u%d.write(%s, uint3((%s).xyz));' % (slot, v, coord)
-            return 'u%d.write(%s, uint2((%s).xy));' % (slot, v, coord)
+                return ('u%d.write(%s, min(uint((%s).x), '
+                        'u%d.get_width() - 1u));' % (slot, v, coord, slot))
+            if u.get('dim') in (5, 10):
+                return ('u%d.write(%s, min(uint3((%s).xyz), '
+                        'uint3(u%d.get_width() - 1u, u%d.get_height() - 1u, '
+                        'u%d.get_depth() - 1u)));'
+                        % (slot, v, coord, slot, slot, slot))
+            if u.get('dim') == 8:
+                return ('u%d.write(%s, min(uint2((%s).xy), '
+                        'uint2(u%d.get_width() - 1u, u%d.get_height() - 1u)), '
+                        'min(uint((%s).z), u%d.get_array_length() - 1u));'
+                        % (slot, v, coord, slot, slot, coord, slot))
+            return ('u%d.write(%s, min(uint2((%s).xy), '
+                    'uint2(u%d.get_width() - 1u, u%d.get_height() - 1u)));'
+                    % (slot, v, coord, slot, slot))
         if n == 'store_raw':
             name, info = self._buffer_name(ops[0])
             off = self.src(ops[1], 'int'); val = self.src(ops[2])
@@ -1258,9 +1302,28 @@ class Translator:
         # stage in/out structs
         def sig_comment(e):
             return ' // %s%d' % (e['name'], e['semantic_index']) if e else ''
-        if stage in ('vs', 'ps') and in_regs:
+        # Phase81 magenta root (0.78 attempt=3 placeholder PS):
+        # SV_IsFrontFace/SV_SampleIndex were emitted BOTH as
+        # [[front_facing]]/[[sample_id]] params AND as
+        # [[user(locnN)]] stage_in varyings no VS writes, so every
+        # such pipeline failed creation (locn7/8 mismatch) and the
+        # runtime fell back to the magenta placeholder pipeline
+        # (433+198 captured PS). SV_VertexID/InstanceID likewise
+        # are not vertex attributes. Exclude system inputs from
+        # Ac4In; body init below feeds v<reg> from the builtin.
+        def is_sys_input(r):
+            e = in_sig.get(r)
+            if not e: return False
+            sysv = e['system_value']; name = e['name'].upper()
+            if stage == 'ps' and (sysv in (9, 10) or name in
+                    ('SV_ISFRONTFACE', 'SV_SAMPLEINDEX')): return True
+            if stage == 'vs' and (sysv in (6, 8) or name in
+                    ('SV_VERTEXID', 'SV_INSTANCEID')): return True
+            return False
+        attr_regs = [r for r in in_regs if not is_sys_input(r)]
+        if stage in ('vs', 'ps') and attr_regs:
             lines.append('struct Ac4In {')
-            for i, r in enumerate(in_regs):
+            for i, r in enumerate(attr_regs):
                 e = in_sig.get(r)
                 sysv = e['system_value'] if e else 0
                 name = (e['name'].upper() if e else '')
@@ -1325,7 +1388,7 @@ class Translator:
             lines.append('};')
         # parameters
         params = []
-        if stage in ('vs', 'ps') and in_regs:
+        if stage in ('vs', 'ps') and attr_regs:
             params.append('Ac4In in [[stage_in]]')
         if stage == 'cs':
             params.append('uint3 ac4_thread_id [[thread_position_in_grid]]')
@@ -1430,7 +1493,22 @@ class Translator:
             body.append('for (int i = 0; i < %d; i++) { x%d[i] = float4(0.0f); }'
                         % (max(1, count), reg))
         for r in in_regs:
-            if stage in ('vs', 'ps'):
+            if stage in ('vs', 'ps') and is_sys_input(r):
+                e = in_sig.get(r); sysv = e['system_value'] if e else 0
+                name = (e['name'].upper() if e else '')
+                if sysv == 9 or name == 'SV_ISFRONTFACE':
+                    body.append('float4 v%d = as_type<float4>(int4('
+                        'ac4_front_facing ? -1 : 0)); // SV_IsFrontFace' % r)
+                elif sysv == 10 or name == 'SV_SAMPLEINDEX':
+                    body.append('float4 v%d = as_type<float4>(uint4('
+                        'ac4_sample_id)); // SV_SampleIndex' % r)
+                elif sysv == 8 or name == 'SV_INSTANCEID':
+                    body.append('float4 v%d = as_type<float4>(uint4('
+                        'ac4_instance_id)); // SV_InstanceID' % r)
+                else:
+                    body.append('float4 v%d = as_type<float4>(uint4('
+                        'ac4_vertex_id)); // SV_VertexID' % r)
+            elif stage in ('vs', 'ps'):
                 e = in_sig.get(r)
                 if stage == 'vs' and e and e['component_type'] in (1, 2):
                     body.append('float4 v%d = as_type<float4>(in.v%d);'

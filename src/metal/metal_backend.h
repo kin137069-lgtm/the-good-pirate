@@ -368,6 +368,10 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
 /* Phase 62: compile every MSL shader in cfg.msl_dir before guest
  * entry (Hamza: wait till building is done). Returns ok count. */
 int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx);
+/* Phase81: after building/bake, drop live functions/pipelines to
+ * the configured cap (binary archive keeps them warm) so building
+ * ALL shaders does not hold every library resident in gameplay. */
+void ac4_metal_trim_after_bake(void);
 uint32_t ac4_metal_live_pipelines(void);
 /* Phase 58 crash guard: iOS memory warning / dispatch-source pressure.
  * level 1 = warning, 2 = critical. Evicts pipeline/function caches and
@@ -446,6 +450,13 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * building cache at CreateShader. */
                  uint64_t write_mask_remaps, astc_ph_filled,
                           meta_restored;
+                 /* Phase81 (0.79): no async gameplay compile, no
+                  * magenta placeholder pipeline. sync compiles are
+                  * unseen keys built on the guest thread; failures
+                  * skip the draw/dispatch and are counted here. */
+                 uint64_t sync_pipe_compiles, pipe_failures,
+                          placeholder_shaders, placeholder_pipelines,
+                          shaders_built, cs_pipelines_built;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
