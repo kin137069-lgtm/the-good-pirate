@@ -297,6 +297,7 @@ struct Global {
     std::atomic<uint32_t> last_op_kind{0}, last_op_a{0}, last_op_b{0};
     std::atomic<uint64_t> last_op_presents{0};
     std::atomic<int> archive_dirty{0};
+    std::atomic<uint64_t> fn_compile_n{0}, fn_compile_us{0}; /* round10 */
     uint64_t last_archive_present = 0;
     std::vector<Ac4PipelineKey> rec_keys; /* phase 29 distinct touched keys */
     /* Phase88: exact-key set beside rec_keys. record_pipeline_key
@@ -924,6 +925,12 @@ id<MTLSamplerState> make_sampler_state(const std::vector<uint32_t> &w) {
     float maxlod = finite_or(fword_at(w,12,1000.0f),1000.0f);
     d.lodMinClamp = std::max(0.0f,std::min(1000.0f,minlod));
     d.lodMaxClamp = std::max(d.lodMinClamp,std::min(1000.0f,maxlod));
+    /* Round10 sample_c_lz: plain sample_compare takes implicit
+     * LOD (no level overload on A13); exact iff comparison
+     * sampler lodMaxClamp==0 or depth tex mips==1 (shadow atlas
+     * proven mips1 round4). Count creates that could differ. */
+    if (comparison && d.lodMaxClamp > 0)
+        G.stats.cmp_sampler_lodmax_gt0++;
     /* Round8: nearest expressible border (white shadow border
      * was built opaque black = occluded outside frustum). */
     { int bc = ac4_metal_border_choice(fword_at(w,7,0), fword_at(w,8,0),
@@ -956,6 +963,7 @@ std::string read_file(const std::string &path) {
 }
 id<MTLFunction> compile_msl(const std::string &src, const std::string &entry) {
     if (!G.device || src.empty()) return nil;
+    uint64_t fn_t0 = mono_us_now(); /* round10 */
     NSError *err = nil;
     NSString *nssrc = [NSString stringWithUTF8String:src.c_str()];
     if (!nssrc) { ac4_bake_log("MSL source not UTF8 entry=%s",entry.c_str()); return nil; }
@@ -972,6 +980,7 @@ id<MTLFunction> compile_msl(const std::string &src, const std::string &entry) {
         [NSString stringWithUTF8String:entry.c_str()]];
     if (!fn && lib.functionNames.count > 0)
         fn = [lib newFunctionWithName:lib.functionNames[0]];
+    G.fn_compile_n++; G.fn_compile_us += mono_us_now() - fn_t0;
     return fn;
 }
 std::string placeholder_msl(int stage) {
@@ -1222,6 +1231,7 @@ void archive_add_render(MTLRenderPipelineDescriptor *d) {
         if (err) { G.stats.arch_add_fail++;
             ac4_bake_log("archive addRender FAILED %s",err.localizedDescription.UTF8String);
             return; }
+        G.stats.arch_add_ok++; /* round10 */
         G.archive_dirty.store(1); /* phase74: serialize periodically */
     }
 }
@@ -1234,6 +1244,7 @@ void archive_add_compute(MTLComputePipelineDescriptor *d) {
         if (err) { G.stats.arch_add_fail++; /* round7, as render */
             ac4_bake_log("archive addCompute FAILED %s",err.localizedDescription.UTF8String);
             return; }
+        G.stats.arch_add_ok++; /* round10 */
         G.archive_dirty.store(1);
     }
 }
@@ -1241,12 +1252,30 @@ bool archive_serialize() {
     if (!G.archive || G.archive_path.empty()) return false;
     if (@available(iOS 14.0, macOS 11.0, *)) {
         NSString *path = [NSString stringWithUTF8String:G.archive_path.c_str()];
+        /* Round10: build_all serialized the WHOLE archive after
+         * every 512-batch (28 writes) although VS/PS functions are
+         * never archive-added (only CS66 + bake/recipe/runtime
+         * pipelines are), so most writes were byte-identical IO.
+         * Skip when nothing was added since the last successful
+         * serialize and the file exists; dirty clears only on ok
+         * (round7 retry semantics kept, now centralised). */
+        if (!G.archive_dirty.load() &&
+            [[NSFileManager defaultManager] fileExistsAtPath:path]) {
+            G.stats.archive_serialize_skipped++;
+            return true;
+        }
         NSString *dir = [path stringByDeletingLastPathComponent];
         [[NSFileManager defaultManager] createDirectoryAtPath:dir
             withIntermediateDirectories:YES attributes:nil error:nil];
         NSError *err = nil;
+        uint64_t t0 = mono_us_now();
         @try { bool ok=[G.archive serializeToURL:[NSURL fileURLWithPath:path] error:&err];
-               if(ok) G.stats.archive_ok++; else G.stats.archive_fail++;
+               G.stats.archive_serialize_us += mono_us_now() - t0;
+               if(ok){ G.stats.archive_ok++; G.archive_dirty.store(0);
+                   G.stats.archive_bytes =
+                     [[NSFileManager defaultManager]
+                       attributesOfItemAtPath:path error:nil].fileSize; }
+               else G.stats.archive_fail++;
                if(!ok) fprintf(stderr,"[ac4-metal] archive serialize FAILED %s\n",err?err.localizedDescription.UTF8String:"?");
                return ok; } @catch(NSException*e){ ac4_bake_log("archive serialize exception %s",e.reason?e.reason.UTF8String:"?"); return false; }
     }
@@ -1294,7 +1323,13 @@ MTLVertexFormat vertex_format(uint32_t dxgi) {
     /* Round8 packed attrs fell to Float4 (16B read of 4B elem):
      * RGB10A2, RG11B10, RGB9E5, BGRA8/BGRX8 colour attrs. */
     case 24: return MTLVertexFormatUInt1010102Normalized;
-    case 25: return MTLVertexFormatUInt1010102;
+    /* Round10 CI fix (50927257221): MTLVertexFormatUInt1010102
+     * does not exist in the real SDK (shim invented it). DXGI25
+     * R10G10B10A2_UINT has no exact Metal vertex format; UInt
+     * keeps the 4B element size + packed bits in .x (normalized
+     * would value-convert), unpacking is guest-shader-visible
+     * only if such an element is ever bound. */
+    case 25: return MTLVertexFormatUInt;
     case 26: return MTLVertexFormatFloatRG11B10;
     case 67: return MTLVertexFormatFloatRGB9E5;
     case 87: case 88: case 90: case 92:
@@ -1323,7 +1358,7 @@ uint32_t vertex_format_bytes(MTLVertexFormat f) {
     case MTLVertexFormatUChar4Normalized: case MTLVertexFormatUChar4:
     case MTLVertexFormatChar4Normalized: case MTLVertexFormatChar4:
     case MTLVertexFormatUInt1010102Normalized:
-    case MTLVertexFormatUInt1010102: case MTLVertexFormatFloatRG11B10:
+    case MTLVertexFormatFloatRG11B10:
     case MTLVertexFormatFloatRGB9E5:
     case MTLVertexFormatUChar4Normalized_BGRA: return 4;
     case MTLVertexFormatUChar2Normalized: case MTLVertexFormatUChar2:
@@ -2438,6 +2473,14 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
          * HS/DS tessellation likewise falls back to the base mesh. */
         ResPtr gs = find_res(c.shader[AC4_STAGE_GS]);
         ResPtr hs = find_res(c.shader[AC4_STAGE_HS]);
+        /* Round10: split fallback counters + first fnv (the old
+         * skipped_gs_hs_ds name claimed a skip; draws proceed). */
+        if (gs) { G.stats.gs_fallback_draws++;
+            if (!G.stats.first_gs_fnv) G.stats.first_gs_fnv = gs->fnv; }
+        if (hs || c.shader[AC4_STAGE_DS]) {
+            G.stats.hs_ds_fallback_draws++;
+            if (!G.stats.first_hs_ds_fnv)
+                G.stats.first_hs_ds_fnv = hs ? hs->fnv : 0; }
         logf_throttled("draw GS/HS/DS fallback (no GS stage)",
                        gs ? gs->fnv : (hs ? hs->fnv : 0), c.topology);
     }
@@ -3709,6 +3752,13 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
                 ad.url=nil; err=nil;
                 @try { G.archive=[G.device newBinaryArchiveWithDescriptor:ad error:&err]; } @catch(NSException*e){ G.archive=nil; }
                 logf_throttled("binary archive load failed; fresh archive"); }
+            /* Round10 archive size model: log bytes at load so
+             * serialize cost (whole-file write) is judgeable. */
+            G.stats.archive_bytes = [[NSFileManager defaultManager]
+                attributesOfItemAtPath:path error:nil].fileSize;
+            if (!G.stats.archive_bytes) G.archive_dirty.store(1);
+            ac4_bake_log("binary archive bytes=%llu",
+                (unsigned long long)G.stats.archive_bytes);
         }
     }
     G.inited = true;
@@ -5216,6 +5266,7 @@ size_t ac4_metal_readback_data(Ac4MetalHandle res, uint32_t sub,
 
 int ac4_metal_prebuild_recipes(void) {
     if (!G.inited) return 0;
+    uint64_t pre_t0 = mono_us_now(); /* round10 */
     std::string p;
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
       recipes_load_hashes(); p = recipes_path(); }
@@ -5290,6 +5341,47 @@ int ac4_metal_prebuild_recipes(void) {
         else exact.push_back(r);
     }
     fclose(fp);
+    /* Round10 recipe compaction (safe form): dedupe by
+     * (version,key-hash) keeping first occurrence -- walk order
+     * per class is preserved exactly, so prebuild behaviour is
+     * unchanged; only duplicate/invalid records (append-only
+     * file, 1000B/record: seed1022+exact1266 ~= 2.3MB) are
+     * dropped via tmp+rename. Tail exact recipes past the
+     * walk cap1024 are KEPT (archive-warm candidates if the
+     * cap is ever raised; dropping them would lose recorded
+     * scene pipelines). Variable-length compaction (elems[31]
+     * mostly empty) needs a v3 format: design only, open. */
+    {
+        std::unordered_set<uint64_t> seen;
+        auto dedupe = [&](std::vector<PipeRecipe> &v, uint64_t tag) {
+            std::vector<PipeRecipe> keep;
+            for (auto &e : v) {
+                uint64_t h = ac4_metal_pipeline_key_hash(&e.key) ^ tag;
+                if (seen.count(h)) { G.stats.recipes_dupes++; continue; }
+                seen.insert(h); keep.push_back(e);
+            }
+            v.swap(keep);
+        };
+        size_t before = exact.size() + seeded.size();
+        dedupe(exact, 0x1111111111111111ull);
+        dedupe(seeded, 0x2222222222222222ull);
+        if (exact.size() + seeded.size() < before) {
+            std::string tmp = p + ".tmp";
+            FILE *out = fopen(tmp.c_str(), "wb");
+            if (out) {
+                for (auto &e : exact) fwrite(&e, sizeof e, 1, out);
+                for (auto &e : seeded) fwrite(&e, sizeof e, 1, out);
+                if (fclose(out) == 0) rename(tmp.c_str(), p.c_str());
+                else remove(tmp.c_str());
+            }
+            ac4_bake_log("pipeline recipes compacted %zu -> %zu "
+                         "dupes=%llu", before,
+                         exact.size() + seeded.size(),
+                         (unsigned long long)G.stats.recipes_dupes);
+        }
+        std::lock_guard<std::recursive_mutex> _l(g_mu);
+        G.stats.recipes_exact_total = exact.size();
+    }
     int built = 0, total = 0;
     for (auto &e : exact) {
         if (!e.key.vs_fnv) continue;
@@ -5345,6 +5437,7 @@ int ac4_metal_prebuild_recipes(void) {
         }
     }
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
+      G.stats.prebuild_recipes_us = mono_us_now() - pre_t0;
       G.stats.recipes_prebuilt = (uint64_t)built;
       G.stats.recipes_seeded = (uint64_t)seed_built;
       G.stats.recipes_seed_total = (uint64_t)seeded.size();
@@ -5355,8 +5448,12 @@ int ac4_metal_prebuild_recipes(void) {
     fprintf(stderr, "[ac4-metal] pipeline recipes prebuilt %d/%d "
             "seeded %d/%d\n", built, total, seed_built, seed_total);
     ac4_bake_log("pipeline recipes exact=%d/%d seeded=%d/%d "
-                 "seed_file=%zu", built, total, seed_built,
-                 seed_total, seeded.size());
+                 "seed_file=%zu exact_total=%llu archive_bytes=%llu "
+                 "prebuild_ms=%llu", built, total, seed_built,
+                 seed_total, seeded.size(),
+                 (unsigned long long)G.stats.recipes_exact_total,
+                 (unsigned long long)G.stats.archive_bytes,
+                 (unsigned long long)(G.stats.prebuild_recipes_us / 1000));
     return built + seed_built;
 }
 int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
@@ -5440,6 +5537,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
      * block dispatch_asyncs to main, which is no longer blocked
      * in perfTick on g_mu. */
     if (!G.inited || G.msl_dir.empty()) return -1;
+    uint64_t build_t0 = mono_us_now(); /* round10 */
     NSString *dir = [NSString stringWithUTF8String:G.msl_dir.c_str()];
     NSArray<NSString *> *files = [[NSFileManager defaultManager]
         contentsOfDirectoryAtPath:dir error:nil];
@@ -5461,6 +5559,16 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
                              error:nil].fileSize;
         ident ^= sz + 0x9e3779b97f4a7c15ull; ident *= 1099511628211ull;
     }
+    /* Round10: names+sizes identity misses same-size MSL content
+     * changes (resume would skip rebuilt shaders). Fold the
+     * bundled content manifest (shader_manifest.txt, sha256 of
+     * the set, written by translate_all_msl.py) into ident when
+     * present; absent = exact prior identity. */
+    { std::string man = read_file(G.msl_dir + "/shader_manifest.txt");
+      for (char ch : man) { ident ^= (uint8_t)ch;
+                            ident *= 1099511628211ull; }
+      if (!man.empty())
+          ac4_bake_log("shader build manifest %s", man.c_str()); }
     std::string prog_path = G.archive_path + ".shader-build-progress";
     uint32_t start = 0, ok0 = 0, fail0 = 0, cs_ok0 = 0, cs_fail0 = 0;
     if (!G.archive_path.empty()) {
@@ -5569,9 +5677,14 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
       archive_serialize();
       G.stats.shaders_built = ok.load();
       G.stats.cs_pipelines_built = cs_ok.load(); }
-    ac4_bake_log("shader build done ALL ok=%u fail=%u/%u vs=%u ps=%u cs=%u cs_pipe_ok=%u cs_pipe_fail=%u resumed_from=%u",
+    { std::lock_guard<std::recursive_mutex> _l(g_mu);
+      G.stats.build_shaders_us = mono_us_now() - build_t0; }
+    ac4_bake_log("shader build done ALL ok=%u fail=%u/%u vs=%u ps=%u cs=%u cs_pipe_ok=%u cs_pipe_fail=%u resumed_from=%u build_ms=%llu archive_bytes=%llu serialize_skipped=%llu",
                  ok.load(), fail.load(), n, nvs, nps, ncs,
-                 cs_ok.load(), cs_fail.load(), start);
+                 cs_ok.load(), cs_fail.load(), start,
+                 (unsigned long long)(G.stats.build_shaders_us / 1000),
+                 (unsigned long long)G.stats.archive_bytes,
+                 (unsigned long long)G.stats.archive_serialize_skipped);
     if (progress) progress(1.0f, ctx);
     return (int)ok.load();
 }
@@ -5702,6 +5815,8 @@ void ac4_metal_stats(Ac4MetalStats *out) {
         last.live_state=ls; last.live_shader=lsh;
         last.astc_ph_live=ph_live; last.buf_pad_mb=pad>>20;
         last.pipe_fail_distinct=G.pipe_failed.size();
+        last.fn_compile_n=G.fn_compile_n.load(); /* round10 */
+        last.fn_compile_us=G.fn_compile_us.load();
         last.ovf_mb=G.ovf_live_bytes>>20;
         { uint64_t fixed=(uint64_t)G.ring_seg_bytes*3
               + (16ull<<20) /* placeholder_buf */

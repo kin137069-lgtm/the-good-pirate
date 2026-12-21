@@ -208,7 +208,11 @@
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
                "conf%d clears%llu/%d clamp%llu gc%d thermal%ld "
-               "fpscap%ld",
+               "fpscap%ld "
+               "build=arch_mb%llu add_ok%llu ser_ms%llu ser_skip%llu "
+               "fncomp%llu/%llums build_ms%llu prebuild_ms%llu "
+               "recipes_exact_total%llu dupes%llu cmp_lod%llu "
+               "gs_fb%llu/%08x hsds_fb%llu/%08x",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -424,7 +428,22 @@
                (unsigned long long)inp.mouse_clamps,
                AC4Input.shared.controllerConnected?1:0,
                (long)NSProcessInfo.processInfo.thermalState,
-               (long)AC4Settings.shared.fpsCap);
+               (long)AC4Settings.shared.fpsCap,
+               (unsigned long long)(st.archive_bytes>>20),
+               (unsigned long long)st.arch_add_ok,
+               (unsigned long long)(st.archive_serialize_us/1000),
+               (unsigned long long)st.archive_serialize_skipped,
+               (unsigned long long)st.fn_compile_n,
+               (unsigned long long)(st.fn_compile_us/1000),
+               (unsigned long long)(st.build_shaders_us/1000),
+               (unsigned long long)(st.prebuild_recipes_us/1000),
+               (unsigned long long)st.recipes_exact_total,
+               (unsigned long long)st.recipes_dupes,
+               (unsigned long long)st.cmp_sampler_lodmax_gt0,
+               (unsigned long long)st.gs_fallback_draws,
+               st.first_gs_fnv,
+               (unsigned long long)st.hs_ds_fallback_draws,
+               st.first_hs_ds_fnv);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

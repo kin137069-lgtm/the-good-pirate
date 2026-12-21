@@ -626,6 +626,29 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           depth_bias_draws, strip_cut_draws,
                           strip_cut_splits, adj_patch_skipped,
                           depth_copies, srgb_bc_creates;
+                 /* Round10 building/archive/recipes (appended):
+                  * archive_bytes = serialized archive size (was
+                  * unknown; 28 whole-archive writes per build),
+                  * arch_add_ok/serialize_us/skipped judge the
+                  * dirty-gated serialize, fn_compile_* = MSL
+                  * library compiles (archive does NOT cache
+                  * these; prebuild re-parses source), build_us/
+                  * prebuild_us = launch building cost split,
+                  * recipes_exact_total vs walked cap1024 +
+                  * dupes compacted, cmp_sampler_lod = comparison
+                  * samplers created with lodMaxClamp>0 (sample_c_lz
+                  * LOD0 proof: shadow atlas mips1 + clamp0 = moot),
+                  * gs/hs_ds fallback draws split (old
+                  * skipped_gs_hs_ds counted draws that DREW). */
+                 uint64_t archive_bytes, arch_add_ok,
+                          archive_serialize_us,
+                          archive_serialize_skipped,
+                          fn_compile_n, fn_compile_us,
+                          build_shaders_us, prebuild_recipes_us,
+                          recipes_exact_total, recipes_dupes,
+                          cmp_sampler_lodmax_gt0,
+                          gs_fallback_draws, hs_ds_fallback_draws;
+                 uint32_t first_gs_fnv, first_hs_ds_fnv;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting

@@ -6,7 +6,7 @@ Output build/data/msl_all/<fnv>_<stage>.msl + shader_census.txt copy
 + translate_report.json. GS/HS/DS counted skipped (no Metal equiv).
 Derived MSL stays local / inside the Drive IPA only.
 """
-import collections, json, multiprocessing as mp, os, re, sys
+import collections, hashlib, json, multiprocessing as mp, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "src/metal"))
@@ -70,6 +70,18 @@ def main():
                    msl_bytes=sum(r.get("msl_bytes", 0) for r in records),
                    failures=[r for r in records
                              if r["status"] not in ("pass", "skipped_stage")][:200])
+    # Round10: content manifest bundled beside the MSL so the app
+    # can invalidate the pipeline archive/markers when MSL content
+    # changes (count+bytes alone misses same-size changes). Derived
+    # local only, like the MSL itself; never pushed.
+    msl_files = sorted(f for f in os.listdir(DST) if f.endswith(".msl"))
+    h = hashlib.sha256(); total = 0
+    for f in msl_files:
+        data = open(os.path.join(DST, f), "rb").read(); total += len(data)
+        h.update(f.encode()); h.update(hashlib.sha256(data).digest())
+    with open(os.path.join(DST, "shader_manifest.txt"), "w") as f:
+        f.write("msl=%d\nbytes=%d\nsha256=%s\ntranslator=phase93-round10\n"
+                % (len(msl_files), total, h.hexdigest()))
     with open(os.path.join(ROOT, "build/data/translate_report.json"), "w") as f:
         json.dump(summary, f, indent=1)
     print(json.dumps({k: v for k, v in summary.items() if k != "failures"},

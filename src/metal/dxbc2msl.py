@@ -430,11 +430,13 @@ class Translator:
                 slot = ins.operands[0].reg()
                 if n == 'dcl_tgsm_raw':
                     self.tgsm[slot] = dict(kind='raw', stride=16,
-                                           count=max(1, (ins.payload[0] if ins.payload else 16)//16))
+                                           count=max(1, (ins.payload[0] if ins.payload else 16)//16),
+                                           bytes=ins.payload[0] if ins.payload else 16)
                 else:
+                    _st = ins.payload[0] if ins.payload else 16
+                    _ct = ins.payload[1] if len(ins.payload) > 1 else 1
                     self.tgsm[slot] = dict(kind='structured',
-                        stride=ins.payload[0] if ins.payload else 16,
-                        count=ins.payload[1] if len(ins.payload) > 1 else 1)
+                        stride=_st, count=_ct, bytes=_st * _ct)
             elif n.startswith('dcl_input') and 'control_point' not in n and ins.operands:
                 o = ins.operands[0]
                 if o.type == 1 and o.reg() is not None:
@@ -647,9 +649,9 @@ class Translator:
         proved chroma present (mean ~128, bound 640x360 R8).
         Census: 1495 sample/sample_l/ld/ld_ms + 470 resinfo
         insns in 395+ shaders carry non-identity swizzles.
-        Gather/sample_c excluded: gather swizzle selects the
-        gathered component (all identity in census), sample_c
-        result is a splatted scalar."""
+        sample_c excluded: result is a splatted scalar. Gather
+        resource swizzle permutes texels (round10, MS asm doc);
+        the gathered channel is the sampler select_component."""
         if operand is None or operand.selection != 1:
             return expr
         sw = tuple(operand.swizzle)
@@ -714,17 +716,37 @@ class Translator:
                 # programmable offset replaces the immediate offset;
                 # MSL gather offset is int2 (2d/depth2d only)
                 off_arg = ', int2((%s).xy)' % poff
+            # Round10 (MS gather4 asm): the RESOURCE swizzle permutes
+            # the four gathered texels before dest write, exactly like
+            # sample; the SAMPLER select_component picks the channel
+            # gathered. Old code ignored both (census: 6 gather4 with
+            # t.yxzw in 2 PS read texel order swapped; sampler select
+            # is .x in all 52 census gathers, component arg emitted
+            # only when non-x so census MSL stays byte-stable there).
             if mode in ('gather4_c', 'gather4_po_c'):
                 ref = self.src(ops[ri + 2])
                 if ref is None: return None
-                # gather_compare already returns float4 (one compare
-                # result per gathered texel): no splat, no swizzle fix.
-                # Cube forms take no offset argument in MSL.
+                # gather_compare returns float4 (one compare result
+                # per gathered texel): no splat. Cube forms take no
+                # offset argument in MSL.
                 goff = '' if dim in (6, 10) else off_arg
-                return '%s.gather_compare(%s, %s%s, (%s).x%s)' % (
+                e = '%s.gather_compare(%s, %s%s, (%s).x%s)' % (
                     t, s, c, array_arg, ref, goff)
-            e = '%s.gather(%s, %s%s%s)' % (t, s, c, array_arg, off_arg)
-            return self._wrap_tex_result(e, res)
+                return self._res_swizzle(ops[ri], e)
+            samp_op = ops[ri + 1]
+            comp = samp_op.swizzle[0] if samp_op.selection == 2 else 0
+            comp_arg = ''
+            if comp:
+                if dim in (6, 10):
+                    comp_arg = ', component::%s' % COMP[comp]
+                else:
+                    comp_arg = '%s, component::%s' % (
+                        off_arg or ', int2(0, 0)', COMP[comp])
+                    off_arg = ''
+            e = '%s.gather(%s, %s%s%s%s)' % (t, s, c, array_arg,
+                                             off_arg, comp_arg)
+            return self._res_swizzle(ops[ri],
+                                      self._wrap_tex_result(e, res))
         extra = ''
         if mode == 'sample_l':
             lod = self.src(ops[4])
@@ -1114,6 +1136,20 @@ class Translator:
         if o.type == 30: return 24 + o.reg()
         return None
 
+    def _bound_words(self, o):
+        """Guest bound in 4B words as a ulong MSL expression, or
+        None when unbounded (SRV slot>14 / UAV slot>6 have no lens
+        entry; census max SRV2/UAV3 so every census buffer is
+        bounded). TGSM bound is its declared byte size (round10:
+        TGSM loads/stores/atomics were completely unchecked)."""
+        li = self._lens_idx(o)
+        if li is not None and li < 31:
+            return 'ulong(ac4_buf_lens[%d] / 4u)' % li
+        if o.type == 31:
+            info = self.tgsm.get(o.reg(), {})
+            return '%dlu' % max(1, (info.get('bytes') or 16) // 4)
+        return None
+
     def _byte_load(self, name, o, byte_expr, mask):
         # Only masked components are read: a .z-only load at the
         # end of a 16B buffer must not read bytes 16..23.
@@ -1122,18 +1158,22 @@ class Translator:
         # per dispatching frame, red/black scene, err stops in
         # pause when dispatch stops). Clamp per component against
         # the guest byte length the runtime binds at buffer(15).
+        # Round10: byte_expr is ulong arithmetic (callers widen
+        # before multiply/add): uint idx*stride wrapped past 4GB
+        # back into bounds and read the wrong element instead of
+        # the D3D OOB zero. TGSM bounded by declared size too.
         ptr = self._uint_ptr(name, o, const=True)
-        li = self._lens_idx(o)
+        bound = self._bound_words(o)
         parts = []
         for i in range(4):
             if (mask >> i) & 1:
-                if li is not None and li < 31:
-                    parts.append('(((%s) / 4u + %du) < ac4_buf_lens[%d] / 4u'
-                                 ' ? as_type<float>(%s[(%s) / 4u + %du])'
+                if bound is not None:
+                    parts.append('(((%s) / 4lu + %dlu) < %s'
+                                 ' ? as_type<float>(%s[uint((%s) / 4lu + %dlu)])'
                                  ' : 0.0f)'
-                                 % (byte_expr, i, li, ptr, byte_expr, i))
+                                 % (byte_expr, i, bound, ptr, byte_expr, i))
                 else:
-                    parts.append('as_type<float>(%s[(%s) / 4u + %du])'
+                    parts.append('as_type<float>(%s[uint((%s) / 4lu + %dlu)])'
                                  % (ptr, byte_expr, i))
             else:
                 parts.append('0.0f')
@@ -1141,17 +1181,17 @@ class Translator:
 
     def _byte_store(self, name, o, byte_expr, val, mask):
         # Phase77: D3D11 OOB structured/raw store is dropped;
-        # guard each component (see _byte_load).
+        # guard each component (see _byte_load, round10 ulong).
         ptr = self._uint_ptr(name, o)
-        li = self._lens_idx(o)
+        bound = self._bound_words(o)
         stmts = []
         for i in range(4):
             if not (mask >> i) & 1: continue
-            stmt = '%s[(%s) / 4u + %du] = as_type<uint>((%s).%s);' % (
+            stmt = '%s[uint((%s) / 4lu + %dlu)] = as_type<uint>((%s).%s);' % (
                 ptr, byte_expr, i, val, COMP[i])
-            if li is not None and li < 31:
-                stmt = 'if (((%s) / 4u + %du) < ac4_buf_lens[%d] / 4u) %s' % (
-                    byte_expr, i, li, stmt)
+            if bound is not None:
+                stmt = 'if (((%s) / 4lu + %dlu) < %s) %s' % (
+                    byte_expr, i, bound, stmt)
             stmts.append(stmt)
         return ' '.join(stmts) if stmts else '(void)(%s);' % val
 
@@ -1167,33 +1207,54 @@ class Translator:
         self.caveats['imm_atomic on structured/raw buffer via atomic_uint '
                      'reinterpret (stride %dB)' % stride] += 1
         if str(info.get('kind', '')).endswith('raw'):
-            idx = '(uint((%s).x) / 4u)' % coord
+            idx = '(ulong(uint((%s).x)) / 4lu)' % coord
         else:
-            idx = '(uint((%s).x) * %du + uint((%s).y) / 4u)' % (
+            idx = '(ulong(uint((%s).x)) * %dlu + ulong(uint((%s).y)) / 4lu)' % (
                 coord, max(1, stride // 4), coord)
-        li = self._lens_idx(ops[1])
-        if li is not None and li < 31:
-            # Phase77: clamp OOB atomic to the last valid uint
-            # instead of page-faulting (D3D drops it; in-bounds
-            # atomics -- rain counter at byte4 of 8B -- unchanged).
-            idx = 'min(%s, max(ac4_buf_lens[%d] / 4u, 1u) - 1u)' % (idx, li)
-        ptr = '&(reinterpret_cast<device atomic_uint*>(%s)[%s])' % (name, idx) \
-            if ops[1].type != 31 else '&(reinterpret_cast<threadgroup atomic_uint*>(%s)[%s])' % (name, idx)
-        fn = {'imm_atomic_iadd':'atomic_fetch_add_explicit',
-              'imm_atomic_and':'atomic_fetch_and_explicit',
-              'imm_atomic_or':'atomic_fetch_or_explicit',
-              'imm_atomic_xor':'atomic_fetch_xor_explicit',
-              'imm_atomic_exch':'atomic_exchange_explicit',
-              'imm_atomic_imax':'atomic_fetch_max_explicit',
-              'imm_atomic_imin':'atomic_fetch_min_explicit',
-              'imm_atomic_umax':'atomic_fetch_max_explicit',
-              'imm_atomic_umin':'atomic_fetch_min_explicit'}.get(n)
-        if fn is None: return None
-        if n in ('imm_atomic_imax','imm_atomic_imin'):
-            self.caveats['signed imm_atomic max/min emitted as unsigned atomic '
-                         '(MSL atomic int variant needs int buffer view)'] += 1
-        e = 'as_type<float4>(uint4(%s(%s, (%s).x, memory_order_relaxed)))' % (fn, ptr, val)
-        return self.assign(ops[0], e, ins.saturate)
+        # Round10: phase77 clamped an OOB atomic onto the LAST
+        # valid uint -- for a counter UAV that corrupts the real
+        # counter (rain byte4 of 8B is the last word). D3D drops
+        # OOB atomics; dest is undefined, emit 0. ulong index so
+        # idx*stride cannot wrap into bounds. TGSM bounded by
+        # declared size (was unchecked).
+        bound = self._bound_words(ops[1])
+        ptr = '&(reinterpret_cast<device atomic_uint*>(%s)[uint(%s)])' % (name, idx) \
+            if ops[1].type != 31 else '&(reinterpret_cast<threadgroup atomic_uint*>(%s)[uint(%s)])' % (name, idx)
+        if n == 'imm_atomic_cmp_exch':
+            # dest, uav, coord, compare, value (census 0; exact form
+            # so a future shader is not silently zeroed).
+            if len(ops) < 5: return None
+            cmpv = self.src(ops[3], 'uint'); newv = self.src(ops[4], 'uint')
+            if cmpv is None or newv is None: return None
+            body = ('{ uint ac4_exp = (%s).x; '
+                    'atomic_compare_exchange_weak_explicit(%s, &ac4_exp, '
+                    '(%s).x, memory_order_relaxed); %s }'
+                    % (cmpv, ptr, newv,
+                       self.assign(ops[0],
+                                   'as_type<float4>(uint4(ac4_exp))',
+                                   ins.saturate) or ''))
+        else:
+            fn = {'imm_atomic_iadd':'atomic_fetch_add_explicit',
+                  'imm_atomic_and':'atomic_fetch_and_explicit',
+                  'imm_atomic_or':'atomic_fetch_or_explicit',
+                  'imm_atomic_xor':'atomic_fetch_xor_explicit',
+                  'imm_atomic_exch':'atomic_exchange_explicit',
+                  'imm_atomic_imax':'atomic_fetch_max_explicit',
+                  'imm_atomic_imin':'atomic_fetch_min_explicit',
+                  'imm_atomic_umax':'atomic_fetch_max_explicit',
+                  'imm_atomic_umin':'atomic_fetch_min_explicit'}.get(n)
+            if fn is None: return None
+            if n in ('imm_atomic_imax','imm_atomic_imin'):
+                self.caveats['signed imm_atomic max/min emitted as unsigned atomic '
+                             '(MSL atomic int variant needs int buffer view)'] += 1
+            e = 'as_type<float4>(uint4(%s(%s, (%s).x, memory_order_relaxed)))' % (fn, ptr, val)
+            body = self.assign(ops[0], e, ins.saturate)
+            if body is None: return None
+        if bound is None:
+            return body
+        zero = self.assign(ops[0], 'float4(0.0f)', ins.saturate)
+        if zero is None: return body
+        return '%s if (%s < %s) { %s }' % (zero, idx, bound, body)
 
     def _buffer_name(self, o):
         if o.type == 7: return 't%d_buf' % o.reg(), self.resources.get(o.reg(), {})
@@ -1230,7 +1291,7 @@ class Translator:
             if off is None or name is None: return None
             self.caveats['raw buffer byte-addressed load'] += 1
             return self._byte_load(name, ops[2],
-                                   'uint((%s).x)' % off,
+                                   'ulong(uint((%s).x))' % off,
                                    self.dest_mask(ops[0]))
         # ld_structured dest, index, offset, resource
         idx = self.src(ops[1], 'int'); off = self.src(ops[2], 'int')
@@ -1243,11 +1304,14 @@ class Translator:
             # Exact prior float4 path (guarded shaders unchanged);
             # byte path below only where float4 units were wrong
             # (stride 4/8/24) or a partial mask could over-read.
-            return '%s[uint((%s).x) * %du + uint((%s).x) / 16u]' % (
-                name, idx, stride // 16, off)
+            _n = max(1, (info.get('bytes') or 16) // 16)
+            return ('%s[min(uint((%s).x) * %du + uint((%s).x) / 16u, %du)]'
+                    ' /* round10 TGSM clamp */'
+                    % (name, idx, stride // 16, off, _n - 1))
         return self._byte_load(
             name, ops[3],
-            'uint((%s).x) * %du + uint((%s).x)' % (idx, stride, off),
+            'ulong(uint((%s).x)) * %dlu + ulong(uint((%s).x))'
+            % (idx, stride, off),
             self.dest_mask(ops[0]))
 
     def buffer_store(self, ins, n):
@@ -1281,7 +1345,7 @@ class Translator:
             if name is None or off is None or val is None: return None
             self.caveats['raw buffer byte-addressed store'] += 1
             return self._byte_store(name, ops[0],
-                                    'uint((%s).x)' % off, val,
+                                    'ulong(uint((%s).x))' % off, val,
                                     ops[0].mask or 0xf)
         # store_structured uav, index, offset, value
         name, info = self._buffer_name(ops[0])
@@ -1292,11 +1356,16 @@ class Translator:
         self.caveats['structured buffer byte-addressed, stride %dB' %
                      stride] += 1
         if stride % 16 == 0 and (ops[0].mask or 0xf) == 0xf and ops[0].type == 31:
-            return '%s[uint((%s).x) * %du + uint((%s).x) / 16u] = %s;' % (
-                name, idx, stride // 16, off, val)
+            _n = max(1, (info.get('bytes') or 16) // 16)
+            return ('if (uint((%s).x) * %du + uint((%s).x) / 16u < %du) '
+                    '%s[uint((%s).x) * %du + uint((%s).x) / 16u] = %s;'
+                    ' /* round10 TGSM guard */'
+                    % (idx, stride // 16, off, _n,
+                       name, idx, stride // 16, off, val))
         return self._byte_store(
             name, ops[0],
-            'uint((%s).x) * %du + uint((%s).x)' % (idx, stride, off),
+            'ulong(uint((%s).x)) * %dlu + ulong(uint((%s).x))'
+            % (idx, stride, off),
             val, ops[0].mask or 0xf)
 
     # ---- MSL emission

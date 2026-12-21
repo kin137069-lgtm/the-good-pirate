@@ -91,8 +91,7 @@ enum { MTLVertexFormatInvalid=0, MTLVertexFormatUChar2=1, MTLVertexFormatUChar4=
  MTLVertexFormatHalf=39, MTLVertexFormatChar=40, MTLVertexFormatUChar=41,
  MTLVertexFormatCharNormalized=42, MTLVertexFormatUCharNormalized=43,
  MTLVertexFormatUChar4NormalizedSRGB=44, MTLVertexFormatUInt1010102Normalized=45,
- MTLVertexFormatUInt1010102=46, MTLVertexFormatFloatRG11B10=47,
- MTLVertexFormatFloatRGB9E5=48, MTLVertexFormatUChar4Normalized_BGRA=49 };
+ MTLVertexFormatFloatRG11B10=54, MTLVertexFormatFloatRGB9E5=55, MTLVertexFormatUChar4Normalized_BGRA=49 };
 typedef NSUInteger MTLVertexStepFunction;
 enum { MTLVertexStepFunctionConstant=0, MTLVertexStepFunctionPerVertex=1, MTLVertexStepFunctionPerInstance=2 };
 typedef NSUInteger MTLPipelineOption;

@@ -134,6 +134,65 @@ static void shader_cb(float f, void *ctx){
         NSString *msl=[NSFileManager.defaultManager
                 fileExistsAtPath:bundledMsl] ? bundledMsl
             : ([self resourceOrDocuments:@"msl"] ?: bundledMsl);
+        /* Round10 MSL identity invalidation: markers were
+         * count+total-bytes (v83) and the archive name never
+         * changed, so an MSL content change with the same count
+         * (or same total bytes) kept a stale archive whose
+         * pipelines were compiled from the OLD shader code --
+         * archive lookup keys on descriptor+entry name, not
+         * source. Identity = version + count + bytes + FNV of
+         * sorted names+sizes + FNV of shader_manifest.txt
+         * (content sha256 of the set, when bundled). On change
+         * (including first upgrade with no ident file) delete
+         * archive + bake/shader markers + resume progress
+         * BEFORE metal init/bake; recorded .keys/.recipes are
+         * descriptor inputs and stay. Rebuild is then truthful
+         * first-launch building, progress+resume as before. */
+        NSString *mslIdent=nil;
+        { NSFileManager *fmI=NSFileManager.defaultManager;
+          NSArray *all=[[fmI contentsOfDirectoryAtPath:msl error:nil]
+              sortedArrayUsingSelector:@selector(compare:)];
+          uint64_t h=1469598103934665603ull;
+          unsigned long long bytes=0; NSUInteger count=0;
+          for(NSString *f in all) if([f hasSuffix:@".msl"]){
+              count++;
+              unsigned long long sz=[fmI attributesOfItemAtPath:
+                  [msl stringByAppendingPathComponent:f]
+                  error:nil].fileSize;
+              bytes+=sz;
+              const char *b=f.UTF8String;
+              for(size_t i=0;b[i];i++){h^=(uint8_t)b[i];
+                  h*=1099511628211ull;}
+              h^=sz+0x9e3779b97f4a7c15ull; h*=1099511628211ull; }
+          NSData *man=[NSData dataWithContentsOfFile:
+              [msl stringByAppendingPathComponent:
+                  @"shader_manifest.txt"]];
+          uint64_t mh=man?ac4_fnv1a(man):0;
+          mslIdent=[NSString stringWithFormat:
+              @"v=93r10 n=%lu bytes=%llu ident=%016llx manifest=%016llx\n",
+              (unsigned long)count,bytes,
+              (unsigned long long)h,(unsigned long long)mh];
+          NSString *identPath=[archive stringByAppendingString:
+              @".msl-ident"];
+          NSString *haveIdent=[NSString stringWithContentsOfFile:
+              identPath encoding:NSUTF8StringEncoding error:nil];
+          unsigned long long archSz=[fmI attributesOfItemAtPath:
+              archive error:nil].fileSize;
+          if(count&&archSz>0&&![haveIdent isEqualToString:mslIdent]){
+              AC4LogBake(@"AC4 msl identity changed (%@ -> %@): "
+                  @"deleting stale archive+markers, rebuild",
+                  haveIdent?:@"none",mslIdent);
+              for(NSString *suf in @[@"",@".bake-done",@".keys-done",
+                      @".count",@".shaders-done",
+                      @".shader-build-progress"])
+                  [fmI removeItemAtPath:
+                      [archive stringByAppendingString:suf]
+                      error:nil];
+          }
+          if(count)
+              [mslIdent writeToFile:identPath atomically:YES
+                  encoding:NSUTF8StringEncoding error:nil];
+          AC4LogBake(@"AC4 msl identity %@",mslIdent); }
         /* ASTC sidecar is env-gated in src/metal/astc_sidecar.c and
            nothing on iOS set it; wire it when the payload is present
            (bundle or Documents). Absent = exact prior placeholder path. */
@@ -301,8 +360,11 @@ static void shader_cb(float f, void *ctx){
           /* Phase 65: marker version bumped (bundled fail14 MSL)
            * so the bundled fixed shaders rebuild even where an old
            * Documents/msl build left a matching count/bytes marker. */
-          NSString *want=[NSString stringWithFormat:
-              @"v=83-nolayout-cache n=%lu bytes=%llu\n",
+          /* Round10: want carries the full MSL identity
+           * (manifest content hash when bundled), not v83
+           * count+bytes alone. */
+          NSString *want=mslIdent?:[NSString stringWithFormat:
+              @"v=93r10 n=%lu bytes=%llu\n",
               (unsigned long)count,bytes];
           NSString *have=[NSString stringWithContentsOfFile:marker
               encoding:NSUTF8StringEncoding error:nil];
@@ -354,6 +416,12 @@ static void shader_cb(float f, void *ctx){
          * walk stopped once exact built. Bundled seed file +
          * recorded keys now merge and warm regardless. */
         { AC4StageSet("bake-recipes");
+          /* Round10 progress truth: recipes prebuild (exact<=1024
+           * + seeded<=1024 function compiles) ran with the label
+           * already hidden at Building done 100%. f<0 = label
+           * only, no invented percent. */
+          if(self.bakeProgress)
+              self.bakeProgress(-1.0,@"Building pipelines");
           int pre=ac4_metal_prebuild_recipes();
           AC4LogBake(@"AC4 pipeline recipes prebuilt=%d",pre);
           /* Round7: prebuild repopulates fn_by_fnv (~2x1024
@@ -361,6 +429,7 @@ static void shader_cb(float f, void *ctx){
            * all session. Trim again (archive/MSL stay warm,
            * pipelines to cap). */
           ac4_metal_trim_after_bake();
+          if(self.bakeProgress)self.bakeProgress(1.0,@"Building done");
           AC4StageSet("bake-recipes-done"); }
         /* Phase 79 census (Hamza: log must tell if all files and
          * shaders are there): one capped line, expected/found/

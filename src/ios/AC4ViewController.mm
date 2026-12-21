@@ -58,9 +58,20 @@
     [self buildBakeOverlay];[self buildTouchLayer];[self buildChrome];
     AC4Game.shared.bakeProgress=^(float f,NSString *stage){
         dispatch_async(dispatch_get_main_queue(),^{
+            /* Round10 progress truth: f<0 = stage label only
+             * (recipes prebuild has no honest percent); same-stage
+             * progress never goes backwards (worker callbacks race
+             * into the main queue). */
+            static NSString *lastStage=nil; static float lastF=0;
+            if(f<0){self->_bakeLabel.text=stage;
+                self->_bakeBar.alpha=0;self->_bakeLabel.alpha=1;
+                lastStage=stage;lastF=0;return;}
+            if([stage isEqualToString:lastStage]&&f<lastF&&f<1.0f)
+                f=lastF;
+            lastStage=stage;lastF=f;
             self->_bakeBar.progress=f;
             self->_bakeLabel.text=[NSString stringWithFormat:@"%@ %.0f%%",stage,f*100];
-            if(f>=1.0f){self->_bakeBar.progress=1.0f;
+            if(f>=1.0f){self->_bakeBar.progress=1.0f;lastF=0;
                 /* Phase 62: building done -> line hides before
                  * guest first frame; never over disclaimer/menu. */
                 self->_bakeBar.alpha=0;self->_bakeLabel.alpha=0;}
