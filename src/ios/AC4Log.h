@@ -21,6 +21,12 @@ void AC4CrashInstall(void);
  * lose the buffered tail exactly where it matters; markers are
  * rare/sampled, written + fsynced synchronously, and survive. */
 void AC4Marker(const char *format, ...);
+/* Phase88 verdict persistence: compact session summary appended
+ * + fsynced to Documents/ac4-session.log (tail-capped 32KB) every
+ * verdict tick, so an early log grab still tells the gameplay
+ * verdict; next launch logs the previous session last line into
+ * ac4.log at startup. */
+void AC4SessionAppend(NSString *line);
 #ifdef __cplusplus
 }
 #endif

@@ -11,7 +11,9 @@
     uint64_t _ticks;
     /* Phase86 recent-window verdict state. */
     uint64_t _vErr,_vDisc,_vGpuSum,_vGpuN,_vBinds,_vPresents;
-    uint64_t _vSkipPipe,_vBlits; }
+    uint64_t _vSkipPipe,_vBlits;
+    /* Phase88 session maxima for persistent summary. */
+    double _maxFps,_maxRamMB; uint64_t _maxPresents; }
 + (instancetype)shared{static AC4Perf*s;static dispatch_once_t o;
     dispatch_once(&o,^{s=[AC4Perf new];});return s;}
 + (uint64_t)physFootprintBytes{
@@ -86,6 +88,11 @@
     if(_lastTime){double dt=[now timeIntervalSinceDate:_lastTime];
         if(dt>0)_fps=(st.presents-_lastPresents)/dt;}
     _lastPresents=st.presents;_lastTime=now;
+    /* Phase88: session maxima sampled every tick (2s). */
+    if(st.dispatches && _fps>_maxFps)_maxFps=_fps;
+    { double r=self.footprintBytes/1048576.0;
+      if(r>_maxRamMB)_maxRamMB=r; }
+    if(st.presents>_maxPresents)_maxPresents=st.presents;
     NSString*l=[self.line stringByAppendingString:@"\n"];
     AC4Log(@"%@",self.line); /* NSLog + Documents/ac4.log */
     /* Phase77 AC4VERDICT (Hamza: logs must tell if it works):
@@ -118,6 +125,18 @@
             (!st.dispatches ? "WAIT" :
              (st.write_mask_remaps && st.lens_binds)
                  ? "OK_CANDIDATE" : "CHECK");
+        /* Phase88: watch/blocks as vars so the persistent
+         * session summary carries the exact same verdicts. */
+        const char *watch = !st.dispatches ? "WAIT" :
+            (_fps >= 20.0 && st.frame_p95_ms <= 66 &&
+             st.cb_errors == _vErr &&
+             st.discarded_frames == _vDisc) ? "OK" : "LOW";
+        const char *blocks = !st.dispatches ? "WAIT" :
+            (st.cb_errors != _vErr ||
+             st.discarded_frames != _vDisc ||
+             st.skipped_no_pipeline != _vSkipPipe ||
+             (st.presents > _vPresents &&
+              st.present_blits == _vBlits)) ? "CHECK" : "OK_CANDIDATE";
         const char *fpsv = !st.dispatches ? "WAIT" :
             (_fps >= 15.0 ? "OK" : "LOW");
         const char *ramv = ramMB > capMB ? "OVER" : "OK";
@@ -217,10 +236,7 @@
                 * hang must not fail forever, and discarded
                 * frames must fail even at high present fps:
                 * 0.83 presents ran 5fps with blits frozen). */
-               (!st.dispatches ? "WAIT" :
-                (_fps >= 20.0 && st.frame_p95_ms <= 66 &&
-                 st.cb_errors == _vErr &&
-                 st.discarded_frames == _vDisc) ? "OK" : "LOW"),
+               watch,
                (unsigned long long)((st.gpu_cb_n > _vGpuN)
                    ? (st.gpu_ms_sum - _vGpuSum) / (st.gpu_cb_n - _vGpuN) : 0),
                (unsigned long long)st.gpu_ms_max,
@@ -242,25 +258,48 @@
                 * skipped-pipeline draws, or presents advanced
                 * while blits froze (stale screen); OK_CANDIDATE
                 * only when none of those moved in scene. */
-               (!st.dispatches ? "WAIT" :
-                (st.cb_errors != _vErr ||
-                 st.discarded_frames != _vDisc ||
-                 st.skipped_no_pipeline != _vSkipPipe ||
-                 (st.presents > _vPresents &&
-                  st.present_blits == _vBlits))
-                    ? "CHECK" : "OK_CANDIDATE"),
+               blocks,
                (unsigned long long)(st.present_blits - _vBlits),
                (unsigned long long)(st.skipped_no_pipeline -
                                     _vSkipPipe),
                (unsigned long long)st.recipes_seeded,
                (unsigned long long)st.recipes_seed_total);
+        /* Phase88 verdict persistence: one compact fsynced
+         * session line per verdict (ac4-session.log + ac4.log),
+         * maxima included, so an early grab still judges play. */
+        { NSString *sess=[NSString stringWithFormat:
+              @"AC4SESSION presents=%llu max_presents=%llu "
+               "fps=%.1f fps_max=%.1f ram=%.0fMB ram_max=%.0fMB "
+               "watch=%s blocks=%s fpsv=%s ramv=%s sound=%s "
+               "control=%s dispatch=%llu err=%llu disc=%llu "
+               "sync_pipe=%llu skip_pipe=%llu recipes=%llu/%llu "
+               "recipes_seed=%llu/%llu swap=%llux%llu "
+               "frame_p95=%llums gpu_ms_max=%llu",
+              (unsigned long long)st.presents,
+              (unsigned long long)_maxPresents,_fps,_maxFps,
+              ramMB,_maxRamMB,watch,blocks,fpsv,ramv,sound,
+              control,(unsigned long long)st.dispatches,
+              (unsigned long long)st.cb_errors,
+              (unsigned long long)st.discarded_frames,
+              (unsigned long long)st.sync_pipe_compiles,
+              (unsigned long long)st.skipped_no_pipeline,
+              (unsigned long long)st.recipes_prebuilt,
+              (unsigned long long)st.recipes_recorded,
+              (unsigned long long)st.recipes_seeded,
+              (unsigned long long)st.recipes_seed_total,
+              (unsigned long long)st.swap_w,
+              (unsigned long long)st.swap_h,
+              (unsigned long long)st.frame_p95_ms,
+              (unsigned long long)st.gpu_ms_max];
+          AC4SessionAppend(sess); AC4Log(@"%@",sess); }
         _vErr = st.cb_errors; _vDisc = st.discarded_frames;
         _vGpuSum = st.gpu_ms_sum; _vGpuN = st.gpu_cb_n;
         _vBinds = st.bind_api_calls; _vPresents = st.presents;
         _vSkipPipe = st.skipped_no_pipeline;
         _vBlits = st.present_blits;
     }
-    if(_log){@try{[_log writeData:[l dataUsingEncoding:NSUTF8StringEncoding]];}
+    if(_log){@try{[_log writeData:[l dataUsingEncoding:NSUTF8StringEncoding]];
+        [_log synchronizeFile]; /* phase88 flush periodic */ }
         @catch(NSException*e){_log=nil;}}}
 - (void)startWithLogPath:(NSString *)path interval:(NSTimeInterval)sec{
     [NSFileManager.defaultManager createFileAtPath:path contents:nil attributes:nil];

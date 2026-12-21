@@ -124,6 +124,10 @@ typedef struct {
      * size guest-side; texture_quality 0/1 drop 2/1 mips on
      * sampled textures; effects_quality 0 skips volumetric fog. */
     uint32_t render_scale_pct, texture_quality, effects_quality;
+    /* Phase88 (0.86, appended): bundled pipeline-recipe seed file
+     * (PipeRecipe v2 records derived from host/device recorded
+     * keys); merged into <archive>.recipes before guest entry. */
+    const char *recipes_seed_path;
 } Ac4MetalConfig;
 
 typedef struct { uint32_t byte_width, usage, bind_flags, cpu_access, misc, stride; } Ac4BufferDesc;
@@ -381,7 +385,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx);
  * file and archive-warm them (never live-cached: a generic
  * descriptor under an exact key would serve wrong layout/blend).
  * Returns exact prebuilt + seeded warmed. */
-int ac4_metal_prebuild_recipes(void);
+int ac4_metal_prebuild_recipes(void); /* phase88: bundled seed + recorded keys merged/warmed even when exact recipes exist (0.85 exact=1 blocked seeding, seed_file=0) */
 /* Phase81: after building/bake, drop live functions/pipelines to
  * the configured cap (binary archive keeps them warm) so building
  * ALL shaders does not hold every library resident in gameplay. */

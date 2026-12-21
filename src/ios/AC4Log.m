@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <errno.h>
+#include <time.h>
 #include <execinfo.h>
 #include <stdarg.h>
 
@@ -67,6 +68,10 @@ static void *ac4_stderr_writer(void *arg){
         while(off<n){ ssize_t w=write(g_err_fd,buf+off,(size_t)(n-off));
             if(w<0){ if(errno==EINTR)continue; break; } off+=w; }
         g_err_size+=(unsigned long long)n;
+        /* Phase88: flush stderr file at most every ~2s so an
+         * early grab/kill does not lose the buffered tail. */
+        { static time_t last_sync; time_t now=time(NULL);
+          if(now-last_sync>=2){ last_sync=now; fsync(g_err_fd); } }
         if(g_err_size>kAC4LogRuntimeCap){
             ac4_trim_fd_tail(g_err_fd,g_err_size,kAC4LogRuntimeKeep);
             g_err_size=kAC4LogRuntimeKeep; }
@@ -152,6 +157,15 @@ void AC4LogStart(void) {
     NSDictionary *info = NSBundle.mainBundle.infoDictionary;
     AC4Log(@"AC4 launch: %@ %@ (%@)", info[@"CFBundleDisplayName"],
            info[@"CFBundleShortVersionString"], info[@"CFBundleVersion"]);
+    /* Phase88: previous session verdict summary first thing, so
+     * logs grabbed ~1s after guest entry still tell last
+     * session gameplay (0.84/0.85 grabs ended at guest entry). */
+    { NSString *prev=[NSString stringWithContentsOfFile:
+          ac4_log_path(@"ac4-session.log")
+          encoding:NSUTF8StringEncoding error:nil];
+      NSArray *lines=[prev componentsSeparatedByString:@"\n"];
+      for(NSString *l in lines.reverseObjectEnumerator)
+          if(l.length){ AC4Log(@"AC4 previous session: %@",l); break; } }
 }
 
 void AC4Log(NSString *format, ...) {
@@ -253,3 +267,13 @@ void AC4CrashInstall(void){
     int sigs[]={SIGSEGV,SIGABRT,SIGBUS,SIGILL,SIGFPE,SIGTRAP};
     for(int i=0;i<6;i++) sigaction(sigs[i],&sa,NULL);
     AC4StageSet("crash-handler-installed");}
+
+void AC4SessionAppend(NSString *line){
+    if(!g_started)AC4LogStart();
+    NSString *stamped=[NSString stringWithFormat:@"%@ %@\n",
+        [g_stamp stringFromDate:[NSDate date]],line];
+    ac4_write_file_sync(@"ac4-session.log",stamped,YES);
+    /* ac4_write_file_sync caps at runtime 240KB; session file is
+     * one short line per verdict, trim harder to 32KB tail. */
+    ac4_log_trim_tail(@"ac4-session.log",32ull*1024);
+}

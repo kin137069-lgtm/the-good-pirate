@@ -151,6 +151,11 @@ static void shader_cb(float f, void *ctx){
         cfg.render_scale_pct=(uint32_t)set.renderScalePct;
         cfg.texture_quality=(uint32_t)set.textureQuality;
         cfg.effects_quality=(uint32_t)set.effectsQuality;
+        /* Phase88: bundled recipe seed (pipeline_recipes_seed.bin,
+         * derived from recorded keys) wins like bundled msl. */
+        NSString *seedPath=[self resourceOrDocuments:
+            @"pipeline_recipes_seed.bin"];
+        cfg.recipes_seed_path=seedPath?seedPath.UTF8String:NULL;
         AC4StageSet("msl-check");
         { NSFileManager *fm2=NSFileManager.defaultManager;
           NSArray *mslFiles=[fm2 contentsOfDirectoryAtPath:msl error:nil];
@@ -327,7 +332,11 @@ static void shader_cb(float f, void *ctx){
          * entries from the recorded keys file and archive-warms
          * them, so prebuilt>0 on the first launch too; exact
          * recipes recorded during play replace seeded entries
-         * next launch (verdict recipes_seed tells them apart). */
+         * next launch (verdict recipes_seed tells them apart).
+         * Phase88 (0.85 exact=1/1 seeded=0/0 seed_file=0): one
+         * exact recipe blocked seeding forever and the seeded
+         * walk stopped once exact built. Bundled seed file +
+         * recorded keys now merge and warm regardless. */
         { AC4StageSet("bake-recipes");
           int pre=ac4_metal_prebuild_recipes();
           AC4LogBake(@"AC4 pipeline recipes prebuilt=%d",pre);

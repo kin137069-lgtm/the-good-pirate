@@ -171,7 +171,7 @@ struct Global {
     uint32_t frame_ms[120] = {}; uint32_t frame_n = 0, frame_head = 0;
     double last_present_t = 0; /* phase61 bound; phase72: 2 not 3, one less queued frame of input lag at 30fps */
     Ac4MetalConfig cfg{};
-    std::string archive_path, msl_dir;
+    std::string archive_path, msl_dir, recipes_seed_path; /* phase88 */
     id<MTLDevice> device = nil;
     id<MTLCommandQueue> queue = nil;
     id<MTLCommandBuffer> cb = nil;
@@ -251,6 +251,15 @@ struct Global {
     std::atomic<int> archive_dirty{0};
     uint64_t last_archive_present = 0;
     std::vector<Ac4PipelineKey> rec_keys; /* phase 29 distinct touched keys */
+    /* Phase88: exact-key set beside rec_keys. record_pipeline_key
+     * runs on EVERY draw/dispatch (render_pipeline/compute_pipeline)
+     * and linearly memcmp-scanned all 674+ recorded keys per call. */
+    struct PipeKeyHash { size_t operator()(const Ac4PipelineKey &k) const {
+        return (size_t)ac4_metal_pipeline_key_hash(&k); } };
+    struct PipeKeyEq { bool operator()(const Ac4PipelineKey &a,
+        const Ac4PipelineKey &b) const {
+        return !memcmp(&a, &b, sizeof a); } };
+    std::unordered_set<Ac4PipelineKey, PipeKeyHash, PipeKeyEq> rec_key_set;
     uint64_t pipe_tick = 0, evictions = 0;
     /* pending clears, keyed by view/swap handle */
     std::unordered_map<Ac4MetalHandle, std::array<float,4>> clear_rtv;
@@ -334,9 +343,10 @@ uint32_t hash_words(const uint32_t *w, size_t n, uint32_t seed = 2166136261u) {
     return h ? h : 1;
 }
 void record_pipeline_key(const Ac4PipelineKey &k) {
-    for (auto &e : G.rec_keys)
-        if (!memcmp(&e, &k, sizeof k)) return;
-    if (G.rec_keys.size() < 8192) G.rec_keys.push_back(k);
+    /* Phase88 O(1) exact dedup (see rec_key_set); same recorded
+     * set/order/cap as the old linear scan, no behaviour change. */
+    if (G.rec_keys.size() >= 8192) return;
+    if (G.rec_key_set.insert(k).second) G.rec_keys.push_back(k);
 }
 uint32_t bpp_for_mtl(uint32_t fmt) {
     switch (fmt) {
@@ -2879,6 +2889,8 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
     if (!G.cfg.cb_ring_mb) G.cfg.cb_ring_mb = 32;
     G.archive_path = G.cfg.archive_path ? G.cfg.archive_path : "";
     G.msl_dir = G.cfg.msl_dir ? G.cfg.msl_dir : "";
+    G.recipes_seed_path = G.cfg.recipes_seed_path
+        ? G.cfg.recipes_seed_path : ""; /* phase88 */
     G.device = MTLCreateSystemDefaultDevice();
     if (!G.device) { ac4_bake_log("Metal device nil"); fprintf(stderr, "[ac4-metal] no Metal device\n"); return -1; }
     G.queue = [G.device newCommandQueue];
@@ -4274,47 +4286,67 @@ int ac4_metal_prebuild_recipes(void) {
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
       recipes_load_hashes(); p = recipes_path(); }
     if (p.empty()) return 0;
-    /* Phase87 (0.84 first session prebuilt=0): exact recipes
-     * only exist after a session creates pipelines at runtime.
-     * With none on file yet, seed bounded generic entries
-     * (version=2, first 256 recorded keys = earliest touched
-     * menu/intro/scene pipelines) from <archive>.keys into the
-     * recipes file, so seeding persists and prebuilt>0 on the
-     * first launch too. Seeded entries are archive-warmed
-     * ONLY (from_bake): recorded keys carry no layout/blend,
-     * and a generic descriptor live-cached under an exact key
-     * would serve wrong vertex layout/blend (phase74). Exact
-     * runtime recording appends v1 entries beside them;
-     * prebuild then skips seeded twins of exact keys. */
+    /* Phase88 (0.85 exact=1/1 seeded=0/0 seed_file=0): phase87
+     * seeded only when NO exact recipe existed, so the first
+     * recorded exact recipe blocked seeding forever. Now merge
+     * seeded v2 entries from BOTH the bundled seed file
+     * (cfg.recipes_seed_path, derived from host 108 + device
+     * recorded 674 keys) and <archive>.keys (first 1024 =
+     * earliest touched menu/intro/scene pipelines) into the
+     * recipes file regardless of exact count, deduped by key
+     * hash against existing seeded entries. Seeded entries are
+     * archive-warmed ONLY (from_bake): recorded keys carry no
+     * layout/blend, and a generic descriptor live-cached under
+     * an exact key would serve wrong vertex layout/blend
+     * (phase74). Exact v1 recording still appends beside them. */
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
-      if (G.recipe_hashes.empty() && G.recipe_seed_hashes.empty() &&
-          !G.archive_path.empty()) {
+      std::vector<PipeRecipe> seed;
+      auto add_seed_key = [&](const Ac4PipelineKey &k) {
+          if (!k.vs_fnv && !k.cs_fnv) return;
+          uint64_t h = ac4_metal_pipeline_key_hash(&k);
+          if (G.recipe_seed_hashes.count(h)) return;
+          PipeRecipe r{}; r.magic = 0xAC4E8601u;
+          r.version = 2; r.key = k; r.sample_count = 1;
+          r.mode = 1; /* generic descriptor */
+          seed.push_back(r);
+          G.recipe_seed_hashes.insert(h);
+      };
+      if (!G.recipes_seed_path.empty()) {
+          FILE *sf = fopen(G.recipes_seed_path.c_str(), "rb");
+          if (sf) {
+              PipeRecipe r;
+              while (seed.size() < 2048 &&
+                     fread(&r, sizeof r, 1, sf) == 1) {
+                  if (r.magic != 0xAC4E8601u) continue;
+                  add_seed_key(r.key);
+              }
+              fclose(sf);
+          }
+      }
+      if (!G.archive_path.empty()) {
           FILE *kf = fopen((G.archive_path + ".keys").c_str(), "rb");
           if (kf) {
-              std::vector<PipeRecipe> seed;
-              Ac4PipelineKey k;
-              while (seed.size() < 256 &&
+              Ac4PipelineKey k; size_t read_n = 0;
+              while (read_n < 1024 &&
                      fread(&k, sizeof k, 1, kf) == 1) {
-                  if (!k.vs_fnv && !k.cs_fnv) continue;
-                  uint64_t h = ac4_metal_pipeline_key_hash(&k);
-                  if (G.recipe_seed_hashes.count(h)) continue;
-                  PipeRecipe r{}; r.magic = 0xAC4E8601u;
-                  r.version = 2; r.key = k; r.sample_count = 1;
-                  r.mode = 1; /* generic descriptor */
-                  seed.push_back(r);
-                  G.recipe_seed_hashes.insert(h);
+                  read_n++; add_seed_key(k);
               }
               fclose(kf);
-              if (!seed.empty()) {
-                  FILE *fp = fopen(p.c_str(), "ab");
-                  if (fp) {
-                      fwrite(seed.data(), sizeof(PipeRecipe),
-                             seed.size(), fp);
-                      fclose(fp);
-                  }
-              }
           }
-      } }
+      }
+      if (!seed.empty()) {
+          FILE *fp = fopen(p.c_str(), "ab");
+          if (fp) {
+              fwrite(seed.data(), sizeof(PipeRecipe),
+                     seed.size(), fp);
+              fclose(fp);
+          }
+      }
+      ac4_bake_log("pipeline recipes seed merge added=%zu "
+                   "seed_file_total=%zu exact_known=%zu",
+                   seed.size(), G.recipe_seed_hashes.size(),
+                   G.recipe_hashes.size());
+    }
     FILE *fp = fopen(p.c_str(), "rb"); if (!fp) return 0;
     std::vector<PipeRecipe> exact, seeded;
     PipeRecipe r;
@@ -4345,14 +4377,14 @@ int ac4_metal_prebuild_recipes(void) {
                             vl.elems ? &vl : nullptr) != nil)
             built++;
     }
-    /* Seeded warm only while no exact recipe built: once exact
-     * prebuild works, the generic walk is redundant launch
-     * cost and stops. CS keys are exact by fnv alone, so a
-     * seeded CS pipeline is safe in the live cache. */
+    /* Phase88: seeded warm runs even when exact recipes built
+     * (0.85 exact=1 stopped it, seeded stayed 0). Bounded 1024,
+     * archive-only for render (generic descriptor), CS exact by
+     * fnv alone so a seeded CS pipeline is safe live-cached. */
     int seed_built = 0, seed_total = 0;
-    if (!built) {
+    {
         for (auto &e : seeded) {
-            if (seed_total >= 256) break;
+            if (seed_total >= 1024) break;
             { std::lock_guard<std::recursive_mutex> _l(g_mu);
               if (G.recipe_hashes.count(
                       ac4_metal_pipeline_key_hash(&e.key)))
