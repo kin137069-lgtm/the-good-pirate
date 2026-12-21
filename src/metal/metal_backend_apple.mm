@@ -506,7 +506,7 @@ void commit_cb(bool wait = false) {
          * handlers take no lock, so waiting here cannot deadlock
          * against them. */
         if (dispatch_semaphore_wait(G.cb_sem,
-                dispatch_time(DISPATCH_TIME_NOW, 200000000)) != 0) { /* phase90 UNDO phase86 1s wait (see cb_sem): proven 0.83 200ms discard, fps5 not fps1 */
+                dispatch_time(DISPATCH_TIME_NOW, 2000000000)) != 0) { /* phase91: 0.88 proof tout504/discarded1024/blits_new0/err11, frame_p50 295ms > 200ms bound, so every scene frame CB was discarded and stale/partial RT presented as grey/white/black blocks. Wait for a GPU slot instead of discarding (backpressure); discard only on a true 2s hang. ONE piece only: sem2/drawable2/no present wait/MSAA-off/1152x648/tex1 all exact 0.88; phase86 fps1 combo (sem3+300ms present wait+1s) NOT reintroduced. If fps floors again, undo this wait exactly. */
             G.cb_timeouts.fetch_add(1);
             fprintf(stderr, "[ac4-metal] cb bound timeout inflight=%llu "
                     "presents=%llu; discarding\n",
@@ -525,8 +525,18 @@ void commit_cb(bool wait = false) {
         static std::atomic<uint64_t> cb_seq{0};
         uint64_t seq = cb_seq.fetch_add(1) + 1;
         uint64_t pres = G.stats.presents;
+        /* phase91 logging only: capture last_op at commit; the
+         * error handler reading the live atomics named a later
+         * frame's final quad (2ff7cec1) every time in 0.88. */
+        uint32_t lop_kind = G.last_op_kind.load();
+        uint32_t lop_a = G.last_op_a.load(), lop_b = G.last_op_b.load();
+        uint64_t lop_pres = G.last_op_presents.load();
         [G.cb addCompletedHandler:^(id<MTLCommandBuffer> buf) {
-            if (buf.GPUEndTime > buf.GPUStartTime) {
+            if (buf.GPUEndTime > buf.GPUStartTime &&
+                buf.GPUEndTime - buf.GPUStartTime < 10.0) {
+                /* phase91: 0.88 gpu_ms_max=6148139792071 (epoch
+                 * minus near-zero start on error CBs) poisoned
+                 * the verdict; reject implausible spans. */
                 uint64_t gms = (uint64_t)((buf.GPUEndTime -
                     buf.GPUStartTime) * 1000.0);
                 G.gpu_ms_sum.fetch_add(gms); G.gpu_cb_n.fetch_add(1);
@@ -546,9 +556,8 @@ void commit_cb(bool wait = false) {
                             buf.error.localizedDescription.UTF8String);
                     AC4Marker("[ac4-metal] stage cb error last_op "
                             "kind=%u a=%08x b=%08x presents=%llu\n",
-                            G.last_op_kind.load(), G.last_op_a.load(),
-                            G.last_op_b.load(),
-                            (unsigned long long)G.last_op_presents.load()); }
+                            lop_kind, lop_a, lop_b,
+                            (unsigned long long)lop_pres); }
             } else if (seq <= 3 || seq % 500 == 0) {
                 AC4Marker("[ac4-metal] stage cb completed seq=%llu "
                         "presents=%llu\n", (unsigned long long)seq,
