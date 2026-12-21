@@ -11,6 +11,7 @@
 #define AC4_METAL_BACKEND_H
 #include <stdint.h>
 #include <stddef.h>
+#include <string.h> /* phase93 slot-mask parser */
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -534,6 +535,16 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * count (16d7116c), the GPU-hang discriminator. */
                  uint64_t rain_skipped_fx;
                  int64_t last_rain_cb2_loop;
+                 /* Phase93 (0.90 proof): passes 116/frame,
+                  * binds 24640/frame, disc_new>presents,
+                  * blits_new~0, gpu_ms_avg~5.4s, ring full
+                  * x73000. attach/copy bytes = encoded
+                  * Load+Store / blit volume; clear_* split
+                  * restart vs coalesced clears; maps/ring
+                  * judge CB update pressure. */
+                 uint64_t attach_bytes, copy_bytes,
+                          clear_passes, clear_coalesced,
+                          ring_full_maps, present_blit_retries;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -542,6 +553,30 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
 static inline uint32_t ac4_metal_color_write_mask(uint32_t d3d){
     return ((d3d&1)?8u:0u)|((d3d&2)?4u:0u)|
            ((d3d&4)?2u:0u)|((d3d&8)?1u:0u); }
+/* Phase93: declared MSL binding slots. dxbc2msl signatures carry
+ * [[buffer(N)]]/[[texture(N)]]/[[sampler(N)]] for exactly the
+ * slots the shader reads; binding every slot every pass cost
+ * ~212 encoder calls/pass (0.90 binds_per_frame=24640 at 116
+ * passes/frame). Masks bit N = slot N declared (N<31 buf/tex,
+ * N<16 sampler). Returns 1 when a signature was found. */
+static inline int ac4_metal_parse_slot_masks(const char *src,
+        uint32_t *buf_mask, uint32_t *tex_mask, uint32_t *samp_mask){
+    *buf_mask=*tex_mask=*samp_mask=0;
+    if(!src) return 0;
+    int found=0;
+    const char *tags[3]={"[[buffer(","[[texture(","[[sampler("};
+    uint32_t *outs[3]={buf_mask,tex_mask,samp_mask};
+    int lims[3]={31,31,16};
+    for(int k=0;k<3;k++){
+        const char *p=src; size_t tl=0; while(tags[k][tl]) tl++;
+        while((p=strstr(p,tags[k]))!=NULL){
+            p+=tl; if(*p<'0'||*p>'9') continue;
+            int v=0; while(*p>='0'&&*p<='9'){ v=v*10+(*p-'0'); p++; }
+            if(v<lims[k]){ *outs[k]|=(1u<<v); found=1; }
+        }
+    }
+    return found;
+}
 void ac4_metal_stats(Ac4MetalStats *out);
 void ac4_metal_stats_dump(void);
 #ifdef __cplusplus

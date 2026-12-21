@@ -16,6 +16,22 @@ int main(void){
  assert(ac4_metal_color_write_mask(0xf)==15);
  assert(ac4_metal_color_write_mask(0x1)==8); /* red only */
  assert(ac4_metal_color_write_mask(0x8)==1); /* alpha only */
+ /* phase93 declared-slot masks: cb0/cb5, t0/t9, structured
+  * buffer(16+3), UAV texture(16+1)/buffer(24+2), lens15, s0/s9 */
+ { uint32_t bm=0,tm=0,sm=0;
+   const char *msl="fragment float4 f(constant C& cb0 [[buffer(0)]],"
+     "constant C& cb5 [[buffer(5)]],texture2d<float> t0 [[texture(0)]],"
+     "texture2d<float> t9 [[texture(9)]],device float* b [[buffer(19)]],"
+     "texture2d<float,access::write> u1 [[texture(17)]],"
+     "device float* u2 [[buffer(26)]],constant uint* l [[buffer(15)]],"
+     "sampler s0 [[sampler(0)]],sampler s9 [[sampler(9)]]){}";
+   assert(ac4_metal_parse_slot_masks(msl,&bm,&tm,&sm)==1);
+   assert(bm==((1u<<0)|(1u<<5)|(1u<<19)|(1u<<26)|(1u<<15)));
+   assert(tm==((1u<<0)|(1u<<9)|(1u<<17)));
+   assert(sm==((1u<<0)|(1u<<9)));
+   assert(ac4_metal_parse_slot_masks("kernel void k(){}",&bm,&tm,&sm)==0);
+   assert(bm==0&&tm==0&&sm==0);
+   assert(ac4_metal_parse_slot_masks(NULL,&bm,&tm,&sm)==0); }
  Ac4SwapDesc sd={1920,1080,28,60,1,1,1,1}; ac4_metal_create_swapchain(0x1000,&sd);
  Ac4BufferDesc bd={256,2,4,0x30000,0,0}; unsigned char init[256]={0};
  ac4_metal_create_buffer(0x2000,&bd,init,256);

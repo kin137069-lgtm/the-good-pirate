@@ -12,6 +12,7 @@
     /* Phase86 recent-window verdict state. */
     uint64_t _vErr,_vDisc,_vGpuSum,_vGpuN,_vBinds,_vPresents;
     uint64_t _vSkipPipe,_vBlits;
+    uint64_t _vPasses,_vAttach,_vCopy,_vMaps; /* phase93 */
     /* Phase88 session maxima for persistent summary. */
     double _maxFps,_maxRamMB; uint64_t _maxPresents; }
 + (instancetype)shared{static AC4Perf*s;static dispatch_once_t o;
@@ -161,7 +162,10 @@
                "passes=%llu indices=%llu recipes=%llu/%llu msaa_fx=%llu "
                "pace_waits=%llu pace_wait_ms=%llu err_new=%llu disc_new=%llu "
                "blocks=%s blits_new=%llu skip_new=%llu "
-               "recipes_seed=%llu/%llu rain_skip=%llu rain_loop=%lld",
+               "recipes_seed=%llu/%llu rain_skip=%llu rain_loop=%lld "
+               "passes_pf=%llu attach_mb_pf=%llu copy_mb_pf=%llu "
+               "maps_pf=%llu ring_full=%llu clear_pass=%llu "
+               "clear_coal=%llu blit_retry=%llu",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -265,7 +269,24 @@
                (unsigned long long)st.recipes_seeded,
                (unsigned long long)st.recipes_seed_total,
                (unsigned long long)st.rain_skipped_fx,
-               (long long)st.last_rain_cb2_loop);
+               (long long)st.last_rain_cb2_loop,
+               /* Phase93 windowed per-present rates. */
+               (unsigned long long)((st.presents > _vPresents)
+                   ? (st.render_passes - _vPasses) /
+                     (st.presents - _vPresents) : 0),
+               (unsigned long long)((st.presents > _vPresents)
+                   ? ((st.attach_bytes - _vAttach) >> 20) /
+                     (st.presents - _vPresents) : 0),
+               (unsigned long long)((st.presents > _vPresents)
+                   ? ((st.copy_bytes - _vCopy) >> 20) /
+                     (st.presents - _vPresents) : 0),
+               (unsigned long long)((st.presents > _vPresents)
+                   ? (st.maps - _vMaps) /
+                     (st.presents - _vPresents) : 0),
+               (unsigned long long)st.ring_full_maps,
+               (unsigned long long)st.clear_passes,
+               (unsigned long long)st.clear_coalesced,
+               (unsigned long long)st.present_blit_retries);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */
@@ -299,6 +320,8 @@
         _vBinds = st.bind_api_calls; _vPresents = st.presents;
         _vSkipPipe = st.skipped_no_pipeline;
         _vBlits = st.present_blits;
+        _vPasses = st.render_passes; _vAttach = st.attach_bytes;
+        _vCopy = st.copy_bytes; _vMaps = st.maps; /* phase93 */
     }
     if(_log){@try{[_log writeData:[l dataUsingEncoding:NSUTF8StringEncoding]];
         [_log synchronizeFile]; /* phase88 flush periodic */ }
