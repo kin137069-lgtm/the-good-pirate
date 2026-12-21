@@ -1116,7 +1116,30 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             MTLVertexDescriptor *vd = [MTLVertexDescriptor vertexDescriptor];
             uint32_t n = std::min(layout_elems, 16u);
             for (uint32_t i = 0; i < n; i++) {
-                vd.attributes[i].format = MTLVertexFormatFloat4;
+                /* Phase79: generic/bake descriptor must match the
+                 * VS stage_in types. Float4 for an int4/uint4
+                 * attribute (packed positions) fails pipeline
+                 * creation, so bake reported ok while nothing was
+                 * built and gameplay compiled async (skip_pipe,
+                 * fps6-10). Type each attribute from reflection. */
+                MTLVertexFormat f = MTLVertexFormatFloat4;
+                if (vs && i < vs.vertexAttributes.count) {
+                    switch (vs.vertexAttributes[i].attributeType) {
+                    case MTLDataTypeInt: f = MTLVertexFormatInt; break;
+                    case MTLDataTypeInt2: f = MTLVertexFormatInt2; break;
+                    case MTLDataTypeInt3: f = MTLVertexFormatInt3; break;
+                    case MTLDataTypeInt4: f = MTLVertexFormatInt4; break;
+                    case MTLDataTypeUInt: f = MTLVertexFormatUInt; break;
+                    case MTLDataTypeUInt2: f = MTLVertexFormatUInt2; break;
+                    case MTLDataTypeUInt3: f = MTLVertexFormatUInt3; break;
+                    case MTLDataTypeUInt4: f = MTLVertexFormatUInt4; break;
+                    case MTLDataTypeFloat: f = MTLVertexFormatFloat; break;
+                    case MTLDataTypeFloat2: f = MTLVertexFormatFloat2; break;
+                    case MTLDataTypeFloat3: f = MTLVertexFormatFloat3; break;
+                    default: break;
+                    }
+                }
+                vd.attributes[i].format = f;
                 vd.attributes[i].offset = i * 16;
                 vd.attributes[i].bufferIndex = 30;
             }
@@ -3172,16 +3195,26 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
             uint32_t pitch = ((mw + blk - 1) / blk) * 16;
             uint32_t rows = (mh + blk - 1) / blk;
             size_t bytes = (size_t)pitch * rows;
-            if (!bytes || bytes > (16u << 20)) { filled = false; break; }
-            std::vector<uint8_t> buf(bytes);
-            for (size_t i = 0; i + 16 <= bytes; i += 16)
+            if (!bytes) { filled = false; break; }
+            /* Phase79: fill in row chunks. The old 16MB cap left
+             * large placeholders (sky/water) zero = magenta
+             * staircase tiles in 0.77 photos despite astc_filled
+             * counting the small ones. */
+            uint32_t chunk_rows = std::max(1u, (1u << 20) / pitch);
+            std::vector<uint8_t> buf((size_t)pitch * chunk_rows);
+            for (size_t i = 0; i + 16 <= buf.size(); i += 16)
                 memcpy(buf.data() + i, grey, 16);
-            for (uint32_t s = 0; s < slices; s++) {
-                @try {
-                    [r->tex replaceRegion:MTLRegionMake2D(0, 0, mw, mh)
-                        mipmapLevel:mip slice:s withBytes:buf.data()
-                        bytesPerRow:pitch bytesPerImage:bytes];
-                } @catch (NSException *e) { filled = false; break; }
+            for (uint32_t s = 0; filled && s < slices; s++) {
+                for (uint32_t y0 = 0; y0 < mh; y0 += chunk_rows * blk) {
+                    uint32_t hh = std::min(mh - y0, chunk_rows * blk);
+                    @try {
+                        [r->tex replaceRegion:
+                            MTLRegionMake2D(0, y0, mw, hh)
+                            mipmapLevel:mip slice:s withBytes:buf.data()
+                            bytesPerRow:pitch
+                            bytesPerImage:(size_t)pitch * chunk_rows];
+                    } @catch (NSException *e) { filled = false; break; }
+                }
             }
         }
         if (filled) G.stats.astc_ph_filled++;
@@ -3961,14 +3994,12 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
     AC4_LOCK();
     if (!G.inited || !keys) return -1;
     std::string sidecar = G.archive_path + ".count";
-    uint32_t start = 0;
-    if (!G.archive_path.empty()) {
-        std::string s = read_file(sidecar);
-        if (!s.empty()) start = (uint32_t)strtoul(s.c_str(), nullptr, 10);
-        if (start >= n) start = 0;
-    }
+    /* Phase79: always walk ALL keys from 0 (archive hits are
+     * cheap); resume-from-count hid skipped pipelines behind a
+     * done marker. */
+    uint32_t start = 0; (void)sidecar;
     uint32_t done = start;
-    ac4_bake_log("bake begin n=%u start=%u msl_dir=%s archive=%s",n,start,G.msl_dir.c_str(),G.archive_path.c_str());
+    ac4_bake_log("bake begin ALL n=%u start=%u msl_dir=%s archive=%s",n,start,G.msl_dir.c_str(),G.archive_path.c_str());
     uint32_t skipped = 0;
     for (uint32_t i = start; i < n; i++) {
         const Ac4PipelineKey &k = keys[i];
@@ -4015,7 +4046,12 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
         }
     }
     if (progress && n == 0) progress(1.0f, ctx);
-    return (int)done;
+    ac4_bake_log("bake ALL done ok=%u skipped=%u/%u", n - skipped,
+                 skipped, n);
+    /* Return ok count: caller writes bake-done marker only when
+     * every pipeline really built; any skip re-bakes next launch
+     * instead of claiming building done (Hamza 0.77). */
+    return (int)(n - skipped);
 }
 int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     AC4_LOCK();
