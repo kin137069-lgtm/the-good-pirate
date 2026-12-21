@@ -129,7 +129,8 @@
                "sync_pipe=%llu pipe_fail=%llu ph_shader=%llu ph_pipe=%llu built=%llu cs_pipe=%llu "
                "fpsv=%s ramv=%s preset=%ld "
                "pipe_hits=%llu tex=%lluMB rt=%llu samp=%llu buf=%lluMB fn=%llu "
-               "clear_red=%llu mask1=%llu arch=%llu/%llu tout=%llu fb=%llu",
+               "clear_red=%llu mask1=%llu arch=%llu/%llu tout=%llu fb=%llu "
+               "om_clobber=%llu fog_uav=%llu/%llu fog_loop=%lld drw_skip=%llu",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -175,7 +176,12 @@
                (unsigned long long)st.archive_ok,
                (unsigned long long)st.archive_fail,
                (unsigned long long)st.cb_timeouts,
-               (unsigned long long)st.fallback_rt_draws);
+               (unsigned long long)st.fallback_rt_draws,
+               (unsigned long long)st.om_uav_would_clobber_cs,
+               (unsigned long long)st.fog_dispatch_uav_ok,
+               (unsigned long long)st.fog_dispatch_uav_missing,
+               (long long)st.last_fog_cb2_loop,
+               (unsigned long long)st.present_drawable_skipped_inflight);
     }
     if(_log){@try{[_log writeData:[l dataUsingEncoding:NSUTF8StringEncoding]];}
         @catch(NSException*e){_log=nil;}}}

@@ -136,7 +136,13 @@ struct Cmd { /* recorded context command (deferred replay) */
 struct Ctx {
     Ac4MetalHandle shader[6] = {};
     CbBind cb[6][14];
-    Ac4MetalHandle srv[6][64] = {}, sampler[6][16] = {}, uav[64] = {};
+    Ac4MetalHandle srv[6][64] = {}, sampler[6][16] = {};
+    /* Phase84: D3D11 OM (PS) UAV state and CS UAV state are
+     * separate (OMGet.../CSGetUnorderedAccessViews). One shared
+     * array let every OMSetRenderTargetsAndUAVs overwrite the
+     * CS fog UAV: 0.81 dispatch#15/16 uav empty, placeholder
+     * bound, GPU hang, tout/present, black. Split them. */
+    Ac4MetalHandle om_uav[64] = {}, cs_uav[64] = {};
     Ac4MetalHandle layout = 0, blend = 0, depth = 0, raster = 0;
     VbBind vb[16]; Ac4MetalHandle ib = 0; uint32_t ib_format = 42, ib_offset = 0;
     uint32_t topology = 4;
@@ -1585,7 +1591,7 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31]) {
             }
         }
         if (with_uav && slot < 7) {
-            Ac4MetalHandle uh = c.uav[slot];
+            Ac4MetalHandle uh = stage==AC4_STAGE_CS ? c.cs_uav[slot] : c.om_uav[slot];
             if (uh) {
                 if (id<MTLBuffer> b = buf_of(uh)) {
                     NSUInteger gl = guest_buf_len(uh, b);
@@ -1726,7 +1732,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
         }
     }
     for (int slot = 0; slot < 15; slot++) { /* PS UAVs: tex idx<31 */
-        Ac4MetalHandle h = c.uav[slot]; if (!h) continue;
+        Ac4MetalHandle h = c.om_uav[slot]; if (!h) continue;
         if (id<MTLTexture> t = tex_of(h))
             bc_set_tex(enc, false, t, (NSUInteger)(16 + slot));
         else if (id<MTLBuffer> b = buf_of(h))
@@ -1747,10 +1753,10 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
             if (!ph) continue;
             for (int slot : *cls_slots[cls]) {
                 if (slot < 16) continue;
-                id<MTLTexture> t = tex_of(c.uav[slot - 16]);
+                id<MTLTexture> t = tex_of(c.om_uav[slot - 16]);
                 if (tex_class_ok(t, cls)) continue;
                 count_class_bind(cls, t != nil);
-                if (!c.uav[slot - 16]) G.stats.uav_missing_dispatch++;
+                if (!c.om_uav[slot - 16]) G.stats.uav_missing_dispatch++;
                 logf_throttled("ps uav class placeholder bound", slot, (uint32_t)cls);
                 bc_set_tex(enc, false, ph, (NSUInteger)slot);
             }
@@ -2005,7 +2011,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         if (ss) [enc setSamplerState:ss atIndex:(NSUInteger)slot];
     }
     for (int slot = 0; slot < 15; slot++) {
-        Ac4MetalHandle h = c.uav[slot]; if (!h) continue;
+        Ac4MetalHandle h = c.cs_uav[slot]; if (!h) continue;
         if (id<MTLTexture> t = tex_of(h)) [enc setTexture:t atIndex:(NSUInteger)(16 + slot)];
         else if (id<MTLBuffer> b = buf_of(h))
             if (24+slot<31) [enc setBuffer:b offset:buf_view_offset(h,b) atIndex:(NSUInteger)(24 + slot)];
@@ -2046,12 +2052,12 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         }
         for (int slot : cs->tex3d_tex_slots) {
             id<MTLTexture> t = nil;
-            if (slot >= 16) t = tex_of(c.uav[slot - 16]);
+            if (slot >= 16) t = tex_of(c.cs_uav[slot - 16]);
             else t = tex_of(c.srv[AC4_STAGE_CS][slot]);
             if (t && t.textureType == MTLTextureType3D) continue;
             if (!G.placeholder_tex3d) continue;
             count_class_bind(3, t != nil);
-            if (slot >= 16 && !c.uav[slot - 16])
+            if (slot >= 16 && !c.cs_uav[slot - 16])
                 G.stats.uav_missing_dispatch++;
             logf_throttled("cs tex3d slot placeholder bound", slot,
                            t ? (uint32_t)t.textureType : 0);
@@ -2065,11 +2071,11 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             if (!ph) continue;
             for (int slot : *cls_slots[cls]) {
                 id<MTLTexture> t = nil;
-                if (slot >= 16) t = tex_of(c.uav[slot - 16]);
+                if (slot >= 16) t = tex_of(c.cs_uav[slot - 16]);
                 else t = tex_of(c.srv[AC4_STAGE_CS][slot]);
                 if (tex_class_ok(t, cls)) continue;
                 count_class_bind(cls, t != nil);
-                if (slot >= 16 && !c.uav[slot - 16])
+                if (slot >= 16 && !c.cs_uav[slot - 16])
                     G.stats.uav_missing_dispatch++;
                 logf_throttled("cs class slot placeholder bound", slot,
                                (uint32_t)cls);
@@ -2093,6 +2099,35 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     x = std::min(x, 65535u); y = std::min(y, 65535u);
     z = std::min(z, 65535u);
     MTLSize groups = MTLSizeMake(std::max(1u,x), std::max(1u,y), std::max(1u,z));
+    /* Phase84 discriminator: fog CS u0 real vs placeholder and
+     * cb2.v[17].w loop count (721a1299 breaks at r1.w>=that,
+     * indexes cb2.v[i+22]/[i+38] of 55). Sampled from the exact
+     * shared buffer+offset bound above; private/nil = -999999. */
+    bool fog_cs = cs->fnv == 0x721a1299u || cs->fnv == 0x34051fcfu;
+    if (fog_cs) {
+        id<MTLTexture> fu = tex_of(c.cs_uav[0]);
+        if (fu && fu.textureType == MTLTextureType3D)
+            G.stats.fog_dispatch_uav_ok++;
+        else G.stats.fog_dispatch_uav_missing++;
+        int64_t loopv = -999999;
+        const CbBind &b2 = c.cb[AC4_STAGE_CS][2];
+        NSUInteger off2 = 0; id<MTLBuffer> buf2 = b2.h ? cb_latest(b2, &off2) : nil;
+        if (buf2 && buf2.storageMode != MTLStorageModePrivate &&
+            buf2.contents && off2 + 17*16 + 16 <= buf2.length) {
+            int32_t v; memcpy(&v, (const char *)buf2.contents + off2 + 17*16 + 12, 4);
+            loopv = v;
+        }
+        G.stats.last_fog_cb2_loop = loopv;
+        static unsigned fog_logs = 0;
+        if (++fog_logs <= 4 || fog_logs % 120 == 0)
+            fprintf(stderr, "[ac4-metal] fog cs=%08x u0=%s cb2h=%x "
+                    "cb2off=%lu cb2len=%lu loop=%lld presents=%llu\n",
+                    cs->fnv, fu ? "tex3d" : (c.cs_uav[0] ? "wrong" : "missing"),
+                    b2.h, (unsigned long)off2,
+                    (unsigned long)(buf2 ? buf2.length : 0),
+                    (long long)loopv,
+                    (unsigned long long)G.stats.presents);
+    }
     { static unsigned disp_logs = 0;
       if (++disp_logs <= 16) {
           fprintf(stderr, "[ac4-metal] dispatch #%u cs=%08x "
@@ -2100,7 +2135,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                   disp_logs, cs->fnv, x, y, z, cs->tg[0], cs->tg[1],
                   cs->tg[2], (unsigned long long)G.stats.presents);
           for (int slot = 0; slot < 16; slot++) {
-              Ac4MetalHandle uh = c.uav[slot]; if (!uh) continue;
+              Ac4MetalHandle uh = c.cs_uav[slot]; if (!uh) continue;
               id<MTLTexture> t = tex_of(uh);
               id<MTLBuffer> b = t ? nil : buf_of(uh);
               fprintf(stderr, " u%d=%s", slot, t ? "tex" : "buf");
@@ -2530,7 +2565,7 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                 c.srv[cmd.stage][slot] = cmd.hs[i];
             else if (cmd.type == CT_SAMPLER && cmd.stage>=0 && cmd.stage<6 && slot < 16)
                 c.sampler[cmd.stage][slot] = cmd.hs[i];
-            else if (cmd.type == CT_UAV && slot < 64) c.uav[slot] = cmd.hs[i];
+            else if (cmd.type == CT_UAV && slot < 64) c.cs_uav[slot] = cmd.hs[i];
         } break; }
     case CT_LAYOUT: c.layout = cmd.hs.empty()?0:cmd.hs[0]; break;
     case CT_VB:
@@ -2601,9 +2636,14 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                 c.rtv[i] = i < cmd.hs.size() ? cmd.hs[i] : 0;
             c.dsv = cmd.hs.size() > 8 ? cmd.hs[8] : 0;
         }
-        for (uint32_t i = 0; i < cmd.a[2] && cmd.a[1] + i < 64; i++)
-            c.uav[cmd.a[1] + i] =
-                9 + i < cmd.hs.size() ? cmd.hs[9 + i] : 0;
+        for (uint32_t i = 0; i < cmd.a[2] && cmd.a[1] + i < 64; i++) {
+            Ac4MetalHandle nu = 9 + i < cmd.hs.size() ? cmd.hs[9 + i] : 0;
+            /* Phase84 verdict: would this OM bind have clobbered
+             * a live CS UAV in the old shared array? */
+            if (c.cs_uav[cmd.a[1] + i] && c.cs_uav[cmd.a[1] + i] != nu)
+                G.stats.om_uav_would_clobber_cs++;
+            c.om_uav[cmd.a[1] + i] = nu;
+        }
         break; }
     case CT_CLEAR_STATE: {
         bool def = c.deferred;
@@ -2689,7 +2729,7 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
       MTLTextureDescriptor *vtd = [[MTLTextureDescriptor alloc] init];
       vtd.textureType = MTLTextureType3D;
       vtd.pixelFormat = MTLPixelFormatBGRA8Unorm;
-      vtd.width = 160; vtd.height = 96; vtd.depth = 64; /* phase77: fog writes z<64 (34051fcf loop), 3.9MB not 7.9MB */
+      vtd.width = 160; vtd.height = 96; vtd.depth = 128; /* phase84: 0.81 fog dispatch threads 160x92x128, real volume 160x90x128; depth64 left z64..127 writes OOB */
       vtd.mipmapLevelCount = 1; vtd.arrayLength = 1; vtd.sampleCount = 1;
       vtd.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
       vtd.storageMode = MTLStorageModeShared;
@@ -2888,6 +2928,16 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
     if (h && tex_of(h)) G.swapchain_h = h; /* phase59 authoritative */
     ResPtr swap = find_res(h);
     id<MTLTexture> swap_tex = tex_of(h);
+    /* Phase84 timeout-leak guard: 0.81 gpu/ram +~10MB/present
+     * with tex/rt/buf stable = a 1920x1080 drawable (~8.3MB)
+     * obtained + presentDrawable-encoded into a CB that the
+     * bound-timeout then discarded, every present. Never take a
+     * drawable while the in-flight bound is already full; the
+     * frame CB may still discard, but nothing leaks. */
+    if (G.cb_inflight.load() >= 2) {
+        G.stats.present_drawable_skipped_inflight++;
+        swap_tex = nil;
+    }
     if (G.layer && swap_tex) {
         /* Phase 58: view layout resets drawableSize to the scaled
          * view size; the swapchain is 1920x1080. Copying min(w,h)

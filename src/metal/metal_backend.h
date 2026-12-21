@@ -470,6 +470,15 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           tex_rt_mb, tex_sampled_mb, buf_resident_mb,
                           fn_cache, clear_red, mask_red_only,
                           archive_ok, archive_fail;
+                 /* Phase84 (0.82, appended): OM/CS UAV split
+                  * proof (would-clobber count), fog u0 real vs
+                  * missing, cb2 loop count, drawable skipped
+                  * while cb bound full (timeout leak guard). */
+                 uint64_t om_uav_would_clobber_cs,
+                          fog_dispatch_uav_ok,
+                          fog_dispatch_uav_missing,
+                          present_drawable_skipped_inflight;
+                 int64_t last_fog_cb2_loop;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
