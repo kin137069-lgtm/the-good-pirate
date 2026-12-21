@@ -125,6 +125,21 @@ int main(void){
  ac4_metal_create_shader(0x4000,AC4_STAGE_VS,111,100);
  ac4_metal_create_shader(0x5000,AC4_STAGE_PS,222,100);
  ac4_metal_create_shader(0x6000,AC4_STAGE_GS,333,100);
+ /* Round7 pure helpers: tex chain bytes, ASTC placeholder
+  * bytes (6x6: 1024x1024 mips11 = 626k not 5.6MB phantom),
+  * budget want at Low tex1, blend op_a pack compat. */
+ assert(ac4_metal_tex_chain_bytes(1024,1024,1,1,1,4)==4194304);
+ assert(ac4_metal_tex_chain_bytes(1024,1024,11,1,1,4)==5592404);
+ assert(ac4_metal_tex_chain_bytes(1152,648,1,1,4,8)==23887872);
+ assert(ac4_metal_astc_tex_bytes(1024,1024,11,1,6)==626288);
+ assert(ac4_metal_budget_mip_want(1,600ull<<20,100ull<<20,640ull<<20)==2);
+ assert(ac4_metal_budget_mip_want(1,100ull<<20,100ull<<20,640ull<<20)==1);
+ assert(ac4_metal_budget_mip_want(0,700ull<<20,1,640ull<<20)==1);
+ assert(ac4_metal_budget_mip_want(2,700ull<<20,1,640ull<<20)==2);
+ assert(ac4_metal_blend_mask_unpack(ac4_metal_blend_mask_pack(7,3))==7);
+ assert(ac4_metal_blend_opa_unpack(ac4_metal_blend_mask_pack(7,3))==3);
+ assert(ac4_metal_blend_opa_unpack(0xf)==1); /* old recipe */
+ assert(ac4_metal_blend_mask_unpack(0xf)==0xf);
  /* round5 shadow-PS create counter: big PS counts, VS same
   * fnv and ordinary PS do not */
  assert(ac4_metal_is_big_ps(0xf47b6110u)&&!ac4_metal_is_big_ps(222));

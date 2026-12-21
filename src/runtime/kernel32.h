@@ -80,6 +80,12 @@ typedef struct {
     uint64_t guest_low_reads, guest_low_writes_suppressed;
 } Ac4IoStats;
 void ac4_k32_io_stats(Ac4IoStats*out);
+/* Round7 RAM split: guest heap/VA arena live bytes (the
+ * non-GPU remainder ram2138-gpu1446 had no guest split;
+ * arena dump existed but only host harness called it). */
+typedef struct { uint64_t heap_used, va_used;
+                 uint32_t heap_n, va_n, nallocs; } Ac4ArenaStats;
+void ac4_arena_stats(Ac4ArenaStats*out);
 
 /* Implemented shims (one per imported name; see kernel32.c for semantics
  * and documented simplifications). */

@@ -591,6 +591,23 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t tex_upload_us, tex_upload_max_us;
                  uint64_t commit_wait_us, commit_wait_max_us;
                  uint64_t lock_wait_us, lock_wait_max_us;
+                 /* Round7 RAM split (appended): live resource
+                  * counts vs cumulative creates, destroys,
+                  * live ASTC placeholders (astc_ph cumulative
+                  * creates cannot judge resident grey), fixed
+                  * backend MB (ring+placeholders+swap+ovf),
+                  * buffer 64KB-pad MB inside buf, archive add
+                  * failures (err was ignored), distinct failed
+                  * pipeline keys + first failed pair (last pair
+                  * alone cannot identify pipe_fail=2), pressure
+                  * MB actually freed, nextDrawable wait. */
+                 uint64_t live_buf, live_tex, live_view,
+                          live_state, live_shader, destroys,
+                          astc_ph_live, fixed_mb, ovf_mb,
+                          buf_pad_mb, arch_add_fail,
+                          pipe_fail_distinct, pressure_freed_mb,
+                          drawable_wait_us, drawable_wait_max_us;
+                 uint32_t first_pipe_fail_vs, first_pipe_fail_ps;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -611,6 +628,46 @@ static inline int ac4_metal_is_big_ps(uint32_t fnv){
     for(unsigned i=0;i<sizeof big_ps/sizeof big_ps[0];i++)
         if(fnv==big_ps[i]) return 1;
     return 0; }
+/* Round7 pure helpers (host-tested). Texture resident bytes:
+ * exact mip-chain sum x array x samples (was w*h*bpp*4/3 for
+ * every texture: single-mip +33%, array/MSAA undercounted,
+ * ASTC placeholder at bpp=4 inflated ~12x vs 6x6 blocks, so
+ * the 640MB budget gate fired on phantom bytes). */
+static inline uint64_t ac4_metal_tex_chain_bytes(uint32_t w,uint32_t h,
+        uint32_t mips,uint32_t array_len,uint32_t samples,uint32_t bpp){
+    uint64_t total=0; if(!mips)mips=1; if(!array_len)array_len=1;
+    if(!samples)samples=1;
+    for(uint32_t m=0;m<mips;m++){ uint32_t mw=w>>m?w>>m:1;
+        uint32_t mh=h>>m?h>>m:1; total+=(uint64_t)mw*mh*bpp; }
+    return total*array_len*samples; }
+static inline uint64_t ac4_metal_astc_tex_bytes(uint32_t w,uint32_t h,
+        uint32_t mips,uint32_t array_len,uint32_t blk){
+    uint64_t total=0; if(!mips)mips=1; if(!array_len)array_len=1;
+    if(!blk)blk=6;
+    for(uint32_t m=0;m<mips;m++){ uint32_t mw=w>>m?w>>m:1;
+        uint32_t mh=h>>m?h>>m:1;
+        total+=(uint64_t)((mw+blk-1)/blk)*((mh+blk-1)/blk)*16; }
+    return total*array_len; }
+/* Round7 ASTC budget: round2 gate only fired at want==0
+ * (tex2); default Low tex1 want=1 never added the over-budget
+ * drop, so sampled ASTC streamed past 640MB unchecked. Over
+ * budget adds one drop (cap 2) at any preset; under budget
+ * (menu) exact prior want. */
+static inline uint32_t ac4_metal_budget_mip_want(uint32_t want,
+        uint64_t resident,uint64_t add,uint64_t budget){
+    if(budget&&resident+add>budget&&want<2) return want+1;
+    return want; }
+/* Round7 recipe blend: PipeRecipe blend_words stride 7/RT has
+ * no slot for BlendOpAlpha (parse_blend word o+6), so exact
+ * recipes prebuilt alpha blend op=Add always. Pack op_a into
+ * mask word bits 8+ (mask is 4 bits); old recipes have bits
+ * 0 -> op_a=1 Add, exact prior decode. */
+static inline uint32_t ac4_metal_blend_mask_pack(uint32_t mask,
+        uint32_t op_a){ return (mask&0xfu)|((op_a&0xfu)<<8); }
+static inline uint32_t ac4_metal_blend_mask_unpack(uint32_t w){
+    return w&0xfu; }
+static inline uint32_t ac4_metal_blend_opa_unpack(uint32_t w){
+    uint32_t op=(w>>8)&0xfu; return op?op:1; }
 /* Phase93: declared MSL binding slots. dxbc2msl signatures carry
  * [[buffer(N)]]/[[texture(N)]]/[[sampler(N)]] for exactly the
  * slots the shader reads; binding every slot every pass cost

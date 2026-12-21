@@ -113,6 +113,7 @@
         Ac4MetalStats st; ac4_metal_stats(&st);
         Ac4AudioStats au; ac4_audio_backend_stats(&au);
         Ac4IoStats io; ac4_k32_io_stats(&io); /* round6 */
+        Ac4ArenaStats ar; ac4_arena_stats(&ar); /* round7 */
         Ac4BinkStats bk; ac4_bink_stats(&bk);
         int64_t au_queue_ms = (int64_t)((int64_t)au.frames_submitted -
             (int64_t)au.frames_consumed) / 48;
@@ -192,7 +193,13 @@
                "save_wr_kb=%llu io_lock_ms=%llu wait_max_ms=%llu "
                "guest_low=%llu/%llu bink=%llu/%llu/%llu/%llu/%llu "
                "bink_decode_ms=%llu uplay_save_wr=%llu "
-               "au_queue_ms=%lld au_underrun_new=%llu",
+               "au_queue_ms=%lld au_underrun_new=%llu "
+               "ram_split=gpu%llu tex%llu rt%llu samp%llu buf%llu "
+               "pad%llu fixed%llu ovf%llu guest_heap%llu guest_va%llu "
+               "live=b%llu/t%llu/v%llu/s%llu/sh%llu destroys=%llu "
+               "astc_ph_live=%llu arch_add_fail=%llu "
+               "pipe_fail_distinct=%llu pipe_fail_first=%08x/%08x "
+               "pressure_freed_mb=%llu drawable_wait_max_ms=%llu",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -365,7 +372,29 @@
                (unsigned long long)(bk.decode_us/1000),
                (unsigned long long)bk.uplay_save_writes,
                (long long)au_queue_ms,
-               (unsigned long long)(au.underrun_frames-_vUnderrun));
+               (unsigned long long)(au.underrun_frames-_vUnderrun),
+               (unsigned long long)st.gpu_alloc_mb,
+               (unsigned long long)st.tex_resident_mb,
+               (unsigned long long)st.tex_rt_mb,
+               (unsigned long long)st.tex_sampled_mb,
+               (unsigned long long)st.buf_resident_mb,
+               (unsigned long long)st.buf_pad_mb,
+               (unsigned long long)st.fixed_mb,
+               (unsigned long long)st.ovf_mb,
+               (unsigned long long)(ar.heap_used>>20),
+               (unsigned long long)(ar.va_used>>20),
+               (unsigned long long)st.live_buf,
+               (unsigned long long)st.live_tex,
+               (unsigned long long)st.live_view,
+               (unsigned long long)st.live_state,
+               (unsigned long long)st.live_shader,
+               (unsigned long long)st.destroys,
+               (unsigned long long)st.astc_ph_live,
+               (unsigned long long)st.arch_add_fail,
+               (unsigned long long)st.pipe_fail_distinct,
+               st.first_pipe_fail_vs, st.first_pipe_fail_ps,
+               (unsigned long long)st.pressure_freed_mb,
+               (unsigned long long)(st.drawable_wait_max_us/1000));
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

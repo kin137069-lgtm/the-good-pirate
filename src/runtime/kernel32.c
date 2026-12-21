@@ -513,6 +513,15 @@ void ac4_kernel32_shutdown(Cpu*c){ (void)c;
 }
 
 
+void ac4_arena_stats(Ac4ArenaStats*out){
+    if(!out) return; memset(out,0,sizeof*out);
+    glock();
+    for(int i=0;i<G.nallocs;i++){ Alloc*a=&G.allocs[i];
+        if(!a->used) continue;
+        if(a->kind){ out->va_used+=a->size; out->va_n++; }
+        else { out->heap_used+=a->size; out->heap_n++; } }
+    out->nallocs=(uint32_t)G.nallocs;
+    gunlock(); }
 void ac4_arena_stats_dump(void){
     uint64_t heap_used=0,va_used=0; int heap_n=0,va_n=0;
     for(int i=0;i<G.nallocs;i++){ Alloc*a=&G.allocs[i]; if(!a->used) continue;

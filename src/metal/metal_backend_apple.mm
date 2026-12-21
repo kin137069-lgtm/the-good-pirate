@@ -151,6 +151,7 @@ struct Res {
     /* texture Map staging */
     std::vector<uint8_t> map_staging; uint32_t map_row_pitch = 0;
     uint64_t tex_bytes = 0;
+    uint64_t alloc_bytes = 0; /* round7 buffer alloc incl 64KB pad */
 };
 using ResPtr = std::shared_ptr<Res>;
 
@@ -1181,20 +1182,29 @@ void archive_add_render(MTLRenderPipelineDescriptor *d) {
         logf_throttled("archive addRender skipped no fragment");
         return;
     }
-    G.archive_dirty.store(1); /* phase74: serialize periodically */
     if (@available(iOS 14.0, macOS 11.0, *)) {
         NSError *err = nil;
         @try { [G.archive addRenderPipelineFunctionsWithDescriptor:d error:&err]; }
-        @catch (NSException *e) { ac4_bake_log("archive addRender exception %s %s",e.name.UTF8String,e.reason.UTF8String); }
+        @catch (NSException *e) { ac4_bake_log("archive addRender exception %s %s",e.name.UTF8String,e.reason.UTF8String); G.stats.arch_add_fail++; return; }
+        /* Round7: err was ignored and dirty set before the add,
+         * so a failed/poisoning add (arch fail19 class) was
+         * invisible and serialize retried a poisoned archive. */
+        if (err) { G.stats.arch_add_fail++;
+            ac4_bake_log("archive addRender FAILED %s",err.localizedDescription.UTF8String);
+            return; }
+        G.archive_dirty.store(1); /* phase74: serialize periodically */
     }
 }
 void archive_add_compute(MTLComputePipelineDescriptor *d) {
     if (!G.archive) return;
-    G.archive_dirty.store(1);
     if (@available(iOS 14.0, macOS 11.0, *)) {
         NSError *err = nil;
         @try { [G.archive addComputePipelineFunctionsWithDescriptor:d error:&err]; }
-        @catch (NSException *e) { ac4_bake_log("archive addCompute exception %s %s",e.name.UTF8String,e.reason.UTF8String); }
+        @catch (NSException *e) { ac4_bake_log("archive addCompute exception %s %s",e.name.UTF8String,e.reason.UTF8String); G.stats.arch_add_fail++; return; }
+        if (err) { G.stats.arch_add_fail++; /* round7, as render */
+            ac4_bake_log("archive addCompute FAILED %s",err.localizedDescription.UTF8String);
+            return; }
+        G.archive_dirty.store(1);
     }
 }
 bool archive_serialize() {
@@ -1308,7 +1318,7 @@ void blend_encode(const BlendParsed *b, uint32_t w[59]) {
         uint32_t *r = w + 3 + i * 7;
         r[0]=b->rt[i].enable; r[1]=b->rt[i].src; r[2]=b->rt[i].dst;
         r[3]=b->rt[i].op; r[4]=b->rt[i].src_a; r[5]=b->rt[i].dst_a;
-        r[6]=b->rt[i].mask;
+        r[6]=ac4_metal_blend_mask_pack(b->rt[i].mask,b->rt[i].op_a); /* round7 */
     }
 }
 BlendParsed blend_decode(const uint32_t w[59]) {
@@ -1318,7 +1328,8 @@ BlendParsed blend_decode(const uint32_t w[59]) {
         const uint32_t *r = w + 3 + i * 7;
         b.rt[i].enable=r[0]; b.rt[i].src=r[1]; b.rt[i].dst=r[2];
         b.rt[i].op=r[3]; b.rt[i].src_a=r[4]; b.rt[i].dst_a=r[5];
-        b.rt[i].mask=r[6];
+        b.rt[i].op_a=ac4_metal_blend_opa_unpack(r[6]); /* round7 */
+        b.rt[i].mask=ac4_metal_blend_mask_unpack(r[6]);
     }
     return b;
 }
@@ -1578,6 +1589,9 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
     stat_time_add(G.stats.sync_pipe_us, G.stats.sync_pipe_max_us,
                   mono_us_now() - pipe_t0);
     G.pipe_failed.insert(h); G.stats.pipe_failures++;
+    if (!G.stats.first_pipe_fail_vs && !G.stats.first_pipe_fail_ps) {
+        G.stats.first_pipe_fail_vs = key.vs_fnv; /* round7 */
+        G.stats.first_pipe_fail_ps = key.ps_fnv; }
     G.stats.last_pipe_fail_vs = key.vs_fnv; /* round2 */
     G.stats.last_pipe_fail_ps = key.ps_fnv;
     AC4Marker("[ac4-metal] stage render pipeline FAILED "
@@ -1616,6 +1630,8 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
     stat_time_add(G.stats.sync_pipe_us, G.stats.sync_pipe_max_us,
                   mono_us_now() - pipe_t0);
     if (!pso) { G.pipe_failed.insert(h); G.stats.pipe_failures++;
+        if (!G.stats.first_pipe_fail_vs && !G.stats.first_pipe_fail_ps)
+            G.stats.first_pipe_fail_ps = cs_fnv; /* round7 cs fail */
         AC4Marker("[ac4-metal] stage compute pipeline FAILED "
             "cs=%08x presents=%llu\n", cs_fnv,
             (unsigned long long)G.stats.presents);
@@ -3502,7 +3518,12 @@ void ac4_metal_set_drawable_source(void *cametal_layer) {
          * so nextDrawable can never park the guest thread forever
          * when the GPU/compositor stalls (crash-after-presents
          * class). Nil drawable = skip blit, still commit. */
-        G.layer.maximumDrawableCount = 2; /* phase90 UNDO phase86 pacing */
+        /* Round7: round6 present bound 2 assumed the default
+         * 3-drawable pool (one spare); pool was capped 2 here,
+         * so 2 queued blits + compositor hold could block
+         * nextDrawable (timeout) holding g_mu. Pool 3 restores
+         * the modelled spare (+~3MB at 1152x648). */
+        G.layer.maximumDrawableCount = 3;
         G.layer.allowsNextDrawableTimeout = YES;
         if (G.device) G.layer.device = G.device;
         if (!G.layer.pixelFormat) G.layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
@@ -3651,7 +3672,11 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
         if (G.layer.pixelFormat != swap_tex.pixelFormat)
             G.layer.pixelFormat = swap_tex.pixelFormat;
         id<CAMetalDrawable> drawable = nil;
+        uint64_t dw_t0 = mono_us_now(); /* round7 */
         @try { drawable = [G.layer nextDrawable]; }
+        stat_time_add(G.stats.drawable_wait_us,
+                      G.stats.drawable_wait_max_us,
+                      mono_us_now() - dw_t0);
         @catch (NSException *e) {
             logf_throttled("nextDrawable exception");
             drawable = nil;
@@ -3719,8 +3744,11 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
     if (G.archive_dirty.load() &&
         G.stats.presents - G.last_archive_present >= 600) {
         G.last_archive_present = G.stats.presents;
-        G.archive_dirty.store(0);
         bool ok = archive_serialize();
+        /* Round7: dirty was cleared before serialize, so a
+         * failed serialize (arch fail19) never retried until
+         * a new pipeline happened to be added. */
+        if (ok) G.archive_dirty.store(0);
         if (!G.archive_path.empty()) {
             std::string kp = G.archive_path + ".keys";
             FILE *kf = fopen(kp.c_str(), "wb");
@@ -3767,6 +3795,7 @@ void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
         memcpy(r->buf.contents, init, std::min<NSUInteger>(bytes, init_bytes));
     if (r->buf && init && init_bytes > (size_t)r->buf.length)
         logf_throttled("buffer init truncated", h, d->byte_width);
+    r->alloc_bytes = alloc; /* round7 */
     G.res[h] = r; G.stats.buffers++;
 }
 void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
@@ -3826,11 +3855,17 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
        * (tex922MB vs budget640). Over budget, new sampled ASTC
        * drops one mip via this existing mechanism; textures
        * created under budget (menu) untouched. */
-      if (!want && astc_upload_valid && !(d->bind_flags & 0x60) &&
-          G.cfg.texture_budget_mb &&
-          G.tex_resident_bytes + astc_upload_bytes >
-              ((uint64_t)G.cfg.texture_budget_mb << 20)) {
-          want = 1; G.stats.tex_budget_downgrades++;
+      /* Round7: was !want only (tex2); Low tex1 want=1 never
+       * added the over-budget drop. Helper adds one drop cap2
+       * when resident+new exceeds budget, any preset; under
+       * budget (menu) exact prior. */
+      if (astc_upload_valid && !(d->bind_flags & 0x60) &&
+          G.cfg.texture_budget_mb) {
+          uint32_t bw = ac4_metal_budget_mip_want(want,
+              G.tex_resident_bytes, astc_upload_bytes,
+              (uint64_t)G.cfg.texture_budget_mb << 20);
+          if (bw != want) { want = bw;
+              G.stats.tex_budget_downgrades++; }
       }
       if (want && !(d->bind_flags & 0x60) && (w > 512 || ht > 512) &&
           (astc_upload_valid || astc) && gm > want && nsubs >= gm) {
@@ -3956,8 +3991,18 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
             r->tex = nil;
         }
     }
-    r->tex_bytes = astc_upload_valid ? astc_upload_bytes
-        : (uint64_t)w * ht * bpp_for_mtl(r->mtl_format) * 4 / 3;
+    /* Round7 exact resident estimate (see header helper):
+     * ASTC placeholder at block bytes, others mip-chain x
+     * array x samples. Upload-valid keeps validated bytes. */
+    if (astc_upload_valid) r->tex_bytes = astc_upload_bytes;
+    else if (is_astc_fmt(r->mtl_format)) {
+        uint32_t blk = 0;
+        ac4_metal_astc_block_for_format(r->mtl_format, &blk, nullptr);
+        r->tex_bytes = ac4_metal_astc_tex_bytes(w, ht, mips,
+            (uint32_t)td.arrayLength, blk);
+    } else r->tex_bytes = ac4_metal_tex_chain_bytes(w, ht,
+            samples > 1 ? 1 : mips, (uint32_t)td.arrayLength,
+            samples, bpp_for_mtl(r->mtl_format));
     if (astc_upload_valid && !r->tex) {
         G.stats.astc_upload_rejects++;
         G.stats.astc_placeholders++;
@@ -4364,9 +4409,15 @@ void ac4_metal_create_state(Ac4MetalHandle h, int kind,
 void ac4_metal_release(Ac4MetalHandle h) {
     AC4_LOCK();
     ResPtr r = find_res(h);
+    if (r) G.stats.destroys++; /* round7 create/destroy rates */
     if (r && r->kind == RK_TEXTURE)
         G.tex_resident_bytes -= std::min(G.tex_resident_bytes, r->tex_bytes);
     G.res.erase(h); G.pending_maps.erase(h);
+    /* Round7: pended clears + finished lists keyed by a dead
+     * handle were retained forever (flush dropped clears
+     * eventually; lists never). */
+    G.clear_rtv.erase(h); G.clear_dsv.erase(h);
+    G.lists.erase(h);
     /* Encoders/pipelines retain what they use; ctx bindings to h simply
      * fail lookup and are skipped. */
 }
@@ -5186,7 +5237,26 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
         }
         if (progress) progress((float)end / (float)n, ctx);
     }
-    if (!G.archive_path.empty()) remove(prog_path.c_str());
+    /* Round7: progress was deleted even when fail>0, and the
+     * shaders-done marker is only written on ok==n, so fail19
+     * meant a full 14194 recompile every launch. Keep the
+     * completed progress (done=n, ok/fail recorded): resume
+     * returns the same ok/fail instantly, marker still not
+     * written, failed shaders compile on demand at create.
+     * Identity (names+sizes) change resets it as before. */
+    if (!G.archive_path.empty() && fail.load() == 0)
+        remove(prog_path.c_str());
+    else if (!G.archive_path.empty()) {
+        std::string tmp = prog_path + ".tmp";
+        { std::ofstream out(tmp, std::ios::trunc);
+          out << "v82 ident=" << std::hex << ident << std::dec
+              << " n=" << n << " done=" << n
+              << " ok=" << ok.load() << " fail=" << fail.load()
+              << " cs_ok=" << cs_ok.load()
+              << " cs_fail=" << cs_fail.load() << "\n";
+          out.flush(); }
+        rename(tmp.c_str(), prog_path.c_str());
+    }
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
       archive_serialize();
       G.stats.shaders_built = ok.load();
@@ -5252,13 +5322,41 @@ void ac4_metal_memory_pressure(int level) {
                        ? G.cfg.max_live_pipelines : 512);
     for (auto &kv : G.ctxs)
         if (!kv.second->deferred) kv.second->log.clear();
-    /* rec_keys/fn/blend/clears kept (see above) */
+    /* Round7: pressure did ~nothing (evict-to-cap no-op under
+     * cap, immediate logs already empty since round1) while
+     * proven-dead retention sat resident: overflow chunks
+     * whose commit gen completed (cap 32MB, never freed),
+     * texture map staging capacities (kept after Unmap),
+     * fn_by_fnv (trim_after_bake precedent; guest shader Res
+     * objects hold their own fn, metadata maps kept).
+     * Guest resources/pipelines/clears untouched. */
+    uint64_t freed = 0;
+    { uint64_t done = G.cb_done_upto.load();
+      for (size_t i = 0; i < G.ovf_chunks.size();) {
+          auto &ch = G.ovf_chunks[i];
+          if (ch.gen < G.commit_seq_next && ch.gen <= done) {
+              freed += ch.cap; G.ovf_live_bytes -=
+                  std::min(G.ovf_live_bytes, (uint64_t)ch.cap);
+              G.ovf_chunks.erase(G.ovf_chunks.begin() + i);
+          } else i++;
+      } }
+    for (auto &kv : G.res) {
+        ResPtr &r = kv.second;
+        if (r && r->map_staging.capacity() > (256u << 10) &&
+            !G.pending_maps.count(kv.first)) {
+            freed += r->map_staging.capacity();
+            std::vector<uint8_t>().swap(r->map_staging);
+        }
+    }
+    G.fn_by_fnv.clear();
+    G.stats.pressure_freed_mb += freed >> 20;
     fprintf(stderr,
         "[ac4-metal] memory pressure level=%d pipelines %zu->%zu "
-        "tex_mb=%llu pressure_events=%llu\n", level, before,
+        "tex_mb=%llu pressure_events=%llu freed_mb=%llu\n", level, before,
         G.pipelines.size(),
         (unsigned long long)(G.tex_resident_bytes >> 20),
-        (unsigned long long)G.stats.pressure_events);
+        (unsigned long long)G.stats.pressure_events,
+        (unsigned long long)(freed >> 20));
     }
 }
 void ac4_metal_stats(Ac4MetalStats *out) {
@@ -5276,15 +5374,35 @@ void ac4_metal_stats(Ac4MetalStats *out) {
         last.lock_wait_max_us = g_lock_wait_max_us.load();
         /* Phase83: split gpu total by class (0.80 gpu1828 with
          * tex_mb922 unexplained remainder). */
-        uint64_t rt = 0, samp = 0, buf = 0;
+        uint64_t rt = 0, samp = 0, buf = 0, pad = 0;
+        uint64_t lb=0,lt=0,lv=0,ls=0,lsh=0,ph_live=0; /* round7 */
         for (auto &kv : G.res) {
             const ResPtr &r = kv.second; if (!r) continue;
-            if (r->kind == RK_TEXTURE) {
+            if (r->kind == RK_TEXTURE) { lt++;
+                if (r->astc_placeholder) ph_live++;
                 if (r->tdesc.bind_flags & 0x60) rt += r->tex_bytes;
                 else samp += r->tex_bytes;
-            } else if (r->kind == RK_BUFFER && r->buf)
-                buf += r->buf.length;
+            } else if (r->kind == RK_BUFFER) { lb++;
+                if (r->buf) { buf += r->buf.length;
+                    if (r->alloc_bytes > r->bdesc.byte_width)
+                        pad += r->alloc_bytes - r->bdesc.byte_width; }
+            } else if (r->kind == RK_VIEW) lv++;
+            else if (r->kind == RK_STATE) ls++;
+            else if (r->kind == RK_SHADER) lsh++;
         }
+        last.live_buf=lb; last.live_tex=lt; last.live_view=lv;
+        last.live_state=ls; last.live_shader=lsh;
+        last.astc_ph_live=ph_live; last.buf_pad_mb=pad>>20;
+        last.pipe_fail_distinct=G.pipe_failed.size();
+        last.ovf_mb=G.ovf_live_bytes>>20;
+        { uint64_t fixed=(uint64_t)G.ring_seg_bytes*3
+              + (16ull<<20) /* placeholder_buf */
+              + (512ull*512*4) + (160ull*96*128*4) /* ph tex+3d */
+              + G.ovf_live_bytes;
+          ResPtr sw=find_res(G.swapchain_h);
+          if (sw && sw->tex) fixed += (uint64_t)sw->tex.width
+              * sw->tex.height * 4;
+          last.fixed_mb=fixed>>20; }
         last.tex_resident_mb = G.tex_resident_bytes >> 20;
         last.tex_rt_mb = rt >> 20;
         last.tex_sampled_mb = samp >> 20;

@@ -222,7 +222,8 @@ void ac4_metal_create_state(Ac4MetalHandle h,int kind,const uint32_t*w,uint32_t 
         for(uint32_t i=0;i<r->nwords;i++) r->words[i]=w?w[i]:0; }
     st.states++; st.commands++; pthread_mutex_unlock(&lock); }
 void ac4_metal_release(Ac4MetalHandle h){ pthread_mutex_lock(&lock);
-    Res*r=find_res(h); if(r){ free(r->backing); r->backing=NULL; r->h=0; }
+    Res*r=find_res(h); if(r){ free(r->backing); r->backing=NULL; r->h=0;
+        st.destroys++; } /* round7 */
     pthread_mutex_unlock(&lock); }
 
 static int ctx_idx(Ac4MetalHandle ctx){
@@ -505,7 +506,17 @@ void ac4_metal_memory_pressure(int level){
     if(level>=2)nrec_keys=0;
     pthread_mutex_unlock(&lock); }
 uint32_t ac4_metal_pipeline_evictions(void){ return pipe_evict; }
-void ac4_metal_stats(Ac4MetalStats*out){ if(out)*out=st; }
+void ac4_metal_stats(Ac4MetalStats*out){ if(!out)return;
+    pthread_mutex_lock(&lock); *out=st;
+    out->live_buf=out->live_tex=out->live_view=0;
+    out->live_state=out->live_shader=0; /* round7 */
+    for(int i=0;i<nres;i++){ if(!res[i].h)continue;
+        if(res[i].kind==0)out->live_buf++;
+        else if(res[i].kind==1)out->live_tex++;
+        else if(res[i].kind==2)out->live_view++;
+        else if(res[i].kind==5)out->live_state++;
+        else if(res[i].kind==3)out->live_shader++; }
+    pthread_mutex_unlock(&lock); }
 void ac4_metal_stats_dump(void){
     fprintf(stderr,"[metal] apple=%d draws=%llu indexed=%llu dispatch=%llu "
       "present=%llu map=%llu buffers=%llu tex=%llu views=%llu shaders=%llu "

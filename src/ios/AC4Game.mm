@@ -200,6 +200,15 @@ static void shader_cb(float f, void *ctx){
                 if(done>=(int)n)
                     [want writeToFile:marker atomically:YES
                              encoding:NSUTF8StringEncoding error:nil];
+                /* Round7: bake_pipelines writes <archive>.count
+                 * for ANY key list; the recorded-keys countOk
+                 * check below read the bundled bake's count
+                 * (108) as proof recorded keys (n<=108) baked.
+                 * Remove it when the bundled bake ran so countOk
+                 * only ever reflects a recorded bake. */
+                [[NSFileManager defaultManager] removeItemAtPath:
+                    [archive stringByAppendingString:@".count"]
+                    error:nil];
             }
         } else if(self.bakeProgress)
             self.bakeProgress(0.0,@"Building shaders");
@@ -296,7 +305,13 @@ static void shader_cb(float f, void *ctx){
               (unsigned long)count,bytes];
           NSString *have=[NSString stringWithContentsOfFile:marker
               encoding:NSUTF8StringEncoding error:nil];
-          if(count&&[have isEqualToString:want]){
+          unsigned long long archSz7=[NSFileManager.defaultManager
+              attributesOfItemAtPath:archive error:nil].fileSize;
+          /* Round7: skip never checked the archive; a deleted/
+           * corrupt archive (init removes it on load failure)
+           * left shaders-done claiming built with nothing
+           * persisted, runtime recompiling sync. */
+          if(count&&archSz7>0&&[have isEqualToString:want]){
               AC4Log(@"AC4 shader build: skipped, %lu already built",
                   (unsigned long)count);
               shaderOk=(int)count; shaderN=count;
@@ -340,6 +355,11 @@ static void shader_cb(float f, void *ctx){
         { AC4StageSet("bake-recipes");
           int pre=ac4_metal_prebuild_recipes();
           AC4LogBake(@"AC4 pipeline recipes prebuilt=%d",pre);
+          /* Round7: prebuild repopulates fn_by_fnv (~2x1024
+           * functions) after the shader-build trim, retained
+           * all session. Trim again (archive/MSL stay warm,
+           * pipelines to cap). */
+          ac4_metal_trim_after_bake();
           AC4StageSet("bake-recipes-done"); }
         /* Phase 79 census (Hamza: log must tell if all files and
          * shaders are there): one capped line, expected/found/
