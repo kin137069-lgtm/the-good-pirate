@@ -20,9 +20,9 @@ typedef NSUInteger MTLStorageMode;
 enum { MTLStorageModeShared=0, MTLStorageModePrivate=2 };
 typedef NSUInteger MTLTextureUsage;
 enum { MTLTextureUsageShaderRead=1, MTLTextureUsageShaderWrite=2,
-       MTLTextureUsageRenderTarget=4 };
+       MTLTextureUsageRenderTarget=4, MTLTextureUsagePixelFormatView=16 };
 typedef NSUInteger MTLTextureType;
-enum { MTLTextureType1D=0, MTLTextureType1DArray=1, MTLTextureType2D=2, MTLTextureType2DArray=3, MTLTextureType2DMultisample=4, MTLTextureTypeCube=5, MTLTextureType3D=7, MTLTextureType2DMultisampleArray=8 };
+enum { MTLTextureType1D=0, MTLTextureType1DArray=1, MTLTextureType2D=2, MTLTextureType2DArray=3, MTLTextureType2DMultisample=4, MTLTextureTypeCube=5, MTLTextureTypeCubeArray=6, MTLTextureType3D=7, MTLTextureType2DMultisampleArray=8 };
 typedef NSUInteger MTLPrimitiveType;
 enum { MTLPrimitiveTypePoint=0, MTLPrimitiveTypeLine=1, MTLPrimitiveTypeLineStrip=2,
        MTLPrimitiveTypeTriangle=3, MTLPrimitiveTypeTriangleStrip=4 };
@@ -39,7 +39,9 @@ enum { MTLBlendFactorZero=0, MTLBlendFactorOne=1, MTLBlendFactorSourceColor=2,
        MTLBlendFactorOneMinusDestinationColor=7, MTLBlendFactorDestinationAlpha=8,
        MTLBlendFactorOneMinusDestinationAlpha=9, MTLBlendFactorSourceAlphaSaturated=10,
        MTLBlendFactorBlendColor=11, MTLBlendFactorOneMinusBlendColor=12,
-       MTLBlendFactorBlendAlpha=13, MTLBlendFactorOneMinusBlendAlpha=14 };
+       MTLBlendFactorBlendAlpha=13, MTLBlendFactorOneMinusBlendAlpha=14,
+       MTLBlendFactorSource1Color=15, MTLBlendFactorOneMinusSource1Color=16,
+       MTLBlendFactorSource1Alpha=17, MTLBlendFactorOneMinusSource1Alpha=18 };
 typedef NSUInteger MTLBlendOperation;
 enum { MTLBlendOperationAdd=0, MTLBlendOperationSubtract=1,
        MTLBlendOperationReverseSubtract=2, MTLBlendOperationMin=3, MTLBlendOperationMax=4 };
@@ -88,7 +90,9 @@ enum { MTLVertexFormatInvalid=0, MTLVertexFormatUChar2=1, MTLVertexFormatUChar4=
  MTLVertexFormatShortNormalized=37, MTLVertexFormatUShortNormalized=38,
  MTLVertexFormatHalf=39, MTLVertexFormatChar=40, MTLVertexFormatUChar=41,
  MTLVertexFormatCharNormalized=42, MTLVertexFormatUCharNormalized=43,
- MTLVertexFormatUChar4NormalizedSRGB=44 };
+ MTLVertexFormatUChar4NormalizedSRGB=44, MTLVertexFormatUInt1010102Normalized=45,
+ MTLVertexFormatUInt1010102=46, MTLVertexFormatFloatRG11B10=47,
+ MTLVertexFormatFloatRGB9E5=48, MTLVertexFormatUChar4Normalized_BGRA=49 };
 typedef NSUInteger MTLVertexStepFunction;
 enum { MTLVertexStepFunctionConstant=0, MTLVertexStepFunctionPerVertex=1, MTLVertexStepFunctionPerInstance=2 };
 typedef NSUInteger MTLPipelineOption;

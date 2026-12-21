@@ -69,8 +69,14 @@ uint32_t ac4_metal_format_map(uint32_t f, int *astc){
     case AC4_FMT_R8_SINT: return AC4_MTL_R8_SINT;
     case AC4_FMT_A8_UNORM: return AC4_MTL_A8_UNORM;
     case AC4_FMT_RGB9E5: return AC4_MTL_RGB9E5_FLOAT;
-    case AC4_FMT_BGRA8_UNORM: return AC4_MTL_BGRA8_UNORM;
-    case AC4_FMT_BGRA8_UNORM_SRGB: return AC4_MTL_BGRA8_UNORM_SRGB;
+    case AC4_FMT_BGRA8_TYPELESS: case AC4_FMT_BGRA8_UNORM:
+    case AC4_FMT_BGRX8_TYPELESS: case AC4_FMT_BGRX8_UNORM:
+        return AC4_MTL_BGRA8_UNORM;
+    /* Round8: DXGI 88=B8G8R8X8_UNORM, 91=BGRA8 sRGB, 93=BGRX8
+     * sRGB. Header had sRGB=88, so BGRX textures got sRGB
+     * conversion and real sRGB BGRA fell to placeholder. */
+    case AC4_FMT_BGRA8_UNORM_SRGB: case AC4_FMT_BGRX8_UNORM_SRGB:
+        return AC4_MTL_BGRA8_UNORM_SRGB;
     case AC4_FMT_BC1_TYPELESS: case AC4_FMT_BC1_UNORM:
     case AC4_FMT_BC1_UNORM_SRGB: case AC4_FMT_BC2_TYPELESS:
     case AC4_FMT_BC2_UNORM: case AC4_FMT_BC3_TYPELESS:

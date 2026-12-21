@@ -24,7 +24,9 @@ enum {
     AC4_FMT_RGBA16_UNORM=11, AC4_FMT_R32_FLOAT=41, AC4_FMT_D24_UNORM_S8=45,
     AC4_FMT_R24_UNORM_X8=46, AC4_FMT_R8_UNORM=61, AC4_FMT_RGBA8_UNORM=28,
     AC4_FMT_RGBA8_UNORM_SRGB=29, AC4_FMT_BGRA8_UNORM=87,
-    AC4_FMT_BGRA8_UNORM_SRGB=88, AC4_FMT_R16_FLOAT=54, AC4_FMT_R16_UNORM=56,
+    AC4_FMT_BGRA8_UNORM_SRGB=91, /* round8: 88 is BGRX8, was wrong */
+    AC4_FMT_BGRX8_UNORM=88, AC4_FMT_BGRA8_TYPELESS=90,
+    AC4_FMT_BGRX8_TYPELESS=92, AC4_FMT_BGRX8_UNORM_SRGB=93, AC4_FMT_R16_FLOAT=54, AC4_FMT_R16_UNORM=56,
     AC4_FMT_RG16_FLOAT=34, AC4_FMT_RG8_UNORM=49, AC4_FMT_BC1_UNORM=71,
     AC4_FMT_BC1_UNORM_SRGB=72, AC4_FMT_BC2_UNORM=74, AC4_FMT_BC3_UNORM=77,
     AC4_FMT_BC3_UNORM_SRGB=78, AC4_FMT_BC4_UNORM=80, AC4_FMT_BC5_UNORM=83,
@@ -163,7 +165,12 @@ typedef struct { uint32_t format, dimension, a, b, c;
                   * view kind on this path (0 SRV 1 UAV 2 RTV
                   * 3 DSV); in D3D11 only SRVs of BC textures are
                   * legal, the rest are counted if they occur. */
-                 uint32_t astc_mtl_format_override; } Ac4ViewDesc;
+                 uint32_t astc_mtl_format_override;
+                 /* Round8 appended: 4th desc word. SRV TEXTURE2DARRAY
+                  * ArraySize / TEXTURECUBEARRAY NumCubes lived here
+                  * and were never forwarded, so array SRVs subset to
+                  * a single 2D slice (shadow cascade class). */
+                 uint32_t d; } Ac4ViewDesc;
 /* Phase 40 shared view-format resolution (metal_format.c, used
  * identically by portable + Apple create_view). Prior format =
  * format_map(view_dxgi) (0 when view_dxgi==0, i.e. inherit).
@@ -608,6 +615,17 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           pipe_fail_distinct, pressure_freed_mb,
                           drawable_wait_us, drawable_wait_max_us;
                  uint32_t first_pipe_fail_vs, first_pipe_fail_ps;
+                 /* Round8 content correctness (appended): guest
+                  * clear colour census (white/blue/black fullscreen
+                  * vs grey placeholder geometry), nonzero depth-bias
+                  * draws, strip-cut splits, adjacency/patch draws
+                  * skipped instead of garbage fallback, depth
+                  * copies/resolves encoded (were skipped), BC sRGB
+                  * creates sampled via linear ASTC placeholder. */
+                 uint64_t clear_white, clear_blue, clear_black,
+                          depth_bias_draws, strip_cut_draws,
+                          strip_cut_splits, adj_patch_skipped,
+                          depth_copies, srgb_bc_creates;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -717,6 +735,109 @@ static inline int ac4_metal_ring_pick_seg(int cur, uint32_t inflight_mask){
  * (first 3 per reason, then every 1000th). */
 static inline int ac4_metal_log_gate(uint64_t n){
     return n<=3 || (n%1000)==0; }
+
+/* Round8 pure helpers (host-tested, used by Apple backend).
+ * View subset: D3D11 view desc words a/b/c/d by dimension.
+ * kind 0 SRV 1 UAV 2 RTV 3 DSV. Returns 1 when dim parsed.
+ * SRV: 2=1D a/b mip/levels; 3=1DARRAY a/b/c/d mip/levels/
+ * firstSlice/arraySize; 4=2D a/b; 5=2DARRAY a/b/c/d;
+ * 6=2DMS; 7=2DMSARRAY a/b firstSlice/arraySize; 8=3D a/b;
+ * 9=CUBE a/b; 10=CUBEARRAY a/b/c/d mip/levels/firstFace/numCubes.
+ * RTV/UAV/DSV: a=mip, dim3/5 b=firstSlice c=arraySize,
+ * dim8 (RTV/UAV 3D) a=mip b=firstWSlice c=wSize.
+ * levels/slices 0 in desc = to end (caller clamps to texture). */
+static inline int ac4_metal_view_subset(int kind,uint32_t dim,
+        uint32_t a,uint32_t b,uint32_t c,uint32_t d,
+        uint32_t *mip0,uint32_t *levels,uint32_t *slice0,
+        uint32_t *slices){
+    *mip0=0; *levels=0; *slice0=0; *slices=1;
+    if(kind==0){
+        switch(dim){
+        case 2: case 4: case 8: case 9:
+            *mip0=a; *levels=b; return 1;
+        case 3: case 5:
+            *mip0=a; *levels=b; *slice0=c; *slices=d; return 1;
+        case 6: return 1;
+        case 7: *slice0=a; *slices=b; return 1;
+        case 10:
+            *mip0=a; *levels=b; *slice0=c;
+            *slices=d?d*6:0; return 1;
+        default: return 0;
+        }
+    }
+    switch(dim){
+    case 2: case 4: case 6: *mip0=a; *levels=1; return 1;
+    case 3: case 5: case 7:
+        *mip0=a; *levels=1; *slice0=b; *slices=c?c:1; return 1;
+    case 8: *mip0=a; *levels=1; *slice0=b; *slices=c?c:1; return 1;
+    default: return 0;
+    }
+}
+/* Sampler filter decode. D3D11_FILTER: mip linear 0x1, mag
+ * linear 0x4, min linear 0x10, anisotropic 0x55, comparison
+ * +0x80, minimum +0x100, maximum +0x180. Old code tested
+ * filter&0x80 alone, so MAXIMUM filters (0x180+) were built
+ * as comparison samplers. out: [min,mag,mip linear flags,
+ * comparison, aniso]. */
+static inline void ac4_metal_sampler_filter(uint32_t filter,
+        uint32_t out[5]){
+    out[0]=(filter&0x10)?1:0; out[1]=(filter&0x04)?1:0;
+    out[2]=(filter&0x01)?1:0;
+    out[3]=((filter&0x180)==0x80)?1:0;
+    out[4]=((filter&0x55)==0x55)?1:0;
+}
+/* Border colour: Metal expresses only transparent black /
+ * opaque black / opaque white. Pick nearest class; guest
+ * shadow samplers use white border (outside = lit), old code
+ * always opaque black (outside = occluded). 0 transp 1 black
+ * 2 white. */
+static inline int ac4_metal_border_choice(float r,float g,float b,
+        float a){
+    if(a<0.5f&&r<0.5f&&g<0.5f&&b<0.5f) return 0;
+    if(r>=0.5f&&g>=0.5f&&b>=0.5f) return 2;
+    return 1;
+}
+/* Pending-clear identity: resource + mip + slice. Round2 keyed
+ * by resource alone, so clearing mip2 then binding mip0 of the
+ * same resource consumed the clear on the wrong level (post
+ * mip-chain stale-block class). */
+static inline uint64_t ac4_metal_clear_key(uint32_t res,
+        uint32_t mip,uint32_t slice){
+    return ((uint64_t)res<<32)|((uint64_t)(mip&0xff)<<16)|
+           (slice&0xffff);
+}
+static inline uint32_t ac4_metal_clear_key_res(uint64_t k){
+    return (uint32_t)(k>>32); }
+/* Strip-cut split: Metal has no primitive restart. Given index
+ * list and cut value, write [start,count] ranges of non-cut
+ * runs with count>=min_count (3 tri strip, 2 line strip).
+ * Returns total ranges (may exceed max_ranges; only first
+ * max_ranges written). */
+static inline uint32_t ac4_metal_strip_ranges(const uint32_t *idx,
+        uint32_t n,uint32_t cut,uint32_t min_count,
+        uint32_t *ranges,uint32_t max_ranges){
+    uint32_t total=0,start=0;
+    for(uint32_t i=0;i<=n;i++){
+        if(i==n||idx[i]==cut){
+            if(i-start>=min_count){
+                if(total<max_ranges&&ranges){
+                    ranges[total*2]=start;
+                    ranges[total*2+1]=i-start; }
+                total++;
+            }
+            start=i+1;
+        }
+    }
+    return total;
+}
+/* Topology class: 0 normal, 1 adjacency (10-13), 2 patch
+ * (33+). Adjacency/patch indices drawn as plain triangles in
+ * the GS/HS fallback are garbage geometry, not content. */
+static inline int ac4_metal_topology_class(uint32_t topo){
+    if(topo>=33) return 2;
+    if(topo>=10&&topo<=13) return 1;
+    return 0;
+}
 void ac4_metal_stats(Ac4MetalStats *out);
 void ac4_metal_stats_dump(void);
 #ifdef __cplusplus

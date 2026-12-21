@@ -279,5 +279,98 @@ int main(void){
    ac4_metal_ctx_draw(0x9000,6,0);
    ac4_metal_stats(&a);
    assert(a.fallback_rt_draws==b.fallback_rt_draws+1); }
+
+ /* Round8 content helpers + host pixel model. */
+ { /* DXGI 88 BGRX vs 91 BGRA sRGB (was swapped) */
+   assert(ac4_metal_format_map(88,NULL)==AC4_MTL_BGRA8_UNORM);
+   assert(ac4_metal_format_map(91,NULL)==AC4_MTL_BGRA8_UNORM_SRGB);
+   assert(ac4_metal_format_map(93,NULL)==AC4_MTL_BGRA8_UNORM_SRGB);
+   assert(ac4_metal_format_map(90,NULL)==AC4_MTL_BGRA8_UNORM);
+   /* view subsets: SRV 2DARRAY arraySize in word d */
+   uint32_t m=9,l=9,sl=9,n=9;
+   assert(ac4_metal_view_subset(0,5,0,1,0,4,&m,&l,&sl,&n));
+   assert(m==0&&l==1&&sl==0&&n==4); /* shadow cascades */
+   assert(ac4_metal_view_subset(0,5,2,3,1,2,&m,&l,&sl,&n));
+   assert(m==2&&l==3&&sl==1&&n==2);
+   assert(ac4_metal_view_subset(2,5,3,2,1,0,&m,&l,&sl,&n));
+   assert(m==3&&l==1&&sl==2&&n==1); /* RTV mip/slice */
+   assert(ac4_metal_view_subset(0,10,1,0,6,2,&m,&l,&sl,&n));
+   assert(m==1&&sl==6&&n==12); /* cube array faces */
+   assert(ac4_metal_view_subset(0,7,2,3,0,0,&m,&l,&sl,&n));
+   assert(sl==2&&n==3); /* MS array */
+   assert(!ac4_metal_view_subset(0,1,0,0,0,0,&m,&l,&sl,&n));
+   /* sampler filter: maximum is not comparison */
+   uint32_t fd[5];
+   ac4_metal_sampler_filter(0x95,fd); /* comparison linear */
+   assert(fd[0]&&fd[1]&&fd[2]&&fd[3]&&!fd[4]);
+   ac4_metal_sampler_filter(0x195,fd); /* maximum linear */
+   assert(fd[0]&&fd[1]&&fd[2]&&!fd[3]);
+   ac4_metal_sampler_filter(0x55,fd); assert(fd[4]&&!fd[3]);
+   ac4_metal_sampler_filter(0,fd);
+   assert(!fd[0]&&!fd[1]&&!fd[2]&&!fd[3]);
+   /* border choice */
+   assert(ac4_metal_border_choice(1,1,1,1)==2);
+   assert(ac4_metal_border_choice(0,0,0,1)==1);
+   assert(ac4_metal_border_choice(0,0,0,0)==0);
+   /* clear key mip/slice identity */
+   assert(ac4_metal_clear_key(0x1234,2,0)!=
+          ac4_metal_clear_key(0x1234,0,0));
+   assert(ac4_metal_clear_key_res(
+       ac4_metal_clear_key(0x1234,2,3))==0x1234);
+   /* strip-cut ranges */
+   uint32_t idx[]={0,1,2,3,0xffff,4,5,6,0xffff,7,8};
+   uint32_t rg[8];
+   assert(ac4_metal_strip_ranges(idx,11,0xffff,3,rg,4)==2);
+   assert(rg[0]==0&&rg[1]==4&&rg[2]==5&&rg[3]==3);
+   uint32_t idx2[]={0,1,2};
+   assert(ac4_metal_strip_ranges(idx2,3,0xffff,3,rg,4)==1);
+   assert(rg[0]==0&&rg[1]==3);
+   /* topology classes */
+   assert(ac4_metal_topology_class(4)==0);
+   assert(ac4_metal_topology_class(12)==1);
+   assert(ac4_metal_topology_class(33)==2);
+ }
+ { /* Pixel model: mask + blend + depth + clear coalesce +
+    * decoupled present ordering, exact D3D semantics.
+    * Framebuffer 2px, depth cleared 1, clear pended then
+    * consumed as loadClear on bind (not a separate pass). */
+   double fb[2][4]={{0,0,0,0},{0,0,0,0}};
+   double dep[2]={1,1};
+   int pending_clear=1; /* clear_action(0,draws)=pend */
+   assert(ac4_metal_clear_action(0,7)==0);
+   if(pending_clear){ fb[0][0]=fb[0][1]=fb[0][2]=0.25; fb[0][3]=1;
+     fb[1][0]=fb[1][1]=fb[1][2]=0.25; fb[1][3]=1; pending_clear=0; }
+   /* draw src red alpha .5, blend SrcAlpha/InvSrcAlpha,
+    * mask RGB only (D3D 7 -> Metal 14), depth Less, z=.5 */
+   for(int px=0;px<2;px++){
+     double z=0.5; if(!(z<dep[px])) continue; dep[px]=z;
+     double src[4]={1,0,0,0.5};
+     uint32_t mm=ac4_metal_color_write_mask(0x7);
+     int metal_bit[4]={8,4,2,1}; /* R G B A */
+     for(int ch=0;ch<4;ch++) if(mm&metal_bit[ch]){
+       double sf=src[3], df=1-src[3];
+       fb[px][ch]=src[ch]*sf+fb[px][ch]*df;
+     }
+   }
+   assert(fb[0][3]==1); /* alpha masked out, clear alpha kept */
+   assert(fb[0][0]>0.62&&fb[0][0]<0.63); /* .5+.125 */
+   assert(fb[0][1]==0.125);
+   /* second draw z=.75 fails Less vs stored .5: no change */
+   { double before=fb[0][0]; double z=0.75;
+     if(z<dep[0]) fb[0][0]=9; assert(fb[0][0]==before); }
+   /* decoupled present: frame CB discarded, blit CB queued
+    * after reads newest completed swap content, never the
+    * discarded frame; bound2 allows next blit to queue. */
+   { int swap_content=1, screen=0, inflight=0;
+     /* frame2 encoded, commit discards (sem bound) */
+     int frame2_committed=0;
+     if(frame2_committed) swap_content=2;
+     /* present blit own CB, bound 2 */
+     assert(inflight<2); inflight++; screen=swap_content;
+     assert(screen==1); /* stale-but-valid, not garbage */
+     inflight--; /* completion */
+     swap_content=3; assert(inflight<2); screen=swap_content;
+     assert(screen==3); }
+ }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

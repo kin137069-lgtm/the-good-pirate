@@ -199,7 +199,9 @@
                "live=b%llu/t%llu/v%llu/s%llu/sh%llu destroys=%llu "
                "astc_ph_live=%llu arch_add_fail=%llu "
                "pipe_fail_distinct=%llu pipe_fail_first=%08x/%08x "
-               "pressure_freed_mb=%llu drawable_wait_max_ms=%llu",
+               "pressure_freed_mb=%llu drawable_wait_max_ms=%llu "
+               "content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
+               "adj_skip%llu depth_copy%llu srgb_bc%llu",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -394,7 +396,16 @@
                (unsigned long long)st.pipe_fail_distinct,
                st.first_pipe_fail_vs, st.first_pipe_fail_ps,
                (unsigned long long)st.pressure_freed_mb,
-               (unsigned long long)(st.drawable_wait_max_us/1000));
+               (unsigned long long)(st.drawable_wait_max_us/1000),
+               (unsigned long long)st.clear_white,
+               (unsigned long long)st.clear_blue,
+               (unsigned long long)st.clear_black,
+               (unsigned long long)st.depth_bias_draws,
+               (unsigned long long)st.strip_cut_draws,
+               (unsigned long long)st.strip_cut_splits,
+               (unsigned long long)st.adj_patch_skipped,
+               (unsigned long long)st.depth_copies,
+               (unsigned long long)st.srgb_bc_creates);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

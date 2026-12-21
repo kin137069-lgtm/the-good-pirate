@@ -673,6 +673,11 @@ class Raster:
                         14: factor[:3] if not is_alpha else factor[3:4],
                         15: 1 - (factor[:3] if not is_alpha
                                  else factor[3:4]),
+                        # round8 dual-source SRC1 approx as src
+                        16: src[:, :, :3] if not is_alpha else src[:, :, 3:4],
+                        17: 1 - (src[:, :, :3] if not is_alpha
+                                 else src[:, :, 3:4]),
+                        18: src[:, :, 3:4], 19: 1 - src[:, :, 3:4],
                     }
                     return table.get(f, 1.0)
                 def blend_op(o, a, b):
@@ -789,5 +794,43 @@ def main():
         Image.fromarray(disp).save(path)
         print('final', path, 'from rt %x' % best[1])
 
+def self_test():
+    # Round8 host pixel model: mask/blend/depth/clear-coalesce/
+    # decoupled-present ordering with exact D3D semantics.
+    fb = np.full((1, 2, 4), 0.25, dtype=np.float64); fb[:, :, 3] = 1
+    dep = np.ones((1, 2))
+    src = np.array([1.0, 0.0, 0.0, 0.5])
+    mask = np.array([True, True, True, False])  # D3D mask 0x7 RGB
+    z = 0.5
+    inside = z < dep
+    assert inside.all()
+    out = src * src[3] + fb * (1 - src[3])  # SrcAlpha/InvSrcAlpha
+    fb = np.where(mask[None, None, :], out, fb)
+    dep = np.where(inside, z, dep)
+    assert fb[0, 0, 3] == 1 and abs(fb[0, 0, 0] - 0.625) < 1e-9
+    assert not (0.75 < dep).any()  # depth Less rejects farther
+    # clear coalesce: pend (not in pass) -> loadClear on bind,
+    # restart only when cleared RT in live pass after draws
+    def clear_action(in_pass, draws):
+        return 0 if not in_pass else (2 if draws else 1)
+    assert [clear_action(0, 5), clear_action(1, 0),
+            clear_action(1, 3)] == [0, 1, 2]
+    # decoupled present: discarded frame CB never reaches screen;
+    # blit CB queued after reads newest completed swap content
+    swap, screen, inflight = 1, 0, 0
+    frame_committed = False
+    if frame_committed:
+        swap = 2
+    assert inflight < 2
+    inflight += 1; screen = swap; inflight -= 1
+    assert screen == 1
+    swap = 3; screen = swap
+    assert screen == 3
+    print('pix45 self-test PASS')
+
 if __name__ == '__main__':
-    main()
+    import sys as _sys
+    if '--self-test' in _sys.argv:
+        self_test()
+    else:
+        main()

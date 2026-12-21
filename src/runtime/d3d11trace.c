@@ -1295,7 +1295,9 @@ static void metal_forward_create(Cpu*c,int iface,int method,uint32_t nv){
     } else if(method>=7&&method<=10){ Ac4ViewDesc vd={0,0,0,0,0,0};
         uint32_t q=arg(c,2); if(gok(c,q,20)){ vd.format=mem_r32(c,q);
           vd.dimension=mem_r32(c,q+4); vd.a=mem_r32(c,q+8);
-          vd.b=mem_r32(c,q+12); vd.c=mem_r32(c,q+16); }
+          vd.b=mem_r32(c,q+12); vd.c=mem_r32(c,q+16);
+          /* Round8: 4th word = SRV arraySize/numCubes. */
+          if(gok(c,q,24)) vd.d=mem_r32(c,q+20); }
         /* Phase 40: SRV/UAV/RTV/DSV of an ASTC-uploaded texture
          * carries the ASTC MTL format instead of the BC-mapped
          * placeholder, when the guest view format is the
