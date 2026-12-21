@@ -156,7 +156,7 @@ struct Global {
     bool inited = false;
     std::atomic<int> background{0}; /* phase60 lifecycle */
     std::atomic<uint64_t> cb_inflight{0}, cb_completed{0}, cb_errors{0}, cb_timeouts{0};
-    dispatch_semaphore_t cb_sem = dispatch_semaphore_create(3); /* phase61 bound */
+    dispatch_semaphore_t cb_sem = dispatch_semaphore_create(2); /* phase61 bound; phase72: 2 not 3, one less queued frame of input lag at 30fps */
     Ac4MetalConfig cfg{};
     std::string archive_path, msl_dir;
     id<MTLDevice> device = nil;
@@ -171,6 +171,19 @@ struct Global {
     id<MTLTexture> placeholder_tex = nil;
     id<MTLTexture> placeholder_depth_tex = nil; /* phase63 */
     id<MTLSamplerState> placeholder_cmp_sampler = nil; /* phase63 */
+    /* Phase 72 bind cache: apply_render_state re-bound every
+     * placeholder/CB/SRV/sampler/VB slot on every draw (~124+
+     * ObjC encoder calls/draw, ~8k/frame at menu rates) although
+     * consecutive draws share most bindings. Cache last-bound
+     * identity+offset per slot for the live render encoder and
+     * only encode changes; invalidated whenever the encoder ends
+     * (Metal bindings do not carry to a new encoder). Exact same
+     * final binding state per draw. */
+    id<MTLBuffer> bc_vbuf[31] = {}; NSUInteger bc_vbuf_off[31] = {};
+    id<MTLBuffer> bc_fbuf[31] = {}; NSUInteger bc_fbuf_off[31] = {};
+    id<MTLTexture> bc_vtex[31] = {}; id<MTLTexture> bc_ftex[31] = {};
+    id<MTLSamplerState> bc_vsamp[16] = {}; id<MTLSamplerState> bc_fsamp[16] = {};
+    bool bc_valid = false;
     std::unordered_map<uint32_t, bool> fn_is_placeholder; /* phase63 */
     std::unordered_map<uint32_t, std::vector<int>> depth_slots_by_fnv;
     std::unordered_map<uint32_t, std::vector<int>> cmp_slots_by_fnv;
@@ -360,6 +373,7 @@ id<MTLCommandBuffer> ensure_cb() {
     return G.cb;
 }
 void end_encoders() {
+    G.bc_valid = false; /* phase72: bindings die with the encoder */
     @try { if (G.renc) [G.renc endEncoding]; }
     @catch (NSException *e) { fprintf(stderr,"[metal] renc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
     G.renc = nil; G.pass_nrtv = 0; G.pass_dsv = 0;
@@ -1206,6 +1220,45 @@ id<MTLBuffer> cb_latest(const CbBind &b, NSUInteger *off_out) {
     *off_out = b.ring_valid ? b.ring_off : 0;
     return b.ring_valid ? b.ring : buf_of(b.h);
 }
+/* Phase 72 cached encoder binds (see Global bc_*). */
+void bc_reset_if_needed() {
+    if (G.bc_valid) return;
+    for (int i = 0; i < 31; i++) {
+        G.bc_vbuf[i] = nil; G.bc_fbuf[i] = nil;
+        G.bc_vbuf_off[i] = G.bc_fbuf_off[i] = ~(NSUInteger)0;
+        G.bc_vtex[i] = nil; G.bc_ftex[i] = nil;
+    }
+    for (int i = 0; i < 16; i++) G.bc_vsamp[i] = G.bc_fsamp[i] = nil;
+    G.bc_valid = true;
+}
+void bc_set_buf(id<MTLRenderCommandEncoder> enc, bool vertex,
+                id<MTLBuffer> buf, NSUInteger off, NSUInteger idx) {
+    bc_reset_if_needed();
+    id<MTLBuffer> *slot = vertex ? &G.bc_vbuf[idx] : &G.bc_fbuf[idx];
+    NSUInteger *soff = vertex ? &G.bc_vbuf_off[idx] : &G.bc_fbuf_off[idx];
+    if (*slot == buf && *soff == off) return;
+    *slot = buf; *soff = off;
+    if (vertex) [enc setVertexBuffer:buf offset:off atIndex:idx];
+    else [enc setFragmentBuffer:buf offset:off atIndex:idx];
+}
+void bc_set_tex(id<MTLRenderCommandEncoder> enc, bool vertex,
+                id<MTLTexture> tex, NSUInteger idx) {
+    bc_reset_if_needed();
+    id<MTLTexture> *slot = vertex ? &G.bc_vtex[idx] : &G.bc_ftex[idx];
+    if (*slot == tex) return;
+    *slot = tex;
+    if (vertex) [enc setVertexTexture:tex atIndex:idx];
+    else [enc setFragmentTexture:tex atIndex:idx];
+}
+void bc_set_samp(id<MTLRenderCommandEncoder> enc, bool vertex,
+                 id<MTLSamplerState> ss, NSUInteger idx) {
+    bc_reset_if_needed();
+    id<MTLSamplerState> *slot = vertex ? &G.bc_vsamp[idx] : &G.bc_fsamp[idx];
+    if (*slot == ss) return;
+    *slot = ss;
+    if (vertex) [enc setVertexSamplerState:ss atIndex:idx];
+    else [enc setFragmentSamplerState:ss atIndex:idx];
+}
 void bind_cb(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex) {
     for (int slot = 0; slot < 14; slot++) {
         const CbBind &b = c.cb[stage][slot]; if (!b.h) continue;
@@ -1213,8 +1266,7 @@ void bind_cb(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex) {
         id<MTLBuffer> buf = cb_latest(b, &off);
         if (!buf) continue;
         if (off >= buf.length) { logf_throttled("cb offset oob skipped",slot,(uint32_t)off); continue; }
-        if (vertex) [enc setVertexBuffer:buf offset:off atIndex:(NSUInteger)slot];
-        else [enc setFragmentBuffer:buf offset:off atIndex:(NSUInteger)slot];
+        bc_set_buf(enc, vertex, buf, off, (NSUInteger)slot);
     }
 }
 void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex) {
@@ -1222,18 +1274,16 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
         Ac4MetalHandle h = c.srv[stage][slot]; if (!h) continue;
         id<MTLTexture> t = tex_of(h);
         if (t) {
-            if (vertex) [enc setVertexTexture:t atIndex:(NSUInteger)slot];
-            else [enc setFragmentTexture:t atIndex:(NSUInteger)slot];
+            bc_set_tex(enc, vertex, t, (NSUInteger)slot);
         } else if (id<MTLBuffer> b = buf_of(h)) { /* structured/raw SRV */
-            if (16+slot<31) { if (vertex) [enc setVertexBuffer:b offset:0 atIndex:(NSUInteger)(16 + slot)]; else [enc setFragmentBuffer:b offset:0 atIndex:(NSUInteger)(16 + slot)]; }
+            if (16+slot<31) bc_set_buf(enc, vertex, b, 0, (NSUInteger)(16 + slot));
         }
     }
     for (int slot = 0; slot < 16; slot++) {
         ResPtr s = find_res(c.sampler[stage][slot]);
         id<MTLSamplerState> ss = (s && s->sampler_state) ? s->sampler_state : G.default_sampler;
         if (!ss) continue;
-        if (vertex) [enc setVertexSamplerState:ss atIndex:(NSUInteger)slot];
-        else [enc setFragmentSamplerState:ss atIndex:(NSUInteger)slot];
+        bc_set_samp(enc, vertex, ss, (NSUInteger)slot);
     }
 }
 MTLPrimitiveType primitive_type(uint32_t topo) { /* D3D11_PRIMITIVE_TOPOLOGY */
@@ -1257,14 +1307,14 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
      * binds below overwrite their slots. */
     if (G.placeholder_buf) {
         for (NSUInteger i = 0; i < 31; i++) {
-            [enc setVertexBuffer:G.placeholder_buf offset:0 atIndex:i];
-            [enc setFragmentBuffer:G.placeholder_buf offset:0 atIndex:i];
+            bc_set_buf(enc, true, G.placeholder_buf, 0, i);
+            bc_set_buf(enc, false, G.placeholder_buf, 0, i);
         }
     }
     if (G.placeholder_tex) {
         for (NSUInteger i = 0; i < 31; i++) {
-            [enc setVertexTexture:G.placeholder_tex atIndex:i];
-            [enc setFragmentTexture:G.placeholder_tex atIndex:i];
+            bc_set_tex(enc, true, G.placeholder_tex, i);
+            bc_set_tex(enc, false, G.placeholder_tex, i);
         }
     }
     ResPtr depth = find_res(c.depth);
@@ -1326,10 +1376,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
             if (!G.placeholder_depth_tex) continue;
             logf_throttled("depth slot placeholder bound", slot,
                            t ? (uint32_t)t.pixelFormat : 0);
-            if (vertex) [enc setVertexTexture:G.placeholder_depth_tex
-                                      atIndex:(NSUInteger)slot];
-            else [enc setFragmentTexture:G.placeholder_depth_tex
-                                 atIndex:(NSUInteger)slot];
+            bc_set_tex(enc, vertex, G.placeholder_depth_tex, (NSUInteger)slot);
         }
         for (int slot : sh->cmp_sampler_slots) {
             ResPtr sr = find_res(c.sampler[stage][slot]);
@@ -1338,24 +1385,20 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
             if (!G.placeholder_cmp_sampler) continue;
             logf_throttled("comparison sampler placeholder bound", slot,
                            sr ? 1 : 0);
-            if (vertex) [enc setVertexSamplerState:G.placeholder_cmp_sampler
-                                          atIndex:(NSUInteger)slot];
-            else [enc setFragmentSamplerState:G.placeholder_cmp_sampler
-                                     atIndex:(NSUInteger)slot];
+            bc_set_samp(enc, vertex, G.placeholder_cmp_sampler, (NSUInteger)slot);
         }
     }
     for (int slot = 0; slot < 15; slot++) { /* PS UAVs: tex idx<31 */
         Ac4MetalHandle h = c.uav[slot]; if (!h) continue;
         if (id<MTLTexture> t = tex_of(h))
-            [enc setFragmentTexture:t atIndex:(NSUInteger)(16 + slot)];
+            bc_set_tex(enc, false, t, (NSUInteger)(16 + slot));
         else if (id<MTLBuffer> b = buf_of(h))
-            if (24+slot<31) [enc setFragmentBuffer:b offset:0 atIndex:(NSUInteger)(24 + slot)];
+            if (24+slot<31) bc_set_buf(enc, false, b, 0, (NSUInteger)(24 + slot));
     }
     for (int slot = 0; slot < 16; slot++) { /* VB stream i -> buffer 30-i */
         if (!c.vb[slot].h) continue;
         if (id<MTLBuffer> b = buf_of(c.vb[slot].h)) { if (c.vb[slot].offset < b.length)
-            [enc setVertexBuffer:b offset:c.vb[slot].offset
-                         atIndex:(NSUInteger)(30 - slot)]; else logf_throttled("vb offset oob skipped",slot,c.vb[slot].offset); }
+            bc_set_buf(enc, true, b, c.vb[slot].offset, (NSUInteger)(30 - slot)); else logf_throttled("vb offset oob skipped",slot,c.vb[slot].offset); }
     }
 }
 id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c) {
@@ -2274,6 +2317,11 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
         end_encoders();
         if (G.cb) { G.cb = nil; G.stats.background_discards++; }
         G.stats.presents++; G.stats.background_presents++;
+        /* Phase 72: pace background presents to ~30fps. Without a
+         * drawable there is no vsync block, so the guest spun
+         * presenting/discarding as fast as it could encode (0.70
+         * log bg 7->246 while blits froze at 1419). */
+        usleep(33000);
         G.ring_seg = (G.ring_seg + 1) % 3; G.ring_cursor = 0;
         for (auto &kv : G.ctxs)
             if (!kv.second->deferred) kv.second->log.clear();

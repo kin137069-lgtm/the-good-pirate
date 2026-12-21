@@ -185,23 +185,54 @@
     [self presentViewController:a animated:YES completion:nil];
 }
 /* ---- touch layout skeleton ---- */
-- (UIButton *)touchButton:(NSString *)title dik:(uint8_t)dik mouse:(NSInteger)mb{
+/* Phase 72 touch pad: every button drives BOTH the keyboard shape
+ * (DefaultBindings.map DIK) and the XInput pad shape, so menu
+ * confirm/back/d-pad reach the guest whichever input mode it is
+ * in. A=Space+Enter+A (confirm/YES), B=Esc+Backspace+B (back/NO),
+ * d-pad=arrows+WASD+d-pad, Start=Enter+Start, Back=Tab+Back.
+ * Before: A=Space only, B=Ctrl, no Esc/arrows, pad disconnected
+ * without a GCController -- the Uplay YES/NO dialog and main menu
+ * were uncontrollable (Hamza 0.70). */
+typedef struct { const char *title; uint8_t dik; uint8_t dik2;
+                 NSInteger mb; uint16_t pad; CGFloat fx, fy, d; } TouchBtn;
+static const TouchBtn kTouchBtns[] = {
+    {"A",  AC4_DIK_SPACE, AC4_DIK_RETURN, -1, AC4_PAD_A,     0.88,0.78,64},
+    {"B",  AC4_DIK_ESC,   AC4_DIK_BACK,   -1, AC4_PAD_B,     0.94,0.64,64},
+    {"X",  AC4_DIK_E,     0,              -1, AC4_PAD_X,     0.82,0.64,64},
+    {"Y",  AC4_DIK_Q,     0,              -1, AC4_PAD_Y,     0.88,0.50,64},
+    {"RT", 0,             0,               0, 0,             0.94,0.30,52},
+    {"LT", 0,             0,               1, 0,             0.06,0.30,52},
+    {"LB", AC4_DIK_LSHIFT,0,              -1, AC4_PAD_LB,    0.14,0.30,52},
+    {"RB", AC4_DIK_F,     0,              -1, AC4_PAD_RB,    0.86,0.30,52},
+    {"≡", AC4_DIK_RETURN,0,          -1, AC4_PAD_START, 0.50,0.08,52},
+    {"▦", AC4_DIK_TAB,   0,          -1, AC4_PAD_BACK,  0.42,0.08,52},
+    {"M",  AC4_DIK_M,     0,              -1, 0,             0.58,0.08,52},
+    {"↑", AC4_DIK_UP,    AC4_DIK_W,  -1, AC4_PAD_UP,    0.13,0.42,52},
+    {"↓", AC4_DIK_DOWN,  AC4_DIK_S,  -1, AC4_PAD_DOWN,  0.13,0.58,52},
+    {"←", AC4_DIK_LEFT,  AC4_DIK_A,  -1, AC4_PAD_LEFT,  0.05,0.50,52},
+    {"→", AC4_DIK_RIGHT, AC4_DIK_D,  -1, AC4_PAD_RIGHT, 0.21,0.50,52},
+};
+- (UIButton *)touchButton:(NSInteger)idx{
+    const TouchBtn *t=&kTouchBtns[idx];
     UIButton *b=[UIButton buttonWithType:UIButtonTypeCustom];
-    [b setTitle:title forState:UIControlStateNormal];
+    [b setTitle:[NSString stringWithUTF8String:t->title]
+        forState:UIControlStateNormal];
     b.backgroundColor=[UIColor colorWithWhite:1 alpha:0.18];
-    b.layer.cornerRadius=28;b.tag=dik*10+(mb+1);
+    b.layer.cornerRadius=t->d/2;b.tag=1000+idx;
     [b addTarget:self action:@selector(btnDown:)
         forControlEvents:UIControlEventTouchDown];
     [b addTarget:self action:@selector(btnUp:)
         forControlEvents:UIControlEventTouchUpInside|UIControlEventTouchUpOutside|
                          UIControlEventTouchCancel];
     [_touchLayer addSubview:b];return b;}
-- (void)btnDown:(UIButton *)b{NSInteger mb=b.tag%10-1;uint8_t dik=b.tag/10;
-    if(mb>=0)[AC4Input.shared setMouseButton:mb down:YES];
-    if(dik)[AC4Input.shared setKey:dik down:YES];}
-- (void)btnUp:(UIButton *)b{NSInteger mb=b.tag%10-1;uint8_t dik=b.tag/10;
-    if(mb>=0)[AC4Input.shared setMouseButton:mb down:NO];
-    if(dik)[AC4Input.shared setKey:dik down:NO];}
+- (void)btnSet:(UIButton *)b down:(BOOL)down{
+    const TouchBtn *t=&kTouchBtns[b.tag-1000];
+    if(t->mb>=0)[AC4Input.shared setMouseButton:t->mb down:down];
+    if(t->dik)[AC4Input.shared setKey:t->dik down:down];
+    if(t->dik2)[AC4Input.shared setKey:t->dik2 down:down];
+    if(t->pad)[AC4Input.shared setPadButton:t->pad down:down];}
+- (void)btnDown:(UIButton *)b{[self btnSet:b down:YES];}
+- (void)btnUp:(UIButton *)b{[self btnSet:b down:NO];}
 - (void)buildTouchLayer{
     _touchLayer=[UIView new];_touchLayer.frame=self.view.bounds;
     _touchLayer.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;
@@ -211,29 +242,18 @@
     UIPanGestureRecognizer *look=[[UIPanGestureRecognizer alloc]
         initWithTarget:self action:@selector(lookPan:)];
     look.maximumNumberOfTouches=1;[_touchLayer addGestureRecognizer:look];
-    [self touchButton:@"A" dik:AC4_DIK_SPACE mouse:-1];
-    [self touchButton:@"B" dik:AC4_DIK_LCTRL mouse:-1];
-    [self touchButton:@"X" dik:AC4_DIK_E mouse:-1];
-    [self touchButton:@"Y" dik:AC4_DIK_Q mouse:-1];
-    [self touchButton:@"RT" dik:0 mouse:0];
-    [self touchButton:@"LT" dik:0 mouse:1];
-    [self touchButton:@"LB" dik:AC4_DIK_LSHIFT mouse:-1];
-    [self touchButton:@"≡" dik:AC4_DIK_RETURN mouse:-1];
-    [self touchButton:@"▦" dik:AC4_DIK_TAB mouse:-1];
-    [self touchButton:@"M" dik:AC4_DIK_M mouse:-1];
+    for(NSInteger i=0;i<(NSInteger)(sizeof(kTouchBtns)/sizeof(kTouchBtns[0]));i++)
+        [self touchButton:i];
     [self layoutTouch];
 }
 - (void)layoutTouch{
     if(!_touchLayer)return;CGRect b=self.view.bounds;
-    /* button centers as fractions: A B X Y RT LT LB menu map */
-    static const CGFloat fx[]={0.88,0.94,0.82,0.88,0.94,0.06,0.14,0.50,0.42,0.58};
-    static const CGFloat fy[]={0.78,0.64,0.64,0.50,0.30,0.30,0.30,0.08,0.08,0.08};
-    NSInteger i=0;
     for(UIView *v in _touchLayer.subviews){
         if(![v isKindOfClass:UIButton.class])continue;
-        CGFloat d=(i<4)?64:52;
-        v.frame=CGRectMake(b.size.width*fx[i]-d/2,b.size.height*fy[i]-d/2,d,d);
-        ((UIButton *)v).layer.cornerRadius=d/2;i++;}
+        const TouchBtn *t=&kTouchBtns[v.tag-1000];
+        CGFloat d=t->d;
+        v.frame=CGRectMake(b.size.width*t->fx-d/2,b.size.height*t->fy-d/2,d,d);
+        ((UIButton *)v).layer.cornerRadius=d/2;}
     /* left stick zone drawn as a ring view tag 999 */
     UIView *stick=[_touchLayer viewWithTag:999];
     if(!stick){stick=[UIView new];stick.tag=999;

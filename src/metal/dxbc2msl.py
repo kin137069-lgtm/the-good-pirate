@@ -457,6 +457,11 @@ class Translator:
                 slot = ins.operands[3 if n == 'gather4_po_c' else 2].reg()
                 if slot is not None: self.depth_resources.add(slot)
         for e in self.sh.inputs + self.sh.outputs:
+            # Phase 72: VS integer inputs are exact now (int4/uint4
+            # attribute + as_type<float4> at entry); only integer
+            # varyings/outputs remain float4-carried.
+            if e in self.sh.inputs and self.sh.stage == 'vs':
+                continue
             if e['component_type'] in (1, 2) and not e['system_value']:
                 self.caveats['integer signature element %s%d carried in '
                              'float4 varying/attribute (runtime format must '
@@ -1173,7 +1178,23 @@ class Translator:
                         7:'[[sample_perspective]]'}.get(
                             self.inputs_interp.get(r, 2), '')
                     attr = '[[user(locn%d)]]%s' % (r, interp_attr)
-                lines.append('    float4 v%d %s;%s' % (r, attr, sig_comment(e)))
+                # Phase 72: integer VS inputs must be declared
+                # int4/uint4. As float4, Metal value-converts the
+                # packed SINT16/UINT8 layout element (1234 -> 1234.0f)
+                # and the body's as_type<int4> then reads the float
+                # bit pattern as a huge integer: scene positions
+                # stretched ~3x NDC (0/25 verts inside vs 25/25
+                # correct, title capture frame_2326 draw 0), the
+                # cyan menu background with huge triangles. D3D11
+                # delivers SINT/UINT elements sign/zero-extended
+                # into the integer shader input; int4/uint4
+                # attributes make Metal do exactly that.
+                vtype = 'float4'
+                if stage == 'vs' and e and e['component_type'] == 1:
+                    vtype = 'uint4'
+                elif stage == 'vs' and e and e['component_type'] == 2:
+                    vtype = 'int4'
+                lines.append('    %s v%d %s;%s' % (vtype, r, attr, sig_comment(e)))
             lines.append('};')
         # Phase64: VS with no SV_POSITION output (rain/stream VS:
         # 1b318a78/60526812/dea6309c/e4b109cf/eecff886) is invalid
@@ -1304,7 +1325,12 @@ class Translator:
                         % (max(1, count), reg))
         for r in in_regs:
             if stage in ('vs', 'ps'):
-                body.append('float4 v%d = in.v%d;' % (r, r))
+                e = in_sig.get(r)
+                if stage == 'vs' and e and e['component_type'] in (1, 2):
+                    body.append('float4 v%d = as_type<float4>(in.v%d);'
+                                ' // phase72 integer attribute' % (r, r))
+                else:
+                    body.append('float4 v%d = in.v%d;' % (r, r))
             else:
                 body.append('float4 v%d = float4(0.0f); // stage input (stub)' % r)
         for r in out_regs:

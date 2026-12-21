@@ -184,7 +184,7 @@ static void shader_cb(float f, void *ctx){
            * so the bundled fixed shaders rebuild even where an old
            * Documents/msl build left a matching count/bytes marker. */
           NSString *want=[NSString stringWithFormat:
-              @"v=65-bundled-msl n=%lu bytes=%llu\n",
+              @"v=72-int-attr n=%lu bytes=%llu\n",
               (unsigned long)count,bytes];
           NSString *have=[NSString stringWithContentsOfFile:marker
               encoding:NSUTF8StringEncoding error:nil];
