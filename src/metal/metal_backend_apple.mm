@@ -1234,7 +1234,7 @@ void bc_reset_if_needed() {
 void bc_set_buf(id<MTLRenderCommandEncoder> enc, bool vertex,
                 id<MTLBuffer> buf, NSUInteger off, NSUInteger idx) {
     bc_reset_if_needed();
-    id<MTLBuffer> *slot = vertex ? &G.bc_vbuf[idx] : &G.bc_fbuf[idx];
+    id<MTLBuffer> __strong *slot = vertex ? &G.bc_vbuf[idx] : &G.bc_fbuf[idx];
     NSUInteger *soff = vertex ? &G.bc_vbuf_off[idx] : &G.bc_fbuf_off[idx];
     if (*slot == buf && *soff == off) return;
     *slot = buf; *soff = off;
@@ -1244,7 +1244,7 @@ void bc_set_buf(id<MTLRenderCommandEncoder> enc, bool vertex,
 void bc_set_tex(id<MTLRenderCommandEncoder> enc, bool vertex,
                 id<MTLTexture> tex, NSUInteger idx) {
     bc_reset_if_needed();
-    id<MTLTexture> *slot = vertex ? &G.bc_vtex[idx] : &G.bc_ftex[idx];
+    id<MTLTexture> __strong *slot = vertex ? &G.bc_vtex[idx] : &G.bc_ftex[idx];
     if (*slot == tex) return;
     *slot = tex;
     if (vertex) [enc setVertexTexture:tex atIndex:idx];
@@ -1253,7 +1253,7 @@ void bc_set_tex(id<MTLRenderCommandEncoder> enc, bool vertex,
 void bc_set_samp(id<MTLRenderCommandEncoder> enc, bool vertex,
                  id<MTLSamplerState> ss, NSUInteger idx) {
     bc_reset_if_needed();
-    id<MTLSamplerState> *slot = vertex ? &G.bc_vsamp[idx] : &G.bc_fsamp[idx];
+    id<MTLSamplerState> __strong *slot = vertex ? &G.bc_vsamp[idx] : &G.bc_fsamp[idx];
     if (*slot == ss) return;
     *slot = ss;
     if (vertex) [enc setVertexSamplerState:ss atIndex:idx];
