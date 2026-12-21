@@ -68,6 +68,7 @@ typedef struct {
     uint64_t skipped, wait_notready, gotos;
     uint64_t decode_us, decode_max_us;
     uint64_t uplay_save_writes, uplay_save_reads;
+    uint64_t gfsdk_calls; /* round11: generic-stub census */
 } Ac4BinkStats;
 void ac4_bink_stats(Ac4BinkStats *out);
 #ifdef __cplusplus

@@ -52,7 +52,12 @@ typedef struct { long _opaque[8]; } pthread_cond_t;
 int pthread_cond_init(pthread_cond_t*,const void*);
 int pthread_cond_destroy(pthread_cond_t*);
 int pthread_cond_wait(pthread_cond_t*,pthread_mutex_t*);
+int pthread_cond_timedwait(pthread_cond_t*,pthread_mutex_t*,const struct timespec*);
 int pthread_cond_broadcast(pthread_cond_t*);
+int setvbuf(FILE*,char*,int,size_t);
+#ifndef _IOFBF
+#define _IOFBF 0
+#endif
 pthread_t pthread_self(void); int pthread_equal(pthread_t,pthread_t);
 int *__error(void);
 #define PTHREAD_MUTEX_RECURSIVE 2
@@ -173,6 +178,37 @@ static void sleep_ms(uint32_t ms){
     struct timespec ts; ts.tv_sec=ms/1000; ts.tv_nsec=(long)(ms%1000)*1000000l;
     nanosleep(&ts,NULL);
 }
+/* Round11: guest waits were 1ms polls (wait_one/WFMO/WFMOEx):
+ * avg +0.5ms per job handoff and ~1000 wakeups/s per waiter
+ * churning glock against CS/heap. One condvar on glock instead:
+ * every state change that can signal a handle broadcasts while
+ * holding glock (SetEvent/ReleaseSemaphore/overlapped hEvent),
+ * thread exit broadcasts via ac4_k32_notify_waiters after the
+ * done flag is set (glock taken there, never under thread mtx,
+ * so no lock-order inversion with the waiter's glock->t.mtx
+ * done check). wait_polls now counts condvar wakeups. */
+#ifdef AC4_IOS_SHIM
+static pthread_cond_t wait_cond = {{0}};
+#else
+static pthread_cond_t wait_cond = PTHREAD_COND_INITIALIZER;
+#endif
+static void wait_broadcast_locked(void){ pthread_cond_broadcast(&wait_cond); }
+void ac4_k32_notify_waiters(void){ glock(); wait_broadcast_locked(); gunlock(); }
+static void wait_deadline(struct timespec*ts,uint32_t timeout_ms){
+    clock_gettime(AC4_CLOCK_REALTIME,ts);
+    ts->tv_sec+=(long)(timeout_ms/1000);
+    ts->tv_nsec+=(long)(timeout_ms%1000)*1000000l;
+    if(ts->tv_nsec>=1000000000l){ ts->tv_sec++; ts->tv_nsec-=1000000000l; }
+}
+/* Caller holds glock. timeout 0xffffffff = infinite. */
+static void wait_cond_sleep(uint32_t timeout_ms,uint64_t deadline_mono){
+    io_add(&io_stats.wait_polls,1);
+    if(timeout_ms==0xffffffffu){ pthread_cond_wait(&wait_cond,&G.lock); return; }
+    uint64_t now=mono_us();
+    if(now>=deadline_mono) return;
+    struct timespec ts; wait_deadline(&ts,(uint32_t)((deadline_mono-now+999)/1000));
+    pthread_cond_timedwait(&wait_cond,&G.lock,&ts);
+}
 
 /* ---- guest memory helpers ---- */
 static int guest_ok(Cpu*c,uint32_t a,uint32_t n){
@@ -259,7 +295,26 @@ static void alloc_hash_put(uint32_t base,int kind,int idx){
         if(a->base==base&&a->kind==kind){ alloc_hash[i]=idx+1; return; } }
 }
 static void alloc_release(Alloc*a){
-    a->used=0; free_idx_add(a->kind,(int)(a-G.allocs));
+    a->used=0;
+    /* Round11: freed blocks never coalesced, so adjacent frees
+     * stayed split forever -- fragmentation grew the bump and
+     * large allocs failed/reused worse despite total free bytes.
+     * Merge physically adjacent free blocks of the same kind
+     * (caller holds glock; free list is the only scan). Orphaned
+     * entries keep size 0 and leave the free list; stale hash
+     * entries fall back to the alloc_find scan as before. */
+    int merged=1;
+    while(merged){ merged=0;
+        for(int fi=0;fi<nfree_idx[a->kind];fi++){
+            Alloc*b=&G.allocs[free_idx[a->kind][fi]];
+            if(b->used||!b->size) continue;
+            if(b->base==a->base+a->size||a->base==b->base+b->size){
+                if(b->base<a->base) a->base=b->base;
+                a->size+=b->size; b->size=0;
+                free_idx_remove_at(a->kind,fi);
+                io_add(&io_stats.heap_coalesce,1);
+                merged=1; break; } } }
+    free_idx_add(a->kind,(int)(a-G.allocs));
 }
 static Alloc*alloc_new(void){
     if(G.nallocs==G.capallocs){ G.capallocs=G.capallocs?G.capallocs*2:256;
@@ -320,13 +375,17 @@ static Alloc*alloc_containing(uint32_t addr,int kind){
 /* Heap blocks carry a 16-byte guest header: magic, user size, total, flags. */
 #define HEAP_MAGIC 0xac4bea9u
 static uint32_t heap_alloc_raw(Cpu*c,uint32_t size,int zero){
-    glock();
     uint32_t total=16+((size+15u)&~15u); if(total<32) total=32;
+    glock();
     uint32_t base=arena_alloc(c,0,total,16,AC4_HEAP_BASE,AC4_HEAP_END);
+    gunlock();
+    /* Round11: header+zero after unlock -- the pointer is not
+     * guest-visible yet, and zeroing a large block under glock
+     * stalled every CS/heap/wait on other threads. */
     if(base){ mem_w32(c,base,HEAP_MAGIC); mem_w32(c,base+4,size);
               mem_w32(c,base+8,total); mem_w32(c,base+12,0);
               if(zero) memset(c->mem+base+16,0,total-16); }
-    gunlock(); return base? base+16 : 0;
+    return base? base+16 : 0;
 }
 uint32_t ac4_heap_alloc(Cpu*c,uint32_t size,int zero){ return heap_alloc_raw(c,size,zero); }
 static int heap_valid(Cpu*c,uint32_t p){
@@ -456,6 +515,7 @@ static Handle*handle_get(uint32_t h){
 #define STD_OUT_HANDLE 0x14u
 #define STD_ERR_HANDLE 0x18u
 
+static void cs_hash_clear(void); /* defined with the CS table */
 /* ---- init / shutdown ---- */
 int ac4_kernel32_init(Cpu*c,const char*game_root,const char*save_root){
     for(int i=0;i<MAX_HANDLES;i++){ Handle*h=&G.handles[i];
@@ -465,6 +525,7 @@ int ac4_kernel32_init(Cpu*c,const char*game_root,const char*save_root){
     for(int i=0;i<G.ncss;i++){ pthread_mutex_destroy(&G.css[i]->mtx);
         pthread_cond_destroy(&G.css[i]->cond); free(G.css[i]); }
     free(G.css); G.css=NULL; G.ncss=G.capcss=0;
+    cs_hash_clear(); /* round11: hash was dangling after re-init */
     memset(G.handles,0,sizeof G.handles);
     free(G.allocs); G.allocs=NULL; G.nallocs=G.capallocs=0;
     free(free_idx[0]); free(free_idx[1]);
@@ -517,7 +578,10 @@ void ac4_arena_stats(Ac4ArenaStats*out){
     if(!out) return; memset(out,0,sizeof*out);
     glock();
     for(int i=0;i<G.nallocs;i++){ Alloc*a=&G.allocs[i];
-        if(!a->used) continue;
+        if(!a->used){ if(a->size){ if(a->kind) out->va_free+=a->size;
+            else { out->heap_free+=a->size;
+                   if(a->size>out->heap_largest_free)
+                       out->heap_largest_free=a->size; } } continue; }
         if(a->kind){ out->va_used+=a->size; out->va_n++; }
         else { out->heap_used+=a->size; out->heap_n++; } }
     out->nallocs=(uint32_t)G.nallocs;
@@ -559,6 +623,16 @@ void ac4_k32_HeapReAlloc(Cpu*c){
     if(!p) np=heap_alloc_raw(c,size,!!(flags&0x8));
     else if(heap_valid(c,p)){
         uint32_t old=mem_r32(c,p-12);
+        /* Round11: shrink/same-size realloc always alloc+copy+
+         * free. Keep the block in place (total unchanged, user
+         * size updated; HeapSize reports the new size).
+         * HEAP_REALLOC_IN_PLACE_ONLY (0x10) growth must fail
+         * rather than move -- the old code moved anyway. */
+        if(size<=old){ mem_w32(c,p-12,size);
+            io_add(&io_stats.realloc_inplace,1);
+            ret_stdcall(c,p,4); return; }
+        if(flags&0x10u){ set_err(c,ERR_NOT_ENOUGH_MEMORY);
+            ret_stdcall(c,0,4); return; }
         np=heap_alloc_raw(c,size,0);
         if(np){ memcpy(c->mem+np,c->mem+p,old<size?old:size);
             if((flags&0x8) && size>old) memset(c->mem+np+old,0,size-old);
@@ -598,9 +672,16 @@ void ac4_k32_VirtualAlloc(Cpu*c){
     uint32_t result=0;
     if(!size){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,4); return; }
     uint32_t psize=(size+0xfffu)&~0xfffu;
+    uint32_t zero_base=0, zero_size=0;
     glock();
     Alloc*in = addr? alloc_containing(addr,1) : NULL;
-    if(in){ /* commit inside a reservation: contents preserved */
+    if(in){ /* commit inside a reservation */
+        /* Round11: first commit of a reserve-only range must
+         * read zero (Win32) -- reserve no longer pre-zeroes
+         * (below), so zero here; recommit of a live range
+         * preserves contents exactly as before. */
+        if(!in->committed&&(type&0x1000u)){
+            zero_base=addr&~0xfffu; zero_size=psize; }
         in->committed=1; if(protect) in->protect=protect;
         result=addr&~0xfffu;
         if(guest_ok(c,result,psize) && (type&0x1000u)){
@@ -617,31 +698,37 @@ void ac4_k32_VirtualAlloc(Cpu*c){
             Alloc*a=alloc_new(); a->base=base; a->size=total; a->kind=1;
             a->used=1; a->protect=protect; a->committed=!!(type&0x1000u);
             alloc_hash_put(base,1,G.nallocs-1);
-            memset(c->mem+base,0,total); result=base; }
+            if(type&0x1000u){ zero_base=base; zero_size=total; }
+            result=base; }
     } else {
         uint32_t total=(psize+0xffffu)&~0xffffu;
         uint32_t base=arena_alloc(c,1,total,0x10000,AC4_VA_BASE,AC4_VA_END);
         if(base){ Alloc*a=alloc_find(base,1);
             if(a){ a->protect=protect; a->committed=!!(type&0x1000u); }
-            memset(c->mem+base,0,total); result=base; }
+            if(type&0x1000u){ zero_base=base; zero_size=total; }
+            result=base; }
     }
     if(!result){ static unsigned nf; if(++nf<=20)
         fprintf(stderr,"AC4 VirtualAlloc FAIL addr=0x%x size=0x%x type=0x%x va_bump=0x%x nallocs=%d\n",
                 addr,size,type,G.va_bump,G.nallocs); }
     gunlock();
+    /* Round11: zeroing after unlock, and reserve-only ranges
+     * are not touched at all (old code memset the whole
+     * reservation under glock: stall + every page resident). */
+    if(zero_size&&guest_ok(c,zero_base,zero_size))
+        memset(c->mem+zero_base,0,zero_size);
     if(!result) set_err(c,ERR_NOT_ENOUGH_MEMORY);
     ret_stdcall(c,result,4);
 }
 void ac4_k32_VirtualFree(Cpu*c){
-    uint32_t addr=arg(c,0), size=arg(c,1), type=arg(c,2); uint32_t ok=0;
+    uint32_t addr=arg(c,0), size=arg(c,1), type=arg(c,2); uint32_t ok=0, zero_n=0;
     glock(); Alloc*a=alloc_containing(addr,1);
     if(a && (type&0x8000u)){ /* MEM_RELEASE: whole reservation */
         if(addr==a->base && size==0){ alloc_release(a); ok=1; } }
     else if(a && (type&0x4000u)){ /* MEM_DECOMMIT */
-        a->committed=0; ok=1;
-        uint32_t n=size?size:a->size;
-        if(guest_ok(c,addr,n)) memset(c->mem+addr,0,n); }
+        a->committed=0; ok=1; zero_n=size?size:a->size; }
     gunlock();
+    if(zero_n&&guest_ok(c,addr,zero_n)) memset(c->mem+addr,0,zero_n);
     if(!ok) set_err(c,ERR_INVALID_PARAMETER);
     ret_stdcall(c,ok,3);
 }
@@ -802,6 +889,12 @@ static uint32_t create_file_inner(Cpu*c,const char*guest,uint32_t access,
     if(is_dir_path(target)){ set_err(c,ERR_ACCESS_DENIED); return INVALID_HANDLE_VALUE; }
     { char tmp[1024]; snprintf(tmp,sizeof tmp,"%s",target); make_parents(tmp); }
     FILE*f=fopen(target,mode);
+    /* Round11: forge/pck streaming reads are 256KB chunks
+     * (phase58) plus small index reads; the stdio default
+     * buffer (4-8KB) turns sequential small reads into a
+     * syscall each. 256KB buffer on read-only handles only
+     * (write/save handles keep exact prior flushing). */
+    if(f&&mode[0]=='r'&&mode[1]=='b') setvbuf(f,NULL,_IOFBF,262144);
     if(!f){ w36_open(rel,access,disposition,0);
         fprintf(stderr,"AC4 file open FAIL %s access=0x%x disp=%u (fopen)\n",rel,access,disposition);
         set_err(c,host_errno()==2?ERR_FILE_NOT_FOUND:ERR_ACCESS_DENIED);
@@ -900,6 +993,17 @@ static int file_lock_handle(Handle*hd){
 }
 static int io_is_save_path(const char*path){
     return path&&(strstr(path,".sav")||strstr(path,".SAV")); }
+/* Round11 streaming census: guest-internal forge hash/LZO/cache
+ * are lifted code, not host -- read-size histogram + forge/pck
+ * split is what the host can prove (index reads vs chunk reads,
+ * Wwise .pck share) before any prefetch/queue change. */
+static void io_read_hist(const char*path,uint32_t req,uint32_t n){
+    io_add(req<=4096?&io_stats.read_hist_4k:
+           req<=65536?&io_stats.read_hist_64k:
+           req<=262144?&io_stats.read_hist_256k:
+           &io_stats.read_hist_big,1);
+    if(path&&strstr(path,".pck")){ io_add(&io_stats.pck_read_calls,1);
+        io_add(&io_stats.pck_read_bytes,n); } }
 /* Phase 29 texcorr helpers (see kernel32.h). */
 int ac4_texcorr_on(void){ static int v=-1;
     if(v<0){ const char*e=getenv("AC4_TRACE_TEXCORR");
@@ -965,7 +1069,8 @@ static void overlapped_complete(Cpu*c,uint32_t ov,uint32_t bytes,uint32_t err,co
             seq,ov,bytes,err,hev,file?file:"?",(unsigned long long)off,
             ac4_teb_r32(c,0x24)); }
     if(hev){ Handle*hd=handle_get(hev);
-        if(hd && hd->type==H_EVENT){ glock(); hd->signaled=1; gunlock(); } }
+        if(hd && hd->type==H_EVENT){ glock(); hd->signaled=1;
+            wait_broadcast_locked(); gunlock(); } }
 }
 static int64_t overlapped_offset(Cpu*c,uint32_t ov){
     if(!ov || !guest_ok(c,ov,20)) return -1;
@@ -1001,8 +1106,10 @@ void ac4_k32_ReadFile(Cpu*c){
     io_add(&io_stats.read_calls,1); io_add(&io_stats.read_bytes,n);
     io_add(&io_stats.read_us,dt); io_max(&io_stats.read_max_us,dt);
     if(texcorr_is_forge(dirpath)){
+        io_add(&io_stats.forge_read_calls,1);
         io_add(&io_stats.forge_read_bytes,n);
         io_add(&io_stats.forge_read_us,dt); }
+    io_read_hist(dirpath,count,(uint32_t)n);
     if(guest_ok(c,outp,4)) mem_w32(c,outp,(uint32_t)n);
     if(ov) overlapped_complete(c,ov,(uint32_t)n,(n<count&&count)?38:0,dirpath,off);
     ret_stdcall(c,1,5); /* EOF is success with 0 bytes, as Win32 */
@@ -1489,10 +1596,11 @@ void ac4_cs25_dump(void){
  * x 8.4M ops). Same slot identity/semantics; scan kept as fallback. */
 #define CS_HASH_SIZE 8192
 static CritSec*cs_hash[CS_HASH_SIZE];
+static void cs_hash_clear(void){ memset(cs_hash,0,sizeof cs_hash); }
 static CritSec*cs_find(uint32_t addr,int create){
     unsigned h=(addr*2654435761u)>>(32-13);
     for(unsigned k=0;k<CS_HASH_SIZE;k++){ unsigned i=(h+k)&(CS_HASH_SIZE-1);
-        CritSec*cs=cs_hash[i];
+        CritSec*cs=__atomic_load_n(&cs_hash[i],__ATOMIC_ACQUIRE);
         if(!cs) break;
         if(cs->guest_addr==addr) return cs; }
     for(int i=0;i<G.ncss;i++)
@@ -1507,13 +1615,27 @@ static CritSec*cs_find(uint32_t addr,int create){
     G.css[G.ncss++]=cs;
     { unsigned h=(addr*2654435761u)>>(32-13);
       for(unsigned k=0;k<CS_HASH_SIZE;k++){ unsigned i=(h+k)&(CS_HASH_SIZE-1);
-          if(!cs_hash[i]){ cs_hash[i]=cs; break; } } }
+          if(!__atomic_load_n(&cs_hash[i],__ATOMIC_RELAXED)){
+              __atomic_store_n(&cs_hash[i],cs,__ATOMIC_RELEASE); break; } } }
     if(G.ncss==MAX_CS+1) fprintf(stderr,
         "AC4 CS table past old cap %d (addr 0x%x): old shim skipped locking here\n",
         MAX_CS,addr);
     return cs;
 }
 static CritSec*cs_ref(uint32_t addr,int create){
+    /* Round11: every Enter/Leave took glock just to hash-lookup
+     * (4.2M enters from one deserialize thread, phase23), so
+     * glock serialized all guest locking against heap/waits.
+     * CS slots are never freed/reused for another address and
+     * publish with release store, so the hit path is lock-free;
+     * only a miss/create takes glock (double-checked there). */
+    unsigned h=(addr*2654435761u)>>(32-13);
+    for(unsigned k=0;k<CS_HASH_SIZE;k++){ unsigned i=(h+k)&(CS_HASH_SIZE-1);
+        CritSec*cs=__atomic_load_n(&cs_hash[i],__ATOMIC_ACQUIRE);
+        if(!cs) break;
+        if(cs->guest_addr==addr){
+            __atomic_add_fetch(&cs->refs,1,__ATOMIC_RELAXED);
+            return cs; } }
     glock(); CritSec*cs=cs_find(addr,create);
     if(cs) __atomic_add_fetch(&cs->refs,1,__ATOMIC_RELAXED);
     gunlock(); return cs;
@@ -1603,12 +1725,17 @@ void ac4_k32_EnterCriticalSection(Cpu*c){
      * condvar + owner_tid/recursion instead of a pthread recursive
      * mutex (whose unlock by a non-owner is UB). Host mtx is held
      * only around field updates, never across guest code. */
+    io_add(&io_stats.cs_enter,1);
     { uint32_t self=ac4_teb_r32(c,0x24);
       pthread_mutex_lock(&cs->mtx);
-      while(cs->recursion>0&&cs->owner_tid!=self){
-          __atomic_add_fetch(&cs->waiters,1,__ATOMIC_RELAXED);
-          pthread_cond_wait(&cs->cond,&cs->mtx);
-          __atomic_add_fetch(&cs->waiters,-1,__ATOMIC_RELAXED); }
+      if(cs->recursion>0&&cs->owner_tid!=self){
+          io_add(&io_stats.cs_contended,1);
+          uint64_t cw0=mono_us();
+          while(cs->recursion>0&&cs->owner_tid!=self){
+              __atomic_add_fetch(&cs->waiters,1,__ATOMIC_RELAXED);
+              pthread_cond_wait(&cs->cond,&cs->mtx);
+              __atomic_add_fetch(&cs->waiters,-1,__ATOMIC_RELAXED); }
+          io_add(&io_stats.cs_wait_us,mono_us()-cw0); }
       cs->owner=pthread_self(); cs->owner_valid=1; cs->recursion++;
       cs->owner_tid=self;
       cs->last_enter_tid=self; cs->last_enter_ret=mem_r32(c,c->esp);
@@ -1691,34 +1818,35 @@ void ac4_k32_CreateThread(Cpu*c){
     gunlock();
     fprintf(stderr,"AC4 CreateThread start=0x%08x param=0x%x tid=%u handle=0x%x%s\n",
             start,param,tid,h,(flags&4)?" suspended":"");
+    io_add(&io_stats.thr_created,1);
     if(guest_ok(c,tidp,4)) mem_w32(c,tidp,tid);
     ret_stdcall(c,h,6);
 }
 static int wait_one(Handle*hd,uint32_t timeout_ms){
-    /* returns 1 signaled (consuming where Win32 does), 0 timeout */
+    /* returns 1 signaled (consuming where Win32 does), 0 timeout.
+     * Round11 condvar on glock (was 1ms poll): state check and
+     * sleep are atomic under glock, broadcasters hold glock. */
     uint64_t deadline=mono_us()+(uint64_t)timeout_ms*1000ull;
+    glock();
     for(;;){
         int sig=0;
-        glock();
         switch(hd->type){
         case H_THREAD: sig=hd->thread?ac4_thread_done(hd->thread):1; break;
         case H_EVENT: sig=hd->signaled;
             if(sig && !hd->manual_reset) hd->signaled=0; break;
         case H_MUTEX:
             if(!hd->owner_valid || pthread_equal(hd->owner,pthread_self())){
-                hd->owner=pthread_self(); hd->owner_valid=1; hd->count++; sig=1;
-                /* owner_tid set by caller shim (no Cpu here) */ }
+                hd->owner=pthread_self(); hd->owner_valid=1; hd->count++; sig=1; }
             break;
         case H_SEMAPHORE:
             if(hd->count>0){ hd->count--; sig=1; } break;
         default: sig=1; break; /* file/std handles: always ready */
         }
-        gunlock();
-        if(sig) return 1;
-        if(timeout_ms==0) return 0;
-        if(timeout_ms!=0xffffffffu && mono_us()>=deadline) return 0;
-        io_add(&io_stats.wait_polls,1);
-        sleep_ms(1);
+        if(sig){ gunlock(); return 1; }
+        if(timeout_ms==0){ gunlock(); return 0; }
+        if(timeout_ms!=0xffffffffu && mono_us()>=deadline){
+            gunlock(); return 0; }
+        wait_cond_sleep(timeout_ms,deadline);
     }
 }
 
@@ -1797,12 +1925,11 @@ void ac4_k32_WaitForSingleObject(Cpu*c){
  * ignored wait_one's 0 and still returned WAIT_OBJECT_0 -- a double
  * wake Win32 never delivers, which can run the same job twice.
  * Returns 1 consumed (*first set), 0 not signaled, -1 invalid. */
-static int wfmo_try_consume(Cpu*c,uint32_t count,uint32_t arr,
+static int wfmo_try_consume_locked(Cpu*c,uint32_t count,uint32_t arr,
                             uint32_t wait_all,uint32_t*first){
     Handle*hs[64]; int sig[64];
     for(uint32_t i=0;i<count;i++){ hs[i]=handle_get(mem_r32(c,arr+4*i));
         if(!hs[i]) return -1; }
-    glock();
     int all=1; *first=WAIT_TIMEOUT;
     for(uint32_t i=0;i<count;i++){ Handle*hd=hs[i];
         sig[i]= hd->type==H_THREAD ? (hd->thread?ac4_thread_done(hd->thread):1)
@@ -1812,7 +1939,7 @@ static int wfmo_try_consume(Cpu*c,uint32_t count,uint32_t arr,
                 || pthread_equal(hd->owner,pthread_self())) : 1;
         if(sig[i] && *first==WAIT_TIMEOUT) *first=i;
         if(!sig[i]) all=0; }
-    if(!(wait_all?all:*first!=WAIT_TIMEOUT)){ gunlock(); return 0; }
+    if(!(wait_all?all:*first!=WAIT_TIMEOUT)) return 0;
     for(uint32_t i=0;i<count;i++){
         if(!wait_all && i!=*first) continue;
         Handle*hd=hs[i];
@@ -1820,7 +1947,7 @@ static int wfmo_try_consume(Cpu*c,uint32_t count,uint32_t arr,
         else if(hd->type==H_SEMAPHORE) hd->count--;
         else if(hd->type==H_MUTEX){ hd->owner=pthread_self();
             hd->owner_valid=1; hd->count++; } }
-    gunlock(); return 1;
+    return 1;
 }
 void ac4_k32_WaitForMultipleObjects(Cpu*c){
     uint32_t count=arg(c,0), arr=arg(c,1), wait_all=arg(c,2), timeout=arg(c,3);
@@ -1829,17 +1956,24 @@ void ac4_k32_WaitForMultipleObjects(Cpu*c){
     int w25=cs25_wait_begin(c,wait_all?"wfmo-all":"wfmo-any",arr,timeout);
     cs25_wait_handles(w25,c,count,arr);
     uint64_t deadline=mono_us()+(uint64_t)timeout*1000ull;
+    uint64_t wt0=mono_us();
+    glock();
     for(;;){
         uint32_t first=WAIT_TIMEOUT;
-        int r=wfmo_try_consume(c,count,arr,wait_all,&first);
-        if(r<0){ cs25_wait_end(w25); set_err(c,ERR_INVALID_HANDLE);
+        int r=wfmo_try_consume_locked(c,count,arr,wait_all,&first);
+        if(r<0){ gunlock(); cs25_wait_end(w25);
+            set_err(c,ERR_INVALID_HANDLE);
             ret_stdcall(c,WAIT_FAILED,4); return; }
-        if(r){ cs25_wait_end(w25); ret_stdcall(c,WAIT_OBJECT_0+(wait_all?0:first),4); return; }
-        if(timeout==0){ cs25_wait_end(w25); ret_stdcall(c,WAIT_TIMEOUT,4); return; }
-        if(timeout!=0xffffffffu && mono_us()>=deadline){
-            cs25_wait_end(w25); ret_stdcall(c,WAIT_TIMEOUT,4); return; }
-        io_add(&io_stats.wait_polls,1);
-        sleep_ms(1);
+        if(r){ gunlock(); cs25_wait_end(w25);
+            io_add(&io_stats.wait_calls,1);
+            io_add(&io_stats.wait_us,mono_us()-wt0);
+            ret_stdcall(c,WAIT_OBJECT_0+(wait_all?0:first),4); return; }
+        if(timeout==0||(timeout!=0xffffffffu&&mono_us()>=deadline)){
+            gunlock(); cs25_wait_end(w25);
+            io_add(&io_stats.wait_calls,1);
+            io_add(&io_stats.wait_us,mono_us()-wt0);
+            ret_stdcall(c,WAIT_TIMEOUT,4); return; }
+        wait_cond_sleep(timeout,deadline);
     }
 }
 static uint32_t event_common(Cpu*c,int manual,int initial){
@@ -1859,7 +1993,8 @@ void ac4_k32_SetEvent(Cpu*c){ Handle*hd=handle_get(arg(c,0));
         arg(c,0),hd?hd->type:-1,mem_r32(c,c->esp)); }
     if(!hd||hd->type!=H_EVENT){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,1); return; }
     glock(); hd->signaled=1; hd->last_set_tid=ac4_teb_r32(c,0x24);
-    hd->last_set_ret=mem_r32(c,c->esp); gunlock(); ret_stdcall(c,1,1); }
+    hd->last_set_ret=mem_r32(c,c->esp);
+    wait_broadcast_locked(); gunlock(); ret_stdcall(c,1,1); }
 void ac4_k32_ResetEvent(Cpu*c){ Handle*hd=handle_get(arg(c,0));
     { static int te=-1; if(te<0) te=getenv("AC4_TRACE_EVENTS")?1:0;
       if(te) fprintf(stderr,"[ev18] reset h=%x type=%d ret=%x\n",
@@ -1888,7 +2023,7 @@ void ac4_k32_ReleaseSemaphore(Cpu*c){
     if(guest_ok(c,prevp,4)) mem_w32(c,prevp,(uint32_t)hd->count);
     hd->count+=(int32_t)arg(c,1);
     if(hd->max_count && hd->count>hd->max_count) hd->count=hd->max_count;
-    gunlock(); ret_stdcall(c,1,3);
+    wait_broadcast_locked(); gunlock(); ret_stdcall(c,1,3);
 }
 void ac4_k32_GetExitCodeThread(Cpu*c){
     Handle*hd=handle_get(arg(c,0)); uint32_t outp=arg(c,1);
@@ -1906,10 +2041,8 @@ void ac4_k32_SleepEx(Cpu*c){ uint32_t ms=arg(c,0), alertable=arg(c,1);
     if(alertable&&apc_pending()){ apc_deliver_current(c);
         ret_stdcall(c,WAIT_IO_COMPLETION,2); return; }
     if(ms==0) sched_yield();
-    else if(alertable){ uint64_t dl=mono_us()+(uint64_t)ms*1000ull;
-        while(mono_us()<dl){ if(apc_pending()){ apc_deliver_current(c);
-            ret_stdcall(c,WAIT_IO_COMPLETION,2); return; } sleep_ms(1); } }
-    else sleep_ms(ms);
+    else sleep_ms(ms); /* alertable: APCs queue same-thread only
+     * (checked above), none can arrive mid-sleep; was 1ms poll */
     ret_stdcall(c,0,2); }
 void ac4_k32_SwitchToThread(Cpu*c){
     if(spin23_on()) spin23_log(c,"switch",0,0);
@@ -2486,6 +2619,8 @@ void ac4_k32_SetThreadPriority(Cpu*c){
     if(log_sample(2,10,50))
         fprintf(stderr,"AC4 SetThreadPriority h=0x%x prio=%d tid=%u ret=0x%x\n",
         arg(c,0),(int32_t)arg(c,1),ac4_teb_r32(c,0x24),mem_r32(c,c->esp));
+    if((int32_t)arg(c,1)>0) io_add(&io_stats.thr_prio_hi,1);
+    else if((int32_t)arg(c,1)<0) io_add(&io_stats.thr_prio_lo,1);
     if(hd&&hd->type==H_THREAD&&hd->thread)
         ac4_thread_set_priority(hd->thread,(int32_t)arg(c,1));
     ret_stdcall(c,1,2); }
@@ -2504,18 +2639,27 @@ void ac4_k32_WaitForMultipleObjectsEx(Cpu*c){
     int w25=cs25_wait_begin(c,alertable?"wfmoex-alert":"wfmoex",arr,timeout);
     cs25_wait_handles(w25,c,count,arr);
     uint64_t deadline=mono_us()+(uint64_t)timeout*1000ull;
+    /* APCs queue only on the issuing thread (file_ex_common,
+     * same thread), so a pending APC is visible before the
+     * wait and none can arrive during it: check once, then
+     * condvar-sleep like WFMO (was 1ms poll). */
+    if(alertable&&apc_pending()){ cs25_wait_end(w25);
+        apc_deliver_current(c);
+        ret_stdcall(c,WAIT_IO_COMPLETION,5); return; }
+    glock();
     for(;;){
-        if(alertable&&apc_pending()){ cs25_wait_end(w25); apc_deliver_current(c);
-            ret_stdcall(c,WAIT_IO_COMPLETION,5); return; }
         uint32_t first=WAIT_TIMEOUT;
-        int r=wfmo_try_consume(c,count,arr,wait_all,&first);
-        if(r<0){ cs25_wait_end(w25); set_err(c,ERR_INVALID_HANDLE);
+        int r=wfmo_try_consume_locked(c,count,arr,wait_all,&first);
+        if(r<0){ gunlock(); cs25_wait_end(w25);
+            set_err(c,ERR_INVALID_HANDLE);
             ret_stdcall(c,WAIT_FAILED,5); return; }
-        if(r){ cs25_wait_end(w25); ret_stdcall(c,WAIT_OBJECT_0+(wait_all?0:first),5); return; }
+        if(r){ gunlock(); cs25_wait_end(w25);
+            ret_stdcall(c,WAIT_OBJECT_0+(wait_all?0:first),5); return; }
         if(timeout==0||(timeout!=0xffffffffu&&mono_us()>=deadline)){
-            cs25_wait_end(w25); ret_stdcall(c,WAIT_TIMEOUT,5); return; }
-        io_add(&io_stats.wait_polls,1);
-        sleep_ms(1); } }
+            gunlock(); cs25_wait_end(w25);
+            ret_stdcall(c,WAIT_TIMEOUT,5); return; }
+        wait_cond_sleep(timeout,deadline);
+    } }
 void ac4_k32_MoveFileA(Cpu*c){ char a[512],b[512],ra[1024],rb[1024],src[1024],dst[1024];
     if(guest_str(c,arg(c,0),a,sizeof a)<0||guest_str(c,arg(c,1),b,sizeof b)<0){
         ret_stdcall(c,0,2); return; }
@@ -3192,8 +3336,10 @@ static void file_ex_common(Cpu*c,int is_write){
         io_add(&io_stats.read_bytes,done);
         io_add(&io_stats.read_us,dt); io_max(&io_stats.read_max_us,dt);
         if(texcorr_is_forge(dirpath)){
+            io_add(&io_stats.forge_read_calls,1);
             io_add(&io_stats.forge_read_bytes,done);
-            io_add(&io_stats.forge_read_us,dt); } }
+            io_add(&io_stats.forge_read_us,dt); }
+        io_read_hist(dirpath,n,done); }
     if(is_write) w36_io(dirpath,1,pos_before,done);
     if(done<n) err=is_write?5u:38u; /* ERROR_ACCESS_DENIED-ish / HANDLE_EOF */
     /* Publish completion, then QUEUE routine as APC (phase 17);
@@ -3205,7 +3351,8 @@ static void file_ex_common(Cpu*c,int is_write){
     if(cb) apc_queue_current(cb,err,done,ov);
     else if(ov&&guest_ok(c,ov,20)){ uint32_t hev=mem_r32(c,ov+16);
         if(hev){ Handle*eh=handle_get(hev);
-            if(eh&&eh->type==H_EVENT){ glock(); eh->signaled=1; gunlock(); } } }
+            if(eh&&eh->type==H_EVENT){ glock(); eh->signaled=1;
+                wait_broadcast_locked(); gunlock(); } } }
     ret_stdcall(c,1,5);
 }
 void ac4_k32_ReadFileEx(Cpu*c){ file_ex_common(c,0); }

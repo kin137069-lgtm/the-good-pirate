@@ -78,12 +78,20 @@ typedef struct {
     uint64_t lock_wait_us;
     uint64_t wait_calls, wait_us, wait_max_us, wait_polls;
     uint64_t guest_low_reads, guest_low_writes_suppressed;
+    /* Round11 runtime/thread/streaming census. */
+    uint64_t thr_created, thr_prio_hi, thr_prio_lo;
+    uint64_t cs_enter, cs_contended, cs_wait_us;
+    uint64_t heap_coalesce, realloc_inplace;
+    uint64_t read_hist_4k, read_hist_64k, read_hist_256k, read_hist_big;
+    uint64_t forge_read_calls, pck_read_calls, pck_read_bytes;
 } Ac4IoStats;
+void ac4_k32_notify_waiters(void); /* thread-exit wake for condvar waits */
 void ac4_k32_io_stats(Ac4IoStats*out);
 /* Round7 RAM split: guest heap/VA arena live bytes (the
  * non-GPU remainder ram2138-gpu1446 had no guest split;
  * arena dump existed but only host harness called it). */
 typedef struct { uint64_t heap_used, va_used;
+                 uint64_t heap_free, va_free, heap_largest_free;
                  uint32_t heap_n, va_n, nallocs; } Ac4ArenaStats;
 void ac4_arena_stats(Ac4ArenaStats*out);
 

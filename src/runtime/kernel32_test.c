@@ -18,6 +18,7 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <time.h>
 
 static Cpu cpu; static int checks, failures;
 void ac4_test_thread_fn(Cpu*c){ /* stdcall param at [esp+4] */
@@ -115,6 +116,33 @@ int main(void){
           && mem_r32(&cpu,oldp)==0x04,"VirtualProtect old");
     CHECK(CALL3(ac4_k32_VirtualFree,va,0,0x8000)==1,"VirtualFree release");
     CHECK(CALL3(ac4_k32_VirtualFree,va,0,0x8000)==0,"VirtualFree double fails");
+    /* round11: reserve-only then first commit reads zero;
+     * recommit preserves live contents */
+    uint32_t rv=CALL4(ac4_k32_VirtualAlloc,0,0x20000,0x2000,0x04);
+    CHECK(rv>=AC4_VA_BASE,"VirtualAlloc reserve-only");
+    cpu.mem[rv+0x1000]=0x5a; /* stale bytes in reservation */
+    CHECK(CALL4(ac4_k32_VirtualAlloc,rv,0x10000,0x1000,0x04)==rv,
+          "VirtualAlloc commit in reservation");
+    CHECK(cpu.mem[rv+0x1000]==0,"first commit zeroed");
+    cpu.mem[rv+0x1000]=0x5a;
+    CHECK(CALL4(ac4_k32_VirtualAlloc,rv,0x10000,0x1000,0x04)==rv
+          && cpu.mem[rv+0x1000]==0x5a,"recommit preserves");
+    CHECK(CALL3(ac4_k32_VirtualFree,rv,0,0x8000)==1,"VirtualFree reserve");
+    /* round11: adjacent heap frees coalesce; shrink realloc
+     * stays in place; in-place-only growth fails */
+    uint32_t ca=CALL3(ac4_k32_HeapAlloc,AC4_PROCESS_HEAP,0,0x10000);
+    uint32_t cb=CALL3(ac4_k32_HeapAlloc,AC4_PROCESS_HEAP,0,0x10000);
+    CHECK(ca&&cb&&cb>ca,"coalesce alloc pair");
+    CALL3(ac4_k32_HeapFree,AC4_PROCESS_HEAP,0,ca);
+    CALL3(ac4_k32_HeapFree,AC4_PROCESS_HEAP,0,cb);
+    uint32_t cc=CALL3(ac4_k32_HeapAlloc,AC4_PROCESS_HEAP,0,0x1f000);
+    CHECK(cc&&cc<=ca&&cc+0x1f000>cb,"coalesced block reused for large alloc");
+    uint32_t cd=CALL4(ac4_k32_HeapReAlloc,AC4_PROCESS_HEAP,0,cc,0x1000);
+    CHECK(cd==cc&&CALL3(ac4_k32_HeapSize,AC4_PROCESS_HEAP,0,cc)==0x1000,
+          "shrink realloc in place");
+    CHECK(CALL4(ac4_k32_HeapReAlloc,AC4_PROCESS_HEAP,0x10,cc,0x200000)==0,
+          "in-place-only growth fails");
+    CALL3(ac4_k32_HeapFree,AC4_PROCESS_HEAP,0,cc);
 
     /* file create/write/read/seek under save root */
     uint32_t h=CALL7(ac4_k32_CreateFileA,gstr("C:\\savegame\\slot1.sav"),
@@ -276,6 +304,23 @@ int main(void){
     CHECK(CALL2(ac4_k32_WaitForSingleObject,ev,0)==0,"event signaled");
     CHECK(CALL2(ac4_k32_WaitForSingleObject,ev,0)==0x102,"auto-reset consumed");
     CALL1(ac4_k32_CloseHandle,ev);
+    /* round11 condvar waits: finite timeout honoured (not a
+     * 1ms-poll busy return, not a hang), WFMO any/all */
+    { uint32_t ev2=CALL4(ac4_k32_CreateEventA,0,1,0,0);
+      struct timespec ts0,ts1; clock_gettime(CLOCK_MONOTONIC,&ts0);
+      CHECK(CALL2(ac4_k32_WaitForSingleObject,ev2,60)==0x102,
+            "condvar wait timeout");
+      clock_gettime(CLOCK_MONOTONIC,&ts1);
+      long ms=(ts1.tv_sec-ts0.tv_sec)*1000
+             +(ts1.tv_nsec-ts0.tv_nsec)/1000000;
+      CHECK(ms>=40&&ms<5000,"condvar timeout duration sane");
+      uint32_t arr=gbuf(8); mem_w32(&cpu,arr,ev2); mem_w32(&cpu,arr+4,ev2);
+      CHECK(CALL4(ac4_k32_WaitForMultipleObjects,2,arr,0,0)==0x102,
+            "WFMO any timeout");
+      CALL1(ac4_k32_SetEvent,ev2);
+      CHECK(CALL4(ac4_k32_WaitForMultipleObjects,2,arr,1,0)==0,
+            "WFMO all signaled");
+      CALL1(ac4_k32_CloseHandle,ev2); }
 
     /* phase 37 ini persistence (AC4_INI_PERSIST gate, cached per
      * process: run this binary once with =1 and once with =0/unset).

@@ -66,12 +66,13 @@
             if(f<0){self->_bakeLabel.text=stage;
                 self->_bakeBar.alpha=0;self->_bakeLabel.alpha=1;
                 lastStage=stage;lastF=0;return;}
-            if([stage isEqualToString:lastStage]&&f<lastF&&f<1.0f)
-                f=lastF;
-            lastStage=stage;lastF=f;
-            self->_bakeBar.progress=f;
-            self->_bakeLabel.text=[NSString stringWithFormat:@"%@ %.0f%%",stage,f*100];
-            if(f>=1.0f){self->_bakeBar.progress=1.0f;lastF=0;
+            float ff=f; /* round11 CI fix: f is block-captured */
+            if([stage isEqualToString:lastStage]&&ff<lastF&&ff<1.0f)
+                ff=lastF;
+            lastStage=stage;lastF=ff;
+            self->_bakeBar.progress=ff;
+            self->_bakeLabel.text=[NSString stringWithFormat:@"%@ %.0f%%",stage,ff*100];
+            if(ff>=1.0f){self->_bakeBar.progress=1.0f;lastF=0;
                 /* Phase 62: building done -> line hides before
                  * guest first frame; never over disclaimer/menu. */
                 self->_bakeBar.alpha=0;self->_bakeLabel.alpha=0;}

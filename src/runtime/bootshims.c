@@ -769,7 +769,8 @@ static void audiocb_call(Cpu*c,AudiocbVoice*v,int slot,uint32_t a1,int nargs){
 static int audiosink_wait_clock(AudiocbVoice*v,uint64_t boundary){
     uint64_t wait_start=audiocb_mono_ns(), last_clock=
         ac4_audio_sink_clock_frames();
-    int stall_logged=0, polls=0;
+    int stall_logged=0;
+    uint64_t slept_ns=0;
     for(;;){
         uint64_t clock=ac4_audio_sink_clock_frames();
         if(clock>=boundary) return 0;
@@ -785,11 +786,23 @@ static int audiosink_wait_clock(AudiocbVoice*v,uint64_t boundary){
                 v->voice_va,(unsigned long long)clock,
                 (unsigned long long)boundary);
         }
-        if((++polls%200)==0){ /* ~100 ms: destroyed check */
+        if(slept_ns>=100000000ull){ /* ~100 ms: destroyed check */
+            slept_ns=0;
             audiocb_lock(); int d=v->destroyed; audiocb_unlock();
             if(d) return 1;
         }
-        struct timespec ts; ts.tv_sec=0; ts.tv_nsec=500000; /* 500 us */
+        /* Round11: was a fixed 500us poll (2000 wakeups/s on
+         * the audio callback thread for a 21.3ms quantum).
+         * Sleep half the estimated time to the boundary
+         * (device clock advances in realtime), clamped
+         * [500us,5ms]: fine poll only near the boundary,
+         * stall/destroyed checks unchanged. */
+        uint64_t remain=boundary-clock;
+        uint64_t est_ns=remain*1000000000ull/(v->rate?v->rate:48000)/2;
+        if(est_ns<500000ull) est_ns=500000ull;
+        if(est_ns>5000000ull) est_ns=5000000ull;
+        slept_ns+=est_ns;
+        struct timespec ts; ts.tv_sec=0; ts.tv_nsec=(long)est_ns;
         nanosleep(&ts,NULL);
     }
 }
@@ -2362,9 +2375,18 @@ void ac4_boot_wglDeleteContext(Cpu*c){ ret_s(c,1,1); }
 void ac4_boot_glGetString(Cpu*c){ ret_s(c,guest_dup(c,"AC4 Metal"),1); }
 
 /* ---- GFSDK (cdecl, generic success) ---- */
+static Ac4BinkStats bink_stats; /* fwd: defined with Bink state */
 void ac4_boot_GFSDK_Generic(Cpu*c){
-    fprintf(stderr,"AC4 GFSDK generic call ret=%08x args=%08x %08x %08x (success)\n",
-            mem_r32(c,c->esp),arg(c,0),arg(c,1),arg(c,2)); /* phase89 crash-point discriminator */
+    /* Round11: this logged EVERY call unbuffered -- SSAO/
+     * ShadowLib/Godrays render entry points are per-frame, so
+     * the render thread paid a stderr line per frame. Sample
+     * first 20 + every 1000th (phase89 discriminator kept),
+     * count all into the verdict. Return unchanged. */
+    uint64_t n=__sync_fetch_and_add(&bink_stats.gfsdk_calls,1)+1;
+    if(n<=20||n%1000==0)
+        fprintf(stderr,"AC4 GFSDK generic call #%llu ret=%08x args=%08x %08x %08x (success)\n",
+            (unsigned long long)n,
+            mem_r32(c,c->esp),arg(c,0),arg(c,1),arg(c,2));
     ret_c(c,0); }
 void ac4_boot_GFSDK_GSA_InitializeSDK(Cpu*c){ ret_c(c,1); }
 void ac4_boot_GFSDK_GSA_ReleaseSDK(Cpu*c){ ret_c(c,0); }
@@ -2392,9 +2414,8 @@ void ac4_boot_GFSDK_PSM_Create(Cpu*c){
     if(arg(c,0)>=0x10000&&gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),0);
     ret_c(c,1); }
 
-/* Round6 movie/save counters (defined with Bink state below;
- * declared here so UPLAY_SAVE stubs count into the verdict). */
-static Ac4BinkStats bink_stats;
+/* Round6 movie/save counters: bink_stats defined above with
+ * the GFSDK stubs (round11) so UPLAY_SAVE stubs count too. */
 /* ---- Uplay offline (cdecl). DLC owned, no network, no events. ---- */
 /* Phase 16 track B: AC4_TRACE_UPLAY=1 logs every offline Uplay/Steam
  * shim answer (first 3 + every 1000th per name) with args and caller,

@@ -212,7 +212,11 @@
                "build=arch_mb%llu add_ok%llu ser_ms%llu ser_skip%llu "
                "fncomp%llu/%llums build_ms%llu prebuild_ms%llu "
                "recipes_exact_total%llu dupes%llu cmp_lod%llu "
-               "gs_fb%llu/%08x hsds_fb%llu/%08x",
+               "gs_fb%llu/%08x hsds_fb%llu/%08x "
+               "runtime=thr%llu prio%llu/%llu cs%llu cont%llu "
+               "cs_wait_ms%llu coal%llu realloc_ip%llu wake%llu "
+               "rdh%llu/%llu/%llu/%llu forge_rd%llu pck%lluMB/%llu "
+               "gfsdk%llu frag%llu/%lluMB",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -443,7 +447,26 @@
                (unsigned long long)st.gs_fallback_draws,
                st.first_gs_fnv,
                (unsigned long long)st.hs_ds_fallback_draws,
-               st.first_hs_ds_fnv);
+               st.first_hs_ds_fnv,
+               (unsigned long long)io.thr_created,
+               (unsigned long long)io.thr_prio_hi,
+               (unsigned long long)io.thr_prio_lo,
+               (unsigned long long)io.cs_enter,
+               (unsigned long long)io.cs_contended,
+               (unsigned long long)(io.cs_wait_us/1000),
+               (unsigned long long)io.heap_coalesce,
+               (unsigned long long)io.realloc_inplace,
+               (unsigned long long)io.wait_polls,
+               (unsigned long long)io.read_hist_4k,
+               (unsigned long long)io.read_hist_64k,
+               (unsigned long long)io.read_hist_256k,
+               (unsigned long long)io.read_hist_big,
+               (unsigned long long)io.forge_read_calls,
+               (unsigned long long)(io.pck_read_bytes>>20),
+               (unsigned long long)io.pck_read_calls,
+               (unsigned long long)bk.gfsdk_calls,
+               (unsigned long long)(ar.heap_free>>20),
+               (unsigned long long)(ar.heap_largest_free>>20));
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

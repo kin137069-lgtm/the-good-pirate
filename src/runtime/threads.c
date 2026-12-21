@@ -2,6 +2,7 @@
 #include "threads.h"
 #include "loader.h"
 #include "runtime.h"
+#include "kernel32.h" /* round11 wait notify */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -81,23 +82,55 @@ void ac4_thread_exit_current(uint32_t code){
     pthread_mutex_lock(&t->mtx);
     t->exit_code=code; t->done=1; pthread_cond_broadcast(&t->cond);
     pthread_mutex_unlock(&t->mtx);
+    ac4_k32_notify_waiters(); /* round11: wake condvar waiters */
     pthread_exit(NULL);
 }
 static int win_prio_to_nice(int p){
     if(p>=15) return -5; if(p>=1) return 0; if(p==0) return 3;
     if(p==-1) return 6; if(p==-2) return 10; return 19;
 }
+/* Round11: on iOS apply_priority was a NO-OP (AC4_IOS_SHIM
+ * build, host_tid only set on Linux), so guest priorities --
+ * render/frame +1, job/streaming workers -1 -- were stored and
+ * ignored: every guest thread ran at default QoS and workers
+ * competed equally with the frame thread on 2P+4E. Map to
+ * Darwin QoS classes (values from sys/qos.h). */
+#ifdef __APPLE__
+typedef unsigned int ac4_qos_t;
+int pthread_set_qos_class_np(pthread_t,ac4_qos_t,int);
+int pthread_set_qos_class_self_np(ac4_qos_t,int);
+static ac4_qos_t win_prio_to_qos(int p){
+    if(p>=2) return 0x21; /* USER_INTERACTIVE */
+    if(p==1) return 0x19; /* USER_INITIATED */
+    if(p==0) return 0x15; /* DEFAULT */
+    if(p==-1) return 0x11; /* UTILITY */
+    return 0x09; /* BACKGROUND */
+}
+#endif
 static void apply_priority(Ac4Thread*t){
-#ifndef AC4_IOS_SHIM
+#ifdef __APPLE__
+    if(t->started) pthread_set_qos_class_np(t->host,
+                                             win_prio_to_qos(t->win_prio),0);
+#elif !defined(AC4_IOS_SHIM)
     if(t->host_tid) setpriority(PRIO_PROCESS,t->host_tid,
                                  win_prio_to_nice(t->win_prio));
+#endif
+}
+static void apply_priority_self(Ac4Thread*t){
+#ifdef __APPLE__
+    pthread_set_qos_class_self_np(win_prio_to_qos(t->win_prio),0);
+#else
+    apply_priority(t);
 #endif
 }
 void ac4_thread_set_priority(Ac4Thread*t,int win_prio){
     if(!t) return;
     pthread_mutex_lock(&t->mtx); t->win_prio=win_prio;
+    int started=t->started;
     pthread_mutex_unlock(&t->mtx);
-    apply_priority(t);
+    /* Suspended/not-yet-started: thread_main self-applies the
+     * stored priority at start; started: apply to the pthread. */
+    if(started) apply_priority(t);
 }
 static void* thread_main(void*arg){
     Ac4Thread*t=(Ac4Thread*)arg;
@@ -105,11 +138,13 @@ static void* thread_main(void*arg){
 #ifndef AC4_IOS_SHIM
     t->host_tid=(int)syscall(SYS_gettid);
 #endif
-    apply_priority(t);
+    apply_priority_self(t);
     pthread_mutex_lock(&t->mtx);
     while(t->suspend_count>0 && !t->done) pthread_cond_wait(&t->cond,&t->mtx);
     t->started=1;
     pthread_mutex_unlock(&t->mtx);
+    apply_priority_self(t); /* priority may have been set while
+     * suspended (set_priority skips unstarted threads) */
     Cpu*c=&t->cpu; ac4_tls_cpu=c;
     Ac4Fn fn=ac4_lookup_fn(t->start_va);
     if(!fn) ac4_unknown_va(c,t->start_va,"thread_start");
@@ -119,6 +154,7 @@ static void* thread_main(void*arg){
     pthread_mutex_lock(&t->mtx);
     t->exit_code=c->eax; t->done=1; pthread_cond_broadcast(&t->cond);
     pthread_mutex_unlock(&t->mtx);
+    ac4_k32_notify_waiters(); /* round11: wake condvar waiters */
     fprintf(stderr,"AC4 guest thread tid=%u exited code=%u\n",t->tid,t->exit_code);
     return NULL;
 }
