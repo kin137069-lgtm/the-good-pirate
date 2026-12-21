@@ -70,8 +70,10 @@ static void *ac4_stderr_writer(void *arg){
         g_err_size+=(unsigned long long)n;
         /* Phase88: flush stderr file at most every ~2s so an
          * early grab/kill does not lose the buffered tail. */
-        { static time_t last_sync; time_t now=time(NULL);
-          if(now-last_sync>=2){ last_sync=now; fsync(g_err_fd); } }
+        { static long last_sync; struct timespec ts;
+          clock_gettime(CLOCK_MONOTONIC,&ts);
+          if(ts.tv_sec-last_sync>=2){ last_sync=ts.tv_sec;
+              fsync(g_err_fd); } }
         if(g_err_size>kAC4LogRuntimeCap){
             ac4_trim_fd_tail(g_err_fd,g_err_size,kAC4LogRuntimeKeep);
             g_err_size=kAC4LogRuntimeKeep; }
