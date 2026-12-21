@@ -274,6 +274,19 @@ id<MTLBuffer> buf_of(Ac4MetalHandle h, ResPtr *owner = nullptr) {
     if (owner) *owner = r;
     return r->buf;
 }
+/* Phase 75: small SRV/UAV buffers are allocated padded to 64KB
+ * (see create_buffer) so a shader index a few elements past the
+ * guest end reads/writes zeros instead of GPU page-faulting the
+ * whole queue (0.73 rain dispatch err=354). Guest-visible size
+ * stays bdesc.byte_width everywhere copies/clears/readback bound
+ * by it; only shader addressing sees the pad. */
+NSUInteger guest_buf_len(Ac4MetalHandle h, id<MTLBuffer> b) {
+    if (!b) return 0;
+    ResPtr owner; buf_of(h, &owner);
+    if (owner && owner->bdesc.byte_width)
+        return std::min<NSUInteger>(owner->bdesc.byte_width, b.length);
+    return b.length;
+}
 uint32_t hash_words(const uint32_t *w, size_t n, uint32_t seed = 2166136261u) {
     uint32_t h = seed;
     for (size_t i = 0; i < n; i++) { h ^= w[i]; h *= 16777619u; h ^= h >> 13; }
@@ -1833,8 +1846,22 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
               fprintf(stderr, " u%d=%s", slot, t ? "tex" : "buf");
               if (t) fprintf(stderr, "%lux%lu", (unsigned long)t.width,
                              (unsigned long)t.height);
-              else if (b) fprintf(stderr, "%luB",
-                                  (unsigned long)b.length);
+              else if (b) fprintf(stderr, "%luB@%lu",
+                                  (unsigned long)guest_buf_len(uh, b),
+                                  (unsigned long)buf_view_offset(uh, b));
+          }
+          fprintf(stderr, " srv:");
+          for (int slot = 0; slot < 8; slot++) {
+              Ac4MetalHandle sh = c.srv[AC4_STAGE_CS][slot];
+              if (!sh) continue;
+              id<MTLTexture> t = tex_of(sh);
+              id<MTLBuffer> b = t ? nil : buf_of(sh);
+              if (t) fprintf(stderr, " t%d=tex%lux%lu", slot,
+                             (unsigned long)t.width,
+                             (unsigned long)t.height);
+              else if (b) fprintf(stderr, " t%d=buf%luB@%lu", slot,
+                                  (unsigned long)guest_buf_len(sh, b),
+                                  (unsigned long)buf_view_offset(sh, b));
           }
           fprintf(stderr, "\n");
       } }
@@ -1920,7 +1947,8 @@ void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
     id<MTLTexture> dt = tex_of(dst_h), st = tex_of(src_h);
     id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
     if (db && sb) {
-        NSUInteger n = std::min(db.length, sb.length);
+        NSUInteger n = std::min(guest_buf_len(dst_h, db),
+                                guest_buf_len(src_h, sb));
         [enc copyFromBuffer:sb sourceOffset:0 toBuffer:db destinationOffset:0 size:n];
     } else if (dt && st) {
         id<MTLTexture> sv = tex_reinterpret(st, (uint32_t)dt.pixelFormat);
@@ -2046,10 +2074,12 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
     }
     if (db && sb) {
         uint32_t x0 = has_box ? box[0] : 0;
+        NSUInteger sl = guest_buf_len(src_h, sb);
+        NSUInteger dl = guest_buf_len(dst_h, db);
         NSUInteger n = has_box && box[3] > x0 ? box[3] - x0
-                                              : sb.length - std::min<NSUInteger>(x0, sb.length);
-        if (x0 >= sb.length || dx >= db.length) return;
-        n = std::min(n, std::min(sb.length - x0, db.length - dx));
+                                              : sl - std::min<NSUInteger>(x0, sl);
+        if (x0 >= sl || dx >= dl) return;
+        n = std::min(n, std::min(sl - x0, dl - dx));
         id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
         [enc copyFromBuffer:sb sourceOffset:x0 toBuffer:db
           destinationOffset:dx size:n];
@@ -2142,7 +2172,7 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
     }
     if (id<MTLBuffer> b = buf_of(uav)) {
         id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
-        [enc fillBuffer:b range:NSMakeRange(0, b.length)
+        [enc fillBuffer:b range:NSMakeRange(0, guest_buf_len(uav, b))
                   value:(uint8_t)(v[0] & 0xff)];
         logf_throttled("clearUAV buffer byte-fill approx", uav, v[0]);
         return;
@@ -2153,7 +2183,8 @@ void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
                  size_t bytes, uint32_t row_pitch) {
     if (!data || !bytes) return;
     ResPtr owner; id<MTLBuffer> b = buf_of(dst_h, &owner);
-    if (b) { memcpy(b.contents, data, std::min(bytes, (size_t)b.length)); return; }
+    if (b) { memcpy(b.contents, data,
+                    std::min(bytes, (size_t)guest_buf_len(dst_h, b))); return; }
     id<MTLTexture> t = tex_of(dst_h, nullptr, &owner);
     if (!t || !owner || owner->astc_placeholder) return;
     if (owner->tdesc.astc_mtl_format_override) {
@@ -2640,8 +2671,18 @@ void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
                                             256u<<20);
     if (bytes < d->byte_width)
         logf_throttled("buffer size clamped 256MB", h, d->byte_width);
-    @try { r->buf = [G.device newBufferWithLength:bytes options:MTLResourceStorageModeShared]; }
+    /* Phase 75 log-not-fault guard: SRV/UAV buffers under 64KB
+     * (rain RandomIndex is 16B) get a zero pad to 64KB. Shader
+     * indices a few elements past the guest end (structured
+     * component windows, counter+count reads) then touch zeros,
+     * not an unmapped page that poisons every later cb. Untouched
+     * pad pages stay non-resident; guest size unchanged. */
+    NSUInteger alloc = bytes;
+    if ((d->bind_flags & 0x88) && alloc < (64u<<10)) alloc = 64u<<10;
+    @try { r->buf = [G.device newBufferWithLength:alloc options:MTLResourceStorageModeShared]; }
     @catch(NSException*e){ fprintf(stderr,"[metal] buffer exception %s\n",e.reason?e.reason.UTF8String:"?"); r->buf=nil; }
+    if (r->buf && alloc > bytes)
+        memset((uint8_t *)r->buf.contents + bytes, 0, alloc - bytes);
     if (r->buf && init && init_bytes)
         memcpy(r->buf.contents, init, std::min<NSUInteger>(bytes, init_bytes));
     if (r->buf && init && init_bytes > (size_t)r->buf.length)
@@ -3533,7 +3574,7 @@ size_t ac4_metal_readback_data(Ac4MetalHandle res, uint32_t sub,
     if (!dst || !bytes) return 0;
     ResPtr owner; id<MTLBuffer> b = buf_of(res, &owner);
     if (b) {
-        size_t n = std::min(bytes, (size_t)b.length);
+        size_t n = std::min(bytes, (size_t)guest_buf_len(res, b));
         memcpy(dst, b.contents, n);
         if (row_pitch) *row_pitch = (uint32_t)n;
         return n;

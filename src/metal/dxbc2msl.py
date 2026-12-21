@@ -1042,16 +1042,55 @@ class Translator:
             return stmt if stmt else self.unsupported_stmt(ins)
         return self.unsupported_stmt(ins)
 
+    def _uint_ptr(self, name, o, const=False):
+        # Phase 75: byte-addressed view of a float4* buffer argument.
+        # Structured stride is in BYTES and may be 4/8/24 (rain
+        # RandomIndex stride 4, 16B buffer): the old float4-unit
+        # math max(1,stride//16) addressed element 1 at byte 16 --
+        # exactly past the 16B UAV -- and scaled every stride-4
+        # index 4x (0.73 first dispatch cs=16d7116c GPU page fault
+        # every frame, err to 354, red/black scene). All structured/
+        # raw/atomic addressing below is byte-exact now.
+        space = 'threadgroup' if o.type == 31 else 'device'
+        qual = ' const' if const and o.type == 7 else ''
+        return 'reinterpret_cast<%s%s uint*>(%s)' % (space, qual, name)
+
+    def _byte_load(self, name, o, byte_expr, mask):
+        # Only masked components are read: a .z-only load at the
+        # end of a 16B buffer must not read bytes 16..23.
+        ptr = self._uint_ptr(name, o, const=True)
+        parts = []
+        for i in range(4):
+            if (mask >> i) & 1:
+                parts.append('as_type<float>(%s[(%s) / 4u + %du])'
+                             % (ptr, byte_expr, i))
+            else:
+                parts.append('0.0f')
+        return 'float4(%s)' % ', '.join(parts)
+
+    def _byte_store(self, name, o, byte_expr, val, mask):
+        ptr = self._uint_ptr(name, o)
+        stmts = ['%s[(%s) / 4u + %du] = as_type<uint>((%s).%s);'
+                 % (ptr, byte_expr, i, val, COMP[i])
+                 for i in range(4) if (mask >> i) & 1]
+        return ' '.join(stmts) if stmts else '(void)(%s);' % val
+
     def imm_atomic(self, ins, n):
         ops = ins.operands
         # dest, uav/tgsm, coord(index, byte offset), value [, compare]
+        # Raw buffers: coord.x is a byte offset. Structured:
+        # coord.x = element index, coord.y = byte offset in element.
         name, info = self._buffer_name(ops[1])
         coord = self.src(ops[2], 'int'); val = self.src(ops[3], 'uint')
         if name is None or coord is None or val is None: return None
-        stride4 = max(1, info.get('stride', 16) // 16)
+        stride = info.get('stride', 16) or 16
         self.caveats['imm_atomic on structured/raw buffer via atomic_uint '
-                     'reinterpret (stride %dB)' % info.get('stride', 16)] += 1
-        idx = '(uint((%s).x) * %du + uint((%s).y) / 4u)' % (coord, stride4 * 4, coord)
+                     'reinterpret (stride %dB)' % stride] += 1
+        if str(info.get('kind', '')).endswith('raw'):
+            idx = '(uint((%s).x) / 4u)' % coord
+        else:
+            idx = '(uint((%s).x) * %du + uint((%s).y) / 4u)' % (
+                coord, max(1, stride // 4), coord)
         ptr = '&(reinterpret_cast<device atomic_uint*>(%s)[%s])' % (name, idx) \
             if ops[1].type != 31 else '&(reinterpret_cast<threadgroup atomic_uint*>(%s)[%s])' % (name, idx)
         fn = {'imm_atomic_iadd':'atomic_fetch_add_explicit',
@@ -1096,17 +1135,27 @@ class Translator:
             off = self.src(ops[1], 'int')
             name, info = self._buffer_name(ops[2])
             if off is None or name is None: return None
-            self.caveats['raw buffer load as float4 array (byte offset/16)'] += 1
-            return '%s[uint((%s).x) / 16u]' % (name, off)
+            self.caveats['raw buffer byte-addressed load'] += 1
+            return self._byte_load(name, ops[2],
+                                   'uint((%s).x)' % off,
+                                   self.dest_mask(ops[0]))
         # ld_structured dest, index, offset, resource
         idx = self.src(ops[1], 'int'); off = self.src(ops[2], 'int')
         name, info = self._buffer_name(ops[3])
         if idx is None or off is None or name is None: return None
-        stride4 = max(1, info.get('stride', 16) // 16)
-        self.caveats['structured buffer as float4 array, stride %dB' %
-                     info.get('stride', 16)] += 1
-        return '%s[uint((%s).x) * %du + uint((%s).x) / 16u]' % (
-            name, idx, stride4, off)
+        stride = info.get('stride', 16) or 16
+        self.caveats['structured buffer byte-addressed, stride %dB' %
+                     stride] += 1
+        if stride % 16 == 0 and self.dest_mask(ops[0]) == 0xf:
+            # Exact prior float4 path (guarded shaders unchanged);
+            # byte path below only where float4 units were wrong
+            # (stride 4/8/24) or a partial mask could over-read.
+            return '%s[uint((%s).x) * %du + uint((%s).x) / 16u]' % (
+                name, idx, stride // 16, off)
+        return self._byte_load(
+            name, ops[3],
+            'uint((%s).x) * %du + uint((%s).x)' % (idx, stride, off),
+            self.dest_mask(ops[0]))
 
     def buffer_store(self, ins, n):
         ops = ins.operands
@@ -1126,18 +1175,25 @@ class Translator:
             name, info = self._buffer_name(ops[0])
             off = self.src(ops[1], 'int'); val = self.src(ops[2])
             if name is None or off is None or val is None: return None
-            self.caveats['raw buffer store as float4 array (byte offset/16)'] += 1
-            return '%s[uint((%s).x) / 16u] = %s;' % (name, off, val)
+            self.caveats['raw buffer byte-addressed store'] += 1
+            return self._byte_store(name, ops[0],
+                                    'uint((%s).x)' % off, val,
+                                    ops[0].mask or 0xf)
         # store_structured uav, index, offset, value
         name, info = self._buffer_name(ops[0])
         idx = self.src(ops[1], 'int'); off = self.src(ops[2], 'int')
         val = self.src(ops[3])
         if name is None or idx is None or off is None or val is None: return None
-        stride4 = max(1, info.get('stride', 16) // 16)
-        self.caveats['structured buffer as float4 array, stride %dB' %
-                     info.get('stride', 16)] += 1
-        return '%s[uint((%s).x) * %du + uint((%s).x) / 16u] = %s;' % (
-            name, idx, stride4, off, val)
+        stride = info.get('stride', 16) or 16
+        self.caveats['structured buffer byte-addressed, stride %dB' %
+                     stride] += 1
+        if stride % 16 == 0 and (ops[0].mask or 0xf) == 0xf:
+            return '%s[uint((%s).x) * %du + uint((%s).x) / 16u] = %s;' % (
+                name, idx, stride // 16, off, val)
+        return self._byte_store(
+            name, ops[0],
+            'uint((%s).x) * %du + uint((%s).x)' % (idx, stride, off),
+            val, ops[0].mask or 0xf)
 
     # ---- MSL emission
     def _sig_by_reg(self, sig):
@@ -1310,7 +1366,10 @@ class Translator:
         body = []
         for slot in sorted(self.tgsm):
             g = self.tgsm[slot]
-            n = max(1, g['count'] * max(1, g['stride'] // 16))
+            # float4 units covering count*stride BYTES (phase75:
+            # stride 4/8 was over-allocated 4x/2x, addressing now
+            # byte-exact so allocation must match guest bytes).
+            n = max(1, (g['count'] * g['stride'] + 15) // 16)
             body.append('threadgroup float4 g%d[%d];' % (slot, n))
         if self.icb:
             vals = ', '.join('float4(%s)' % ', '.join(f32_literal(v) for v in quad)

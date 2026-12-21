@@ -15,6 +15,12 @@ static NSString *const kPreset=@"ac4.preset",*kTex=@"ac4.tex",*kScale=@"ac4.scal
 - (instancetype)init{if((self=[super init])){
     NSUserDefaults*d=NSUserDefaults.standardUserDefaults;
     if([d objectForKey:kPreset]){ _preset=[d integerForKey:kPreset];
+        /* Phase 75: a saved preset is the user's choice and is
+         * kept (0.73 overlay preset 2 = Medium, cap 3072, on the
+         * 4GB iPhone 11 Pro); only an out-of-range value falls
+         * back to Auto, which resolves Low/2048MB under 5GB. */
+        if(_preset<AC4PresetAuto||_preset>AC4PresetCustom)
+            _preset=AC4PresetAuto;
         _textureQuality=[d integerForKey:kTex];_renderScalePct=[d integerForKey:kScale];
         _effectsQuality=[d integerForKey:kFx];_fpsCap=[d integerForKey:kFps];
         _showPerfOverlay=[d boolForKey:kPerf];_touchControlsVisible=[d boolForKey:kTouch];

@@ -92,8 +92,22 @@ static void shader_cb(float f, void *ctx){
         NSString *exe=[self.gameRoot stringByAppendingPathComponent:@"AC4BFSP.exe"];
         AC4StageSet("boot-thread");
         AC4Settings *set=AC4Settings.shared;
+        /* Phase 75: 17 MSL shaders changed (structured byte
+         * addressing) under the same function names; a binary
+         * archive keyed by descriptor+name could serve the old
+         * faulting pipelines. Version the archive so building
+         * recompiles them before guest entry. Recorded keys are
+         * carried over so scene pipelines still prebuild. */
         NSString *archive=[self.supportRoot
-            stringByAppendingPathComponent:@"ac4-pipelines.mtlarchive"];
+            stringByAppendingPathComponent:@"ac4-pipelines-v75.mtlarchive"];
+        { NSFileManager *fm0=NSFileManager.defaultManager;
+          NSString *oldKeys=[[self.supportRoot
+              stringByAppendingPathComponent:@"ac4-pipelines.mtlarchive"]
+              stringByAppendingString:@".keys"];
+          NSString *newKeys=[archive stringByAppendingString:@".keys"];
+          if(![fm0 fileExistsAtPath:newKeys]&&
+             [fm0 fileExistsAtPath:oldKeys])
+              [fm0 copyItemAtPath:oldKeys toPath:newKeys error:nil]; }
         /* Phase 65 (Hamza: "add the msl to the ipa to replace
          * it"): bundled msl wins outright, checked by explicit
          * bundle path so a stale Documents/msl can never override
@@ -213,7 +227,7 @@ static void shader_cb(float f, void *ctx){
            * so the bundled fixed shaders rebuild even where an old
            * Documents/msl build left a matching count/bytes marker. */
           NSString *want=[NSString stringWithFormat:
-              @"v=72-int-attr n=%lu bytes=%llu\n",
+              @"v=75-structured-bytes n=%lu bytes=%llu\n",
               (unsigned long)count,bytes];
           NSString *have=[NSString stringWithContentsOfFile:marker
               encoding:NSUTF8StringEncoding error:nil];
