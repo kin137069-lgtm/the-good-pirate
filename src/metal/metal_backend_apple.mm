@@ -210,7 +210,8 @@ struct Global {
     double bc_vp[6] = {1e30,1e30,1e30,1e30,1e30,1e30};
     int64_t bc_sc[4] = {-1,-1,-1,-1};
     std::atomic<uint64_t> gpu_ms_sum{0}, gpu_cb_n{0}, gpu_ms_max{0};
-    std::unordered_set<uint64_t> recipe_hashes;
+    std::unordered_set<uint64_t> recipe_hashes; /* exact v1 only */
+    std::unordered_set<uint64_t> recipe_seed_hashes; /* phase87 v2 */
     bool recipes_loaded = false;
     std::unordered_map<uint32_t, bool> fn_is_placeholder; /* phase63 */
     std::unordered_map<uint32_t, std::vector<int>> depth_slots_by_fnv;
@@ -1136,9 +1137,18 @@ void recipes_load_hashes() {
     std::string p = recipes_path(); if (p.empty()) return;
     FILE *fp = fopen(p.c_str(), "rb"); if (!fp) return;
     PipeRecipe r;
-    while (fread(&r, sizeof r, 1, fp) == 1)
-        if (r.magic == 0xAC4E8601u)
+    while (fread(&r, sizeof r, 1, fp) == 1) {
+        if (r.magic != 0xAC4E8601u) continue;
+        /* Phase87: v1 = exact runtime recipe (dedup set for
+         * record_recipe); v2 = seeded generic entry. A seeded
+         * hash must NOT block exact recording later, so the
+         * sets stay separate. */
+        if (r.version == 2)
+            G.recipe_seed_hashes.insert(
+                ac4_metal_pipeline_key_hash(&r.key));
+        else
             G.recipe_hashes.insert(ac4_metal_pipeline_key_hash(&r.key));
+    }
     fclose(fp);
 }
 void record_recipe(const Ac4PipelineKey &key, const BlendParsed *blend,
@@ -4264,39 +4274,124 @@ int ac4_metal_prebuild_recipes(void) {
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
       recipes_load_hashes(); p = recipes_path(); }
     if (p.empty()) return 0;
+    /* Phase87 (0.84 first session prebuilt=0): exact recipes
+     * only exist after a session creates pipelines at runtime.
+     * With none on file yet, seed bounded generic entries
+     * (version=2, first 256 recorded keys = earliest touched
+     * menu/intro/scene pipelines) from <archive>.keys into the
+     * recipes file, so seeding persists and prebuilt>0 on the
+     * first launch too. Seeded entries are archive-warmed
+     * ONLY (from_bake): recorded keys carry no layout/blend,
+     * and a generic descriptor live-cached under an exact key
+     * would serve wrong vertex layout/blend (phase74). Exact
+     * runtime recording appends v1 entries beside them;
+     * prebuild then skips seeded twins of exact keys. */
+    { std::lock_guard<std::recursive_mutex> _l(g_mu);
+      if (G.recipe_hashes.empty() && G.recipe_seed_hashes.empty() &&
+          !G.archive_path.empty()) {
+          FILE *kf = fopen((G.archive_path + ".keys").c_str(), "rb");
+          if (kf) {
+              std::vector<PipeRecipe> seed;
+              Ac4PipelineKey k;
+              while (seed.size() < 256 &&
+                     fread(&k, sizeof k, 1, kf) == 1) {
+                  if (!k.vs_fnv && !k.cs_fnv) continue;
+                  uint64_t h = ac4_metal_pipeline_key_hash(&k);
+                  if (G.recipe_seed_hashes.count(h)) continue;
+                  PipeRecipe r{}; r.magic = 0xAC4E8601u;
+                  r.version = 2; r.key = k; r.sample_count = 1;
+                  r.mode = 1; /* generic descriptor */
+                  seed.push_back(r);
+                  G.recipe_seed_hashes.insert(h);
+              }
+              fclose(kf);
+              if (!seed.empty()) {
+                  FILE *fp = fopen(p.c_str(), "ab");
+                  if (fp) {
+                      fwrite(seed.data(), sizeof(PipeRecipe),
+                             seed.size(), fp);
+                      fclose(fp);
+                  }
+              }
+          }
+      } }
     FILE *fp = fopen(p.c_str(), "rb"); if (!fp) return 0;
-    int built = 0, total = 0;
+    std::vector<PipeRecipe> exact, seeded;
     PipeRecipe r;
     while (fread(&r, sizeof r, 1, fp) == 1) {
-        if (r.magic != 0xAC4E8601u || !r.key.vs_fnv) continue;
+        if (r.magic != 0xAC4E8601u) continue;
+        if (r.version == 2) seeded.push_back(r);
+        else exact.push_back(r);
+    }
+    fclose(fp);
+    int built = 0, total = 0;
+    for (auto &e : exact) {
+        if (!e.key.vs_fnv) continue;
         if (++total > 1024) break;
-        id<MTLFunction> vs = function_for_fnv(r.key.vs_fnv, AC4_STAGE_VS);
-        id<MTLFunction> ps = r.key.ps_fnv
-            ? function_for_fnv(r.key.ps_fnv, AC4_STAGE_PS) : nil;
+        id<MTLFunction> vs = function_for_fnv(e.key.vs_fnv, AC4_STAGE_VS);
+        id<MTLFunction> ps = e.key.ps_fnv
+            ? function_for_fnv(e.key.ps_fnv, AC4_STAGE_PS) : nil;
         if (!vs) continue;
-        BlendParsed blend = blend_decode(r.blend_words);
-        std::vector<Ac4InputElem> elems(r.elems, r.elems +
-            std::min(r.elem_count, 31u));
+        BlendParsed blend = blend_decode(e.blend_words);
+        std::vector<Ac4InputElem> elems(e.elems, e.elems +
+            std::min(e.elem_count, 31u));
         VtxLayout vl; vl.elems = elems.empty() ? nullptr : &elems;
         vl.elem_count = (uint32_t)elems.size();
-        memcpy(vl.strides, r.strides, sizeof vl.strides);
+        memcpy(vl.strides, e.strides, sizeof vl.strides);
         std::lock_guard<std::recursive_mutex> _l(g_mu);
-        if (render_pipeline(r.key, vs, ps,
-                            r.has_blend ? &blend : nullptr,
-                            r.sample_count ? r.sample_count : 1,
+        if (render_pipeline(e.key, vs, ps,
+                            e.has_blend ? &blend : nullptr,
+                            e.sample_count ? e.sample_count : 1,
                             vl.elems ? &vl : nullptr) != nil)
             built++;
     }
-    fclose(fp);
+    /* Seeded warm only while no exact recipe built: once exact
+     * prebuild works, the generic walk is redundant launch
+     * cost and stops. CS keys are exact by fnv alone, so a
+     * seeded CS pipeline is safe in the live cache. */
+    int seed_built = 0, seed_total = 0;
+    if (!built) {
+        for (auto &e : seeded) {
+            if (seed_total >= 256) break;
+            { std::lock_guard<std::recursive_mutex> _l(g_mu);
+              if (G.recipe_hashes.count(
+                      ac4_metal_pipeline_key_hash(&e.key)))
+                  continue; }
+            seed_total++;
+            if (e.key.cs_fnv && !e.key.vs_fnv) {
+                id<MTLFunction> fn =
+                    function_for_fnv(e.key.cs_fnv, AC4_STAGE_CS);
+                std::lock_guard<std::recursive_mutex> _l(g_mu);
+                if (fn && compute_pipeline(e.key.cs_fnv, fn, true))
+                    seed_built++;
+                continue;
+            }
+            if (!e.key.vs_fnv) continue;
+            id<MTLFunction> vs =
+                function_for_fnv(e.key.vs_fnv, AC4_STAGE_VS);
+            id<MTLFunction> ps = e.key.ps_fnv
+                ? function_for_fnv(e.key.ps_fnv, AC4_STAGE_PS) : nil;
+            if (!vs) continue;
+            std::lock_guard<std::recursive_mutex> _l(g_mu);
+            if (render_pipeline(e.key, vs, ps, nullptr, 1, nullptr,
+                                true, true) != nil) /* archive-only */
+                seed_built++;
+        }
+    }
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
       G.stats.recipes_prebuilt = (uint64_t)built;
+      G.stats.recipes_seeded = (uint64_t)seed_built;
+      G.stats.recipes_seed_total = (uint64_t)seeded.size();
       /* launch prebuild is not gameplay compile: sync_pipe in
        * the verdict must stay a cutscene-compile counter. */
       G.stats.sync_pipe_compiles = 0;
       archive_serialize(); }
-    fprintf(stderr, "[ac4-metal] pipeline recipes prebuilt %d/%d\n",
-            built, total);
-    return built;
+    fprintf(stderr, "[ac4-metal] pipeline recipes prebuilt %d/%d "
+            "seeded %d/%d\n", built, total, seed_built, seed_total);
+    ac4_bake_log("pipeline recipes exact=%d/%d seeded=%d/%d "
+                 "seed_file=%zu", built, total, seed_built,
+                 seed_total, seeded.size());
+    return built + seed_built;
 }
 int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
                              void (*progress)(float, void *), void *ctx) {

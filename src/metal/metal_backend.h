@@ -376,7 +376,11 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx);
 /* Phase86: prebuild exact runtime pipeline recipes recorded by
  * prior sessions (<archive>.recipes) into the live cache before
  * guest entry, so scene pipelines are not compiled mid-cutscene.
- * Returns pipelines prebuilt (0 = none recorded yet). */
+ * Phase87: with no exact recipes yet, seed bounded generic
+ * entries from the recorded keys (<archive>.keys) into the same
+ * file and archive-warm them (never live-cached: a generic
+ * descriptor under an exact key would serve wrong layout/blend).
+ * Returns exact prebuilt + seeded warmed. */
 int ac4_metal_prebuild_recipes(void);
 /* Phase81: after building/bake, drop live functions/pipelines to
  * the configured cap (binary archive keeps them warm) so building
@@ -513,6 +517,14 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           gpu_ms_max, recipes_recorded,
                           recipes_prebuilt, msaa_downgraded_fx,
                           pace_waits, pace_wait_ms;
+                 /* Phase87 (0.85, appended): seeded generic
+                  * recipe entries (from recorded keys, archive-
+                  * warmed only, never live-cached under an exact
+                  * key) built at launch / present in the recipes
+                  * file, kept apart from exact recipes_* so the
+                  * verdict never claims exact prebuild it did
+                  * not do. 0.84 first session: recipes 0/0. */
+                 uint64_t recipes_seeded, recipes_seed_total;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting

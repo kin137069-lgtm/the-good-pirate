@@ -10,7 +10,8 @@
     uint64_t _lastPresents; NSDate*_lastTime; double _fps;
     uint64_t _ticks;
     /* Phase86 recent-window verdict state. */
-    uint64_t _vErr,_vDisc,_vGpuSum,_vGpuN,_vBinds,_vPresents; }
+    uint64_t _vErr,_vDisc,_vGpuSum,_vGpuN,_vBinds,_vPresents;
+    uint64_t _vSkipPipe,_vBlits; }
 + (instancetype)shared{static AC4Perf*s;static dispatch_once_t o;
     dispatch_once(&o,^{s=[AC4Perf new];});return s;}
 + (uint64_t)physFootprintBytes{
@@ -139,7 +140,9 @@
                "au_rendered=%llu au_consumed=%llu au_drift_ms=%lld watch=%s "
                "gpu_ms_avg=%llu gpu_ms_max=%llu binds_per_frame=%llu "
                "passes=%llu indices=%llu recipes=%llu/%llu msaa_fx=%llu "
-               "pace_waits=%llu pace_wait_ms=%llu err_new=%llu disc_new=%llu",
+               "pace_waits=%llu pace_wait_ms=%llu err_new=%llu disc_new=%llu "
+               "blocks=%s blits_new=%llu skip_new=%llu "
+               "recipes_seed=%llu/%llu",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -232,10 +235,30 @@
                (unsigned long long)st.pace_waits,
                (unsigned long long)st.pace_wait_ms,
                (unsigned long long)(st.cb_errors - _vErr),
-               (unsigned long long)(st.discarded_frames - _vDisc));
+               (unsigned long long)(st.discarded_frames - _vDisc),
+               /* Phase87 blocks verdict (0.83 black/blue/white
+                * blocks, 0.84 unproven): CHECK iff this window
+                * had new GPU errors, discarded frames, new
+                * skipped-pipeline draws, or presents advanced
+                * while blits froze (stale screen); OK_CANDIDATE
+                * only when none of those moved in scene. */
+               (!st.dispatches ? "WAIT" :
+                (st.cb_errors != _vErr ||
+                 st.discarded_frames != _vDisc ||
+                 st.skipped_no_pipeline != _vSkipPipe ||
+                 (st.presents > _vPresents &&
+                  st.present_blits == _vBlits))
+                    ? "CHECK" : "OK_CANDIDATE"),
+               (unsigned long long)(st.present_blits - _vBlits),
+               (unsigned long long)(st.skipped_no_pipeline -
+                                    _vSkipPipe),
+               (unsigned long long)st.recipes_seeded,
+               (unsigned long long)st.recipes_seed_total);
         _vErr = st.cb_errors; _vDisc = st.discarded_frames;
         _vGpuSum = st.gpu_ms_sum; _vGpuN = st.gpu_cb_n;
         _vBinds = st.bind_api_calls; _vPresents = st.presents;
+        _vSkipPipe = st.skipped_no_pipeline;
+        _vBlits = st.present_blits;
     }
     if(_log){@try{[_log writeData:[l dataUsingEncoding:NSUTF8StringEncoding]];}
         @catch(NSException*e){_log=nil;}}}

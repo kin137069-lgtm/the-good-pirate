@@ -202,7 +202,22 @@ static void shader_cb(float f, void *ctx){
          * keys (dumped by the backend every 600 presents) during
          * building, before guest entry, so scene pipelines are
          * archive/function-warm instead of compiling mid-load.
-         * Marker = keys identity; changed keys re-bake. */
+         * Marker = keys identity; changed keys re-bake.
+         * Phase87 (0.84 log: bake recorded 672/674 repeated
+         * ~13s every launch): the marker was only written on
+         * done==n, so 2 permanently-failing keys re-baked the
+         * other 672 forever. A completed walk with done>0 and
+         * a non-empty archive now writes the v87 marker with
+         * the real done count (failures stay counted in the
+         * log, never hidden); later launches with the same
+         * keys identity + non-empty archive skip. First 0.85
+         * launch also skips when the archive is non-empty and
+         * the backend .count sidecar already covers all n
+         * recorded keys (0.84 walked them; archive load
+         * failure deletes the file in metal init, so a stale
+         * count with a dead archive cannot skip). All 14194
+         * shaders still build/skip by their own marker below,
+         * unchanged. */
         { NSString *recPath=[archive stringByAppendingString:@".keys"];
           NSData *rec=[NSData dataWithContentsOfFile:recPath];
           if(rec.length>=sizeof(Ac4PipelineKey)){
@@ -210,22 +225,48 @@ static void shader_cb(float f, void *ctx){
               if(n>4096)n=4096;
               NSString *marker=[archive stringByAppendingString:
                   @".keys-done"];
-              NSString *want=[NSString stringWithFormat:
-                  @"n=%u fnv=%016llx\n",n,
+              NSString *ident=[NSString stringWithFormat:
+                  @"v=87 n=%u fnv=%016llx ",n,
                   (unsigned long long)ac4_fnv1a(rec)];
               NSString *have=[NSString stringWithContentsOfFile:marker
                   encoding:NSUTF8StringEncoding error:nil];
-              if(![have isEqualToString:want]){
+              unsigned long long archiveSize=[NSFileManager.defaultManager
+                  attributesOfItemAtPath:archive error:nil].fileSize;
+              NSString *countTxt=[NSString stringWithContentsOfFile:
+                  [archive stringByAppendingString:@".count"]
+                  encoding:NSUTF8StringEncoding error:nil];
+              BOOL markerOk=archiveSize>0&&have&&
+                  [have hasPrefix:ident];
+              BOOL countOk=archiveSize>0&&countTxt&&
+                  (uint32_t)[countTxt integerValue]>=n;
+              if(markerOk||countOk){
+                  AC4Log(@"AC4 bake recorded: skipped, %u keys "
+                         @"archive=%llu marker=%d count=%d",n,
+                      archiveSize,markerOk?1:0,countOk?1:0);
+                  if(!markerOk)
+                      [[ident stringByAppendingString:
+                          @"done=count\n"] writeToFile:marker
+                          atomically:YES
+                          encoding:NSUTF8StringEncoding error:nil];
+              }else{
                   AC4StageSet("bake-recorded");
                   AC4LogBake(@"AC4 bake recorded: %u keys",n);
                   int done=ac4_metal_bake_pipelines(
                       (const Ac4PipelineKey *)rec.bytes,n,
                       bake_cb,(__bridge void *)self);
-                  AC4LogBake(@"AC4 bake recorded: done=%d/%u",done,n);
-                  if(done>=(int)n)
-                      [want writeToFile:marker atomically:YES
-                               encoding:NSUTF8StringEncoding error:nil];
-              } else AC4Log(@"AC4 bake recorded: skipped, %u keys",n);
+                  unsigned long long archAfter=
+                      [NSFileManager.defaultManager
+                          attributesOfItemAtPath:archive
+                          error:nil].fileSize;
+                  AC4LogBake(@"AC4 bake recorded: done=%d/%u "
+                             @"skipped=%d archive=%llu",done,n,
+                      done>=0?(int)n-done:-1,archAfter);
+                  if(done>0&&archAfter>0)
+                      [[NSString stringWithFormat:
+                          @"%@done=%d\n",ident,done]
+                          writeToFile:marker atomically:YES
+                          encoding:NSUTF8StringEncoding error:nil];
+              }
           } }
         /* Phase 62 (Hamza: "make it wait till the building is
          * done"): guest entry waits until EVERY MSL shader is
@@ -280,7 +321,13 @@ static void shader_cb(float f, void *ctx){
          * recorded by prior sessions prebuild into the live
          * cache here, after all 14194 shaders and before guest
          * entry. 0.83 compiled 170 scene pipelines sync during
-         * the cutscene (sync_pipe 719->889, skip_pipe 355). */
+         * the cutscene (sync_pipe 719->889, skip_pipe 355).
+         * Phase87 (0.84 first session prebuilt=0): with no exact
+         * recipes yet, the backend seeds bounded generic
+         * entries from the recorded keys file and archive-warms
+         * them, so prebuilt>0 on the first launch too; exact
+         * recipes recorded during play replace seeded entries
+         * next launch (verdict recipes_seed tells them apart). */
         { AC4StageSet("bake-recipes");
           int pre=ac4_metal_prebuild_recipes();
           AC4LogBake(@"AC4 pipeline recipes prebuilt=%d",pre);
@@ -288,7 +335,12 @@ static void shader_cb(float f, void *ctx){
         /* Phase 79 census (Hamza: log must tell if all files and
          * shaders are there): one capped line, expected/found/
          * missing for game key files, bundled msl, sidecar,
-         * pipeline keys. Expected = base no-DLC package counts. */
+         * pipeline keys. Phase87: expected = truthful base
+         * no-DLC package counts (0.84 log forge=22/25 exe=5/1
+         * MISSING on a complete base install: 22 base forge =
+         * 25 minus the 3 ULC pack forges, and the package
+         * ships 5 exe files, not 1). dlc_*/multi stay excluded
+         * from the count, so DLC absence is not "missing". */
         { NSFileManager *fm4=NSFileManager.defaultManager;
           NSMutableDictionary *found=[NSMutableDictionary dictionary];
           NSDirectoryEnumerator *en=[fm4 enumeratorAtPath:self.gameRoot];
@@ -297,8 +349,8 @@ static void shader_cb(float f, void *ctx){
               if([top hasPrefix:@"dlc_"]||[top isEqualToString:@"multi"]) continue;
               NSString *ext=f.pathExtension.lowercaseString;
               if(ext.length) found[ext]=@([found[ext] intValue]+1); }
-          NSDictionary *exp=@{@"forge":@25,@"pck":@3,@"bk2":@11,
-                              @"bik":@24,@"exe":@1};
+          NSDictionary *exp=@{@"forge":@22,@"pck":@3,@"bk2":@11,
+                              @"bik":@24,@"exe":@5};
           NSMutableString *miss=[NSMutableString string];
           for(NSString *k in exp)
               if([found[k] intValue]<[exp[k] intValue])
@@ -322,9 +374,9 @@ static void shader_cb(float f, void *ctx){
               [fm4 attributesOfItemAtPath:sidecar error:nil].fileSize:0;
           NSData *rec2=[NSData dataWithContentsOfFile:
               [archive stringByAppendingString:@".keys"]];
-          AC4Log(@"AC4CENSUS game forge=%d/25 pck=%d/3 bk2=%d/11 "
-                 @"bik=%d/24 exe=%d/1 msl=%lu/%lu sidecar=%llu/"
-                 @"3008806832 pipekeys=%u recorded=%lu "
+          AC4Log(@"AC4CENSUS pkg=base_no_dlc forge=%d/22 pck=%d/3 "
+                 @"bk2=%d/11 bik=%d/24 exe=%d/5 msl=%lu/%lu "
+                 @"sidecar=%llu/3008806832 pipekeys=%u recorded=%lu "
                  @"shader_built=%d/%lu shader_fail=%d missing=%@ "
                  @"verdict=%@",
               [found[@"forge"] intValue],[found[@"pck"] intValue],
