@@ -166,7 +166,7 @@ struct Global {
     bool inited = false;
     std::atomic<int> background{0}; /* phase60 lifecycle */
     std::atomic<uint64_t> cb_inflight{0}, cb_completed{0}, cb_errors{0}, cb_timeouts{0};
-    dispatch_semaphore_t cb_sem = dispatch_semaphore_create(2);
+    dispatch_semaphore_t cb_sem = dispatch_semaphore_create(3); /* phase86 triple-buffer backpressure, no discard */
     /* Phase85 pacing: last <=120 present intervals (ms). */
     uint32_t frame_ms[120] = {}; uint32_t frame_n = 0, frame_head = 0;
     double last_present_t = 0; /* phase61 bound; phase72: 2 not 3, one less queued frame of input lag at 30fps */
@@ -200,6 +200,18 @@ struct Global {
     id<MTLTexture> bc_vtex[31] = {}; id<MTLTexture> bc_ftex[31] = {};
     id<MTLSamplerState> bc_vsamp[16] = {}; id<MTLSamplerState> bc_fsamp[16] = {};
     bool bc_valid = false;
+    /* Phase86 encoder state cache (same invalidation as binds). */
+    id<MTLRenderPipelineState> bc_pso = nil;
+    id<MTLDepthStencilState> bc_depth = nil;
+    uint32_t bc_stencil_ref = 0xffffffffu;
+    int bc_cull = -1, bc_winding = -1, bc_fill = -1;
+    float bc_dbias = 1e30f, bc_slope = 1e30f, bc_dclamp = 1e30f;
+    float bc_blend[4] = {1e30f,1e30f,1e30f,1e30f};
+    double bc_vp[6] = {1e30,1e30,1e30,1e30,1e30,1e30};
+    int64_t bc_sc[4] = {-1,-1,-1,-1};
+    std::atomic<uint64_t> gpu_ms_sum{0}, gpu_cb_n{0}, gpu_ms_max{0};
+    std::unordered_set<uint64_t> recipe_hashes;
+    bool recipes_loaded = false;
     std::unordered_map<uint32_t, bool> fn_is_placeholder; /* phase63 */
     std::unordered_map<uint32_t, std::vector<int>> depth_slots_by_fnv;
     std::unordered_map<uint32_t, std::vector<int>> cmp_slots_by_fnv;
@@ -483,7 +495,7 @@ void commit_cb(bool wait = false) {
          * handlers take no lock, so waiting here cannot deadlock
          * against them. */
         if (dispatch_semaphore_wait(G.cb_sem,
-                dispatch_time(DISPATCH_TIME_NOW, 200000000)) != 0) { /* phase85: 200ms frame-discard, not 1s guest/audio stall */
+                dispatch_time(DISPATCH_TIME_NOW, 1000000000)) != 0) { /* phase86: backpressure, discard only on true 1s hang. 0.83 200ms discard threw away 293/355 scene frames (blits frozen 4743, discarded 638) and floored fps at ~5. */
             G.cb_timeouts.fetch_add(1);
             fprintf(stderr, "[ac4-metal] cb bound timeout inflight=%llu "
                     "presents=%llu; discarding\n",
@@ -503,6 +515,13 @@ void commit_cb(bool wait = false) {
         uint64_t seq = cb_seq.fetch_add(1) + 1;
         uint64_t pres = G.stats.presents;
         [G.cb addCompletedHandler:^(id<MTLCommandBuffer> buf) {
+            if (buf.GPUEndTime > buf.GPUStartTime) {
+                uint64_t gms = (uint64_t)((buf.GPUEndTime -
+                    buf.GPUStartTime) * 1000.0);
+                G.gpu_ms_sum.fetch_add(gms); G.gpu_cb_n.fetch_add(1);
+                uint64_t cur = G.gpu_ms_max.load();
+                while (gms > cur && !G.gpu_ms_max.compare_exchange_weak(cur, gms)) {}
+            }
             if (buf.error) {
                 G.queue_poisoned.store(1); /* phase74 recovery */
                 uint64_t n = G.cb_errors.fetch_add(1) + 1;
@@ -1067,6 +1086,84 @@ uint32_t vertex_format_bytes(MTLVertexFormat f) {
     default: return 1;
     }
 }
+
+/* Phase86 exact pipeline recipes. 0.83: all 14194 shader
+ * functions built before guest, but scene pipeline STATES
+ * (VS+PS+layout+blend+RT/DS) still compiled sync mid-cutscene
+ * (sync_pipe 719->889, pipes 111->281, skip_pipe 355) because
+ * bake descriptors are generic and never match runtime ones.
+ * Record the exact descriptor inputs of every runtime-created
+ * pipeline to <archive>.recipes; next launch prebuilds them
+ * into the live cache before guest entry (bazomba-style
+ * build-everything-on-launch). First session still records. */
+struct PipeRecipe {
+    uint32_t magic, version;
+    Ac4PipelineKey key;
+    uint32_t sample_count, mode, elem_count, has_blend;
+    Ac4InputElem elems[31];
+    uint32_t strides[16];
+    uint32_t blend_words[59];
+};
+void blend_encode(const BlendParsed *b, uint32_t w[59]) {
+    memset(w, 0, 59 * sizeof(uint32_t));
+    if (!b) return;
+    w[0] = b->enable; w[1] = b->alpha_to_coverage; w[2] = b->independent;
+    for (int i = 0; i < 8; i++) {
+        uint32_t *r = w + 3 + i * 7;
+        r[0]=b->rt[i].enable; r[1]=b->rt[i].src; r[2]=b->rt[i].dst;
+        r[3]=b->rt[i].op; r[4]=b->rt[i].src_a; r[5]=b->rt[i].dst_a;
+        r[6]=b->rt[i].mask;
+    }
+}
+BlendParsed blend_decode(const uint32_t w[59]) {
+    BlendParsed b;
+    b.enable = w[0]; b.alpha_to_coverage = w[1]; b.independent = w[2];
+    for (int i = 0; i < 8; i++) {
+        const uint32_t *r = w + 3 + i * 7;
+        b.rt[i].enable=r[0]; b.rt[i].src=r[1]; b.rt[i].dst=r[2];
+        b.rt[i].op=r[3]; b.rt[i].src_a=r[4]; b.rt[i].dst_a=r[5];
+        b.rt[i].mask=r[6];
+    }
+    return b;
+}
+std::string recipes_path() {
+    return G.archive_path.empty() ? std::string()
+                                  : G.archive_path + ".recipes";
+}
+void recipes_load_hashes() {
+    if (G.recipes_loaded) return;
+    G.recipes_loaded = true;
+    std::string p = recipes_path(); if (p.empty()) return;
+    FILE *fp = fopen(p.c_str(), "rb"); if (!fp) return;
+    PipeRecipe r;
+    while (fread(&r, sizeof r, 1, fp) == 1)
+        if (r.magic == 0xAC4E8601u)
+            G.recipe_hashes.insert(ac4_metal_pipeline_key_hash(&r.key));
+    fclose(fp);
+}
+void record_recipe(const Ac4PipelineKey &key, const BlendParsed *blend,
+                   uint32_t sample_count, const VtxLayout *vl, int mode) {
+    recipes_load_hashes();
+    uint64_t h = ac4_metal_pipeline_key_hash(&key);
+    if (G.recipe_hashes.count(h)) return;
+    std::string p = recipes_path(); if (p.empty()) return;
+    PipeRecipe r{}; r.magic = 0xAC4E8601u; r.version = 1;
+    r.key = key; r.sample_count = sample_count; r.mode = (uint32_t)mode;
+    r.has_blend = blend ? 1 : 0;
+    blend_encode(blend, r.blend_words);
+    if (vl && vl->elems) {
+        r.elem_count = (uint32_t)std::min<size_t>(vl->elems->size(), 31);
+        for (uint32_t i = 0; i < r.elem_count; i++)
+            r.elems[i] = (*vl->elems)[i];
+        memcpy(r.strides, vl->strides, sizeof r.strides);
+    }
+    FILE *fp = fopen(p.c_str(), "ab"); if (!fp) return;
+    if (fwrite(&r, sizeof r, 1, fp) == 1) {
+        G.recipe_hashes.insert(h);
+        G.stats.recipes_recorded++;
+    }
+    fclose(fp);
+}
 MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
         const Ac4PipelineKey &key, const BlendParsed *blend, uint32_t sample_count,
         const VtxLayout *vl, int vtx_mode) { /* 0 exact 1 generic 2 none */
@@ -1258,6 +1355,7 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
             if (!from_bake) {
                 PipeEntry e; e.rps = pso; e.last_use = ++G.pipe_tick;
                 G.pipelines[h] = e; evict_pipelines();
+                record_recipe(key, blend, sample_count, vl, a); /* phase86 */
             }
             AC4Marker("[ac4-metal] stage render pipeline created "
                     "vs=%08x ps=%08x attempt=%d presents=%llu pipes=%zu\n",
@@ -1408,6 +1506,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c) {
     }
     if (!any) return nil;
     @try { G.renc = [cb renderCommandEncoderWithDescriptor:pd]; } @catch(NSException*e){ fprintf(stderr,"[metal] render encoder exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
+    G.stats.render_passes++; /* phase86 */
     G.pass_nrtv = eff.nrtv; G.pass_dsv = eff.dsv;
     for (int i = 0; i < 8; i++) G.pass_rtv[i] = eff.rtv[i];
     return G.renc;
@@ -1457,6 +1556,11 @@ void bc_reset_if_needed() {
         G.bc_vtex[i] = nil; G.bc_ftex[i] = nil;
     }
     for (int i = 0; i < 16; i++) G.bc_vsamp[i] = G.bc_fsamp[i] = nil;
+    G.bc_pso = nil; G.bc_depth = nil; G.bc_stencil_ref = 0xffffffffu;
+    G.bc_cull = G.bc_winding = G.bc_fill = -1;
+    G.bc_dbias = G.bc_slope = G.bc_dclamp = 1e30f;
+    for (int i = 0; i < 4; i++) { G.bc_blend[i] = 1e30f; G.bc_sc[i] = -1; }
+    for (int i = 0; i < 6; i++) G.bc_vp[i] = 1e30;
     G.bc_valid = true;
 }
 void bc_set_buf(id<MTLRenderCommandEncoder> enc, bool vertex,
@@ -1465,7 +1569,7 @@ void bc_set_buf(id<MTLRenderCommandEncoder> enc, bool vertex,
     id<MTLBuffer> __strong *slot = vertex ? &G.bc_vbuf[idx] : &G.bc_fbuf[idx];
     NSUInteger *soff = vertex ? &G.bc_vbuf_off[idx] : &G.bc_fbuf_off[idx];
     if (*slot == buf && *soff == off) return;
-    *slot = buf; *soff = off;
+    *slot = buf; *soff = off; G.stats.bind_api_calls++;
     if (vertex) [enc setVertexBuffer:buf offset:off atIndex:idx];
     else [enc setFragmentBuffer:buf offset:off atIndex:idx];
 }
@@ -1474,7 +1578,7 @@ void bc_set_tex(id<MTLRenderCommandEncoder> enc, bool vertex,
     bc_reset_if_needed();
     id<MTLTexture> __strong *slot = vertex ? &G.bc_vtex[idx] : &G.bc_ftex[idx];
     if (*slot == tex) return;
-    *slot = tex;
+    *slot = tex; G.stats.bind_api_calls++;
     if (vertex) [enc setVertexTexture:tex atIndex:idx];
     else [enc setFragmentTexture:tex atIndex:idx];
 }
@@ -1483,13 +1587,20 @@ void bc_set_samp(id<MTLRenderCommandEncoder> enc, bool vertex,
     bc_reset_if_needed();
     id<MTLSamplerState> __strong *slot = vertex ? &G.bc_vsamp[idx] : &G.bc_fsamp[idx];
     if (*slot == ss) return;
-    *slot = ss;
+    *slot = ss; G.stats.bind_api_calls++;
     if (vertex) [enc setVertexSamplerState:ss atIndex:idx];
     else [enc setFragmentSamplerState:ss atIndex:idx];
 }
 void bind_cb(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex) {
+    /* Phase86 desired-state binds: empty slot binds placeholder
+     * (cache hit after first draw) instead of the old
+     * placeholder-first loop that re-encoded ~124 binds/draw
+     * and defeated the phase72 cache for every real slot. */
     for (int slot = 0; slot < 14; slot++) {
-        const CbBind &b = c.cb[stage][slot]; if (!b.h) continue;
+        const CbBind &b = c.cb[stage][slot];
+        if (!b.h) { if (G.placeholder_buf)
+            bc_set_buf(enc, vertex, G.placeholder_buf, 0, (NSUInteger)slot);
+            continue; }
         NSUInteger off = 0;
         id<MTLBuffer> buf = cb_latest(b, &off);
         if (!buf) continue;
@@ -1520,13 +1631,25 @@ NSUInteger buf_view_offset(Ac4MetalHandle h, id<MTLBuffer> b) {
 }
 void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex) {
     for (int slot = 0; slot < 31; slot++) {
-        Ac4MetalHandle h = c.srv[stage][slot]; if (!h) continue;
-        id<MTLTexture> t = tex_of(h);
+        Ac4MetalHandle h = c.srv[stage][slot];
+        id<MTLTexture> t = h ? tex_of(h) : nil;
+        id<MTLBuffer> b = (!t && h) ? buf_of(h) : nil;
         if (t) {
             bc_set_tex(enc, vertex, t, (NSUInteger)slot);
-        } else if (id<MTLBuffer> b = buf_of(h)) { /* structured/raw SRV */
+            if (16+slot<31 && G.placeholder_buf)
+                bc_set_buf(enc, vertex, G.placeholder_buf, 0,
+                           (NSUInteger)(16 + slot));
+        } else if (b) { /* structured/raw SRV */
+            if (G.placeholder_tex)
+                bc_set_tex(enc, vertex, G.placeholder_tex, (NSUInteger)slot);
             if (16+slot<31) bc_set_buf(enc, vertex, b,
                 buf_view_offset(h, b), (NSUInteger)(16 + slot));
+        } else { /* phase86: unbound = placeholder, cache-hit */
+            if (G.placeholder_tex)
+                bc_set_tex(enc, vertex, G.placeholder_tex, (NSUInteger)slot);
+            if (16+slot<31 && G.placeholder_buf)
+                bc_set_buf(enc, vertex, G.placeholder_buf, 0,
+                           (NSUInteger)(16 + slot));
         }
     }
     for (int slot = 0; slot < 16; slot++) {
@@ -1608,7 +1731,9 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31]) {
     G.stats.lens_binds++;
 }
 void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPipelineState> pso) {
-    [enc setRenderPipelineState:pso];
+    bc_reset_if_needed(); /* phase86 state cache */
+    if (G.bc_pso != pso) { G.bc_pso = pso;
+        [enc setRenderPipelineState:pso]; G.stats.bind_api_calls++; }
     /* Phase 59 GPU page-fault pre-fix (class, not proven slot):
      * one fault after Present#2 on 0.57. Encoded draws can leave
      * shader-read buffer/texture slots unbound (guest state-cache
@@ -1616,39 +1741,63 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
      * binds are skipped). A fetch from a nil binding can fault
      * on A13. Bind a zero placeholder to every slot first; real
      * binds below overwrite their slots. */
+    /* Phase86: placeholder-first loops removed. bind_cb /
+     * bind_srv_sampler / UAV / VB below are desired-state
+     * (real or placeholder per slot, same final state, cache
+     * hits encode nothing). 0.83 re-encoded placeholder+real
+     * for ~124 slots x ~770 draws/frame. Slots 14/15 are not
+     * covered by CB(0-13)/structured(16-30): placeholder here,
+     * lens setBytes(15) below overwrites when declared. */
     if (G.placeholder_buf) {
-        for (NSUInteger i = 0; i < 31; i++) {
-            bc_set_buf(enc, true, G.placeholder_buf, 0, i);
-            bc_set_buf(enc, false, G.placeholder_buf, 0, i);
-        }
-    }
-    if (G.placeholder_tex) {
-        for (NSUInteger i = 0; i < 31; i++) {
-            bc_set_tex(enc, true, G.placeholder_tex, i);
-            bc_set_tex(enc, false, G.placeholder_tex, i);
-        }
+        bc_set_buf(enc, true, G.placeholder_buf, 0, 14);
+        bc_set_buf(enc, false, G.placeholder_buf, 0, 14);
+        bc_set_buf(enc, true, G.placeholder_buf, 0, 15);
+        bc_set_buf(enc, false, G.placeholder_buf, 0, 15);
     }
     ResPtr depth = find_res(c.depth);
-    [enc setDepthStencilState:(depth && depth->depth_state) ? depth->depth_state
-                                                            : G.default_depth];
-    [enc setStencilReferenceValue:c.stencil_ref];
+    { id<MTLDepthStencilState> ds = (depth && depth->depth_state)
+          ? depth->depth_state : G.default_depth;
+      if (G.bc_depth != ds) { G.bc_depth = ds;
+          [enc setDepthStencilState:ds]; G.stats.bind_api_calls++; } }
+    if (G.bc_stencil_ref != c.stencil_ref) {
+        G.bc_stencil_ref = c.stencil_ref;
+        [enc setStencilReferenceValue:c.stencil_ref]; }
     ResPtr raster = find_res(c.raster);
     RasterParsed rp = raster ? raster->raster : RasterParsed{};
-    [enc setCullMode:rp.cull == 1 ? MTLCullModeNone
-                     : rp.cull == 2 ? MTLCullModeFront : MTLCullModeBack];
-    [enc setFrontFacingWinding:rp.front_ccw ? MTLWindingCounterClockwise
-                                             : MTLWindingClockwise];
-    [enc setTriangleFillMode:rp.fill == 2 ? MTLTriangleFillModeLines
-                                           : MTLTriangleFillModeFill];
-    [enc setDepthBias:finite_or((float)rp.depth_bias,0) slopeScale:finite_or(rp.slope_bias,0) clamp:finite_or(rp.depth_bias_clamp,0)];
-    [enc setBlendColorRed:finite_or(c.blend_factor[0],1) green:finite_or(c.blend_factor[1],1)
-                     blue:finite_or(c.blend_factor[2],1) alpha:finite_or(c.blend_factor[3],1)];
+    { int cull = rp.cull == 1 ? 0 : rp.cull == 2 ? 1 : 2;
+      if (G.bc_cull != cull) { G.bc_cull = cull;
+          [enc setCullMode:cull == 0 ? MTLCullModeNone
+                           : cull == 1 ? MTLCullModeFront : MTLCullModeBack]; }
+      int wind = rp.front_ccw ? 1 : 0;
+      if (G.bc_winding != wind) { G.bc_winding = wind;
+          [enc setFrontFacingWinding:wind ? MTLWindingCounterClockwise
+                                           : MTLWindingClockwise]; }
+      int fill = rp.fill == 2 ? 1 : 0;
+      if (G.bc_fill != fill) { G.bc_fill = fill;
+          [enc setTriangleFillMode:fill ? MTLTriangleFillModeLines
+                                         : MTLTriangleFillModeFill]; }
+      float db = finite_or((float)rp.depth_bias,0),
+            sl = finite_or(rp.slope_bias,0),
+            dc = finite_or(rp.depth_bias_clamp,0);
+      if (db != G.bc_dbias || sl != G.bc_slope || dc != G.bc_dclamp) {
+          G.bc_dbias = db; G.bc_slope = sl; G.bc_dclamp = dc;
+          [enc setDepthBias:db slopeScale:sl clamp:dc]; }
+      float bf[4] = {finite_or(c.blend_factor[0],1),
+                     finite_or(c.blend_factor[1],1),
+                     finite_or(c.blend_factor[2],1),
+                     finite_or(c.blend_factor[3],1)};
+      if (memcmp(bf, G.bc_blend, sizeof bf)) {
+          memcpy(G.bc_blend, bf, sizeof bf);
+          [enc setBlendColorRed:bf[0] green:bf[1] blue:bf[2] alpha:bf[3]]; } }
     for (uint32_t i = 0; i < c.nvp && i < 16; i++) {
         MTLViewport vp; vp.originX = finite_or(c.vp[i][0],0); vp.originY = finite_or(c.vp[i][1],0);
         vp.width = finite_or(c.vp[i][2],0); vp.height = finite_or(c.vp[i][3],0);
         vp.znear = std::max(0.0,std::min(1.0,(double)finite_or(c.vp[i][4],0)));
         vp.zfar = std::max(0.0,std::min(1.0,(double)finite_or(c.vp[i][5],1)));
-        if (vp.width>0 && vp.height>0) [enc setViewport:vp];
+        if (vp.width>0 && vp.height>0) {
+            double vv[6] = {vp.originX,vp.originY,vp.width,vp.height,vp.znear,vp.zfar};
+            if (memcmp(vv, G.bc_vp, sizeof vv)) {
+                memcpy(G.bc_vp, vv, sizeof vv); [enc setViewport:vp]; } }
         break;
     }
     if (rp.scissor) {
@@ -1663,7 +1812,12 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
             if (rt0) { if (sr.x>=rt0.width||sr.y>=rt0.height) break;
                 sr.width=std::min(sr.width,rt0.width-sr.x);
                 sr.height=std::min(sr.height,rt0.height-sr.y); }
-            if (sr.width&&sr.height) [enc setScissorRect:sr]; break;
+            if (sr.width&&sr.height) {
+                int64_t sv[4] = {(int64_t)sr.x,(int64_t)sr.y,
+                                 (int64_t)sr.width,(int64_t)sr.height};
+                if (memcmp(sv, G.bc_sc, sizeof sv)) {
+                    memcpy(G.bc_sc, sv, sizeof sv);
+                    [enc setScissorRect:sr]; } } break;
         }
     }
     bind_cb(enc, c, AC4_STAGE_VS, true);
@@ -1945,6 +2099,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                     "indices=%u off=%lu ib_len=%lu presents=%llu\n",
                     indices, (unsigned long)off, (unsigned long)ib.length,
                     (unsigned long long)G.stats.presents); }
+        G.stats.indices_total += (uint64_t)indices * instances; /* phase86 */
         [enc drawIndexedPrimitives:prim indexCount:indices indexType:it
                        indexBuffer:ib indexBufferOffset:off
                      instanceCount:instances baseVertex:base_vertex
@@ -2837,7 +2992,7 @@ void ac4_metal_set_drawable_source(void *cametal_layer) {
          * so nextDrawable can never park the guest thread forever
          * when the GPU/compositor stalls (crash-after-presents
          * class). Nil drawable = skip blit, still commit. */
-        G.layer.maximumDrawableCount = 2;
+        G.layer.maximumDrawableCount = 3; /* phase86 */
         G.layer.allowsNextDrawableTimeout = YES;
         if (G.device) G.layer.device = G.device;
         if (!G.layer.pixelFormat) G.layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
@@ -2955,6 +3110,19 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
      * bound-timeout then discarded, every present. Never take a
      * drawable while the in-flight bound is already full; the
      * frame CB may still discard, but nothing leaks. */
+    if (G.cb_inflight.load() >= 2) {
+        /* Phase86: wait for a GPU slot instead of skipping the
+         * drawable/discarding the frame (0.83: drw_skip 345,
+         * blits frozen while presents ran). Poll the atomic;
+         * completion handlers take no lock. Bounded 300ms: a
+         * true hang still falls through to the leak guard. */
+        uint64_t waited = 0;
+        while (G.cb_inflight.load() >= 2 && waited < 300) {
+            usleep(1000); waited++;
+        }
+        if (waited) { G.stats.pace_waits++;
+                      G.stats.pace_wait_ms += waited; }
+    }
     if (G.cb_inflight.load() >= 2) {
         G.stats.present_drawable_skipped_inflight++;
         swap_tex = nil;
@@ -3179,6 +3347,12 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
      * Cube/ASTC cannot be MSAA: downgrade to 1 sample, logged. */
     uint32_t samples = (d->sample_count == 2 || d->sample_count == 4)
                      ? d->sample_count : 1;
+    /* Phase86 low-fx native quality: MSAA off (AA is a settings
+     * item later). Resolve/copy paths already fall back to plain
+     * copy for single-sample sources. fx>=1 exact prior. */
+    if (samples > 1 && G.cfg.effects_quality == 0) {
+        samples = 1; G.stats.msaa_downgraded_fx++;
+    }
     if (samples > 1 && G.device && ![G.device supportsTextureSampleCount:samples]) samples = 1;
     if (samples > 1 && ((d->misc & 0x4) || astc_upload_valid || astc)) {
         logf_throttled("msaa downgraded cube/astc", d->sample_count, h);
@@ -4077,6 +4251,47 @@ size_t ac4_metal_readback_data(Ac4MetalHandle res, uint32_t sub,
  * Blend is recovered when state_fnv matches a created blend state;
  * otherwise the default (no-blend) attachment is baked and runtime
  * creation simply misses the archive and compiles. */
+
+int ac4_metal_prebuild_recipes(void) {
+    if (!G.inited) return 0;
+    std::string p;
+    { std::lock_guard<std::recursive_mutex> _l(g_mu);
+      recipes_load_hashes(); p = recipes_path(); }
+    if (p.empty()) return 0;
+    FILE *fp = fopen(p.c_str(), "rb"); if (!fp) return 0;
+    int built = 0, total = 0;
+    PipeRecipe r;
+    while (fread(&r, sizeof r, 1, fp) == 1) {
+        if (r.magic != 0xAC4E8601u || !r.key.vs_fnv) continue;
+        if (++total > 1024) break;
+        id<MTLFunction> vs = function_for_fnv(r.key.vs_fnv, AC4_STAGE_VS);
+        id<MTLFunction> ps = r.key.ps_fnv
+            ? function_for_fnv(r.key.ps_fnv, AC4_STAGE_PS) : nil;
+        if (!vs) continue;
+        BlendParsed blend = blend_decode(r.blend_words);
+        std::vector<Ac4InputElem> elems(r.elems, r.elems +
+            std::min(r.elem_count, 31u));
+        VtxLayout vl; vl.elems = elems.empty() ? nullptr : &elems;
+        vl.elem_count = (uint32_t)elems.size();
+        memcpy(vl.strides, r.strides, sizeof vl.strides);
+        std::lock_guard<std::recursive_mutex> _l(g_mu);
+        if (render_pipeline(r.key, vs, ps,
+                            r.has_blend ? &blend : nullptr,
+                            r.sample_count ? r.sample_count : 1,
+                            vl.elems ? &vl : nullptr) != nil)
+            built++;
+    }
+    fclose(fp);
+    { std::lock_guard<std::recursive_mutex> _l(g_mu);
+      G.stats.recipes_prebuilt = (uint64_t)built;
+      /* launch prebuild is not gameplay compile: sync_pipe in
+       * the verdict must stay a cutscene-compile counter. */
+      G.stats.sync_pipe_compiles = 0;
+      archive_serialize(); }
+    fprintf(stderr, "[ac4-metal] pipeline recipes prebuilt %d/%d\n",
+            built, total);
+    return built;
+}
 int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
                              void (*progress)(float, void *), void *ctx) {
     /* Phase82: no outer AC4_LOCK (see function_for_fnv); shader
@@ -4346,6 +4561,9 @@ void ac4_metal_stats(Ac4MetalStats *out) {
     std::unique_lock<std::recursive_mutex> _l(g_mu, std::try_to_lock);
     if (_l.owns_lock()) {
         last = G.stats;
+        last.gpu_ms_sum = G.gpu_ms_sum.load(); /* phase86 */
+        last.gpu_cb_n = G.gpu_cb_n.load();
+        last.gpu_ms_max = G.gpu_ms_max.load();
         /* Phase83: split gpu total by class (0.80 gpu1828 with
          * tex_mb922 unexplained remainder). */
         uint64_t rt = 0, samp = 0, buf = 0;

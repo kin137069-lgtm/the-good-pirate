@@ -8,7 +8,9 @@
 #include "../runtime/input_state.h"
 @implementation AC4Perf{ NSTimer*_timer; NSFileHandle*_log;
     uint64_t _lastPresents; NSDate*_lastTime; double _fps;
-    uint64_t _ticks; }
+    uint64_t _ticks;
+    /* Phase86 recent-window verdict state. */
+    uint64_t _vErr,_vDisc,_vGpuSum,_vGpuN,_vBinds,_vPresents; }
 + (instancetype)shared{static AC4Perf*s;static dispatch_once_t o;
     dispatch_once(&o,^{s=[AC4Perf new];});return s;}
 + (uint64_t)physFootprintBytes{
@@ -134,7 +136,10 @@
                "scale=%ld%% swap=%llux%llu texq=%ld fx=%ld "
                "frame_p50=%llums p95=%llums max=%llums n=%llu "
                "discarded=%llu fog_skip=%llu mip_drop=%llu rt_priv=%llu "
-               "au_rendered=%llu au_consumed=%llu au_drift_ms=%lld watch=%s",
+               "au_rendered=%llu au_consumed=%llu au_drift_ms=%lld watch=%s "
+               "gpu_ms_avg=%llu gpu_ms_max=%llu binds_per_frame=%llu "
+               "passes=%llu indices=%llu recipes=%llu/%llu msaa_fx=%llu "
+               "pace_waits=%llu pace_wait_ms=%llu err_new=%llu disc_new=%llu",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -204,9 +209,33 @@
                (long long)(((int64_t)au.frames_rendered -
                    (int64_t)au.frames_consumed -
                    (int64_t)au.underrun_frames) / 48),
+               /* Phase86 truthful watch: recent window since
+                * last verdict, not cumulative err (one early
+                * hang must not fail forever, and discarded
+                * frames must fail even at high present fps:
+                * 0.83 presents ran 5fps with blits frozen). */
                (!st.dispatches ? "WAIT" :
                 (_fps >= 20.0 && st.frame_p95_ms <= 66 &&
-                 !st.cb_errors) ? "OK" : "LOW"));
+                 st.cb_errors == _vErr &&
+                 st.discarded_frames == _vDisc) ? "OK" : "LOW"),
+               (unsigned long long)((st.gpu_cb_n > _vGpuN)
+                   ? (st.gpu_ms_sum - _vGpuSum) / (st.gpu_cb_n - _vGpuN) : 0),
+               (unsigned long long)st.gpu_ms_max,
+               (unsigned long long)((st.presents > _vPresents)
+                   ? (st.bind_api_calls - _vBinds) /
+                     (st.presents - _vPresents) : 0),
+               (unsigned long long)st.render_passes,
+               (unsigned long long)st.indices_total,
+               (unsigned long long)st.recipes_prebuilt,
+               (unsigned long long)st.recipes_recorded,
+               (unsigned long long)st.msaa_downgraded_fx,
+               (unsigned long long)st.pace_waits,
+               (unsigned long long)st.pace_wait_ms,
+               (unsigned long long)(st.cb_errors - _vErr),
+               (unsigned long long)(st.discarded_frames - _vDisc));
+        _vErr = st.cb_errors; _vDisc = st.discarded_frames;
+        _vGpuSum = st.gpu_ms_sum; _vGpuN = st.gpu_cb_n;
+        _vBinds = st.bind_api_calls; _vPresents = st.presents;
     }
     if(_log){@try{[_log writeData:[l dataUsingEncoding:NSUTF8StringEncoding]];}
         @catch(NSException*e){_log=nil;}}}

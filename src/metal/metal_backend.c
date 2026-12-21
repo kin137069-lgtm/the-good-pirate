@@ -551,3 +551,5 @@ void ac4_metal_stats_dump(void){
       nrec_keys,(uint32_t)sizeof(Ac4PipelineKey));
     { const char*pk=getenv("AC4_PIPELINE_KEYS_OUT");
       if(pk&&pk[0]) ac4_metal_dump_pipeline_keys(pk); } }
+
+int ac4_metal_prebuild_recipes(void){return 0;} /* phase86 portable stub */

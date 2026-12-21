@@ -30,6 +30,15 @@ static NSString *const kPreset=@"ac4.preset",*kTex=@"ac4.tex",*kScale=@"ac4.scal
             _preset=AC4PresetLow;
             [self applyPresetValues:AC4PresetLow];
             [self save]; }
+        /* Phase86: saved Low values from 0.83 (scale60/tex1)
+         * persist across the IPA update and would silently keep
+         * the 5fps quality. On <5GB Low, clamp to the new Low
+         * ceiling (scale<=50, tex0, fx0); settings UI later. */
+        if(AC4Settings.physicalMemoryBytes<(5ULL<<30)&&
+           self.resolvedPreset==AC4PresetLow&&
+           (_renderScalePct>50||_textureQuality>0||_effectsQuality>0)){
+            if(_renderScalePct>50)_renderScalePct=50;
+            _textureQuality=0;_effectsQuality=0;[self save]; }
     }else{ _preset=AC4PresetAuto;_showPerfOverlay=YES;_touchControlsVisible=YES;
         [self applyPresetValues:self.resolvedPreset]; }
 }return self;}
@@ -38,7 +47,7 @@ static NSString *const kPreset=@"ac4.preset",*kTex=@"ac4.tex",*kScale=@"ac4.scal
 - (void)applyPresetValues:(AC4Preset)p{switch(p){
     case AC4PresetHigh:_textureQuality=2;_renderScalePct=100;_effectsQuality=2;_fpsCap=0;break;
     case AC4PresetMedium:_textureQuality=2;_renderScalePct=75;_effectsQuality=1;_fpsCap=0;break;
-    default:_textureQuality=1;_renderScalePct=60;_effectsQuality=0;_fpsCap=30;break;}}
+    default:_textureQuality=0;_renderScalePct=50;_effectsQuality=0;_fpsCap=30;break;}} /* phase86 Low: 960x540, tex drop2 */
 - (void)applyPreset:(AC4Preset)p{
     /* Phase 78: same <5GB clamp for overlay picks. */
     if(AC4Settings.physicalMemoryBytes<(5ULL<<30)&&

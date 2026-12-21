@@ -275,6 +275,16 @@ static void shader_cb(float f, void *ctx){
               if(self.bakeProgress)self.bakeProgress(1.0,@"Building done");
           } }
 
+        /* Phase86 (Hamza: build whole game shaders/files on
+         * launch like bazomba): exact runtime pipeline recipes
+         * recorded by prior sessions prebuild into the live
+         * cache here, after all 14194 shaders and before guest
+         * entry. 0.83 compiled 170 scene pipelines sync during
+         * the cutscene (sync_pipe 719->889, skip_pipe 355). */
+        { AC4StageSet("bake-recipes");
+          int pre=ac4_metal_prebuild_recipes();
+          AC4LogBake(@"AC4 pipeline recipes prebuilt=%d",pre);
+          AC4StageSet("bake-recipes-done"); }
         /* Phase 79 census (Hamza: log must tell if all files and
          * shaders are there): one capped line, expected/found/
          * missing for game key files, bundled msl, sidecar,

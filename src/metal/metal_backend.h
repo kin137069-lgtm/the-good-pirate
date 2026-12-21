@@ -373,6 +373,11 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
 /* Phase 62: compile every MSL shader in cfg.msl_dir before guest
  * entry (Hamza: wait till building is done). Returns ok count. */
 int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx);
+/* Phase86: prebuild exact runtime pipeline recipes recorded by
+ * prior sessions (<archive>.recipes) into the live cache before
+ * guest entry, so scene pipelines are not compiled mid-cutscene.
+ * Returns pipelines prebuilt (0 = none recorded yet). */
+int ac4_metal_prebuild_recipes(void);
 /* Phase81: after building/bake, drop live functions/pipelines to
  * the configured cap (binary archive keeps them warm) so building
  * ALL shaders does not hold every library resident in gameplay. */
@@ -492,6 +497,22 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           frame_samples, discarded_frames,
                           fog_skipped_fx, tex_mip_dropped,
                           rt_private, swap_w, swap_h;
+                 /* Phase86 (0.84, appended): discriminators for
+                  * the 0.83 5fps/discarded-frame collapse.
+                  * bind_api = encoder bind calls actually
+                  * encoded (cache hits excluded); passes =
+                  * render encoders started; indices = indexed
+                  * indices submitted; gpu_ms_sum/gpu_cb_n =
+                  * completed CB GPU time; recipes_* = exact
+                  * runtime pipeline recipes recorded/prebuilt
+                  * at launch; msaa_fx = MSAA textures forced
+                  * single-sample at fx0; pace_* = present
+                  * backpressure waits (no discard). */
+                 uint64_t bind_api_calls, render_passes,
+                          indices_total, gpu_ms_sum, gpu_cb_n,
+                          gpu_ms_max, recipes_recorded,
+                          recipes_prebuilt, msaa_downgraded_fx,
+                          pace_waits, pace_wait_ms;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
