@@ -11,6 +11,11 @@ int main(void){
    assert(!ac4_metal_astc_block_for_format(198,&bw,&bh)); } /* 10x10 sRGB */
  assert(ac4_metal_format_map(45,NULL)==AC4_MTL_DEPTH24_STENCIL8);
  assert(ac4_metal_format_map(87,NULL)==AC4_MTL_BGRA8_UNORM);
+ /* phase78 write mask: D3D RGB(7)->Metal R|G|B(8|4|2=14), not G|B|A */
+ assert(ac4_metal_color_write_mask(0x7)==14);
+ assert(ac4_metal_color_write_mask(0xf)==15);
+ assert(ac4_metal_color_write_mask(0x1)==8); /* red only */
+ assert(ac4_metal_color_write_mask(0x8)==1); /* alpha only */
  Ac4SwapDesc sd={1920,1080,28,60,1,1,1,1}; ac4_metal_create_swapchain(0x1000,&sd);
  Ac4BufferDesc bd={256,2,4,0x30000,0,0}; unsigned char init[256]={0};
  ac4_metal_create_buffer(0x2000,&bd,init,256);

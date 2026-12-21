@@ -439,7 +439,21 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t ph_depth, ph_cmp, ph_tex3d, ph_ms,
                           ph_cube, ph_array, wrong_class_binds,
                           lens_binds, uav_missing_dispatch;
+                 /* Phase 78 (0.77 blue/teal): D3D write-mask
+                  * remaps applied, ASTC placeholders filled
+                  * neutral grey (zero ASTC = magenta), shader
+                  * class/lens metadata restored from the
+                  * building cache at CreateShader. */
+                 uint64_t write_mask_remaps, astc_ph_filled,
+                          meta_restored;
                } Ac4MetalStats;
+/* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
+ * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
+ * D3D 0x7 (RGB) straight to Metal gave G+B+A: red never written
+ * (0.76 teal scene; magenta ASTC placeholder -> blue tiles). */
+static inline uint32_t ac4_metal_color_write_mask(uint32_t d3d){
+    return ((d3d&1)?8u:0u)|((d3d&2)?4u:0u)|
+           ((d3d&4)?2u:0u)|((d3d&8)?1u:0u); }
 void ac4_metal_stats(Ac4MetalStats *out);
 void ac4_metal_stats_dump(void);
 #ifdef __cplusplus

@@ -851,33 +851,46 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
     return r->fn;
 }
 
+/* Phase78: building (build_all_shaders/function_for_fnv) fills
+ * fn_by_fnv + slot metadata, but CreateShader's cache hit set
+ * only r->fn/tg, and ensure_shader_fn returned at once on r->fn.
+ * Every guest shader therefore had empty depth/cmp/tex3d/ms/
+ * cube/array slots and buf_lens=false: 0.76 verdict ph=0 lens=0
+ * with dispatch=8216 (fog tex3d + rain structured known), so
+ * class placeholders were never bound and structured loads
+ * clamped against placeholder_buf zeros. Restore all metadata
+ * on every cache hit. */
+void restore_shader_meta(ResPtr r) {
+    r->placeholder = G.fn_is_placeholder[r->fnv];
+    r->depth_tex_slots = G.depth_slots_by_fnv[r->fnv];
+    r->cmp_sampler_slots = G.cmp_slots_by_fnv[r->fnv];
+    r->tex3d_tex_slots = G.tex3d_slots_by_fnv[r->fnv];
+    r->ms_tex_slots = G.ms_slots_by_fnv[r->fnv];
+    r->cube_tex_slots = G.cube_slots_by_fnv[r->fnv];
+    r->array_tex_slots = G.array_slots_by_fnv[r->fnv];
+    r->buf_lens = G.lens_by_fnv[r->fnv];
+    r->bufinfo_count = G.count_by_fnv[r->fnv];
+    auto tg = G.tg_by_fnv.find(r->fnv);
+    if (tg != G.tg_by_fnv.end()) {
+        r->tg[0]=tg->second[0]; r->tg[1]=tg->second[1];
+        r->tg[2]=tg->second[2];
+    }
+    G.stats.meta_restored++;
+}
 /* Phase 58: shaders compile lazily on first use, not at Create.
  * Device 0.56 spent ~80 s before first Present eagerly compiling
  * hundreds of pixel shaders the loading screen never binds. */
 bool ensure_shader_fn(ResPtr r) {
     if (!r) return false;
-    if (r->fn) return true;
+    if (r->fn) { /* phase78: fn may come from CreateShader cache */
+        if (G.fn_by_fnv.count(r->fnv)) restore_shader_meta(r);
+        return true; }
     if (r->stage == AC4_STAGE_GS || r->stage == AC4_STAGE_HS ||
         r->stage == AC4_STAGE_DS) return false;
     auto cached = G.fn_by_fnv.find(r->fnv);
     if (cached != G.fn_by_fnv.end() && cached->second) {
         r->fn = cached->second;
-        /* phase63: building pre-compiled this fn; restore its
-         * placeholder flag + depth/comparison slots */
-        r->placeholder = G.fn_is_placeholder[r->fnv];
-        r->depth_tex_slots = G.depth_slots_by_fnv[r->fnv];
-        r->cmp_sampler_slots = G.cmp_slots_by_fnv[r->fnv];
-        r->tex3d_tex_slots = G.tex3d_slots_by_fnv[r->fnv];
-        r->ms_tex_slots = G.ms_slots_by_fnv[r->fnv];
-        r->cube_tex_slots = G.cube_slots_by_fnv[r->fnv];
-        r->array_tex_slots = G.array_slots_by_fnv[r->fnv];
-        r->buf_lens = G.lens_by_fnv[r->fnv];
-        r->bufinfo_count = G.count_by_fnv[r->fnv];
-        auto tg = G.tg_by_fnv.find(r->fnv);
-        if (tg != G.tg_by_fnv.end()) {
-            r->tg[0]=tg->second[0]; r->tg[1]=tg->second[1];
-            r->tg[2]=tg->second[2];
-        }
+        restore_shader_meta(r); /* phase78 */
         return true;
     }
     if (!load_shader_function(r)) return false;
@@ -1044,7 +1057,12 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             att.sourceAlphaBlendFactor = blend_factor(rt.src_a);
             att.destinationAlphaBlendFactor = blend_factor(rt.dst_a);
             att.alphaBlendOperation = blend_op(rt.op_a);
-            att.writeMask = (MTLColorWriteMask)rt.mask;
+            /* Phase78: D3D mask bits R1G2B4A8, Metal A1B2G4R8.
+             * Direct cast turned RGB(0x7) into G+B+A: red never
+             * written (0.76 teal; magenta placeholder -> blue). */
+            att.writeMask = (MTLColorWriteMask)
+                ac4_metal_color_write_mask(rt.mask);
+            if (rt.mask != 0xf) G.stats.write_mask_remaps++;
         }
     }
     if (key.ds_format) {
@@ -3128,6 +3146,48 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
      * object, so views must match it; astc_upload_textures keeps
      * the stricter all-subs-replaced meaning from phase 39.) */
     r->astc_uploaded = astc_upload_valid && r->tex && !r->astc_placeholder;
+    /* Phase78 blue tiles: a BC texture with no sidecar hit is an
+     * ASTC placeholder whose zero blocks decode MAGENTA
+     * (255,0,255; verified astcenc -dl on zero blocks), and with
+     * red masked out (write-mask bug above) that showed as the
+     * solid blue staircase tiles in Hamza's 0.76 photos
+     * (astc_ph=12). Fill placeholders with a neutral-grey ASTC
+     * void-extent block (128,128,128,255; astcenc-encoded,
+     * decode-verified) so a missing texture is grey, never
+     * magenta/blue. Real ASTC uploads untouched. */
+    if (r->astc_placeholder && r->tex &&
+        td.storageMode == MTLStorageModeShared &&
+        is_astc_fmt(r->mtl_format)) {
+        static const uint8_t grey[16] = {
+            0xfc,0xfd,0xff,0xff,0xff,0xff,0xff,0xff,
+            0x80,0x80,0x80,0x80,0x80,0x80,0xff,0xff};
+        uint32_t blk = 0;
+        ac4_metal_astc_block_for_format(r->mtl_format, &blk, nullptr);
+        uint32_t slices = td.textureType == MTLTextureTypeCube
+                        ? 6 : (uint32_t)td.arrayLength;
+        bool filled = blk != 0;
+        for (uint32_t mip = 0; filled && mip < mips; mip++) {
+            uint32_t mw = std::max(1u, w >> mip);
+            uint32_t mh = std::max(1u, ht >> mip);
+            uint32_t pitch = ((mw + blk - 1) / blk) * 16;
+            uint32_t rows = (mh + blk - 1) / blk;
+            size_t bytes = (size_t)pitch * rows;
+            if (!bytes || bytes > (16u << 20)) { filled = false; break; }
+            std::vector<uint8_t> buf(bytes);
+            for (size_t i = 0; i + 16 <= bytes; i += 16)
+                memcpy(buf.data() + i, grey, 16);
+            for (uint32_t s = 0; s < slices; s++) {
+                @try {
+                    [r->tex replaceRegion:MTLRegionMake2D(0, 0, mw, mh)
+                        mipmapLevel:mip slice:s withBytes:buf.data()
+                        bytesPerRow:pitch bytesPerImage:bytes];
+                } @catch (NSException *e) { filled = false; break; }
+            }
+        }
+        if (filled) G.stats.astc_ph_filled++;
+        else logf_throttled("astc placeholder grey fill skipped",
+                            h, r->mtl_format);
+    }
     G.tex_resident_bytes += r->tex_bytes;
     if (G.cfg.texture_budget_mb &&
         G.tex_resident_bytes > (uint64_t)G.cfg.texture_budget_mb << 20)
@@ -3358,11 +3418,7 @@ void ac4_metal_create_shader(Ac4MetalHandle h, int stage, uint32_t dxbc_fnv,
     auto cached = G.fn_by_fnv.find(dxbc_fnv);
     if (cached != G.fn_by_fnv.end() && cached->second) {
         r->fn = cached->second;
-        auto tg = G.tg_by_fnv.find(dxbc_fnv);
-        if (tg != G.tg_by_fnv.end()) {
-            r->tg[0]=tg->second[0]; r->tg[1]=tg->second[1];
-            r->tg[2]=tg->second[2];
-        }
+        restore_shader_meta(r); /* phase78: was fn/tg only */
     }
     G.res[h] = r; G.stats.shaders++;
 }
@@ -4028,19 +4084,20 @@ void ac4_metal_memory_pressure(int level) {
     G.stats.pressure_events++;
     G.pressure_level = std::max(G.pressure_level, level);
     size_t before = G.pipelines.size();
-    /* Phase77: level>=2 evicted ALL pipelines + fn cache; 0.75
-     * evictions=115 pipes 152->40 mid-scene = async recompile
-     * storm, skip_pipe, fps 16-20 at ram1679/avail668. Keep a
-     * working set; pipelines are small vs textures. */
-    evict_pipelines_to(level >= 2 ? std::max<size_t>(before / 2, 128) : before / 2);
-    /* Function/blend caches are re-creatable from MSL/state descs;
-     * guest resources are NOT dropped (draws would break). */
-    /* phase77: fn cache kept (see above); MSL recompile is the storm */
-    G.blend_by_state_fnv.clear();
-    G.clear_rtv.clear(); G.clear_dsv.clear();
+    /* Phase78: phase77 halving still stormed (0.76 pressure=12,
+     * evictions 56->454, pipes 245->124 in 10s, skip_pipe
+     * 648->1103, fps4-9). Live set was under the cap, so
+     * pressure eviction bought nothing: pipelines are small vs
+     * gpu1112MB textures and recompiling them is the stall.
+     * Evict only down to the configured live cap (LRU insert
+     * path already enforces it). Blend/pending-clear caches
+     * are tiny and dropping clears leaves stale RT contents,
+     * so they are kept too. */
+    evict_pipelines_to(G.cfg.max_live_pipelines
+                       ? G.cfg.max_live_pipelines : 512);
     for (auto &kv : G.ctxs)
         if (!kv.second->deferred) kv.second->log.clear();
-    /* phase77: rec_keys kept so building prebuilds scene keys */
+    /* rec_keys/fn/blend/clears kept (see above) */
     fprintf(stderr,
         "[ac4-metal] memory pressure level=%d pipelines %zu->%zu "
         "tex_mb=%llu pressure_events=%llu\n", level, before,

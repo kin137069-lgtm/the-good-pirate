@@ -103,12 +103,30 @@
         const char *sound = (au.submits && au.peak > 0.01f) ? "OK" :
             (au.submits ? "SILENT_PCM" : "WAIT");
         const char *control = nonzero ? "OK" : ((kb||mouse) ? "POLLING" : "WAIT");
+        /* Phase78 blue/fps/ram verdicts (photo still governs):
+         * blue=OK_CANDIDATE iff dispatching, err=0, write-mask
+         * remaps applied and structured lens binds flowing
+         * (0.76 blue/teal shape: lens=0 ph=0, mask cast);
+         * fps LOW<15 OK>=15 in scene; ram OVER iff footprint
+         * exceeds the preset cap (forced Low cap2048 on 4GB). */
+        double ramMB = self.footprintBytes/1048576.0;
+        uint32_t capMB = AC4Settings.shared.appBudgetMB;
+        const char *blue = st.cb_errors ? "FAIL" :
+            (!st.dispatches ? "WAIT" :
+             (st.write_mask_remaps && st.lens_binds)
+                 ? "OK_CANDIDATE" : "CHECK");
+        const char *fpsv = !st.dispatches ? "WAIT" :
+            (_fps >= 15.0 ? "OK" : "LOW");
+        const char *ramv = ramMB > capMB ? "OVER" : "OK";
         AC4Log(@"AC4VERDICT red=%s err=%llu dispatch=%llu presents=%llu "
                "ram=%.0fMB cap=%uMB fps=%.1f gpu=%lluMB pipes=%u evict=%llu "
                "ph=depth%llu/cmp%llu/tex3d%llu/ms%llu/cube%llu/array%llu "
                "wrong_class=%llu lens=%llu uav_missing=%llu "
                "sound=%s submits=%llu peak=%.3f underrun=%llu "
-               "control=%s kb=%llu mouse=%llu nonzero=%llu",
+               "control=%s kb=%llu mouse=%llu nonzero=%llu "
+               "blue=%s mask_remap=%llu astc_ph=%llu astc_filled=%llu "
+               "meta=%llu skip_pipe=%llu pressure=%llu "
+               "fpsv=%s ramv=%s preset=%ld",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -129,7 +147,14 @@
                sound,(unsigned long long)au.submits,au.peak,
                (unsigned long long)au.underrun_frames,
                control,(unsigned long long)kb,
-               (unsigned long long)mouse,(unsigned long long)nonzero);
+               (unsigned long long)mouse,(unsigned long long)nonzero,
+               blue,(unsigned long long)st.write_mask_remaps,
+               (unsigned long long)st.astc_placeholders,
+               (unsigned long long)st.astc_ph_filled,
+               (unsigned long long)st.meta_restored,
+               (unsigned long long)st.skipped_no_pipeline,
+               (unsigned long long)st.pressure_events,
+               fpsv,ramv,(long)AC4Settings.shared.resolvedPreset);
     }
     if(_log){@try{[_log writeData:[l dataUsingEncoding:NSUTF8StringEncoding]];}
         @catch(NSException*e){_log=nil;}}}

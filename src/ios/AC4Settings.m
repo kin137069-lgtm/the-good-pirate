@@ -15,15 +15,21 @@ static NSString *const kPreset=@"ac4.preset",*kTex=@"ac4.tex",*kScale=@"ac4.scal
 - (instancetype)init{if((self=[super init])){
     NSUserDefaults*d=NSUserDefaults.standardUserDefaults;
     if([d objectForKey:kPreset]){ _preset=[d integerForKey:kPreset];
-        /* Phase 75: a saved preset is the user's choice and is
-         * kept (0.73 overlay preset 2 = Medium, cap 3072, on the
-         * 4GB iPhone 11 Pro); only an out-of-range value falls
-         * back to Auto, which resolves Low/2048MB under 5GB. */
         if(_preset<AC4PresetAuto||_preset>AC4PresetCustom)
             _preset=AC4PresetAuto;
         _textureQuality=[d integerForKey:kTex];_renderScalePct=[d integerForKey:kScale];
         _effectsQuality=[d integerForKey:kFx];_fpsCap=[d integerForKey:kFps];
         _showPerfOverlay=[d boolForKey:kPerf];_touchControlsVisible=[d boolForKey:kTouch];
+        /* Phase 78 (0.76 Hamza: saved Medium cap3072 on 4GB
+         * iPhone 11 Pro, ram1873 gpu1112 pressure12 fps4-9):
+         * force the safe Low preset/cap2048 on <5GB devices.
+         * Persisted, so the overlay/summary tell the truth.
+         * >=5GB devices keep their saved preset exactly. */
+        if(AC4Settings.physicalMemoryBytes<(5ULL<<30)&&
+           (_preset==AC4PresetMedium||_preset==AC4PresetHigh)){
+            _preset=AC4PresetLow;
+            [self applyPresetValues:AC4PresetLow];
+            [self save]; }
     }else{ _preset=AC4PresetAuto;_showPerfOverlay=YES;_touchControlsVisible=YES;
         [self applyPresetValues:self.resolvedPreset]; }
 }return self;}
@@ -33,7 +39,11 @@ static NSString *const kPreset=@"ac4.preset",*kTex=@"ac4.tex",*kScale=@"ac4.scal
     case AC4PresetHigh:_textureQuality=2;_renderScalePct=100;_effectsQuality=2;_fpsCap=0;break;
     case AC4PresetMedium:_textureQuality=2;_renderScalePct=75;_effectsQuality=1;_fpsCap=0;break;
     default:_textureQuality=1;_renderScalePct=60;_effectsQuality=0;_fpsCap=30;break;}}
-- (void)applyPreset:(AC4Preset)p{_preset=p;
+- (void)applyPreset:(AC4Preset)p{
+    /* Phase 78: same <5GB clamp for overlay picks. */
+    if(AC4Settings.physicalMemoryBytes<(5ULL<<30)&&
+       (p==AC4PresetMedium||p==AC4PresetHigh)) p=AC4PresetLow;
+    _preset=p;
     if(p!=AC4PresetCustom)[self applyPresetValues:self.resolvedPreset];[self save];}
 - (void)save{NSUserDefaults*d=NSUserDefaults.standardUserDefaults;
     [d setInteger:_preset forKey:kPreset];[d setInteger:_textureQuality forKey:kTex];

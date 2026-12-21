@@ -102,17 +102,16 @@ static void shader_cb(float f, void *ctx){
         NSString *exe=[self.gameRoot stringByAppendingPathComponent:@"AC4BFSP.exe"];
         AC4StageSet("boot-thread");
         AC4Settings *set=AC4Settings.shared;
-        /* Phase 77: 19 MSL shaders changed (structured bounds + udiv-by-zero; phase75 byte
-         * addressing) under the same function names; a binary
-         * archive keyed by descriptor+name could serve the old
-         * faulting pipelines. Version the archive so building
-         * recompiles them before guest entry. Recorded keys are
-         * carried over so scene pipelines still prebuild. */
+        /* Phase 78: pipeline descriptor writeMask remapped
+         * (D3D RGB -> Metal R|G|B); version the archive so
+         * building recompiles with red writable before guest
+         * entry. Recorded keys carried over. MSL unchanged,
+         * still bundled in the IPA and winning over Documents. */
         NSString *archive=[self.supportRoot
-            stringByAppendingPathComponent:@"ac4-pipelines-v76.mtlarchive"];
+            stringByAppendingPathComponent:@"ac4-pipelines-v77.mtlarchive"];
         { NSFileManager *fm0=NSFileManager.defaultManager;
           NSString *oldKeys=[[self.supportRoot
-              stringByAppendingPathComponent:@"ac4-pipelines-v75.mtlarchive"]
+              stringByAppendingPathComponent:@"ac4-pipelines-v76.mtlarchive"]
               stringByAppendingString:@".keys"];
           NSString *newKeys=[archive stringByAppendingString:@".keys"];
           if(![fm0 fileExistsAtPath:newKeys]&&
@@ -237,7 +236,7 @@ static void shader_cb(float f, void *ctx){
            * so the bundled fixed shaders rebuild even where an old
            * Documents/msl build left a matching count/bytes marker. */
           NSString *want=[NSString stringWithFormat:
-              @"v=76-structured-bounds n=%lu bytes=%llu\n",
+              @"v=77-writemask n=%lu bytes=%llu\n",
               (unsigned long)count,bytes];
           NSString *have=[NSString stringWithContentsOfFile:marker
               encoding:NSUTF8StringEncoding error:nil];
