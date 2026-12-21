@@ -166,7 +166,7 @@ struct Global {
     bool inited = false;
     std::atomic<int> background{0}; /* phase60 lifecycle */
     std::atomic<uint64_t> cb_inflight{0}, cb_completed{0}, cb_errors{0}, cb_timeouts{0};
-    dispatch_semaphore_t cb_sem = dispatch_semaphore_create(3); /* phase86 triple-buffer backpressure, no discard */
+    dispatch_semaphore_t cb_sem = dispatch_semaphore_create(2); /* phase90 UNDO phase86 pacing: 0.87 sem3+300ms present wait+1s commit wait floored scene fps1 (pace 57x~293ms, tout34, blits frozen 3774, frame_p95 1465ms) vs 0.83 fps5; restore proven sem2 */
     /* Phase85 pacing: last <=120 present intervals (ms). */
     uint32_t frame_ms[120] = {}; uint32_t frame_n = 0, frame_head = 0;
     double last_present_t = 0; /* phase61 bound; phase72: 2 not 3, one less queued frame of input lag at 30fps */
@@ -506,7 +506,7 @@ void commit_cb(bool wait = false) {
          * handlers take no lock, so waiting here cannot deadlock
          * against them. */
         if (dispatch_semaphore_wait(G.cb_sem,
-                dispatch_time(DISPATCH_TIME_NOW, 1000000000)) != 0) { /* phase86: backpressure, discard only on true 1s hang. 0.83 200ms discard threw away 293/355 scene frames (blits frozen 4743, discarded 638) and floored fps at ~5. */
+                dispatch_time(DISPATCH_TIME_NOW, 200000000)) != 0) { /* phase90 UNDO phase86 1s wait (see cb_sem): proven 0.83 200ms discard, fps5 not fps1 */
             G.cb_timeouts.fetch_add(1);
             fprintf(stderr, "[ac4-metal] cb bound timeout inflight=%llu "
                     "presents=%llu; discarding\n",
@@ -3020,7 +3020,7 @@ void ac4_metal_set_drawable_source(void *cametal_layer) {
          * so nextDrawable can never park the guest thread forever
          * when the GPU/compositor stalls (crash-after-presents
          * class). Nil drawable = skip blit, still commit. */
-        G.layer.maximumDrawableCount = 3; /* phase86 */
+        G.layer.maximumDrawableCount = 2; /* phase90 UNDO phase86 pacing */
         G.layer.allowsNextDrawableTimeout = YES;
         if (G.device) G.layer.device = G.device;
         if (!G.layer.pixelFormat) G.layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
@@ -3138,19 +3138,6 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
      * bound-timeout then discarded, every present. Never take a
      * drawable while the in-flight bound is already full; the
      * frame CB may still discard, but nothing leaks. */
-    if (G.cb_inflight.load() >= 2) {
-        /* Phase86: wait for a GPU slot instead of skipping the
-         * drawable/discarding the frame (0.83: drw_skip 345,
-         * blits frozen while presents ran). Poll the atomic;
-         * completion handlers take no lock. Bounded 300ms: a
-         * true hang still falls through to the leak guard. */
-        uint64_t waited = 0;
-        while (G.cb_inflight.load() >= 2 && waited < 300) {
-            usleep(1000); waited++;
-        }
-        if (waited) { G.stats.pace_waits++;
-                      G.stats.pace_wait_ms += waited; }
-    }
     if (G.cb_inflight.load() >= 2) {
         G.stats.present_drawable_skipped_inflight++;
         swap_tex = nil;
@@ -3375,9 +3362,14 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
      * Cube/ASTC cannot be MSAA: downgrade to 1 sample, logged. */
     uint32_t samples = (d->sample_count == 2 || d->sample_count == 4)
                      ? d->sample_count : 1;
-    /* Phase89: phase86 MSAA-off undone with the Low restore;
-     * 0.83 texture creation path exact until scene is reached
-     * again and each quality piece is judged separately. */
+    if (samples > 1 && G.cfg.effects_quality == 0) {
+        samples = 1; G.stats.msaa_downgraded_fx++;
+    }
+    /* Phase90: MSAA-off alone at fx0, one quality piece only.
+     * Guest display stays proven 1152x648 scale60, tex1 stays;
+     * phase86 crash combo (960+tex0+MSAA-off) not reintroduced.
+     * Pipeline sample_count derives from the actual RT texture
+     * (impl_draw), resolve/copy fall back to plain copy. */
     if (samples > 1 && G.device && ![G.device supportsTextureSampleCount:samples]) samples = 1;
     if (samples > 1 && ((d->misc & 0x4) || astc_upload_valid || astc)) {
         logf_throttled("msaa downgraded cube/astc", d->sample_count, h);
