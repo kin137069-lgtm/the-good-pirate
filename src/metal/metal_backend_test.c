@@ -48,6 +48,18 @@ int main(void){
  assert(ac4_metal_ring_pick_seg(0,2)==2);
  assert(ac4_metal_ring_pick_seg(0,6)==0);
  assert(ac4_metal_ring_pick_seg(2,1)==1);
+ /* round3 log gate exactness */
+ assert(ac4_metal_log_gate(1)&&ac4_metal_log_gate(3));
+ assert(!ac4_metal_log_gate(4)&&!ac4_metal_log_gate(999));
+ assert(ac4_metal_log_gate(1000)&&ac4_metal_log_gate(2000));
+ assert(!ac4_metal_log_gate(1001));
+ /* round3 pipeline hash: deterministic + field-sensitive */
+ { Ac4PipelineKey k={0}; k.vs_fnv=1; k.ps_fnv=2;
+   uint64_t h1=ac4_metal_pipeline_key_hash(&k);
+   assert(h1&&h1==ac4_metal_pipeline_key_hash(&k));
+   k.rt_formats[3]=80; assert(ac4_metal_pipeline_key_hash(&k)!=h1);
+   k.rt_formats[3]=0; k.state_fnv=7;
+   assert(ac4_metal_pipeline_key_hash(&k)!=h1); }
  Ac4SwapDesc sd={1920,1080,28,60,1,1,1,1}; ac4_metal_create_swapchain(0x1000,&sd);
  Ac4BufferDesc bd={256,2,4,0x30000,0,0}; unsigned char init[256]={0};
  ac4_metal_create_buffer(0x2000,&bd,init,256);

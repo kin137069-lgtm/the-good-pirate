@@ -213,6 +213,7 @@ struct Global {
     float bc_blend[4] = {1e30f,1e30f,1e30f,1e30f};
     double bc_vp[6] = {1e30,1e30,1e30,1e30,1e30,1e30};
     int64_t bc_sc[4] = {-1,-1,-1,-1};
+    uint32_t bc_lens[2][31] = {}; bool bc_lens_valid[2] = {}; /* round3 */
     std::atomic<uint64_t> gpu_ms_sum{0}, gpu_cb_n{0}, gpu_ms_max{0};
     std::unordered_set<uint64_t> recipe_hashes; /* exact v1 only */
     std::unordered_set<uint64_t> recipe_seed_hashes; /* phase87 v2 */
@@ -296,17 +297,42 @@ struct Global {
 } G;
 
 void logf_throttled(const char *what, uint32_t a = 0, uint32_t b = 0) {
-    /* Phase82: shader build compiles on worker threads. */
-    static std::mutex log_mu; std::lock_guard<std::mutex> _ll(log_mu);
-    /* Phase 58: was one shared 1/1024 counter, so the first (and
-     * only diagnostic) occurrence of each skip reason was almost
-     * always suppressed -- device 0.56 log proved nothing about why
-     * draws dropped. Log first 3 per reason, then every 1000th. */
-    static std::unordered_map<const char *, uint64_t> seen;
-    uint64_t n = ++seen[what];
-    if (n <= 3 || n % 1000 == 0)
-        fprintf(stderr, "[ac4-metal] %s (%u,%u) x%llu\n", what, a, b,
-                (unsigned long long)n);
+    /* Phase58 gate (first 3 per reason, then every 1000th);
+     * round3: was mutex + unordered_map on EVERY call incl
+     * suppressed (class-placeholder loops call per draw/slot).
+     * Lock-free open-address slots keyed by string-literal
+     * pointer; same counts, same gate (ac4_metal_log_gate).
+     * Slot exhaustion (>512 distinct reasons) logs ungated
+     * rather than dropping diagnostics. */
+    struct Slot { std::atomic<const char *> key{nullptr};
+                  std::atomic<uint64_t> n{0}; };
+    static Slot slots[512];
+    size_t i = (size_t)(((uintptr_t)what >> 4) * 2654435761u) & 511;
+    for (int probe = 0; probe < 512; probe++) {
+        Slot &sl = slots[(i + probe) & 511];
+        const char *k = sl.key.load(std::memory_order_acquire);
+        if (k == what) {
+            uint64_t n = sl.n.fetch_add(1, std::memory_order_relaxed) + 1;
+            if (ac4_metal_log_gate(n))
+                fprintf(stderr, "[ac4-metal] %s (%u,%u) x%llu\n",
+                        what, a, b, (unsigned long long)n);
+            return;
+        }
+        if (!k) {
+            const char *exp = nullptr;
+            if (sl.key.compare_exchange_strong(exp, what,
+                    std::memory_order_acq_rel)) {
+                uint64_t n = sl.n.fetch_add(1,
+                    std::memory_order_relaxed) + 1;
+                if (ac4_metal_log_gate(n))
+                    fprintf(stderr, "[ac4-metal] %s (%u,%u) x%llu\n",
+                            what, a, b, (unsigned long long)n);
+                return;
+            }
+            if (exp == what) { probe--; continue; }
+        }
+    }
+    fprintf(stderr, "[ac4-metal] %s (%u,%u) x?\n", what, a, b);
 }
 ResPtr find_res(Ac4MetalHandle h) {
     auto it = G.res.find(h); return it == G.res.end() ? nullptr : it->second;
@@ -319,9 +345,23 @@ Ac4MetalHandle res_key(Ac4MetalHandle h) {
     return (r && r->kind == RK_VIEW && r->resource) ? r->resource : h;
 }
 std::shared_ptr<Ctx> find_ctx(Ac4MetalHandle h) {
+    /* Round3: setters call find_ctx per D3D call (~10k/frame);
+     * single-entry cache, invalidated where ctxs[h] is replaced
+     * (alias_context, shutdown). Same object returned. */
+    static Ac4MetalHandle last_h = 0;
+    static std::shared_ptr<Ctx> last_c;
+    if (!h) { last_h = 0; last_c.reset(); } /* cache-clear path */
+    else if (h == last_h && last_c) return last_c;
     auto it = G.ctxs.find(h);
-    if (it != G.ctxs.end()) return it->second;
-    auto c = std::make_shared<Ctx>(); G.ctxs[h] = c; return c;
+    std::shared_ptr<Ctx> c;
+    if (it != G.ctxs.end()) c = it->second;
+    else { c = std::make_shared<Ctx>(); G.ctxs[h] = c; }
+    last_h = h; last_c = c; return c;
+}
+void find_ctx_cache_clear() {
+    /* alias/shutdown replace map entries; drop cached pair by
+     * re-pointing through a sentinel lookup next call. */
+    find_ctx(0);
 }
 /* Resolve view/swap/texture handle to texture + MTL format. */
 id<MTLTexture> tex_of(Ac4MetalHandle h, uint32_t *fmt_out = nullptr, ResPtr *owner = nullptr) {
@@ -370,8 +410,13 @@ uint32_t hash_words(const uint32_t *w, size_t n, uint32_t seed = 2166136261u) {
 }
 void record_pipeline_key(const Ac4PipelineKey &k) {
     /* Phase88 O(1) exact dedup (see rec_key_set); same recorded
-     * set/order/cap as the old linear scan, no behaviour change. */
+     * set/order/cap as the old linear scan, no behaviour change.
+     * Round3: consecutive draws repeat the same key; last-key
+     * memcmp skips the set insert attempt (hash+probe/draw). */
     if (G.rec_keys.size() >= 8192) return;
+    static Ac4PipelineKey last{}; static bool last_valid = false;
+    if (last_valid && !memcmp(&last, &k, sizeof k)) return;
+    last = k; last_valid = true;
     if (G.rec_key_set.insert(k).second) G.rec_keys.push_back(k);
 }
 uint32_t bpp_for_mtl(uint32_t fmt) {
@@ -1570,20 +1615,19 @@ EffRT effective_rt(const Ctx &c) {
     }
     return e;
 }
-bool pass_matches(const Ctx &c) {
+bool pass_matches(const EffRT &e) { /* round3 hoist */
     if (!G.renc) return false;
-    EffRT e = effective_rt(c);
     if (G.pass_nrtv != e.nrtv || G.pass_dsv != e.dsv) return false;
     for (uint32_t i = 0; i < e.nrtv; i++) if (G.pass_rtv[i] != e.rtv[i]) return false;
     return true;
 }
-id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c) {
-    if (pass_matches(c)) return G.renc;
+id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
+        const EffRT &eff) { /* round3 hoist */
+    if (pass_matches(eff)) return G.renc;
     if (G.renc) G.stats.pass_break_rt++; /* round2 */
     end_encoders();
     id<MTLCommandBuffer> cb = ensure_cb(); if (!cb) return nil;
     MTLRenderPassDescriptor *pd = [MTLRenderPassDescriptor renderPassDescriptor];
-    EffRT eff = effective_rt(c);
     bool any = false; NSUInteger aw=0,ah=0,asc=0;
     for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
         id<MTLTexture> t = tex_of(eff.rtv[i]); if (!t) continue;
@@ -1671,11 +1715,12 @@ id<MTLBuffer> cb_latest(const CbBind &b, NSUInteger *off_out) {
     if (r && r->ring_valid && r->ring_buf) {
         if (!b.ring_valid || b.ring != r->ring_buf ||
             b.ring_off != r->ring_offset) {
-            static uint64_t stale = 0;
-            if (++stale <= 3 || stale % 10000 == 0)
+            /* Round3: aggregate in verdict (cb_stale); 0.90
+             * stderr x2.57M proved rate, lines now first 3. */
+            if (++G.stats.cb_stale_resolves <= 3)
                 fprintf(stderr, "[ac4-metal] cb stale snapshot "
                         "resolved latest x%llu presents=%llu\n",
-                        (unsigned long long)stale,
+                        (unsigned long long)G.stats.cb_stale_resolves,
                         (unsigned long long)G.stats.presents);
         }
         *off_out = r->ring_offset;
@@ -1695,6 +1740,7 @@ void bc_reset_if_needed() {
     for (int i = 0; i < 16; i++) G.bc_vsamp[i] = G.bc_fsamp[i] = nil;
     G.bc_pso = nil; G.bc_depth = nil; G.bc_stencil_ref = 0xffffffffu;
     G.bc_cull = G.bc_winding = G.bc_fill = -1;
+    G.bc_lens_valid[0] = G.bc_lens_valid[1] = false; /* round3 */
     G.bc_dbias = G.bc_slope = G.bc_dclamp = 1e30f;
     /* memcpy, not fill loops: clang patternizes those to
      * memset_pattern16, a new TBD import (phase85 lesson). */
@@ -1864,18 +1910,23 @@ void count_class_bind(int cls, bool guest_present) {
  * setBytes (no shared mutable buffer, no race between stages).
  * Length is guest-visible bytes minus view offset: D3D OOB loads
  * return 0 / stores drop, exactly what the MSL clamp implements. */
-void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31]) {
+void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
+                   uint32_t buf_mask = 0xffffffffu) {
+    /* Round3: only declared structured/UAV buffer slots
+     * (mask bits 16..30) can be read; undeclared lens stay 0
+     * exactly as before, without ~60 find_res/draw resolving
+     * every SRV/UAV slot. Unparsed shader passes all-ones. */
     memset(lens, 0, 31 * sizeof(uint32_t));
     for (int slot = 0; slot < 15; slot++) {
         Ac4MetalHandle h = c.srv[stage][slot];
-        if (h && 16 + slot < 31) {
+        if (h && 16 + slot < 31 && (buf_mask & (1u << (16 + slot)))) {
             if (id<MTLBuffer> b = buf_of(h)) {
                 NSUInteger gl = guest_buf_len(h, b);
                 NSUInteger off = buf_view_offset(h, b);
                 lens[16 + slot] = (uint32_t)(gl > off ? gl - off : 0);
             }
         }
-        if (with_uav && slot < 7) {
+        if (with_uav && slot < 7 && (buf_mask & (1u << (24 + slot)))) {
             Ac4MetalHandle uh = stage==AC4_STAGE_CS ? c.cs_uav[slot] : c.om_uav[slot];
             if (uh) {
                 if (id<MTLBuffer> b = buf_of(uh)) {
@@ -1888,7 +1939,12 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31]) {
     }
     G.stats.lens_binds++;
 }
-void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPipelineState> pso) {
+void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
+                        id<MTLRenderPipelineState> pso,
+                        const ResPtr &vsh_in, const ResPtr &psh_in,
+                        const EffRT &eff_in) {
+    /* Round3: vsh/psh/eff resolved once per draw by caller
+     * (was find_res(shader) x6 + effective_rt x3-4 per draw). */
     bc_reset_if_needed(); /* phase86 state cache */
     if (G.bc_pso != pso) { G.bc_pso = pso;
         [enc setRenderPipelineState:pso]; G.stats.bind_api_calls++; }
@@ -1907,8 +1963,8 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
      * covered by CB(0-13)/structured(16-30): placeholder here,
      * lens setBytes(15) below overwrites when declared. */
     if (G.placeholder_buf) { /* phase93: declared 14/15 only */
-        ResPtr vsh = find_res(c.shader[AC4_STAGE_VS]);
-        ResPtr psh = find_res(c.shader[AC4_STAGE_PS]);
+        const ResPtr &vsh = vsh_in;
+        const ResPtr &psh = psh_in;
         for (int i = 0; i < 2; i++) {
             const ResPtr &sh = i ? psh : vsh;
             for (int slot = 14; slot < 16; slot++)
@@ -1971,7 +2027,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
             sr.y = (NSUInteger)std::max(0, c.sc[i][1]);
             sr.width = (NSUInteger)std::max(0, c.sc[i][2] - c.sc[i][0]);
             sr.height = (NSUInteger)std::max(0, c.sc[i][3] - c.sc[i][1]);
-            EffRT eff = effective_rt(c);
+            const EffRT &eff = eff_in; /* round3 */
             id<MTLTexture> rt0 = eff.nrtv?tex_of(eff.rtv[0]):(eff.dsv?tex_of(eff.dsv):nil);
             if (rt0) { if (sr.x>=rt0.width||sr.y>=rt0.height) break;
                 sr.width=std::min(sr.width,rt0.width-sr.x);
@@ -1984,8 +2040,8 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
                     [enc setScissorRect:sr]; } } break;
         }
     }
-    { ResPtr vsh = find_res(c.shader[AC4_STAGE_VS]); /* phase93 */
-      ResPtr psh = find_res(c.shader[AC4_STAGE_PS]);
+    { const ResPtr &vsh = vsh_in; /* phase93, round3 hoist */
+      const ResPtr &psh = psh_in;
       bind_cb(enc, c, AC4_STAGE_VS, true, vsh);
       bind_cb(enc, c, AC4_STAGE_PS, false, psh);
       bind_srv_sampler(enc, c, AC4_STAGE_VS, true, vsh);
@@ -1999,7 +2055,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
     for (int stage_i = 0; stage_i < 2; stage_i++) {
         int stage = stage_i ? AC4_STAGE_PS : AC4_STAGE_VS;
         bool vertex = stage_i == 0;
-        ResPtr sh = find_res(c.shader[stage]);
+        const ResPtr &sh = stage_i ? psh_in : vsh_in; /* round3 */
         if (!sh || sh->placeholder) continue;
         for (int slot : sh->depth_tex_slots) {
             id<MTLTexture> t = tex_of(c.srv[stage][slot]);
@@ -2050,12 +2106,24 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
         }
         if (sh->buf_lens) {
             uint32_t lens[31];
-            fill_buf_lens(c, stage, stage == AC4_STAGE_PS, lens);
-            if (vertex) [enc setVertexBytes:lens length:sizeof(lens) atIndex:15];
-            else [enc setFragmentBytes:lens length:sizeof(lens) atIndex:15];
+            fill_buf_lens(c, stage, stage == AC4_STAGE_PS, lens,
+                          sh->slots_parsed ? sh->slot_buf_mask
+                                           : 0xffffffffu);
+            /* Round3: setBytes only on change within the live
+             * encoder (binding persists; cache dies with it). */
+            int li = vertex ? 0 : 1;
+            if (G.bc_lens_valid[li] &&
+                !memcmp(G.bc_lens[li], lens, sizeof lens)) {
+                G.stats.lens_setbytes_skipped++;
+            } else {
+                memcpy(G.bc_lens[li], lens, sizeof lens);
+                G.bc_lens_valid[li] = true;
+                if (vertex) [enc setVertexBytes:lens length:sizeof(lens) atIndex:15];
+                else [enc setFragmentBytes:lens length:sizeof(lens) atIndex:15];
+            }
         }
     }
-    { ResPtr psh = find_res(c.shader[AC4_STAGE_PS]); /* phase93 */
+    { const ResPtr &psh = psh_in; /* phase93, round3 hoist */
     for (int slot = 0; slot < 15; slot++) { /* PS UAVs: tex idx<31 */
         if (psh && psh->slots_parsed &&
             !(psh->slot_tex_mask & (1u << (16 + slot))) &&
@@ -2085,7 +2153,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
      * array u<slot> at texture 16+slot) got the 2D BGRA
      * placeholder when the guest UAV was missing/wrong-class --
      * same fault class as CS. Bind class placeholders + count. */
-    { ResPtr sh = find_res(c.shader[AC4_STAGE_PS]);
+    { const ResPtr &sh = psh_in; /* round3 hoist */
       if (sh && !sh->placeholder) {
         const std::vector<int> *cls_slots[4] = {
             &sh->ms_tex_slots, &sh->cube_tex_slots,
@@ -2111,9 +2179,10 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c, id<MTLRenderPip
             bc_set_buf(enc, true, b, c.vb[slot].offset, (NSUInteger)(30 - slot)); else logf_throttled("vb offset oob skipped",slot,c.vb[slot].offset); }
     }
 }
-id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c) {
-    ResPtr vs = find_res(c.shader[AC4_STAGE_VS]);
-    ResPtr ps = find_res(c.shader[AC4_STAGE_PS]);
+id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
+        const ResPtr &vs_in, const ResPtr &ps_in, const EffRT &eff_in) {
+    const ResPtr &vs = vs_in; /* round3 hoist */
+    const ResPtr &ps = ps_in;
     if (!vs || !ensure_shader_fn(vs)) return nil;
     if (ps) ensure_shader_fn(ps);
     Ac4PipelineKey key{};
@@ -2127,7 +2196,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c) {
      * so pipeline and pass disagreed (validation class). */
     uint32_t sample_count = 1;
     NSUInteger aw = 0, ah = 0, asc = 0;
-    EffRT eff = effective_rt(c); /* phase59: rt_format = fallback tex */
+    const EffRT &eff = eff_in; /* phase59, round3 hoist */
     for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
         uint32_t fmt = 0; ResPtr owner;
         id<MTLTexture> t = tex_of(eff.rtv[i], &fmt, &owner);
@@ -2247,19 +2316,36 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         }
         if (nh) flush_pending_clears_for(hits, nh);
     }
-    id<MTLRenderPipelineState> pso = pipeline_for_ctx(c);
+    ResPtr vsh = find_res(c.shader[AC4_STAGE_VS]); /* round3 */
+    ResPtr psh = find_res(c.shader[AC4_STAGE_PS]);
+    EffRT eff = effective_rt(c);
+    /* Round3 big-PS census counter (top16 deferred-lighting
+     * PS by MSL size/samples); counter only, no skip. */
+    if (psh) {
+        static const uint32_t big_ps[] = {
+            0xf47b6110u,0x681b8a1eu,0x755b365cu,0x1a3628cbu,
+            0x3d44054au,0x6fdcc07bu,0x234f5951u,0xf8e5f4c0u,
+            0x8daefc9eu,0x0391995eu,0x2a80af93u,0x6b016e1du,
+            0x6ee4ced9u,0x32b0b192u,0xc27a5b15u,0x004769f8u};
+        for (uint32_t bp : big_ps) if (psh->fnv == bp) {
+            G.stats.big_ps_draws++;
+            G.stats.big_ps_indices += indexed
+                ? (uint64_t)indices * instances : verts;
+            break; }
+    }
+    id<MTLRenderPipelineState> pso = pipeline_for_ctx(c, vsh, psh, eff);
     if (!pso) { G.stats.skipped_no_pipeline++;
         logf_throttled("draw skipped: no pipeline",
                        c.shader[AC4_STAGE_VS], c.shader[AC4_STAGE_PS]);
         return; }
-    id<MTLRenderCommandEncoder> enc = ensure_render_encoder(c);
+    id<MTLRenderCommandEncoder> enc = ensure_render_encoder(c, eff);
     if (!enc) { G.stats.skipped_no_rt++;
         logf_throttled("draw skipped: no render target",
                        c.nrtv, c.nrtv ? c.rtv[0] : 0);
         return; }
-    if (effective_rt(c).fallback) G.stats.fallback_rt_draws++;
+    if (eff.fallback) G.stats.fallback_rt_draws++; /* round3 */
     /* Phase 69 green verdict: first YUV draws log bound SRV sizes. */
-    { ResPtr psr = find_res(c.shader[AC4_STAGE_PS]);
+    { const ResPtr &psr = psh; /* round3 hoist */
       static unsigned yuv_draws = 0;
       if (psr && (psr->fnv == 0xa2bbb1b2u || psr->fnv == 0xe8ca4134u) &&
           ++yuv_draws <= 6) {
@@ -2278,9 +2364,9 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
      * encoding must skip this draw and discard the command buffer,
      * never kill the process at a scene transition. */
     @try {
-    apply_render_state(enc, c, pso);
-    { ResPtr vsr = find_res(c.shader[AC4_STAGE_VS]);
-      ResPtr psr2 = find_res(c.shader[AC4_STAGE_PS]);
+    apply_render_state(enc, c, pso, vsh, psh, eff);
+    { const ResPtr &vsr = vsh; /* round3 hoist */
+      const ResPtr &psr2 = psh;
       G.last_op_kind.store(1);
       G.last_op_a.store(vsr ? vsr->fnv : 0);
       G.last_op_b.store(psr2 ? psr2->fnv : 0);
@@ -2509,7 +2595,9 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     }
     if (cs->buf_lens) {
         uint32_t lens[31];
-        fill_buf_lens(c, AC4_STAGE_CS, true, lens);
+        fill_buf_lens(c, AC4_STAGE_CS, true, lens,
+                      cs->slots_parsed ? cs->slot_buf_mask
+                                       : 0xffffffffu);
         [enc setBytes:lens length:sizeof(lens) atIndex:15];
     }
     G.last_op_kind.store(2); G.last_op_a.store(cs->fnv);
@@ -2636,7 +2724,7 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
     case 1: end_encoders(); G.stats.clear_coalesced++; break;
     default: { Ctx saved = c; saved.rtv[0] = rtv; saved.nrtv = 1;
                saved.dsv = 0;
-               end_encoders(); ensure_render_encoder(saved);
+               end_encoders(); ensure_render_encoder(saved, effective_rt(saved));
                end_encoders(); G.stats.clear_passes++; } break;
     }
 }
@@ -2650,7 +2738,7 @@ void impl_clear_dsv(Ctx &c, Ac4MetalHandle dsv, uint32_t flags, float depth, uin
     case 0: G.stats.clear_pended++; break;
     case 1: end_encoders(); G.stats.clear_coalesced++; break;
     default: { Ctx saved = c; saved.nrtv = 0; saved.dsv = dsv;
-               end_encoders(); ensure_render_encoder(saved);
+               end_encoders(); ensure_render_encoder(saved, effective_rt(saved));
                end_encoders(); G.stats.clear_passes++; } break;
     }
 }
@@ -2713,7 +2801,7 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
                 G.clear_rtv.erase(k); G.stats.clear_dropped++;
             } else {
                 Ctx saved; saved.rtv[0] = k; saved.nrtv = 1;
-                ensure_render_encoder(saved); end_encoders();
+                ensure_render_encoder(saved, effective_rt(saved)); end_encoders();
                 if (G.clear_rtv.erase(k)) G.stats.clear_dropped++;
                 else G.stats.clear_passes++;
             }
@@ -2724,7 +2812,7 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
                 G.clear_dsv.erase(k); G.stats.clear_dropped++;
             } else {
                 Ctx saved; saved.nrtv = 0; saved.dsv = k;
-                ensure_render_encoder(saved); end_encoders();
+                ensure_render_encoder(saved, effective_rt(saved)); end_encoders();
                 if (G.clear_dsv.erase(k)) G.stats.clear_dropped++;
                 else G.stats.clear_passes++;
             }
@@ -2738,6 +2826,7 @@ void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
     if (db && sb) {
         NSUInteger n = std::min(guest_buf_len(dst_h, db),
                                 guest_buf_len(src_h, sb));
+        G.stats.copy_bytes += n; /* round3: was uncounted */
         [enc copyFromBuffer:sb sourceOffset:0 toBuffer:db destinationOffset:0 size:n];
     } else if (dt && st) {
         id<MTLTexture> sv = tex_reinterpret(st, (uint32_t)dt.pixelFormat);
@@ -2754,6 +2843,8 @@ void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
                 std::min(st.width, dt.width) >> mip);
             NSUInteger h = std::max<NSUInteger>(1,
                 std::min(st.height, dt.height) >> mip);
+            G.stats.copy_bytes += (uint64_t)w * h *
+                bpp_for_mtl((uint32_t)dt.pixelFormat); /* round3 */
             [enc copyFromTexture:sv sourceSlice:sl sourceLevel:mip
                     sourceOrigin:MTLOriginMake(0,0,0)
                       sourceSize:MTLSizeMake(w, h, 1)
@@ -2892,6 +2983,7 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
             return;
         }
         id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
+        G.stats.copy_bytes += pitch * h; /* round3 */
         [enc copyFromBuffer:sb sourceOffset:0 sourceBytesPerRow:pitch
             sourceBytesPerImage:pitch * h
                       sourceSize:MTLSizeMake(w, h, 1)
@@ -2915,6 +3007,7 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
             return;
         }
         id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
+        G.stats.copy_bytes += pitch * h; /* round3 */
         [enc copyFromTexture:st sourceSlice:sslice sourceLevel:smip
                 sourceOrigin:MTLOriginMake(0, 0, 0)
                   sourceSize:MTLSizeMake(w, h, 1)
@@ -2961,7 +3054,7 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
             else f[i] = (float)v[i];
         Ctx saved; saved.rtv[0] = uav; saved.nrtv = 1;
         G.clear_rtv[res_key(uav)] = {f[0], f[1], f[2], f[3]}; /* round2 */
-        end_encoders(); ensure_render_encoder(saved); end_encoders();
+        end_encoders(); ensure_render_encoder(saved, effective_rt(saved)); end_encoders();
         return;
     }
     if (id<MTLBuffer> b = buf_of(uav)) {
@@ -3074,10 +3167,19 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
         } break;
     case CT_IB: c.ib = cmd.hs.empty()?0:cmd.hs[0]; c.ib_format = cmd.a[0]; c.ib_offset = cmd.a[1]; break;
     case CT_TOPO: c.topology = cmd.a[0]; break;
-    case CT_RT:
-        c.nrtv = std::min<uint32_t>(cmd.a[0], 8);
+    case CT_RT: {
+        /* Round3 OM dedup: guest re-sets identical targets
+         * (0.90 OMSet #202000); unchanged = no state write. */
+        uint32_t nn = std::min<uint32_t>(cmd.a[0], 8);
+        Ac4MetalHandle nd = cmd.hs.size() > 8 ? cmd.hs[8] : 0;
+        bool same = nn == c.nrtv && nd == c.dsv;
+        for (uint32_t i = 0; same && i < 8; i++)
+            if (c.rtv[i] != (i < cmd.hs.size() ? cmd.hs[i] : 0))
+                same = false;
+        if (same) { G.stats.om_dedup++; break; }
+        c.nrtv = nn;
         for (uint32_t i = 0; i < 8; i++) c.rtv[i] = i < cmd.hs.size() ? cmd.hs[i] : 0;
-        c.dsv = cmd.hs.size() > 8 ? cmd.hs[8] : 0; break;
+        c.dsv = nd; break; }
     case CT_BLEND:
         c.blend = cmd.hs.empty()?0:cmd.hs[0]; c.sample_mask = cmd.a[0];
         for (int i=0;i<4;i++) c.blend_factor[i] = cmd.f[i]; break;
@@ -3180,10 +3282,11 @@ extern "C" {
 
 uint64_t ac4_metal_pipeline_key_hash(const Ac4PipelineKey *k) {
     if (!k) return 0;
-    uint64_t h = 1469598103934665603ull; /* FNV-1a 64 over key words */
-    auto mix = [&h](uint32_t v) {
-        for (int i = 0; i < 4; i++) { h ^= (v >> (i*8)) & 0xff; h *= 1099511628211ull; }
-    };
+    uint64_t h = 1469598103934665603ull; /* FNV-1a 64, word-wise
+     * (round3: was byte loop, 56 iter/draw; hash is internal
+     * only -- recipes store the key, hash recomputed). */
+    auto mix = [&h](uint32_t v) { h ^= v; h *= 1099511628211ull;
+                                  h ^= h >> 29; };
     mix(k->vs_fnv); mix(k->ps_fnv); mix(k->cs_fnv); mix(k->layout_fnv);
     for (int i = 0; i < 8; i++) mix(k->rt_formats[i]);
     mix(k->ds_format); mix(k->state_fnv);
@@ -3318,6 +3421,7 @@ void ac4_metal_shutdown(void) {
     commit_cb(true);
     archive_serialize();
     G.res.clear(); G.ctxs.clear(); G.lists.clear(); G.pipelines.clear();
+    find_ctx_cache_clear();
     G.fn_by_fnv.clear(); G.archive = nil; G.layer = nil;
     for (int i = 0; i < 3; i++) G.ring[i] = nil;
     G.queue = nil; G.device = nil; G.inited = false;
@@ -3402,7 +3506,7 @@ void ac4_metal_alias_resource(Ac4MetalHandle alias, Ac4MetalHandle target) {
 }
 void ac4_metal_alias_context(Ac4MetalHandle alias, Ac4MetalHandle target) {
     AC4_LOCK(); if (!alias || alias == target) return;
-    G.ctxs[alias] = find_ctx(target);
+    G.ctxs[alias] = find_ctx(target); find_ctx_cache_clear();
 }
 void ac4_metal_ctx_set_deferred(Ac4MetalHandle ctx, int deferred) {
     AC4_LOCK(); find_ctx(ctx)->deferred = deferred != 0;

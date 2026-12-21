@@ -469,8 +469,8 @@ size_t ac4_metal_readback_data(Ac4MetalHandle h,uint32_t sub,void*dst,
     pthread_mutex_unlock(&lock); return n; }
 uint64_t ac4_metal_pipeline_key_hash(const Ac4PipelineKey*k){
     uint64_t h=1469598103934665603ull; const uint32_t*w=(const uint32_t*)k;
-    for(size_t i=0;i<sizeof(*k)/4;i++){h^=w[i];h*=1099511628211ull;}
-    return h; }
+    for(size_t i=0;i<sizeof(*k)/4;i++){h^=w[i];h*=1099511628211ull;h^=h>>29;}
+    return h?h:1; } /* round3: match Apple word-wise mix */
 int ac4_metal_bake_pipelines(const Ac4PipelineKey*keys,uint32_t n,
     void(*progress)(float,void*),void*ctx){
     /* Recording backend: validate keys + progress; Apple writes archive.

@@ -554,6 +554,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           pass_break_rt, ring_overflow_maps,
                           ring_backing_maps, placeholder_srv_binds;
                  uint32_t last_pipe_fail_vs, last_pipe_fail_ps;
+                 /* Phase93 round3: CPU census counters.
+                  * om_dedup = OMSet with unchanged targets;
+                  * cb_stale = cb_latest resolves past the
+                  * set-time snapshot (0.90 stderr x2.57M);
+                  * big_ps_* = draws/indices using the 16
+                  * largest deferred-lighting PS (108KB-1.1MB
+                  * MSL, 425-1193 samples, census round3) --
+                  * GPU-hog discriminator, counter only;
+                  * lens_skip = setBytes(15) encoder-cache hits. */
+                 uint64_t om_dedup, cb_stale_resolves,
+                          big_ps_draws, big_ps_indices,
+                          lens_setbytes_skipped;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -607,6 +619,10 @@ static inline int ac4_metal_ring_pick_seg(int cur, uint32_t inflight_mask){
         if(!(inflight_mask&(1u<<n))) return n; }
     return cur;
 }
+/* Phase93 round3: throttled-log gate, exact prior semantics
+ * (first 3 per reason, then every 1000th). */
+static inline int ac4_metal_log_gate(uint64_t n){
+    return n<=3 || (n%1000)==0; }
 void ac4_metal_stats(Ac4MetalStats *out);
 void ac4_metal_stats_dump(void);
 #ifdef __cplusplus
