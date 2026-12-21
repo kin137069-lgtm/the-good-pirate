@@ -3375,12 +3375,9 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
      * Cube/ASTC cannot be MSAA: downgrade to 1 sample, logged. */
     uint32_t samples = (d->sample_count == 2 || d->sample_count == 4)
                      ? d->sample_count : 1;
-    /* Phase86 low-fx native quality: MSAA off (AA is a settings
-     * item later). Resolve/copy paths already fall back to plain
-     * copy for single-sample sources. fx>=1 exact prior. */
-    if (samples > 1 && G.cfg.effects_quality == 0) {
-        samples = 1; G.stats.msaa_downgraded_fx++;
-    }
+    /* Phase89: phase86 MSAA-off undone with the Low restore;
+     * 0.83 texture creation path exact until scene is reached
+     * again and each quality piece is judged separately. */
     if (samples > 1 && G.device && ![G.device supportsTextureSampleCount:samples]) samples = 1;
     if (samples > 1 && ((d->misc & 0x4) || astc_upload_valid || astc)) {
         logf_throttled("msaa downgraded cube/astc", d->sample_count, h);

@@ -173,7 +173,7 @@ void ac4_boot_CreateWindowExA(Cpu*c){
     char cls[128],title[256];
     gstr(c,arg(c,1),cls,sizeof cls); gstr(c,arg(c,2),title,sizeof title);
     fprintf(stderr,"AC4 CreateWindowExA class=%s title=%s %dx%d\n",cls,title,
-            (int)arg(c,7),(int)arg(c,8));
+            (int)arg(c,6),(int)arg(c,7)); /* phase89: w/h args, was h/parent */
     if(strcmp(cls,"STATIC")!=0) queue_activation(); /* main window only */
     ret_s(c,FAKE_HWND,12); }
 void ac4_boot_DestroyWindow(Cpu*c){ ret_s(c,1,1); }
@@ -2318,8 +2318,8 @@ void ac4_boot_glGetString(Cpu*c){ ret_s(c,guest_dup(c,"AC4 Metal"),1); }
 
 /* ---- GFSDK (cdecl, generic success) ---- */
 void ac4_boot_GFSDK_Generic(Cpu*c){
-    fprintf(stderr,"AC4 GFSDK generic call args=%08x %08x %08x (success)\n",
-            arg(c,0),arg(c,1),arg(c,2));
+    fprintf(stderr,"AC4 GFSDK generic call ret=%08x args=%08x %08x %08x (success)\n",
+            mem_r32(c,c->esp),arg(c,0),arg(c,1),arg(c,2)); /* phase89 crash-point discriminator */
     ret_c(c,0); }
 void ac4_boot_GFSDK_GSA_InitializeSDK(Cpu*c){ ret_c(c,1); }
 void ac4_boot_GFSDK_GSA_ReleaseSDK(Cpu*c){ ret_c(c,0); }
