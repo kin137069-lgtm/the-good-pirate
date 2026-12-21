@@ -301,6 +301,21 @@ int main(void){
             "ini GetString bundle-seed vs stub default");
       CHECK(CALL4(ac4_k32_GetPrivateProfileIntW,sec,gwstr("DisplayWidth"),
                   1920,ini)==(ini_on?800u:1920u),"ini GetInt");
+      /* round4 guest Low: AC4_FX_QUALITY=0 (cached per process,
+       * run binary with it set and unset) forces quality keys
+       * to 0, display keys exact prior. */
+      { const char*fx=getenv("AC4_FX_QUALITY");
+        const char*gl=getenv("AC4_GUEST_LOW");
+        int low=fx&&fx[0]=='0'&&!fx[1]&&!(gl&&gl[0]=='0');
+        CHECK(CALL4(ac4_k32_GetPrivateProfileIntW,sec,
+                    gwstr("ShadowQuality"),2,ini)==(low?0u:2u),
+              "guest-low ShadowQuality");
+        CHECK(CALL4(ac4_k32_GetPrivateProfileIntW,sec,
+                    gwstr("SSAO"),1,ini)==(low?0u:1u),
+              "guest-low SSAO");
+        CHECK(CALL4(ac4_k32_GetPrivateProfileIntW,sec,
+                    gwstr("VSync"),1,ini)==1u,
+              "guest-low VSync untouched"); }
       CALL6(ac4_k32_GetPrivateProfileStringW,sec,gwstr("CustomKey"),
             gwstr("none"),dbuf,256,ini);
       rdw(dbuf,got,sizeof got);

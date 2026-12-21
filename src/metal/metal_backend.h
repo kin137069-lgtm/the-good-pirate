@@ -566,6 +566,15 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t om_dedup, cb_stale_resolves,
                           big_ps_draws, big_ps_indices,
                           lens_setbytes_skipped;
+                 /* Phase93 round4: big_ps quad (<=6 verts/idx,
+                  * fullscreen shadow-resolve shape) vs geo;
+                  * attach load/store split + Load-action pass
+                  * count (DontCare candidate upper bound,
+                  * semantics unproven) + MRT/DS-only passes. */
+                 uint64_t big_ps_quad_draws, big_ps_geo_draws,
+                          attach_load_bytes, attach_store_bytes,
+                          load_action_passes, mrt_passes,
+                          ds_only_passes;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting

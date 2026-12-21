@@ -2716,10 +2716,48 @@ void ac4_k32_GetPrivateProfileStringW(Cpu*c){
     ini_doc_free(&d);
     pthread_mutex_unlock(&ini_lock);
     ret_stdcall(c,ret,6); }
+/* Phase93 round4 guest Low preset: guest defaults are HIGH
+ * (Env3 Tex2 Shadow2 Refl2, GodRays/MotionBlur/SSAO/VolFog=1,
+ * AA=1) and persist in Assassin4.ini, so host fx0 alone left
+ * the guest issuing high-quality work. Host harness cap3000
+ * A/B: all-low Draw6992->5309 Dispatch2178->0 CopyRegion
+ * 1821->6 OMSet9533->5309 DSV15->9, ini written back low
+ * unclamped (0 = valid low/off every knob); GodRays+
+ * MotionBlur+SSAO=0 alone killed dispatch+copy class.
+ * At fx0 (AC4_FX_QUALITY=0, exported by AC4Settings) return
+ * 0 for quality keys only. Display/refresh/adapter/VSync
+ * untouched (phase86 display-size crash guard; present
+ * pacing guarded). Writes untouched: guest writes back the
+ * low values it read. AC4_GUEST_LOW=0 kill switch; env
+ * unset (host harness) = exact prior behaviour. */
+static int guest_low_on(void){ static int v=-1;
+    if(v<0){ const char*fx=getenv("AC4_FX_QUALITY");
+        const char*g=getenv("AC4_GUEST_LOW");
+        v=(fx&&fx[0]=='0'&&!fx[1]&&!(g&&g[0]=='0'))?1:0; }
+    return v; }
+static const char*guest_low_keys[]={"AntiAliasingMode",
+    "EnvironmentQuality","TextureQuality","ShadowQuality",
+    "ReflectionQuality","GodRays","MotionBlur","SSAO",
+    "UseVolumetricFog","ApexParticles",NULL};
+static int guest_low_key(const char*sec,const char*key){
+    const char**keys=guest_low_keys;
+    if(!sec||!key) return -1;
+    const char*s1="Graphics_DX11"; int i=0;
+    while(s1[i]&&sec[i]&&
+        (s1[i]|32)==(sec[i]|32)) i++;
+    if(s1[i]||sec[i]) return -1;
+    for(int k=0;keys[k];k++){ const char*a=keys[k]; i=0;
+        while(a[i]&&key[i]&&(a[i]|32)==(key[i]|32)) i++;
+        if(!a[i]&&!key[i]) return k; }
+    return -1; }
 void ac4_k32_GetPrivateProfileIntW(Cpu*c){
     uint32_t def=arg(c,2);
-    if(!ini_persist_on()){ ret_stdcall(c,def,4); return; }
     char sec[256],key[256],file[512];
+    if(!ini_persist_on()){
+        if(guest_low_on()&&guest_wstr(c,arg(c,0),sec,sizeof sec)>=0
+           &&guest_wstr(c,arg(c,1),key,sizeof key)>=0
+           &&guest_low_key(sec,key)>=0) def=0;
+        ret_stdcall(c,def,4); return; }
     if(guest_wstr(c,arg(c,0),sec,sizeof sec)<0) sec[0]=0;
     if(guest_wstr(c,arg(c,1),key,sizeof key)<0) key[0]=0;
     if(guest_wstr(c,arg(c,3),file,sizeof file)<0) file[0]=0;
@@ -2751,6 +2789,13 @@ void ac4_k32_GetPrivateProfileIntW(Cpu*c){
     if(ac4_watch36_on()) fprintf(stderr,
         "[ini37] read-int sec=%s key=%s default=%u -> %u (%s) file=%s\n",
         sec,key,def,ret,parsed?"found":(found?"unparsable":"default"),file);
+    { int lk=guest_low_on()?guest_low_key(sec,key):-1;
+      if(lk>=0){ static unsigned seen[10];
+        /* name each overridden knob once (verdict evidence) */
+        if(!seen[lk]++) fprintf(stderr,
+            "[guest-low] %s %u->0 (fx0 Low preset)\n",
+            guest_low_keys[lk],ret);
+        ret=0; } }
     free(val);
     ret_stdcall(c,ret,4); }
 void ac4_k32_WritePrivateProfileStringW(Cpu*c){

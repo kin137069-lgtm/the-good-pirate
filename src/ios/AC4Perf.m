@@ -13,6 +13,7 @@
     uint64_t _vErr,_vDisc,_vGpuSum,_vGpuN,_vBinds,_vPresents;
     uint64_t _vSkipPipe,_vBlits;
     uint64_t _vPasses,_vAttach,_vCopy,_vMaps; /* phase93 */
+    uint64_t _vAttachLd,_vAttachSt; /* round4 */
     /* Phase88 session maxima for persistent summary. */
     double _maxFps,_maxRamMB; uint64_t _maxPresents; }
 + (instancetype)shared{static AC4Perf*s;static dispatch_once_t o;
@@ -170,7 +171,10 @@
                "brk_disp=%llu brk_rt=%llu ring_ovf=%llu "
                "ring_back=%llu ph_srv=%llu pipe_fail_vs=%08x "
                "pipe_fail_ps=%08x om_dedup=%llu cb_stale=%llu "
-               "big_ps=%llu/%llu lens_skip=%llu",
+               "big_ps=%llu/%llu lens_skip=%llu "
+               "big_ps_quad=%llu big_ps_geo=%llu "
+               "attach_ld_mb_pf=%llu attach_st_mb_pf=%llu "
+               "load_pass=%llu mrt_pass=%llu ds_only=%llu",
                red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -305,7 +309,18 @@
                (unsigned long long)st.cb_stale_resolves,
                (unsigned long long)st.big_ps_draws,
                (unsigned long long)st.big_ps_indices,
-               (unsigned long long)st.lens_setbytes_skipped);
+               (unsigned long long)st.lens_setbytes_skipped,
+               (unsigned long long)st.big_ps_quad_draws,
+               (unsigned long long)st.big_ps_geo_draws,
+               (unsigned long long)((st.presents > _vPresents)
+                   ? ((st.attach_load_bytes - _vAttachLd) >> 20) /
+                     (st.presents - _vPresents) : 0),
+               (unsigned long long)((st.presents > _vPresents)
+                   ? ((st.attach_store_bytes - _vAttachSt) >> 20) /
+                     (st.presents - _vPresents) : 0),
+               (unsigned long long)st.load_action_passes,
+               (unsigned long long)st.mrt_passes,
+               (unsigned long long)st.ds_only_passes);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */
@@ -341,6 +356,8 @@
         _vBlits = st.present_blits;
         _vPasses = st.render_passes; _vAttach = st.attach_bytes;
         _vCopy = st.copy_bytes; _vMaps = st.maps; /* phase93 */
+        _vAttachLd = st.attach_load_bytes;
+        _vAttachSt = st.attach_store_bytes; /* round4 */
     }
     if(_log){@try{[_log writeData:[l dataUsingEncoding:NSUTF8StringEncoding]];
         [_log synchronizeFile]; /* phase88 flush periodic */ }

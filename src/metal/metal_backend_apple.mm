@@ -436,8 +436,9 @@ uint32_t bpp_for_mtl(uint32_t fmt) {
     case AC4_MTL_RGB9E5_FLOAT: case AC4_MTL_RG16_UNORM:
     case AC4_MTL_RG16_SNORM: case AC4_MTL_RG16_UINT:
     case AC4_MTL_RG16_SINT: case AC4_MTL_DEPTH32_FLOAT:
-    case AC4_MTL_DEPTH32_FLOAT_STENCIL8: return 4;
-    case AC4_MTL_RG16_FLOAT: case AC4_MTL_RGBA16_FLOAT:
+    case AC4_MTL_RG16_FLOAT: return 4; /* round4: RG16F=4B */
+    case AC4_MTL_DEPTH32_FLOAT_STENCIL8: return 8; /* padded */
+    case AC4_MTL_RGBA16_FLOAT:
     case AC4_MTL_RGBA16_UNORM: case AC4_MTL_RGBA16_SNORM:
     case AC4_MTL_RGBA16_UINT: case AC4_MTL_RGBA16_SINT:
     case AC4_MTL_RG32_FLOAT: case AC4_MTL_RG32_UINT:
@@ -1629,6 +1630,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     id<MTLCommandBuffer> cb = ensure_cb(); if (!cb) return nil;
     MTLRenderPassDescriptor *pd = [MTLRenderPassDescriptor renderPassDescriptor];
     bool any = false; NSUInteger aw=0,ah=0,asc=0;
+    uint32_t ncolor = 0; bool any_load = false; /* round4 */
     for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
         id<MTLTexture> t = tex_of(eff.rtv[i]); if (!t) continue;
         if (!is_color_rt_fmt((uint32_t)t.pixelFormat)) { logf_throttled("rtv non-renderable skipped",eff.rtv[i],(uint32_t)t.pixelFormat); continue; }
@@ -1636,6 +1638,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         else if (t.width!=aw||t.height!=ah||t.sampleCount!=asc) { logf_throttled("rtv size/sample mismatch skipped",eff.rtv[i]); continue; }
         auto *att = pd.colorAttachments[i];
         att.texture = t; att.storeAction = MTLStoreActionStore; any = true;
+        ncolor++;
+        G.stats.attach_store_bytes += (uint64_t)t.width * t.height *
+            bpp_for_mtl((uint32_t)t.pixelFormat); /* round4 */
         /* Phase93: Load+Store volume estimate (clear = store
          * only, adjusted below via clear hit). */
         G.stats.attach_bytes += (uint64_t)t.width * t.height *
@@ -1648,7 +1653,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             G.clear_rtv.erase(cl);
             G.stats.attach_bytes -= (uint64_t)t.width * t.height *
                 bpp_for_mtl((uint32_t)t.pixelFormat);
-        } else att.loadAction = MTLLoadActionLoad;
+        } else { att.loadAction = MTLLoadActionLoad; any_load = true;
+            G.stats.attach_load_bytes += (uint64_t)t.width *
+                t.height * bpp_for_mtl((uint32_t)t.pixelFormat); }
     }
     if (eff.dsv) {
         id<MTLTexture> t = tex_of(eff.dsv);
@@ -1659,6 +1666,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             pd.depthAttachment.storeAction = MTLStoreActionStore; any = true;
             G.stats.attach_bytes += (uint64_t)t.width * t.height *
                 bpp_for_mtl((uint32_t)t.pixelFormat) * 2; /* phase93 */
+            G.stats.attach_store_bytes += (uint64_t)t.width *
+                t.height * bpp_for_mtl((uint32_t)t.pixelFormat);
             /* Phase 69: pipeline declares stencil format whenever
              * ds is D32F_S8, so the pass must attach stencil every
              * time, not only on a pending clear (mismatch class). */
@@ -1675,18 +1684,31 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 if (cflags & 1) {
                     pd.depthAttachment.loadAction = MTLLoadActionClear;
                     pd.depthAttachment.clearDepth = cl->second[0];
-                } else pd.depthAttachment.loadAction = MTLLoadActionLoad;
+                    G.stats.attach_bytes -= (uint64_t)t.width *
+                        t.height *
+                        bpp_for_mtl((uint32_t)t.pixelFormat);
+                } else { pd.depthAttachment.loadAction =
+                        MTLLoadActionLoad; any_load = true;
+                    G.stats.attach_load_bytes += (uint64_t)t.width *
+                        t.height *
+                        bpp_for_mtl((uint32_t)t.pixelFormat); }
                 if ((cflags & 2) && is_stencil_fmt((uint32_t)t.pixelFormat)) {
                     pd.stencilAttachment.loadAction = MTLLoadActionClear;
                     pd.stencilAttachment.clearStencil = (uint32_t)cl->second[1];
                 }
                 G.clear_dsv.erase(cl);
-            } else pd.depthAttachment.loadAction = MTLLoadActionLoad;
+            } else { pd.depthAttachment.loadAction =
+                    MTLLoadActionLoad; any_load = true;
+                G.stats.attach_load_bytes += (uint64_t)t.width *
+                    t.height * bpp_for_mtl((uint32_t)t.pixelFormat); }
         }
     }
     if (!any) return nil;
     @try { G.renc = [cb renderCommandEncoderWithDescriptor:pd]; } @catch(NSException*e){ fprintf(stderr,"[metal] render encoder exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
     G.stats.render_passes++; /* phase86 */
+    if (any_load) G.stats.load_action_passes++; /* round4 */
+    if (ncolor > 1) G.stats.mrt_passes++;
+    if (!ncolor) G.stats.ds_only_passes++;
     G.pass_draws = 0; /* phase93 */
     G.pass_nrtv = eff.nrtv; G.pass_dsv = eff.dsv;
     for (int i = 0; i < 8; i++) G.pass_rtv[i] = eff.rtv[i];
@@ -2331,6 +2353,11 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
             G.stats.big_ps_draws++;
             G.stats.big_ps_indices += indexed
                 ? (uint64_t)indices * instances : verts;
+            /* round4: quad shape = fullscreen shadow-resolve;
+             * geometry shape = per-object shadow sampling. */
+            if ((indexed ? indices : verts) <= 6)
+                G.stats.big_ps_quad_draws++;
+            else G.stats.big_ps_geo_draws++;
             break; }
     }
     id<MTLRenderPipelineState> pso = pipeline_for_ctx(c, vsh, psh, eff);
