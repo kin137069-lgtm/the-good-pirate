@@ -794,7 +794,7 @@ void mark_cb_done(uint64_t commit_seq) {
     while (G.cb_done_ahead.erase(done + 1)) done++;
     G.cb_done_upto.store(done);
 }
-void commit_cb(bool wait = false) {
+void commit_cb(bool wait) {
     end_encoders();
     if (G.cb && G.background.load()) {
         /* Phase 60: never submit GPU work from background
@@ -866,8 +866,10 @@ void commit_cb(bool wait = false) {
         uint64_t cb_gen = G.queue_gen.load(); /* 0.97 */
         uint32_t seg_passes_done = G.seg_passes; G.seg_passes = 0;
         (void)seg_passes_done;
-        Global::OpEnt ops[128]; uint32_t ops_n = G.op_n;
-        memcpy(ops, G.op_ring, ops_n * sizeof(ops[0])); G.op_n = 0;
+        struct OpsCap { Global::OpEnt v[128]; } ops_cap;
+        uint32_t ops_n = G.op_n;
+        memcpy(ops_cap.v, G.op_ring, ops_n * sizeof(ops_cap.v[0]));
+        G.op_n = 0;
         uint32_t lop_kind = G.last_op_kind.load();
         uint32_t lop_a = G.last_op_a.load(), lop_b = G.last_op_b.load();
         uint64_t lop_pres = G.last_op_presents.load();
@@ -921,15 +923,15 @@ void commit_cb(bool wait = false) {
                         return o.kind == 2
                             ? (0x8000000000000000ull | o.a)
                             : (((uint64_t)o.a << 32) | o.b); };
-                    uint64_t k0 = key_of(ops[0]); bool same = k0 != 0;
+                    uint64_t k0 = key_of(ops_cap.v[0]); bool same = k0 != 0;
                     for (uint32_t i=1;i<ops_n;i++)
-                        if (key_of(ops[i]) != k0) same = false;
+                        if (key_of(ops_cap.v[i]) != k0) same = false;
                     fprintf(stderr, "[ac4-metal] fault cb ops=%u "
                         "first=%u/%08x/%08x last=%u/%08x/%08x "
                         "same_key=%d isolate=%u\n", ops_n,
-                        ops[0].kind, ops[0].a, ops[0].b,
-                        ops[ops_n-1].kind, ops[ops_n-1].a,
-                        ops[ops_n-1].b, (int)same, nl);
+                        ops_cap.v[0].kind, ops_cap.v[0].a, ops_cap.v[0].b,
+                        ops_cap.v[ops_n-1].kind, ops_cap.v[ops_n-1].a,
+                        ops_cap.v[ops_n-1].b, (int)same, nl);
                     if (same) {
                         for (int i=0;i<8;i++) {
                             uint64_t cur = G.q_fault_keys[i].load();
