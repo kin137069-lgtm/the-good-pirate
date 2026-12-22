@@ -1074,6 +1074,13 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           offer_calls, reclaim_calls,
                           drawable_fmt_mismatch, drawable_crop,
                           dxgi_singleton_reuse, dxgi_other;
+                 /* 0.93 prebuild/cache (appended): pass
+                  * descriptor template reuse, vertex
+                  * descriptor cache, functions kept after
+                  * bake, live pipeline cap in effect. */
+                 uint64_t pass_desc_reuse, pass_desc_new,
+                          vtx_desc_hit, vtx_desc_miss,
+                          fn_kept_after_bake, pipe_cap;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting

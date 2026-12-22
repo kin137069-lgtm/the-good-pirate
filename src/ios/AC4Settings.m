@@ -88,7 +88,11 @@ static NSString *const kPreset=@"ac4.preset",*kTex=@"ac4.tex",*kScale=@"ac4.scal
     case AC4PresetHigh:return 4096;case AC4PresetMedium:return 3072;default:return 2048;}}
 - (uint32_t)textureBudgetMB{switch(self.resolvedPreset){
     case AC4PresetHigh:return 1536;case AC4PresetMedium:return 1024;default:return 640;}}
-- (uint32_t)maxLivePipelines{return self.resolvedPreset==AC4PresetLow?384:512;}
+/* 0.93 prebuild (Hamza: build all before launch, CPU just
+ * uses; quality/FPS over storage/heat): live cap 384 evicted
+ * prebuilt recipes (0.92 prebuilt 1293, pipes345 cap384) and
+ * forced recreation. Keep every prebuilt pipeline resident. */
+- (uint32_t)maxLivePipelines{return 4096;}
 - (uint32_t)cbRingMB{return self.resolvedPreset==AC4PresetLow?48:32;}
 /* 0.92: Low ring 16MB (5MB/seg) exhausted every cutscene
  * frame in 0.91 (CB ring full x620000 backing-store maps:

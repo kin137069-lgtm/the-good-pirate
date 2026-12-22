@@ -314,7 +314,8 @@ static NSString *AC4BuildVer(void){
                "live=b%llu/t%llu/v%llu/s%llu/sh%llu destroys=%llu "
                "astc_ph_live=%llu arch_add_fail=%llu "
                "pipe_fail_distinct=%llu pipe_fail_first=%08x/%08x "
-               "pressure_freed_mb=%llu drawable_wait_max_ms=%llu ",
+               "pressure_freed_mb=%llu drawable_wait_max_ms=%llu "
+               "prebuild93=cap%llu/passdesc%llu/%llu/vtxdesc%llu/%llu/fnkept%llu ",
                blocks,
                (unsigned long long)(st.present_blits - _vBlits),
                (unsigned long long)(st.skipped_no_pipeline - _vSkipPipe),
@@ -402,7 +403,13 @@ static NSString *AC4BuildVer(void){
                st.first_pipe_fail_vs,
                st.first_pipe_fail_ps,
                (unsigned long long)st.pressure_freed_mb,
-               (unsigned long long)(st.drawable_wait_max_us/1000));
+               (unsigned long long)(st.drawable_wait_max_us/1000),
+               (unsigned long long)st.pipe_cap,
+               (unsigned long long)st.pass_desc_reuse,
+               (unsigned long long)st.pass_desc_new,
+               (unsigned long long)st.vtx_desc_hit,
+               (unsigned long long)st.vtx_desc_miss,
+               (unsigned long long)st.fn_kept_after_bake);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "

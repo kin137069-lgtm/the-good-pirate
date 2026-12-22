@@ -335,6 +335,11 @@ struct Global {
     std::unordered_map<uint32_t, std::array<uint32_t,3>> tg_by_fnv;
     std::unordered_map<uint32_t, BlendParsed> blend_by_state_fnv;
     std::unordered_map<uint64_t, PipeEntry> pipelines;
+    /* 0.93 prebuild/cache: reusable pass descriptor template
+     * (reset every use; encoder creation copies it) + vertex
+     * descriptor cache keyed by exact layout inputs. */
+    MTLRenderPassDescriptor *pass_desc_template = nil;
+    std::unordered_map<std::string, MTLVertexDescriptor*> vtx_desc_cache;
     /* Phase 74: async pipeline compile + queue-poison recovery.
      * Device 0.72: first CS/GS scene frame (presents=2499) GPU
      * page-faulted, then every later cb was SubmissionsIgnored
@@ -1733,8 +1738,20 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
         /* Phase 58 exact: attribute i = layout element i, stream
          * slot s at vertex buffer 30-s (bind convention), stride =
          * bound VB stride for that slot (fallback: max elem end). */
-        MTLVertexDescriptor *vd = [MTLVertexDescriptor vertexDescriptor];
         uint32_t n = std::min<uint32_t>((uint32_t)vl->elems->size(), 31u);
+        /* 0.93 vertex-descriptor cache: exact layout+strides
+         * key, built once at prebuild/first use, reused after. */
+        std::string vd_key("E");
+        vd_key.append((const char*)vl->elems->data(),
+                      n * sizeof(Ac4InputElem));
+        vd_key.append((const char*)vl->strides, sizeof vl->strides);
+        auto vd_it = G.vtx_desc_cache.find(vd_key);
+        if (vd_it != G.vtx_desc_cache.end()) {
+            G.stats.vtx_desc_hit++;
+            d.vertexDescriptor = vd_it->second;
+        } else {
+        G.stats.vtx_desc_miss++;
+        MTLVertexDescriptor *vd = [MTLVertexDescriptor vertexDescriptor];
         /* Round19: recipe elems recorded before append
          * resolution may carry 0xffffffff; resolve a copy
          * (layout creates already store resolved elems). */
@@ -1770,15 +1787,26 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
                 }
             }
         }
+        if (G.vtx_desc_cache.size() < 8192)
+            G.vtx_desc_cache[vd_key] = vd;
         d.vertexDescriptor = vd;
+        }
     } else if (vtx_mode <= 1) {
         if (!layout_elems && vs && vs.vertexAttributes.count>0)
             layout_elems = (uint32_t)vs.vertexAttributes.count;
         if (layout_elems) {
             /* Generic fallback (bake / no elements forwarded):
              * float4 attributes, stride elem_count*16, stream 0. */
-            MTLVertexDescriptor *vd = [MTLVertexDescriptor vertexDescriptor];
             uint32_t n = std::min(layout_elems, 16u);
+            std::string vd_key = "G" + std::to_string(key.vs_fnv)
+                + ":" + std::to_string(n);
+            auto vd_it = G.vtx_desc_cache.find(vd_key);
+            if (vd_it != G.vtx_desc_cache.end()) {
+                G.stats.vtx_desc_hit++;
+                d.vertexDescriptor = vd_it->second;
+            } else {
+            G.stats.vtx_desc_miss++;
+            MTLVertexDescriptor *vd = [MTLVertexDescriptor vertexDescriptor];
             for (uint32_t i = 0; i < n; i++) {
                 /* Phase79: generic/bake descriptor must match the
                  * VS stage_in types. Float4 for an int4/uint4
@@ -1809,7 +1837,10 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             }
             vd.layouts[30].stride = std::min(2048u, std::max(16u, std::min(layout_elems,16u) * 16));
             vd.layouts[30].stepFunction = MTLVertexStepFunctionPerVertex;
+            if (G.vtx_desc_cache.size() < 8192)
+                G.vtx_desc_cache[vd_key] = vd;
             d.vertexDescriptor = vd;
+            }
         }
     }
     if (G.archive) {
@@ -1990,6 +2021,52 @@ EffRT effective_rt(const Ctx &c) {
     }
     return e;
 }
+
+/* 0.93: one preallocated render-pass descriptor, fully reset
+ * per pass instead of allocating a fresh descriptor (121
+ * passes/frame in 0.92). Every attachment field the backend
+ * ever sets is cleared here, so reuse cannot leak a stale
+ * texture/resolve/clear into the next pass. */
+MTLRenderPassDescriptor *pass_desc_template() {
+    if (!G.pass_desc_template) {
+        G.pass_desc_template =
+            [MTLRenderPassDescriptor renderPassDescriptor];
+        G.stats.pass_desc_new++;
+    } else G.stats.pass_desc_reuse++;
+    MTLRenderPassDescriptor *pd = G.pass_desc_template;
+    for (int i = 0; i < 8; i++) {
+        auto *a = pd.colorAttachments[i];
+        a.texture = nil; a.resolveTexture = nil;
+        a.resolveLevel = 0; a.resolveSlice = 0;
+        a.resolveDepthPlane = 0;
+        a.loadAction = MTLLoadActionDontCare;
+        a.storeAction = MTLStoreActionDontCare;
+        a.clearColor = MTLClearColorMake(0,0,0,0);
+    }
+    pd.depthAttachment.texture = nil;
+    pd.depthAttachment.resolveTexture = nil;
+    pd.depthAttachment.level = 0; pd.depthAttachment.slice = 0;
+    pd.depthAttachment.resolveLevel = 0;
+    pd.depthAttachment.resolveSlice = 0;
+    pd.depthAttachment.resolveDepthPlane = 0;
+    pd.depthAttachment.loadAction = MTLLoadActionDontCare;
+    pd.depthAttachment.storeAction = MTLStoreActionDontCare;
+    pd.depthAttachment.clearDepth = 1.0;
+    pd.stencilAttachment.texture = nil;
+    pd.stencilAttachment.resolveTexture = nil;
+    pd.stencilAttachment.level = 0; pd.stencilAttachment.slice = 0;
+    pd.stencilAttachment.resolveLevel = 0;
+    pd.stencilAttachment.resolveSlice = 0;
+    pd.stencilAttachment.resolveDepthPlane = 0;
+    pd.stencilAttachment.loadAction = MTLLoadActionDontCare;
+    pd.stencilAttachment.storeAction = MTLStoreActionDontCare;
+    pd.stencilAttachment.clearStencil = 0;
+    pd.renderTargetArrayLength = 0;
+    pd.renderTargetWidth = 0; pd.renderTargetHeight = 0;
+    pd.defaultRasterSampleCount = 1;
+    pd.visibilityResultBuffer = nil;
+    return pd;
+}
 bool pass_matches(const EffRT &e) { /* round3 hoist */
     if (!G.renc) return false;
     if (G.pass_nrtv != e.nrtv || G.pass_dsv != e.dsv) return false;
@@ -2002,7 +2079,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (G.renc) G.stats.pass_break_rt++; /* round2 */
     end_encoders();
     id<MTLCommandBuffer> cb = ensure_cb(); if (!cb) return nil;
-    MTLRenderPassDescriptor *pd = [MTLRenderPassDescriptor renderPassDescriptor];
+    MTLRenderPassDescriptor *pd = pass_desc_template(); /* 0.93 reuse */
     bool any = false; NSUInteger aw=0,ah=0,asc=0;
     uint32_t ncolor = 0; bool any_load = false; /* round4 */
     bool any_clear = false, has_ds = false; /* round13 */
@@ -2223,9 +2300,13 @@ void bind_cb(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex,
      * every pass although VS/PS declare ~2-6). Unparsed shader
      * keeps exact prior full scan. Declared-but-unbound still
      * binds placeholder (phase59 fault guard). */
-    for (int slot = 0; slot < 14; slot++) {
-        if (sh && sh->slots_parsed && !(sh->slot_buf_mask & (1u << slot)))
-            continue;
+    /* 0.93 bind plan: iterate declared slots only (prebuilt
+     * mask from shader signature), not a 14-slot scan/draw. */
+    uint32_t cb_mask = (sh && sh->slots_parsed)
+        ? (sh->slot_buf_mask & 0x3fffu) : 0x3fffu;
+    while (cb_mask) {
+        int slot = __builtin_ctz(cb_mask);
+        cb_mask &= cb_mask - 1;
         const CbBind &b = c.cb[stage][slot];
         if (!b.h) { if (G.placeholder_buf)
             bc_set_buf(enc, vertex, G.placeholder_buf, 0, (NSUInteger)slot);
@@ -2269,11 +2350,17 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
      * prior encoder state there cannot fault. Unparsed shader
      * keeps exact prior full scan. */
     bool parsed = sh && sh->slots_parsed;
-    for (int slot = 0; slot < 31; slot++) {
+    /* 0.93 bind plan: declared-slot iteration only. */
+    uint32_t srv_mask = parsed
+        ? (sh->slot_tex_mask | ((sh->slot_buf_mask >> 16) & 0x7fffu))
+          & 0x7fffffffu
+        : 0x7fffffffu;
+    while (srv_mask) {
+        int slot = __builtin_ctz(srv_mask);
+        srv_mask &= srv_mask - 1;
         bool want_tex = !parsed || (sh->slot_tex_mask & (1u << slot));
         bool want_buf = slot < 15 &&
             (!parsed || (sh->slot_buf_mask & (1u << (16 + slot))));
-        if (!want_tex && !want_buf) continue;
         Ac4MetalHandle h = c.srv[stage][slot];
         id<MTLTexture> t = h ? tex_of(h) : nil;
         id<MTLBuffer> b = (!t && h) ? buf_of(h) : nil;
@@ -2291,8 +2378,11 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
                            (NSUInteger)(16 + slot));
         }
     }
-    for (int slot = 0; slot < 16; slot++) {
-        if (parsed && !(sh->slot_samp_mask & (1u << slot))) continue;
+    uint32_t samp_mask = parsed ? (sh->slot_samp_mask & 0xffffu)
+                                : 0xffffu;
+    while (samp_mask) {
+        int slot = __builtin_ctz(samp_mask);
+        samp_mask &= samp_mask - 1;
         ResPtr s = find_res(c.sampler[stage][slot]);
         id<MTLSamplerState> ss = (s && s->sampler_state) ? s->sampler_state : G.default_sampler;
         if (!ss) continue;
@@ -3801,7 +3891,7 @@ bool impl_resolve_tex(id<MTLTexture> dt, uint32_t dmip, uint32_t dslice,
         /* Round8 depth resolve via depth attachment (was skipped). */
         end_encoders();
         id<MTLCommandBuffer> cb = ensure_cb(); if (!cb) return false;
-        MTLRenderPassDescriptor *pd = [MTLRenderPassDescriptor renderPassDescriptor];
+        MTLRenderPassDescriptor *pd = pass_desc_template(); /* 0.93 reuse */
         pd.depthAttachment.texture = st;
         pd.depthAttachment.resolveTexture = dt;
         pd.depthAttachment.resolveLevel = dmip;
@@ -3823,7 +3913,7 @@ bool impl_resolve_tex(id<MTLTexture> dt, uint32_t dmip, uint32_t dslice,
     }
     end_encoders();
     id<MTLCommandBuffer> cb = ensure_cb(); if (!cb) return false;
-    MTLRenderPassDescriptor *pd = [MTLRenderPassDescriptor renderPassDescriptor];
+    MTLRenderPassDescriptor *pd = pass_desc_template(); /* 0.93 reuse */
     auto *att = pd.colorAttachments[0];
     att.texture = st;
     att.resolveTexture = dt;
@@ -4400,7 +4490,8 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
     AC4_LOCK();
     if (G.inited) return 0;
     G.cfg = cfg ? *cfg : Ac4MetalConfig{};
-    if (!G.cfg.max_live_pipelines) G.cfg.max_live_pipelines = 512;
+    if (!G.cfg.max_live_pipelines) G.cfg.max_live_pipelines = 4096; /* 0.93 */
+    G.stats.pipe_cap = G.cfg.max_live_pipelines;
     if (!G.cfg.cb_ring_mb) G.cfg.cb_ring_mb = 32;
     G.archive_path = G.cfg.archive_path ? G.cfg.archive_path : "";
     G.msl_dir = G.cfg.msl_dir ? G.cfg.msl_dir : "";
@@ -6434,7 +6525,7 @@ int ac4_metal_prebuild_recipes(void) {
           FILE *sf = fopen(G.recipes_seed_path.c_str(), "rb");
           if (sf) {
               PipeRecipe r;
-              while (seed.size() < 2048 &&
+              while (seed.size() < 4096 &&
                      fread(&r, sizeof r, 1, sf) == 1) {
                   if (r.magic != 0xAC4E8601u) continue;
                   add_seed_key(r.key);
@@ -6446,7 +6537,7 @@ int ac4_metal_prebuild_recipes(void) {
           FILE *kf = fopen((G.archive_path + ".keys").c_str(), "rb");
           if (kf) {
               Ac4PipelineKey k; size_t read_n = 0;
-              while (read_n < 1024 &&
+              while (read_n < 4096 &&
                      fread(&k, sizeof k, 1, kf) == 1) {
                   read_n++; add_seed_key(k);
               }
@@ -6519,7 +6610,7 @@ int ac4_metal_prebuild_recipes(void) {
     int built = 0, total = 0;
     for (auto &e : exact) {
         if (!e.key.vs_fnv) continue;
-        if (++total > 1024) break;
+        if (++total > 4096) break; /* 0.93 all exact */
         id<MTLFunction> vs = function_for_fnv(e.key.vs_fnv, AC4_STAGE_VS);
         id<MTLFunction> ps = e.key.ps_fnv
             ? function_for_fnv(e.key.ps_fnv, AC4_STAGE_PS) : nil;
@@ -6544,7 +6635,7 @@ int ac4_metal_prebuild_recipes(void) {
     int seed_built = 0, seed_total = 0;
     {
         for (auto &e : seeded) {
-            if (seed_total >= 1024) break;
+            if (seed_total >= 4096) break; /* 0.93 all seeded */
             { std::lock_guard<std::recursive_mutex> _l(g_mu);
               if (G.recipe_hashes.count(
                       ac4_metal_pipeline_key_hash(&e.key)))
@@ -6835,10 +6926,14 @@ void ac4_metal_trim_after_bake(void) {
     AC4_LOCK();
     size_t fn_before = G.fn_by_fnv.size(), pipe_before = G.pipelines.size();
     evict_pipelines();
-    G.fn_by_fnv.clear(); /* archive + MSL files keep shaders warm */
-    ac4_bake_log("trim after bake fn %zu->0 pipelines %zu->%zu cap=%u",
-                 fn_before, pipe_before, G.pipelines.size(),
-                 G.cfg.max_live_pipelines);
+    /* 0.93 prebuild: keep compiled functions resident (was
+     * cleared, so the first unseen pipeline re-parsed MSL).
+     * Memory-pressure handler still clears under pressure. */
+    G.stats.fn_kept_after_bake = G.fn_by_fnv.size();
+    G.stats.pipe_cap = G.cfg.max_live_pipelines;
+    ac4_bake_log("trim after bake fn %zu->%zu kept pipelines %zu->%zu cap=%u",
+                 fn_before, G.fn_by_fnv.size(), pipe_before,
+                 G.pipelines.size(), G.cfg.max_live_pipelines);
 }
 uint32_t ac4_metal_recorded_pipeline_keys(Ac4PipelineKey *out, uint32_t max) {
     AC4_LOCK();
