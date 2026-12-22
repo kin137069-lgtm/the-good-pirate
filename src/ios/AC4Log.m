@@ -219,6 +219,9 @@ void AC4Log(NSString *format, ...) {
     va_start(ap, format);
     NSString *line = [[NSString alloc] initWithFormat:format arguments:ap];
     va_end(ap);
+    /* phase104: a malformed census format returned nil and the
+     * whole part2 line logged as (null) in 1.02; never again. */
+    if (!line) line = @"AC4LOG-FORMAT-NIL (format/args mismatch)";
     NSLog(@"%@", line);
     if (!g_started) AC4LogStart();
     pthread_mutex_lock(&g_mutex);

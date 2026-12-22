@@ -1125,6 +1125,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t vb_oob_skip, vb_oob_excess,
                           ib_scan_indices, ib_unscanned,
                           inst_oob_skip;
+                 /* phase104 (appended): top PS by drawn
+                  * indices (snapshot-filled, k indices). */
+                 uint64_t ps_idx_top_fnv[4], ps_idx_top_k[4];
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting

@@ -286,39 +286,7 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.pace_wait_ms,
                (unsigned long long)(st.cb_errors - _vErr),
                (unsigned long long)(st.discarded_frames - _vDisc));
-        AC4Log(@"AC4CENSUS92 part=2/9 blocks=%s blits_new=%llu skip_new=%llu "
-               "recipes_seed=%llu/%llu rain_skip=%llu rain_loop=%lld "
-               "passes_pf=%llu attach_mb_pf=%llu copy_mb_pf=%llu "
-               "maps_pf=%llu ring_full=%llu clear_pass=%llu "
-               "clear_coal=%llu blit_retry=%llu "
-               "clear_pend=%llu clear_drop=%llu brk_copy=%llu "
-               "brk_disp=%llu brk_rt=%llu ring_ovf=%llu "
-               "ring_back=%llu ph_srv=%llu pipe_fail_vs=%08x "
-               "pipe_fail_ps=%08x om_dedup=%llu cb_stale=%llu "
-               "big_ps=%llu/%llu lens_skip=%llu "
-               "big_ps_quad=%llu big_ps_geo=%llu "
-               "attach_ld_mb_pf=%llu attach_st_mb_pf=%llu "
-               "load_pass=%llu mrt_pass=%llu ds_only=%llu "
-               "shadow_ps_create=%llu "
-               "load_rd_ms=%llu load_forge_ms=%llu load_wr_ms=%llu "
-               "load_open_ms=%llu load_flush_ms=%llu load_wait_ms=%llu "
-               "load_pipe_ms=%llu load_texup_ms=%llu "
-               "load_commit_ms=%llu load_lock_ms=%llu "
-               "io_rd_mb=%llu io_forge_mb=%llu io_wr_mb=%llu "
-               "save_wr_kb=%llu io_lock_ms=%llu wait_max_ms=%llu "
-               "guest_low=%llu/%llu bink=%llu/%llu/%llu/%llu/%llu "
-               "bink_decode_ms=%llu uplay_save_wr=%llu "
-               "au_queue_ms=%lld au_underrun_new=%llu "
-               "ram_split=gpu%llu tex%llu rt%llu samp%llu buf%llu "
-               "pad%llu fixed%llu ovf%llu guest_heap%llu guest_va%llu "
-               "live=b%llu/t%llu/v%llu/s%llu/sh%llu destroys=%llu "
-               "astc_ph_live=%llu arch_add_fail=%llu "
-               "pipe_fail_distinct=%llu pipe_fail_first=%08x/%08x "
-               "pressure_freed_mb=%llu drawable_wait_max_ms=%llu "
-               "prebuild93=cap%llu/passdesc%llu/%llu/vtxdesc%llu/%llu/fnkept%llu "
-               "seg97=commits%llu/disc%llu/faultops%llu/isolate%llu/qkeys%llu/qskip%llu/stale%llu/perr%llu/csbind%llu/csph%llu/copybrk%llu "
-               "v99=skip%llu/%llu dc%llu/%llumb/learn%llu/unlearn%llu passpix%llu quadpix%llu topps=%08llx:%llu,%08llx:%llu,%08llx:%llu,%08llx:%llu "
-               "v100=storedc%llu/%llumb/learn%llu/unlearn%llu/waste%llu/%llumb stencildc%llu/%llumb/learn%llu/unlearn%llu bindplan%llu/%llu phhit%llu faultdist%llu/top%llu/%016llx v101=ringbind%llu/segnew%llu noovren%llu/%llumb noovbacklag%llu ",
+        AC4Log(@"AC4CENSUS92 part=2a/9 blocks=%s blits_new=%llu skip_new=%llu recipes_seed=%llu/%llu rain_skip=%llu rain_loop=%lld passes_pf=%llu attach_mb_pf=%llu copy_mb_pf=%llu maps_pf=%llu ring_full=%llu clear_pass=%llu clear_coal=%llu blit_retry=%llu clear_pend=%llu clear_drop=%llu brk_copy=%llu brk_disp=%llu brk_rt=%llu ring_ovf=%llu ring_back=%llu ph_srv=%llu pipe_fail_vs=%08x pipe_fail_ps=%08x om_dedup=%llu cb_stale=%llu big_ps=%llu/%llu lens_skip=%llu big_ps_quad=%llu big_ps_geo=%llu attach_ld_mb_pf=%llu attach_st_mb_pf=%llu load_pass=%llu mrt_pass=%llu ds_only=%llu shadow_ps_create=%llu load_rd_ms=%llu load_forge_ms=%llu load_wr_ms=%llu load_open_ms=%llu load_flush_ms=%llu load_wait_ms=%llu load_pipe_ms=%llu load_texup_ms=%llu load_commit_ms=%llu load_lock_ms=%llu",
                blocks,
                (unsigned long long)(st.present_blits - _vBlits),
                (unsigned long long)(st.skipped_no_pipeline - _vSkipPipe),
@@ -366,7 +334,8 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)((st.sync_pipe_us-_vSyncPipeUs)/1000),
                (unsigned long long)((st.tex_upload_us-_vTexUpUs)/1000),
                (unsigned long long)((st.commit_wait_us-_vCommitWaitUs)/1000),
-               (unsigned long long)((st.lock_wait_us-_vLockWaitUs)/1000),
+               (unsigned long long)((st.lock_wait_us-_vLockWaitUs)/1000));
+        AC4Log(@"AC4CENSUS92 part=2b/9 io_rd_mb=%llu io_forge_mb=%llu io_wr_mb=%llu save_wr_kb=%llu io_lock_ms=%llu wait_max_ms=%llu guest_low=%llu/%llu bink=%llu/%llu/%llu/%llu/%llu bink_decode_ms=%llu uplay_save_wr=%llu au_queue_ms=%lld au_underrun_new=%llu ram_split=gpu%llu tex%llu rt%llu samp%llu buf%llu pad%llu fixed%llu ovf%llu guest_heap%llu guest_va%llu live=b%llu/t%llu/v%llu/s%llu/sh%llu destroys=%llu astc_ph_live=%llu arch_add_fail=%llu pipe_fail_distinct=%llu pipe_fail_first=%08x/%08x pressure_freed_mb=%llu drawable_wait_max_ms=%llu prebuild93=cap%llu/passdesc%llu/%llu/vtxdesc%llu/%llu/fnkept%llu seg97=commits%llu/disc%llu",
                (unsigned long long)(io.read_bytes>>20),
                (unsigned long long)(io.forge_read_bytes>>20),
                (unsigned long long)(io.write_bytes>>20),
@@ -414,7 +383,8 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.vtx_desc_miss,
                (unsigned long long)st.fn_kept_after_bake,
                (unsigned long long)st.seg_commits,
-               (unsigned long long)st.seg_discards,
+               (unsigned long long)st.seg_discards);
+        AC4Log(@"AC4CENSUS92 part=2c/9 /faultops%llu/isolate%llu/qkeys%llu/qskip%llu/stale%llu/perr%llu/csbind%llu/csph%llu/copybrk%llu v99=skip%llu/%llu dc%llu/%llumb/learn%llu/unlearn%llu passpix%llu quadpix%llu topps=%08llx:%llu,%08llx:%llu,%08llx:%llu,%08llx:%llu v100=storedc%llu/%llumb/learn%llu/unlearn%llu/waste%llu/%llumb stencildc%llu/%llumb/learn%llu/unlearn%llu bindplan%llu/%llu phhit%llu faultdist%llu/top%llu/%016llx v101=ringbind%llu/segnew%llu noovren%llu/%llumb noovbacklag%llu v103=toppsidx%08llx:%lluk,%08llx:%lluk,%08llx:%lluk,%08llx:%lluk ",
                (unsigned long long)st.fault_cb_ops,
                (unsigned long long)st.fault_isolate_level,
                (unsigned long long)st.quarantine_keys,
@@ -460,7 +430,15 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.ring_bind_seg_new,
                (unsigned long long)st.noov_rename_lag,
                (unsigned long long)(st.noov_rename_bytes >> 20),
-               (unsigned long long)st.noov_backing_lag);
+               (unsigned long long)st.noov_backing_lag,
+               (unsigned long long)st.ps_idx_top_fnv[0],
+               (unsigned long long)st.ps_idx_top_k[0],
+               (unsigned long long)st.ps_idx_top_fnv[1],
+               (unsigned long long)st.ps_idx_top_k[1],
+               (unsigned long long)st.ps_idx_top_fnv[2],
+               (unsigned long long)st.ps_idx_top_k[2],
+               (unsigned long long)st.ps_idx_top_fnv[3],
+               (unsigned long long)st.ps_idx_top_k[3]);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "

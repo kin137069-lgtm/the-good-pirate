@@ -32,14 +32,14 @@ Usage:
       Hamza's order (2026-12-22: ignore the 6h limit, wrap now).
       Refuses unless plist is 1.02/102, refuses on any
       count/hash/game-file mismatch. Output:
-      build/boot/phase82_link/TheGoodPirateFull-1.02.ipa
+      build/boot/phase82_link/TheGoodPirateFull-1.03.ipa
 """
 import argparse, hashlib, json, os, pathlib, shutil, subprocess, sys, tempfile, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LINK = ROOT / "build/boot/phase82_link"
 APP = "Payload/TheGoodPirateFull.app/"
-VERSION, BUILD = "1.02", "102"
+VERSION, BUILD = "1.03", "103"
 MSL_N, ENTRIES = 14194, 14204
 BINK = ["TWIMTBP.mp4", "abstergo_logo.mp4", "ac4bf_logo.mp4",
         "warning_disclaimer.mp4"]

@@ -379,6 +379,7 @@ struct Global {
     bool pass_first_blend_off = false, pass_first_depth_off = false;
     uint32_t pass_first_ps = 0;
     std::unordered_map<uint32_t, uint64_t> ps_pixels;
+    std::unordered_map<uint32_t, uint64_t> ps_indices; /* phase104 */
     /* 1.00 learned store DontCare: per-texture pending-write
      * track (kind 0 color, 1 depth; stencil has its own sig
      * learning below because sampling depth must not mark
@@ -3553,6 +3554,10 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
         ? c.blend_res : find_res(c.blend);
     if (blend && blend->blend.rt[0].enable)
         G.stats.blend_on_draws++;
+    if (psh && idx) { /* phase104 per-PS drawn indices */
+        if (G.ps_indices.size() > 8192) G.ps_indices.clear();
+        G.ps_indices[psh->fnv] += idx; /* idx incl instances */
+    }
     if (verts_or_indices > 0 && verts_or_indices <= 6 &&
         instances <= 1) { /* 0.99 quad fragment census */
         id<MTLTexture> qt = eff.nrtv ? tex_of(eff.rtv[0])
@@ -5629,8 +5634,15 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
        * encode one. Menu gpu~20ms/inflight<2: never skips. */
       bool was_skip = G.skip_encode;
       if (was_skip) usleep(16000); /* pace, no spin */
+      /* phase104: 1.02 err=0 (fault fixed) but scene CBs
+       * still 2-9s GPU, disc409/tout251: most encoded scene
+       * frames were discarded at the 200ms commit bound.
+       * When GPU >500ms skip encoding until a slot frees
+       * (no streak cap); 200-500ms keeps proven streak<3.
+       * Menu gpu~15ms never skips. */
       if (G.cb_inflight.load() >= 2 &&
-          G.gpu_ms_last.load() > 200 && G.skip_streak < 3) {
+          G.gpu_ms_last.load() > 200 &&
+          (G.gpu_ms_last.load() > 500 || G.skip_streak < 3)) {
           G.skip_encode = true; G.skip_streak++;
           G.stats.skip_frames++;
       } else {
@@ -7903,6 +7915,19 @@ void ac4_metal_stats(Ac4MetalStats *out) {
       for (int i = 0; i < 4; i++) {
           last.ps_top_fnv[i] = bf[i];
           last.ps_top_mpix[i] = bp[i] >> 20;
+      }
+    }
+    { /* phase104 top PS by drawn indices */
+      uint64_t bf[4] = {}, bp[4] = {};
+      for (auto &kv : G.ps_indices) {
+          uint64_t p = kv.second;
+          for (int i = 0; i < 4; i++) if (p > bp[i]) {
+              for (int j = 3; j > i; j--) { bp[j]=bp[j-1]; bf[j]=bf[j-1]; }
+              bp[i] = p; bf[i] = kv.first; break; }
+      }
+      for (int i = 0; i < 4; i++) {
+          last.ps_idx_top_fnv[i] = bf[i];
+          last.ps_idx_top_k[i] = bp[i] / 1000;
       }
     }
     *out = last;
