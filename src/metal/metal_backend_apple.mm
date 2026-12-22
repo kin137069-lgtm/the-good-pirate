@@ -1741,10 +1741,14 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
         uint32_t n = std::min<uint32_t>((uint32_t)vl->elems->size(), 31u);
         /* 0.93 vertex-descriptor cache: exact layout+strides
          * key, built once at prebuild/first use, reused after. */
-        std::string vd_key("E");
-        vd_key.append((const char*)vl->elems->data(),
-                      n * sizeof(Ac4InputElem));
-        vd_key.append((const char*)vl->strides, sizeof vl->strides);
+        std::string vd_key;
+        vd_key.resize(1 + n * sizeof(Ac4InputElem) +
+                      sizeof vl->strides);
+        vd_key[0] = 'E';
+        memcpy(&vd_key[1], vl->elems->data(),
+               n * sizeof(Ac4InputElem));
+        memcpy(&vd_key[1 + n * sizeof(Ac4InputElem)],
+               vl->strides, sizeof vl->strides);
         auto vd_it = G.vtx_desc_cache.find(vd_key);
         if (vd_it != G.vtx_desc_cache.end()) {
             G.stats.vtx_desc_hit++;
@@ -1798,8 +1802,10 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             /* Generic fallback (bake / no elements forwarded):
              * float4 attributes, stride elem_count*16, stream 0. */
             uint32_t n = std::min(layout_elems, 16u);
-            std::string vd_key = "G" + std::to_string(key.vs_fnv)
-                + ":" + std::to_string(n);
+            char vd_buf[32];
+            snprintf(vd_buf, sizeof vd_buf, "G%08x:%u",
+                     key.vs_fnv, n);
+            std::string vd_key(vd_buf);
             auto vd_it = G.vtx_desc_cache.find(vd_key);
             if (vd_it != G.vtx_desc_cache.end()) {
                 G.stats.vtx_desc_hit++;
