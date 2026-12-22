@@ -686,6 +686,45 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           sample_mask_nonfull,
                           sample_mask_zero,
                           ib_cache_hits, ib_cache_misses;
+                 /* Round14 geometry/streaming (appended):
+                  * vertex/instance census + topology split,
+                  * strip-cut scan outcome (clean = no alloc/
+                  * copy, exact prior single draw), dynamic
+                  * VB/IB WRITE_DISCARD ring renaming (was
+                  * backing overwrite under in-flight draws),
+                  * map-type census, ring allocation volume,
+                  * UpdateSubresource rename vs backing (CB
+                  * update after Map was lost: draw bound the
+                  * stale ring slice, update wrote backing),
+                  * texture Map direct upload (was staging
+                  * double-copy), texture create class/bytes
+                  * + mip-chain split (residency/streaming),
+                  * sampler LOD-bias/aniso/comparison creates
+                  * (bias has no Metal equivalent: counted),
+                  * per-draw Res cache hits (hash lookups
+                  * avoided for CB/VB/state/shader). */
+                 uint64_t geo_verts, geo_instances,
+                          geo_instanced, geo_zero,
+                          topo_point, topo_line, topo_strip,
+                          topo_tri, topo_other,
+                          strip_scan_clean, strip_scan_indices,
+                          strip_huge,
+                          dyn_discard_vb, dyn_discard_ib,
+                          dyn_discard_big, map_read,
+                          map_nooverwrite, map_write,
+                          ring_alloc_bytes, ring_seg_switches,
+                          upd_buf, upd_buf_bytes, upd_rename,
+                          upd_backing, upd_tex, upd_tex_bytes,
+                          tex_map, tex_map_bytes, tex_map_direct,
+                          tex_create_sampled, tex_create_rt_ds,
+                          tex_create_dynamic,
+                          tex_create_sampled_bytes,
+                          tex_create_rt_ds_bytes,
+                          tex_mipchain_sampled,
+                          tex_single_mip_sampled,
+                          sampler_lod_bias, sampler_aniso,
+                          sampler_cmp_create,
+                          res_cache_hits;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -850,6 +889,61 @@ static inline int ac4_metal_ib_cache_stale(uint32_t cached_h,
         uint32_t released_res){
     return cached_h&&(cached_h==released_h||
         (cached_res&&cached_res==released_res)); }
+/* Round14 pure helpers (host-tested). D3D11_MAP: 1 READ,
+ * 2 WRITE, 3 READ_WRITE, 4 WRITE_DISCARD, 5 WRITE_NO_OVERWRITE.
+ * Ring renaming is content-exact only where the guest cannot
+ * observe prior contents: CB maps (whole-buffer copy at
+ * Unmap, exact prior path) except READ, and VB/IB
+ * WRITE_DISCARD (prior contents discarded by definition).
+ * WRITE/NO_OVERWRITE may partial-update, so they keep the
+ * backing store. SRV/UAV-shared buffers (bind 0x88) never
+ * rename: structured binds read the backing, a renamed
+ * slice would split the resource in two. Cap 2MB so one
+ * streaming geometry buffer cannot flush the CB ring. */
+static inline int ac4_metal_map_read_only(uint32_t map_type){
+    return map_type==1; }
+static inline uint32_t ac4_metal_ring_align(uint32_t bytes){
+    uint32_t a=(bytes+255u)&~255u; return a?a:256u; }
+static inline int ac4_metal_map_rename(uint32_t bind_flags,
+        uint32_t map_type,uint32_t bytes){
+    if(bind_flags&0x88u) return 0;
+    if(bind_flags&0x4u) return map_type!=1;
+    if(!(bind_flags&0x3u)) return 0;
+    return map_type==4&&bytes<=(2u<<20); }
+/* UpdateSubresource forwards whole-buffer bytes (box not
+ * forwarded), so renaming a CB/VB/IB is content-exact and
+ * avoids overwriting slices in-flight draws still read. */
+static inline int ac4_metal_update_rename(uint32_t bind_flags,
+        uint32_t bytes){
+    if(bind_flags&0x88u) return 0;
+    if(bind_flags&0x4u) return 1;
+    if(!(bind_flags&0x3u)) return 0;
+    return bytes<=(2u<<20); }
+/* Topology census bucket: 0 point 1 line 2 strip 3 tri
+ * 4 other (adjacency/patch/list variants). */
+static inline int ac4_metal_topo_bucket(uint32_t topo){
+    switch(topo){ case 1: return 0; case 2: case 3: return 1;
+        case 5: return 2; case 4: return 3; default: return 4; } }
+/* Texture create class: 0 sampled 1 RT/DS 2 dynamic/staging
+ * (usage DYNAMIC=2/STAGING=3 or CPU access). RT/DS wins:
+ * pass geometry residency is judged apart from streaming. */
+static inline int ac4_metal_tex_create_class(uint32_t bind_flags,
+        uint32_t usage,uint32_t cpu_access){
+    if(bind_flags&0x60u) return 1;
+    if(usage==2||usage==3||cpu_access) return 2;
+    return 0; }
+/* Comparison filter is exactly 0x80 in bits 7-8; MAXIMUM
+ * (0x180) also has bit7 set and was misclassified as
+ * comparison in create_state (round8 fixed make_sampler
+ * only), so a maximum sampler bound to a comparison slot
+ * never got the class placeholder. */
+static inline int ac4_metal_sampler_is_comparison(uint32_t filter){
+    return (filter&0x180u)==0x80u; }
+/* MipLODBias has no MTLSamplerDescriptor equivalent and
+ * shifting lod clamps is not equivalent inside the range,
+ * so nonzero bias is counted, never approximated. */
+static inline int ac4_metal_lod_bias_nonzero(float bias){
+    return bias!=0.0f&&(bias==bias); }
 
 /* Round8 pure helpers (host-tested, used by Apple backend).
  * View subset: D3D11 view desc words a/b/c/d by dimension.

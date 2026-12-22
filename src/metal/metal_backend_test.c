@@ -484,5 +484,88 @@ int main(void){
      ch=0; cr=0; }
    assert(ch==0); /* resource release invalidates */
    assert(!ac4_metal_ib_cache_hit(ch,0x1000)); }
+ /* Round14 geometry/streaming helpers + models. */
+ assert(ac4_metal_map_read_only(1));
+ assert(!ac4_metal_map_read_only(3));
+ assert(ac4_metal_ring_align(0)==256);
+ assert(ac4_metal_ring_align(1)==256);
+ assert(ac4_metal_ring_align(257)==512);
+ /* CB rename except READ; VB/IB discard only, cap 2MB;
+  * SRV/UAV-shared never renames. */
+ assert(ac4_metal_map_rename(0x4,4,4096));
+ assert(ac4_metal_map_rename(0x4,2,4096));
+ assert(!ac4_metal_map_rename(0x4,1,4096));
+ assert(ac4_metal_map_rename(0x1,4,65536));
+ assert(ac4_metal_map_rename(0x2,4,2u<<20));
+ assert(!ac4_metal_map_rename(0x2,4,(2u<<20)+1));
+ assert(!ac4_metal_map_rename(0x1,5,65536)); /* no-overwrite */
+ assert(!ac4_metal_map_rename(0x1,2,65536)); /* partial write */
+ assert(!ac4_metal_map_rename(0x1|0x8,4,65536)); /* SRV shared */
+ assert(!ac4_metal_map_rename(0x80,4,65536)); /* UAV only */
+ assert(ac4_metal_update_rename(0x4,65536));
+ assert(ac4_metal_update_rename(0x1,1u<<20));
+ assert(!ac4_metal_update_rename(0x1,(2u<<20)+1));
+ assert(!ac4_metal_update_rename(0x2|0x80,4096));
+ assert(!ac4_metal_update_rename(0x8,4096));
+ assert(ac4_metal_topo_bucket(1)==0);
+ assert(ac4_metal_topo_bucket(2)==1&&ac4_metal_topo_bucket(3)==1);
+ assert(ac4_metal_topo_bucket(5)==2);
+ assert(ac4_metal_topo_bucket(4)==3);
+ assert(ac4_metal_topo_bucket(33)==4&&ac4_metal_topo_bucket(0)==4);
+ assert(ac4_metal_tex_create_class(0x8,0,0)==0);
+ assert(ac4_metal_tex_create_class(0x28,0,0)==1); /* SRV|RTV */
+ assert(ac4_metal_tex_create_class(0x40,0,0)==1); /* DSV */
+ assert(ac4_metal_tex_create_class(0x8,2,0)==2); /* dynamic */
+ assert(ac4_metal_tex_create_class(0,3,0)==2); /* staging */
+ assert(ac4_metal_tex_create_class(0x8,0,0x10000)==2);
+ assert(ac4_metal_sampler_is_comparison(0x80));
+ assert(ac4_metal_sampler_is_comparison(0x95)); /* cmp+linear */
+ assert(!ac4_metal_sampler_is_comparison(0x180)); /* maximum */
+ assert(!ac4_metal_sampler_is_comparison(0x15));
+ assert(ac4_metal_lod_bias_nonzero(0.5f));
+ assert(ac4_metal_lod_bias_nonzero(-2.0f));
+ assert(!ac4_metal_lod_bias_nonzero(0.0f));
+ { /* Dynamic rename model: discard map gets a fresh slice,
+    * the in-flight draw keeps the old slice bytes, the next
+    * draw binds the new slice; READ map preserves it. */
+   uint8_t ring[1024]; memset(ring,0,sizeof ring);
+   uint32_t cursor=0; int ring_valid=0; uint32_t slice_off=0;
+   /* frame1 discard VB 64B */
+   assert(ac4_metal_map_rename(0x1,4,64));
+   slice_off=cursor; cursor+=ac4_metal_ring_align(64);
+   memset(ring+slice_off,0x11,64); ring_valid=1;
+   uint32_t draw1_off=slice_off;
+   /* frame2 discard while frame1 in flight */
+   slice_off=cursor; cursor+=ac4_metal_ring_align(64);
+   memset(ring+slice_off,0x22,64);
+   assert(ring[draw1_off]==0x11); /* not overwritten */
+   assert(ring[slice_off]==0x22);
+   /* READ map: preserve, no allocation */
+   uint32_t before=cursor;
+   assert(ac4_metal_map_read_only(1));
+   assert(cursor==before&&ring_valid&&ring[slice_off]==0x22);
+   /* UpdateSubresource rename: fresh slice, old intact */
+   assert(ac4_metal_update_rename(0x4,64));
+   uint32_t upd_off=cursor; cursor+=ac4_metal_ring_align(64);
+   memset(ring+upd_off,0x33,64);
+   assert(ring[slice_off]==0x22&&ring[upd_off]==0x33); }
+ { /* Strip scan model: clean strip = single draw, cut
+    * strip splits exactly as round8 helper. */
+   uint32_t clean[6]={0,1,2,3,4,5};
+   uint32_t cutidx[7]={0,1,2,0xffff,3,4,5};
+   int has=0; for(int i=0;i<6;i++) if(clean[i]==0xffff) has=1;
+   assert(!has);
+   has=0; for(int i=0;i<7;i++) if(cutidx[i]==0xffff) has=1;
+   assert(has);
+   uint32_t ranges[8];
+   uint32_t nr=ac4_metal_strip_ranges(cutidx,7,0xffff,3,ranges,4);
+   assert(nr==2&&ranges[0]==0&&ranges[1]==3&&
+          ranges[2]==4&&ranges[3]==3); }
+ { /* Geometry census model. */
+   uint64_t verts=0,inst=0,instanced=0;
+   struct{uint32_t v,i,topo;} dr[3]={{300,1,4},{6,40,4},{100,1,5}};
+   for(int i=0;i<3;i++){ verts+=(uint64_t)dr[i].v*dr[i].i;
+     inst+=dr[i].i; if(dr[i].i>1) instanced++; }
+   assert(verts==640&&inst==42&&instanced==1); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

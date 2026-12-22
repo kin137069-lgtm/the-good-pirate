@@ -238,7 +238,18 @@ static NSString *AC4BuildVer(void){
                "red=pso%llu/depth%llu/raster%llu/bvs%llu "
                "bind%llu/%llu/%llu "
                "smask=chg%llu/red%llu/nonfull%llu/zero%llu "
-               "ibcache=%llu/%llu",
+               "ibcache=%llu/%llu "
+               "geo14=verts%llu inst%llu/%llu zero%llu "
+               "topo%llu/%llu/%llu/%llu/%llu "
+               "strip_clean%llu/%llu huge%llu "
+               "dyn_vb%llu dyn_ib%llu dyn_big%llu "
+               "map_rd%llu map_noov%llu map_wr%llu "
+               "ring_mb%llu segsw%llu "
+               "upd_buf%llu/%lluMB ren%llu back%llu "
+               "upd_tex%llu/%lluMB texmap%llu/%lluMB direct%llu "
+               "texcr=s%llu/%lluMB rt%llu/%lluMB dyn%llu "
+               "mipchain%llu/%llu samp=bias%llu aniso%llu cmp%llu "
+               "rescache%llu",
                AC4BuildVer(),red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -525,7 +536,48 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.sample_mask_nonfull,
                (unsigned long long)st.sample_mask_zero,
                (unsigned long long)st.ib_cache_hits,
-               (unsigned long long)st.ib_cache_misses);
+               (unsigned long long)st.ib_cache_misses,
+               /* round14 geometry/streaming */
+               (unsigned long long)st.geo_verts,
+               (unsigned long long)st.geo_instances,
+               (unsigned long long)st.geo_instanced,
+               (unsigned long long)st.geo_zero,
+               (unsigned long long)st.topo_point,
+               (unsigned long long)st.topo_line,
+               (unsigned long long)st.topo_strip,
+               (unsigned long long)st.topo_tri,
+               (unsigned long long)st.topo_other,
+               (unsigned long long)st.strip_scan_clean,
+               (unsigned long long)st.strip_scan_indices,
+               (unsigned long long)st.strip_huge,
+               (unsigned long long)st.dyn_discard_vb,
+               (unsigned long long)st.dyn_discard_ib,
+               (unsigned long long)st.dyn_discard_big,
+               (unsigned long long)st.map_read,
+               (unsigned long long)st.map_nooverwrite,
+               (unsigned long long)st.map_write,
+               (unsigned long long)(st.ring_alloc_bytes>>20),
+               (unsigned long long)st.ring_seg_switches,
+               (unsigned long long)st.upd_buf,
+               (unsigned long long)(st.upd_buf_bytes>>20),
+               (unsigned long long)st.upd_rename,
+               (unsigned long long)st.upd_backing,
+               (unsigned long long)st.upd_tex,
+               (unsigned long long)(st.upd_tex_bytes>>20),
+               (unsigned long long)st.tex_map,
+               (unsigned long long)(st.tex_map_bytes>>20),
+               (unsigned long long)st.tex_map_direct,
+               (unsigned long long)st.tex_create_sampled,
+               (unsigned long long)(st.tex_create_sampled_bytes>>20),
+               (unsigned long long)st.tex_create_rt_ds,
+               (unsigned long long)(st.tex_create_rt_ds_bytes>>20),
+               (unsigned long long)st.tex_create_dynamic,
+               (unsigned long long)st.tex_mipchain_sampled,
+               (unsigned long long)st.tex_single_mip_sampled,
+               (unsigned long long)st.sampler_lod_bias,
+               (unsigned long long)st.sampler_aniso,
+               (unsigned long long)st.sampler_cmp_create,
+               (unsigned long long)st.res_cache_hits);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */
