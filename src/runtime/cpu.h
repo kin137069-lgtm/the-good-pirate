@@ -810,7 +810,7 @@ static inline void ac4_rep_scan(Cpu*c,int sz,int kind,int rep){
     AC23(str_scas_cmps); if(df) AC23(str_df);
     uint32_t done=0;
     if(!df&&kind==0&&sz==1&&rep==2){ /* repne scasb = memchr (strlen) */
-        const uint8_t*hit=__builtin_memchr(c->mem+c->edi,
+        const uint8_t*hit=(const uint8_t*)__builtin_memchr(c->mem+c->edi,
             (int)ac4_get_lo8(c->eax),n);
         done=hit?(uint32_t)(hit-(c->mem+c->edi))+1:n;
         uint32_t a=ac4_get_lo8(c->eax),b=mem_r8(c,c->edi+done-1);
