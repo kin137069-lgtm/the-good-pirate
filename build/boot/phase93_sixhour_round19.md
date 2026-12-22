@@ -100,3 +100,10 @@ MTLPixelFormatB5G5R5A1Unorm, SDK name is
 MTLPixelFormatBGR5A1Unorm (shim had invented the wrong
 name, round10 class). Renamed in apple backend + shim,
 re-pushed, CI re-dispatched. No artifact downloaded.
+CI 50939548310 still failed the assert: id 41 is
+A1BGR5, BGR5A1 is 43. Fixed AC4_MTL_B5G5R5A1_UNORM
+41->43 (+shim). Same audit: DXGI B4G4R4A4 is 115 not
+100 (AYUV), 93 is BGRX sRGB 4B not B4G4R4A4, 89 is
+R10G10B10_XR_BIAS_A2; vertex bytes/class/map corrected
+(91/93 BGRA sRGB, 115 UShort, 89 1010102). Host test
+PASS again, CI re-dispatched.

@@ -67,7 +67,7 @@ enum {
     /* Round18: BC2 sRGB was unmapped (BGRA placeholder);
      * B5G6R5/B5G5R5A1 have exact Metal formats. */
     AC4_FMT_BC2_UNORM_SRGB=75, AC4_FMT_B5G6R5_UNORM=85,
-    AC4_FMT_B5G5R5A1_UNORM=86, AC4_FMT_B4G4R4A4_UNORM=100
+    AC4_FMT_B5G5R5A1_UNORM=86, AC4_FMT_B4G4R4A4_UNORM=115 /* round19: was 100=AYUV */
 };
 /* Metal pixel-format ids (mirror MTLPixelFormat values used by .mm;
  * kept numeric so portable code/tests need no Apple headers). */
@@ -115,7 +115,7 @@ enum {
      * 186/188/190/194); Apple TU static_asserts vs SDK. */
     AC4_MTL_ASTC_4x4_SRGB=186, AC4_MTL_ASTC_5x5_SRGB=188,
     AC4_MTL_ASTC_6x6_SRGB=190, AC4_MTL_ASTC_8x8_SRGB=194,
-    AC4_MTL_B5G6R5_UNORM=40, AC4_MTL_B5G5R5A1_UNORM=41
+    AC4_MTL_B5G6R5_UNORM=40, AC4_MTL_B5G5R5A1_UNORM=43 /* BGR5A1; 41=A1BGR5 */
 };
 uint32_t ac4_metal_format_map(uint32_t dxgi_format, int *is_astc_placeholder);
 /* MTL ASTC LDR format id for a block size (4x4/5x5/6x6/8x8 wired,
@@ -1567,8 +1567,8 @@ static inline uint32_t ac4_metal_dxgi_vertex_bytes(uint32_t f){
     if(f>=48&&f<=59) return 2;
     if(f>=60&&f<=65) return 1;
     if(f==67||f==68||f==69) return 4;
-    if(f==85||f==86||f==93) return 2;
-    if(f>=87&&f<=92) return 4;
+    if(f==85||f==86||f==115) return 2;
+    if(f>=87&&f<=93) return 4;
     return 0; }
 /* Vertex format mapping class: 0 exact Metal vertex
  * format, 1 size-correct approximation (packed B5G6R5/
@@ -1587,7 +1587,7 @@ static inline int ac4_metal_vertex_format_class(uint32_t f){
     case 49: case 50: case 51: case 52:
     case 54: case 56: case 57: case 58: case 59:
     case 61: case 62: case 63: case 64:
-    case 67: case 87: case 90: return 0;
+    case 67: case 87: case 88: return 0;
     default: break; }
     return ac4_metal_dxgi_vertex_bytes(f)?1:2; }
 /* Resolve D3D11 APPEND_ALIGNED_ELEMENT (0xffffffff)

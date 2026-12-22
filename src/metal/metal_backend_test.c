@@ -786,6 +786,8 @@ int main(void){
    assert(ac4_metal_dxgi_vertex_bytes(65)==1);
    assert(ac4_metal_dxgi_vertex_bytes(85)==2);
    assert(ac4_metal_dxgi_vertex_bytes(91)==4);
+   assert(ac4_metal_dxgi_vertex_bytes(93)==4); /* BGRX sRGB */
+   assert(ac4_metal_dxgi_vertex_bytes(115)==2); /* B4G4R4A4 */
    assert(ac4_metal_dxgi_vertex_bytes(71)==0); /* BC1 */
    assert(ac4_metal_vertex_format_class(6)==0);
    assert(ac4_metal_vertex_format_class(28)==0);

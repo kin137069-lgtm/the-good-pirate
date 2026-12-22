@@ -1467,15 +1467,16 @@ MTLVertexFormat vertex_format(uint32_t dxgi) {
     case 64: return MTLVertexFormatChar;
     /* Round19 size-correct approximations (were Float4:
      * 16B read of a 1/2/4B element): A8, packed YUV,
-     * B5G6R5/B5G5R5A1/B4G4R4A4 (no Metal vertex format,
-     * packed bits in .x), BGRA/BGRX typeless + BGRX
-     * sRGB (91 was missing), typeless/depth formats in
+     * B5G6R5/B5G5R5A1/B4G4R4A4=115 (no Metal vertex
+     * format, packed bits in .x), BGRA/BGRX sRGB
+     * 91/93 (were missing), typeless/depth formats in
      * a layout mapped by size. Class counted at create
      * (ac4_metal_vertex_format_class). */
     case 65: return MTLVertexFormatUCharNormalized;
     case 68: case 69: return MTLVertexFormatUInt;
-    case 85: case 86: case 93: return MTLVertexFormatUShort;
-    case 89: case 91:
+    case 85: case 86: case 115: return MTLVertexFormatUShort;
+    case 89: return MTLVertexFormatUInt1010102Normalized;
+    case 91: case 93: /* BGRA/BGRX sRGB (87/88/90/92 above) */
         return MTLVertexFormatUChar4Normalized_BGRA;
     case 1: return MTLVertexFormatUInt4;
     case 5: return MTLVertexFormatUInt3;
