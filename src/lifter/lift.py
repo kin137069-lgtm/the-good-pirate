@@ -413,18 +413,17 @@ class Lifter:
             if m=='cvtdq2pd':
                 lines += [f'c->xmm[{n}].d[{i}] = (double){t}.i[{i}];' for i in range(2)]
             elif m in ('cvtpd2dq','cvttpd2dq'):
-                fn = '__builtin_rint' if m=='cvtpd2dq' else ''
-                lines += [f'c->xmm[{n}].i[{i}] = (int32_t){fn}({t}.d[{i}]) if False else (int32_t)({fn}({t}.d[{i}]));' for i in range(2)] if fn else \
-                         [f'c->xmm[{n}].i[{i}] = (int32_t)({t}.d[{i}]);' for i in range(2)]
+                # round23: raw (int32_t)rint cast was UB on NaN/overflow
+                # (ARM saturates to INT_MAX / 0 for NaN); x86 gives the
+                # indefinite 0x80000000 via the scalar helpers.
+                fn = 'ac4_cvtsd2si' if m=='cvtpd2dq' else 'ac4_cvttsd2si'
+                lines += [f'c->xmm[{n}].i[{i}] = {fn}({t}.d[{i}]);' for i in range(2)]
                 lines += ['c->xmm[%d].q[1] = 0;' % n]
             elif m=='cvtdq2ps':
                 lines += [f'c->xmm[{n}].f[{i}] = (float){t}.i[{i}];' for i in range(4)]
             else:
-                fn = '__builtin_rintf' if m=='cvtps2dq' else ''
-                if fn:
-                    lines += [f'c->xmm[{n}].i[{i}] = (int32_t)({fn}({t}.f[{i}]));' for i in range(4)]
-                else:
-                    lines += [f'c->xmm[{n}].i[{i}] = (int32_t)({t}.f[{i}]);' for i in range(4)]
+                fn = 'ac4_cvtss2si' if m=='cvtps2dq' else 'ac4_cvttss2si'
+                lines += [f'c->xmm[{n}].i[{i}] = {fn}({t}.f[{i}]);' for i in range(4)]
             return lines
         # shuffles
         if m == 'shufps' and len(ops)==3 and ops[2].type==X86_OP_IMM:
@@ -652,7 +651,7 @@ class Lifter:
             return lines
         if m == 'ldmxcsr' and len(ops)==1 and ops[0].type==X86_OP_MEM:
             a = self.addr_expr(ops[0])
-            return [f'c->mxcsr = mem_r32(c, {a});'] if a else None
+            return [f'ac4_ldmxcsr(c, mem_r32(c, {a}));'] if a else None
         if m == 'stmxcsr' and len(ops)==1 and ops[0].type==X86_OP_MEM:
             a = self.addr_expr(ops[0])
             return [f'mem_w32(c, {a}, c->mxcsr);'] if a else None
@@ -743,6 +742,94 @@ class Lifter:
                     f'{{ {ut} v; memcpy(&v,&c->xmm[{n}].b[{off}],sizeof v); '
                     f'v = {expr}; memcpy(&c->xmm[{n}].b[{off}],&v,sizeof v); }}')
             return lines
+        # ---- round23 SSE tail: saturating/mul packed, hadd/hsub,
+        # pshufhw/lw, lddqu, movq2dq/movdq2q, movnti, fences ----
+        if m in ('paddsb','paddusb','psubsb','psubusb','paddsw','paddusw',
+                 'psubsw','psubusw','pmullw','pmulhw','pmulhuw','pmaddwd',
+                 'pavgb','pavgw') and len(ops)==2:
+            n = self.xmm_idx(ops[0]); src = self.xmm_src128(ops[1])
+            if n is None or src is None: return None
+            ta, tb = self.fresh(), self.fresh()
+            lines = [f'Ac4Xmm {ta} = c->xmm[{n}];', f'Ac4Xmm {tb} = {src};']
+            if m=='pmaddwd':
+                for i in range(4):
+                    lines.append(f'c->xmm[{n}].i[{i}] = (int32_t)'
+                        f'((int32_t){ta}.i16[{2*i}]*{tb}.i16[{2*i}] + '
+                        f'(int32_t){ta}.i16[{2*i+1}]*{tb}.i16[{2*i+1}]);')
+                return lines
+            width = 8 if m.endswith('b') else 16
+            cnt = 128//width
+            lane = 'b' if width==8 else 'u16'
+            for i in range(cnt):
+                a = f'(int32_t)(int{width}_t){ta}.{lane}[{i}]'
+                b = f'(int32_t)(int{width}_t){tb}.{lane}[{i}]'
+                au = f'(int32_t){ta}.{lane}[{i}]'
+                bu = f'(int32_t){tb}.{lane}[{i}]'
+                if m.startswith('padd') or m.startswith('psub'):
+                    oper = '+' if m.startswith('padd') else '-'
+                    if 'us' in m:  # unsigned saturating
+                        lo, hi, expr = 0, (1<<width)-1, f'({au} {oper} {bu})'
+                    else:          # signed saturating
+                        lo, hi, expr = -(1<<(width-1)), (1<<(width-1))-1, f'({a} {oper} {b})'
+                    lines.append(f'{{ int32_t v = {expr}; '
+                        f'c->xmm[{n}].{lane}[{i}] = (uint{width}_t)'
+                        f'(v>{hi}?{hi}:(v<{lo}?{lo}:v)); }}')
+                elif m=='pmullw':
+                    lines.append(f'c->xmm[{n}].u16[{i}] = (uint16_t)({a}*{b});')
+                elif m=='pmulhw':
+                    lines.append(f'c->xmm[{n}].u16[{i}] = (uint16_t)(({a}*{b})>>16);')
+                elif m=='pmulhuw':
+                    lines.append(f'c->xmm[{n}].u16[{i}] = (uint16_t)'
+                        f'(((uint32_t){au}*(uint32_t){bu})>>16);')
+                else:  # pavgb/pavgw: (a+b+1)>>1 unsigned
+                    lines.append(f'c->xmm[{n}].{lane}[{i}] = (uint{width}_t)'
+                        f'((({au})+({bu})+1)>>1);')
+            return lines
+        if m in ('haddps','hsubps','haddpd','hsubpd') and len(ops)==2:
+            n = self.xmm_idx(ops[0]); src = self.xmm_src128(ops[1])
+            if n is None or src is None: return None
+            ta, tb = self.fresh(), self.fresh()
+            oper = '+' if 'add' in m else '-'
+            lines = [f'Ac4Xmm {ta} = c->xmm[{n}];', f'Ac4Xmm {tb} = {src};']
+            if m.endswith('ps'):
+                lines += [f'c->xmm[{n}].f[0] = {ta}.f[0] {oper} {ta}.f[1];',
+                          f'c->xmm[{n}].f[1] = {ta}.f[2] {oper} {ta}.f[3];',
+                          f'c->xmm[{n}].f[2] = {tb}.f[0] {oper} {tb}.f[1];',
+                          f'c->xmm[{n}].f[3] = {tb}.f[2] {oper} {tb}.f[3];']
+            else:
+                lines += [f'c->xmm[{n}].d[0] = {ta}.d[0] {oper} {ta}.d[1];',
+                          f'c->xmm[{n}].d[1] = {tb}.d[0] {oper} {tb}.d[1];']
+            return lines
+        if m in ('pshufhw','pshuflw') and len(ops)==3 and ops[2].type==X86_OP_IMM:
+            n = self.xmm_idx(ops[0]); src = self.xmm_src128(ops[1])
+            if n is None or src is None: return None
+            imm = ops[2].imm; t = self.fresh()
+            base = 4 if m=='pshufhw' else 0
+            lines = [f'Ac4Xmm {t} = {src};']
+            for i in range(4):
+                lines.append(f'c->xmm[{n}].u16[{base+i}] = '
+                             f'{t}.u16[{base+((imm>>(2*i))&3)}];')
+            return lines
+        if m == 'lddqu' and len(ops)==2:
+            n = self.xmm_idx(ops[0])
+            if n is None or ops[1].type!=X86_OP_MEM: return None
+            a = self.addr_expr(ops[1])
+            return [f'c->xmm[{n}] = mem_r128(c, {a});'] if a else None
+        if m == 'movq2dq' and len(ops)==2:
+            n = self.xmm_idx(ops[0]); sm = self.mm_idx(ops[1])
+            if n is None or sm is None: return None
+            return [f'c->xmm[{n}].q[0] = c->mm[{sm}];', f'c->xmm[{n}].q[1] = 0;']
+        if m == 'movdq2q' and len(ops)==2:
+            nm = self.mm_idx(ops[0]); si = self.xmm_idx(ops[1])
+            if nm is None or si is None: return None
+            return [f'c->mm[{nm}] = c->xmm[{si}].q[0];']
+        if m == 'movnti' and len(ops)==2 and ops[0].type==X86_OP_MEM:
+            a = self.addr_expr(ops[0]); src = self.op_read(ops[1])
+            if a is None or src is None: return None
+            return [f'mem_w32(c, {a}, (uint32_t)({src}));']
+        if m in ('sfence','lfence','mfence','clflush','pause'):
+            return ['__atomic_thread_fence(__ATOMIC_SEQ_CST);'] \
+                if m.endswith('fence') else []
         return None
 
     def x87_mem_src(self, op):
@@ -791,7 +878,7 @@ class Lifter:
             if ops[0].type==X86_OP_MEM:
                 a = self.addr_expr(ops[0])
                 if a is None: return None
-                if ops[0].size==4: lines = [f'mem_wf32(c, {a}, (float)ac4_st(c,0));']
+                if ops[0].size==4: lines = [f'mem_wf32(c, {a}, ac4_f32_store(c, ac4_st(c,0)));']
                 elif ops[0].size==8: lines = [f'mem_wf64(c, {a}, ac4_st(c,0));']
                 elif ops[0].size==10: lines = [f'ac4_double_to_f80(c, {a}, ac4_st(c,0));']
                 else: return None
@@ -954,6 +1041,34 @@ class Lifter:
         if m == 'fldcw' and len(ops)==1 and ops[0].type==X86_OP_MEM:
             a = self.addr_expr(ops[0])
             return [f'c->x87_cw = mem_r16(c, {a});'] if a else None
+        if m in ('fcmovb','fcmove','fcmovbe','fcmovu','fcmovnb','fcmovne',
+                 'fcmovnbe','fcmovnu') and len(ops)>=1:
+            i = self.st_idx(ops[-1])
+            if i is None: return None
+            cond = {'fcmovb':'(c->eflags & FL_CF)',
+                    'fcmove':'(c->eflags & FL_ZF)',
+                    'fcmovbe':'((c->eflags & FL_CF) || (c->eflags & FL_ZF))',
+                    'fcmovu':'(c->eflags & FL_PF)',
+                    'fcmovnb':'!(c->eflags & FL_CF)',
+                    'fcmovne':'!(c->eflags & FL_ZF)',
+                    'fcmovnbe':'!((c->eflags & FL_CF) || (c->eflags & FL_ZF))',
+                    'fcmovnu':'!(c->eflags & FL_PF)'}[m]
+            return [f'if({cond}) ac4_st_set(c,0, ac4_st(c,{i}));']
+        if m == 'ffree':
+            return []  # tag-word only; stack values independent here
+        if m == 'fincstp':
+            return ['c->x87_top = (c->x87_top + 1) & 7;']
+        if m == 'fdecstp':
+            return ['c->x87_top = (c->x87_top - 1) & 7;']
+        if m in ('fnstenv','fstenv','fldenv','fnsave','fsave','frstor',
+                 'fxsave','fxrstor') and len(ops)==1 and ops[0].type==X86_OP_MEM:
+            a = self.addr_expr(ops[0])
+            if a is None: return None
+            fn = {'fnstenv':'ac4_fnstenv','fstenv':'ac4_fnstenv',
+                  'fldenv':'ac4_fldenv','fnsave':'ac4_fsave',
+                  'fsave':'ac4_fsave','frstor':'ac4_frstor',
+                  'fxsave':'ac4_fxsave','fxrstor':'ac4_fxrstor'}[m]
+            return [f'{fn}(c, {a});']
         if m in ('fnstcw','fstcw') and len(ops)==1 and ops[0].type==X86_OP_MEM:
             a = self.addr_expr(ops[0])
             return [f'mem_w16(c, {a}, c->x87_cw);'] if a else None
@@ -971,47 +1086,70 @@ class Lifter:
                     f'uint64_t old64 = mem_r64(c,{t});',
                     f'if(old64==exp64){{ mem_w64(c,{t},new64); c->eflags |= FL_ZF; }}',
                     f'else{{ c->eax = (uint32_t)old64; c->edx = (uint32_t)(old64>>32); c->eflags &= ~FL_ZF; }}']
-        if m in ('lock xadd','xadd') and len(ops)==2 and ops[0].type==X86_OP_MEM and ops[0].size==4:
+        if m in ('lock xadd','xadd') and len(ops)==2 and ops[0].type==X86_OP_MEM and ops[0].size in (1,2,4):
             a = self.addr_expr(ops[0]); src = self.op_read(ops[1])
             if a is None or src is None: return None
             ta, tv, told = self.fresh(), self.fresh(), self.fresh()
             w = self.op_write(ops[1], told)
             if w is None: return None
-            return [f'uint32_t {ta} = {a};', f'uint32_t {tv} = {src};',
-                    f'uint32_t {told} = ac4_atomic_xadd32(c, {ta}, {tv});',
-                    f'c->eflags = ac4_flags_add(c->eflags, {told}, {tv}, {told}+{tv}, 4);', w]
-        if m in ('lock cmpxchg','cmpxchg') and len(ops)==2 and ops[0].type==X86_OP_MEM and ops[0].size==4:
+            sz = ops[0].size
+            if sz==4:
+                return [f'uint32_t {ta} = {a};', f'uint32_t {tv} = {src};',
+                        f'uint32_t {told} = ac4_atomic_xadd32(c, {ta}, {tv});',
+                        f'c->eflags = ac4_flags_add(c->eflags, {told}, {tv}, {told}+{tv}, 4);', w]
+            ut = 'uint8_t' if sz==1 else 'uint16_t'
+            return [f'uint32_t {ta} = {a};', f'uint32_t {tv} = ({src}) & {hex((1<<(sz*8))-1)}u;',
+                    f'uint32_t {told} = __atomic_fetch_add(({ut}*)(c->mem+{ta}), ({ut}){tv}, __ATOMIC_SEQ_CST);',
+                    f'c->eflags = ac4_flags_add(c->eflags, {told}, {tv}, {told}+{tv}, {sz});', w]
+        if m in ('lock cmpxchg','cmpxchg') and len(ops)==2 and ops[0].type==X86_OP_MEM and ops[0].size in (1,2,4):
             a = self.addr_expr(ops[0]); src = self.op_read(ops[1])
             if a is None or src is None: return None
             ta, texp = self.fresh(), self.fresh()
-            return [f'uint32_t {ta} = {a};', f'uint32_t {texp} = c->eax;',
-                    f'if(ac4_atomic_cmpxchg32(c, {ta}, &{texp}, {src})){{',
-                    f'  c->eflags = ac4_flags_sub(c->eflags, c->eax, c->eax, 0, 4);',
+            sz = ops[0].size
+            if sz==4:
+                return [f'uint32_t {ta} = {a};', f'uint32_t {texp} = c->eax;',
+                        f'if(ac4_atomic_cmpxchg32(c, {ta}, &{texp}, {src})){{',
+                        f'  c->eflags = ac4_flags_sub(c->eflags, c->eax, c->eax, 0, 4);',
+                        f'}} else {{',
+                        f'  c->eflags = ac4_flags_sub(c->eflags, c->eax, {texp}, c->eax-{texp}, 4);',
+                        f'  c->eax = {texp};', '}']
+            ut = 'uint8_t' if sz==1 else 'uint16_t'
+            acc = 'ac4_get_lo8(c->eax)' if sz==1 else 'ac4_get_lo16(c->eax)'
+            setw = ('c->eax = ac4_set_lo8(c->eax, %s);' if sz==1
+                    else 'c->eax = ac4_set_lo16(c->eax, %s);')
+            return [f'uint32_t {ta} = {a};', f'{ut} {texp} = ({ut})({acc});',
+                    f'if(__atomic_compare_exchange_n(({ut}*)(c->mem+{ta}), &{texp}, '
+                    f'({ut})({src}), 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)){{',
+                    f'  c->eflags = ac4_flags_sub(c->eflags, {acc}, {acc}, 0, {sz});',
                     f'}} else {{',
-                    f'  c->eflags = ac4_flags_sub(c->eflags, c->eax, {texp}, c->eax-{texp}, 4);',
-                    f'  c->eax = {texp};', '}']
+                    f'  c->eflags = ac4_flags_sub(c->eflags, {acc}, {texp}, {acc}-{texp}, {sz});',
+                    '  ' + (setw % texp), '}']
         # lock add/sub/inc/dec/and/or/xor on dword memory
         lm = m[5:] if m.startswith('lock ') else None
-        if lm in ('add','sub','and','or','xor') and len(ops)==2 and ops[0].type==X86_OP_MEM and ops[0].size==4:
+        if lm in ('add','sub','and','or','xor') and len(ops)==2 and ops[0].type==X86_OP_MEM and ops[0].size in (1,2,4):
             a = self.addr_expr(ops[0]); src = self.op_read(ops[1])
             if a is None or src is None: return None
             fn = {'add':'__atomic_fetch_add','sub':'__atomic_fetch_sub','and':'__atomic_fetch_and',
                   'or':'__atomic_fetch_or','xor':'__atomic_fetch_xor'}[lm]
             ta, tv, told = self.fresh(), self.fresh(), self.fresh()
             oper = {'add':'+','sub':'-','and':'&','or':'|','xor':'^'}[lm]
-            flag = (f'c->eflags = ac4_flags_add(c->eflags,{told},{tv},{told}+{tv},4);' if lm=='add'
-                    else f'c->eflags = ac4_flags_sub(c->eflags,{told},{tv},{told}-{tv},4);' if lm=='sub'
-                    else f'c->eflags = ac4_flags_logic(c->eflags,{told}{oper}{tv},4);')
+            sz = ops[0].size
+            ut = {1:'uint8_t',2:'uint16_t',4:'uint32_t'}[sz]
+            flag = (f'c->eflags = ac4_flags_add(c->eflags,{told},{tv},{told}+{tv},{sz});' if lm=='add'
+                    else f'c->eflags = ac4_flags_sub(c->eflags,{told},{tv},{told}-{tv},{sz});' if lm=='sub'
+                    else f'c->eflags = ac4_flags_logic(c->eflags,{told}{oper}{tv},{sz});')
             return [f'uint32_t {ta} = {a};', f'uint32_t {tv} = {src};',
-                    f'uint32_t {told} = {fn}((uint32_t*)(c->mem+{ta}), {tv}, __ATOMIC_SEQ_CST);', flag]
-        if lm in ('inc','dec') and len(ops)==1 and ops[0].type==X86_OP_MEM and ops[0].size==4:
+                    f'uint32_t {told} = {fn}(({ut}*)(c->mem+{ta}), ({ut}){tv}, __ATOMIC_SEQ_CST);', flag]
+        if lm in ('inc','dec') and len(ops)==1 and ops[0].type==X86_OP_MEM and ops[0].size in (1,2,4):
             a = self.addr_expr(ops[0])
             if a is None: return None
             fn = '__atomic_fetch_add' if lm=='inc' else '__atomic_fetch_sub'
             ta, told = self.fresh(), self.fresh()
+            sz = ops[0].size
+            ut = {1:'uint8_t',2:'uint16_t',4:'uint32_t'}[sz]
             return [f'uint32_t {ta} = {a};',
-                    f'uint32_t {told} = {fn}((uint32_t*)(c->mem+{ta}), 1, __ATOMIC_SEQ_CST);',
-                    f'c->eflags = ac4_flags_incdec(c->eflags,{told},{told}{"+" if lm=="inc" else "-"}1,4,{1 if lm=="inc" else 0});']
+                    f'uint32_t {told} = {fn}(({ut}*)(c->mem+{ta}), 1, __ATOMIC_SEQ_CST);',
+                    f'c->eflags = ac4_flags_incdec(c->eflags,{told},{told}{"+" if lm=="inc" else "-"}1,{sz},{1 if lm=="inc" else 0});']
         return None
 
 
@@ -1202,6 +1340,49 @@ class Lifter:
                 lines.append(f'{tr} |= ({expr}) << {i*width};')
             lines.append(f'c->mm[{n}] = {tr};')
             return lines
+        if m in ('paddsb','paddusb','psubsb','psubusb','paddsw','paddusw',
+                 'psubsw','psubusw','pmullw','pmulhw','pmulhuw','pmaddwd',
+                 'pavgb','pavgw') and len(ops)==2:
+            n = self.mm_idx(ops[0]); src = mm_src(ops[1])
+            if n is None or src is None: return None
+            ta, tb, tr = self.fresh(), self.fresh(), self.fresh()
+            lines = [f'uint64_t {ta} = c->mm[{n}];', f'uint64_t {tb} = {src};',
+                     f'uint64_t {tr} = 0;']
+            if m=='pmaddwd':
+                for i in range(2):
+                    lines.append(f'{tr} |= (uint64_t)(uint32_t)(int32_t)'
+                        f'((int32_t)(int16_t)({ta}>>{32*i})*(int16_t)({tb}>>{32*i}) + '
+                        f'(int32_t)(int16_t)({ta}>>{32*i+16})*(int16_t)({tb}>>{32*i+16}))'
+                        f' << {32*i};')
+                lines.append(f'c->mm[{n}] = {tr};')
+                return lines
+            width = 8 if m.endswith('b') else 16
+            for i in range(64//width):
+                sh = i*width
+                a = f'(int32_t)(int{width}_t)({ta}>>{sh})'
+                b = f'(int32_t)(int{width}_t)({tb}>>{sh})'
+                au = f'(int32_t)(uint{width}_t)({ta}>>{sh})'
+                bu = f'(int32_t)(uint{width}_t)({tb}>>{sh})'
+                if m.startswith('padd') or m.startswith('psub'):
+                    oper = '+' if m.startswith('padd') else '-'
+                    if 'us' in m:
+                        lo, hi, expr = 0, (1<<width)-1, f'({au} {oper} {bu})'
+                    else:
+                        lo, hi, expr = -(1<<(width-1)), (1<<(width-1))-1, f'({a} {oper} {b})'
+                    lines.append(f'{{ int32_t v = {expr}; {tr} |= '
+                        f'(uint64_t)(uint{width}_t)(v>{hi}?{hi}:(v<{lo}?{lo}:v)) << {sh}; }}')
+                elif m=='pmullw':
+                    lines.append(f'{tr} |= (uint64_t)(uint16_t)({a}*{b}) << {sh};')
+                elif m=='pmulhw':
+                    lines.append(f'{tr} |= (uint64_t)(uint16_t)(({a}*{b})>>16) << {sh};')
+                elif m=='pmulhuw':
+                    lines.append(f'{tr} |= (uint64_t)(uint16_t)'
+                        f'(((uint32_t){au}*(uint32_t){bu})>>16) << {sh};')
+                else:
+                    lines.append(f'{tr} |= (uint64_t)(uint{width}_t)'
+                        f'((({au})+({bu})+1)>>1) << {sh};')
+            lines.append(f'c->mm[{n}] = {tr};')
+            return lines
         if m == 'movntq' and len(ops)==2:
             si = self.mm_idx(ops[1])
             if si is None or ops[0].type!=X86_OP_MEM: return None
@@ -1234,18 +1415,39 @@ class Lifter:
         ops = ins.operands
         va = ins.address
         if m in ('bts','btr','btc','bt') and len(ins.operands)==2:
-            src = self.op_read(ins.operands[1])
-            dst = self.op_read(ins.operands[0])
-            if src is None or dst is None: return None
+            # Round23: memory bit base + register offset is NOT masked:
+            # byte address = base + (offset>>3) (sign-extended), bit =
+            # offset&7 (CRT bitsets with index>=32 hit wrong dword).
+            # Register base masks offset to operand width; imm8 masks.
+            dst_op, src_op = ins.operands[0], ins.operands[1]
+            src = self.op_read(src_op)
+            if src is None: return None
+            sz = dst_op.size
+            if sz not in (2,4): return None
             t, tb = self.fresh(), self.fresh()
+            if dst_op.type==X86_OP_MEM and src_op.type!=X86_OP_IMM:
+                a = self.addr_expr(dst_op)
+                if a is None: return None
+                ta = self.fresh()
+                lines = [f'int32_t {tb} = (int32_t)({src});',
+                         f'uint32_t {ta} = (uint32_t)((int32_t)({a}) + ({tb}>>3));',
+                         f'uint32_t {t} = mem_r8(c, {ta});',
+                         f'c->eflags = ({t}>>({tb}&7))&1 ? (c->eflags|FL_CF) : (c->eflags&~FL_CF);']
+                if m=='bts': lines.append(f'{t} |= (1u<<({tb}&7));')
+                if m=='btr': lines.append(f'{t} &= ~(1u<<({tb}&7));')
+                if m=='btc': lines.append(f'{t} ^= (1u<<({tb}&7));')
+                if m!='bt': lines.append(f'mem_w8(c, {ta}, (uint8_t){t});')
+                return lines
+            dst = self.op_read(dst_op)
+            if dst is None: return None
             lines = [f'uint32_t {t} = {dst};',
-                     f'uint32_t {tb} = ({src}) & 31;',
+                     f'uint32_t {tb} = ({src}) & {sz*8-1};',
                      f'c->eflags = ({t}>>{tb})&1 ? (c->eflags|FL_CF) : (c->eflags&~FL_CF);']
             if m=='bts': lines.append(f'{t} |= (1u<<{tb});')
             if m=='btr': lines.append(f'{t} &= ~(1u<<{tb});')
             if m=='btc': lines.append(f'{t} ^= (1u<<{tb});')
             if m!='bt':
-                w = self.op_write(ins.operands[0], t)
+                w = self.op_write(dst_op, t)
                 if w is None: return None
                 lines.append(w)
             return lines
@@ -1263,7 +1465,9 @@ class Lifter:
         if m.startswith(('movaps','movups','movapd','movupd','movdqa','movdqu','movss','movsd',
                          'movq','movd','addp','subp','mulp','divp','adds','subs','muls','divs',
                          'minp','maxp','mins','maxs','sqrt','xorps','xorpd','pxor','andps','andpd',
-                         'pand','orps','orpd','por','andnp','padd','psub','shufps','pshufd',
+                         'pand','orps','orpd','por','andnp','padd','psub','shufps','pshufd','pshufhw','pshuflw',
+                         'pmul','pmaddwd','pavg','hadd','hsub','lddqu','movq2dq','movdq2q','movnti',
+                         'sfence','lfence','mfence','clflush','pause',
                          'unpck','movhlps','movlpd','movhpd','movlps','movhps','rsqrt','rcp','cmp','psll','psrl','psra','movlhps','movmsk','comis','ucomis','cvt','ldmxcsr','stmxcsr','pcmp','pmovmskb','pmax','pmin','punpck','pack','psadbw','addsub','shufpd','movnt','movsldup','movshdup','movddup')):
             r = self.lift_sse(ins)
             if r is not None: return r
@@ -1485,28 +1689,35 @@ class Lifter:
                 if m=='div':
                     return [f'uint32_t {t} = {s};', guard,
                             f'{{ uint64_t dvd = ((uint64_t)c->edx<<32) | c->eax;',
+                            f'  if(dvd / {t} > 0xffffffffull) ac4_todo(c, 0x{va:08x}u, "div overflow");',
                             f'  c->eax = (uint32_t)(dvd / {t}); c->edx = (uint32_t)(dvd % {t}); }}']
                 return [f'int32_t {t} = (int32_t)({s});', guard,
                         f'{{ int64_t dvd = (int64_t)(((uint64_t)c->edx<<32) | c->eax);',
-                        f'  c->eax = (uint32_t)(dvd / {t}); c->edx = (uint32_t)(dvd % {t}); }}']
+                        f'  int64_t q = dvd / {t};',
+                        f'  if(q > 2147483647ll || q < -2147483648ll) ac4_todo(c, 0x{va:08x}u, "idiv overflow");',
+                        f'  c->eax = (uint32_t)q; c->edx = (uint32_t)(dvd % {t}); }}']
             if sz==2:
                 if m=='div':
                     return [f'uint32_t {t} = ac4_get_lo16({s});', guard,
                             f'{{ uint32_t dvd = (ac4_get_lo16(c->edx)<<16) | ac4_get_lo16(c->eax);',
+                            f'  if(dvd / {t} > 0xffffu) ac4_todo(c, 0x{va:08x}u, "div overflow");',
                             f'  c->eax = ac4_set_lo16(c->eax, dvd / {t});',
                             f'  c->edx = ac4_set_lo16(c->edx, dvd % {t}); }}']
                 return [f'int32_t {t} = (int16_t)ac4_get_lo16({s});', guard,
                         f'{{ int32_t dvd = (int32_t)((ac4_get_lo16(c->edx)<<16) | ac4_get_lo16(c->eax));',
+                        f'  if(dvd / {t} > 32767 || dvd / {t} < -32768) ac4_todo(c, 0x{va:08x}u, "idiv overflow");',
                         f'  c->eax = ac4_set_lo16(c->eax, (uint32_t)(dvd / {t}));',
                         f'  c->edx = ac4_set_lo16(c->edx, (uint32_t)(dvd % {t})); }}']
             if sz==1:
                 if m=='div':
                     return [f'uint32_t {t} = ac4_get_lo8({s});', guard,
                             f'{{ uint32_t dvd = ac4_get_lo16(c->eax);',
+                            f'  if(dvd / {t} > 0xffu) ac4_todo(c, 0x{va:08x}u, "div overflow");',
                             f'  c->eax = ac4_set_lo8(c->eax, dvd / {t});',
                             f'  c->eax = ac4_set_hi8(c->eax, dvd % {t}); }}']
                 return [f'int32_t {t} = (int8_t)ac4_get_lo8({s});', guard,
                         f'{{ int32_t dvd = (int16_t)ac4_get_lo16(c->eax);',
+                        f'  if(dvd / {t} > 127 || dvd / {t} < -128) ac4_todo(c, 0x{va:08x}u, "idiv overflow");',
                         f'  c->eax = ac4_set_lo8(c->eax, (uint32_t)(dvd / {t}));',
                         f'  c->eax = ac4_set_hi8(c->eax, (uint32_t)(dvd % {t})); }}']
             return None
@@ -1528,57 +1739,37 @@ class Lifter:
             return [f'uint32_t {ta} = {a};', f'uint32_t {tb} = {b};',
                     f'uint32_t {tr} = ac4_shld_shrd(c, {kind}, {ta}, {tb}, {cnt}, {sz});', w]
         if m in ('rep movsd','rep movsb','rep movsw','rep stosd','rep stosb','rep stosw',
-                 'movsd','movsb','movsw','stosd','stosb','stosw','lodsd','lodsb','lodsw'):
-            # plain movsd reaching here is the string op (SSE form handled earlier)
+                 'movsd','movsb','movsw','stosd','stosb','stosw','lodsd','lodsb','lodsw',
+                 'rep lodsb','rep lodsw','rep lodsd'):
+            # plain movsd reaching here is the string op (SSE handled
+            # earlier). Round23: cpu.h helpers, byte-exact DF/overlap
+            # pattern semantics + memmove/memset fast paths (CRT
+            # memcpy/memset intrinsics were element loops).
             rep = m.startswith('rep ')
             base_m = m[4:] if rep else m
             sz = {'b':1,'w':2,'d':4}[base_m[-1]]
-            step = f'((c->eflags & FL_DF) ? -{sz} : {sz})'
             if base_m.startswith('movs'):
-                body = [f'mem_w{sz*8}(c, c->edi, mem_r{sz*8}(c, c->esi));',
-                        f'c->esi += {step};', f'c->edi += {step};']
-            elif base_m.startswith('stos'):
-                src = {1:'ac4_get_lo8(c->eax)',2:'ac4_get_lo16(c->eax)',4:'c->eax'}[sz]
-                body = [f'mem_w{sz*8}(c, c->edi, {src});', f'c->edi += {step};']
-            else:
-                if sz==1: body = ['c->eax = ac4_set_lo8(c->eax, mem_r8(c, c->esi));', f'c->esi += {step};']
-                elif sz==2: body = ['c->eax = ac4_set_lo16(c->eax, mem_r16(c, c->esi));', f'c->esi += {step};']
-                else: body = ['c->eax = mem_r32(c, c->esi);', f'c->esi += {step};']
-            if rep:
-                return ['while(c->ecx){'] + ['  '+l for l in body] + ['  c->ecx--;', '}']
-            return body
+                return [f'ac4_rep_movs(c, {sz}, {1 if rep else 0});']
+            if base_m.startswith('stos'):
+                return [f'ac4_rep_stos(c, {sz}, {1 if rep else 0});']
+            if rep:  # rep lods: only last load observable
+                return [f'if(c->ecx){{ c->esi += ((c->eflags & FL_DF) ? '
+                        f'-(int32_t)({sz}*(c->ecx-1)) : (int32_t)({sz}*(c->ecx-1))); '
+                        f'ac4_rep_lods(c, {sz}); c->ecx = 0; }}']
+            return [f'ac4_rep_lods(c, {sz});']
         if m in ('scasb','scasw','scasd','cmpsb','cmpsw','cmpsd',
                  'repne scasb','repne scasw','repne scasd',
                  'repe scasb','repe scasw','repe scasd',
                  'repne cmpsb','repne cmpsw','repne cmpsd',
                  'repe cmpsb','repe cmpsw','repe cmpsd',
-                 'rep scasb','rep cmpsb'):
-            # Phase 12: CRT strlen (repne scasb) reached via a new thread.
-            # scas: cmp AL/AX/EAX, [EDI]; cmps: cmp [ESI],[EDI]; both set
-            # flags like sub, advance pointers by DF step, repe/repne
-            # repeat while ECX!=0 and ZF matches the prefix.
-            repne = m.startswith('repne ')
-            repe = m.startswith('repe ') or m.startswith('rep ')
+                 'rep scasb','rep scasw','rep scasd',
+                 'rep cmpsb','rep cmpsw','rep cmpsd'):
             base_m = m.split()[-1]
             sz = {'b':1,'w':2,'d':4}[base_m[-1]]
-            step = f'((c->eflags & FL_DF) ? -{sz} : {sz})'
-            ta, tb = self.fresh(), self.fresh()
-            if base_m.startswith('scas'):
-                aval = {1:'ac4_get_lo8(c->eax)',2:'ac4_get_lo16(c->eax)',4:'c->eax'}[sz]
-                body = [f'uint32_t {ta} = {aval};',
-                        f'uint32_t {tb} = mem_r{sz*8}(c, c->edi);',
-                        f'c->eflags = ac4_flags_sub(c->eflags, {ta}, {tb}, {ta}-{tb}, {sz});',
-                        f'c->edi += {step};']
-            else:
-                body = [f'uint32_t {ta} = mem_r{sz*8}(c, c->esi);',
-                        f'uint32_t {tb} = mem_r{sz*8}(c, c->edi);',
-                        f'c->eflags = ac4_flags_sub(c->eflags, {ta}, {tb}, {ta}-{tb}, {sz});',
-                        f'c->esi += {step};', f'c->edi += {step};']
-            if repne or repe:
-                cond = '!(c->eflags & FL_ZF)' if repne else '(c->eflags & FL_ZF)'
-                return ['while(c->ecx){'] + ['  '+l for l in body] + \
-                       ['  c->ecx--;', f'  if(!({cond})) break;', '}']
-            return body
+            kind = 0 if base_m.startswith('scas') else 1
+            rep = 2 if m.startswith('repne ') else \
+                  1 if (m.startswith('repe ') or m.startswith('rep ')) else 0
+            return [f'ac4_rep_scan(c, {sz}, {kind}, {rep});']
         if m in ('cld','std'):
             return ['c->eflags &= ~FL_DF;'] if m=='cld' else ['c->eflags |= FL_DF;']
         if m == 'cbw':
@@ -1656,8 +1847,27 @@ class Lifter:
             if cond is None: return None
             w = self.op_write(ops[0], f'({cond} ? 1u : 0u)')
             return [w] if w else None
+        if m in ('loop','loope','loopne','loopz','loopnz','jecxz') and \
+                len(ops)==1 and ops[0].type==X86_OP_IMM:
+            tgt = ops[0].imm & 0xffffffff
+            if m=='jecxz':
+                cond = '(c->ecx == 0)'
+                pre = []
+            else:
+                pre = ['c->ecx--;']
+                cond = '(c->ecx != 0)'
+                if m in ('loope','loopz'): cond += ' && (c->eflags & FL_ZF)'
+                if m in ('loopne','loopnz'): cond += ' && !(c->eflags & FL_ZF)'
+            if tgt in labels:
+                return pre + [f'if({cond}) goto L_{tgt:x};']
+            return pre + [f'if({cond}){{ ac4_call(c, 0x{tgt:08x}u); return; }}']
+        if m == 'enter' and len(ops)==2:
+            # nesting level 0 only (CRT frame setup); level>0 = todo
+            if ops[1].imm & 31: return None
+            return ['ac4_push32(c, c->ebp);', 'c->ebp = c->esp;',
+                    f'c->esp -= {ops[0].imm & 0xffff};']
         if m in ('cmove','cmovne','cmova','cmovae','cmovb','cmovbe','cmovg','cmovge',
-                 'cmovl','cmovle','cmovo','cmovno','cmovs','cmovns') and len(ops)==2:
+                 'cmovl','cmovle','cmovo','cmovno','cmovs','cmovns','cmovp','cmovnp') and len(ops)==2:
             cond = self.COND.get('j'+m[4:])
             src = self.op_read(ops[1])
             if cond is None or src is None: return None
@@ -1713,7 +1923,7 @@ class Lifter:
                             if base_va <= tgt < limit_va:
                                 work.append(tgt)
                     break
-                if m in self.COND and ins.operands and ins.operands[0].type == X86_OP_IMM:
+                if (m in self.COND or m in ('loop','loope','loopne','loopz','loopnz','jecxz')) and ins.operands and ins.operands[0].type == X86_OP_IMM:
                     tgt = ins.operands[0].imm & 0xffffffff
                     if base_va <= tgt < limit_va and (tgt-self.base) not in self.funcs:
                         work.append(tgt)

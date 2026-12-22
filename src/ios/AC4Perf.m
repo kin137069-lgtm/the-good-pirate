@@ -127,6 +127,7 @@ static NSString *AC4BuildVer(void){
         Ac4AudioStats au; ac4_audio_backend_stats(&au);
         Ac4IoStats io; ac4_k32_io_stats(&io); /* round6 */
         Ac4Win22Stats w22; ac4_win22_stats(&w22); /* round22 */
+        Ac4Crt23Stats c23; ac4_crt23_stats(&c23); /* round23 */
         Ac4ArenaStats ar; ac4_arena_stats(&ar); /* round7 */
         Ac4BinkStats bk; ac4_bink_stats(&bk);
         int64_t au_queue_ms = (int64_t)((int64_t)au.frames_submitted -
@@ -320,7 +321,16 @@ static NSString *AC4BuildVer(void){
                "/attrs_pathnf%llu/find_dos%llu/trunc_nowrite%llu/copy_move%llu "
                "/copy_exists%llu/filetime_fill%llu/locale_info%llu "
                "/locale_bad_lcid%llu/locale_unknown%llu/cp_conv%llu "
-               "/cp_invalid%llu/lcmap_compare%llu",
+               "/cp_invalid%llu/lcmap_compare%llu"
+               " crt23=f80ld%llu/sub%llu/unnorm%llu/nan%llu/inf%llu"
+               "/ovf%llu/udf%llu/f80st%llu/stnan%llu/cvtindef%llu"
+               "/fistindef%llu/f32rc%llu/movs%llu/stos%llu/scan%llu"
+               "/strbytes%llu/overlap%llu/df%llu/mxcsr%llu/mxrc%llu"
+               "/mxftz%llu/seh%llu/handler%llu/cont_exec%llu/cont_search%llu"
+               "/unhandled%llu/nested%llu/noncont%llu/unwind%llu"
+               "/unwind_frames%llu/synthrec%llu/tls_alloc%llu/tls_free%llu"
+               "/tls_get%llu/tls_set%llu/tls_bad%llu/tls_clear%llu"
+               "/tls_tmpl_blocked%llu",
                AC4BuildVer(),red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -986,7 +996,45 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)w22.locale_unknown,
                (unsigned long long)w22.cp_conv,
                (unsigned long long)w22.cp_invalid,
-               (unsigned long long)w22.lcmap_compare);
+               (unsigned long long)w22.lcmap_compare,
+               (unsigned long long)c23.f80_load,
+               (unsigned long long)c23.f80_subnorm,
+               (unsigned long long)c23.f80_unnorm,
+               (unsigned long long)c23.f80_nan,
+               (unsigned long long)c23.f80_inf,
+               (unsigned long long)c23.f80_overflow,
+               (unsigned long long)c23.f80_underflow,
+               (unsigned long long)c23.f80_store,
+               (unsigned long long)c23.f80_store_nan,
+               (unsigned long long)c23.cvt_indef,
+               (unsigned long long)c23.fist_indef,
+               (unsigned long long)c23.f32_rc_round,
+               (unsigned long long)c23.str_movs,
+               (unsigned long long)c23.str_stos,
+               (unsigned long long)c23.str_scas_cmps,
+               (unsigned long long)c23.str_bytes,
+               (unsigned long long)c23.str_overlap,
+               (unsigned long long)c23.str_df,
+               (unsigned long long)c23.mxcsr_load,
+               (unsigned long long)c23.mxcsr_rc_nondefault,
+               (unsigned long long)c23.mxcsr_ftz_daz,
+               (unsigned long long)c23.seh_raise,
+               (unsigned long long)c23.seh_handler,
+               (unsigned long long)c23.seh_continue_exec,
+               (unsigned long long)c23.seh_continue_search,
+               (unsigned long long)c23.seh_unhandled,
+               (unsigned long long)c23.seh_nested_collided,
+               (unsigned long long)c23.seh_noncontinuable,
+               (unsigned long long)c23.rtl_unwind,
+               (unsigned long long)c23.rtl_unwind_frames,
+               (unsigned long long)c23.rtl_unwind_synth_rec,
+               (unsigned long long)c23.tls_alloc,
+               (unsigned long long)c23.tls_free,
+               (unsigned long long)c23.tls_get,
+               (unsigned long long)c23.tls_set,
+               (unsigned long long)c23.tls_bad,
+               (unsigned long long)c23.tls_clear_threads,
+               (unsigned long long)c23.tls_free_template_blocked);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

@@ -42,6 +42,30 @@ typedef struct Cpu {
     uint16_t seg_cs, seg_ds, seg_es, seg_ss, seg_fs, seg_gs; /* selectors */
 } Cpu;
 
+/* Round23 CRT/math/x87/SSE/SEH/TLS census: cumulative counters only,
+ * defined in runtime.c, verdict crt23= in AC4Perf. Incremented from
+ * header helpers (lifted chunks) and kernel32 SEH/TLS shims. */
+typedef struct {
+    uint64_t f80_load,f80_subnorm,f80_unnorm,f80_nan,f80_inf,
+             f80_overflow,f80_underflow,f80_store,f80_store_nan;
+    uint64_t cvt_indef,fist_indef,f32_rc_round;
+    uint64_t str_movs,str_stos,str_scas_cmps,str_bytes,
+             str_overlap,str_df;
+    uint64_t mxcsr_load,mxcsr_rc_nondefault,mxcsr_ftz_daz;
+    uint64_t seh_raise,seh_handler,seh_continue_exec,
+             seh_continue_search,seh_unhandled,seh_nested_collided,
+             seh_noncontinuable,rtl_unwind,rtl_unwind_frames,
+             rtl_unwind_synth_rec;
+    uint64_t tls_alloc,tls_free,tls_get,tls_set,tls_bad,
+             tls_clear_threads,tls_free_template_blocked;
+} Ac4Crt23Stats;
+extern Ac4Crt23Stats ac4_crt23;
+#define AC23(f) __atomic_fetch_add(&ac4_crt23.f,1,__ATOMIC_RELAXED)
+void ac4_crt23_stats(Ac4Crt23Stats*out);
+/* TLS array registry (runtime.c): every thread array registered at
+ * teb_init so TlsAlloc/TlsFree can NULL the slot in ALL threads. */
+int ac4_tls_array_list(uint32_t*out,int max);
+
 /* Guest TEB lives in guest memory at a fixed VA so fs:[disp] reads, lea
  * fs:[disp] and fs:[0x18] self-pointer identity all behave like Win32.
  * Fields the game reads (phase 3 census): fs:[0] SEH chain head,
@@ -173,11 +197,11 @@ static inline uint32_t ac4_flags_comisd(uint32_t fl, double a, double b){
 /* cvttss2si/cvttsd2si: truncate; NaN/overflow yields the x86 indefinite
  * value 0x80000000 instead of C undefined behaviour. */
 static inline int32_t ac4_cvttss2si(float v){
-    if(v!=v || v>=2147483648.0f || v<-2147483648.0f) return (int32_t)0x80000000;
+    if(v!=v || v>=2147483648.0f || v<-2147483648.0f){ AC23(cvt_indef); return (int32_t)0x80000000; }
     return (int32_t)v;
 }
 static inline int32_t ac4_cvttsd2si(double v){
-    if(v!=v || v>=2147483648.0 || v<-2147483648.0) return (int32_t)0x80000000;
+    if(v!=v || v>=2147483648.0 || v<-2147483648.0){ AC23(cvt_indef); return (int32_t)0x80000000; }
     return (int32_t)v;
 }
 /* x87 stack helpers */
@@ -339,26 +363,132 @@ static inline void ac4_cpuid(Cpu*c){
     case 0x80000001u: c->eax=c->ebx=c->ecx=0; c->edx=(1u<<29); break;
     default: c->eax=c->ebx=c->ecx=c->edx=0; }
 }
+/* Round23: exact 80-bit <-> double conversion (integer arithmetic,
+ * round-to-nearest-even). Old code: subnormal exponent off by one
+ * (2^-16382 scale instead of 2^-16382... it used 2^-16383), unnormal
+ * and pseudo-inf encodings silently converted as values, NaN sign
+ * and payload lost (host 0.0/0.0 is -NaN on ARM), repeated *=2//=2
+ * scaling double-rounded subnormal doubles. Hardware FLD tbyte:
+ * unnormal (exp!=0, integer bit 0) and pseudo-NaN/inf (exp=0x7fff,
+ * integer bit 0) are invalid -> QNaN indefinite; pseudo-denormal
+ * (exp=0, integer bit 1) converts as a normal at exponent -16382;
+ * SNaN quiets, payload preserved in the top fraction bits. */
 static inline double ac4_f80_to_double(Cpu*c,uint32_t va){
     uint64_t mant=mem_r64(c,va); uint16_t se=mem_r16(c,va+8);
     int sign=(se>>15)&1, exp=se&0x7fff;
-    if(exp==0x7fff) return mant==0x8000000000000000ull
-        ? (sign?-1.0/0.0:1.0/0.0) : (0.0/0.0);
-    if(exp==0&&mant==0) return sign?-0.0:0.0;
-    double v=(double)mant/9223372036854775808.0;
-    int e=exp-16383;
-    while(e>0){ v*=2.0; e--; } while(e<0){ v/=2.0; e++; }
-    return sign?-v:v;
+    uint64_t bits=(uint64_t)sign<<63;
+    AC23(f80_load);
+    if(exp==0x7fff){
+        if(mant==0x8000000000000000ull){ AC23(f80_inf);
+            bits|=0x7ff0000000000000ull; }
+        else if(mant>>63){ AC23(f80_nan); /* NaN: quiet, keep payload */
+            bits|=0x7ff8000000000000ull|((mant>>11)&0x0007ffffffffffffull);
+ }
+        else { AC23(f80_unnorm); bits|=0x7ff8000000000000ull; }
+        double v; memcpy(&v,&bits,8); return v;
+    }
+    if(mant==0){ double v; memcpy(&v,&bits,8); return v; } /* +-0 */
+    if(exp!=0 && !(mant>>63)){ AC23(f80_unnorm); /* unnormal */
+        bits|=0x7ff8000000000000ull; double v; memcpy(&v,&bits,8); return v; }
+    if(exp==0) AC23(f80_subnorm); /* subnormal or pseudo-denormal */
+    /* value = mant * 2^(e-63), e = exp-16383 (exp=0 -> e=-16382) */
+    int e=(exp?exp-16383:-16382);
+    int lz=__builtin_clzll(mant);
+    uint64_t norm=mant<<lz;             /* top bit set */
+    int E=e-lz;                         /* value in [2^E,2^(E+1)) */
+    if(E>1023){ AC23(f80_overflow); bits|=0x7ff0000000000000ull;
+        double v; memcpy(&v,&bits,8); return v; }
+    if(E>=-1022){ /* normal double: keep top 53 bits, RNE on rest */
+        uint64_t frac=norm>>11;         /* 53 bits incl implicit */
+        uint64_t rem=norm&0x7ffull;
+        if(rem>0x400ull||(rem==0x400ull&&(frac&1ull))){
+            frac++;
+            if(frac>>53){ frac>>=1; E++;
+                if(E>1023){ AC23(f80_overflow);
+                    bits|=0x7ff0000000000000ull;
+                    double v; memcpy(&v,&bits,8); return v; } }
+        }
+        bits|=((uint64_t)(E+1023)<<52)|(frac&0x000fffffffffffffull);
+    }else{ /* subnormal double or zero: value = mant*2^(e-63);
+            * ulp = 2^-1074, count = round(mant * 2^(e+1011)) */
+        int sh=-(e+1011);               /* right shift of mant */
+        uint64_t count=0;
+        if(sh<64){
+            count = sh<=0 ? (mant<<(-sh)) : (mant>>sh);
+            if(sh>0){
+                uint64_t rem=mant&((sh==64)?~0ull:((1ull<<sh)-1));
+                uint64_t half=1ull<<(sh-1);
+                if(rem>half||(rem==half&&(count&1ull))) count++;
+            }
+        }else if(sh==64){ /* mant/2^64 < 0.5 ulp unless mant>2^63:
+                           * tie at mant==2^63 rounds to even 0 */
+            count=(mant>0x8000000000000000ull)?1:0;
+        }
+        if(count==0) AC23(f80_underflow);
+        bits|=count; /* count==2^52 encodes min normal, correct */
+    }
+    double v; memcpy(&v,&bits,8); return v;
 }
 static inline void ac4_double_to_f80(Cpu*c,uint32_t va,double v){
-    if(v!=v){ mem_w64(c,va,0xc000000000000000ull); mem_w16(c,va+8,0x7fff); return; }
-    int sign=v<0||(v==0&&1.0/v<0); double a=sign?-v:v;
-    if(a==0){ mem_w64(c,va,0); mem_w16(c,va+8,(uint16_t)(sign?0x8000:0)); return; }
-    if(a>1.7976931348623157e308){ mem_w64(c,va,0x8000000000000000ull);
-        mem_w16(c,va+8,(uint16_t)((sign?0x8000:0)|0x7fff)); return; }
-    int e=0; while(a>=2.0){ a/=2.0; e++; } while(a<1.0){ a*=2.0; e--; }
-    mem_w64(c,va,(uint64_t)(a*9223372036854775808.0));
+    uint64_t db; memcpy(&db,&v,8);
+    int sign=(int)(db>>63);
+    int exp=(int)((db>>52)&0x7ff);
+    uint64_t frac=db&0x000fffffffffffffull;
+    AC23(f80_store);
+    if(exp==0x7ff){
+        if(frac){ AC23(f80_store_nan); /* preserve sign+payload, quiet */
+            mem_w64(c,va,0xc000000000000000ull|(frac<<11));
+        }else mem_w64(c,va,0x8000000000000000ull); /* inf */
+        mem_w16(c,va+8,(uint16_t)((sign?0x8000:0)|0x7fff)); return;
+    }
+    if(exp==0&&frac==0){ mem_w64(c,va,0);
+        mem_w16(c,va+8,(uint16_t)(sign?0x8000:0)); return; }
+    uint64_t mant; int e;
+    if(exp==0){ /* subnormal double: normalize fraction */
+        int lz=__builtin_clzll(frac);   /* frac<2^52 so lz>=12 */
+        mant=frac<<lz;                  /* integer bit at bit63 */
+        e=-1011-lz;                     /* value = frac * 2^-1074 */
+    }else{ mant=0x8000000000000000ull|(frac<<11); e=exp-1023; }
+    mem_w64(c,va,mant);
     mem_w16(c,va+8,(uint16_t)((sign?0x8000:0)|(e+16383)));
+}
+/* fst m32: round double->float per x87 CW RC field, not always
+ * nearest (CRT _control87(_RC_CHOP) + fstp dword pattern). Directed
+ * rounding via nearest result + one-ulp step when inexact. */
+static inline float ac4_f32_store(Cpu*c,double v){
+    int rc=(c->x87_cw>>10)&3;
+    float f=(float)v;
+    if(rc==0||v!=v) return f;
+    if((double)f==v) return f;          /* exact (incl inf) */
+    AC23(f32_rc_round);
+    /* ceil: result >= v; floor: result <= v; trunc: |result| <= |v|.
+     * Nearest f is at most half an ulp off, so one step suffices. */
+    int step_up   = (rc==2&&(double)f<v)||(rc==3&&v<0.0&&(double)f<v);
+    int step_down = (rc==1&&(double)f>v)||(rc==3&&v>0.0&&(double)f>v);
+    if(step_up||step_down){
+        uint32_t b; memcpy(&b,&f,4);
+        if(step_up) b=(f>=0.0f)?b+1:(b==0x80000000u?0u:b-1);
+        else        b=(f<=0.0f)?b+1:(b==0?0x80000000u:b-1);
+        memcpy(&f,&b,4);
+    }
+    return f;
+}
+/* ldmxcsr: store + apply rounding/FTZ/DAZ to host FPCR on ARM64
+ * (guest thread only; default 0x1f80 maps to FPCR defaults, so the
+ * guarded boot path is unchanged unless guest asks otherwise). */
+static inline void ac4_ldmxcsr(Cpu*c,uint32_t v){
+    c->mxcsr=v; AC23(mxcsr_load);
+    if(((v>>13)&3)!=0) AC23(mxcsr_rc_nondefault);
+    if(v&0x8040u) AC23(mxcsr_ftz_daz); /* FTZ bit15 | DAZ bit6 */
+#if defined(__aarch64__)
+    uint64_t fpcr;
+    __asm__ volatile("mrs %0, fpcr":"=r"(fpcr));
+    fpcr&=~((3ull<<22)|(1ull<<24));     /* RMode + FZ */
+    static const uint64_t rmode[4]={0,2,1,3}; /* near,down,up,trunc */
+    fpcr|=rmode[(v>>13)&3]<<22;
+    if(v&0x8040u) fpcr|=1ull<<24;
+    __asm__ volatile("msr fpcr, %0"::"r"(fpcr));
+#endif
 }
 void ac4_todo(Cpu*c, uint32_t insn_va, const char*mnemonic);
 uint64_t ac4_rdtsc(void); /* monotonic counter for rdtsc (not cycle-exact) */ /* unlifted insn: log+abort, never silent */
@@ -515,33 +645,29 @@ static inline double ac4_x87_round(Cpu*c,double v){
 }
 static inline int64_t ac4_fist64(Cpu*c,double v){
     double r=ac4_x87_round(c,v);
-    if(r!=r || r>=9223372036854775808.0 || r<-9223372036854775808.0)
-        return (int64_t)0x8000000000000000ull;
+    if(r!=r || r>=9223372036854775808.0 || r<-9223372036854775808.0){
+        AC23(fist_indef); return (int64_t)0x8000000000000000ull; }
     return (int64_t)r;
 }
 static inline int32_t ac4_fist32(Cpu*c,double v){
     double r=ac4_x87_round(c,v);
-    if(r!=r || r>2147483647.0 || r<-2147483648.0)
-        return (int32_t)0x80000000;
+    if(r!=r || r>2147483647.0 || r<-2147483648.0){
+        AC23(fist_indef); return (int32_t)0x80000000; }
     return (int32_t)r;
 }
 static inline int32_t ac4_fist16(Cpu*c,double v){
     double r=ac4_x87_round(c,v);
-    if(r!=r || r>32767.0 || r<-32768.0) return -32768;
+    if(r!=r || r>32767.0 || r<-32768.0){ AC23(fist_indef); return -32768; }
     return (int32_t)r;
 }
 
 /* cvtss2si/cvtsd2si + cvtps2pi family: round-to-nearest-even (mxcsr RC
  * not modeled, documented), indefinite on NaN/overflow. Phase 26. */
 static inline int32_t ac4_cvtss2si(float v){
-    float r=__builtin_rintf(v);
-    if(r!=r || r>=2147483648.0f || r<-2147483648.0f) return (int32_t)0x80000000;
-    return (int32_t)r;
+    return ac4_cvttss2si(__builtin_rintf(v));
 }
 static inline int32_t ac4_cvtsd2si(double v){
-    double r=__builtin_rint(v);
-    if(r!=r || r>=2147483648.0 || r<-2147483648.0) return (int32_t)0x80000000;
-    return (int32_t)r;
+    return ac4_cvttsd2si(__builtin_rint(v));
 }
 /* fisttp: truncate toward zero regardless of CW RC, pop; indefinite
  * on NaN/overflow. Phase 26. */
@@ -560,5 +686,154 @@ static inline int32_t ac4_fisttp16(double v){
     double r=__builtin_trunc(v);
     if(r!=r || r>32767.0 || r<-32768.0) return -32768;
     return (int32_t)r;
+}
+
+/* ---- Round23 x87 environment / FXSAVE (CRT setjmp, _control87,
+ * exception context save). Tag word approximated from values
+ * (00 valid, 01 zero, 10 special, 11 empty beyond stack depth is
+ * not tracked; all 8 physical regs reported by value). ---- */
+static inline uint16_t ac4_x87_tag(Cpu*c){
+    uint16_t tag=0;
+    for(int i=0;i<8;i++){ double v=c->st[i]; uint16_t t;
+        if(v!=v||__builtin_fabs(v)==1.0/0.0) t=2;
+        else if(v==0.0) t=1; else t=0;
+        tag|=(uint16_t)(t<<(2*i)); }
+    return tag;
+}
+static inline uint16_t ac4_x87_sw_full(Cpu*c){
+    return (uint16_t)((c->x87_sw&~0x3800)|((c->x87_top&7)<<11)); }
+static inline void ac4_fnstenv(Cpu*c,uint32_t va){
+    mem_w16(c,va+0,c->x87_cw); mem_w16(c,va+2,ac4_x87_sw_full(c));
+    mem_w16(c,va+4,ac4_x87_tag(c));
+    mem_w32(c,va+8,c->eip); mem_w32(c,va+16,0); /* ip/cs/op, dp/ds */
+    mem_w32(c,va+20,0); mem_w32(c,va+24,0);
+    c->x87_cw|=0x3f; /* fnstenv masks all x87 exceptions in CW */
+}
+static inline void ac4_fldenv(Cpu*c,uint32_t va){
+    c->x87_cw=mem_r16(c,va+0);
+    uint16_t sw=mem_r16(c,va+2);
+    c->x87_sw=(uint16_t)(sw&~0x3800); c->x87_top=(sw>>11)&7;
+}
+static inline void ac4_fsave(Cpu*c,uint32_t va){ /* 94-byte form */
+    ac4_fnstenv(c,va);
+    for(int i=0;i<8;i++) ac4_double_to_f80(c,va+28+10*(uint32_t)i,ac4_st(c,i));
+    c->x87_top=0; c->x87_cw=0x037f; c->x87_sw=0; /* finit after save */
+}
+static inline void ac4_frstor(Cpu*c,uint32_t va){
+    ac4_fldenv(c,va);
+    for(int i=0;i<8;i++) ac4_st_set(c,i,ac4_f80_to_double(c,va+28+10*(uint32_t)i));
+}
+static inline void ac4_fxsave(Cpu*c,uint32_t va){ /* 512-byte area */
+    memset(c->mem+va,0,512);
+    mem_w16(c,va+0,c->x87_cw); mem_w16(c,va+2,ac4_x87_sw_full(c));
+    mem_w8(c,va+4,(uint8_t)(0xff)); /* abridged tag: all valid */
+    mem_w32(c,va+8,c->eip);
+    mem_w32(c,va+24,c->mxcsr); mem_w32(c,va+28,0x0000ffffu); /* mxcsr mask */
+    for(int i=0;i<8;i++) ac4_double_to_f80(c,va+32+16*(uint32_t)i,ac4_st(c,i));
+    for(int i=0;i<8;i++) mem_w128(c,va+160+16*(uint32_t)i,c->xmm[i]);
+}
+static inline void ac4_fxrstor(Cpu*c,uint32_t va){
+    c->x87_cw=mem_r16(c,va+0);
+    uint16_t sw=mem_r16(c,va+2);
+    c->x87_sw=(uint16_t)(sw&~0x3800); c->x87_top=(sw>>11)&7;
+    ac4_ldmxcsr(c,mem_r32(c,va+24)&0x0000ffffu);
+    for(int i=0;i<8;i++) ac4_st_set(c,i,ac4_f80_to_double(c,va+32+16*(uint32_t)i));
+    for(int i=0;i<8;i++) c->xmm[i]=mem_r128(c,va+160+16*(uint32_t)i);
+}
+
+/* ---- Round23 string-op helpers (CRT memcpy/memset/strlen/memcmp
+ * intrinsics). Byte-exact DF/overlap semantics incl. pattern
+ * replication (rep movsb esi=edi-1), with memmove/memset/memchr
+ * fast paths. ECX/ESI/EDI/EFLAGS end state identical to the
+ * element loop the lifter emitted before. ---- */
+static inline void ac4_rep_movs(Cpu*c,int sz,int rep){
+    uint32_t n=rep?c->ecx:1;
+    if(!n) return;
+    int df=(c->eflags&FL_DF)!=0;
+    AC23(str_movs); if(df) AC23(str_df);
+    __atomic_fetch_add(&ac4_crt23.str_bytes,(uint64_t)n*(uint32_t)sz,__ATOMIC_RELAXED);
+    uint32_t bytes=n*(uint32_t)sz;
+    if(!df){
+        uint32_t src=c->esi,dst=c->edi;
+        if(dst>src&&dst<src+bytes){ /* pattern replication */
+            AC23(str_overlap);
+            uint32_t period=dst-src,done=0;
+            while(done<bytes){ uint32_t chunk=period;
+                if(chunk>bytes-done) chunk=bytes-done;
+                memmove(c->mem+dst+done,c->mem+src+done,chunk);
+                done+=chunk; }
+        }else memmove(c->mem+dst,c->mem+src,bytes);
+        c->esi+=bytes; c->edi+=bytes;
+    }else{
+        uint32_t src=c->esi-(bytes-(uint32_t)sz);
+        uint32_t dst=c->edi-(bytes-(uint32_t)sz);
+        if(dst<src&&src<dst+bytes){ /* backward pattern replication */
+            AC23(str_overlap);
+            for(uint32_t i=0;i<n;i++){
+                uint32_t s=c->esi-(uint32_t)sz*i,d=c->edi-(uint32_t)sz*i;
+                if(sz==1) mem_w8(c,d,mem_r8(c,s));
+                else if(sz==2) mem_w16(c,d,mem_r16(c,s));
+                else mem_w32(c,d,mem_r32(c,s)); }
+        }else memmove(c->mem+dst,c->mem+src,bytes);
+        c->esi-=bytes; c->edi-=bytes;
+    }
+    if(rep) c->ecx=0;
+}
+static inline void ac4_rep_stos(Cpu*c,int sz,int rep){
+    uint32_t n=rep?c->ecx:1;
+    if(!n) return;
+    int df=(c->eflags&FL_DF)!=0;
+    AC23(str_stos); if(df) AC23(str_df);
+    __atomic_fetch_add(&ac4_crt23.str_bytes,(uint64_t)n*(uint32_t)sz,__ATOMIC_RELAXED);
+    uint32_t bytes=n*(uint32_t)sz;
+    uint32_t dst=df?c->edi-(bytes-(uint32_t)sz):c->edi;
+    if(sz==1) memset(c->mem+dst,ac4_get_lo8(c->eax),bytes);
+    else{ uint32_t v=(sz==2)?ac4_get_lo16(c->eax):c->eax;
+        for(uint32_t i=0;i<n;i++){
+            if(sz==2) mem_w16(c,dst+2*i,(uint16_t)v);
+            else mem_w32(c,dst+4*i,v); } }
+    c->edi=df?c->edi-bytes:c->edi+bytes;
+    if(rep) c->ecx=0;
+}
+static inline void ac4_rep_lods(Cpu*c,int sz){
+    int df=(c->eflags&FL_DF)!=0;
+    if(sz==1) c->eax=ac4_set_lo8(c->eax,mem_r8(c,c->esi));
+    else if(sz==2) c->eax=ac4_set_lo16(c->eax,mem_r16(c,c->esi));
+    else c->eax=mem_r32(c,c->esi);
+    c->esi+=df?-(uint32_t)sz:(uint32_t)sz;
+}
+/* kind: 0 scas, 1 cmps; rep: 0 none, 1 repe, 2 repne */
+static inline void ac4_rep_scan(Cpu*c,int sz,int kind,int rep){
+    uint32_t n=rep?c->ecx:1;
+    if(!n) return; /* flags unchanged when ECX=0, like hardware */
+    int df=(c->eflags&FL_DF)!=0;
+    AC23(str_scas_cmps); if(df) AC23(str_df);
+    uint32_t done=0;
+    if(!df&&kind==0&&sz==1&&rep==2){ /* repne scasb = memchr (strlen) */
+        const uint8_t*hit=__builtin_memchr(c->mem+c->edi,
+            (int)ac4_get_lo8(c->eax),n);
+        done=hit?(uint32_t)(hit-(c->mem+c->edi))+1:n;
+        uint32_t a=ac4_get_lo8(c->eax),b=mem_r8(c,c->edi+done-1);
+        c->eflags=ac4_flags_sub(c->eflags,a,b,a-b,1);
+        __atomic_fetch_add(&ac4_crt23.str_bytes,done,__ATOMIC_RELAXED);
+        c->edi+=done; c->ecx-=done; return;
+    }
+    while(done<n){
+        uint32_t a,b;
+        if(kind==0){ a=(sz==1)?ac4_get_lo8(c->eax):(sz==2)?ac4_get_lo16(c->eax):c->eax;
+            b=(sz==1)?mem_r8(c,c->edi):(sz==2)?mem_r16(c,c->edi):mem_r32(c,c->edi);
+        }else{
+            a=(sz==1)?mem_r8(c,c->esi):(sz==2)?mem_r16(c,c->esi):mem_r32(c,c->esi);
+            b=(sz==1)?mem_r8(c,c->edi):(sz==2)?mem_r16(c,c->edi):mem_r32(c,c->edi);
+        }
+        c->eflags=ac4_flags_sub(c->eflags,a,b,a-b,sz);
+        done++;
+        if(kind==1) c->esi+=df?-(uint32_t)sz:(uint32_t)sz;
+        c->edi+=df?-(uint32_t)sz:(uint32_t)sz;
+        if(rep==2&&(c->eflags&FL_ZF)) break;
+        if(rep==1&&!(c->eflags&FL_ZF)) break;
+    }
+    __atomic_fetch_add(&ac4_crt23.str_bytes,(uint64_t)done*(uint32_t)sz,__ATOMIC_RELAXED);
+    if(rep) c->ecx-=done;
 }
 #endif

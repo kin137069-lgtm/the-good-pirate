@@ -15,6 +15,31 @@ unsigned int alarm(unsigned int); void _exit(int);
 #endif
 
 __thread Cpu*ac4_tls_cpu;
+
+/* Round23 CRT census + TLS array registry. */
+Ac4Crt23Stats ac4_crt23;
+void ac4_crt23_stats(Ac4Crt23Stats*out){
+    if(!out) return;
+    uint64_t*dst=(uint64_t*)out; const uint64_t*src=(const uint64_t*)&ac4_crt23;
+    for(unsigned i=0;i<sizeof(Ac4Crt23Stats)/sizeof(uint64_t);i++)
+        dst[i]=__atomic_load_n(&src[i],__ATOMIC_RELAXED);
+}
+static uint32_t tls_arrays[256]; static int tls_arrays_n;
+static volatile int tls_arrays_lock;
+static void tls_array_register(uint32_t va){
+    while(__atomic_exchange_n(&tls_arrays_lock,1,__ATOMIC_ACQUIRE)) { }
+    for(int i=0;i<tls_arrays_n;i++) if(tls_arrays[i]==va){
+        __atomic_store_n(&tls_arrays_lock,0,__ATOMIC_RELEASE); return; }
+    if(tls_arrays_n<256) tls_arrays[tls_arrays_n++]=va;
+    __atomic_store_n(&tls_arrays_lock,0,__ATOMIC_RELEASE);
+}
+int ac4_tls_array_list(uint32_t*out,int max){
+    while(__atomic_exchange_n(&tls_arrays_lock,1,__ATOMIC_ACQUIRE)) { }
+    int n=tls_arrays_n<max?tls_arrays_n:max;
+    for(int i=0;i<n;i++) out[i]=tls_arrays[i];
+    __atomic_store_n(&tls_arrays_lock,0,__ATOMIC_RELEASE);
+    return n;
+}
 void ac4_todo(Cpu*c, uint32_t insn_va, const char*mnemonic){
     fprintf(stderr,"AC4 TODO unlifted insn %s at VA 0x%08x (eip 0x%08x)\n",mnemonic,insn_va,c->eip);
     abort();
@@ -158,6 +183,7 @@ void ac4_call_import(Cpu*c, uint32_t iat_va){
 void ac4_teb_init_at(Cpu*c, uint32_t teb_va, uint32_t tls_array_va,
                      uint32_t stack_base, uint32_t stack_limit, uint32_t peb_va, uint32_t tid){
     c->teb_va=teb_va; c->tls_array_va=tls_array_va;
+    tls_array_register(tls_array_va); /* round23 TlsAlloc clear-all */
     memset(c->mem+teb_va,0,AC4_TEB_SIZE);
     memset(c->mem+tls_array_va,0,0x400);
     ac4_teb_w32(c,0x00,0xffffffffu);       /* SEH chain end */

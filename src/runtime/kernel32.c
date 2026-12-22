@@ -1739,37 +1739,51 @@ void ac4_k32_SetCurrentDirectoryA(Cpu*c){
  * the engine read another thread's per-thread struct (wild vsnprintf
  * buffer 0x555e6250). Slot 0 is reserved for the PE TLS template. ---- */
 static uint32_t tls_array(Cpu*c){ return c->tls_array_va?c->tls_array_va:AC4_TLS_ARRAY_VA; }
+/* Round23: TlsAlloc/TlsFree must NULL the slot in every existing
+ * thread (Windows initializes the slot to NULL for all threads);
+ * old code cleared only the caller, so a freed+reallocated slot
+ * resurrected another thread's stale pointer. Slot 0 is the PE TLS
+ * template index (loader-owned): TlsFree(0) previously freed it and
+ * the next TlsAlloc handed out 0, overwriting the template pointer. */
+static void tls_clear_all(Cpu*c,uint32_t i){
+    uint32_t arrays[256]; int n=ac4_tls_array_list(arrays,256);
+    int cleared=0;
+    for(int k=0;k<n;k++) if(guest_ok(c,arrays[k]+4*i,4)){
+        mem_w32(c,arrays[k]+4*i,0); cleared++; }
+    if(guest_ok(c,tls_array(c)+4*i,4)) mem_w32(c,tls_array(c)+4*i,0);
+    __atomic_fetch_add(&ac4_crt23.tls_clear_threads,(uint64_t)cleared,__ATOMIC_RELAXED);
+}
 void ac4_k32_TlsAlloc(Cpu*c){
     glock(); uint32_t r=0xffffffffu;
-    for(int i=0;i<64;i++) if(!(G.tls_used&(1ull<<i))){
-        G.tls_used|=1ull<<i; r=(uint32_t)i;
-        if(guest_ok(c,tls_array(c)+4*(uint32_t)i,4))
-            mem_w32(c,tls_array(c)+4*(uint32_t)i,0);
-        break; }
+    for(int i=1;i<64;i++) if(!(G.tls_used&(1ull<<i))){
+        G.tls_used|=1ull<<i; r=(uint32_t)i; break; }
+    if(r!=0xffffffffu) tls_clear_all(c,r);
     gunlock();
-    if(r==0xffffffffu) set_err(c,ERR_NOT_ENOUGH_MEMORY);
+    AC23(tls_alloc);
+    if(r==0xffffffffu){ set_err(c,ERR_NOT_ENOUGH_MEMORY); AC23(tls_bad); }
     ret_stdcall(c,r,0);
 }
 void ac4_k32_TlsGetValue(Cpu*c){
-    uint32_t i=arg(c,0);
+    uint32_t i=arg(c,0); AC23(tls_get);
     if(i>=64 || !(G.tls_used&(1ull<<i))){ set_err(c,ERR_INVALID_PARAMETER);
-        ret_stdcall(c,0,1); return; }
+        AC23(tls_bad); ret_stdcall(c,0,1); return; }
     set_err(c,ERR_SUCCESS); /* CRT distinguishes stored NULL via last-error */
     ret_stdcall(c,mem_r32(c,tls_array(c)+4*i),1);
 }
 void ac4_k32_TlsSetValue(Cpu*c){
-    uint32_t i=arg(c,0);
+    uint32_t i=arg(c,0); AC23(tls_set);
     if(i>=64 || !(G.tls_used&(1ull<<i))){ set_err(c,ERR_INVALID_PARAMETER);
-        ret_stdcall(c,0,2); return; }
+        AC23(tls_bad); ret_stdcall(c,0,2); return; }
     mem_w32(c,tls_array(c)+4*i,arg(c,1));
     ret_stdcall(c,1,2);
 }
 void ac4_k32_TlsFree(Cpu*c){
-    uint32_t i=arg(c,0);
+    uint32_t i=arg(c,0); AC23(tls_free);
+    if(i==0){ AC23(tls_free_template_blocked);
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,1); return; }
     if(i>=64 || !(G.tls_used&(1ull<<i))){ set_err(c,ERR_INVALID_PARAMETER);
-        ret_stdcall(c,0,1); return; }
-    glock(); G.tls_used&=~(1ull<<i); gunlock();
-    mem_w32(c,tls_array(c)+4*i,0);
+        AC23(tls_bad); ret_stdcall(c,0,1); return; }
+    glock(); G.tls_used&=~(1ull<<i); tls_clear_all(c,i); gunlock();
     ret_stdcall(c,1,1);
 }
 
@@ -3745,13 +3759,29 @@ void ac4_k32_GetPrivateProfileSectionNamesW(Cpu*c){
 #define EXC_CONTINUE_SEARCH 1u
 #define EXC_FLAG_UNWINDING 0x2u
 static void fill_context(Cpu*c,uint32_t ctx){
+    /* Round23: x86 CONTEXT offsets were shifted -0x10 (edi landed in
+     * SegGs, ebp in Ebx...): FloatSave occupies 0x1c..0x8b, then
+     * SegGs 8c SegFs 90 SegEs 94 SegDs 98 Edi 9c Esi a0 Ebx a4
+     * Edx a8 Ecx ac Eax b0 Ebp b4 Eip b8 SegCs bc EFlags c0 Esp c4
+     * SegSs c8, ExtendedRegisters cc..2cb (FXSAVE area). CRT
+     * __except_handler3/_EH3 reads Ebp/Esp from here. */
     memset(c->mem+ctx,0,0x2cc);
     mem_w32(c,ctx+0x00,0x1003f); /* ContextFlags full */
-    mem_w32(c,ctx+0x8c,c->edi); mem_w32(c,ctx+0x90,c->esi);
-    mem_w32(c,ctx+0x94,c->ebx); mem_w32(c,ctx+0x98,c->edx);
-    mem_w32(c,ctx+0x9c,c->ecx); mem_w32(c,ctx+0xa0,c->eax);
-    mem_w32(c,ctx+0xa4,c->ebp); mem_w32(c,ctx+0xb8,c->eip);
+    mem_w32(c,ctx+0x1c,c->x87_cw); /* FloatSave.ControlWord */
+    mem_w32(c,ctx+0x20,ac4_x87_sw_full(c));
+    mem_w32(c,ctx+0x24,ac4_x87_tag(c));
+    for(int i=0;i<8;i++)
+        ac4_double_to_f80(c,ctx+0x2c+10*(uint32_t)i,ac4_st(c,i));
+    mem_w32(c,ctx+0x8c,c->seg_gs); mem_w32(c,ctx+0x90,c->seg_fs);
+    mem_w32(c,ctx+0x94,c->seg_es); mem_w32(c,ctx+0x98,c->seg_ds);
+    mem_w32(c,ctx+0x9c,c->edi); mem_w32(c,ctx+0xa0,c->esi);
+    mem_w32(c,ctx+0xa4,c->ebx); mem_w32(c,ctx+0xa8,c->edx);
+    mem_w32(c,ctx+0xac,c->ecx); mem_w32(c,ctx+0xb0,c->eax);
+    mem_w32(c,ctx+0xb4,c->ebp); mem_w32(c,ctx+0xb8,c->eip);
+    mem_w32(c,ctx+0xbc,c->seg_cs);
     mem_w32(c,ctx+0xc0,c->eflags); mem_w32(c,ctx+0xc4,c->esp);
+    mem_w32(c,ctx+0xc8,c->seg_ss);
+    ac4_fxsave(c,ctx+0xcc); /* ExtendedRegisters */
 }
 static uint32_t seh_dispatch(Cpu*c,uint32_t rec,uint32_t ctx,uint32_t stop_frame){
     uint32_t frame=ac4_teb_r32(c,0x00);
@@ -3761,9 +3791,14 @@ static uint32_t seh_dispatch(Cpu*c,uint32_t rec,uint32_t ctx,uint32_t stop_frame
         fprintf(stderr,"AC4 SEH frame 0x%x handler 0x%x next 0x%x\n",frame,handler,next);
         if(handler){
             uint32_t args[4]={rec,frame,ctx,0};
+            AC23(seh_handler);
             uint32_t disp=call_guest_stdcall(c,handler,args,4);
-            if(disp==EXC_CONTINUE_EXECUTION) return 0;
-            /* ContinueSearch / unknown: keep walking */
+            if(disp==EXC_CONTINUE_EXECUTION){
+                AC23(seh_continue_exec); return 0; }
+            if(disp==EXC_CONTINUE_SEARCH) AC23(seh_continue_search);
+            else AC23(seh_nested_collided); /* Nested/Collided/unknown */
+            /* keep walking (nested/collided need a second dispatch
+             * pass over the collided frame; counted, not faked) */
         }
         if(frame==stop_frame) break;
         frame=next;
@@ -3772,6 +3807,7 @@ static uint32_t seh_dispatch(Cpu*c,uint32_t rec,uint32_t ctx,uint32_t stop_frame
 }
 void ac4_k32_RaiseException(Cpu*c){
     uint32_t code=arg(c,0),flags=arg(c,1),nargs=arg(c,2),argp=arg(c,3);
+    AC23(seh_raise);
     if(nargs>15) nargs=15;
     uint32_t rec=heap_alloc_raw(c,0x50,1), ctx=heap_alloc_raw(c,0x2cc,1);
     mem_w32(c,rec+0x00,code); mem_w32(c,rec+0x04,flags);
@@ -3782,7 +3818,16 @@ void ac4_k32_RaiseException(Cpu*c){
     fill_context(c,ctx);
     if(code!=0x406d1388u||log_sample(4,4,50))
         fprintf(stderr,"AC4 RaiseException code=0x%08x flags=0x%x nargs=%u\n",code,flags,nargs);
-    if(seh_dispatch(c,rec,ctx,0)==0){ ret_stdcall(c,0,4); return; }
+    if(seh_dispatch(c,rec,ctx,0)==0){
+        if(flags&1u){ /* EXCEPTION_NONCONTINUABLE + ContinueExecution
+                       * raises STATUS_NONCONTINUABLE_EXCEPTION on
+                       * Windows; abort loudly instead of resuming */
+            AC23(seh_noncontinuable);
+            fprintf(stderr,"AC4 RaiseException noncontinuable code=0x%08x "
+                    "handler returned ContinueExecution - aborting\n",code);
+            abort(); }
+        ret_stdcall(c,0,4); return; }
+    AC23(seh_unhandled);
     if(G.unhandled_filter){
         uint32_t ptrs=heap_alloc_raw(c,8,1);
         mem_w32(c,ptrs,rec); mem_w32(c,ptrs+4,ctx);
@@ -3802,6 +3847,7 @@ void ac4_k32_RaiseException(Cpu*c){
 }
 void ac4_k32_RtlUnwind(Cpu*c){
     uint32_t target=arg(c,0), target_ip=arg(c,1), rec=arg(c,2);
+    AC23(rtl_unwind);
     fprintf(stderr,"AC4 RtlUnwind target_frame=0x%x target_ip=0x%x rec=0x%x\n",
             target,target_ip,rec);
     /* Pop SEH chain to target, notifying handlers with UNWINDING.
@@ -3809,11 +3855,19 @@ void ac4_k32_RtlUnwind(Cpu*c){
      * the handler block itself. A nonzero target_ip would need a jump
      * into a lifted mid-function label, which the lifter cannot do. */
     uint32_t frame=ac4_teb_r32(c,0x00); int depth=0;
-    if(rec&&guest_ok(c,rec,8)) mem_w32(c,rec+4,mem_r32(c,rec+4)|EXC_FLAG_UNWINDING);
+    if(!rec){ /* Windows synthesizes STATUS_UNWIND record; __finally
+               * handlers dereference ExceptionFlags unconditionally */
+        AC23(rtl_unwind_synth_rec);
+        rec=heap_alloc_raw(c,0x50,1);
+        mem_w32(c,rec+0x00,0xc0000027u); /* STATUS_UNWIND */
+        mem_w32(c,rec+0x0c,mem_r32(c,c->esp));
+    }
+    if(guest_ok(c,rec,8)) mem_w32(c,rec+4,mem_r32(c,rec+4)|EXC_FLAG_UNWINDING);
     uint32_t ctx=heap_alloc_raw(c,0x2cc,1); fill_context(c,ctx);
     while(frame!=0xffffffffu && frame && frame!=target && guest_ok(c,frame,8) && depth++<256){
         uint32_t next=mem_r32(c,frame), handler=mem_r32(c,frame+4);
         if(handler){ uint32_t a[4]={rec,frame,ctx,0};
+            AC23(rtl_unwind_frames); AC23(seh_handler);
             call_guest_stdcall(c,handler,a,4); }
         frame=next;
     }

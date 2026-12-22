@@ -37,6 +37,7 @@ targets:
           - boot_main.c
           - kernel32_test.c
           - thread_seh_test.c
+          - cpu23_test.c
           - input_state_test.c
           - audio_backend_test.c
       - path: src/metal/metal_backend_apple.mm
@@ -94,6 +95,7 @@ targets:
           - boot_main.c
           - kernel32_test.c
           - thread_seh_test.c
+          - cpu23_test.c
           - input_state_test.c
           - audio_backend_test.c
       - path: src/metal/metal_backend_apple.mm
@@ -193,6 +195,7 @@ targets:
           - boot_main.c
           - kernel32_test.c
           - thread_seh_test.c
+          - cpu23_test.c
           - input_state_test.c
           - audio_backend_test.c
       - path: src/metal/metal_backend_apple.mm
