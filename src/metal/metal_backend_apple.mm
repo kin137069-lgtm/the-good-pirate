@@ -2632,8 +2632,36 @@ void bc_reset_if_needed() {
       memcpy(G.bc_vp, nv, sizeof nv); }
     G.bc_valid = true;
 }
+/* Phase102: mark a ring segment read by the live CB (see
+ * ac4_metal_ring_touch_mask). Three pointer compares; the
+ * bc-cache hit path must mark too, the draw still reads
+ * the slice in this CB. */
+void note_ring_bind(id<MTLBuffer> buf) {
+    if (!buf) return;
+    for (int i = 0; i < 3; i++) if (buf == G.ring[i]) {
+        uint32_t before = G.ring_touched_mask;
+        G.ring_touched_mask =
+            ac4_metal_ring_touch_mask(before, i);
+        G.stats.ring_bind_touches++;
+        if (G.ring_touched_mask != before)
+            G.stats.ring_bind_seg_new++;
+        return;
+    }
+    /* Overflow chunk bound in this CB: recycle must wait
+     * for THIS commit gen, not the alloc gen. */
+    for (auto &ch : G.ovf_chunks) if (buf == ch.buf) {
+        if (ch.gen < G.commit_seq_next) {
+            ch.gen = G.commit_seq_next;
+            ch.last_present = G.stats.presents;
+            G.stats.ring_bind_seg_new++;
+        }
+        G.stats.ring_bind_touches++;
+        return;
+    }
+}
 void bc_set_buf(id<MTLRenderCommandEncoder> enc, bool vertex,
                 id<MTLBuffer> buf, NSUInteger off, NSUInteger idx) {
+    note_ring_bind(buf); /* phase102 */
     bc_reset_if_needed();
     id<MTLBuffer> __strong *slot = vertex ? &G.bc_vbuf[idx] : &G.bc_fbuf[idx];
     NSUInteger *soff = vertex ? &G.bc_vbuf_off[idx] : &G.bc_fbuf_off[idx];
@@ -3741,6 +3769,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         indices = (uint32_t)std::min<NSUInteger>(indices,
             (guest_len - guest_off)/isz);
         if (!indices) return;
+        note_ring_bind(ib); /* phase102: IB slice read by CB */
         note_pass_draw(c, indices, instances, true); /* round13/14 */
         note_scene_draw(c, vsh, psh, eff, indices, instances);
         if (!G.stats.draw_indexed) {
@@ -3916,8 +3945,9 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         const CbBind &b = c.cb[AC4_STAGE_CS][slot]; if (!b.h) continue;
         NSUInteger off = 0;
         id<MTLBuffer> buf = cb_latest(b, &off); /* phase71: latest */
-        if (buf && off + 16 <= buf.length) [enc setBuffer:buf offset:off /* 0.96 */
-                        atIndex:(NSUInteger)slot];
+        if (buf && off + 16 <= buf.length) { note_ring_bind(buf);
+            [enc setBuffer:buf offset:off /* 0.96 */
+                        atIndex:(NSUInteger)slot]; }
     }
     for (int slot = 0; slot < 31; slot++) {
         Ac4MetalHandle h = c.srv[AC4_STAGE_CS][slot]; if (!h) continue;
@@ -4430,6 +4460,7 @@ void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
         NSUInteger n = std::min(guest_buf_len(dst_h, db),
                                 guest_buf_len(src_h, sb));
         G.stats.copy_bytes += n; /* round3: was uncounted */
+        note_ring_bind(sb); note_ring_bind(db); /* phase102 */
         [enc copyFromBuffer:sb sourceOffset:0 toBuffer:db destinationOffset:0 size:n];
     } else if (dt && st) {
         if (is_depth_fmt((uint32_t)dt.pixelFormat)) G.stats.depth_copies++;
@@ -4588,6 +4619,7 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         n = std::min(n, std::min(sl - x0, dl - dx));
         id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
         G.stats.copy_bytes += n; /* phase93 */
+        note_ring_bind(sb); note_ring_bind(db); /* phase102 */
         [enc copyFromBuffer:sb sourceOffset:x0 toBuffer:db
           destinationOffset:dx size:n];
         return;
@@ -6921,6 +6953,66 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
             }
             G.stats.ring_backing_maps++;
             logf_throttled("CB ring full; mapping backing store", res, bytes);
+        }
+        /* Phase102: lagging VB/IB partial Map renames with a
+         * latest-contents copy (see ac4_metal_noov_rename_lag);
+         * caught-up GPU keeps the exact prior backing path.
+         * Copy source is the latest slice when renamed before,
+         * else backing, so repeated partial updates compose. */
+        if (ac4_metal_noov_rename_lag(bind, map_type, bytes,
+                (uint64_t)G.cb_inflight.load(),
+                G.gpu_ms_last.load())) {
+            id<MTLBuffer> sb = nil; uint32_t soff = 0, sseg = 0;
+            bool is_seg = false;
+            if (alloc_ring_slice(bytes, &sb, &soff, &sseg, &is_seg) &&
+                sb && sb.contents) {
+                const uint8_t *src = (const uint8_t *)b.contents;
+                NSUInteger src_len = b.length;
+                if (owner->ring_valid && owner->ring_buf &&
+                    owner->ring_buf.contents) {
+                    src = (const uint8_t *)owner->ring_buf.contents +
+                          owner->ring_offset;
+                    src_len = owner->ring_buf.length >
+                              owner->ring_offset
+                        ? owner->ring_buf.length - owner->ring_offset
+                        : 0;
+                }
+                if (src && src_len)
+                    memcpy((uint8_t *)sb.contents + soff, src,
+                           std::min<NSUInteger>(bytes, src_len));
+                Global::PendingMap pm; pm.h = res; pm.offset = soff;
+                pm.bytes = bytes; pm.ring = is_seg; pm.seg = sseg;
+                if (!is_seg) pm.ovf = sb;
+                G.pending_maps[res] = pm;
+                G.stats.noov_rename_lag++;
+                G.stats.noov_rename_bytes += bytes;
+                return (uint8_t *)sb.contents + soff;
+            }
+            G.stats.noov_backing_lag++;
+        } else if ((bind & 0x3u) && !(bind & 0x8cu) &&
+                   (map_type == 2 || map_type == 3 ||
+                    map_type == 5) &&
+                   (G.cb_inflight.load() >= 2 ||
+                    G.gpu_ms_last.load() > 200)) {
+            /* Lagging but ineligible (over 2MB cap): census
+             * only, exact prior backing path below. */
+            G.stats.noov_backing_lag++;
+        }
+        /* Phase102: latest contents may live in a renamed
+         * slice; a partial backing Map must start from them,
+         * not the stale backing store. */
+        if (owner->ring_valid && owner->ring_buf &&
+            owner->ring_buf.contents && b.contents &&
+            owner->ring_buf != b) {
+            NSUInteger avail = owner->ring_buf.length >
+                               owner->ring_offset
+                ? owner->ring_buf.length - owner->ring_offset : 0;
+            memcpy(b.contents,
+                   (const uint8_t *)owner->ring_buf.contents +
+                       owner->ring_offset,
+                   std::min<NSUInteger>(
+                       std::min<NSUInteger>(bytes, avail),
+                       b.length));
         }
         Global::PendingMap pm; pm.h = res; pm.bytes = bytes; pm.ring = false;
         G.pending_maps[res] = pm;

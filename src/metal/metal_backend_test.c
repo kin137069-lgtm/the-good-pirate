@@ -49,6 +49,27 @@ int main(void){
  assert(ac4_metal_ring_pick_seg(0,2)==2);
  assert(ac4_metal_ring_pick_seg(0,6)==0);
  assert(ac4_metal_ring_pick_seg(2,1)==1);
+ /* phase102 ring bind touch + lagging partial-Map rename */
+ assert(ac4_metal_ring_touch_mask(0,0)==1);
+ assert(ac4_metal_ring_touch_mask(1,2)==5);
+ assert(ac4_metal_ring_touch_mask(5,2)==5);
+ assert(ac4_metal_ring_touch_mask(5,-1)==5);
+ assert(ac4_metal_ring_touch_mask(5,3)==5);
+ /* VB(1)/IB(2) WRITE/READ_WRITE/NO_OVERWRITE, lagging only */
+ assert(ac4_metal_noov_rename_lag(1,5,4096,2,0)==1);
+ assert(ac4_metal_noov_rename_lag(2,2,4096,0,201)==1);
+ assert(ac4_metal_noov_rename_lag(1,3,4096,3,999)==1);
+ assert(ac4_metal_noov_rename_lag(1,5,4096,1,200)==0);
+ assert(ac4_metal_noov_rename_lag(1,5,4096,0,0)==0);
+ /* DISCARD/READ keep prior paths; CB/SRV/UAV excluded */
+ assert(ac4_metal_noov_rename_lag(1,4,4096,2,999)==0);
+ assert(ac4_metal_noov_rename_lag(1,1,4096,2,999)==0);
+ assert(ac4_metal_noov_rename_lag(4,5,4096,2,999)==0);
+ assert(ac4_metal_noov_rename_lag(1|8,5,4096,2,999)==0);
+ assert(ac4_metal_noov_rename_lag(2|128,5,4096,2,999)==0);
+ assert(ac4_metal_noov_rename_lag(0,5,4096,2,999)==0);
+ assert(ac4_metal_noov_rename_lag(1,5,(2u<<20)+1,2,999)==0);
+ assert(ac4_metal_noov_rename_lag(1,5,2u<<20,2,0)==1);
  /* round3 log gate exactness */
  assert(ac4_metal_log_gate(1)&&ac4_metal_log_gate(3));
  assert(!ac4_metal_log_gate(4)&&!ac4_metal_log_gate(999));

@@ -318,7 +318,7 @@ static NSString *AC4BuildVer(void){
                "prebuild93=cap%llu/passdesc%llu/%llu/vtxdesc%llu/%llu/fnkept%llu "
                "seg97=commits%llu/disc%llu/faultops%llu/isolate%llu/qkeys%llu/qskip%llu/stale%llu/perr%llu/csbind%llu/csph%llu/copybrk%llu "
                "v99=skip%llu/%llu dc%llu/%llumb/learn%llu/unlearn%llu passpix%llu quadpix%llu topps=%08llx:%llu,%08llx:%llu,%08llx:%llu,%08llx:%llu "
-               "v100=storedc%llu/%llumb/learn%llu/unlearn%llu/waste%llu/%llumb stencildc%llu/%llumb/learn%llu/unlearn%llu bindplan%llu/%llu phhit%llu faultdist%llu/top%llu/%016llx ",
+               "v100=storedc%llu/%llumb/learn%llu/unlearn%llu/waste%llu/%llumb stencildc%llu/%llumb/learn%llu/unlearn%llu bindplan%llu/%llu phhit%llu faultdist%llu/top%llu/%016llx v101=ringbind%llu/segnew%llu noovren%llu/%llumb noovbacklag%llu ",
                blocks,
                (unsigned long long)(st.present_blits - _vBlits),
                (unsigned long long)(st.skipped_no_pipeline - _vSkipPipe),
@@ -455,7 +455,12 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.ph_srv_cache_hits,
                (unsigned long long)st.fault_distinct,
                (unsigned long long)st.fault_top_repeat,
-               (unsigned long long)st.fault_top_key);
+               (unsigned long long)st.fault_top_key,
+               (unsigned long long)st.ring_bind_touches,
+               (unsigned long long)st.ring_bind_seg_new,
+               (unsigned long long)st.noov_rename_lag,
+               (unsigned long long)(st.noov_rename_bytes >> 20),
+               (unsigned long long)st.noov_backing_lag);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "

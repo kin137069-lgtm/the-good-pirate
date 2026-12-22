@@ -1109,6 +1109,17 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           ph_srv_cache_hits,
                           fault_distinct, fault_top_repeat,
                           fault_top_key;
+                 /* phase102 local (appended): ring slice
+                  * bound in a later CB than its alloc frame
+                  * now marks its segment inflight for that
+                  * CB (bind_touches / bind_seg_new = seg not
+                  * already touched this CB); VB/IB partial
+                  * Map renamed-with-copy only while the GPU
+                  * lags (noov_rename_lag), backing maps
+                  * while lagging counted (noov_backing_lag). */
+                 uint64_t ring_bind_touches, ring_bind_seg_new,
+                          noov_rename_lag, noov_backing_lag,
+                          noov_rename_bytes;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -1378,6 +1389,36 @@ static inline int ac4_metal_update_rename(uint32_t bind_flags,
     if(bind_flags&0x4u) return 1;
     if(!(bind_flags&0x3u)) return 0;
     return bytes<=(2u<<20); }
+/* Phase102: a ring slice allocated in frame N can be bound
+ * (CB latest / renamed VB / IB) in a CB committed frames
+ * later. Inflight accounting keyed only on alloc-time
+ * touches, so rotate/alloc could reset+overwrite that
+ * segment while the later CB was still GPU-reading the
+ * slice: torn CBs / garbage indices = page-fault + blocks
+ * class (0.99 log: first fault presents2624, then ~1 per
+ * 10 presents, distinct ~100 keys). Every ring-buffer bind
+ * into the live CB touches its segment for that CB. */
+static inline uint32_t ac4_metal_ring_touch_mask(
+        uint32_t mask,int seg){
+    return (seg>=0&&seg<3)?(mask|(1u<<(uint32_t)seg)):mask; }
+/* Phase102: VB/IB WRITE(2)/READ_WRITE(3)/NO_OVERWRITE(5)
+ * partial Maps keep the backing store (exact prior) while
+ * the GPU is caught up. The guest's no-overwrite promise
+ * assumes prior draws finished; with 2 CBs inflight or a
+ * >200ms last CB (the 0.99 skip gate) that assumption is
+ * false here and the CPU overwrites geometry/index data
+ * the GPU is still reading. Only then, rename into a ring
+ * slice pre-copied with the latest contents (partial
+ * update stays content-exact). Same 2MB cap and SRV/UAV
+ * exclusion as ac4_metal_map_rename. */
+static inline int ac4_metal_noov_rename_lag(
+        uint32_t bind_flags,uint32_t map_type,uint32_t bytes,
+        uint64_t cb_inflight,uint64_t gpu_ms_last){
+    if(bind_flags&0x8cu) return 0; /* SRV/UAV/CB: prior paths */
+    if(!(bind_flags&0x3u)) return 0;
+    if(map_type!=2&&map_type!=3&&map_type!=5) return 0;
+    if(bytes>(2u<<20)) return 0;
+    return cb_inflight>=2||gpu_ms_last>200; }
 /* Topology census bucket: 0 point 1 line 2 strip 3 tri
  * 4 other (adjacency/patch/list variants). */
 static inline int ac4_metal_topo_bucket(uint32_t topo){
