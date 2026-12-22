@@ -2,7 +2,7 @@
 """Round27 shell audit regression test (host only, no IPA).
 
 Locks the proven shell UI/settings/launch/icon/entitlements/bundle
-facts: plist shape + version still 0.90 (bump is final-step only),
+facts: plist shape + version 0.91/91 (final bump done),
 icon 1024 RGB no-alpha, launch color black, entitlements exactly
 increased-memory wired to full targets only, design docs excluded
 from every bundle target, overlay perf guards present in source.
@@ -16,7 +16,7 @@ def chk(name, cond):
     if not cond: fails.append(name)
 
 info = plistlib.loads((R/"src/ios/Info.plist").read_bytes())
-chk("version still 0.90/90 (final-step bump)", info["CFBundleShortVersionString"]=="0.90" and info["CFBundleVersion"]=="90")
+chk("version 0.91/91", info["CFBundleShortVersionString"]=="0.91" and info["CFBundleVersion"]=="91")
 chk("fullscreen", info.get("UIRequiresFullScreen") is True)
 chk("landscape only", set(info["UISupportedInterfaceOrientations"])==
     {"UIInterfaceOrientationLandscapeLeft","UIInterfaceOrientationLandscapeRight"})

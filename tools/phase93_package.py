@@ -28,20 +28,19 @@ Usage:
       No CI download, no link, no zip, NO IPA. Plist still 0.90 is
       reported as PENDING (version bump is final-step only).
   tools/phase93_package.py --ci-run <successful-run-id>
-      Real build. Refuses before 2026-12-22T03:25:00Z (Hamza 6h
-      order), refuses unless plist is 0.91/91, refuses on any
+      Real build. The 2026-12-22T03:25:00Z gate was removed on
+      Hamza's order (2026-12-22: ignore the 6h limit, wrap now).
+      Refuses unless plist is 0.91/91, refuses on any
       count/hash/game-file mismatch. Output:
       build/boot/phase82_link/TheGoodPirateFull-0.91.ipa
 """
 import argparse, hashlib, json, os, pathlib, shutil, subprocess, sys, tempfile, zipfile
-from datetime import datetime, timezone
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LINK = ROOT / "build/boot/phase82_link"
 APP = "Payload/TheGoodPirateFull.app/"
 VERSION, BUILD = "0.91", "91"
 MSL_N, ENTRIES = 14194, 14204
-GATE = datetime(2026, 12, 22, 3, 25, tzinfo=timezone.utc)
 BINK = ["TWIMTBP.mp4", "abstergo_logo.mp4", "ac4bf_logo.mp4",
         "warning_disclaimer.mp4"]
 
@@ -287,9 +286,6 @@ def main():
     if a.dry_run and a.ci_run: die("--dry-run and --ci-run are exclusive")
     if not a.dry_run and not a.ci_run:
         die("give --dry-run, --self-test, or --ci-run <id>")
-    if not a.dry_run and datetime.now(timezone.utc) < GATE:
-        die(f"NO IPA before {GATE.isoformat()} (Hamza 6h order); "
-            f"now {datetime.now(timezone.utc).isoformat()}")
     msl, plist, problems, pending = check_inputs(a.dry_run)
     for p in pending: print(f"PENDING: {p}")
     if problems:
@@ -299,7 +295,7 @@ def main():
         print("DRY-RUN PASS: inputs/manifest/entries proven; "
               "no CI download, no link, no zip, NO IPA built")
         return 0
-    # ---- real mode (final step only, after the gate) ----
+    # ---- real mode ----
     verify_ci_run(a.ci_run)  # success + workflow + HEAD, pre-download
     dl = LINK / "ci_dl93"
     shutil.rmtree(dl, ignore_errors=True); dl.mkdir(parents=True)

@@ -812,6 +812,169 @@ int main(void){
             &&w22.locale_info>0&&w22.class_dup>=1,
             "r22 census populated");
     }
+    /* ---- Round28 forge/overlapped/save-slot deep ---- */
+    { uint32_t ov=gbuf(20), ob=gbuf(64);
+      h=CALL7(ac4_k32_CreateFileA,gstr("slot28.sav"),
+              0xc0000000u,3,0,2,0x80,0);
+      CHECK(h!=0xffffffffu,"r28 create slot");
+      CALL5(ac4_k32_WriteFile,h,data,16,nw,0); /* 0123456789ABCDEF */
+      CHECK(CALL4(ac4_k32_SetFilePointer,h,4,0,0)==4,"r28 seek 4");
+      /* partial-EOF overlapped read succeeds, position restored */
+      memset(cpu.mem+ov,0,20); mem_w32(&cpu,ov+8,12);
+      mem_w32(&cpu,ov+16,0);
+      CHECK(CALL5(ac4_k32_ReadFile,h,ob,8,nr,ov)==1
+            &&mem_r32(&cpu,nr)==4&&!memcmp(cpu.mem+ob,"CDEF",4)
+            &&mem_r32(&cpu,ov)==0&&mem_r32(&cpu,ov+4)==4,
+            "r28 ov partial EOF success");
+      CHECK(CALL4(ac4_k32_GetOverlappedResult,h,ov,nr,0)==1
+            &&mem_r32(&cpu,nr)==4,"r28 GetOverlapped partial ok");
+      CHECK(CALL5(ac4_k32_ReadFile,h,ob,4,nr,0)==1
+            &&!memcmp(cpu.mem+ob,"4567",4),
+            "r28 ov position restored");
+      /* EOF overlapped read: Internal EOF, result fails 38 */
+      memset(cpu.mem+ov,0,20); mem_w32(&cpu,ov+8,16);
+      CHECK(CALL5(ac4_k32_ReadFile,h,ob,8,nr,ov)==1
+            &&mem_r32(&cpu,nr)==0&&mem_r32(&cpu,ov)==0xc0000011u,
+            "r28 ov EOF internal");
+      CHECK(CALL4(ac4_k32_GetOverlappedResult,h,ov,nr,0)==0
+            &&CALL0(ac4_k32_GetLastError)==38,"r28 GetOverlapped EOF 38");
+      /* pending + bad overlapped/handle */
+      memset(cpu.mem+ov,0,20); mem_w32(&cpu,ov,0x103);
+      CHECK(CALL4(ac4_k32_GetOverlappedResult,h,ov,nr,0)==0
+            &&CALL0(ac4_k32_GetLastError)==996,"r28 GetOverlapped pending");
+      CHECK(CALL4(ac4_k32_GetOverlappedResult,0x9999,ov,nr,0)==0,
+            "r28 GetOverlapped bad handle");
+      memset(cpu.mem+ov,0,20); mem_w32(&cpu,ov+12,0x80000000u);
+      CHECK(CALL5(ac4_k32_ReadFile,h,ob,4,nr,ov)==0
+            &&CALL0(ac4_k32_GetLastError)==87,"r28 ov sign offset fails");
+      CHECK(CALL5(ac4_k32_ReadFile,h,ob,4,nr,0xf0000000u)==0,
+            "r28 ov bad pointer fails");
+      /* ReadFileEx partial EOF: Internal success */
+      memset(cpu.mem+ov,0,20); mem_w32(&cpu,ov+8,14);
+      CHECK(CALL5(ac4_k32_ReadFileEx,h,ob,8,ov,0)==1
+            &&mem_r32(&cpu,ov)==0&&mem_r32(&cpu,ov+4)==2
+            &&!memcmp(cpu.mem+ob,"EF",2),"r28 ReadFileEx partial EOF");
+      /* negative seek + locks + cancel */
+      CHECK(CALL4(ac4_k32_SetFilePointer,h,0xffffffffu,0,0)
+            ==0xffffffffu&&CALL0(ac4_k32_GetLastError)==131,
+            "r28 negative seek 131");
+      CHECK(CALL5(ac4_k32_LockFile,h,0,0,8,0)==1,"r28 LockFile");
+      uint32_t h2=CALL7(ac4_k32_CreateFileA,gstr("slot28.sav"),
+                        0xc0000000u,3,0,3,0x80,0);
+      CHECK(h2!=0xffffffffu,"r28 second open");
+      CHECK(CALL5(ac4_k32_LockFile,h2,4,0,8,0)==0
+            &&CALL0(ac4_k32_GetLastError)==33,"r28 lock conflict 33");
+      CHECK(CALL5(ac4_k32_LockFile,h2,8,0,8,0)==1,"r28 lock disjoint");
+      CHECK(CALL5(ac4_k32_UnlockFile,h2,0,0,8,0)==0
+            &&CALL0(ac4_k32_GetLastError)==158,"r28 unlock not-locked");
+      CHECK(CALL5(ac4_k32_UnlockFile,h2,8,0,8,0)==1,"r28 unlock ok");
+      CHECK(CALL1(ac4_k32_CancelIo,h)==1
+            &&CALL1(ac4_k32_CancelIo,0x9999)==0,"r28 CancelIo validate");
+      CALL1(ac4_k32_CloseHandle,h); /* releases lock 0..8 */
+      CHECK(CALL5(ac4_k32_LockFile,h2,0,0,8,0)==1,
+            "r28 close releases locks");
+      CALL5(ac4_k32_UnlockFile,h2,0,0,8,0);
+      /* SetFileTime/GetFileTime roundtrip (second precision) */
+      uint32_t ftw=gbuf(8),ftr=gbuf(8);
+      mem_w64(&cpu,ftw,133500000000000000ull);
+      CHECK(CALL4(ac4_k32_SetFileTime,h2,0,0,ftw)==1,"r28 SetFileTime");
+      CHECK(CALL4(ac4_k32_GetFileTime,h2,0,0,ftr)==1
+            &&mem_r64(&cpu,ftr)==133500000000000000ull,
+            "r28 GetFileTime roundtrip");
+      CALL1(ac4_k32_CloseHandle,h2);
+      /* append-only access: writes at EOF, reads denied */
+      h=CALL7(ac4_k32_CreateFileA,gstr("slot28.sav"),4,3,0,3,0x80,0);
+      CHECK(h!=0xffffffffu,"r28 append-only open");
+      CHECK(CALL5(ac4_k32_WriteFile,h,gstr("XX"),2,nw,0)==1
+            &&mem_r32(&cpu,nw)==2,"r28 append write");
+      CHECK(CALL5(ac4_k32_ReadFile,h,ob,2,nr,0)==0
+            &&CALL0(ac4_k32_GetLastError)==5,"r28 append read denied");
+      CALL1(ac4_k32_CloseHandle,h);
+      h=CALL7(ac4_k32_CreateFileA,gstr("slot28.sav"),
+              0x80000000u,3,0,3,0x80,0);
+      CHECK(CALL2(ac4_k32_GetFileSize,h,high)==18,"r28 append grew file");
+      CHECK(CALL5(ac4_k32_WriteFile,h,data,1,nw,0)==0,
+            "r28 read-only write denied");
+      CALL1(ac4_k32_CloseHandle,h);
+      /* TRUNCATE_EXISTING read-only denied, file intact */
+      h=CALL7(ac4_k32_CreateFileA,gstr("slot28.sav"),
+              0x80000000u,3,0,5,0x80,0);
+      CHECK(h==0xffffffffu,"r28 truncate read-only denied");
+      CHECK(CALL1(ac4_k32_GetFileAttributesA,gstr("slot28.sav"))==0x80,
+            "r28 slot intact after trunc probe");
+      /* directory handle via BACKUP_SEMANTICS */
+      h=CALL7(ac4_k32_CreateFileA,gstr("subdir"),
+              0x80000000u,3,0,3,0x02000000u,0);
+      CHECK(h!=0xffffffffu,"r28 dir handle");
+      if(h!=0xffffffffu){
+          uint32_t info=gbuf(52);
+          CHECK(CALL2(ac4_k32_GetFileInformationByHandle,h,info)==1
+                &&mem_r32(&cpu,info)==0x10,"r28 dir info attrs");
+          CHECK(CALL5(ac4_k32_ReadFile,h,ob,4,nr,0)==0,
+                "r28 dir read denied");
+          CALL1(ac4_k32_CloseHandle,h); }
+      CHECK(CALL7(ac4_k32_CreateFileA,gstr("subdir"),
+                  0x80000000u,3,0,3,0x80,0)==0xffffffffu,
+            "r28 dir without backup semantics denied");
+      /* delete-on-close + write-through */
+      h=CALL7(ac4_k32_CreateFileA,gstr("tmp28.txt"),
+              0xc0000000u,3,0,2,0x84000000u,0);
+      CHECK(h!=0xffffffffu,"r28 delete-on-close create");
+      CALL5(ac4_k32_WriteFile,h,data,4,nw,0);
+      CALL1(ac4_k32_CloseHandle,h);
+      CHECK(CALL1(ac4_k32_GetFileAttributesA,gstr("tmp28.txt"))
+            ==0xffffffffu,"r28 delete-on-close removed");
+      /* CopyFile onto itself (case variant) preserves content */
+      CHECK(CALL3(ac4_k32_CopyFileA,gstr("slot28.sav"),
+                  gstr("SLOT28.SAV"),0)==1,"r28 copy same file");
+      h=CALL7(ac4_k32_CreateFileA,gstr("slot28.sav"),
+              0x80000000u,3,0,3,0x80,0);
+      CHECK(h!=0xffffffffu&&CALL2(ac4_k32_GetFileSize,h,high)==18,
+            "r28 copy same preserved size");
+      CALL1(ac4_k32_CloseHandle,h);
+      CHECK(CALL3(ac4_k32_CopyFileA,gstr("slot28.sav"),
+                  gstr("slot28_copy.sav"),0)==1,"r28 copy atomic");
+      fh=CALL2(ac4_k32_FindFirstFileA,gstr("*.ac4tmp*"),fd);
+      CHECK(fh==0xffffffffu,"r28 no copy tmp left");
+      /* sparse >4GB forge-scale offsets */
+      h=CALL7(ac4_k32_CreateFileA,gstr("sparse28.bin"),
+              0xc0000000u,3,0,2,0x80,0);
+      CHECK(h!=0xffffffffu,"r28 sparse create");
+      mem_w32(&cpu,high,1);
+      CHECK(CALL4(ac4_k32_SetFilePointer,h,0,high,0)==0
+            &&mem_r32(&cpu,high)==1,"r28 seek 4GB");
+      CALL5(ac4_k32_WriteFile,h,gstr("TAIL"),4,nw,0);
+      CHECK(CALL2(ac4_k32_GetFileSizeEx,h,sz64)==1
+            &&mem_r64(&cpu,sz64)==0x100000004ull,"r28 size 4GB+4");
+      memset(cpu.mem+ov,0,20); mem_w32(&cpu,ov+12,1);
+      CHECK(CALL5(ac4_k32_ReadFile,h,ob,4,nr,ov)==1
+            &&!memcmp(cpu.mem+ob,"TAIL",4),"r28 ov read at 4GB");
+      CALL1(ac4_k32_CloseHandle,h);
+      CHECK(CALL1(ac4_k32_DeleteFileA,gstr("sparse28.bin"))==1,
+            "r28 sparse cleanup");
+      /* profile append rotation */
+      { char*big=malloc(300001); memset(big,'x',300000);
+        big[300000]=0;
+        CHECK(ac4_k32_save_append("profile28.txt",big)==1,
+              "r28 profile big append");
+        free(big);
+        CHECK(ac4_k32_save_append("profile28.txt","small\n")==1,
+              "r28 profile append after rotate");
+        snprintf(path,sizeof path,"%s/profile28.txt.1",save);
+        CHECK(access(path,F_OK)==0,"r28 profile rotated file");
+        char prof[64];
+        int pn=ac4_k32_save_read("profile28.txt",prof,sizeof prof);
+        CHECK(pn==6&&!strcmp(prof,"small\n"),"r28 profile fresh read"); }
+      Ac4Io28Stats i28; ac4_io28_stats(&i28);
+      CHECK(i28.resolve_exact>0&&i28.ov_partial_eof>=2
+            &&i28.ov_eof>=1&&i28.ov_pos_restored>=2
+            &&i28.append_write>=1&&i28.trunc_denied>=1
+            &&i28.dir_handle>=1&&i28.delete_on_close>=1
+            &&i28.lock_conflict>=1&&i28.copy_same>=1
+            &&i28.copy_atomic>=1&&i28.save_rotate>=1
+            &&i28.find_hash_dedup>=1&&i28.neg_seek>=1,
+            "r28 census populated");
+    }
     ac4_kernel32_shutdown(&cpu);
     printf("kernel32_test: %d checks, %d failures (root %s)\n",checks,failures,root);
     return failures?1:0;

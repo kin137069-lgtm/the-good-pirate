@@ -164,6 +164,25 @@ typedef struct {
 } Ac4Net24Stats;
 void ac4_net24_stats(Ac4Net24Stats*out);
 void ac4_k32_net24_stats(Ac4Net24Stats*out); /* adds kernel32 half */
+/* Round28 forge/archive + overlapped + save-slot census.
+ * Guest forge hash/LZO/cache are lifted code; the host proves
+ * the read path under them: exact-case resolve fast path vs
+ * directory scan, overlapped EOF/partial/position semantics,
+ * access/append/delete-on-close/write-through flags, byte-range
+ * locks, atomic small-file copy (save slots), profile rotation.
+ * Cumulative counters only; verdict io28= in AC4Perf. */
+typedef struct {
+    uint64_t resolve_exact,resolve_scan,resolve_miss;
+    uint64_t ov_read,ov_write,ov_partial_eof,ov_eof,ov_bad;
+    uint64_t ov_pos_restored,ov_no_ov_on_ov_handle;
+    uint64_t read_denied,write_denied,append_write,trunc_denied;
+    uint64_t dir_handle,delete_on_close,write_through,share_would_block;
+    uint64_t lock_ok,lock_conflict,unlock_ok,unlock_bad,cancel_ok,cancel_bad;
+    uint64_t getov_ok,getov_eof,getov_incomplete,getov_bad;
+    uint64_t copy_atomic,copy_direct,copy_same,copy_fail;
+    uint64_t save_rotate,find_hash_dedup,neg_seek;
+} Ac4Io28Stats;
+void ac4_io28_stats(Ac4Io28Stats*out);
 uint64_t ac4_k32_tick_ms(void); /* shared tick/QPC/timeGetTime epoch */
 uint64_t ac4_k32_qpc_us(void);
 

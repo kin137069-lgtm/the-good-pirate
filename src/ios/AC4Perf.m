@@ -129,6 +129,7 @@ static NSString *AC4BuildVer(void){
         Ac4Win22Stats w22; ac4_win22_stats(&w22); /* round22 */
         Ac4Crt23Stats c23; ac4_crt23_stats(&c23); /* round23 */
         Ac4Net24Stats n24; ac4_net24_stats(&n24); /* round24 */
+        Ac4Io28Stats i28; ac4_io28_stats(&i28); /* round28 */
         Ac4ArenaStats ar; ac4_arena_stats(&ar); /* round7 */
         Ac4BinkStats bk; ac4_bink_stats(&bk);
         int64_t au_queue_ms = (int64_t)((int64_t)au.frames_submitted -
@@ -345,7 +346,18 @@ static NSString *AC4BuildVer(void){
                "/di_state_unacquired%llu/di_enum%llu/di_ref%llu/xi_state%llu/xi_caps%llu/xi_rumble%llu"
                "/xi_bad_user%llu/xi_bad_arg%llu/xi_notconn%llu/bink_open24%llu/bink_open_bad%llu"
                "/bink_close_bad%llu/bink_loop%llu/bink_goto_clamp%llu/bink_pause%llu/bink_bad_handle%llu"
-               "/bink_no_planes%llu/bink_bad_pitch%llu",
+               "/bink_no_planes%llu/bink_bad_pitch%llu"
+               " io28=resolve_exact%llu/resolve_scan%llu/resolve_miss%llu"
+               "/ov_read%llu/ov_write%llu/ov_partial_eof%llu/ov_eof%llu"
+               "/ov_bad%llu/ov_pos_restored%llu/ov_no_ov%llu"
+               "/read_denied%llu/write_denied%llu/append_write%llu"
+               "/trunc_denied%llu/dir_handle%llu/delete_on_close%llu"
+               "/write_through%llu/share_would_block%llu/lock_ok%llu"
+               "/lock_conflict%llu/unlock_ok%llu/unlock_bad%llu"
+               "/cancel_ok%llu/cancel_bad%llu/getov_ok%llu/getov_eof%llu"
+               "/getov_incomplete%llu/getov_bad%llu/copy_atomic%llu"
+               "/copy_direct%llu/copy_same%llu/copy_fail%llu"
+               "/save_rotate%llu/find_hash_dedup%llu/neg_seek%llu",
                AC4BuildVer(),red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -1119,7 +1131,42 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)n24.bink_pause,
                (unsigned long long)n24.bink_bad_handle,
                (unsigned long long)n24.bink_no_planes,
-               (unsigned long long)n24.bink_bad_pitch);
+               (unsigned long long)n24.bink_bad_pitch,
+               (unsigned long long)i28.resolve_exact,
+               (unsigned long long)i28.resolve_scan,
+               (unsigned long long)i28.resolve_miss,
+               (unsigned long long)i28.ov_read,
+               (unsigned long long)i28.ov_write,
+               (unsigned long long)i28.ov_partial_eof,
+               (unsigned long long)i28.ov_eof,
+               (unsigned long long)i28.ov_bad,
+               (unsigned long long)i28.ov_pos_restored,
+               (unsigned long long)i28.ov_no_ov_on_ov_handle,
+               (unsigned long long)i28.read_denied,
+               (unsigned long long)i28.write_denied,
+               (unsigned long long)i28.append_write,
+               (unsigned long long)i28.trunc_denied,
+               (unsigned long long)i28.dir_handle,
+               (unsigned long long)i28.delete_on_close,
+               (unsigned long long)i28.write_through,
+               (unsigned long long)i28.share_would_block,
+               (unsigned long long)i28.lock_ok,
+               (unsigned long long)i28.lock_conflict,
+               (unsigned long long)i28.unlock_ok,
+               (unsigned long long)i28.unlock_bad,
+               (unsigned long long)i28.cancel_ok,
+               (unsigned long long)i28.cancel_bad,
+               (unsigned long long)i28.getov_ok,
+               (unsigned long long)i28.getov_eof,
+               (unsigned long long)i28.getov_incomplete,
+               (unsigned long long)i28.getov_bad,
+               (unsigned long long)i28.copy_atomic,
+               (unsigned long long)i28.copy_direct,
+               (unsigned long long)i28.copy_same,
+               (unsigned long long)i28.copy_fail,
+               (unsigned long long)i28.save_rotate,
+               (unsigned long long)i28.find_hash_dedup,
+               (unsigned long long)i28.neg_seek);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */
