@@ -959,5 +959,50 @@ int main(void){
    assert(after.q_create_occ-before.q_create_occ==1);
    assert(after.q_begin-before.q_begin==1);
    assert(after.fence_signaled-before.fence_signaled==1); }
+ { /* round21 DXGI helpers + portable parity */
+   assert(ac4_metal_present_unknown_flags(0)==0);
+   assert(ac4_metal_present_unknown_flags(0x37f)==0);
+   assert(ac4_metal_present_unknown_flags(0x800)==0x800);
+   assert(ac4_metal_present_sync_bucket(0)==0);
+   assert(ac4_metal_present_sync_bucket(1)==1);
+   assert(ac4_metal_present_sync_bucket(4)==2);
+   assert(ac4_metal_present_sync_bucket(5)==3);
+   assert(ac4_metal_swap_fmt_bucket(28)==0);
+   assert(ac4_metal_swap_fmt_bucket(87)==1);
+   assert(ac4_metal_swap_fmt_bucket(29)==2);
+   assert(ac4_metal_swap_fmt_bucket(91)==2);
+   assert(ac4_metal_swap_fmt_bucket(10)==3);
+   assert(ac4_metal_latency_clamp(0)==3);
+   assert(ac4_metal_latency_clamp(1)==1);
+   assert(ac4_metal_latency_clamp(99)==16);
+   assert(ac4_metal_swap_dim(0,1920)==1920);
+   assert(ac4_metal_swap_dim(1280,1920)==1280);
+   assert(ac4_metal_backbuffer_bind(0x60)==0x20);
+   assert(ac4_metal_backbuffer_bind(0x70)==0x28);
+   assert(ac4_metal_backbuffer_bind(0x400)==0x80);
+   assert(ac4_metal_backbuffer_bind(0)==0);
+   Ac4MetalStats before,after; ac4_metal_stats(&before);
+   Ac4SwapDesc sd21={1280,720,28,60,1,1,2,1,4,0x802};
+   ac4_metal_create_swapchain(0x21000,&sd21);
+   ac4_metal_swapchain_resize2(0x21000,1920,1080,87,3,0x2);
+   ac4_metal_present_ex(0x21000,0,0x208);
+   ac4_metal_note21(AC4_NOTE21_SWAP_CREATE,0);
+   ac4_metal_note21(AC4_NOTE21_SYNC0,0);
+   ac4_metal_note21(AC4_NOTE21_FLAG_TEST,0);
+   ac4_metal_note21(AC4_NOTE21_RESIZE_FMT,0);
+   ac4_metal_note21(AC4_NOTE21_LATENCY_SET,0);
+   ac4_metal_note21(AC4_NOTE21_LATENCY_VALUE,1);
+   ac4_metal_note21(AC4_NOTE21_GETBUFFER_BAD,0);
+   ac4_metal_stats(&after);
+   assert(after.swap_w==1920&&after.swap_h==1080);
+   assert(after.presents-before.presents==1);
+   assert(after.swap_create-before.swap_create==1);
+   assert(after.pres_sync0-before.pres_sync0==1);
+   assert(after.pres_flag_test-before.pres_flag_test==1);
+   assert(after.swap_resize_fmt-before.swap_resize_fmt==1);
+   assert(after.latency_set-before.latency_set==1);
+   assert(after.latency_value==1);
+   assert(after.swap_getbuffer_bad-before.swap_getbuffer_bad==1);
+   assert(ac4_metal_is_background()==0); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

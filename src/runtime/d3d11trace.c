@@ -21,6 +21,11 @@
 
 typedef struct { const char*name; int8_t nargs; int8_t out_arg; int8_t out_iface; } Ac4D3DMethod;
 typedef struct { const char*name; int n; const Ac4D3DMethod*m; } Ac4D3DIface;
+/* Round21: IDXGIDevice1 table was missing Set/GetMaximumFrame-
+ * Latency (slots 12/13): a guest calling them hit OfferResources
+ * (3 args) / ReclaimResources (3 args) and corrupted its stack;
+ * EnqueueSetEvent is IDXGIDevice2 slot 16, not 14. Table now
+ * carries the full Device2 layout under the Device1 name. */
 static const Ac4D3DIface ifaces[]={
  {"IDXGIFactory1",14,(const Ac4D3DMethod[]){{"QueryInterface",2,1,-2},{"AddRef",0,-1,-1},{"Release",0,-1,-1},{"SetPrivateData",3,-1,-1},{"SetPrivateDataInterface",2,-1,-1},{"GetPrivateData",3,-1,-1},{"GetParent",2,1,-2},{"EnumAdapters",2,1,1},{"MakeWindowAssociation",2,-1,-1},{"GetWindowAssociation",1,0,-1},{"CreateSwapChain",3,2,3},{"CreateSoftwareAdapter",2,1,1},{"EnumAdapters1",2,1,1},{"IsCurrent",0,-1,-1}}},
  {"IDXGIAdapter1",11,(const Ac4D3DMethod[]){{"QueryInterface",2,1,-2},{"AddRef",0,-1,-1},{"Release",0,-1,-1},{"SetPrivateData",3,-1,-1},{"SetPrivateDataInterface",2,-1,-1},{"GetPrivateData",3,-1,-1},{"GetParent",2,1,-2},{"EnumOutputs",2,1,2},{"GetDesc",1,0,-1},{"CheckInterfaceSupport",2,-1,-1},{"GetDesc1",1,0,-1}}},
@@ -52,7 +57,7 @@ static const Ac4D3DIface ifaces[]={
  {"ID3D11ClassLinkage",7,(const Ac4D3DMethod[]){{"QueryInterface",2,1,-2},{"AddRef",0,-1,-1},{"Release",0,-1,-1},{"GetDevice",1,0,4},{"GetPrivateData",3,-1,-1},{"SetPrivateData",3,-1,-1},{"SetPrivateDataInterface",2,-1,-1}}},
  {"ID3D11Counter",9,(const Ac4D3DMethod[]){{"QueryInterface",2,1,-2},{"AddRef",0,-1,-1},{"Release",0,-1,-1},{"GetDevice",1,0,4},{"GetPrivateData",3,-1,-1},{"SetPrivateData",3,-1,-1},{"SetPrivateDataInterface",2,-1,-1},{"GetDataSize",0,-1,-1},{"GetDesc",1,0,-1}}},
  {"ID3D11DeviceChild",7,(const Ac4D3DMethod[]){{"QueryInterface",2,1,-2},{"AddRef",0,-1,-1},{"Release",0,-1,-1},{"GetDevice",1,0,4},{"GetPrivateData",3,-1,-1},{"SetPrivateData",3,-1,-1},{"SetPrivateDataInterface",2,-1,-1}}},
- {"IDXGIDevice1",15,(const Ac4D3DMethod[]){{"QueryInterface",2,1,-2},{"AddRef",0,-1,-1},{"Release",0,-1,-1},{"SetPrivateData",3,-1,-1},{"SetPrivateDataInterface",2,-1,-1},{"GetPrivateData",3,-1,-1},{"GetParent",2,1,-2},{"GetAdapter",1,0,1},{"CreateSurface",5,4,-1},{"QueryResourceResidency",3,-1,-1},{"SetGPUThreadPriority",1,-1,-1},{"GetGPUThreadPriority",1,0,-1},{"OfferResources",3,-1,-1},{"ReclaimResources",3,-1,-1},{"EnqueueSetEvent",1,-1,-1}}},
+ {"IDXGIDevice1",17,(const Ac4D3DMethod[]){{"QueryInterface",2,1,-2},{"AddRef",0,-1,-1},{"Release",0,-1,-1},{"SetPrivateData",3,-1,-1},{"SetPrivateDataInterface",2,-1,-1},{"GetPrivateData",3,-1,-1},{"GetParent",2,1,-2},{"GetAdapter",1,0,1},{"CreateSurface",5,4,-1},{"QueryResourceResidency",3,-1,-1},{"SetGPUThreadPriority",1,-1,-1},{"GetGPUThreadPriority",1,0,-1},{"SetMaximumFrameLatency",1,-1,-1},{"GetMaximumFrameLatency",1,0,-1},{"OfferResources",3,-1,-1},{"ReclaimResources",3,-1,-1},{"EnqueueSetEvent",1,-1,-1}}},
  {"ID3D11CommandList",7,(const Ac4D3DMethod[]){{"QueryInterface",2,1,-2},{"AddRef",0,-1,-1},{"Release",0,-1,-1},{"GetDevice",1,0,4},{"GetPrivateData",3,-1,-1},{"SetPrivateData",3,-1,-1},{"SetPrivateDataInterface",2,-1,-1}}},
 };
 #define NIFACE ((int)(sizeof ifaces/sizeof ifaces[0]))
@@ -99,6 +104,13 @@ static pthread_mutex_t obj_reg_lock=PTHREAD_MUTEX_INITIALIZER;
  * Release; mirror that. */
 static pthread_mutex_t d3d_lock=PTHREAD_MUTEX_INITIALIZER;
 static uint32_t vtables[64]; static uint32_t device_va, context_va, creation_flags;
+/* Round21 DXGI singletons: EnumAdapters/EnumOutputs/GetAdapter/
+ * GetContainingOutput/GetParent made a fresh object per call
+ * (identity churn, window-association lost on GetParent). One
+ * factory/adapter/output, AddRef on reuse, exempt from free. */
+static uint32_t factory_va, adapter_va, output_va;
+static uint32_t max_frame_latency21=3; /* DXGI default */
+static uint32_t last_present_count21;
 static unsigned census[64][128];
 /* Phase 34 registry census (AC4_TRACE_INTRO34, default OFF, sampled):
  * prove whether the 8192-slot registry fills with legitimately-live
@@ -947,7 +959,7 @@ STUB(29,64) STUB(29,65) STUB(29,66) STUB(29,67) STUB(29,68) STUB(29,69) STUB(29,
 STUB(29,80) STUB(29,81) STUB(29,82) STUB(29,83) STUB(29,84) STUB(29,85) STUB(29,86) STUB(29,87) STUB(29,88) STUB(29,89) STUB(29,90) STUB(29,91) STUB(29,92) STUB(29,93) STUB(29,94) STUB(29,95)
 STUB(29,96) STUB(29,97) STUB(29,98) STUB(29,99) STUB(29,100) STUB(29,101) STUB(29,102) STUB(29,103) STUB(29,104) STUB(29,105) STUB(29,106) STUB(29,107) STUB(29,108) STUB(29,109) STUB(29,110) STUB(29,111)
 STUB(29,112) STUB(29,113) STUB(29,114) STUB(29,115) STUB(29,116) STUB(29,117) STUB(29,118) STUB(29,119) STUB(29,120) STUB(29,121) STUB(29,122) STUB(29,123) STUB(29,124) STUB(29,125) STUB(29,126) STUB(29,127)
-STUB(30,0) STUB(30,1) STUB(30,2) STUB(30,3) STUB(30,4) STUB(30,5) STUB(30,6) STUB(30,7) STUB(30,8) STUB(30,9) STUB(30,10) STUB(30,11) STUB(30,12) STUB(30,13) STUB(30,14)
+STUB(30,0) STUB(30,1) STUB(30,2) STUB(30,3) STUB(30,4) STUB(30,5) STUB(30,6) STUB(30,7) STUB(30,8) STUB(30,9) STUB(30,10) STUB(30,11) STUB(30,12) STUB(30,13) STUB(30,14) STUB(30,15) STUB(30,16)
 STUB(31,0) STUB(31,1) STUB(31,2) STUB(31,3) STUB(31,4) STUB(31,5) STUB(31,6)
 static Ac4Fn stub_tab[32][128]={
  {stub_0_0,stub_0_1,stub_0_2,stub_0_3,stub_0_4,stub_0_5,stub_0_6,stub_0_7,stub_0_8,stub_0_9,stub_0_10,stub_0_11,stub_0_12,stub_0_13,stub_0_14,stub_0_15,stub_0_16,stub_0_17,stub_0_18,stub_0_19,stub_0_20,stub_0_21,stub_0_22,stub_0_23,stub_0_24,stub_0_25,stub_0_26,stub_0_27,stub_0_28,stub_0_29,stub_0_30,stub_0_31,stub_0_32,stub_0_33,stub_0_34,stub_0_35,stub_0_36,stub_0_37,stub_0_38,stub_0_39,stub_0_40,stub_0_41,stub_0_42,stub_0_43,stub_0_44,stub_0_45,stub_0_46,stub_0_47,stub_0_48,stub_0_49,stub_0_50,stub_0_51,stub_0_52,stub_0_53,stub_0_54,stub_0_55,stub_0_56,stub_0_57,stub_0_58,stub_0_59,stub_0_60,stub_0_61,stub_0_62,stub_0_63,stub_0_64,stub_0_65,stub_0_66,stub_0_67,stub_0_68,stub_0_69,stub_0_70,stub_0_71,stub_0_72,stub_0_73,stub_0_74,stub_0_75,stub_0_76,stub_0_77,stub_0_78,stub_0_79,stub_0_80,stub_0_81,stub_0_82,stub_0_83,stub_0_84,stub_0_85,stub_0_86,stub_0_87,stub_0_88,stub_0_89,stub_0_90,stub_0_91,stub_0_92,stub_0_93,stub_0_94,stub_0_95,stub_0_96,stub_0_97,stub_0_98,stub_0_99,stub_0_100,stub_0_101,stub_0_102,stub_0_103,stub_0_104,stub_0_105,stub_0_106,stub_0_107,stub_0_108,stub_0_109,stub_0_110,stub_0_111,stub_0_112,stub_0_113,stub_0_114,stub_0_115,stub_0_116,stub_0_117,stub_0_118,stub_0_119,stub_0_120,stub_0_121,stub_0_122,stub_0_123,stub_0_124,stub_0_125,stub_0_126,stub_0_127},
@@ -980,7 +992,7 @@ static Ac4Fn stub_tab[32][128]={
  {stub_27_0,stub_27_1,stub_27_2,stub_27_3,stub_27_4,stub_27_5,stub_27_6,stub_27_7,stub_27_8,stub_27_9,stub_27_10,stub_27_11,stub_27_12,stub_27_13,stub_27_14,stub_27_15,stub_27_16,stub_27_17,stub_27_18,stub_27_19,stub_27_20,stub_27_21,stub_27_22,stub_27_23,stub_27_24,stub_27_25,stub_27_26,stub_27_27,stub_27_28,stub_27_29,stub_27_30,stub_27_31,stub_27_32,stub_27_33,stub_27_34,stub_27_35,stub_27_36,stub_27_37,stub_27_38,stub_27_39,stub_27_40,stub_27_41,stub_27_42,stub_27_43,stub_27_44,stub_27_45,stub_27_46,stub_27_47,stub_27_48,stub_27_49,stub_27_50,stub_27_51,stub_27_52,stub_27_53,stub_27_54,stub_27_55,stub_27_56,stub_27_57,stub_27_58,stub_27_59,stub_27_60,stub_27_61,stub_27_62,stub_27_63,stub_27_64,stub_27_65,stub_27_66,stub_27_67,stub_27_68,stub_27_69,stub_27_70,stub_27_71,stub_27_72,stub_27_73,stub_27_74,stub_27_75,stub_27_76,stub_27_77,stub_27_78,stub_27_79,stub_27_80,stub_27_81,stub_27_82,stub_27_83,stub_27_84,stub_27_85,stub_27_86,stub_27_87,stub_27_88,stub_27_89,stub_27_90,stub_27_91,stub_27_92,stub_27_93,stub_27_94,stub_27_95,stub_27_96,stub_27_97,stub_27_98,stub_27_99,stub_27_100,stub_27_101,stub_27_102,stub_27_103,stub_27_104,stub_27_105,stub_27_106,stub_27_107,stub_27_108,stub_27_109,stub_27_110,stub_27_111,stub_27_112,stub_27_113,stub_27_114,stub_27_115,stub_27_116,stub_27_117,stub_27_118,stub_27_119,stub_27_120,stub_27_121,stub_27_122,stub_27_123,stub_27_124,stub_27_125,stub_27_126,stub_27_127},
  {stub_28_0,stub_28_1,stub_28_2,stub_28_3,stub_28_4,stub_28_5,stub_28_6,stub_28_7,stub_28_8,stub_28_9,stub_28_10,stub_28_11,stub_28_12,stub_28_13,stub_28_14,stub_28_15,stub_28_16,stub_28_17,stub_28_18,stub_28_19,stub_28_20,stub_28_21,stub_28_22,stub_28_23,stub_28_24,stub_28_25,stub_28_26,stub_28_27,stub_28_28,stub_28_29,stub_28_30,stub_28_31,stub_28_32,stub_28_33,stub_28_34,stub_28_35,stub_28_36,stub_28_37,stub_28_38,stub_28_39,stub_28_40,stub_28_41,stub_28_42,stub_28_43,stub_28_44,stub_28_45,stub_28_46,stub_28_47,stub_28_48,stub_28_49,stub_28_50,stub_28_51,stub_28_52,stub_28_53,stub_28_54,stub_28_55,stub_28_56,stub_28_57,stub_28_58,stub_28_59,stub_28_60,stub_28_61,stub_28_62,stub_28_63,stub_28_64,stub_28_65,stub_28_66,stub_28_67,stub_28_68,stub_28_69,stub_28_70,stub_28_71,stub_28_72,stub_28_73,stub_28_74,stub_28_75,stub_28_76,stub_28_77,stub_28_78,stub_28_79,stub_28_80,stub_28_81,stub_28_82,stub_28_83,stub_28_84,stub_28_85,stub_28_86,stub_28_87,stub_28_88,stub_28_89,stub_28_90,stub_28_91,stub_28_92,stub_28_93,stub_28_94,stub_28_95,stub_28_96,stub_28_97,stub_28_98,stub_28_99,stub_28_100,stub_28_101,stub_28_102,stub_28_103,stub_28_104,stub_28_105,stub_28_106,stub_28_107,stub_28_108,stub_28_109,stub_28_110,stub_28_111,stub_28_112,stub_28_113,stub_28_114,stub_28_115,stub_28_116,stub_28_117,stub_28_118,stub_28_119,stub_28_120,stub_28_121,stub_28_122,stub_28_123,stub_28_124,stub_28_125,stub_28_126,stub_28_127},
  {stub_29_0,stub_29_1,stub_29_2,stub_29_3,stub_29_4,stub_29_5,stub_29_6,stub_29_7,stub_29_8,stub_29_9,stub_29_10,stub_29_11,stub_29_12,stub_29_13,stub_29_14,stub_29_15,stub_29_16,stub_29_17,stub_29_18,stub_29_19,stub_29_20,stub_29_21,stub_29_22,stub_29_23,stub_29_24,stub_29_25,stub_29_26,stub_29_27,stub_29_28,stub_29_29,stub_29_30,stub_29_31,stub_29_32,stub_29_33,stub_29_34,stub_29_35,stub_29_36,stub_29_37,stub_29_38,stub_29_39,stub_29_40,stub_29_41,stub_29_42,stub_29_43,stub_29_44,stub_29_45,stub_29_46,stub_29_47,stub_29_48,stub_29_49,stub_29_50,stub_29_51,stub_29_52,stub_29_53,stub_29_54,stub_29_55,stub_29_56,stub_29_57,stub_29_58,stub_29_59,stub_29_60,stub_29_61,stub_29_62,stub_29_63,stub_29_64,stub_29_65,stub_29_66,stub_29_67,stub_29_68,stub_29_69,stub_29_70,stub_29_71,stub_29_72,stub_29_73,stub_29_74,stub_29_75,stub_29_76,stub_29_77,stub_29_78,stub_29_79,stub_29_80,stub_29_81,stub_29_82,stub_29_83,stub_29_84,stub_29_85,stub_29_86,stub_29_87,stub_29_88,stub_29_89,stub_29_90,stub_29_91,stub_29_92,stub_29_93,stub_29_94,stub_29_95,stub_29_96,stub_29_97,stub_29_98,stub_29_99,stub_29_100,stub_29_101,stub_29_102,stub_29_103,stub_29_104,stub_29_105,stub_29_106,stub_29_107,stub_29_108,stub_29_109,stub_29_110,stub_29_111,stub_29_112,stub_29_113,stub_29_114,stub_29_115,stub_29_116,stub_29_117,stub_29_118,stub_29_119,stub_29_120,stub_29_121,stub_29_122,stub_29_123,stub_29_124,stub_29_125,stub_29_126,stub_29_127},
- {stub_30_0,stub_30_1,stub_30_2,stub_30_3,stub_30_4,stub_30_5,stub_30_6,stub_30_7,stub_30_8,stub_30_9,stub_30_10,stub_30_11,stub_30_12,stub_30_13,stub_30_14,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+ {stub_30_0,stub_30_1,stub_30_2,stub_30_3,stub_30_4,stub_30_5,stub_30_6,stub_30_7,stub_30_8,stub_30_9,stub_30_10,stub_30_11,stub_30_12,stub_30_13,stub_30_14,stub_30_15,stub_30_16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
  {stub_31_0,stub_31_1,stub_31_2,stub_31_3,stub_31_4,stub_31_5,stub_31_6},
 };
 
@@ -1025,6 +1037,11 @@ uint32_t ac4_d3d_new(Cpu*c,int iface){
 }
 uint32_t ac4_d3d_device(Cpu*c){ if(!device_va) device_va=ac4_d3d_new(c,AC4_IF_DEVICE); return device_va; }
 uint32_t ac4_d3d_context(Cpu*c){ if(!context_va) context_va=ac4_d3d_new(c,AC4_IF_CONTEXT); return context_va; }
+uint32_t ac4_d3d_factory(Cpu*c){ /* AddRef on reuse: every
+    * CreateDXGIFactory1/GetParent return owns a reference */
+    if(!factory_va) factory_va=ac4_d3d_new(c,AC4_IF_FACTORY);
+    else { Obj*o=find_obj(factory_va); if(o) o->ref++; }
+    return factory_va; }
 void ac4_d3d_set_creation_flags(uint32_t f){ creation_flags=f; }
 void ac4_d3d_census_dump(void){
     reg34_dump("census");
@@ -1082,6 +1099,27 @@ static void fill_swap_desc(Cpu*c,Obj*o,uint32_t d){
     mem_w32(c,d+40,1);                  /* BufferCount */
     mem_w32(c,d+48,1);                  /* Windowed */
 }
+/* Round21 DXGI_FRAME_STATISTICS (32B): was never filled, guest
+ * read uninitialized stack. PresentCount = successful presents;
+ * SyncQPCTime in QPC units (freq 1MHz, kernel32 mono_us). */
+static void fill_frame_stats(Cpu*c,uint32_t d,uint32_t presents){
+    if(!gok(c,d,32)) return; memset(c->mem+d,0,32);
+    mem_w32(c,d,presents); mem_w32(c,d+4,presents);
+    mem_w32(c,d+8,presents);
+    struct timespec ts;
+    clock_gettime(
+#ifdef AC4_IOS_SHIM
+      6,
+#else
+      CLOCK_MONOTONIC,
+#endif
+      &ts);
+    uint64_t us=(uint64_t)ts.tv_sec*1000000ull+ts.tv_nsec/1000;
+    mem_w32(c,d+16,(uint32_t)us); mem_w32(c,d+20,(uint32_t)(us>>32));
+    mem_w32(c,d+24,(uint32_t)us); mem_w32(c,d+28,(uint32_t)(us>>32)); }
+static int metal_on(void);
+static void note21(uint32_t kind){ if(metal_on())
+    ac4_metal_note21(kind,0); }
 #define S_OK 0u
 #define E_NOTIMPL 0x80004001u
 #define DXGI_ERROR_NOT_FOUND 0x887a0002u
@@ -1193,9 +1231,16 @@ static void metal_forward_create(Cpu*c,int iface,int method,uint32_t nv){
          * every draw to it dropped; Present blitted a blank swap. */
         ac4_metal_alias_resource(nv,arg(c,0)); return; }
     if(iface==AC4_IF_FACTORY&&method==10&&gok(c,arg(c,2),64)){
-        uint32_t q=arg(c,2); Ac4SwapDesc sd={mem_r32(c,q),mem_r32(c,q+4),
-          mem_r32(c,q+16),mem_r32(c,q+8),mem_r32(c,q+12),mem_r32(c,q+28),
-          mem_r32(c,q+40),mem_r32(c,q+48)};
+        uint32_t q=arg(c,2);
+        /* Round21: 0 width/height = output-window size (was
+         * clamped to 1x1 in the backend); 0 sample/buffer
+         * count normalize to 1. */
+        Ac4SwapDesc sd={ac4_metal_swap_dim(mem_r32(c,q),ac4_display_w()),
+          ac4_metal_swap_dim(mem_r32(c,q+4),ac4_display_h()),
+          mem_r32(c,q+16),mem_r32(c,q+8),mem_r32(c,q+12),
+          mem_r32(c,q+28)?mem_r32(c,q+28):1,
+          mem_r32(c,q+40)?mem_r32(c,q+40):1,mem_r32(c,q+48),
+          mem_r32(c,q+52),mem_r32(c,q+56)};
         ac4_metal_create_swapchain(nv,&sd); return; }
     if(iface!=AC4_IF_DEVICE) return;
     if(method==3&&gok(c,d,24)){ Ac4BufferDesc bd={mem_r32(c,d),mem_r32(c,d+4),
@@ -1339,8 +1384,13 @@ static void metal_forward_ctx(Cpu*c,int iface,int method,Obj*o){
     if(!metal_on()) return;
     uint32_t self=arg(c,0);
     if(method==2&&o&&o->ref==0){ ac4_metal_release(self); return; }
-    if(iface==AC4_IF_SWAPCHAIN&&method==13){ /* ResizeBuffers */
-        ac4_metal_swapchain_resize(self,arg(c,2),arg(c,3)); return; }
+    if(iface==AC4_IF_SWAPCHAIN&&method==13){ /* ResizeBuffers:
+        * dispatch already resolved 0 dims + stored count/format/
+        * flags into the desc; forward the truthful desc. */
+        if(o) ac4_metal_swapchain_resize2(self,o->desc[0],o->desc[1],
+                o->desc[4],o->desc[10],o->desc[14]);
+        else ac4_metal_swapchain_resize(self,arg(c,2),arg(c,3));
+        return; }
     if(iface!=AC4_IF_CONTEXT) return;
     Ac4MetalHandle hs[32]={0}; uint32_t n; /* phase59: log-safe */
     switch(method){
@@ -2206,7 +2256,26 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
     uint32_t ret=S_OK;
     /* generic out-object creation (Create/Enum/GetBuffer/GetDevice) */
     int enum_oob=((iface==AC4_IF_FACTORY&&(method==7||method==12))||(iface==AC4_IF_ADAPTER&&method==7))&&arg(c,1)>0;
-    if(M->out_arg>=0&&M->out_iface>=0&&!enum_oob){
+    /* Round21 GetBuffer validation: index past BufferCount or
+     * an riid that is not Texture2D/Resource/Surface/IUnknown
+     * used to mint a fresh backbuffer alias anyway. */
+    int getbuffer_bad=0,getbuffer_bad_riid=0;
+    if(iface==AC4_IF_SWAPCHAIN&&method==9){
+        uint32_t bc=(o&&o->desc[10])?o->desc[10]:1;
+        if(arg(c,1)>=bc) getbuffer_bad=1;
+        uint32_t g=arg(c,2);
+        if(gok(c,g,8)){ uint32_t a=mem_r32(c,g),b=mem_r32(c,g+4);
+            if(!((a==0x6f15aaf2u&&b==0x4e89d208u)||   /* Texture2D */
+                  (a==0xdc8e63f3u&&b==0x4952d12bu)||   /* Resource */
+                  (a==0xcafcb56cu&&b==0x48896ac3u)||   /* DXGISurface */
+                  (a==0x035f3ab4u&&b==0x4e50482eu)||   /* DXGIResource */
+                  (a==0&&b==0)))                     /* IUnknown */
+                getbuffer_bad=getbuffer_bad_riid=1;
+        } else getbuffer_bad=getbuffer_bad_riid=1;
+    }
+    int soft_adapter=(iface==AC4_IF_FACTORY&&method==11);
+    if(M->out_arg>=0&&M->out_iface>=0&&!enum_oob&&
+       !getbuffer_bad&&!soft_adapter){
         uint32_t out=arg(c,1+M->out_arg);
         int deferred=(iface==AC4_IF_DEVICE&&method==27);
         /* Round20 COM refcounts: GetDevice/GetImmediateContext
@@ -2216,8 +2285,15 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
          * singleton returns AddRef; first creation's ref=1
          * is the returned reference. */
         int dev_existed=device_va!=0, ctx_existed=context_va!=0;
+        int ad_existed=adapter_va!=0, out_existed=output_va!=0;
         uint32_t nv=(M->out_iface==AC4_IF_DEVICE)?ac4_d3d_device(c)
                   :(M->out_iface==AC4_IF_CONTEXT&&!deferred)?ac4_d3d_context(c)
+                  :(M->out_iface==AC4_IF_ADAPTER)?
+                      (adapter_va?adapter_va:
+                       (adapter_va=ac4_d3d_new(c,AC4_IF_ADAPTER)))
+                  :(M->out_iface==AC4_IF_OUTPUT)?
+                      (output_va?output_va:
+                       (output_va=ac4_d3d_new(c,AC4_IF_OUTPUT)))
                   :ac4_d3d_new(c,M->out_iface);
         if(gok(c,out,4)) mem_w32(c,out,nv);
         Obj*no=find_obj(nv); if(no&&deferred) no->aux=1; /* deferred ctx */
@@ -2227,6 +2303,9 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
         if(no&&M->out_iface==AC4_IF_CONTEXT&&!deferred&&ctx_existed){
             no->ref++; if(metal_on())
                 ac4_metal_note20(AC4_NOTE20_COM_CTX,0); }
+        if(no&&((M->out_iface==AC4_IF_ADAPTER&&ad_existed)||
+                (M->out_iface==AC4_IF_OUTPUT&&out_existed))){
+            no->ref++; note21(AC4_NOTE21_SINGLETON); }
         if(no){ /* phase58 resource links for GetResource/alias */
             if(iface==AC4_IF_DEVICE&&method>=7&&method<=10)
                 no->resource=arg(c,1);
@@ -2238,8 +2317,27 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
         /* store desc copy for Create* (desc is arg1 for most creates) */
         if(no&&iface==AC4_IF_DEVICE&&gok(c,arg(c,1),64))
             memcpy(no->desc,c->mem+arg(c,1),64);
-        if(no&&iface==AC4_IF_FACTORY&&method==10&&gok(c,arg(c,2),64))
+        if(no&&iface==AC4_IF_FACTORY&&method==10&&gok(c,arg(c,2),64)){
             memcpy(no->desc,c->mem+arg(c,2),64); /* swapchain desc */
+            /* Round21 census + truthful stored desc: 0 dims =
+             * window size, 0 sample/buffer count = 1 (GetDesc/
+             * GetBuffer read this copy). */
+            note21(AC4_NOTE21_SWAP_CREATE);
+            if(!no->desc[0]||!no->desc[1]) note21(AC4_NOTE21_SWAP_ZERO);
+            if(no->desc[7]>1) note21(AC4_NOTE21_SWAP_MSAA);
+            if(no->desc[13]==3||no->desc[13]==4)
+                note21(AC4_NOTE21_SWAP_FLIP);
+            if(no->desc[14]&0x800u) note21(AC4_NOTE21_SWAP_TEARING);
+            if(no->desc[14]&0x2u) note21(AC4_NOTE21_SWAP_MODESWITCH);
+            switch(ac4_metal_swap_fmt_bucket(no->desc[4])){
+            case 0: note21(AC4_NOTE21_FMT_RGBA); break;
+            case 1: note21(AC4_NOTE21_FMT_BGRA); break;
+            case 2: note21(AC4_NOTE21_FMT_SRGB); break;
+            default: note21(AC4_NOTE21_FMT_OTHER); break; }
+            no->desc[0]=ac4_metal_swap_dim(no->desc[0],ac4_display_w());
+            no->desc[1]=ac4_metal_swap_dim(no->desc[1],ac4_display_h());
+            if(!no->desc[7]) no->desc[7]=1;
+            if(!no->desc[10]) no->desc[10]=1; }
         if(iface==AC4_IF_FACTORY&&method==10&&gok(c,arg(c,2),64)){
             uint32_t d=arg(c,2);
             if(!d3d_quiet()) fprintf(stderr,"[d3d] swapchain desc %ux%u fmt=%u refresh=%u/%u samples=%u quality=%u usage=0x%x buffers=%u hwnd=0x%x windowed=%u swapEffect=%u flags=0x%x\n",
@@ -2288,12 +2386,16 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
         fprintf(stderr,"[texcorr] update seq=%llu tid=%u dst=0x%x sub=%u "
             "src=0x%x pitch=%u depthpitch=%u\n",ac4_texcorr_seq(),
             ac4_teb_r32(c,0x24),arg(c,1),arg(c,2),arg(c,4),arg(c,5),arg(c,6));
-    if(M->out_arg>=0&&M->out_iface>=0&&!enum_oob&&gok(c,arg(c,1+M->out_arg),4))
+    if(M->out_arg>=0&&M->out_iface>=0&&!enum_oob&&
+       !getbuffer_bad&&!soft_adapter&&
+       gok(c,arg(c,1+M->out_arg),4))
         metal_forward_create(c,iface,method,mem_r32(c,arg(c,1+M->out_arg)));
     if(method==0||(method==6&&(iface<=3||iface==30))){ /* QI / IDXGIObject::GetParent */
         uint32_t g=arg(c,1),out=arg(c,2); int target=-1;
         if(gok(c,g,16)){ uint32_t a=mem_r32(c,g),b=mem_r32(c,g+4);
             if(a==0x77db970fu&&b==0x48ba6276u) target=30;      /* IDXGIDevice1 */
+            else if(a==0x05008617u&&b==0x4051fbfdu) target=30; /* IDXGIDevice2 */
+            else if(a==0x29038f61u&&b==0x46263839u) target=1;  /* IDXGIAdapter1 */
             else if(a==0x54ec77fau&&b==0x44e61377u) target=30; /* IDXGIDevice */
             else if(a==0x2411e7e1u&&b==0x4ccf12acu) target=1;  /* IDXGIAdapter */
             else if(a==0x770aae78u&&b==0x4dbaf26fu) target=0;  /* IDXGIFactory1 */
@@ -2302,10 +2404,24 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
             else if(a==0&&b==0) target=iface;                  /* IUnknown */
             fprintf(stderr,"[d3d] %s guid=%08x-%08x target_iface=%d\n",
                 method==0?"QueryInterface":"GetParent",a,b,target); }
-        if(target>=0){ uint32_t nv=(target==iface)?self:ac4_d3d_new(c,target);
-            if(gok(c,out,4)) mem_w32(c,out,nv); if(target==iface&&o) o->ref++;
+        if(target>=0){
+            int sing_existed=(target==0&&factory_va)||
+                (target==1&&adapter_va)||(target==2&&output_va);
+            uint32_t nv=(target==iface)?self:
+                target==0?ac4_d3d_factory(c):
+                target==1?(adapter_va?adapter_va:
+                    (adapter_va=ac4_d3d_new(c,1))):
+                target==2?(output_va?output_va:
+                    (output_va=ac4_d3d_new(c,2))):
+                ac4_d3d_new(c,target);
+            if(gok(c,out,4)) mem_w32(c,out,nv);
+            if(target==iface&&o) o->ref++;
+            else if(sing_existed){ /* factory getter AddRef'd */
+                if(target!=0){ Obj*so=find_obj(nv);
+                    if(so) so->ref++; }
+                note21(AC4_NOTE21_SINGLETON); }
             if(nv!=self){ Obj*no=find_obj(nv);
-                if(no&&o){ memcpy(no->desc,o->desc,64);
+                if(no&&o&&!sing_existed){ memcpy(no->desc,o->desc,64);
                     no->resource=o->resource; no->aux=o->aux; }
                 /* phase58: QI handle must alias same Metal object,
                  * else bindings split across two backend entries */
@@ -2318,7 +2434,8 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
         else { if(gok(c,out,4)) mem_w32(c,out,0); ret=0x80004002u; } /* E_NOINTERFACE */
     } else if(method==1){ ret=o?(uint32_t)++o->ref:2; }
     else if(method==2){ ret=(o&&o->ref>0)?(uint32_t)--o->ref:0;
-        if(o&&o->ref==0&&self!=device_va&&self!=context_va){
+        if(o&&o->ref==0&&self!=device_va&&self!=context_va&&
+           self!=factory_va&&self!=adapter_va&&self!=output_va){
             astc_view_track_clear(self); /* phase 40, empty unless upload */
             if(o->map_va) ac4_heap_free(c,o->map_va);
             ac4_heap_free(c,self);
@@ -2337,21 +2454,49 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
     } else if(iface==AC4_IF_ADAPTER&&(method==8||method==10)){
         fill_adapter_desc(c,arg(c,1),method==10);
     } else if(iface==AC4_IF_OUTPUT&&method==7){ fill_output_desc(c,arg(c,1));
-    } else if(iface==AC4_IF_OUTPUT&&method==8){ /* GetDisplayModeList */
-        uint32_t num=arg(c,3),desc=arg(c,4);
+    } else if(iface==AC4_IF_OUTPUT&&method==8){ /* GetDisplayModeList:
+        * Round21 respect *pNumModes capacity (was: wrote a mode
+        * even with capacity 0 = guest buffer overflow). */
+        uint32_t num=arg(c,3),desc=arg(c,4); note21(AC4_NOTE21_MODE_LIST);
         if(gok(c,num,4)){ if(!desc) mem_w32(c,num,1);
-            else { fill_mode(c,desc,arg(c,1)); mem_w32(c,num,1); } }
+            else if(mem_r32(c,num)>=1){ fill_mode(c,desc,arg(c,1));
+                mem_w32(c,num,1); }
+            else { mem_w32(c,num,0); note21(AC4_NOTE21_MODE_CAP); } }
     } else if(iface==AC4_IF_OUTPUT&&method==9){ /* FindClosestMatchingMode */
+        note21(AC4_NOTE21_CLOSEST);
         fill_mode(c,arg(c,2),gok(c,arg(c,1),28)?mem_r32(c,arg(c,1)+16):28);
-    } else if(iface==AC4_IF_SWAPCHAIN&&method==8){ /* Present */
+    } else if(iface==AC4_IF_SWAPCHAIN&&method==8){ /* Present:
+        * Round21 sync/flags census; DXGI_PRESENT_TEST must not
+        * present (was: full present + count, so an occlusion
+        * probe advanced the frame). TEST returns
+        * DXGI_STATUS_OCCLUDED while backgrounded, S_OK else.
+        * Sync pacing stays displaySync + guarded bound2. */
+        uint32_t sync21=arg(c,1),pflags21=arg(c,2);
+        switch(ac4_metal_present_sync_bucket(sync21)){
+        case 0: note21(AC4_NOTE21_SYNC0); break;
+        case 1: note21(AC4_NOTE21_SYNC1); break;
+        case 2: note21(AC4_NOTE21_SYNC_GT1); break;
+        default: note21(AC4_NOTE21_SYNC_INVALID); break; }
+        if(pflags21&0x1u) note21(AC4_NOTE21_FLAG_TEST);
+        if(pflags21&0x8u) note21(AC4_NOTE21_FLAG_DONOTWAIT);
+        if(pflags21&0x200u){ note21(AC4_NOTE21_FLAG_TEARING);
+            if(sync21!=0||!(o&&(o->desc[14]&0x800u)))
+                note21(AC4_NOTE21_TEARING_INVALID); }
+        if(ac4_metal_present_unknown_flags(pflags21))
+            note21(AC4_NOTE21_FLAG_UNKNOWN);
+        int present_test21=(pflags21&0x1u)!=0;
+        if(present_test21&&metal_on()&&ac4_metal_is_background()){
+            ret=0x087a0001u; /* DXGI_STATUS_OCCLUDED */
+            note21(AC4_NOTE21_TEST_OCCLUDED); }
         if(reg34_enabled()){ reg34_present++;
             if(reg34_present%1000==0) reg34_dump("present-sample"); }
         if(ac4_watch36_on()&&o){ static unsigned w36_every;
             if(!w36_every){ const char*e=getenv("AC4_TRACE_WATCH36_EVERY");
                 w36_every=e?(unsigned)atoi(e):1000; if(!w36_every)w36_every=1000; }
             if((o->aux+1)%w36_every==0) w36_sample(c,o->aux+1,"sample"); }
-        if(metal_on()) ac4_metal_present(self,arg(c,1));
-        if(o) o->aux++;
+        if(!present_test21){
+            if(metal_on()) ac4_metal_present_ex(self,sync21,pflags21);
+            if(o){ o->aux++; last_present_count21=o->aux; } }
         if(!o||o->aux<=5||o->aux%30==0)
           fprintf(stderr,"[d3d] Present #%u sync=%u flags=0x%x\n",
             o?o->aux:0,arg(c,1),arg(c,2));
@@ -2368,22 +2513,146 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
               o->aux,arg(c,1),
               (unsigned long long)ts.tv_sec*1000ull+ts.tv_nsec/1000000); } }
         { const char*pc=getenv("AC4_PRESENT_CAP");
-          if(pc&&o&&o->aux>=(uint32_t)atoi(pc)&&atoi(pc)>0){
+          if(pc&&o&&!present_test21&&o->aux>=(uint32_t)atoi(pc)&&atoi(pc)>0){
             fprintf(stderr,"[d3d] PRESENT CAP %s reached, census dump + clean exit\n",pc);
             if(ac4_watch36_on()&&o) w36_sample(c,o->aux,"cap-final");
             ac4_arena_stats_dump(); ac4_d3d_census_dump(); fflush(stderr); exit(42); } }
     } else if(iface==AC4_IF_SWAPCHAIN&&method==9){ /* GetBuffer */
-        Obj*bb=find_obj(gok(c,arg(c,3),4)?mem_r32(c,arg(c,3)):0);
+        note21(AC4_NOTE21_GETBUFFER);
+        if(getbuffer_bad){ note21(AC4_NOTE21_GETBUFFER_BAD);
+            if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),0);
+            ret=getbuffer_bad_riid?0x80004002u:0x887a0001u;
+        }
+        Obj*bb=getbuffer_bad?NULL:
+            find_obj(gok(c,arg(c,3),4)?mem_r32(c,arg(c,3)):0);
         if(bb&&o&&o->desc[0]){ memset(bb->desc,0,64);
             bb->desc[0]=o->desc[0]; bb->desc[1]=o->desc[1]; /* w,h */
             bb->desc[2]=1; bb->desc[3]=1; bb->desc[4]=o->desc[4]; /* mips,array,fmt */
-            bb->desc[5]=o->desc[7]; bb->desc[7]=0x20; } /* samples, bind RT */
+            /* Round21: sample quality was dropped and 0x20 was
+             * written into Usage (word7) leaving BindFlags
+             * (word8) 0 -- guest read a non-renderable
+             * backbuffer desc. Bind from swapchain usage. */
+            bb->desc[5]=o->desc[7]; bb->desc[6]=o->desc[8];
+            bb->desc[7]=0; /* D3D11_USAGE_DEFAULT */
+            bb->desc[8]=ac4_metal_backbuffer_bind(o->desc[9]); }
         fprintf(stderr,"[d3d] backbuffer %ux%u fmt=%u\n",
             bb?bb->desc[0]:0,bb?bb->desc[1]:0,bb?bb->desc[4]:0);
     } else if(iface==AC4_IF_SWAPCHAIN&&method==12){ fill_swap_desc(c,o,arg(c,1));
+    } else if(iface==AC4_IF_SWAPCHAIN&&method==10){
+        /* SetFullscreenState: was generic S_OK, state lost;
+         * GetFullscreenState always reported windowed. Store
+         * in desc Windowed + resource=target output. */
+        note21(AC4_NOTE21_FS_SET);
+        if(o){ o->desc[12]=arg(c,1)?0:1;
+            o->resource=arg(c,1)?arg(c,2):0; }
     } else if(iface==AC4_IF_SWAPCHAIN&&method==11){ /* GetFullscreenState */
-        if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),0);
+        note21(AC4_NOTE21_FS_GET);
+        if(gok(c,arg(c,1),4))
+            mem_w32(c,arg(c,1),(o&&o->desc[12]==0)?1:0);
+        if(gok(c,arg(c,2),4)){ uint32_t outp=(o&&o->desc[12]==0)?
+                o->resource:0;
+            mem_w32(c,arg(c,2),outp);
+            Obj*oo=outp?find_obj(outp):NULL; if(oo) oo->ref++; }
+    } else if(iface==AC4_IF_SWAPCHAIN&&method==13){
+        /* ResizeBuffers(count,w,h,format,flags): desc was
+         * never updated (GetDesc/GetBuffer kept old size/fmt)
+         * and 0 dims clamped to 1x1 in the backend. Resolve
+         * 0=window size, 0 count/format=keep, store all. */
+        note21(AC4_NOTE21_RESIZE);
+        if(!arg(c,2)||!arg(c,3)) note21(AC4_NOTE21_RESIZE_ZERO);
+        if(arg(c,4)&&(o&&arg(c,4)!=o->desc[4]))
+            note21(AC4_NOTE21_RESIZE_FMT);
+        if(arg(c,1)&&(o&&arg(c,1)!=o->desc[10]))
+            note21(AC4_NOTE21_RESIZE_BUFCOUNT);
+        if(o&&arg(c,5)!=o->desc[14]) note21(AC4_NOTE21_RESIZE_FLAGS);
+        if(o){ if(arg(c,1)) o->desc[10]=arg(c,1);
+            o->desc[0]=ac4_metal_swap_dim(arg(c,2),ac4_display_w());
+            o->desc[1]=ac4_metal_swap_dim(arg(c,3),ac4_display_h());
+            if(arg(c,4)) o->desc[4]=arg(c,4);
+            o->desc[14]=arg(c,5); }
+    } else if(iface==AC4_IF_SWAPCHAIN&&method==14){
+        /* ResizeTarget(mode): update target mode in desc;
+         * buffers change on the following ResizeBuffers. */
+        note21(AC4_NOTE21_RESIZE_TARGET);
+        if(o&&gok(c,arg(c,1),28)){ uint32_t m=arg(c,1);
+            if(mem_r32(c,m)) o->desc[0]=mem_r32(c,m);
+            if(mem_r32(c,m+4)) o->desc[1]=mem_r32(c,m+4);
+            o->desc[2]=mem_r32(c,m+8); o->desc[3]=mem_r32(c,m+12);
+            if(mem_r32(c,m+16)) o->desc[4]=mem_r32(c,m+16); }
+    } else if(iface==AC4_IF_SWAPCHAIN&&method==15){
+        note21(AC4_NOTE21_CONTAINING); /* generic singleton out */
+    } else if(iface==AC4_IF_SWAPCHAIN&&method==16){
+        note21(AC4_NOTE21_FRAMESTATS);
+        fill_frame_stats(c,arg(c,1),o?o->aux:last_present_count21);
+    } else if(iface==AC4_IF_OUTPUT&&method==18){
+        note21(AC4_NOTE21_FRAMESTATS);
+        fill_frame_stats(c,arg(c,1),last_present_count21);
+    } else if(iface==AC4_IF_FACTORY&&method==8){
+        /* MakeWindowAssociation(hwnd,flags): store on factory
+         * desc; GetWindowAssociation read uninitialized out. */
+        note21(AC4_NOTE21_ASSOC_SET);
+        if(o){ o->desc[0]=arg(c,1); o->desc[1]=arg(c,2); }
+    } else if(iface==AC4_IF_FACTORY&&method==9){
+        note21(AC4_NOTE21_ASSOC_GET);
+        if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),o?o->desc[0]:0);
+    } else if(iface==AC4_IF_FACTORY&&method==11){
+        /* CreateSoftwareAdapter: no software rasterizer here;
+         * was minting the hardware adapter singleton. */
+        note21(AC4_NOTE21_DXGI_OTHER);
         if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),0);
+        ret=0x887a0004u; /* DXGI_ERROR_UNSUPPORTED */
+    } else if(iface==AC4_IF_FACTORY&&method==13){
+        note21(AC4_NOTE21_ISCURRENT); ret=1; /* BOOL TRUE, was 0 */
+    } else if(iface==AC4_IF_ADAPTER&&method==9){
+        /* CheckInterfaceSupport(riid,pUMDVersion): version out
+         * was never written. */
+        if(gok(c,arg(c,2),8)){ mem_w32(c,arg(c,2),0);
+            mem_w32(c,arg(c,2)+4,0); }
+    } else if(iface==30&&method==8){
+        /* CreateSurface: no DXGI surface iface; null + NOTIMPL
+         * instead of S_OK with uninitialized out pointer. */
+        note21(AC4_NOTE21_DXGI_OTHER);
+        if(gok(c,arg(c,5),4)) mem_w32(c,arg(c,5),0);
+        ret=0x80004001u; /* E_NOTIMPL */
+    } else if(iface==30&&method==9){
+        /* QueryResourceResidency(res,status,num): fill FULLY
+         * RESIDENT (was uninitialized status array). */
+        uint32_t n=arg(c,3); if(n>1024)n=1024;
+        for(uint32_t i=0;i<n;i++)
+            if(gok(c,arg(c,2)+4*i,4)) mem_w32(c,arg(c,2)+4*i,1);
+    } else if(iface==30&&method==10){ /* SetGPUThreadPriority */
+        int32_t pr=(int32_t)arg(c,1);
+        if(pr<-7)pr=-7; if(pr>7)pr=7;
+        if(o) o->desc[0]=(uint32_t)pr;
+    } else if(iface==30&&method==11){ /* GetGPUThreadPriority */
+        if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),o?o->desc[0]:0);
+    } else if(iface==30&&method==12){ /* SetMaximumFrameLatency:
+        * store truthfully (0=default 3, clamp 16); present
+        * bound2 guarded, not re-paced from this value. */
+        max_frame_latency21=ac4_metal_latency_clamp(arg(c,1));
+        note21(AC4_NOTE21_LATENCY_SET);
+        if(metal_on()) ac4_metal_note21(
+            AC4_NOTE21_LATENCY_VALUE,max_frame_latency21);
+    } else if(iface==30&&method==13){ /* GetMaximumFrameLatency */
+        note21(AC4_NOTE21_LATENCY_GET);
+        if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),max_frame_latency21);
+    } else if(iface==30&&method==14){ note21(AC4_NOTE21_OFFER);
+    } else if(iface==30&&method==15){ /* ReclaimResources:
+        * pDiscarded BOOLs = FALSE (nothing was offered away) */
+        note21(AC4_NOTE21_RECLAIM);
+        uint32_t n=arg(c,1); if(n>1024)n=1024;
+        for(uint32_t i=0;i<n;i++)
+            if(gok(c,arg(c,3)+4*i,4)) mem_w32(c,arg(c,3)+4*i,0);
+    } else if((iface<=3||iface==30)&&method==5){
+        /* GetPrivateData: nothing stored; NOT_FOUND + size 0
+         * (was S_OK with uninitialized size/data). */
+        note21(AC4_NOTE21_DXGI_OTHER);
+        if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),0);
+        ret=DXGI_ERROR_NOT_FOUND;
+    } else if((iface<=3||iface==30)&&(method==3||method==4)){
+        note21(AC4_NOTE21_DXGI_OTHER); /* SetPrivateData not stored */
+    } else if(iface==AC4_IF_OUTPUT&&method>=11&&method<=17){
+        note21(AC4_NOTE21_DXGI_OTHER); /* ownership/gamma/surface */
     } else if(iface==AC4_IF_SWAPCHAIN&&method==17){ /* GetLastPresentCount */
         if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),o?o->aux:0);
     } else if(iface==AC4_IF_DEVICE&&method==29){ /* CheckFormatSupport */
@@ -2479,8 +2748,8 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
         if(metal_on()) ac4_metal_note20(AC4_NOTE20_Q_DATASIZE,0);
         ret=(iface==28)?8:ac4_metal_query_data_size(
             o?o->desc[0]:0);
-    } else if(iface==30&&method==14){
-        /* Round20 EnqueueSetEvent: flush queued work, then
+    } else if(iface==30&&method==16){
+        /* Round20 EnqueueSetEvent (round21 slot 16, Device2): flush queued work, then
          * signal the guest event (was never signalled). */
         if(metal_on()){ ac4_metal_note20(
                 AC4_NOTE20_FENCE_ENQ,0);

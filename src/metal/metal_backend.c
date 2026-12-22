@@ -77,12 +77,71 @@ void ac4_metal_set_drawable_source(void*layer){ (void)layer; }
 
 void ac4_metal_create_swapchain(Ac4MetalHandle h,const Ac4SwapDesc*d){
     pthread_mutex_lock(&lock); if(!inited)ac4_metal_init(NULL);
-    Res*r=new_res(h,6); if(r&&d){r->format=d->format;r->bytes=d->width*d->height*4;}
+    Res*r=new_res(h,6); if(r&&d){r->format=d->format;r->bytes=d->width*d->height*4;
+        st.swap_w=d->width; st.swap_h=d->height;}
     swapchain_h59=h;
     st.commands++; pthread_mutex_unlock(&lock); }
 void ac4_metal_swapchain_resize(Ac4MetalHandle h,uint32_t w,uint32_t ht){
     pthread_mutex_lock(&lock); Res*r=find_res(h);
     if(r) r->bytes=w*ht*4; st.commands++; pthread_mutex_unlock(&lock); }
+void ac4_metal_swapchain_resize2(Ac4MetalHandle h,uint32_t w,uint32_t ht,
+    uint32_t format,uint32_t buffer_count,uint32_t flags){
+    (void)buffer_count;(void)flags; /* census at dispatcher */
+    pthread_mutex_lock(&lock); Res*r=find_res(h);
+    if(r){ r->bytes=w*ht*4; if(format) r->format=format; }
+    st.swap_w=w; st.swap_h=ht;
+    st.commands++; pthread_mutex_unlock(&lock); }
+int ac4_metal_is_background(void){ return background60; }
+void ac4_metal_note21(uint32_t kind,uint32_t n){
+    pthread_mutex_lock(&lock);
+    switch(kind){
+    case AC4_NOTE21_SWAP_CREATE: st.swap_create++; break;
+    case AC4_NOTE21_SWAP_ZERO: st.swap_create_zero++; break;
+    case AC4_NOTE21_SWAP_MSAA: st.swap_create_msaa++; break;
+    case AC4_NOTE21_SWAP_FLIP: st.swap_create_flip++; break;
+    case AC4_NOTE21_SWAP_TEARING: st.swap_create_tearing++; break;
+    case AC4_NOTE21_SWAP_MODESWITCH: st.swap_create_modeswitch++; break;
+    case AC4_NOTE21_FMT_RGBA: st.swap_fmt_rgba++; break;
+    case AC4_NOTE21_FMT_BGRA: st.swap_fmt_bgra++; break;
+    case AC4_NOTE21_FMT_SRGB: st.swap_fmt_srgb++; break;
+    case AC4_NOTE21_FMT_OTHER: st.swap_fmt_other++; break;
+    case AC4_NOTE21_SYNC0: st.pres_sync0++; break;
+    case AC4_NOTE21_SYNC1: st.pres_sync1++; break;
+    case AC4_NOTE21_SYNC_GT1: st.pres_sync_gt1++; break;
+    case AC4_NOTE21_SYNC_INVALID: st.pres_sync_invalid++; break;
+    case AC4_NOTE21_FLAG_TEST: st.pres_flag_test++; break;
+    case AC4_NOTE21_FLAG_DONOTWAIT: st.pres_flag_donotwait++; break;
+    case AC4_NOTE21_FLAG_TEARING: st.pres_flag_tearing++; break;
+    case AC4_NOTE21_FLAG_UNKNOWN: st.pres_flag_unknown++; break;
+    case AC4_NOTE21_TEST_OCCLUDED: st.pres_test_occluded++; break;
+    case AC4_NOTE21_TEARING_INVALID: st.pres_tearing_invalid++; break;
+    case AC4_NOTE21_RESIZE: st.swap_resize++; break;
+    case AC4_NOTE21_RESIZE_ZERO: st.swap_resize_zero++; break;
+    case AC4_NOTE21_RESIZE_FMT: st.swap_resize_fmt++; break;
+    case AC4_NOTE21_RESIZE_BUFCOUNT: st.swap_resize_bufcount++; break;
+    case AC4_NOTE21_RESIZE_FLAGS: st.swap_resize_flags++; break;
+    case AC4_NOTE21_RESIZE_TARGET: st.swap_resize_target++; break;
+    case AC4_NOTE21_FS_SET: st.swap_fullscreen_set++; break;
+    case AC4_NOTE21_FS_GET: st.swap_fullscreen_get++; break;
+    case AC4_NOTE21_GETBUFFER: st.swap_getbuffer++; break;
+    case AC4_NOTE21_GETBUFFER_BAD: st.swap_getbuffer_bad++; break;
+    case AC4_NOTE21_FRAMESTATS: st.swap_framestats++; break;
+    case AC4_NOTE21_CONTAINING: st.swap_containing++; break;
+    case AC4_NOTE21_MODE_LIST: st.output_mode_list++; break;
+    case AC4_NOTE21_MODE_CAP: st.output_mode_cap++; break;
+    case AC4_NOTE21_CLOSEST: st.output_closest++; break;
+    case AC4_NOTE21_ASSOC_SET: st.factory_assoc_set++; break;
+    case AC4_NOTE21_ASSOC_GET: st.factory_assoc_get++; break;
+    case AC4_NOTE21_ISCURRENT: st.factory_iscurrent++; break;
+    case AC4_NOTE21_LATENCY_SET: st.latency_set++; break;
+    case AC4_NOTE21_LATENCY_GET: st.latency_get++; break;
+    case AC4_NOTE21_OFFER: st.offer_calls++; break;
+    case AC4_NOTE21_RECLAIM: st.reclaim_calls++; break;
+    case AC4_NOTE21_SINGLETON: st.dxgi_singleton_reuse++; break;
+    case AC4_NOTE21_DXGI_OTHER: st.dxgi_other++; break;
+    case AC4_NOTE21_LATENCY_VALUE: st.latency_value=n; break;
+    default: break; }
+    pthread_mutex_unlock(&lock); }
 void ac4_metal_alias_resource(Ac4MetalHandle alias,Ac4MetalHandle target){
     pthread_mutex_lock(&lock); if(!inited)ac4_metal_init(NULL);
     Res*t=find_res(target);
@@ -126,7 +185,9 @@ void ac4_metal_set_background(int background){
     pthread_mutex_lock(&lock); background60=background?1:0;
     pthread_mutex_unlock(&lock); }
 void ac4_metal_present(Ac4MetalHandle h,uint32_t sync){
-    (void)sync; pthread_mutex_lock(&lock);
+    ac4_metal_present_ex(h,sync,0); }
+void ac4_metal_present_ex(Ac4MetalHandle h,uint32_t sync,uint32_t flags){
+    (void)sync;(void)flags; pthread_mutex_lock(&lock);
     if(h&&find_res(h))swapchain_h59=h;
     st.presents++;
     if(background60) st.background_presents++;

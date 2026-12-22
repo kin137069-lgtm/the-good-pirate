@@ -154,7 +154,14 @@ typedef struct { uint32_t width, height, mip_levels, array_size, format,
                   * so existing positional initializers zero-fill it. */
                  uint32_t astc_mtl_format_override; } Ac4Tex2DDesc;
 typedef struct { uint32_t width, height, format, refresh_num, refresh_den,
-                 sample_count, buffer_count, windowed; } Ac4SwapDesc;
+                 sample_count, buffer_count, windowed;
+                 /* Round21 appended (positional initializers
+                  * zero-fill): DXGI_SWAP_EFFECT + swapchain
+                  * flags (ALLOW_MODE_SWITCH=2, ALLOW_TEARING=
+                  * 0x800) were dropped at CreateSwapChain, so
+                  * ResizeBuffers/fullscreen/tearing checks had
+                  * no truthful desc to judge against. */
+                 uint32_t swap_effect, flags; } Ac4SwapDesc;
 typedef struct { uint32_t format, dimension, a, b, c;
                  /* Phase 40: ASTC view-format override, mirroring
                   * Ac4Tex2DDesc.astc_mtl_format_override. 0 = none
@@ -216,6 +223,13 @@ int  ac4_metal_is_apple(void); /* 1 real Metal, 0 recording backend */
 /* Device / swapchain */
 void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d);
 void ac4_metal_swapchain_resize(Ac4MetalHandle h, uint32_t w, uint32_t ht);
+/* Round21: ResizeBuffers carries BufferCount/NewFormat/Flags
+ * too (0 count/format = keep existing); the old resize dropped
+ * all three, so a format-changing resize kept blitting the old
+ * format. flags is stored verbatim. */
+void ac4_metal_swapchain_resize2(Ac4MetalHandle h, uint32_t w,
+    uint32_t ht, uint32_t format, uint32_t buffer_count,
+    uint32_t flags);
 /* Phase 58: IDXGISwapChain::GetBuffer returns a NEW guest handle for
  * the swapchain texture. It was never registered with the backend, so
  * an RTV created on the backbuffer resolved to no Metal texture and
@@ -226,6 +240,13 @@ void ac4_metal_alias_resource(Ac4MetalHandle alias, Ac4MetalHandle target);
 void ac4_metal_alias_context(Ac4MetalHandle alias, Ac4MetalHandle target);
 void ac4_metal_ctx_set_deferred(Ac4MetalHandle ctx, int deferred);
 void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval);
+/* Round21: Present flags (DXGI_PRESENT_*) were dropped at the
+ * dispatcher. TEST is handled there (no present at all);
+ * DO_NOT_WAIT exposure (would-be WAS_STILL_DRAWING at the
+ * guarded present bound 2) is counted here, bound unchanged. */
+void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
+                          uint32_t flags);
+int ac4_metal_is_background(void); /* round21 Present TEST */
 void ac4_metal_set_drawable_source(void *cametal_layer); /* app shell, Apple */
 /* Phase 60: app lifecycle. While backgrounded, iOS forbids GPU
  * submission (device 0.58: ~20x "Insufficient Permission to
@@ -401,6 +422,60 @@ enum { AC4_NOTE20_COM_DEV=0, AC4_NOTE20_COM_CTX,
        AC4_NOTE20_FENCE_ENQ, AC4_NOTE20_FENCE_SIG,
        AC4_NOTE20_FENCE_INV, AC4_NOTE20_WAIT_VBLANK };
 void ac4_metal_note20(uint32_t kind, uint32_t n);
+/* Round21 census notes from the DXGI dispatcher (swapchain/
+ * present/output surface lives there, counters in stats).
+ * LATENCY_VALUE sets the gauge to n; the rest increment. */
+enum { AC4_NOTE21_SWAP_CREATE=0, AC4_NOTE21_SWAP_ZERO,
+       AC4_NOTE21_SWAP_MSAA, AC4_NOTE21_SWAP_FLIP,
+       AC4_NOTE21_SWAP_TEARING, AC4_NOTE21_SWAP_MODESWITCH,
+       AC4_NOTE21_FMT_RGBA, AC4_NOTE21_FMT_BGRA,
+       AC4_NOTE21_FMT_SRGB, AC4_NOTE21_FMT_OTHER,
+       AC4_NOTE21_SYNC0, AC4_NOTE21_SYNC1, AC4_NOTE21_SYNC_GT1,
+       AC4_NOTE21_SYNC_INVALID, AC4_NOTE21_FLAG_TEST,
+       AC4_NOTE21_FLAG_DONOTWAIT, AC4_NOTE21_FLAG_TEARING,
+       AC4_NOTE21_FLAG_UNKNOWN, AC4_NOTE21_TEST_OCCLUDED,
+       AC4_NOTE21_TEARING_INVALID,
+       AC4_NOTE21_RESIZE, AC4_NOTE21_RESIZE_ZERO,
+       AC4_NOTE21_RESIZE_FMT, AC4_NOTE21_RESIZE_BUFCOUNT,
+       AC4_NOTE21_RESIZE_FLAGS, AC4_NOTE21_RESIZE_TARGET,
+       AC4_NOTE21_FS_SET, AC4_NOTE21_FS_GET,
+       AC4_NOTE21_GETBUFFER, AC4_NOTE21_GETBUFFER_BAD,
+       AC4_NOTE21_FRAMESTATS, AC4_NOTE21_CONTAINING,
+       AC4_NOTE21_MODE_LIST, AC4_NOTE21_MODE_CAP,
+       AC4_NOTE21_CLOSEST, AC4_NOTE21_ASSOC_SET,
+       AC4_NOTE21_ASSOC_GET, AC4_NOTE21_ISCURRENT,
+       AC4_NOTE21_LATENCY_SET, AC4_NOTE21_LATENCY_GET,
+       AC4_NOTE21_LATENCY_VALUE, AC4_NOTE21_OFFER,
+       AC4_NOTE21_RECLAIM, AC4_NOTE21_SINGLETON,
+       AC4_NOTE21_DXGI_OTHER };
+void ac4_metal_note21(uint32_t kind, uint32_t n);
+/* Round21 pure DXGI helpers (host-tested). Present flags:
+ * TEST=1 DO_NOT_SEQUENCE=2 RESTART=4 DO_NOT_WAIT=8
+ * RESTRICT_TO_OUTPUT=0x10 STEREO_PREFER_RIGHT=0x20
+ * STEREO_TEMPORARY_MONO=0x40 USE_DURATION=0x100
+ * ALLOW_TEARING=0x200. Sync bucket 0/1/2(=2..4)/3(>4).
+ * Swap format bucket 0 RGBA8 1 BGRA8/BGRX8 2 sRGB 3 other.
+ * Frame latency: 0 resets to default 3, range 1..16.
+ * Resize/create dimension 0 = output-window size. */
+static inline uint32_t ac4_metal_present_unknown_flags(uint32_t f){
+    return f & ~0x37fu; }
+static inline int ac4_metal_present_sync_bucket(uint32_t sync){
+    return sync==0?0:sync==1?1:sync<=4?2:3; }
+static inline int ac4_metal_swap_fmt_bucket(uint32_t fmt){
+    if(fmt==27||fmt==28) return 0;
+    if(fmt==87||fmt==88||fmt==90||fmt==92) return 1;
+    if(fmt==29||fmt==91||fmt==93) return 2;
+    return 3; }
+static inline uint32_t ac4_metal_latency_clamp(uint32_t v){
+    return v==0?3u:v>16?16u:v; }
+static inline uint32_t ac4_metal_swap_dim(uint32_t v, uint32_t fallback){
+    return v?v:fallback; }
+static inline uint32_t ac4_metal_backbuffer_bind(uint32_t usage){
+    /* DXGI_USAGE -> D3D11_BIND: SHADER_INPUT 0x10->0x8,
+     * RENDER_TARGET_OUTPUT 0x20->0x20, UNORDERED_ACCESS
+     * 0x400->0x80. Was: 0x20 written into Usage, Bind=0. */
+    return ((usage&0x10u)?0x8u:0u)|((usage&0x20u)?0x20u:0u)|
+           ((usage&0x400u)?0x80u:0u); }
 
 /* Map/Unmap: constant buffers (Map x1,066,772 census) go through a
  * triple-buffered ring: Map returns host pointer into ring segment,
@@ -958,6 +1033,47 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           map_deferred, map_deferred_badtype,
                           map_tex_slice, map_buf_sub,
                           map_unknown_flags;
+                 /* Round21 DXGI swapchain/present/output
+                  * (appended). Create: zero w/h (was 1x1
+                  * clamp), MSAA sample>1 (backend forces 1),
+                  * flip effect, tearing/mode-switch flags,
+                  * format bucket. Present: sync bucket
+                  * (0/1/2-4/>4 invalid), TEST/DO_NOT_WAIT/
+                  * ALLOW_TEARING/unknown flags (all dropped),
+                  * TEST-occluded returns, DO_NOT_WAIT would-
+                  * still-drawing at bound2, tearing flag
+                  * invalid (sync!=0 or no swapchain flag).
+                  * Resize/fullscreen/GetBuffer/frame-stats/
+                  * containing-output/mode-list/window-assoc/
+                  * frame-latency/offer-reclaim census;
+                  * drawable format mismatch (was log-only,
+                  * dirty cleared = permanent stale) + crop
+                  * (min-size copy), adapter/output/factory
+                  * singleton reuse, unhandled DXGI outs. */
+                 uint64_t swap_create, swap_create_zero,
+                          swap_create_msaa, swap_create_flip,
+                          swap_create_tearing,
+                          swap_create_modeswitch,
+                          swap_fmt_rgba, swap_fmt_bgra,
+                          swap_fmt_srgb, swap_fmt_other,
+                          pres_sync0, pres_sync1, pres_sync_gt1,
+                          pres_sync_invalid, pres_flag_test,
+                          pres_flag_donotwait, pres_flag_tearing,
+                          pres_flag_unknown, pres_test_occluded,
+                          pres_would_still, pres_tearing_invalid,
+                          swap_resize, swap_resize_zero,
+                          swap_resize_fmt, swap_resize_bufcount,
+                          swap_resize_flags, swap_resize_target,
+                          swap_fullscreen_set, swap_fullscreen_get,
+                          swap_getbuffer, swap_getbuffer_bad,
+                          swap_framestats, swap_containing,
+                          output_mode_list, output_mode_cap,
+                          output_closest, factory_assoc_set,
+                          factory_assoc_get, factory_iscurrent,
+                          latency_set, latency_get, latency_value,
+                          offer_calls, reclaim_calls,
+                          drawable_fmt_mismatch, drawable_crop,
+                          dxgi_singleton_reuse, dxgi_other;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting

@@ -4587,6 +4587,23 @@ void ac4_metal_swapchain_resize(Ac4MetalHandle h, uint32_t w, uint32_t ht) {
     end_encoders();
     ac4_metal_create_swapchain(h, &d); /* recursive mutex: safe */
 }
+void ac4_metal_swapchain_resize2(Ac4MetalHandle h, uint32_t w,
+    uint32_t ht, uint32_t format, uint32_t buffer_count,
+    uint32_t flags) {
+    AC4_LOCK();
+    ResPtr r = find_res(h);
+    if (r && r->kind == RK_VIEW && r->view_kind == 4) {
+        h = r->resource; r = find_res(h);
+    }
+    if (!r || r->kind != RK_SWAP) return;
+    Ac4SwapDesc d = r->sdesc; d.width = w; d.height = ht;
+    if (format) d.format = format;
+    if (buffer_count) d.buffer_count = buffer_count;
+    d.flags = flags;
+    end_encoders();
+    ac4_metal_create_swapchain(h, &d); /* recursive mutex: safe */
+}
+int ac4_metal_is_background(void) { return G.background.load(); }
 void ac4_metal_alias_resource(Ac4MetalHandle alias, Ac4MetalHandle target) {
     AC4_LOCK(); if (!alias || alias == target) return;
     ResPtr t = find_res(target);
@@ -4620,11 +4637,23 @@ void rotate_ring() {
     }
 }
 void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
+    ac4_metal_present_ex(h, sync_interval, 0);
+}
+void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
+                          uint32_t present_flags) {
     /* Guest threads have no autorelease pool; without this, ObjC
      * temporaries from every present/create accumulate for the
      * life of the thread (RAM climb class). */
     @autoreleasepool {
     AC4_LOCK(); (void)sync_interval;
+    /* Round21: DO_NOT_WAIT would have returned
+     * DXGI_ERROR_WAS_STILL_DRAWING when the guarded present
+     * bound (2 inflight blit CBs) is full. Counted only:
+     * returning it unproven could make the guest drop/retry
+     * frames against the dirty-retry path that works. */
+    if ((present_flags & 0x8u) &&
+        G.present_cb_inflight.load() >= 2)
+        G.stats.pres_would_still++;
     { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
       double now = ts.tv_sec + ts.tv_nsec / 1e9;
       if (G.last_present_t > 0) {
@@ -4692,6 +4721,7 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
         if (!drawable) { G.stats.drawable_skips++;
                          G.stats.present_blit_retries++; }
         else if (drawable.texture.pixelFormat != swap_tex.pixelFormat) {
+            G.stats.drawable_fmt_mismatch++; /* round21 */
             logf_throttled("present format mismatch copy skipped",
                 (uint32_t)drawable.texture.pixelFormat,
                 (uint32_t)swap_tex.pixelFormat);
@@ -4705,6 +4735,9 @@ void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
                      @catch (NSException *e) { enc = nil; }
             if (enc) {
                 id<MTLTexture> dt = drawable.texture;
+                if (dt.width != swap_tex.width ||
+                    dt.height != swap_tex.height)
+                    G.stats.drawable_crop++; /* round21 min-copy */
                 bool pcb_counted = false, pcb_committed = false;
                 @try {
                 [enc copyFromTexture:swap_tex sourceSlice:0 sourceLevel:0
@@ -5733,6 +5766,56 @@ void ac4_metal_note20(uint32_t kind, uint32_t n) {
     case AC4_NOTE20_FENCE_SIG: G.stats.fence_signaled++; break;
     case AC4_NOTE20_FENCE_INV: G.stats.fence_invalid++; break;
     case AC4_NOTE20_WAIT_VBLANK: G.stats.wait_vblank++; break;
+    default: break; }
+}
+void ac4_metal_note21(uint32_t kind, uint32_t n) {
+    AC4_LOCK();
+    switch (kind) {
+    case AC4_NOTE21_SWAP_CREATE: G.stats.swap_create++; break;
+    case AC4_NOTE21_SWAP_ZERO: G.stats.swap_create_zero++; break;
+    case AC4_NOTE21_SWAP_MSAA: G.stats.swap_create_msaa++; break;
+    case AC4_NOTE21_SWAP_FLIP: G.stats.swap_create_flip++; break;
+    case AC4_NOTE21_SWAP_TEARING: G.stats.swap_create_tearing++; break;
+    case AC4_NOTE21_SWAP_MODESWITCH: G.stats.swap_create_modeswitch++; break;
+    case AC4_NOTE21_FMT_RGBA: G.stats.swap_fmt_rgba++; break;
+    case AC4_NOTE21_FMT_BGRA: G.stats.swap_fmt_bgra++; break;
+    case AC4_NOTE21_FMT_SRGB: G.stats.swap_fmt_srgb++; break;
+    case AC4_NOTE21_FMT_OTHER: G.stats.swap_fmt_other++; break;
+    case AC4_NOTE21_SYNC0: G.stats.pres_sync0++; break;
+    case AC4_NOTE21_SYNC1: G.stats.pres_sync1++; break;
+    case AC4_NOTE21_SYNC_GT1: G.stats.pres_sync_gt1++; break;
+    case AC4_NOTE21_SYNC_INVALID: G.stats.pres_sync_invalid++; break;
+    case AC4_NOTE21_FLAG_TEST: G.stats.pres_flag_test++; break;
+    case AC4_NOTE21_FLAG_DONOTWAIT: G.stats.pres_flag_donotwait++; break;
+    case AC4_NOTE21_FLAG_TEARING: G.stats.pres_flag_tearing++; break;
+    case AC4_NOTE21_FLAG_UNKNOWN: G.stats.pres_flag_unknown++; break;
+    case AC4_NOTE21_TEST_OCCLUDED: G.stats.pres_test_occluded++; break;
+    case AC4_NOTE21_TEARING_INVALID: G.stats.pres_tearing_invalid++; break;
+    case AC4_NOTE21_RESIZE: G.stats.swap_resize++; break;
+    case AC4_NOTE21_RESIZE_ZERO: G.stats.swap_resize_zero++; break;
+    case AC4_NOTE21_RESIZE_FMT: G.stats.swap_resize_fmt++; break;
+    case AC4_NOTE21_RESIZE_BUFCOUNT: G.stats.swap_resize_bufcount++; break;
+    case AC4_NOTE21_RESIZE_FLAGS: G.stats.swap_resize_flags++; break;
+    case AC4_NOTE21_RESIZE_TARGET: G.stats.swap_resize_target++; break;
+    case AC4_NOTE21_FS_SET: G.stats.swap_fullscreen_set++; break;
+    case AC4_NOTE21_FS_GET: G.stats.swap_fullscreen_get++; break;
+    case AC4_NOTE21_GETBUFFER: G.stats.swap_getbuffer++; break;
+    case AC4_NOTE21_GETBUFFER_BAD: G.stats.swap_getbuffer_bad++; break;
+    case AC4_NOTE21_FRAMESTATS: G.stats.swap_framestats++; break;
+    case AC4_NOTE21_CONTAINING: G.stats.swap_containing++; break;
+    case AC4_NOTE21_MODE_LIST: G.stats.output_mode_list++; break;
+    case AC4_NOTE21_MODE_CAP: G.stats.output_mode_cap++; break;
+    case AC4_NOTE21_CLOSEST: G.stats.output_closest++; break;
+    case AC4_NOTE21_ASSOC_SET: G.stats.factory_assoc_set++; break;
+    case AC4_NOTE21_ASSOC_GET: G.stats.factory_assoc_get++; break;
+    case AC4_NOTE21_ISCURRENT: G.stats.factory_iscurrent++; break;
+    case AC4_NOTE21_LATENCY_SET: G.stats.latency_set++; break;
+    case AC4_NOTE21_LATENCY_GET: G.stats.latency_get++; break;
+    case AC4_NOTE21_OFFER: G.stats.offer_calls++; break;
+    case AC4_NOTE21_RECLAIM: G.stats.reclaim_calls++; break;
+    case AC4_NOTE21_SINGLETON: G.stats.dxgi_singleton_reuse++; break;
+    case AC4_NOTE21_DXGI_OTHER: G.stats.dxgi_other++; break;
+    case AC4_NOTE21_LATENCY_VALUE: G.stats.latency_value=n; break;
     default: break; }
 }
 void ac4_metal_ctx_set_input_layout(Ac4MetalHandle ctx, Ac4MetalHandle layout) {

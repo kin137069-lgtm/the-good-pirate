@@ -292,7 +292,17 @@ static NSString *AC4BuildVer(void){
                "begin%llu end%llu getdata%llu/%llu/%llu size%llu "
                "fence%llu/%llu/%llu flush%llu vblank%llu "
                "mapflag%llu/%llu/%llu defmap%llu/%llu "
-               "texslice%llu bufsub%llu",
+               "texslice%llu bufsub%llu "
+               "swap21=create%llu zero%llu msaa%llu flip%llu "
+               "tearflag%llu modeswitch%llu fmt%llu/%llu/%llu/%llu "
+               "sync%llu/%llu/%llu/%llu pflag%llu/%llu/%llu/%llu "
+               "testocc%llu wouldstill%llu tearinval%llu "
+               "resize%llu/%llu/%llu/%llu/%llu target%llu "
+               "fs%llu/%llu getbuf%llu/%llu framestats%llu "
+               "containing%llu modes%llu/%llu closest%llu "
+               "assoc%llu/%llu iscurrent%llu latency%llu/%llu/%llu "
+               "offer%llu/%llu drawfmtmis%llu drawcrop%llu "
+               "singleton%llu dxgiother%llu",
                AC4BuildVer(),red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -845,7 +855,56 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.map_deferred,
                (unsigned long long)st.map_deferred_badtype,
                (unsigned long long)st.map_tex_slice,
-               (unsigned long long)st.map_buf_sub);
+               (unsigned long long)st.map_buf_sub,
+               /* round21 swapchain/present/output census */
+               (unsigned long long)st.swap_create,
+               (unsigned long long)st.swap_create_zero,
+               (unsigned long long)st.swap_create_msaa,
+               (unsigned long long)st.swap_create_flip,
+               (unsigned long long)st.swap_create_tearing,
+               (unsigned long long)st.swap_create_modeswitch,
+               (unsigned long long)st.swap_fmt_rgba,
+               (unsigned long long)st.swap_fmt_bgra,
+               (unsigned long long)st.swap_fmt_srgb,
+               (unsigned long long)st.swap_fmt_other,
+               (unsigned long long)st.pres_sync0,
+               (unsigned long long)st.pres_sync1,
+               (unsigned long long)st.pres_sync_gt1,
+               (unsigned long long)st.pres_sync_invalid,
+               (unsigned long long)st.pres_flag_test,
+               (unsigned long long)st.pres_flag_donotwait,
+               (unsigned long long)st.pres_flag_tearing,
+               (unsigned long long)st.pres_flag_unknown,
+               (unsigned long long)st.pres_test_occluded,
+               (unsigned long long)st.pres_would_still,
+               (unsigned long long)st.pres_tearing_invalid,
+               (unsigned long long)st.swap_resize,
+               (unsigned long long)st.swap_resize_zero,
+               (unsigned long long)st.swap_resize_fmt,
+               (unsigned long long)st.swap_resize_bufcount,
+               (unsigned long long)st.swap_resize_flags,
+               (unsigned long long)st.swap_resize_target,
+               (unsigned long long)st.swap_fullscreen_set,
+               (unsigned long long)st.swap_fullscreen_get,
+               (unsigned long long)st.swap_getbuffer,
+               (unsigned long long)st.swap_getbuffer_bad,
+               (unsigned long long)st.swap_framestats,
+               (unsigned long long)st.swap_containing,
+               (unsigned long long)st.output_mode_list,
+               (unsigned long long)st.output_mode_cap,
+               (unsigned long long)st.output_closest,
+               (unsigned long long)st.factory_assoc_set,
+               (unsigned long long)st.factory_assoc_get,
+               (unsigned long long)st.factory_iscurrent,
+               (unsigned long long)st.latency_set,
+               (unsigned long long)st.latency_get,
+               (unsigned long long)st.latency_value,
+               (unsigned long long)st.offer_calls,
+               (unsigned long long)st.reclaim_calls,
+               (unsigned long long)st.drawable_fmt_mismatch,
+               (unsigned long long)st.drawable_crop,
+               (unsigned long long)st.dxgi_singleton_reuse,
+               (unsigned long long)st.dxgi_other);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

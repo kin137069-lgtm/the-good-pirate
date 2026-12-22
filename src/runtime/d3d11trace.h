@@ -11,6 +11,7 @@ enum { AC4_IF_FACTORY=0,AC4_IF_ADAPTER,AC4_IF_OUTPUT,AC4_IF_SWAPCHAIN,
 uint32_t ac4_d3d_new(Cpu*c,int iface);          /* guest COM object */
 uint32_t ac4_d3d_device(Cpu*c);                 /* singleton device */
 uint32_t ac4_d3d_context(Cpu*c);                /* singleton context */
+uint32_t ac4_d3d_factory(Cpu*c);                /* singleton factory (round21) */
 void ac4_d3d_set_creation_flags(uint32_t f);
 void ac4_d3d_census_dump(void);                 /* counts to stderr */
 /* Phase 38 shared scene state (state-driven menu confirm). */

@@ -2436,7 +2436,7 @@ void ac4_boot_D3D11CreateDevice(Cpu*c){
     ret_s(c,0,10); }
 void ac4_boot_CreateDXGIFactory1(Cpu*c){
     fprintf(stderr,"AC4 CreateDXGIFactory1 riid=0x%x (traced COM)\n",arg(c,0));
-    if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),ac4_d3d_new(c,AC4_IF_FACTORY));
+    if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),ac4_d3d_factory(c)) /* round21 singleton */;
     ret_s(c,0,2); }
 /* ID3DBlob traced (phase 7): D3DCompile E_FAIL made the game deref
  * a null blob after main-window creation. Return a blob wrapping a
