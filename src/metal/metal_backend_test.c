@@ -78,7 +78,8 @@ int main(void){
  assert(!ac4_metal_fetch_oob(0,100,100));
  assert(ac4_metal_fetch_oob(0,101,100));
  assert(ac4_metal_fetch_oob(-1,50,100));
- assert(!ac4_metal_fetch_oob(0,999999,0)); /* unguarded */
+ assert(!ac4_metal_fetch_oob(0,999999,AC4_VB_UNGUARDED));
+ assert(ac4_metal_fetch_oob(0,1,0)); /* bound, too small */
  /* round3 log gate exactness */
  assert(ac4_metal_log_gate(1)&&ac4_metal_log_gate(3));
  assert(!ac4_metal_log_gate(4)&&!ac4_metal_log_gate(999));

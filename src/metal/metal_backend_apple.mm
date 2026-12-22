@@ -3590,7 +3590,7 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
         } else need_v[e.slot] = std::max(need_v[e.slot], end);
     }
     auto slot_cap = [&](int slot, uint32_t need) -> uint64_t {
-        if (!need || !c.vb[slot].h) return 0; /* unguarded */
+        if (!need || !c.vb[slot].h) return AC4_VB_UNGUARDED;
         ResPtr vr = c.vb[slot].res;
         uint64_t guest_len = 0;
         if (vr && vr->ring_valid && vr->ring_buf)
@@ -3598,7 +3598,7 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
         else {
             ResPtr owner; id<MTLBuffer> b =
                 buf_of(c.vb[slot].h, &owner);
-            if (!b) return 0;
+            if (!b) return AC4_VB_UNGUARDED;
             guest_len = (owner && owner->bdesc.byte_width)
                 ? owner->bdesc.byte_width : b.length;
         }
@@ -3608,10 +3608,10 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
         return ac4_metal_vb_capacity(guest_len,
             c.vb[slot].offset, stride, need);
     };
-    uint64_t cap = 0;
+    uint64_t cap = AC4_VB_UNGUARDED;
     for (int s = 0; s < 16; s++) {
         uint64_t sc = slot_cap(s, need_v[s]);
-        if (sc && (!cap || sc < cap)) cap = sc;
+        if (sc < cap) cap = sc;
     }
     if (ac4_metal_fetch_oob(lo, hi, cap)) {
         G.stats.vb_oob_skip++;
@@ -3623,7 +3623,7 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
     }
     for (int s = 0; s < 16; s++) {
         uint64_t sc = slot_cap(s, need_i[s]);
-        if (!sc) continue;
+        if (sc == AC4_VB_UNGUARDED) continue;
         uint32_t step = step_i[s] ? step_i[s] : 1;
         int64_t ihi = (int64_t)start_instance +
             (instances + step - 1) / step;

@@ -1440,10 +1440,14 @@ static inline uint64_t ac4_metal_vb_capacity(
     if(!stride||!need) return 0;
     if(guest_len<(uint64_t)vb_offset+need) return 0;
     return (guest_len-vb_offset-need)/stride+1; }
+/* Unguarded slot sentinel: distinct from capacity 0, which
+ * means a BOUND slot too small for even one vertex -- the
+ * exact OOB case that must skip, not pass unguarded. */
+#define AC4_VB_UNGUARDED UINT64_MAX
 static inline int ac4_metal_fetch_oob(
         int64_t lo,int64_t hi,uint64_t capacity){
-    /* hi exclusive; capacity 0 = unguarded slot */
-    if(!capacity) return 0;
+    /* hi exclusive */
+    if(capacity==AC4_VB_UNGUARDED) return 0;
     return lo<0||hi>(int64_t)capacity; }
 /* Topology census bucket: 0 point 1 line 2 strip 3 tri
  * 4 other (adjacency/patch/list variants). */
