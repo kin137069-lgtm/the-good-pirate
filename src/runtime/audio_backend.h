@@ -139,6 +139,10 @@ typedef struct {
      * rendered-consumed-underrun is identically ~0 for one
      * voice and proved nothing. Queue ms judges starvation. */
     uint64_t frames_submitted;
+    /* Round15 voice census: created/destroyed/reused slots,
+     * channel-volume + matrix applications in the render mix. */
+    uint64_t voices_created, voices_destroyed, voices_reused;
+    uint64_t channel_vol_calls, matrix_calls;
 } Ac4AudioStats;
 
 /* 0 = enabled, 1 = disabled by env gate (inert), <0 = error.
@@ -246,10 +250,11 @@ void ac4_audio_voice_state(Ac4AudioHandle voice, uint32_t *context_va,
 
 /* Voice parameters. Census: only SetVolume(1.0) seen. Volume is
  * applied in the render mix (queued PCM included, XAudio2
- * shape). Channel volumes / matrix / filter / frequency ratio
- * are stored and counted (stored_not_applied_calls) but NOT
- * applied - census x0 for all of them, and applying a guessed
- * subset would change the mix silently. */
+ * shape). Round15: channel volumes (L/R) and a 2x2 output
+ * matrix are applied in the render mix too (defaults 1/identity,
+ * census x0, so the proven Wwise path is bit-identical);
+ * filter / frequency ratio stay stored+counted (no resampler/
+ * biquad guessed) with truthful getters. */
 void ac4_audio_set_volume(Ac4AudioHandle voice, float volume,
                           uint32_t operation_set);
 void ac4_audio_set_channel_volumes(Ac4AudioHandle voice, uint32_t channels,
@@ -265,6 +270,17 @@ void ac4_audio_set_frequency_ratio(Ac4AudioHandle voice, float ratio,
 void ac4_audio_set_filter(Ac4AudioHandle voice, uint32_t type,
                           float frequency, float one_over_q,
                           uint32_t operation_set);
+/* Round15 truthful getters (guest GetVolume/GetChannelVolumes/
+ * GetOutputMatrix/GetFrequencyRatio/GetFilterParameters were
+ * zeroed or hard-coded 1.0 regardless of prior sets). Return 1
+ * when the voice is known (out filled), 0 unknown (out gets
+ * XAudio2 defaults: volume/ratio 1, channels 1, identity). */
+int ac4_audio_get_volume(Ac4AudioHandle voice,float*out);
+int ac4_audio_get_channel_volumes(Ac4AudioHandle voice,uint32_t channels,float*out);
+int ac4_audio_get_output_matrix(Ac4AudioHandle voice,uint32_t src_ch,uint32_t dst_ch,float*out);
+int ac4_audio_get_frequency_ratio(Ac4AudioHandle voice,float*out);
+int ac4_audio_get_filter(Ac4AudioHandle voice,uint32_t*type,float*frequency,float*one_over_q);
+float ac4_audio_movie_volume(void);
 
 /* Bink movie audio. Census: Bink shim decodes nothing today.
  * Design choice in AUDIO_DESIGN.md: offline-transcode .bik/.bk2

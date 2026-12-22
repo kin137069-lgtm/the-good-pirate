@@ -73,6 +73,8 @@ static struct {
     uint64_t clipped_frames, render_calls, flushed_buffers;
     uint64_t submit_rejected, stored_not_applied_calls, loop_unsupported;
     uint64_t frames_submitted; /* round6 ringed frames */
+    uint64_t voices_created, voices_destroyed, voices_reused;
+    uint64_t channel_vol_calls, matrix_calls;
     uint32_t peak_bits; /* render writes, stats reads */
 } g;
 
@@ -190,6 +192,11 @@ void ac4_audio_backend_stats(Ac4AudioStats *out){
     out->stored_not_applied_calls = ld64(&g.stored_not_applied_calls);
     out->loop_unsupported = ld64(&g.loop_unsupported);
     out->frames_submitted = ld64(&g.frames_submitted);
+    out->voices_created = ld64(&g.voices_created);
+    out->voices_destroyed = ld64(&g.voices_destroyed);
+    out->voices_reused = ld64(&g.voices_reused);
+    out->channel_vol_calls = ld64(&g.channel_vol_calls);
+    out->matrix_calls = ld64(&g.matrix_calls);
     out->peak = ldvol(&g.peak_bits);
     out->enabled = 1;
     out->started = ldint(&g.started) ? 1 : 0;
@@ -242,7 +249,8 @@ static Ac4AudioVoice *find_voice(Ac4AudioHandle h){
 void ac4_audio_destroy_voice(Ac4AudioHandle voice){
     if (!g.initialized) return;
     Ac4AudioVoice *v = find_voice(voice);
-    if (v){ stint(&v->started, 0); stint(&v->destroyed, 1); return; }
+    if (v){ if (!ldint(&v->destroyed)) add64(&g.voices_destroyed, 1);
+            stint(&v->started, 0); stint(&v->destroyed, 1); return; }
     table_remove(g.mastering, voice);
     /* Ring/slot freed only at shutdown: render may be reading. */
 }
@@ -255,9 +263,23 @@ void ac4_audio_create_source(Ac4AudioHandle engine, Ac4AudioHandle voice,
     if (!g.initialized || !voice || !fmt) return;
     Ac4AudioVoice *v = find_voice(voice);
     if (!v){
+        /* Round15: destroyed slots are reusable (ring kept, so
+         * no alloc/free race with render; destroyed voices are
+         * skipped by render). Before, 8 create/destroy cycles
+         * with fresh handles exhausted the table forever. */
+        for (int i = 0; i < AC4_AUDIO_MAX_VOICES; i++)
+            if (g.voices[i].used && ldint(&g.voices[i].destroyed)){
+                v = &g.voices[i]; break; }
+        if (v){
+            float *ring = v->ring; uint32_t cap = v->cap;
+            memset(v, 0, sizeof *v);
+            v->ring = ring; v->cap = cap; v->mask = cap - 1;
+            v->handle = voice; v->used = 1;
+            add64(&g.voices_reused, 1);
+        } else {
         uint32_t live = 0;
         for (int i = 0; i < AC4_AUDIO_MAX_VOICES; i++)
-            if (g.voices[i].used) live++;
+            if (g.voices[i].used && !ldint(&g.voices[i].destroyed)) live++;
         if (live >= g.cfg.max_source_voices){
             fprintf(stderr, "[audiosink] voice table full, voice=0x%x "
                     "untracked\n", voice);
@@ -278,6 +300,8 @@ void ac4_audio_create_source(Ac4AudioHandle engine, Ac4AudioHandle voice,
         }
         v->handle = voice;
         v->used = 1;
+        }
+        add64(&g.voices_created, 1);
     } else {
         /* Re-registration of a known handle: drop queued PCM on
          * next render, keep the ring allocation. */
@@ -289,6 +313,13 @@ void ac4_audio_create_source(Ac4AudioHandle engine, Ac4AudioHandle voice,
     v->callback_va = callback_va;
     v->max_frequency_ratio = max_frequency_ratio;
     v->frequency_ratio = 1.0f;
+    /* Round15 XAudio2 defaults (were memset 0: a guest
+     * GetChannelVolumes/GetOutputMatrix read silence matrix). */
+    v->channel_volumes[0] = v->channel_volumes[1] = 1.0f;
+    v->matrix[0] = v->matrix[3] = 1.0f;
+    v->matrix[1] = v->matrix[2] = 0.0f;
+    v->filter_type = 0; v->filter_frequency = 1.0f;
+    v->filter_one_over_q = 1.0f;
     stvol(&v->volume_bits, 1.0f);
     fprintf(stderr, "[audiosink] source voice=0x%x tag=0x%x ch=%u "
             "rate=%u bits=%u mask=0x%x callback=0x%x ring=%u\n",
@@ -490,8 +521,16 @@ void ac4_audio_set_volume(Ac4AudioHandle voice, float volume,
     (void)operation_set;
     Ac4AudioVoice *v = g.initialized ? find_voice(voice) : NULL;
     if (v) stvol(&v->volume_bits, volume);
-    else if (g.initialized) stvol(&g.master_volume_bits, volume);
-    /* Mastering-voice SetVolume lands on the master mix. */
+    else if (g.initialized){
+        /* Round15: only a known mastering voice lands on the
+         * master mix; an unknown/submix handle previously
+         * silently re-volumed the whole game. */
+        int mastering = 0;
+        for (int i = 0; i < AC4_AUDIO_MAX_VOICES; i++)
+            if (g.mastering[i] == voice && voice) mastering = 1;
+        if (mastering) stvol(&g.master_volume_bits, volume);
+        else add64(&g.stored_not_applied_calls, 1);
+    }
 }
 void ac4_audio_set_channel_volumes(Ac4AudioHandle voice, uint32_t channels,
                                    const float *volumes,
@@ -500,18 +539,24 @@ void ac4_audio_set_channel_volumes(Ac4AudioHandle voice, uint32_t channels,
     Ac4AudioVoice *v = g.initialized ? find_voice(voice) : NULL;
     if (v && volumes)
         for (uint32_t i = 0; i < channels && i < 2; i++)
-            v->channel_volumes[i] = volumes[i];
-    if (g.initialized) add64(&g.stored_not_applied_calls, 1);
+            if (volumes[i] == volumes[i])
+                v->channel_volumes[i] = volumes[i] < 0 ? 0 :
+                    (volumes[i] > 16.0f ? 16.0f : volumes[i]);
+    if (g.initialized) add64(&g.channel_vol_calls, 1);
 }
 void ac4_audio_set_output_matrix(Ac4AudioHandle voice, uint32_t src_ch,
                                  uint32_t dst_ch, const float *matrix,
                                  uint32_t operation_set){
     (void)operation_set;
     Ac4AudioVoice *v = g.initialized ? find_voice(voice) : NULL;
-    if (v && matrix)
-        for (uint32_t i = 0; i < src_ch * dst_ch && i < 4; i++)
-            v->matrix[i] = matrix[i];
-    if (g.initialized) add64(&g.stored_not_applied_calls, 1);
+    if (v && matrix && src_ch == 2 && dst_ch == 2){
+        for (uint32_t i = 0; i < 4; i++)
+            if (matrix[i] == matrix[i])
+                v->matrix[i] = matrix[i] < -16.0f ? -16.0f :
+                    (matrix[i] > 16.0f ? 16.0f : matrix[i]);
+    } else if (g.initialized && v)
+        add64(&g.stored_not_applied_calls, 1); /* non-2x2 stored nowhere */
+    if (g.initialized) add64(&g.matrix_calls, 1);
 }
 void ac4_audio_set_frequency_ratio(Ac4AudioHandle voice, float ratio,
                                   uint32_t operation_set){
@@ -532,6 +577,47 @@ void ac4_audio_set_filter(Ac4AudioHandle voice, uint32_t type,
 void ac4_audio_movie_set_volume(float volume){
     if (g.initialized) stvol(&g.movie_volume_bits, volume);
 }
+float ac4_audio_movie_volume(void){
+    return g.initialized ? ldvol(&g.movie_volume_bits) : 1.0f; }
+int ac4_audio_get_volume(Ac4AudioHandle voice,float*out){
+    if (!out) return 0; *out = 1.0f;
+    Ac4AudioVoice *v = g.initialized ? find_voice(voice) : NULL;
+    if (v){ *out = ldvol(&v->volume_bits); return 1; }
+    if (g.initialized)
+        for (int i = 0; i < AC4_AUDIO_MAX_VOICES; i++)
+            if (g.mastering[i] == voice && voice){
+                *out = ldvol(&g.master_volume_bits); return 1; }
+    return 0; }
+int ac4_audio_get_channel_volumes(Ac4AudioHandle voice,uint32_t channels,float*out){
+    if (!out) return 0;
+    for (uint32_t i = 0; i < channels; i++) out[i] = 1.0f;
+    Ac4AudioVoice *v = g.initialized ? find_voice(voice) : NULL;
+    if (!v) return 0;
+    for (uint32_t i = 0; i < channels && i < 2; i++)
+        out[i] = v->channel_volumes[i];
+    return 1; }
+int ac4_audio_get_output_matrix(Ac4AudioHandle voice,uint32_t src_ch,uint32_t dst_ch,float*out){
+    if (!out) return 0;
+    for (uint32_t i = 0; i < src_ch * dst_ch; i++)
+        out[i] = (dst_ch && (i / dst_ch) == (i % dst_ch)) ? 1.0f : 0.0f;
+    Ac4AudioVoice *v = g.initialized ? find_voice(voice) : NULL;
+    if (!v || src_ch != 2 || dst_ch != 2) return v ? 1 : 0;
+    for (int i = 0; i < 4; i++) out[i] = v->matrix[i];
+    return 1; }
+int ac4_audio_get_frequency_ratio(Ac4AudioHandle voice,float*out){
+    if (!out) return 0; *out = 1.0f;
+    Ac4AudioVoice *v = g.initialized ? find_voice(voice) : NULL;
+    if (!v) return 0; *out = v->frequency_ratio; return 1; }
+int ac4_audio_get_filter(Ac4AudioHandle voice,uint32_t*type,float*frequency,float*one_over_q){
+    if (type) *type = 0;
+    if (frequency) *frequency = 1.0f;
+    if (one_over_q) *one_over_q = 1.0f;
+    Ac4AudioVoice *v = g.initialized ? find_voice(voice) : NULL;
+    if (!v) return 0;
+    if (type) *type = v->filter_type;
+    if (frequency) *frequency = v->filter_frequency;
+    if (one_over_q) *one_over_q = v->filter_one_over_q;
+    return 1; }
 int64_t ac4_audio_movie_clock_frames(void){
     return (int64_t)ac4_audio_sink_clock_frames();
 }
@@ -586,11 +672,19 @@ static int render_core(float *left, float *right, float *inter,
         uint32_t avail = head - tail;
         uint32_t pull = avail < frames ? avail : frames;
         float vol = ldvol(&v->volume_bits);
+        /* Round15: channel volumes then 2x2 output matrix
+         * (row-major src x dst). Defaults are 1/identity, so
+         * the proven single-voice Wwise mix is unchanged. */
+        float cvl = v->channel_volumes[0], cvr = v->channel_volumes[1];
+        float m0 = v->matrix[0], m1 = v->matrix[1];
+        float m2 = v->matrix[2], m3 = v->matrix[3];
         if (vol != 0.0f){
             for (uint32_t i = 0; i < pull; i++){
                 uint32_t pos = (tail + i) & v->mask;
-                float l = v->ring[(size_t)pos * 2] * vol;
-                float r = v->ring[(size_t)pos * 2 + 1] * vol;
+                float sl = v->ring[(size_t)pos * 2] * vol * cvl;
+                float sr = v->ring[(size_t)pos * 2 + 1] * vol * cvr;
+                float l = sl * m0 + sr * m2;
+                float r = sl * m1 + sr * m3;
                 if (inter){ inter[(size_t)i * 2] += l;
                             inter[(size_t)i * 2 + 1] += r; }
                 else { left[i] += l; right[i] += r; }

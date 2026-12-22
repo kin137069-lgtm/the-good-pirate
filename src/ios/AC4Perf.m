@@ -249,7 +249,16 @@ static NSString *AC4BuildVer(void){
                "upd_tex%llu/%lluMB texmap%llu/%lluMB direct%llu "
                "texcr=s%llu/%lluMB rt%llu/%lluMB dyn%llu "
                "mipchain%llu/%llu samp=bias%llu aniso%llu cmp%llu "
-               "rescache%llu",
+               "rescache%llu "
+               "audio15=pck%llu/%llu/%lluMB bnk%llu/%lluMB "
+               "dlc%llu/%llu/%lluMB snd%llu/%llu "
+               "find%llu/%llu/%llu wildrej%llu dedup%llu "
+               "binkau_trk%llu setvol%llu sndtrk%llu sndsys%llu "
+               "xau%llu spk%llu volm%llu "
+               "uplay=save%llu/%llu/%llu/%llu/%llu/%llu/%llu "
+               "ach%llu/%llu owned%llu persist%llu loaded%llu "
+               "au_voice%llu/%llu/%llu chanvol%llu matrix%llu "
+               "stored%llu live_src%u live_mast%u",
                AC4BuildVer(),red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -577,7 +586,49 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.sampler_lod_bias,
                (unsigned long long)st.sampler_aniso,
                (unsigned long long)st.sampler_cmp_create,
-               (unsigned long long)st.res_cache_hits);
+               (unsigned long long)st.res_cache_hits,
+               /* round15 audio/DLC/save census */
+               (unsigned long long)io.pck_opens,
+               (unsigned long long)io.pck_open_fails,
+               (unsigned long long)(io.pck_read_bytes>>20),
+               (unsigned long long)io.bnk_opens,
+               (unsigned long long)(io.bnk_read_bytes>>20),
+               (unsigned long long)io.dlc_opens,
+               (unsigned long long)io.dlc_open_fails,
+               (unsigned long long)(io.dlc_read_bytes>>20),
+               (unsigned long long)io.sound_opens,
+               (unsigned long long)io.sound_open_fails,
+               (unsigned long long)io.find_calls,
+               (unsigned long long)io.find_save_entries,
+               (unsigned long long)io.find_game_entries,
+               (unsigned long long)io.find_wild_dir_rejected,
+               (unsigned long long)io.find_deduped,
+               (unsigned long long)bk.bink_audio_tracks,
+               (unsigned long long)bk.bink_setvolume,
+               (unsigned long long)bk.bink_soundtrack,
+               (unsigned long long)bk.bink_soundsystem,
+               (unsigned long long)bk.bink_openxaudio2,
+               (unsigned long long)bk.bink_speaker_vol,
+               (unsigned long long)bk.bink_last_volume_milli,
+               (unsigned long long)bk.uplay_save_open,
+               (unsigned long long)bk.uplay_save_close,
+               (unsigned long long)bk.uplay_save_reads,
+               (unsigned long long)bk.uplay_save_writes,
+               (unsigned long long)bk.uplay_save_setname,
+               (unsigned long long)bk.uplay_save_remove,
+               (unsigned long long)bk.uplay_save_getsavegames,
+               (unsigned long long)bk.uplay_ach_get,
+               (unsigned long long)bk.uplay_ach_earn,
+               (unsigned long long)bk.uplay_isowned,
+               (unsigned long long)bk.uplay_persisted,
+               (unsigned long long)bk.uplay_loaded,
+               (unsigned long long)au.voices_created,
+               (unsigned long long)au.voices_destroyed,
+               (unsigned long long)au.voices_reused,
+               (unsigned long long)au.channel_vol_calls,
+               (unsigned long long)au.matrix_calls,
+               (unsigned long long)au.stored_not_applied_calls,
+               au.live_source_voices, au.live_mastering_voices);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

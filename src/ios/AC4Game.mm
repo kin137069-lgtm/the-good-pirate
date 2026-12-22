@@ -442,11 +442,21 @@ static void shader_cb(float f, void *ctx){
          * from the count, so DLC absence is not "missing". */
         { NSFileManager *fm4=NSFileManager.defaultManager;
           NSMutableDictionary *found=[NSMutableDictionary dictionary];
+          /* Round15 DLC detection base: dlc_* was excluded
+           * silently, so the census could not tell base-only
+           * from base+DLC. Count DLC dirs/forges/pck separately;
+           * base expected/missing logic unchanged. */
+          NSMutableSet *dlcDirs=[NSMutableSet set];
+          int dlcForge=0,dlcPck=0;
           NSDirectoryEnumerator *en=[fm4 enumeratorAtPath:self.gameRoot];
           for(NSString *f in en){
               NSString *top=[f componentsSeparatedByString:@"/"].firstObject;
-              if([top hasPrefix:@"dlc_"]||[top isEqualToString:@"multi"]) continue;
               NSString *ext=f.pathExtension.lowercaseString;
+              if([top hasPrefix:@"dlc_"]){ [dlcDirs addObject:top];
+                  if([ext isEqualToString:@"forge"]) dlcForge++;
+                  if([ext isEqualToString:@"pck"]) dlcPck++;
+                  continue; }
+              if([top isEqualToString:@"multi"]) continue;
               if(ext.length) found[ext]=@([found[ext] intValue]+1); }
           NSDictionary *exp=@{@"forge":@22,@"pck":@3,@"bk2":@11,
                               @"bik":@24,@"exe":@5};
@@ -473,11 +483,13 @@ static void shader_cb(float f, void *ctx){
               [fm4 attributesOfItemAtPath:sidecar error:nil].fileSize:0;
           NSData *rec2=[NSData dataWithContentsOfFile:
               [archive stringByAppendingString:@".keys"]];
-          AC4Log(@"AC4CENSUS pkg=base_no_dlc forge=%d/22 pck=%d/3 "
+          AC4Log(@"AC4CENSUS pkg=%@ dlc_dirs=%lu dlc_forge=%d dlc_pck=%d forge=%d/22 pck=%d/3 "
                  @"bk2=%d/11 bik=%d/24 exe=%d/5 msl=%lu/%lu "
                  @"sidecar=%llu/3008806832 pipekeys=%u recorded=%lu "
                  @"shader_built=%d/%lu shader_fail=%d missing=%@ "
                  @"verdict=%@",
+              dlcDirs.count?@"base+dlc":@"base_no_dlc",
+              (unsigned long)dlcDirs.count,dlcForge,dlcPck,
               [found[@"forge"] intValue],[found[@"pck"] intValue],
               [found[@"bk2"] intValue],[found[@"bik"] intValue],
               [found[@"exe"] intValue],(unsigned long)mslN,

@@ -84,7 +84,21 @@ typedef struct {
     uint64_t heap_coalesce, realloc_inplace;
     uint64_t read_hist_4k, read_hist_64k, read_hist_256k, read_hist_big;
     uint64_t forge_read_calls, pck_read_calls, pck_read_bytes;
+    /* Round15 audio/DLC/save census: Wwise banks live inside
+     * .pck (no loose .bnk in base package), DLC under dlc_*,
+     * merged FindFirst save+game listing. Counters only. */
+    uint64_t pck_opens, pck_open_fails, bnk_opens, bnk_read_bytes;
+    uint64_t dlc_opens, dlc_open_fails, dlc_read_bytes;
+    uint64_t sound_opens, sound_open_fails;
+    uint64_t find_calls, find_save_entries, find_game_entries;
+    uint64_t find_wild_dir_rejected, find_deduped;
 } Ac4IoStats;
+/* Round15 offline-profile persistence (Uplay achievements/save
+ * metadata): append/read a small text file under save_root only,
+ * parents created, append fsynced. rel is a plain relative name
+ * (no drive/..); returns 1/bytes or 0/-1. Guest bundle untouched. */
+int ac4_k32_save_append(const char*rel,const char*text);
+int ac4_k32_save_read(const char*rel,char*buf,int cap);
 void ac4_k32_notify_waiters(void); /* thread-exit wake for condvar waits */
 void ac4_k32_io_stats(Ac4IoStats*out);
 /* Round7 RAM split: guest heap/VA arena live bytes (the

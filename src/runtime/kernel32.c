@@ -101,8 +101,12 @@ enum { ERR_SUCCESS=0, ERR_FILE_NOT_FOUND=2, ERR_PATH_NOT_FOUND=3,
 #define MAX_CS 8192 /* phase 7: 606+ CS inits in boot trace */
 #define MAX_MODULES 64
 enum HType { H_FREE=0, H_FILE, H_FIND, H_THREAD, H_EVENT, H_MUTEX, H_SEMAPHORE };
+typedef struct { char name[256]; char dir[512]; } FindEntry;
 typedef struct {
     int type; FILE*f; DIR*d; char pattern[128]; char dirpath[1024];
+    /* Round15 merged FindFirst snapshot (save+game, deduped);
+     * d stays NULL for snapshot handles. Freed on every close. */
+    FindEntry*find_list; int find_n, find_idx;
     int signaled, manual_reset; int32_t count, max_count;
     uint64_t bytes_read; /* phase 10: forge streaming census (dirpath=rel path) */
     /* Phase93 round6: per-handle file lock + pin refs. The old
@@ -260,6 +264,24 @@ static int ci_eq(const char*a,const char*b){
     while(*a && *b){ char x=*a++,y=*b++;
         if(x>='A'&&x<='Z')x+=32; if(y>='A'&&y<='Z')y+=32; if(x!=y) return 0; }
     return *a==*b;
+}
+static int ci_contains(const char*hay,const char*needle){
+    if(!hay||!needle||!*needle) return 0;
+    size_t nl=strlen(needle);
+    for(const char*h=hay;*h;h++){ size_t i=0;
+        while(i<nl&&h[i]){ char x=h[i],y=needle[i];
+            if(x>='A'&&x<='Z')x+=32; if(y>='A'&&y<='Z')y+=32;
+            if(x!=y) break; i++; }
+        if(i==nl) return 1; }
+    return 0; }
+/* Round15 open census classification (counters only). */
+static void io_classify_open(const char*rel,int ok){
+    if(!rel) return;
+    if(ci_contains(rel,".pck")) io_add(ok?&io_stats.pck_opens:&io_stats.pck_open_fails,1);
+    if(ci_contains(rel,".bnk")) io_add(ok?&io_stats.bnk_opens:&io_stats.sound_open_fails,1);
+    if(ci_contains(rel,"dlc_")) io_add(ok?&io_stats.dlc_opens:&io_stats.dlc_open_fails,1);
+    if(ci_contains(rel,"sounddata")||ci_contains(rel,"sounds_"))
+        io_add(ok?&io_stats.sound_opens:&io_stats.sound_open_fails,1);
 }
 
 /* ---- guest arena allocator (heap + VirtualAlloc share the table) ---- */
@@ -521,7 +543,7 @@ int ac4_kernel32_init(Cpu*c,const char*game_root,const char*save_root){
     for(int i=0;i<MAX_HANDLES;i++){ Handle*h=&G.handles[i];
         if(h->type==H_FILE && h->f) fclose(h->f);
         if(h->flock){ pthread_mutex_destroy(h->flock); free(h->flock); }
-        if(h->type==H_FIND && h->d) closedir(h->d); }
+        if(h->type==H_FIND && h->d) closedir(h->d); free(h->find_list); h->find_list=NULL; }
     for(int i=0;i<G.ncss;i++){ pthread_mutex_destroy(&G.css[i]->mtx);
         pthread_cond_destroy(&G.css[i]->cond); free(G.css[i]); }
     free(G.css); G.css=NULL; G.ncss=G.capcss=0;
@@ -570,7 +592,7 @@ void ac4_kernel32_shutdown(Cpu*c){ (void)c;
         if(h->flock){ pthread_mutex_destroy(h->flock);
             free(h->flock); h->flock=NULL; }
         h->refs=0; h->closing=0;
-        if(h->type==H_FIND && h->d) closedir(h->d); h->type=H_FREE; }
+        if(h->type==H_FIND && h->d) closedir(h->d); free(h->find_list); h->find_list=NULL; h->type=H_FREE; }
 }
 
 
@@ -855,7 +877,7 @@ static uint32_t create_file_inner(Cpu*c,const char*guest,uint32_t access,
         snprintf(target,sizeof target,"%s",save); mode="w+b";
         if(exists_read) set_err(c,ERR_ALREADY_EXISTS); break;
     case 3: /* OPEN_EXISTING */
-        if(!exists_read){ w36_open(rel,access,disposition,0);
+        if(!exists_read){ io_classify_open(rel,0); w36_open(rel,access,disposition,0);
             fprintf(stderr,"AC4 file open FAIL %s access=0x%x disp=%u (not found)\n",rel,access,disposition);
             set_err(c,ERR_FILE_NOT_FOUND); return INVALID_HANDLE_VALUE; }
         if(want_write && !exists_save){
@@ -895,7 +917,7 @@ static uint32_t create_file_inner(Cpu*c,const char*guest,uint32_t access,
      * syscall each. 256KB buffer on read-only handles only
      * (write/save handles keep exact prior flushing). */
     if(f&&mode[0]=='r'&&mode[1]=='b') setvbuf(f,NULL,_IOFBF,262144);
-    if(!f){ w36_open(rel,access,disposition,0);
+    if(!f){ io_classify_open(rel,0); w36_open(rel,access,disposition,0);
         fprintf(stderr,"AC4 file open FAIL %s access=0x%x disp=%u (fopen)\n",rel,access,disposition);
         set_err(c,host_errno()==2?ERR_FILE_NOT_FOUND:ERR_ACCESS_DENIED);
         return INVALID_HANDLE_VALUE; }
@@ -908,7 +930,7 @@ static uint32_t create_file_inner(Cpu*c,const char*guest,uint32_t access,
     gunlock();
     if(!h){ if(flock){ pthread_mutex_destroy(flock); free(flock); }
         fclose(f); set_err(c,ERR_NOT_ENOUGH_MEMORY); return INVALID_HANDLE_VALUE; }
-    w36_open(rel,access,disposition,1);
+    io_classify_open(rel,1); w36_open(rel,access,disposition,1);
     if(strstr(rel,".forge")||log_sample(0,40,50))
         fprintf(stderr,"AC4 file open %s access=0x%x disp=%u h=0x%x\n",
             rel,access,disposition,h);
@@ -928,6 +950,30 @@ int ac4_k32_read_bundle_file(const char*guest_path,void*buf,int cap){
     if(!resolve_read(rel,host,sizeof host)) return -1;
     FILE*f=fopen(host,"rb"); if(!f) return -1;
     size_t n=fread(buf,1,(size_t)cap,f); fclose(f); return (int)n;
+}
+/* Round15: offline-profile persistence under save_root only.
+ * rel must be a plain relative path (reject drive/absolute/..)
+ * so a caller bug can never write into the bundle or outside. */
+static int save_rel_ok(const char*rel){
+    if(!rel||!rel[0]||rel[0]=='/'||rel[0]=='\\') return 0;
+    if(rel[1]==':') return 0;
+    return !strstr(rel,"..")&&!strchr(rel,'\\');
+}
+int ac4_k32_save_append(const char*rel,const char*text){
+    if(!save_rel_ok(rel)||!text||!G.save_root[0]) return 0;
+    char host[1024]; snprintf(host,sizeof host,"%s/%s",G.save_root,rel);
+    char tmp[1024]; snprintf(tmp,sizeof tmp,"%s",host); make_parents(tmp);
+    FILE*f=fopen(host,"ab"); if(!f) return 0;
+    size_t n=strlen(text); int ok=fwrite(text,1,n,f)==n;
+    fflush(f); fsync(fileno(f)); fclose(f); return ok;
+}
+int ac4_k32_save_read(const char*rel,char*buf,int cap){
+    if(!save_rel_ok(rel)||!buf||cap<=1||!G.save_root[0]) return -1;
+    char host[1024];
+    if(!resolve_ci(G.save_root,rel,host,sizeof host)) return -1;
+    FILE*f=fopen(host,"rb"); if(!f) return -1;
+    size_t n=fread(buf,1,(size_t)cap-1,f); fclose(f);
+    buf[n]=0; return (int)n;
 }
 void ac4_k32_CreateFileA(Cpu*c){
     char path[1024];
@@ -1002,8 +1048,10 @@ static void io_read_hist(const char*path,uint32_t req,uint32_t n){
            req<=65536?&io_stats.read_hist_64k:
            req<=262144?&io_stats.read_hist_256k:
            &io_stats.read_hist_big,1);
-    if(path&&strstr(path,".pck")){ io_add(&io_stats.pck_read_calls,1);
-        io_add(&io_stats.pck_read_bytes,n); } }
+    if(path&&ci_contains(path,".pck")){ io_add(&io_stats.pck_read_calls,1);
+        io_add(&io_stats.pck_read_bytes,n); }
+    if(path&&ci_contains(path,".bnk")) io_add(&io_stats.bnk_read_bytes,n);
+    if(path&&ci_contains(path,"dlc_")) io_add(&io_stats.dlc_read_bytes,n); }
 /* Phase 29 texcorr helpers (see kernel32.h). */
 int ac4_texcorr_on(void){ static int v=-1;
     if(v<0){ const char*e=getenv("AC4_TRACE_TEXCORR");
@@ -1228,7 +1276,7 @@ void ac4_k32_CloseHandle(Cpu*c){
     { static int te=-1; if(te<0) te=getenv("AC4_TRACE_EVENTS")?1:0;
       if(te&&hd&&hd->type==H_EVENT) fprintf(stderr,"[ev18] close-event h=%x ret=%x\n",
         h,mem_r32(c,c->esp)); }
-    if(hd){ if(hd->type==H_FIND && hd->d) closedir(hd->d);
+    if(hd){ if(hd->type==H_FIND && hd->d) closedir(hd->d); free(hd->find_list); hd->find_list=NULL;
             hd->type=H_FREE; hd->f=NULL; hd->d=NULL; ok=1; }
     gunlock();
     pthread_mutex_unlock(&ac4_file_lock);
@@ -1314,9 +1362,18 @@ void ac4_k32_GetFileAttributesW(Cpu*c){ char p[1024];
     uint32_t r=file_attrs_common(c,p); probe_log(c,"GetFileAttributesW",p,r);
     ret_stdcall(c,r,1); }
 
-/* FindFirst/Next: one directory (save shadows game; no merged listing),
- * wildcard * and ? on the last component, case-insensitive. Timestamps
- * in WIN32_FIND_DATAA are zero (documented; sizes/attrs are real). */
+/* FindFirst/Next: wildcard * and ? on the LAST component only
+ * (Win32 semantics: a wildcard directory component such as
+ * dlc_*\*.forge is PATH_NOT_FOUND on Windows too -- the guest
+ * enumerates dlc_* dirs first, then <dir>\*.forge; round15
+ * counts the rejected shape instead of inventing a merged
+ * result whose filenames would lose their directory).
+ * Round15 fix: listing is a merged save+game snapshot
+ * (save first, case-insensitive dedup, save shadows game --
+ * same precedence as resolve_read). Before, root listed game
+ * only (save files invisible to enumeration) and a save subdir
+ * shadowed the whole game subdir. Timestamps zero (documented;
+ * sizes/attrs real, from the entry's own directory). */
 static int wild_match(const char*pat,const char*name){
     while(*pat){ char pc=*pat++;
         if(pc=='*'){ if(!*pat) return 1;
@@ -1340,12 +1397,39 @@ static void fill_find_data(Cpu*c,uint32_t buf,const char*dirpath,const char*name
     guest_put_str(c,buf+44,name,260);
 }
 static int find_next_entry(Cpu*c,Handle*hd,uint32_t buf){
+    if(hd->find_list){
+        if(hd->find_idx>=hd->find_n) return 0;
+        FindEntry*e=&hd->find_list[hd->find_idx++];
+        fill_find_data(c,buf,e->dir,e->name); return 1; }
     struct dirent*de;
-    while((de=readdir(hd->d))){
+    while(hd->d&&(de=readdir(hd->d))){
         if(!strcmp(de->d_name,".")||!strcmp(de->d_name,"..")) continue;
         if(!wild_match(hd->pattern,de->d_name)) continue;
         fill_find_data(c,buf,hd->dirpath,de->d_name); return 1; }
     return 0;
+}
+#define FIND_SNAPSHOT_CAP 4096
+static int find_collect(FindEntry**list,int*n,int*cap,const char*dirpath,
+                        const char*pattern,int is_save){
+    DIR*d=opendir(dirpath); if(!d) return 0;
+    int added=0; struct dirent*de;
+    while((de=readdir(d))){
+        if(!strcmp(de->d_name,".")||!strcmp(de->d_name,"..")) continue;
+        if(!wild_match(pattern,de->d_name)) continue;
+        int dup=0;
+        for(int i=0;i<*n;i++) if(ci_eq((*list)[i].name,de->d_name)){ dup=1; break; }
+        if(dup){ io_add(&io_stats.find_deduped,1); continue; }
+        if(*n>=FIND_SNAPSHOT_CAP) break;
+        if(*n>=*cap){ int nc=*cap?*cap*2:64;
+            FindEntry*nl=realloc(*list,(size_t)nc*sizeof(FindEntry));
+            if(!nl) break; *list=nl; *cap=nc; }
+        snprintf((*list)[*n].name,sizeof (*list)[*n].name,"%s",de->d_name);
+        snprintf((*list)[*n].dir,sizeof (*list)[*n].dir,"%s",dirpath);
+        (*n)++; added++;
+        io_add(is_save?&io_stats.find_save_entries
+                       :&io_stats.find_game_entries,1);
+    }
+    closedir(d); return added;
 }
 void ac4_k32_FindFirstFileA(Cpu*c){
     char guest[1024], rel[1024];
@@ -1353,26 +1437,50 @@ void ac4_k32_FindFirstFileA(Cpu*c){
         set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,INVALID_HANDLE_VALUE,2); return; }
     normalize_rel(guest,rel,sizeof rel);
     probe_log(c,"FindFirstFileA",rel,0);
+    io_add(&io_stats.find_calls,1);
     char *slash=strrchr(rel,'/');
     const char*pattern=slash?slash+1:rel;
     char dirrel[1024]; snprintf(dirrel,sizeof dirrel,"%s",rel);
     if(slash) dirrel[slash-rel]=0; else dirrel[0]=0;
-    char dirpath[1024];
-    if(dirrel[0]){ if(!resolve_read(dirrel,dirpath,sizeof dirpath)){
-            set_err(c,ERR_PATH_NOT_FOUND); ret_stdcall(c,INVALID_HANDLE_VALUE,2); return; } }
-    else { /* root: prefer save if it has entries, else game */
-        snprintf(dirpath,sizeof dirpath,"%s",G.game_root); }
-    DIR*d=opendir(dirpath);
-    if(!d){ set_err(c,ERR_PATH_NOT_FOUND); ret_stdcall(c,INVALID_HANDLE_VALUE,2); return; }
+    if(strchr(dirrel,'*')||strchr(dirrel,'?')){
+        io_add(&io_stats.find_wild_dir_rejected,1);
+        fprintf(stderr,"AC4 FindFirstFileA wildcard directory %s "
+                "(Win32 PATH_NOT_FOUND)\n",rel);
+        set_err(c,ERR_PATH_NOT_FOUND);
+        ret_stdcall(c,INVALID_HANDLE_VALUE,2); return; }
+    const char*pat=pattern[0]?pattern:"*";
+    FindEntry*list=NULL; int n=0,cap=0,any_dir=0;
+    if(!dirrel[0]){
+        any_dir=find_collect(&list,&n,&cap,G.save_root,pat,1)>=0;
+        find_collect(&list,&n,&cap,G.game_root,pat,0);
+        any_dir=1; /* roots always exist as directories */
+    } else {
+        char dirpath[1024];
+        if(resolve_ci(G.save_root,dirrel,dirpath,sizeof dirpath)&&
+           is_dir_path(dirpath)){ any_dir=1;
+            find_collect(&list,&n,&cap,dirpath,pat,1); }
+        if(resolve_ci(G.game_root,dirrel,dirpath,sizeof dirpath)&&
+           is_dir_path(dirpath)){ any_dir=1;
+            find_collect(&list,&n,&cap,dirpath,pat,0); }
+        if(!any_dir&&resolve_read(dirrel,dirpath,sizeof dirpath)&&
+           is_dir_path(dirpath)){ any_dir=1;
+            find_collect(&list,&n,&cap,dirpath,pat,0); }
+    }
+    if(!any_dir){ free(list); set_err(c,ERR_PATH_NOT_FOUND);
+        ret_stdcall(c,INVALID_HANDLE_VALUE,2); return; }
+    if(!n){ free(list); set_err(c,ERR_FILE_NOT_FOUND);
+        ret_stdcall(c,INVALID_HANDLE_VALUE,2); return; }
     glock(); uint32_t h=handle_new(H_FIND); Handle*hd=h?handle_get(h):NULL;
-    if(hd){ hd->d=d; snprintf(hd->pattern,sizeof hd->pattern,"%s",pattern[0]?pattern:"*");
-            snprintf(hd->dirpath,sizeof hd->dirpath,"%s",dirpath); }
+    if(hd){ hd->d=NULL; hd->find_list=list; hd->find_n=n; hd->find_idx=0;
+            snprintf(hd->pattern,sizeof hd->pattern,"%s",pat);
+            snprintf(hd->dirpath,sizeof hd->dirpath,"%s",dirrel); }
     gunlock();
-    if(!hd){ closedir(d); set_err(c,ERR_NOT_ENOUGH_MEMORY);
+    if(!hd){ free(list); set_err(c,ERR_NOT_ENOUGH_MEMORY);
         ret_stdcall(c,INVALID_HANDLE_VALUE,2); return; }
     if(!find_next_entry(c,hd,arg(c,1))){
         set_err(c,ERR_FILE_NOT_FOUND);
-        glock(); closedir(hd->d); hd->type=H_FREE; gunlock();
+        glock(); free(hd->find_list); hd->find_list=NULL;
+        hd->type=H_FREE; gunlock();
         ret_stdcall(c,INVALID_HANDLE_VALUE,2); return; }
     ret_stdcall(c,h,2);
 }
@@ -1386,7 +1494,9 @@ void ac4_k32_FindNextFileA(Cpu*c){
 }
 void ac4_k32_FindClose(Cpu*c){ /* same close path as CloseHandle */
     uint32_t h=arg(c,0); glock(); Handle*hd=handle_get(h); uint32_t ok=0;
-    if(hd && hd->type==H_FIND){ closedir(hd->d); hd->type=H_FREE; ok=1; }
+    if(hd && hd->type==H_FIND){ if(hd->d) closedir(hd->d);
+        free(hd->find_list); hd->find_list=NULL; hd->d=NULL;
+        hd->type=H_FREE; ok=1; }
     gunlock(); if(!ok) set_err(c,ERR_INVALID_HANDLE);
     ret_stdcall(c,ok,1);
 }

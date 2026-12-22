@@ -69,6 +69,26 @@ typedef struct {
     uint64_t decode_us, decode_max_us;
     uint64_t uplay_save_writes, uplay_save_reads;
     uint64_t gfsdk_calls; /* round11: generic-stub census */
+    /* Round15 Bink-audio proof + Uplay offline census.
+     * bink_audio_tracks = header track count summed over opens
+     * (KB2 proven offset; 0 = silent movie or unknown header),
+     * setvolume/soundtrack/soundsystem/openxaudio2/speaker =
+     * guest wiring calls, last_volume_milli = BinkSetVolume
+     * c/32768 in milliunits. No movie PCM is mixed yet -- these
+     * prove what the guest asks for, not audible output. */
+    uint64_t bink_audio_tracks, bink_setvolume, bink_soundtrack;
+    uint64_t bink_soundsystem, bink_openxaudio2, bink_speaker_vol;
+    uint64_t bink_last_volume_milli;
+    /* Uplay: save_open/close/setname/remove/getsavegames,
+     * ach_get/earn, isowned, startup; persisted = offline
+     * profile lines appended under save_root (achievements +
+     * save metadata; guest buffer format still unproven, so
+     * GetAchievements/GetSavegames stay empty-list), loaded =
+     * lines read back at Startup (cross-launch proof). */
+    uint64_t uplay_save_open, uplay_save_close, uplay_save_setname;
+    uint64_t uplay_save_remove, uplay_save_getsavegames;
+    uint64_t uplay_ach_get, uplay_ach_earn, uplay_isowned;
+    uint64_t uplay_startup, uplay_persisted, uplay_loaded;
 } Ac4BinkStats;
 void ac4_bink_stats(Ac4BinkStats *out);
 #ifdef __cplusplus

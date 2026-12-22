@@ -10,6 +10,7 @@
 #import <Foundation/Foundation.h>
 #import <AVFoundation/AVFoundation.h>
 #import <CoreVideo/CoreVideo.h>
+#import <CoreMedia/CoreMedia.h>
 #include "../runtime/bink_video.h"
 #include <string.h>
 #include <stdio.h>
@@ -100,6 +101,28 @@ void *ac4_binkvid_open(const char *guest_path, uint32_t w, uint32_t h,
         vid.url = url; vid.w = w; vid.h = h; vid.frames = frames;
         vid.lock = [NSLock new]; vid.nextFrame = 1;
         if (![vid startReader]) return NULL;
+        /* Round15 Bink-audio decode proof: report the pre-
+         * translated file's audio tracks (count/rate/channels)
+         * at open. Video planes are decoded below; movie PCM
+         * is not mixed yet, so NO_AUDIO_TRACK vs a real AAC
+         * track tells whether the bundled file even carries
+         * the soundtrack the guest selected (tracks 0-3). */
+        { AVURLAsset *asset = [AVURLAsset URLAssetWithURL:url options:nil];
+          NSArray<AVAssetTrack *> *at =
+              [asset tracksWithMediaType:AVMediaTypeAudio];
+          if (!at.count)
+              fprintf(stderr, "AC4 binkvid audio %s NO_AUDIO_TRACK\n",
+                      url.lastPathComponent.UTF8String);
+          for (AVAssetTrack *t in at) {
+              CMFormatDescriptionRef fd =
+                  (__bridge CMFormatDescriptionRef)t.formatDescriptions.firstObject;
+              const AudioStreamBasicDescription *asbd = fd ?
+                  CMAudioFormatDescriptionGetStreamBasicDescription(fd) : NULL;
+              fprintf(stderr, "AC4 binkvid audio %s track rate=%.0f ch=%u\n",
+                      url.lastPathComponent.UTF8String,
+                      asbd ? asbd->mSampleRate : 0,
+                      asbd ? (unsigned)asbd->mChannelsPerFrame : 0);
+          } }
         fprintf(stderr, "AC4 binkvid open %s -> %s %ux%u frames=%u\n",
                 guest_path, url.lastPathComponent.UTF8String, w, h, frames);
         return (void *)CFBridgingRetain(vid);

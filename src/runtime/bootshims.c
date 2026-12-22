@@ -451,7 +451,7 @@ static const ComIface audio_ifaces[]={
   CM("GetDeviceCount",1,0,-1),CM("GetDeviceDetails",2,1,-1),
   CM("Initialize",2,-1,-1),CM("RegisterForCallbacks",1,-1,-1),
   CM("UnregisterForCallbacks",1,-1,-1),CM("CreateSourceVoice",7,0,4),
-  CM("CreateSubmixVoice",6,0,5),CM("CreateMasteringVoice",6,0,6),
+  CM("CreateSubmixVoice",7,0,5) /* round15: 7 args, was 6 (stack corrupt if called) */,CM("CreateMasteringVoice",6,0,6),
   CM("StartEngine",0,-1,-1),CM("StopEngine",0,-1,-1),
   CM("CommitChanges",1,-1,-1),CM("GetPerformanceData",1,0,-1),
   CM("SetDebugConfiguration",2,-1,-1)}},
@@ -490,6 +490,31 @@ static uint64_t audio_counts[NAUDIO_IFACE][28];
 static uint64_t audio_submit_bytes, audio_submit_last_ctx;
 static uint32_t audio_src_fmt_tag, audio_src_channels, audio_src_rate,
                 audio_src_bits, audio_src_mask, audio_src_callback;
+/* Round15 guest voice state for truthful getters: volume /
+ * channel volumes / matrix / freq / filter / details were
+ * zeroed or hard-coded 1.0. Keyed by guest VA, all voice
+ * kinds (source/submix/mastering), independent of sink gates
+ * so getters are truthful even with the sink off. */
+typedef struct { uint32_t va; int kind; /*4 src 5 submix 6 master*/
+    uint32_t flags, channels, rate;
+    float volume, chan_vol[2], matrix[4], freq_ratio;
+    uint32_t filter_type; float filter_freq, filter_q;
+    int destroyed; } AudioVoiceInfo;
+static AudioVoiceInfo audio_voice_info[16];
+static AudioVoiceInfo* audio_info_find(uint32_t va,int create){
+    if(!va) return NULL;
+    AudioVoiceInfo*free_slot=NULL;
+    for(int i=0;i<16;i++){ AudioVoiceInfo*v=&audio_voice_info[i];
+        if(v->va==va) return v;
+        if((!v->va||v->destroyed)&&!free_slot) free_slot=v; }
+    if(create&&free_slot){ memset(free_slot,0,sizeof*free_slot);
+        free_slot->va=va; free_slot->volume=1.0f;
+        free_slot->chan_vol[0]=free_slot->chan_vol[1]=1.0f;
+        free_slot->matrix[0]=free_slot->matrix[3]=1.0f;
+        free_slot->freq_ratio=1.0f; free_slot->filter_freq=1.0f;
+        free_slot->filter_q=1.0f; free_slot->channels=2;
+        free_slot->rate=48000; return free_slot; }
+    return NULL; }
 static const char*const bink_names[17]={
  "BinkOpen","BinkClose","BinkDoFrame","BinkWait","BinkShouldSkip",
  "BinkNextFrame","BinkPause","BinkGoto","BinkSetVolume",
@@ -1210,6 +1235,50 @@ static int audiocb_getstate(Cpu*c,int iface,int method){
 }
 /* Post-dispatch hooks (ON mode only; OFF = no-op). */
 static void audiocb_dispatch_post(Cpu*c,int iface,int method){
+    /* Round15 voice-info tracking (all gates): creates read the
+     * out pointer the generic path just wrote; setters update
+     * the table the getters answer from. */
+    if(iface==3&&(method==8||method==9||method==10)&&gok(c,arg(c,1),4)){
+        uint32_t va=mem_r32(c,arg(c,1));
+        AudioVoiceInfo*vi=audio_info_find(va,1);
+        if(vi){ vi->kind=method==8?4:(method==9?5:6);
+            vi->destroyed=0;
+            if(method==8){ /* fmt at arg2, flags arg3 */
+                if(gok(c,arg(c,2),18)){ uint32_t f=arg(c,2);
+                    vi->channels=mem_r16(c,f+2);
+                    vi->rate=mem_r32(c,f+4); }
+                vi->flags=arg(c,3);
+            } else { /* submix/mastering: channels arg2 rate arg3
+                      * (0 = default stereo/48000), flags arg4 */
+                vi->channels=arg(c,2)?arg(c,2):2;
+                vi->rate=arg(c,3)?arg(c,3):48000;
+                vi->flags=arg(c,4); } }
+    } else if(iface>=4){
+        AudioVoiceInfo*vi=audio_info_find(arg(c,0),0);
+        if(!vi&&method!=18) vi=audio_info_find(arg(c,0),1);
+        if(vi){ vi->kind=iface;
+            switch(method){
+            case 12: vi->volume=arg_f32(c,1); break; /* SetVolume */
+            case 14: /* SetChannelVolumes(ch,ptr,op) */
+                if(gok(c,arg(c,2),4*arg(c,1)))
+                    for(uint32_t i=0;i<arg(c,1)&&i<2;i++){ uint32_t u=mem_r32(c,arg(c,2)+4*i);
+                        memcpy(&vi->chan_vol[i],&u,4); }
+                break;
+            case 16: /* SetOutputMatrix(dst,srcCh,dstCh,ptr,op) */
+                if(arg(c,2)==2&&arg(c,3)==2&&gok(c,arg(c,4),16))
+                    for(int i=0;i<4;i++){ uint32_t u=mem_r32(c,arg(c,4)+4*i);
+                        memcpy(&vi->matrix[i],&u,4); }
+                break;
+            case 8: /* SetFilterParameters(ptr,op): type,freq,q */
+                if(gok(c,arg(c,1),12)){ uint32_t u;
+                    vi->filter_type=mem_r32(c,arg(c,1));
+                    u=mem_r32(c,arg(c,1)+4); memcpy(&vi->filter_freq,&u,4);
+                    u=mem_r32(c,arg(c,1)+8); memcpy(&vi->filter_q,&u,4); }
+                break;
+            case 26: if(iface==4) vi->freq_ratio=arg_f32(c,1); break;
+            case 18: vi->destroyed=1; break; /* DestroyVoice */
+            default: break; } }
+    }
     if(!audiocb_on()) return;
     if(iface==3&&method==8){ audiocb_register_voice(c); return; }
     if(audiosink_on()){ /* phase 35 forwards; backend guards
@@ -1236,6 +1305,22 @@ static void audiocb_dispatch_post(Cpu*c,int iface,int method){
             ac4_audio_exit_loop(arg(c,0),arg(c,1));
         else if(iface>=4&&method==18) /* DestroyVoice, any voice kind */
             ac4_audio_destroy_voice(arg(c,0));
+        else if(iface>=4&&method==14&&gok(c,arg(c,2),4*arg(c,1))){
+            float vols[2]={1.0f,1.0f};
+            for(uint32_t i=0;i<arg(c,1)&&i<2;i++){ uint32_t u=mem_r32(c,arg(c,2)+4*i);
+                memcpy(&vols[i],&u,4); }
+            ac4_audio_set_channel_volumes(arg(c,0),arg(c,1),vols,arg(c,3)); }
+        else if(iface>=4&&method==16&&gok(c,arg(c,4),16)){
+            float m[4]; for(int i=0;i<4;i++){ uint32_t u=mem_r32(c,arg(c,4)+4*i);
+                memcpy(&m[i],&u,4); }
+            ac4_audio_set_output_matrix(arg(c,0),arg(c,2),arg(c,3),m,arg(c,5)); }
+        else if(iface>=4&&method==8&&gok(c,arg(c,1),12)){
+            uint32_t u; float fr,q;
+            u=mem_r32(c,arg(c,1)+4); memcpy(&fr,&u,4);
+            u=mem_r32(c,arg(c,1)+8); memcpy(&q,&u,4);
+            ac4_audio_set_filter(arg(c,0),mem_r32(c,arg(c,1)),fr,q,arg(c,2)); }
+        else if(iface==4&&method==26)
+            ac4_audio_set_frequency_ratio(arg(c,0),arg_f32(c,1),arg(c,2));
     }
     if(iface!=4) return;
     uint32_t voice_va=arg(c,0);
@@ -1356,8 +1441,41 @@ static void audio_dispatch(Cpu*c,int iface,int method){
         }
         if(iface==2&&method==3&&gok(c,out,4)) mem_w32(c,out,1); /* collection count */
         if(iface==1&&method==6&&gok(c,out,4)) mem_w32(c,out,1); /* DEVICE_STATE_ACTIVE */
-        if(iface>=4&&method==13&&gok(c,out,4)) mem_w32(c,out,0x3f800000u); /* volume 1.0 */
-        if(iface==4&&method==27&&gok(c,out,4)) mem_w32(c,out,0x3f800000u); /* freq ratio */
+        /* Round15 truthful getters from voice-info table
+         * (defaults when unknown: volume/ratio 1, channels 1,
+         * identity matrix, filter lowpass/1/1, details stereo
+         * 48000). Before: volume/freq hard-coded 1.0, channel
+         * volumes/matrix/details/filter zeroed. */
+        if(iface>=4){ AudioVoiceInfo*vi=audio_info_find(arg(c,0),0);
+            uint32_t u;
+            if(method==0&&gok(c,out,12)){ /* GetVoiceDetails */
+                mem_w32(c,out,vi?vi->flags:0);
+                mem_w32(c,out+4,vi?vi->channels:2);
+                mem_w32(c,out+8,vi?vi->rate:48000); }
+            else if(method==13&&gok(c,out,4)){ /* GetVolume */
+                float v=vi?vi->volume:1.0f; memcpy(&u,&v,4);
+                mem_w32(c,out,u); }
+            else if(method==15){ /* GetChannelVolumes(ch,ptr) */
+                uint32_t ch=arg(c,1); if(ch>8)ch=8;
+                if(gok(c,out,4*ch)) for(uint32_t i=0;i<ch;i++){
+                    float v=(vi&&i<2)?vi->chan_vol[i]:1.0f;
+                    memcpy(&u,&v,4); mem_w32(c,out+4*i,u); } }
+            else if(method==17){ /* GetOutputMatrix(dst,src,dst,ptr) */
+                uint32_t sc=arg(c,2),dc=arg(c,3);
+                if(sc<=8&&dc<=8&&gok(c,out,4*sc*dc))
+                    for(uint32_t i=0;i<sc*dc;i++){
+                        float v=(sc==2&&dc==2&&vi)?vi->matrix[i]
+                            :((dc&&(i/dc)==(i%dc))?1.0f:0.0f);
+                        memcpy(&u,&v,4); mem_w32(c,out+4*i,u); } }
+            else if((method==9||method==11)&&gok(c,out,12)){
+                /* GetFilterParameters / GetOutputFilterParameters */
+                mem_w32(c,out,vi?vi->filter_type:0);
+                float fr=vi?vi->filter_freq:1.0f,q=vi?vi->filter_q:1.0f;
+                memcpy(&u,&fr,4); mem_w32(c,out+4,u);
+                memcpy(&u,&q,4); mem_w32(c,out+8,u); }
+            else if(iface==4&&method==27&&gok(c,out,4)){
+                float v=vi?vi->freq_ratio:1.0f; memcpy(&u,&v,4);
+                mem_w32(c,out,u); } }
     }
     audiocb_dispatch_post(c,iface,method); /* phase 33, no-op when OFF */
     ret_s(c,ret,1+M->nargs);
@@ -2435,9 +2553,32 @@ static void uplay_log(Cpu*c,const char*name,uint32_t ret){
                 name,cnt,arg(c,0),arg(c,1),arg(c,2),arg(c,3),
                 mem_r32(c,c->esp),ret);
 }
+/* Round15 offline profile persistence: achievement earns and
+ * save metadata append to save_root/uplay_offline.txt (fsynced,
+ * via kernel32 save helper) and are read back at Startup, so
+ * unlocks survive relaunch and the verdict proves it. The
+ * guest-visible lists stay empty: UPLAY_SAVE_Write buffer /
+ * achievement struct formats are still unobserved (phase41/47:
+ * Write never called in traces), so inventing guest structs
+ * would risk the proven menu path. Metadata only, no buffer. */
+static void uplay_persist(Cpu*c,const char*what){
+    char line[192];
+    snprintf(line,sizeof line,"%s args=%08x %08x %08x %08x caller=%08x\n",
+             what,arg(c,0),arg(c,1),arg(c,2),arg(c,3),mem_r32(c,c->esp));
+    if(ac4_k32_save_append("uplay_offline.txt",line))
+        __sync_fetch_and_add(&bink_stats.uplay_persisted,1);
+    else fprintf(stderr,"AC4 Uplay persist FAILED %s\n",what);
+}
 void ac4_boot_UPLAY_Startup(Cpu*c){
     uplay_log(c,"UPLAY_Startup",0);
-    fprintf(stderr,"AC4 UPLAY_Startup offline (owned, no network)\n"); ret_c(c,0); }
+    __sync_fetch_and_add(&bink_stats.uplay_startup,1);
+    { char buf[8192]; int n=ac4_k32_save_read("uplay_offline.txt",buf,sizeof buf);
+      uint64_t lines=0;
+      if(n>0) for(int i=0;i<n;i++) if(buf[i]=='\n') lines++;
+      bink_stats.uplay_loaded=lines;
+      fprintf(stderr,"AC4 UPLAY_Startup offline (owned, no network) "
+              "persisted_profile_lines=%llu\n",(unsigned long long)lines); }
+    ret_c(c,0); }
 void ac4_boot_UPLAY_Quit(Cpu*c){ uplay_log(c,"UPLAY_Quit",0); ret_c(c,0); }
 void ac4_boot_UPLAY_Release(Cpu*c){ uplay_log(c,"UPLAY_Release",0); ret_c(c,0); }
 void ac4_boot_UPLAY_Update(Cpu*c){ uplay_log(c,"UPLAY_Update",1); ret_c(c,1); } /* success, no events queued */
@@ -2452,7 +2593,7 @@ void ac4_boot_UPLAY_GetOverlappedOperationResult(Cpu*c){
      * which later callers dereference (phase 12 SIGSEGV). */
     if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),0);
     ret_c(c,1); }
-void ac4_boot_UPLAY_USER_IsOwned(Cpu*c){ uplay_log(c,"UPLAY_USER_IsOwned",1); ret_c(c,1); }
+void ac4_boot_UPLAY_USER_IsOwned(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_isowned,1); uplay_log(c,"UPLAY_USER_IsOwned",1); ret_c(c,1); }
 void ac4_boot_UPLAY_USER_GetUsernameUtf8(Cpu*c){ uplay_log(c,"UPLAY_USER_GetUsernameUtf8",0x2a); ret_c(c,guest_dup(c,"player")); }
 void ac4_boot_UPLAY_USER_GetEmailUtf8(Cpu*c){ uplay_log(c,"UPLAY_USER_GetEmailUtf8",0x2a); ret_c(c,guest_dup(c,"player@example.com")); }
 void ac4_boot_UPLAY_USER_GetPasswordUtf8(Cpu*c){
@@ -2476,6 +2617,7 @@ void ac4_boot_UPLAY_USER_GetCdKeys(Cpu*c){
     if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),lst);
     ret_c(c,1); }
 void ac4_boot_UPLAY_ACH_GetAchievements(Cpu*c){
+    __sync_fetch_and_add(&bink_stats.uplay_ach_get,1);
     uplay_log(c,"UPLAY_ACH_GetAchievements",1);
     /* Args (0,0,out_list,overlapped) per caller 0x50be20: out list is
      * arg2, stored at [obj+0x6c] and dereferenced by 0x51dbe0.
@@ -2483,11 +2625,11 @@ void ac4_boot_UPLAY_ACH_GetAchievements(Cpu*c){
     uint32_t lst=ac4_heap_alloc(c,8,1);
     if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),lst);
     ret_c(c,1); }
-void ac4_boot_UPLAY_ACH_EarnAchievement(Cpu*c){ uplay_log(c,"UPLAY_ACH_EarnAchievement",1); ret_c(c,1); }
+void ac4_boot_UPLAY_ACH_EarnAchievement(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_ach_earn,1); uplay_persist(c,"ACH_EARN"); uplay_log(c,"UPLAY_ACH_EarnAchievement",1); ret_c(c,1); }
 void ac4_boot_UPLAY_OVERLAY_Show(Cpu*c){ uplay_log(c,"UPLAY_OVERLAY_Show",0); ret_c(c,0); }
 void ac4_boot_UPLAY_OVERLAY_SetShopUrl(Cpu*c){ uplay_log(c,"UPLAY_OVERLAY_SetShopUrl",0); ret_c(c,0); }
-void ac4_boot_UPLAY_SAVE_Open(Cpu*c){ uplay_log(c,"UPLAY_SAVE_Open",0); ret_c(c,0); }
-void ac4_boot_UPLAY_SAVE_Close(Cpu*c){ uplay_log(c,"UPLAY_SAVE_Close",1); ret_c(c,1); }
+void ac4_boot_UPLAY_SAVE_Open(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_save_open,1); uplay_log(c,"UPLAY_SAVE_Open",0); ret_c(c,0); }
+void ac4_boot_UPLAY_SAVE_Close(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_save_close,1); uplay_log(c,"UPLAY_SAVE_Close",1); ret_c(c,1); }
 void ac4_boot_UPLAY_SAVE_Read(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_save_reads,1); uplay_log(c,"UPLAY_SAVE_Read",0); ret_c(c,0); }
 void ac4_boot_UPLAY_SAVE_Write(Cpu*c){
     /* Round6: this stub persists NOTHING. Count + log loudly
@@ -2496,13 +2638,22 @@ void ac4_boot_UPLAY_SAVE_Write(Cpu*c){
      * not guessed. Guest file writes (.sav) are the other
      * path and are timed/counted in kernel32 io stats. */
     uint64_t n=__sync_fetch_and_add(&bink_stats.uplay_save_writes,1)+1;
-    if(n<=4) fprintf(stderr,"AC4 UPLAY_SAVE_Write #%llu args=%08x %08x %08x %08x "
-        "(offline stub: NOT persisted)\n",(unsigned long long)n,
+    if(n<=4){ fprintf(stderr,"AC4 UPLAY_SAVE_Write #%llu args=%08x %08x %08x %08x "
+        "(buffer NOT persisted: format unproven)\n",(unsigned long long)n,
         arg(c,0),arg(c,1),arg(c,2),arg(c,3));
+        /* Round15 spec capture: first dwords at each readable
+         * pointer arg, so the first real Write names its own
+         * layout (handle/size/buffer) for the persistence shim. */
+        for(int a=0;a<4;a++) if(gok(c,arg(c,a),32)){
+            fprintf(stderr,"AC4 UPLAY_SAVE_Write arg%d dwords:",a);
+            for(int i=0;i<8;i++) fprintf(stderr," %08x",mem_r32(c,arg(c,a)+4*i));
+            fprintf(stderr,"\n"); } }
+    uplay_persist(c,"SAVE_WRITE");
     uplay_log(c,"UPLAY_SAVE_Write",1); ret_c(c,1); }
-void ac4_boot_UPLAY_SAVE_SetName(Cpu*c){ uplay_log(c,"UPLAY_SAVE_SetName",1); ret_c(c,1); }
-void ac4_boot_UPLAY_SAVE_Remove(Cpu*c){ uplay_log(c,"UPLAY_SAVE_Remove",1); ret_c(c,1); }
+void ac4_boot_UPLAY_SAVE_SetName(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_save_setname,1); uplay_persist(c,"SAVE_SETNAME"); uplay_log(c,"UPLAY_SAVE_SetName",1); ret_c(c,1); }
+void ac4_boot_UPLAY_SAVE_Remove(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_save_remove,1); uplay_persist(c,"SAVE_REMOVE"); uplay_log(c,"UPLAY_SAVE_Remove",1); ret_c(c,1); }
 void ac4_boot_UPLAY_SAVE_GetSavegames(Cpu*c){
+    __sync_fetch_and_add(&bink_stats.uplay_save_getsavegames,1);
     uplay_log(c,"UPLAY_SAVE_GetSavegames",1);
     /* out param receives pointer to {count, items} list struct;
      * caller dereferences it (0x51ddd1), so NULL was a latent crash.
@@ -2580,6 +2731,7 @@ static int bink_kb2_on(void){ static int v=-1;
  * the 1-frame disclaimer keeps Wait=0 exactly as before, since
  * the guest holds it on its own timer (3643 Presents host). */
 typedef struct { uint32_t handle,w,h,frames,fpsn,fpsd;
+    uint32_t audio_tracks; float volume; /* round15 Bink audio */
     char path[256]; void*vid; int vid_tried;
     uint32_t y_ptr,cr_ptr,cb_ptr; int32_t y_pitch,cr_pitch,cb_pitch;
     uint32_t decoded_frame; int decoded_ok, logged_decode;
@@ -2608,6 +2760,7 @@ static void bink_fill_black(Cpu*c,BinkState*s){
 void ac4_boot_BinkOpen(Cpu*c){ bink_count(0);
     char f[256]; gstr(c,arg(c,0),f,sizeof f);
     uint32_t w=1280,hgt=720,frames=1,fpsn=30,fpsd=1; int real=0;
+    uint32_t audio_tracks=0; /* round15: KB2 header +40 (proven) */
     unsigned char hdr[64];
     int n=ac4_k32_read_bundle_file(f,hdr,sizeof hdr);
     if(n>=36&&hdr[0]=='B'&&hdr[1]=='I'&&hdr[2]=='K'){
@@ -2633,6 +2786,7 @@ void ac4_boot_BinkOpen(Cpu*c){ bink_count(0);
         int sane=v[2]&&v[2]<=1000000&&v[5]>=16&&v[5]<=7680&&
                  v[6]>=16&&v[6]<=4320&&v[7]&&v[7]<=10000000&&
                  v[8]&&v[8]<=1000000&&v[10]<=16;
+        if(sane) audio_tracks=v[10];
         if(bink_kb2_on()&&sane){
             frames=v[2]; w=v[5]; hgt=v[6]; fpsn=v[7]; fpsd=v[8];
             real=1;
@@ -2648,6 +2802,7 @@ void ac4_boot_BinkOpen(Cpu*c){ bink_count(0);
         }
     }
     bink38_opens++; bink_stat_add(&bink_stats.opens,1);
+    bink_stat_add(&bink_stats.bink_audio_tracks,audio_tracks);
     if(strstr(f,"attract")) bink38_attract_open=1;
     fprintf(stderr,"AC4 BinkOpen %s flags=0x%x %ux%u frames=%u fps=%u/%u%s\n",
             f,arg(c,1),w,hgt,frames,fpsn,fpsd,real?"":" (header NOT found, defaults)");
@@ -2658,6 +2813,7 @@ void ac4_boot_BinkOpen(Cpu*c){ bink_count(0);
     { BinkState*s=bink_state(h,1);
       if(s){ s->w=w; s->h=hgt; s->frames=frames;
              s->fpsn=fpsn; s->fpsd=fpsd;
+             s->audio_tracks=audio_tracks; s->volume=1.0f;
              snprintf(s->path,sizeof s->path,"%s",f); } }
     ret_s(c,h,2); }
 void ac4_boot_BinkClose(Cpu*c){ bink_count(1); uint32_t h=arg(c,0);
@@ -2792,10 +2948,20 @@ void ac4_boot_BinkGoto(Cpu*c){ BINK_LOG1(7,"BinkGoto","h=0x%x frame=%u flags=0x%
              s->start_ms=now>back?now-back:1;
              bink_stat_add(&bink_stats.gotos,1); } }
     ret_s(c,0,3); }
-void ac4_boot_BinkSetVolume(Cpu*c){ BINK_LOG1(8,"BinkSetVolume","a=0x%x b=0x%x c=0x%x",arg(c,0),arg(c,1),arg(c,2)); ret_s(c,0,3); }
-void ac4_boot_BinkSetSoundSystem(Cpu*c){ BINK_LOG1(9,"BinkSetSoundSystem","fn=0x%x param=0x%x",arg(c,0),arg(c,1)); ret_s(c,1,2); }
-void ac4_boot_BinkOpenXAudio2(Cpu*c){ BINK_LOG1(10,"BinkOpenXAudio2","param=0x%x",arg(c,0)); ret_s(c,1,1); }
-void ac4_boot_BinkSetSpeakerVolumes(Cpu*c){ BINK_LOG1(11,"BinkSetSpeakerVolumes","a=0x%x b=0x%x c=0x%x d=0x%x e=0x%x",arg(c,0),arg(c,1),arg(c,2),arg(c,3),arg(c,4)); ret_s(c,0,5); }
+void ac4_boot_BinkSetVolume(Cpu*c){ BINK_LOG1(8,"BinkSetVolume","a=0x%x b=0x%x c=0x%x",arg(c,0),arg(c,1),arg(c,2));
+    /* Round15: c is 0..32768 (proven 0x8000 full). Store per
+     * movie + forward to the backend movie volume (stored
+     * only today, no movie PCM mixed -- audible path unchanged,
+     * guarded sound path untouched). */
+    bink_stat_add(&bink_stats.bink_setvolume,1);
+    { uint32_t cv=arg(c,2); float v=cv>32768?1.0f:(float)cv/32768.0f;
+      bink_stats.bink_last_volume_milli=(uint64_t)(v*1000.0f);
+      BinkState*s=bink_state(arg(c,0),0); if(s) s->volume=v;
+      ac4_audio_movie_set_volume(v); }
+    ret_s(c,0,3); }
+void ac4_boot_BinkSetSoundSystem(Cpu*c){ BINK_LOG1(9,"BinkSetSoundSystem","fn=0x%x param=0x%x",arg(c,0),arg(c,1)); bink_stat_add(&bink_stats.bink_soundsystem,1); ret_s(c,1,2); }
+void ac4_boot_BinkOpenXAudio2(Cpu*c){ BINK_LOG1(10,"BinkOpenXAudio2","param=0x%x",arg(c,0)); bink_stat_add(&bink_stats.bink_openxaudio2,1); ret_s(c,1,1); }
+void ac4_boot_BinkSetSpeakerVolumes(Cpu*c){ BINK_LOG1(11,"BinkSetSpeakerVolumes","a=0x%x b=0x%x c=0x%x d=0x%x e=0x%x",arg(c,0),arg(c,1),arg(c,2),arg(c,3),arg(c,4)); bink_stat_add(&bink_stats.bink_speaker_vol,1); ret_s(c,0,5); }
 void ac4_boot_BinkRegisterFrameBuffers(Cpu*c){ BINK_LOG1(12,"BinkRegisterFrameBuffers","h=0x%x info=0x%x",arg(c,0),arg(c,1));
     /* Guest filled Frames[0] plane pointers/pitches after
      * allocating its CPU planes. Capture them for BinkDoFrame;
@@ -2856,6 +3022,7 @@ void ac4_boot_BinkGetFrameBuffersInfo(Cpu*c){ BINK_LOG1(13,"BinkGetFrameBuffersI
 void ac4_boot_BinkSetMemory(Cpu*c){ BINK_LOG1(14,"BinkSetMemory","alloc=0x%x free=0x%x",arg(c,0),arg(c,1)); ret_s(c,0,2); }
 void ac4_boot_BinkSetIO(Cpu*c){ BINK_LOG1(15,"BinkSetIO","fn=0x%x",arg(c,0)); ret_s(c,0,1); }
 void ac4_boot_BinkSetSoundTrack(Cpu*c){ BINK_LOG1(16,"BinkSetSoundTrack","a=0x%x b=0x%x",arg(c,0),arg(c,1));
+    bink_stat_add(&bink_stats.bink_soundtrack,1);
     /* Phase 36 log-only (gate ON): dump the guest array b[0..a)
      * (census a=4 before every open; contents unproven until
      * this fires) so track selection is designed from data. */

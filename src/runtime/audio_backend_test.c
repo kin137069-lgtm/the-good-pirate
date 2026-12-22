@@ -277,5 +277,60 @@ int main(void){
     ac4_audio_backend_shutdown();
     unsetenv("AC4_AUDIO_SINK");
     printf("audio_backend_test env-gate PASS\n");
+
+    /* 15. Round15: defaults, channel volumes + matrix applied,
+     * truthful getters, mastering-only master volume, destroyed
+     * slot reuse. */
+    { Ac4AudioConfig c2; memset(&c2,0,sizeof c2);
+      c2.flags=AC4_AUDIO_CFG_FORCE_ENABLE; c2.ring_frames=1024;
+      assert(ac4_audio_backend_init(&c2)==0);
+      ac4_audio_create_mastering(0x1000,0x1001,2,48000);
+      make_voice(0x4000,3,2,48000,32);
+      float gv=0,gc[2]={0,0},gm[4]={0,0,0,0};
+      assert(ac4_audio_get_volume(0x4000,&gv)==1&&feq(gv,1.0f));
+      assert(ac4_audio_get_channel_volumes(0x4000,2,gc)==1
+             &&feq(gc[0],1.0f)&&feq(gc[1],1.0f));
+      assert(ac4_audio_get_output_matrix(0x4000,2,2,gm)==1
+             &&feq(gm[0],1.0f)&&feq(gm[1],0.0f)
+             &&feq(gm[2],0.0f)&&feq(gm[3],1.0f));
+      assert(ac4_audio_get_volume(0x9999,&gv)==0&&feq(gv,1.0f));
+      /* unknown-voice SetVolume must not touch master */
+      ac4_audio_set_volume(0x9999,0.25f,0);
+      assert(feq(ac4_audio_sink_master_volume(),1.0f));
+      ac4_audio_set_volume(0x1001,0.5f,0); /* mastering */
+      assert(feq(ac4_audio_sink_master_volume(),0.5f));
+      ac4_audio_sink_set_master_volume(1.0f);
+      assert(ac4_audio_sink_start()==0);
+      ac4_audio_voice_start(0x4000,0,0);
+      float one[2]={0.4f,0.2f}; uint32_t acc=0;
+      /* channel volumes L=0.5 R=0 -> L 0.2 R 0 */
+      float cv[2]={0.5f,0.0f};
+      ac4_audio_set_channel_volumes(0x4000,2,cv,0);
+      assert(ac4_audio_sink_submit_pcm_f32(0x4000,one,1,0,&acc)==0&&acc==1);
+      assert(ac4_audio_sink_render_planar(L,R,1)==1);
+      assert(feq(L[0],0.2f)&&feq(R[0],0.0f));
+      /* matrix swap L<->R with channel vols back to 1 */
+      float cv1[2]={1.0f,1.0f}; ac4_audio_set_channel_volumes(0x4000,2,cv1,0);
+      float swap[4]={0.0f,1.0f,1.0f,0.0f};
+      ac4_audio_set_output_matrix(0x4000,2,2,swap,0);
+      assert(ac4_audio_sink_submit_pcm_f32(0x4000,one,1,0,&acc)==0);
+      assert(ac4_audio_sink_render_planar(L,R,1)==1);
+      assert(feq(L[0],0.2f)&&feq(R[0],0.4f));
+      assert(ac4_audio_get_output_matrix(0x4000,2,2,gm)==1&&feq(gm[1],1.0f));
+      ac4_audio_set_frequency_ratio(0x4000,1.5f,0);
+      assert(ac4_audio_get_frequency_ratio(0x4000,&gv)==1&&feq(gv,1.5f));
+      ac4_audio_movie_set_volume(0.75f);
+      assert(feq(ac4_audio_movie_volume(),0.75f));
+      /* destroyed slot reuse with a fresh handle */
+      Ac4AudioStats before=stats();
+      ac4_audio_destroy_voice(0x4000);
+      make_voice(0x4001,3,2,48000,32);
+      Ac4AudioStats after=stats();
+      assert(after.voices_destroyed==before.voices_destroyed+1);
+      assert(after.voices_reused==before.voices_reused+1);
+      assert(after.live_source_voices==1);
+      assert(after.channel_vol_calls>=2&&after.matrix_calls>=1);
+      ac4_audio_backend_shutdown(); }
+    printf("audio_backend_test round15 PASS\n");
     return 0;
 }

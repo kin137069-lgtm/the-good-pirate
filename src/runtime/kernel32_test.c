@@ -461,6 +461,79 @@ int main(void){
       }
     }
 
+    /* Round15 merged FindFirst + DLC/audio census + save helper. */
+    { /* save-side forge + game forge both listed; save shadow dedup */
+      snprintf(path,sizeof path,"%s/SaveOnly.forge",save);
+      f=fopen(path,"wb"); fwrite("SAVE",1,4,f); fclose(f);
+      snprintf(path,sizeof path,"%s/DataPC_Test.forge",save);
+      f=fopen(path,"wb"); fwrite("SHADOW12345",1,11,f); fclose(f);
+      snprintf(path,sizeof path,"%s/dlc_1",game); mkdir(path,0755);
+      snprintf(path,sizeof path,"%s/dlc_1/DataPC_1_dlc.forge",game);
+      f=fopen(path,"wb"); fwrite("DLC",1,3,f); fclose(f);
+      snprintf(path,sizeof path,"%s/sounddata",game); mkdir(path,0755);
+      snprintf(path,sizeof path,"%s/sounddata/sounds_sfx.pck",game);
+      f=fopen(path,"wb"); fwrite("PCKDATA",1,7,f); fclose(f);
+      int seen_game=0,seen_save=0,seen_shadow=0;
+      fh=CALL2(ac4_k32_FindFirstFileA,gstr("*.forge"),fd);
+      CHECK(fh!=0xffffffffu,"round15 merged find first");
+      for(int guard=0;guard<16;guard++){
+          const char*nm=(char*)cpu.mem+fd+44;
+          if(!strcmp(nm,"SaveOnly.forge")) seen_save=1;
+          if(!strcmp(nm,"DataPC_Test.forge")){
+              seen_game++; if(mem_r32(&cpu,fd+32)==11) seen_shadow=1; }
+          if(CALL2(ac4_k32_FindNextFileA,fh,fd)!=1) break; }
+      CHECK(seen_save&&seen_game==1&&seen_shadow,
+            "round15 merged save+game, dedup shadow wins");
+      CALL1(ac4_k32_FindClose,fh);
+      /* dlc_* dirs enumerable; dlc_1\\*.forge works;
+       * wildcard directory rejected like Win32 */
+      fh=CALL2(ac4_k32_FindFirstFileA,gstr("dlc_*"),fd);
+      CHECK(fh!=0xffffffffu&&!strcmp((char*)cpu.mem+fd+44,"dlc_1")
+            &&mem_r32(&cpu,fd)==0x10,"round15 find dlc_* dir");
+      CALL1(ac4_k32_FindClose,fh);
+      fh=CALL2(ac4_k32_FindFirstFileA,gstr("dlc_1\\*.forge"),fd);
+      CHECK(fh!=0xffffffffu
+            &&!strcmp((char*)cpu.mem+fd+44,"DataPC_1_dlc.forge"),
+            "round15 find dlc_1 forge");
+      CALL1(ac4_k32_FindClose,fh);
+      fh=CALL2(ac4_k32_FindFirstFileA,gstr("dlc_*\\*.forge"),fd);
+      CHECK(fh==0xffffffffu&&CALL0(ac4_k32_GetLastError)==3,
+            "round15 wildcard dir PATH_NOT_FOUND");
+      /* pck + dlc open/read census */
+      h=CALL7(ac4_k32_CreateFileA,gstr("sounddata\\sounds_sfx.pck"),
+              0x80000000u,1,0,3,0x80,0);
+      CHECK(h!=0xffffffffu,"round15 pck open");
+      CHECK(CALL5(ac4_k32_ReadFile,h,rbuf,7,nr,0)==1,"round15 pck read");
+      CALL1(ac4_k32_CloseHandle,h);
+      h=CALL7(ac4_k32_CreateFileA,gstr("dlc_1\\DataPC_1_dlc.forge"),
+              0x80000000u,1,0,3,0x80,0);
+      CHECK(h!=0xffffffffu,"round15 dlc forge open");
+      CHECK(CALL5(ac4_k32_ReadFile,h,rbuf,3,nr,0)==1,"round15 dlc read");
+      CALL1(ac4_k32_CloseHandle,h);
+      h=CALL7(ac4_k32_CreateFileA,gstr("sounddata\\missing.pck"),
+              0x80000000u,1,0,3,0x80,0);
+      CHECK(h==0xffffffffu,"round15 missing pck fails");
+      Ac4IoStats io15; ac4_k32_io_stats(&io15);
+      CHECK(io15.pck_opens>=1&&io15.pck_open_fails>=1
+            &&io15.pck_read_bytes>=7,"round15 pck census");
+      CHECK(io15.dlc_opens>=1&&io15.dlc_read_bytes>=3,
+            "round15 dlc census");
+      CHECK(io15.sound_opens>=1&&io15.find_wild_dir_rejected>=1
+            &&io15.find_save_entries>=1&&io15.find_deduped>=1,
+            "round15 find/sound census");
+      /* offline profile append/read, traversal rejected */
+      CHECK(ac4_k32_save_append("uplay_offline.txt","ACH_EARN x\n")==1,
+            "round15 save append");
+      CHECK(ac4_k32_save_append("uplay_offline.txt","SAVE_WRITE y\n")==1,
+            "round15 save append 2");
+      char prof[256]; int pn=ac4_k32_save_read("uplay_offline.txt",prof,sizeof prof);
+      CHECK(pn>0&&strstr(prof,"ACH_EARN")&&strstr(prof,"SAVE_WRITE"),
+            "round15 save read back");
+      CHECK(ac4_k32_save_append("../escape.txt","x")==0,
+            "round15 save traversal rejected");
+      CHECK(ac4_k32_save_read("nope.txt",prof,sizeof prof)==-1,
+            "round15 save read missing"); }
+
     /* Round6 load_ms split counters moved. */
     { Ac4IoStats io; ac4_k32_io_stats(&io);
       CHECK(io.open_calls>0&&io.read_bytes>=9&&io.write_bytes>=16,
