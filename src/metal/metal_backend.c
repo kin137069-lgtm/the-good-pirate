@@ -16,7 +16,8 @@ typedef struct { Ac4MetalHandle h; int kind; /*0 buf 1 tex 2 view 3 shader 4 lay
     int astc_uploaded; /* phase 40: texture consumed validated ASTC
                         * subs (phase 39); placeholder != uploaded */
     uint32_t dxgi_format; /* texture guest DXGI (phase 40 family check) */
-    int state_kind; uint32_t words[18]; uint32_t nwords; } Res;
+    int state_kind; uint32_t words[18]; uint32_t nwords;
+    float min_lod; /* round16 truthful MinLOD store */ } Res;
 static Res res[MAX_RES]; static int nres;
 static Ac4MetalConfig cfg; static int inited;
 static Ac4MetalStats st;
@@ -396,6 +397,33 @@ void ac4_metal_ctx_resolve_subresource(Ac4MetalHandle ctx,Ac4MetalHandle d,
 void ac4_metal_ctx_generate_mips(Ac4MetalHandle ctx,Ac4MetalHandle srv){
     (void)ctx;(void)srv; pthread_mutex_lock(&lock); st.commands++;
     pthread_mutex_unlock(&lock); }
+/* Round16: MinLOD stored per resource, read back truthfully;
+ * unforwarded draw/dispatch classes counted only. */
+void ac4_metal_ctx_set_resource_min_lod(Ac4MetalHandle ctx,
+    Ac4MetalHandle res,float min_lod){ (void)ctx;
+    pthread_mutex_lock(&lock); Res*r=find_res(res);
+    if(r) r->min_lod=min_lod;
+    st.minlod_set++;
+    if(ac4_metal_minlod_nonzero(min_lod)) st.minlod_nonzero++;
+    st.commands++; pthread_mutex_unlock(&lock); }
+float ac4_metal_ctx_get_resource_min_lod(Ac4MetalHandle ctx,
+    Ac4MetalHandle res){ (void)ctx;
+    pthread_mutex_lock(&lock); Res*r=find_res(res);
+    float v=r?r->min_lod:0.0f; st.minlod_get++;
+    pthread_mutex_unlock(&lock); return v; }
+void ac4_metal_ctx_note_unforwarded(Ac4MetalHandle ctx,uint32_t kind){
+    (void)ctx; pthread_mutex_lock(&lock);
+    switch(kind){
+    case AC4_UNFWD_DRAW_AUTO: st.unfwd_draw_auto++; break;
+    case AC4_UNFWD_DRAW_INDIRECT: st.unfwd_draw_indirect++; break;
+    case AC4_UNFWD_DISPATCH_INDIRECT:
+        st.unfwd_dispatch_indirect++; break;
+    case AC4_UNFWD_SO_TARGETS: st.unfwd_so_targets++; break;
+    case AC4_UNFWD_COPY_STRUCTURE_COUNT:
+        st.unfwd_copy_structure++; break;
+    case AC4_UNFWD_SET_PREDICATION: st.unfwd_predication++; break;
+    default: break; }
+    st.commands++; pthread_mutex_unlock(&lock); }
 void ac4_metal_ctx_clear_uav(Ac4MetalHandle ctx,Ac4MetalHandle u,
     const uint32_t v[4],int isf){ (void)ctx;(void)u;(void)v;(void)isf;
     pthread_mutex_lock(&lock); st.commands++; pthread_mutex_unlock(&lock); }

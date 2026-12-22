@@ -342,6 +342,26 @@ void ac4_metal_ctx_resolve_subresource(Ac4MetalHandle ctx,
     Ac4MetalHandle dst, uint32_t dst_sub, Ac4MetalHandle src,
     uint32_t src_sub, uint32_t format);
 void ac4_metal_ctx_generate_mips(Ac4MetalHandle ctx, Ac4MetalHandle srv);
+/* Round16 scene/LOD surface that was never forwarded at all:
+ * Set/GetResourceMinLOD (guest texture-streaming LOD floor),
+ * DrawAuto/SOSetTargets (stream-output particles),
+ * Draw/DispatchIndirect (GPU-driven vegetation/particles),
+ * CopyStructureCount (particle counts), SetPredication
+ * (occlusion culling). MinLOD is stored truthfully and read
+ * back; sampling application is counted, not approximated
+ * (Metal has no per-resource min-LOD sampler state; a view
+ * base-level rewrite would split SRV identity). Indirect/SO/
+ * predication are exposure counters: no census yet proves
+ * the guest calls them, and encoding them guessed would
+ * break guarded draws. */
+void ac4_metal_ctx_set_resource_min_lod(Ac4MetalHandle ctx,
+    Ac4MetalHandle res, float min_lod);
+float ac4_metal_ctx_get_resource_min_lod(Ac4MetalHandle ctx,
+    Ac4MetalHandle res);
+void ac4_metal_ctx_note_unforwarded(Ac4MetalHandle ctx, uint32_t kind);
+enum { AC4_UNFWD_DRAW_AUTO=0, AC4_UNFWD_DRAW_INDIRECT=1,
+       AC4_UNFWD_DISPATCH_INDIRECT=2, AC4_UNFWD_SO_TARGETS=3,
+       AC4_UNFWD_COPY_STRUCTURE_COUNT=4, AC4_UNFWD_SET_PREDICATION=5 };
 void ac4_metal_ctx_clear_uav(Ac4MetalHandle ctx, Ac4MetalHandle uav,
                              const uint32_t values4[4], int is_float);
 void ac4_metal_ctx_set_render_targets_uavs(Ac4MetalHandle ctx,
@@ -725,6 +745,41 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           sampler_lod_bias, sampler_aniso,
                           sampler_cmp_create,
                           res_cache_hits;
+                 /* Round16 scene census (appended, counters
+                  * only): encoded draws/indices by shader
+                  * class parsed from the MSL RDEF header
+                  * (water/ocean, clutter=vegetation,
+                  * particle/sprite, reflection/SSR,
+                  * G-buffer inputs, terrain), PS color-
+                  * output count vs bound RTs (MRT mismatch
+                  * = PS writes color(n) with no attachment
+                  * n: D3D11 discards, Metal pipeline/pass
+                  * may reject -- exposure first), draw-size
+                  * and instance buckets (LOD/culling shape),
+                  * cull/depth/blend state census
+                  * (double-sided vegetation, transparent
+                  * water/particles), and the never-
+                  * forwarded MinLOD/indirect/SO/predication
+                  * surface. Window deltas judge per frame. */
+                 uint64_t cls_water_draws, cls_water_indices,
+                          cls_clutter_draws, cls_clutter_indices,
+                          cls_particle_draws, cls_particle_indices,
+                          cls_reflect_draws, cls_reflect_indices,
+                          cls_gbuffer_draws, cls_gbuffer_indices,
+                          cls_terrain_draws, cls_terrain_indices,
+                          ps_out1_draws, ps_out2_draws,
+                          ps_out34_draws, mrt_mismatch_draws,
+                          mrt_mismatch_fallback,
+                          draw_sz_le100, draw_sz_le1k,
+                          draw_sz_le10k, draw_sz_big,
+                          inst_2_16, inst_17_256, inst_big,
+                          cull_none_draws, cull_front_draws,
+                          cull_back_draws, depth_off_draws,
+                          depth_nowrite_draws, blend_on_draws,
+                          minlod_set, minlod_nonzero, minlod_get,
+                          unfwd_draw_auto, unfwd_draw_indirect,
+                          unfwd_dispatch_indirect, unfwd_so_targets,
+                          unfwd_copy_structure, unfwd_predication;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -1053,6 +1108,89 @@ static inline int ac4_metal_topology_class(uint32_t topo){
     if(topo>=10&&topo<=13) return 1;
     return 0;
 }
+/* Round16 pure scene-census helpers (host-tested). Shader
+ * class bits parsed only from the dxbc2msl RDEF header line
+ * (body identifiers never classify): census of 14223 DXBC
+ * RDEF names -- WaterNormal PS283 + Ocean 42, ClutterParams
+ * VS231 (vegetation/clutter instancing), particle/sprite
+ * 145, reflection cubemap/SSR 340, G-buffer inputs 9 +
+ * normal/depth MSAA resolve inputs ~350, terrain 18. */
+enum { AC4_CLS_WATER=1, AC4_CLS_CLUTTER=2, AC4_CLS_PARTICLE=4,
+       AC4_CLS_REFLECT=8, AC4_CLS_GBUFFER=16, AC4_CLS_TERRAIN=32 };
+static inline int ac4_metal_rdef_has(const char *line,
+        const char *end, const char *word){
+    size_t wl=0; while(word[wl]) wl++;
+    for(const char *p=line;p+wl<=end;p++)
+        if(strncmp(p,word,wl)==0) return 1;
+    return 0; }
+static inline uint32_t ac4_metal_shader_class_flags(const char *src){
+    if(!src) return 0;
+    const char *line=strstr(src,"// RDEF bindings:");
+    if(!line) return 0;
+    const char *end=strchr(line,'\n');
+    if(!end) end=line+strlen(line);
+    uint32_t f=0;
+    if(ac4_metal_rdef_has(line,end,"WaterNormal")||
+       ac4_metal_rdef_has(line,end,"OceanConsts")||
+       ac4_metal_rdef_has(line,end,"OceanComp")||
+       ac4_metal_rdef_has(line,end,"FlowMap")) f|=AC4_CLS_WATER;
+    if(ac4_metal_rdef_has(line,end,"ClutterParams"))
+        f|=AC4_CLS_CLUTTER;
+    if(ac4_metal_rdef_has(line,end,"Particle")||
+       ac4_metal_rdef_has(line,end,"SpritesConsts"))
+        f|=AC4_CLS_PARTICLE;
+    if(ac4_metal_rdef_has(line,end,"ReflectionCubemap")||
+       ac4_metal_rdef_has(line,end,"WeatherReflection")||
+       ac4_metal_rdef_has(line,end,"ScreenSpaceReflection"))
+        f|=AC4_CLS_REFLECT;
+    if(ac4_metal_rdef_has(line,end,"Gbuffer")||
+       ac4_metal_rdef_has(line,end,"GBuffer")||
+       ac4_metal_rdef_has(line,end,"TextureNormalDX11")||
+       ac4_metal_rdef_has(line,end,"TextureDepthDX11"))
+        f|=AC4_CLS_GBUFFER;
+    if(ac4_metal_rdef_has(line,end,"TerrainDiffuse")||
+       ac4_metal_rdef_has(line,end,"TerrainNormal"))
+        f|=AC4_CLS_TERRAIN;
+    return f; }
+/* PS color outputs declared in MSL: max [[color(n)]]+1.
+ * Census: 1x2244 2x2365 3x13 4x964 (G-buffer MRT class). */
+static inline uint32_t ac4_metal_color_outputs(const char *src){
+    if(!src) return 0;
+    uint32_t mx=0; const char *p=src;
+    while((p=strstr(p,"[[color("))!=NULL){
+        p+=8; uint32_t v=0; int any=0;
+        while(*p>='0'&&*p<='9'){ v=v*10+(uint32_t)(*p-'0');
+            p++; any=1; }
+        if(any&&v+1>mx&&v<8) mx=v+1; }
+    return mx; }
+static inline int ac4_metal_mrt_mismatch(uint32_t ps_outputs,
+        uint32_t nrtv){ return ps_outputs>nrtv; }
+/* Draw-size bucket (verts/indices per instance): LOD shape.
+ * 0 quad <=6, 1 <=100, 2 <=1k, 3 <=10k, 4 above. */
+static inline int ac4_metal_draw_size_bucket(uint32_t n){
+    if(n<=6) return 0;
+    if(n<=100) return 1;
+    if(n<=1000) return 2;
+    if(n<=10000) return 3;
+    return 4; }
+/* Instance bucket: 0 single, 1 2-16, 2 17-256, 3 above
+ * (clutter/vegetation instancing judge). */
+static inline int ac4_metal_instance_bucket(uint32_t n){
+    if(n<=1) return 0;
+    if(n<=16) return 1;
+    if(n<=256) return 2;
+    return 3; }
+/* D3D11_CULL_MODE: 1 none, 2 front, 3 back. */
+static inline int ac4_metal_cull_bucket(uint32_t cull){
+    return cull==1?0:cull==2?1:cull==3?2:3; }
+/* Depth class from desc words: 0 test+write, 1 test no-write
+ * (transparent water/particles), 2 test off. */
+static inline int ac4_metal_depth_class(uint32_t enable,
+        uint32_t write_mask){
+    if(!enable) return 2;
+    return write_mask?0:1; }
+static inline int ac4_metal_minlod_nonzero(float v){
+    return v!=0.0f&&(v==v); }
 void ac4_metal_stats(Ac4MetalStats *out);
 void ac4_metal_stats_dump(void);
 #ifdef __cplusplus

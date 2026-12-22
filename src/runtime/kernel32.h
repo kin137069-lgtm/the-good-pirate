@@ -78,6 +78,12 @@ typedef struct {
     uint64_t lock_wait_us;
     uint64_t wait_calls, wait_us, wait_max_us, wait_polls;
     uint64_t guest_low_reads, guest_low_writes_suppressed;
+    /* Round16 per-knob guest-Low reads (index = guest_low_keys
+     * order: AA,Env,Tex,Shadow,Refl,GodRays,MotionBlur,SSAO,
+     * VolFog,Apex) so the verdict proves Env (draw distance/
+     * LOD), Refl (water) and Apex (particles) were actually
+     * read at fx0, not just the total. */
+    uint64_t guest_low_key_reads[10];
     /* Round11 runtime/thread/streaming census. */
     uint64_t thr_created, thr_prio_hi, thr_prio_lo;
     uint64_t cs_enter, cs_contended, cs_wait_us;

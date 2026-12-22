@@ -258,7 +258,16 @@ static NSString *AC4BuildVer(void){
                "uplay=save%llu/%llu/%llu/%llu/%llu/%llu/%llu "
                "ach%llu/%llu owned%llu persist%llu loaded%llu "
                "au_voice%llu/%llu/%llu chanvol%llu matrix%llu "
-               "stored%llu live_src%u live_mast%u",
+               "stored%llu live_src%u live_mast%u "
+               "scene16=water%llu/%llu clutter%llu/%llu "
+               "particle%llu/%llu reflect%llu/%llu "
+               "gbuffer%llu/%llu terrain%llu/%llu "
+               "psout%llu/%llu/%llu mrtmis%llu/%llu "
+               "sz%llu/%llu/%llu/%llu inst%llu/%llu/%llu "
+               "cull%llu/%llu/%llu depthnw%llu depthoff%llu "
+               "blend%llu minlod%llu/%llu/%llu "
+               "unfwd%llu/%llu/%llu/%llu/%llu/%llu "
+               "glow_env%llu tex%llu shadow%llu refl%llu apex%llu",
                AC4BuildVer(),red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -628,7 +637,52 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)au.channel_vol_calls,
                (unsigned long long)au.matrix_calls,
                (unsigned long long)au.stored_not_applied_calls,
-               au.live_source_voices, au.live_mastering_voices);
+               au.live_source_voices, au.live_mastering_voices,
+               /* round16 scene census (indices in k) */
+               (unsigned long long)st.cls_water_draws,
+               (unsigned long long)(st.cls_water_indices>>10),
+               (unsigned long long)st.cls_clutter_draws,
+               (unsigned long long)(st.cls_clutter_indices>>10),
+               (unsigned long long)st.cls_particle_draws,
+               (unsigned long long)(st.cls_particle_indices>>10),
+               (unsigned long long)st.cls_reflect_draws,
+               (unsigned long long)(st.cls_reflect_indices>>10),
+               (unsigned long long)st.cls_gbuffer_draws,
+               (unsigned long long)(st.cls_gbuffer_indices>>10),
+               (unsigned long long)st.cls_terrain_draws,
+               (unsigned long long)(st.cls_terrain_indices>>10),
+               (unsigned long long)st.ps_out1_draws,
+               (unsigned long long)st.ps_out2_draws,
+               (unsigned long long)st.ps_out34_draws,
+               (unsigned long long)st.mrt_mismatch_draws,
+               (unsigned long long)st.mrt_mismatch_fallback,
+               (unsigned long long)st.draw_sz_le100,
+               (unsigned long long)st.draw_sz_le1k,
+               (unsigned long long)st.draw_sz_le10k,
+               (unsigned long long)st.draw_sz_big,
+               (unsigned long long)st.inst_2_16,
+               (unsigned long long)st.inst_17_256,
+               (unsigned long long)st.inst_big,
+               (unsigned long long)st.cull_none_draws,
+               (unsigned long long)st.cull_front_draws,
+               (unsigned long long)st.cull_back_draws,
+               (unsigned long long)st.depth_nowrite_draws,
+               (unsigned long long)st.depth_off_draws,
+               (unsigned long long)st.blend_on_draws,
+               (unsigned long long)st.minlod_set,
+               (unsigned long long)st.minlod_nonzero,
+               (unsigned long long)st.minlod_get,
+               (unsigned long long)st.unfwd_draw_auto,
+               (unsigned long long)st.unfwd_draw_indirect,
+               (unsigned long long)st.unfwd_dispatch_indirect,
+               (unsigned long long)st.unfwd_so_targets,
+               (unsigned long long)st.unfwd_copy_structure,
+               (unsigned long long)st.unfwd_predication,
+               (unsigned long long)io.guest_low_key_reads[1],
+               (unsigned long long)io.guest_low_key_reads[2],
+               (unsigned long long)io.guest_low_key_reads[3],
+               (unsigned long long)io.guest_low_key_reads[4],
+               (unsigned long long)io.guest_low_key_reads[9]);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

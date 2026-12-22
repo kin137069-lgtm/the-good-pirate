@@ -79,7 +79,8 @@ typedef struct { uint32_t va; int iface; int ref; uint32_t desc[16];
                  uint32_t aux; uint32_t map_va; int idx;
                  uint32_t map_pitch, map_cap; /* phase60 Map pitch/cap */
                  uint32_t resource; /* phase58: view->resource,
-                     backbuffer->swapchain, list->deferred ctx */ } Obj;
+                     backbuffer->swapchain, list->deferred ctx */
+                 float min_lod; /* round16 SetResourceMinLOD */ } Obj;
 static Obj*obj_blocks[OBJ_MAX_BLOCKS]; static int nobjs;
 static int obj_free_stack[MAX_OBJ]; static int nobj_free;
 static Obj*obj_at(int idx){ return &obj_blocks[idx/OBJ_BLOCK][idx%OBJ_BLOCK]; }
@@ -1481,6 +1482,29 @@ static void metal_forward_ctx(Cpu*c,int iface,int method,Obj*o){
     case 53: { float dep; uint32_t bits=arg(c,3); memcpy(&dep,&bits,4);
         ac4_metal_ctx_clear_dsv(self,arg(c,1),arg(c,2),dep,arg(c,4)); } break;
     case 54: ac4_metal_ctx_generate_mips(self,arg(c,1)); break;
+    /* Round16: never-forwarded scene/LOD surface. MinLOD
+     * stored truthfully (Obj + backend); indirect/SO/
+     * predication/copy-structure counted as exposure --
+     * encoding them guessed would break guarded draws. */
+    case 30: ac4_metal_ctx_note_unforwarded(self,
+        AC4_UNFWD_SET_PREDICATION); break;
+    case 37: ac4_metal_ctx_note_unforwarded(self,
+        AC4_UNFWD_SO_TARGETS); break;
+    case 38: ac4_metal_ctx_note_unforwarded(self,
+        AC4_UNFWD_DRAW_AUTO); break;
+    case 39: case 40: ac4_metal_ctx_note_unforwarded(self,
+        AC4_UNFWD_DRAW_INDIRECT); break;
+    case 42: ac4_metal_ctx_note_unforwarded(self,
+        AC4_UNFWD_DISPATCH_INDIRECT); break;
+    case 49: ac4_metal_ctx_note_unforwarded(self,
+        AC4_UNFWD_COPY_STRUCTURE_COUNT); break;
+    case 55: { float f; uint32_t bits=arg(c,2);
+        memcpy(&f,&bits,4);
+        Obj*r=find_obj(arg(c,1)); if(r) r->min_lod=f;
+        ac4_metal_ctx_set_resource_min_lod(self,arg(c,1),f);
+        } break;
+    case 56: (void)ac4_metal_ctx_get_resource_min_lod(self,
+        arg(c,1)); break; /* counter; value in dispatch */
     case 57: ac4_metal_ctx_resolve_subresource(self,arg(c,1),arg(c,2),
         arg(c,3),arg(c,4),arg(c,5)); break;
     case 58: ac4_metal_ctx_execute_command_list_restore(self,arg(c,1),
@@ -2397,6 +2421,19 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
         static const uint8_t dsz[]={24,44,32,40,32,32,32,32,0,0,0,0,0,0,0,72,52,40,52,8,8,0,12,0};
         uint32_t n=(iface-6<24&&dsz[iface-6])?dsz[iface-6]:32;
         if(gok(c,arg(c,1),n)) memcpy(c->mem+arg(c,1),o->desc,n);
+    } else if(iface==AC4_IF_CONTEXT&&method==55){
+        /* Round16 SetResourceMinLOD: store even with Metal
+         * off (traced path truthful too). */
+        Obj*r=find_obj(arg(c,1)); float f; uint32_t bits=arg(c,2);
+        memcpy(&f,&bits,4); if(r) r->min_lod=f;
+    } else if(iface==AC4_IF_CONTEXT&&method==56){
+        /* GetResourceMinLOD returns FLOAT: x86 stdcall float
+         * return is x87 st(0); eax bits set too. Was generic
+         * ret=0 with no st(0) push (stack imbalance for any
+         * guest caller expecting the float). */
+        Obj*r=find_obj(arg(c,1));
+        float f=r?r->min_lod:0.0f;
+        memcpy(&ret,&f,4); ac4_fpush(c,(double)f);
     } else if(iface==AC4_IF_CONTEXT&&method==112){ /* GetType */
         ret=(o&&o->aux)?1u:0u; /* DEFERRED / IMMEDIATE */
     } else if(iface==AC4_IF_CONTEXT&&method==113){ /* GetContextFlags */

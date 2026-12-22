@@ -376,7 +376,18 @@ int main(void){
         CHECK(CALL4(ac4_k32_GetPrivateProfileIntW,sec,
                     gwstr("ShadowQuality"),2,ini)
               ==(low?0u:(ini_on?7u:2u)),
-              "guest-low write suppressed vs persisted"); }
+              "guest-low write suppressed vs persisted");
+        /* round16 per-knob counters: ShadowQuality idx3 read
+         * via IntW+StringW+IntW, SSAO idx7 once, Env idx1
+         * never in this test; total = sum of per-key. */
+        { Ac4IoStats gio; ac4_k32_io_stats(&gio);
+          uint64_t sum=0; for(int k=0;k<10;k++)
+              sum+=gio.guest_low_key_reads[k];
+          CHECK(!low||(gio.guest_low_key_reads[3]>=3&&
+              gio.guest_low_key_reads[7]>=1&&
+              gio.guest_low_key_reads[1]==0&&
+              sum==gio.guest_low_reads),
+              "guest-low per-key counters sum to total"); } }
       CALL6(ac4_k32_GetPrivateProfileStringW,sec,gwstr("CustomKey"),
             gwstr("none"),dbuf,256,ini);
       rdw(dbuf,got,sizeof got);

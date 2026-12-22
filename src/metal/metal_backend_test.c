@@ -567,5 +567,78 @@ int main(void){
    for(int i=0;i<3;i++){ verts+=(uint64_t)dr[i].v*dr[i].i;
      inst+=dr[i].i; if(dr[i].i>1) instanced++; }
    assert(verts==640&&inst==42&&instanced==1); }
+ /* Round16 scene census helpers + MinLOD/unforwarded stub. */
+ { const char *water="// RDEF bindings: WaterNormal_0(type3@0), "
+     "g_AmbientCubeTexture(type3@13)\nstruct X{float4 o0 "
+     "[[color(0)]]; float4 o1 [[color(1)]];}; WaterNormal "
+     "in body must not add classes";
+   assert(ac4_metal_shader_class_flags(water)==AC4_CLS_WATER);
+   assert(ac4_metal_color_outputs(water)==2);
+   const char *clut="// RDEF bindings: ClutterParamscb(type0@2)\n";
+   assert(ac4_metal_shader_class_flags(clut)==AC4_CLS_CLUTTER);
+   const char *mix="// RDEF bindings: OceanCompParticlesConstscb"
+     "(type0@1), ScreenSpaceReflectionConstantscb(type0@2), "
+     "InputTextureOriginalGbuffer0(type3@0), TerrainDiffuse0_0"
+     "(type3@1), g_ParticleShadowTexture(type3@2)\n"
+     "[[color(3)]] [[color(0)]]";
+   assert(ac4_metal_shader_class_flags(mix)==
+     (AC4_CLS_WATER|AC4_CLS_REFLECT|AC4_CLS_GBUFFER|
+      AC4_CLS_TERRAIN|AC4_CLS_PARTICLE));
+   assert(ac4_metal_color_outputs(mix)==4);
+   assert(ac4_metal_shader_class_flags("no header WaterNormal")==0);
+   assert(ac4_metal_shader_class_flags(NULL)==0);
+   assert(ac4_metal_color_outputs(NULL)==0);
+   assert(ac4_metal_mrt_mismatch(4,1));
+   assert(!ac4_metal_mrt_mismatch(2,2));
+   assert(!ac4_metal_mrt_mismatch(0,0));
+   assert(ac4_metal_draw_size_bucket(6)==0);
+   assert(ac4_metal_draw_size_bucket(100)==1);
+   assert(ac4_metal_draw_size_bucket(1000)==2);
+   assert(ac4_metal_draw_size_bucket(10000)==3);
+   assert(ac4_metal_draw_size_bucket(10001)==4);
+   assert(ac4_metal_instance_bucket(1)==0);
+   assert(ac4_metal_instance_bucket(16)==1);
+   assert(ac4_metal_instance_bucket(256)==2);
+   assert(ac4_metal_instance_bucket(257)==3);
+   assert(ac4_metal_cull_bucket(1)==0);
+   assert(ac4_metal_cull_bucket(2)==1);
+   assert(ac4_metal_cull_bucket(3)==2);
+   assert(ac4_metal_cull_bucket(0)==3);
+   assert(ac4_metal_depth_class(1,1)==0);
+   assert(ac4_metal_depth_class(1,0)==1);
+   assert(ac4_metal_depth_class(0,1)==2);
+   assert(ac4_metal_minlod_nonzero(2.5f));
+   assert(!ac4_metal_minlod_nonzero(0.0f)); }
+ { /* MinLOD truthful store + unforwarded counters (stub). */
+   Ac4MetalStats before, after;
+   ac4_metal_stats(&before);
+   ac4_metal_ctx_set_resource_min_lod(0xC0,0x8000,2.5f);
+   ac4_metal_ctx_set_resource_min_lod(0xC0,0x8000,0.0f);
+   assert(ac4_metal_ctx_get_resource_min_lod(0xC0,0x8000)==0.0f);
+   ac4_metal_ctx_set_resource_min_lod(0xC0,0x8000,1.5f);
+   assert(ac4_metal_ctx_get_resource_min_lod(0xC0,0x8000)==1.5f);
+   assert(ac4_metal_ctx_get_resource_min_lod(0xC0,0x9999)==0.0f);
+   ac4_metal_ctx_note_unforwarded(0xC0,AC4_UNFWD_DRAW_AUTO);
+   ac4_metal_ctx_note_unforwarded(0xC0,AC4_UNFWD_DRAW_INDIRECT);
+   ac4_metal_ctx_note_unforwarded(0xC0,
+       AC4_UNFWD_DISPATCH_INDIRECT);
+   ac4_metal_ctx_note_unforwarded(0xC0,AC4_UNFWD_SO_TARGETS);
+   ac4_metal_ctx_note_unforwarded(0xC0,
+       AC4_UNFWD_COPY_STRUCTURE_COUNT);
+   ac4_metal_ctx_note_unforwarded(0xC0,AC4_UNFWD_SET_PREDICATION);
+   ac4_metal_ctx_note_unforwarded(0xC0,999);
+   ac4_metal_stats(&after);
+   assert(after.minlod_set-before.minlod_set==3);
+   assert(after.minlod_nonzero-before.minlod_nonzero==2);
+   assert(after.minlod_get-before.minlod_get==3);
+   assert(after.unfwd_draw_auto-before.unfwd_draw_auto==1);
+   assert(after.unfwd_draw_indirect-
+          before.unfwd_draw_indirect==1);
+   assert(after.unfwd_dispatch_indirect-
+          before.unfwd_dispatch_indirect==1);
+   assert(after.unfwd_so_targets-before.unfwd_so_targets==1);
+   assert(after.unfwd_copy_structure-
+          before.unfwd_copy_structure==1);
+   assert(after.unfwd_predication-before.unfwd_predication==1); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

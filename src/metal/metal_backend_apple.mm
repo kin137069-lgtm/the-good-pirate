@@ -136,6 +136,10 @@ struct Res {
      * slots_parsed=false keeps exact prior full-scan binds. */
     uint32_t slot_buf_mask = 0, slot_tex_mask = 0, slot_samp_mask = 0;
     bool slots_parsed = false;
+    /* Round16 scene census: RDEF class flags + PS color
+     * outputs parsed from MSL header; MinLOD store. */
+    uint32_t class_flags = 0, color_outputs = 0;
+    float min_lod = 0;
     bool bufinfo_count = false; /* phase64: declares uN_count [[buffer(30)]] */
     bool sampler_comparison = false;
     /* input layout */
@@ -262,6 +266,7 @@ struct Global {
         cube_slots_by_fnv, array_slots_by_fnv; /* phase77 */
     std::unordered_map<uint32_t, bool> lens_by_fnv; /* phase77 */
     std::unordered_map<uint32_t, std::array<uint32_t,4>> slot_masks_by_fnv; /* phase93 buf/tex/samp/parsed */
+    std::unordered_map<uint32_t, uint32_t> class_by_fnv; /* round16 flags|outputs<<8 */
     uint64_t pass_draws = 0; /* phase93 draws in live render pass */
     /* Round13 live-pass census state (counters only): set at
      * encoder creation, judged at end_encoders. */
@@ -1108,6 +1113,10 @@ bool load_shader_function(ResPtr r) {
             r->slots_parsed = ac4_metal_parse_slot_masks(src.c_str(),
                 &r->slot_buf_mask, &r->slot_tex_mask,
                 &r->slot_samp_mask) != 0; /* phase93 */
+            r->class_flags =
+                ac4_metal_shader_class_flags(src.c_str());
+            r->color_outputs =
+                ac4_metal_color_outputs(src.c_str()); /* round16 */
             r->bufinfo_count = src.find("_count [[buffer(30)]]") != std::string::npos;
             for (size_t pos = 0; (pos = src.find("depth", pos)) !=
                      std::string::npos; pos += 5) {
@@ -1202,6 +1211,8 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
     G.count_by_fnv[fnv] = r->bufinfo_count;
     G.slot_masks_by_fnv[fnv] = {r->slot_buf_mask, r->slot_tex_mask,
         r->slot_samp_mask, r->slots_parsed ? 1u : 0u}; /* phase93 */
+    G.class_by_fnv[fnv] = r->class_flags |
+        (r->color_outputs << 8); /* round16 */
     return r->fn;
 }
 
@@ -1230,6 +1241,10 @@ void restore_shader_meta(ResPtr r) {
           r->slot_tex_mask = sm->second[1];
           r->slot_samp_mask = sm->second[2];
           r->slots_parsed = sm->second[3] != 0; } }
+    { auto cf = G.class_by_fnv.find(r->fnv); /* round16 */
+      if (cf != G.class_by_fnv.end()) {
+          r->class_flags = cf->second & 0xffu;
+          r->color_outputs = (cf->second >> 8) & 0xffu; } }
     auto tg = G.tg_by_fnv.find(r->fnv);
     if (tg != G.tg_by_fnv.end()) {
         r->tg[0]=tg->second[0]; r->tg[1]=tg->second[1];
@@ -1269,6 +1284,8 @@ bool ensure_shader_fn(ResPtr r) {
         G.slot_masks_by_fnv[r->fnv] = {r->slot_buf_mask,
             r->slot_tex_mask, r->slot_samp_mask,
             r->slots_parsed ? 1u : 0u}; /* phase93 */
+        G.class_by_fnv[r->fnv] = r->class_flags |
+            (r->color_outputs << 8); /* round16 */
         G.tg_by_fnv[r->fnv] = {r->tg[0], r->tg[1], r->tg[2]};
     }
     return r->fn != nil;
@@ -2644,6 +2661,76 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
          c.sc[0][2] >= (int32_t)G.pass_w &&
          c.sc[0][3] >= (int32_t)G.pass_h);
 }
+/* Round16 scene census (encoded draws only, counters only):
+ * shader class (VS|PS RDEF flags), PS MRT outputs vs bound
+ * RTs, draw-size/instance buckets, cull/depth/blend state.
+ * State Res via the round14 handle-checked caches. */
+void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
+                     const EffRT &eff, uint32_t verts_or_indices,
+                     uint32_t instances) {
+    uint64_t idx = (uint64_t)verts_or_indices * instances;
+    uint32_t cls = (vsh ? vsh->class_flags : 0) |
+                   (psh ? psh->class_flags : 0);
+    if (cls & AC4_CLS_WATER) { G.stats.cls_water_draws++;
+        G.stats.cls_water_indices += idx; }
+    if (cls & AC4_CLS_CLUTTER) { G.stats.cls_clutter_draws++;
+        G.stats.cls_clutter_indices += idx; }
+    if (cls & AC4_CLS_PARTICLE) { G.stats.cls_particle_draws++;
+        G.stats.cls_particle_indices += idx; }
+    if (cls & AC4_CLS_REFLECT) { G.stats.cls_reflect_draws++;
+        G.stats.cls_reflect_indices += idx; }
+    if (cls & AC4_CLS_GBUFFER) { G.stats.cls_gbuffer_draws++;
+        G.stats.cls_gbuffer_indices += idx; }
+    if (cls & AC4_CLS_TERRAIN) { G.stats.cls_terrain_draws++;
+        G.stats.cls_terrain_indices += idx; }
+    uint32_t outs = psh ? psh->color_outputs : 0;
+    if (outs == 1) G.stats.ps_out1_draws++;
+    else if (outs == 2) G.stats.ps_out2_draws++;
+    else if (outs >= 3) G.stats.ps_out34_draws++;
+    if (ac4_metal_mrt_mismatch(outs, eff.nrtv)) {
+        G.stats.mrt_mismatch_draws++;
+        if (eff.fallback) G.stats.mrt_mismatch_fallback++;
+    }
+    switch (ac4_metal_draw_size_bucket(verts_or_indices)) {
+    case 1: G.stats.draw_sz_le100++; break;
+    case 2: G.stats.draw_sz_le1k++; break;
+    case 3: G.stats.draw_sz_le10k++; break;
+    case 4: G.stats.draw_sz_big++; break;
+    default: break; /* quad already counted round13 */
+    }
+    switch (ac4_metal_instance_bucket(instances)) {
+    case 1: G.stats.inst_2_16++; break;
+    case 2: G.stats.inst_17_256++; break;
+    case 3: G.stats.inst_big++; break;
+    default: break;
+    }
+    /* Direct slot reads: cached_res would inflate the
+     * round14 res_cache_hits counter three times per draw. */
+    ResPtr raster = (c.raster_res_h == c.raster)
+        ? c.raster_res : find_res(c.raster);
+    switch (ac4_metal_cull_bucket(raster ? raster->raster.cull
+                                         : 3)) {
+    case 0: G.stats.cull_none_draws++; break;
+    case 1: G.stats.cull_front_draws++; break;
+    case 2: G.stats.cull_back_draws++; break;
+    default: break;
+    }
+    ResPtr depth = (c.depth_res_h == c.depth)
+        ? c.depth_res : find_res(c.depth);
+    uint32_t den = 1, dwr = 1; /* D3D11 defaults */
+    if (depth && depth->words.size() > 1) {
+        den = depth->words[0]; dwr = depth->words[1];
+    }
+    switch (ac4_metal_depth_class(den, dwr)) {
+    case 1: G.stats.depth_nowrite_draws++; break;
+    case 2: G.stats.depth_off_draws++; break;
+    default: break;
+    }
+    ResPtr blend = (c.blend_res_h == c.blend)
+        ? c.blend_res : find_res(c.blend);
+    if (blend && blend->blend.rt[0].enable)
+        G.stats.blend_on_draws++;
+}
 void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                uint32_t start_instance, bool indexed, uint32_t indices,
                uint32_t start_index, int32_t base_vertex) {
@@ -2804,6 +2891,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
             (guest_len - guest_off)/isz);
         if (!indices) return;
         note_pass_draw(c, indices, instances, true); /* round13/14 */
+        note_scene_draw(c, vsh, psh, eff, indices, instances);
         if (!G.stats.draw_indexed) {
             AC4Marker("[ac4-metal] stage first indexed encode "
                     "indices=%u off=%lu ib_len=%lu presents=%llu\n",
@@ -2868,6 +2956,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         G.stats.draw_indexed++; G.pass_draws++; /* phase93 */
     } else {
         note_pass_draw(c, verts, instances); /* round13 */
+        note_scene_draw(c, vsh, psh, eff, verts, instances);
         [enc drawPrimitives:prim vertexStart:start vertexCount:verts
               instanceCount:instances baseInstance:start_instance];
         G.stats.draws++; G.pass_draws++; /* phase93 */
@@ -5346,6 +5435,41 @@ void ac4_metal_ctx_resolve_subresource(Ac4MetalHandle ctx,
 void ac4_metal_ctx_generate_mips(Ac4MetalHandle ctx, Ac4MetalHandle srv) {
     AC4_LOCK();
     apply_and_record(ctx, make_cmd(CT_GEN_MIPS, 0, 0, &srv, 1));
+}
+/* Round16: MinLOD truthful store (sampling counted, not
+ * approximated); unforwarded classes exposure counters. */
+void ac4_metal_ctx_set_resource_min_lod(Ac4MetalHandle ctx,
+        Ac4MetalHandle res, float min_lod) {
+    (void)ctx; AC4_LOCK();
+    ResPtr r = find_res(res);
+    if (r) r->min_lod = min_lod;
+    G.stats.minlod_set++;
+    if (ac4_metal_minlod_nonzero(min_lod))
+        G.stats.minlod_nonzero++;
+}
+float ac4_metal_ctx_get_resource_min_lod(Ac4MetalHandle ctx,
+        Ac4MetalHandle res) {
+    (void)ctx; AC4_LOCK();
+    ResPtr r = find_res(res);
+    G.stats.minlod_get++;
+    return r ? r->min_lod : 0.0f;
+}
+void ac4_metal_ctx_note_unforwarded(Ac4MetalHandle ctx,
+        uint32_t kind) {
+    (void)ctx; AC4_LOCK();
+    switch (kind) {
+    case AC4_UNFWD_DRAW_AUTO: G.stats.unfwd_draw_auto++; break;
+    case AC4_UNFWD_DRAW_INDIRECT:
+        G.stats.unfwd_draw_indirect++; break;
+    case AC4_UNFWD_DISPATCH_INDIRECT:
+        G.stats.unfwd_dispatch_indirect++; break;
+    case AC4_UNFWD_SO_TARGETS: G.stats.unfwd_so_targets++; break;
+    case AC4_UNFWD_COPY_STRUCTURE_COUNT:
+        G.stats.unfwd_copy_structure++; break;
+    case AC4_UNFWD_SET_PREDICATION:
+        G.stats.unfwd_predication++; break;
+    default: break;
+    }
 }
 void ac4_metal_ctx_clear_uav(Ac4MetalHandle ctx, Ac4MetalHandle uav,
                              const uint32_t values4[4], int is_float) {

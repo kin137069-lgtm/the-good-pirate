@@ -3047,18 +3047,20 @@ static uint32_t ini_put_names(Cpu*c,uint32_t buf,uint32_t cap,
     return truncated?cap-2:pos; }
 static int guest_low_on(void);
 static int guest_low_key(const char*sec,const char*key);
+static void guest_low_note_read(int lk,uint32_t was);
 void ac4_k32_GetPrivateProfileStringW(Cpu*c){
     char def[512]; uint32_t buf=arg(c,3),cap=arg(c,4);
     if(guest_wstr(c,arg(c,2),def,sizeof def)<0) def[0]=0;
     if(!ini_persist_on()){ /* exact pre-37 stub, except
          * round5 guest-Low quality keys read "0" as IntW */
         char sec[256],key[256];
-        if(guest_low_on()&&arg(c,0)&&arg(c,1)
+        { int lk=(guest_low_on()&&arg(c,0)&&arg(c,1)
            &&guest_wstr(c,arg(c,0),sec,sizeof sec)>=0
-           &&guest_wstr(c,arg(c,1),key,sizeof key)>=0
-           &&guest_low_key(sec,key)>=0){
+           &&guest_wstr(c,arg(c,1),key,sizeof key)>=0)
+           ?guest_low_key(sec,key):-1;
+          if(lk>=0){ guest_low_note_read(lk,0);
             if(buf&&cap) guest_put_wstr(c,buf,"0",cap);
-            ret_stdcall(c,cap>1?1:0,6); return; }
+            ret_stdcall(c,cap>1?1:0,6); return; } }
         if(buf&&cap) guest_put_wstr(c,buf,def,cap);
         ret_stdcall(c,(uint32_t)strlen(def),6); return; }
     char sec[256],key[256],file[512];
@@ -3069,10 +3071,11 @@ void ac4_k32_GetPrivateProfileStringW(Cpu*c){
      * the IntW guest-Low override (guest proven IntW-only
      * for Graphics_DX11, harness census; consistency only,
      * section/key-name lists untouched). */
-    if(have_sec&&have_key&&guest_low_on()
-       &&guest_low_key(sec,key)>=0){
+    { int lk=(have_sec&&have_key&&guest_low_on())
+       ?guest_low_key(sec,key):-1;
+      if(lk>=0){ guest_low_note_read(lk,0);
         if(buf&&cap) guest_put_wstr(c,buf,"0",cap);
-        ret_stdcall(c,cap>1?1:0,6); return; }
+        ret_stdcall(c,cap>1?1:0,6); return; } }
     char rel[1024],rh[1024],wh[1024];
     ini_paths(file,rel,sizeof rel,rh,sizeof rh,wh,sizeof wh);
     pthread_mutex_lock(&ini_lock);
@@ -3137,13 +3140,27 @@ static int guest_low_key(const char*sec,const char*key){
         while(a[i]&&key[i]&&(a[i]|32)==(key[i]|32)) i++;
         if(!a[i]&&!key[i]) return k; }
     return -1; }
+/* Round16: one counting/logging path for every guest-Low
+ * override (IntW/StringW, ini persist on/off). Before, only
+ * IntW+persist-on counted, so the verdict total undercounted
+ * and per-knob proof was stderr-only. */
+static void guest_low_note_read(int lk,uint32_t was){
+    static unsigned seen[10];
+    if(lk<0||lk>=10) return;
+    io_add(&io_stats.guest_low_reads,1);
+    io_add(&io_stats.guest_low_key_reads[lk],1);
+    if(!seen[lk]++) fprintf(stderr,
+        "[guest-low] %s %u->0 (fx0 Low preset)\n",
+        guest_low_keys[lk],was); }
 void ac4_k32_GetPrivateProfileIntW(Cpu*c){
     uint32_t def=arg(c,2);
     char sec[256],key[256],file[512];
     if(!ini_persist_on()){
-        if(guest_low_on()&&guest_wstr(c,arg(c,0),sec,sizeof sec)>=0
-           &&guest_wstr(c,arg(c,1),key,sizeof key)>=0
-           &&guest_low_key(sec,key)>=0) def=0;
+        { int lk=(guest_low_on()
+           &&guest_wstr(c,arg(c,0),sec,sizeof sec)>=0
+           &&guest_wstr(c,arg(c,1),key,sizeof key)>=0)
+           ?guest_low_key(sec,key):-1;
+          if(lk>=0){ guest_low_note_read(lk,def); def=0; } }
         ret_stdcall(c,def,4); return; }
     if(guest_wstr(c,arg(c,0),sec,sizeof sec)<0) sec[0]=0;
     if(guest_wstr(c,arg(c,1),key,sizeof key)<0) key[0]=0;
@@ -3177,13 +3194,7 @@ void ac4_k32_GetPrivateProfileIntW(Cpu*c){
         "[ini37] read-int sec=%s key=%s default=%u -> %u (%s) file=%s\n",
         sec,key,def,ret,parsed?"found":(found?"unparsable":"default"),file);
     { int lk=guest_low_on()?guest_low_key(sec,key):-1;
-      if(lk>=0){ static unsigned seen[10];
-        io_add(&io_stats.guest_low_reads,1);
-        /* name each overridden knob once (verdict evidence) */
-        if(!seen[lk]++) fprintf(stderr,
-            "[guest-low] %s %u->0 (fx0 Low preset)\n",
-            guest_low_keys[lk],ret);
-        ret=0; } }
+      if(lk>=0){ guest_low_note_read(lk,ret); ret=0; } }
     free(val);
     ret_stdcall(c,ret,4); }
 void ac4_k32_WritePrivateProfileStringW(Cpu*c){
