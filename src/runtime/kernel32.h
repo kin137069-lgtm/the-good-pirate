@@ -168,6 +168,7 @@ void ac4_k32_WaitForMultipleObjects(Cpu*c);
 void ac4_k32_CreateEventA(Cpu*c);
 void ac4_k32_CreateEventW(Cpu*c);
 void ac4_k32_SetEvent(Cpu*c);
+int ac4_k32_signal_event_handle(uint32_t h); /* round20 EnqueueSetEvent */
 void ac4_k32_ResetEvent(Cpu*c);
 void ac4_k32_CreateMutexW(Cpu*c);
 void ac4_k32_CreateSemaphoreA(Cpu*c);

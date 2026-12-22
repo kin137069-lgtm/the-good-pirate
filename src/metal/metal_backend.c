@@ -96,6 +96,32 @@ static int ctx_idx(Ac4MetalHandle ctx);
 void ac4_metal_ctx_set_deferred(Ac4MetalHandle ctx,int deferred){
     pthread_mutex_lock(&lock); ctxs[ctx_idx(ctx)].deferred=deferred;
     st.commands++; pthread_mutex_unlock(&lock); }
+void ac4_metal_note20(uint32_t kind,uint32_t n){
+    pthread_mutex_lock(&lock);
+    switch(kind){
+    case AC4_NOTE20_COM_DEV: st.com_dev_addref++; break;
+    case AC4_NOTE20_COM_CTX: st.com_ctx_addref++; break;
+    case AC4_NOTE20_Q_CREATE:
+        switch(ac4_metal_query_bucket(n)){
+        case 0: st.q_create_event++; break;
+        case 1: st.q_create_occ++; break;
+        case 2: st.q_create_ts++; break;
+        case 3: st.q_create_disjoint++; break;
+        case 4: st.q_create_pipe++; break;
+        case 5: st.q_create_pred++; break;
+        default: st.q_create_other++; break; } break;
+    case AC4_NOTE20_Q_BEGIN: st.q_begin++; break;
+    case AC4_NOTE20_Q_END: st.q_end++; break;
+    case AC4_NOTE20_Q_GETDATA: st.q_getdata++; break;
+    case AC4_NOTE20_Q_NOTREADY: st.q_getdata_notready++; break;
+    case AC4_NOTE20_Q_NOFLUSH: st.q_getdata_noflush++; break;
+    case AC4_NOTE20_Q_DATASIZE: st.q_datasize++; break;
+    case AC4_NOTE20_FENCE_ENQ: st.fence_enqueue++; break;
+    case AC4_NOTE20_FENCE_SIG: st.fence_signaled++; break;
+    case AC4_NOTE20_FENCE_INV: st.fence_invalid++; break;
+    case AC4_NOTE20_WAIT_VBLANK: st.wait_vblank++; break;
+    default: break; }
+    pthread_mutex_unlock(&lock); }
 void ac4_metal_set_background(int background){
     pthread_mutex_lock(&lock); background60=background?1:0;
     pthread_mutex_unlock(&lock); }
@@ -268,6 +294,16 @@ void ac4_metal_create_texture3d(Ac4MetalHandle h,const Ac4Tex2DDesc*d){
     if(d) ac4_metal_create_texture2d_subs(h,d,NULL,0); }
 void ac4_metal_create_state(Ac4MetalHandle h,int kind,const uint32_t*w,uint32_t n){
     pthread_mutex_lock(&lock);
+    if(kind==1||kind==3){ /* round20 state-cache parity:
+        * exact kind+words match against live states */
+        int hit=0; uint32_t nw=n<18?n:18;
+        for(int i=0;i<nres&&!hit;i++){ Res*q=&res[i];
+            if(!q->h||q->h==h||q->kind!=5||q->state_kind!=kind||
+               q->nwords!=nw) continue;
+            hit=1; for(uint32_t j=0;j<nw;j++)
+                if(q->words[j]!=(w?w[j]:0)){ hit=0; break; } }
+        if(hit) st.state_cache_hit++;
+        else { st.state_cache_miss++; st.state_cache_distinct++; } }
     Res*r=new_res(h,5); uint32_t fnv=2166136261u;
     for(uint32_t i=0;i<n;i++){fnv^=w?w[i]:0;fnv*=16777619u;}
     if(r){ r->fnv=fnv; r->state_kind=kind; r->nwords=n<18?n:18;
@@ -534,9 +570,14 @@ void ac4_metal_ctx_update_subresource(Ac4MetalHandle ctx,Ac4MetalHandle d,
     if(r&&r->backing&&data)memcpy(r->backing,data,n<r->bytes?n:r->bytes);
     st.commands++;pthread_mutex_unlock(&lock);}
 void ac4_metal_ctx_flush(Ac4MetalHandle ctx){(void)ctx;
-    pthread_mutex_lock(&lock);st.commands++;pthread_mutex_unlock(&lock);}
+    pthread_mutex_lock(&lock);st.flush_calls++;st.commands++;
+    pthread_mutex_unlock(&lock);}
 void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx,Ac4MetalHandle l){
     pthread_mutex_lock(&lock); int i=ctx_idx(ctx);
+    st.def_finish++;
+    if(!ctxs[i].deferred) st.def_finish_immediate++;
+    if(!ctxs[i].pend_draws&&!ctxs[i].pend_indexed&&
+       !ctxs[i].pend_dispatch) st.def_finish_empty++;
     for(int j=0;j<256;j++) if(!lists58[j].list||lists58[j].list==l){
         lists58[j].list=l; lists58[j].draws=ctxs[i].pend_draws;
         lists58[j].indexed=ctxs[i].pend_indexed;
@@ -545,19 +586,36 @@ void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx,Ac4MetalHandle l){
     memset(ctxs[i].sh,0,sizeof ctxs[i].sh); ctxs[i].nrtv=0; ctxs[i].dsv=0;
     st.commands++; pthread_mutex_unlock(&lock);}
 void ac4_metal_ctx_execute_command_list_restore(Ac4MetalHandle ctx,
-    Ac4MetalHandle l,int restore){ (void)ctx;(void)restore;
+    Ac4MetalHandle l,int restore){
     pthread_mutex_lock(&lock);
+    if(restore) st.def_restore++;
+    if(ctxs[ctx_idx(ctx)].deferred){
+        st.def_execute_on_deferred++;
+        st.commands++; pthread_mutex_unlock(&lock); return; }
+    int found=0;
     for(int j=0;j<256;j++) if(lists58[j].list==l){
         st.draws+=lists58[j].draws; st.draw_indexed+=lists58[j].indexed;
-        st.dispatches+=lists58[j].dispatch; st.deferred_executed++; break; }
+        st.dispatches+=lists58[j].dispatch; st.deferred_executed++;
+        st.def_replay_cmds+=lists58[j].draws+lists58[j].indexed+
+            lists58[j].dispatch; found=1; break; }
+    if(!found) st.def_execute_unknown++;
     st.commands++; pthread_mutex_unlock(&lock);}
 void ac4_metal_ctx_execute_command_list(Ac4MetalHandle ctx,Ac4MetalHandle l){
     ac4_metal_ctx_execute_command_list_restore(ctx,l,0); }
 
 void*ac4_metal_map(Ac4MetalHandle ctx,Ac4MetalHandle h,uint32_t sub,
     uint32_t type,uint32_t flags,uint32_t*pitch){
-    (void)ctx;(void)sub;(void)type;(void)flags;
     pthread_mutex_lock(&lock); if(!inited)ac4_metal_init(NULL);
+    { uint32_t fm=ac4_metal_map_flag_mask(flags); /* round20 */
+      if(fm&1) st.map_do_not_wait++;
+      if(fm&2) st.map_unknown_flags++;
+      if(!ac4_metal_map_type_valid(type)) st.map_invalid_type++;
+      if(ctxs[ctx_idx(ctx)].deferred){ st.map_deferred++;
+          if(!ac4_metal_map_deferred_ok(type))
+              st.map_deferred_badtype++; }
+      Res*rr=find_res(h);
+      if(rr&&rr->kind==0&&sub) st.map_buf_sub++;
+      if(rr&&rr->kind==1&&sub) st.map_tex_slice++; }
     Res*r=find_res(h); void*p=NULL;
     if(pitch)*pitch=r?r->bytes:0;
     if(r&&r->kind==0&&ring){ /* CB ring: 256B align, wrap in segment */

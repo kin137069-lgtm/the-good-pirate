@@ -2105,6 +2105,14 @@ void ac4_k32_SetEvent(Cpu*c){ Handle*hd=handle_get(arg(c,0));
     glock(); hd->signaled=1; hd->last_set_tid=ac4_teb_r32(c,0x24);
     hd->last_set_ret=mem_r32(c,c->esp);
     wait_broadcast_locked(); gunlock(); ret_stdcall(c,1,1); }
+/* Round20: signal a guest event handle from the D3D layer
+ * (IDXGIDevice1::EnqueueSetEvent was a no-op: the event was
+ * never signalled and a guest wait hung). 1 = signalled. */
+int ac4_k32_signal_event_handle(uint32_t h){
+    Handle*hd=handle_get(h);
+    if(!hd||hd->type!=H_EVENT) return 0;
+    glock(); hd->signaled=1; wait_broadcast_locked(); gunlock();
+    return 1; }
 void ac4_k32_ResetEvent(Cpu*c){ Handle*hd=handle_get(arg(c,0));
     { static int te=-1; if(te<0) te=getenv("AC4_TRACE_EVENTS")?1:0;
       if(te) fprintf(stderr,"[ev18] reset h=%x type=%d ret=%x\n",

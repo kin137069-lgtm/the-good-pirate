@@ -2209,11 +2209,24 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
     if(M->out_arg>=0&&M->out_iface>=0&&!enum_oob){
         uint32_t out=arg(c,1+M->out_arg);
         int deferred=(iface==AC4_IF_DEVICE&&method==27);
+        /* Round20 COM refcounts: GetDevice/GetImmediateContext
+         * return the singleton WITHOUT AddRef, so each guest
+         * Release walked its ref toward 0 (then Release
+         * returned 0 forever on a live device). Existing
+         * singleton returns AddRef; first creation's ref=1
+         * is the returned reference. */
+        int dev_existed=device_va!=0, ctx_existed=context_va!=0;
         uint32_t nv=(M->out_iface==AC4_IF_DEVICE)?ac4_d3d_device(c)
                   :(M->out_iface==AC4_IF_CONTEXT&&!deferred)?ac4_d3d_context(c)
                   :ac4_d3d_new(c,M->out_iface);
         if(gok(c,out,4)) mem_w32(c,out,nv);
         Obj*no=find_obj(nv); if(no&&deferred) no->aux=1; /* deferred ctx */
+        if(no&&M->out_iface==AC4_IF_DEVICE&&dev_existed){
+            no->ref++; if(metal_on())
+                ac4_metal_note20(AC4_NOTE20_COM_DEV,0); }
+        if(no&&M->out_iface==AC4_IF_CONTEXT&&!deferred&&ctx_existed){
+            no->ref++; if(metal_on())
+                ac4_metal_note20(AC4_NOTE20_COM_CTX,0); }
         if(no){ /* phase58 resource links for GetResource/alias */
             if(iface==AC4_IF_DEVICE&&method>=7&&method<=10)
                 no->resource=arg(c,1);
@@ -2408,8 +2421,81 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
                 r->map_pitch=row; }
             uint32_t buf=r?r->map_va:ac4_heap_alloc(c,bytes,1);
             mem_w32(c,m,buf); mem_w32(c,m+4,row); mem_w32(c,m+8,bytes); }
-    } else if(iface==AC4_IF_CONTEXT&&method==29){ /* GetData: ready, zeroed */
-        if(gok(c,arg(c,2),arg(c,3))) memset(c->mem+arg(c,2),0,arg(c,3));
+    } else if(iface==AC4_IF_DEVICE&&method>=24&&method<=26){
+        /* Round20 query/predicate/counter create census:
+         * desc word0 = D3D11_QUERY enum (counter: other). */
+        if(metal_on()) ac4_metal_note20(AC4_NOTE20_Q_CREATE,
+            method==26?0xffffffffu:
+            (gok(c,arg(c,1),4)?mem_r32(c,arg(c,1)):0));
+    } else if(iface==AC4_IF_CONTEXT&&(method==27||method==28)){
+        /* Round20 Begin/End: track query state in aux
+         * (0 idle,1 begun,2 ended) for GetData readiness. */
+        Obj*q=find_obj(arg(c,1));
+        if(q) q->aux=(method==27)?1:2;
+        if(metal_on()) ac4_metal_note20(
+            method==27?AC4_NOTE20_Q_BEGIN:AC4_NOTE20_Q_END,0);
+    } else if(iface==AC4_IF_CONTEXT&&method==29){
+        /* Round20 GetData by query type (was ready+zeroed
+         * for all: occlusion read 0 samples = fully
+         * occluded, event BOOL false with S_OK, timestamp
+         * disjoint frequency 0). Not ended = S_FALSE. */
+        Obj*q=find_obj(arg(c,1));
+        uint32_t qt=q?q->desc[0]:0;
+        if(metal_on()){ ac4_metal_note20(AC4_NOTE20_Q_GETDATA,0);
+            if(arg(c,4)&1) ac4_metal_note20(
+                AC4_NOTE20_Q_NOFLUSH,0); }
+        if(!q||q->aux!=2){ ret=1; /* S_FALSE not ready */
+            if(metal_on()) ac4_metal_note20(
+                AC4_NOTE20_Q_NOTREADY,0);
+        } else if(gok(c,arg(c,2),arg(c,3))){
+            uint32_t n=arg(c,3);
+            memset(c->mem+arg(c,2),0,n);
+            int bv=ac4_metal_query_bool_value(qt);
+            if(bv>=0&&n>=4) mem_w32(c,arg(c,2),(uint32_t)bv);
+            else if(qt==1&&n>=8){ /* occlusion: visible */
+                mem_w32(c,arg(c,2),1u<<24);
+                mem_w32(c,arg(c,2)+4,0); }
+            else if(qt==2&&n>=8){ /* timestamp ns */
+                struct timespec ts;
+                clock_gettime(
+#ifdef AC4_IOS_SHIM
+                    6,
+#else
+                    CLOCK_MONOTONIC,
+#endif
+                    &ts);
+                uint64_t ns=(uint64_t)ts.tv_sec*1000000000ull+
+                    (uint64_t)ts.tv_nsec;
+                mem_w32(c,arg(c,2),(uint32_t)ns);
+                mem_w32(c,arg(c,2)+4,(uint32_t)(ns>>32)); }
+            else if(qt==3&&n>=16){ /* disjoint: 1GHz, ok */
+                mem_w32(c,arg(c,2),1000000000u);
+                mem_w32(c,arg(c,2)+4,0);
+                mem_w32(c,arg(c,2)+8,0); }
+            /* pipe/SO statistics: zeroed above */
+        }
+    } else if((iface==25||iface==26||iface==28)&&method==7){
+        /* Round20 GetDataSize (was generic S_OK = size 0). */
+        if(metal_on()) ac4_metal_note20(AC4_NOTE20_Q_DATASIZE,0);
+        ret=(iface==28)?8:ac4_metal_query_data_size(
+            o?o->desc[0]:0);
+    } else if(iface==30&&method==14){
+        /* Round20 EnqueueSetEvent: flush queued work, then
+         * signal the guest event (was never signalled). */
+        if(metal_on()){ ac4_metal_note20(
+                AC4_NOTE20_FENCE_ENQ,0);
+            ac4_metal_ctx_flush(context_va); }
+        if(ac4_k32_signal_event_handle(arg(c,1))){
+            if(metal_on()) ac4_metal_note20(
+                AC4_NOTE20_FENCE_SIG,0);
+        } else { ret=0x80070057u; /* E_INVALIDARG */
+            if(metal_on()) ac4_metal_note20(
+                AC4_NOTE20_FENCE_INV,0); }
+    } else if(iface==AC4_IF_OUTPUT&&method==10){
+        /* WaitForVBlank: immediate (present pacing owns
+         * vsync); counted round20. */
+        if(metal_on()) ac4_metal_note20(
+            AC4_NOTE20_WAIT_VBLANK,0);
     } else if(iface>=10&&iface<=13&&method==7&&o){ /* view GetResource:
         return the real resource handle, not a fresh untracked object */
         uint32_t res=o->resource;

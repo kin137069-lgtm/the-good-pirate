@@ -391,6 +391,16 @@ void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list);
 void ac4_metal_ctx_execute_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list);
 void ac4_metal_ctx_execute_command_list_restore(Ac4MetalHandle ctx,
     Ac4MetalHandle list, int restore_state);
+/* Round20 census notes from the COM dispatcher (query/COM/
+ * fence surface lives there, counters in stats above). */
+enum { AC4_NOTE20_COM_DEV=0, AC4_NOTE20_COM_CTX,
+       AC4_NOTE20_Q_CREATE, /* n = D3D11_QUERY enum */
+       AC4_NOTE20_Q_BEGIN, AC4_NOTE20_Q_END,
+       AC4_NOTE20_Q_GETDATA, AC4_NOTE20_Q_NOTREADY,
+       AC4_NOTE20_Q_NOFLUSH, AC4_NOTE20_Q_DATASIZE,
+       AC4_NOTE20_FENCE_ENQ, AC4_NOTE20_FENCE_SIG,
+       AC4_NOTE20_FENCE_INV, AC4_NOTE20_WAIT_VBLANK };
+void ac4_metal_note20(uint32_t kind, uint32_t n);
 
 /* Map/Unmap: constant buffers (Map x1,066,772 census) go through a
  * triple-buffered ring: Map returns host pointer into ring segment,
@@ -901,6 +911,53 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           patch_ctrl_pts, vb_missing_bind,
                           stride_zero, stride_big,
                           stride_lt_need, zero_draw_skip;
+                 /* Round20 deferred/state-cache/COM/query/
+                  * fence/Map (appended). Deferred: finish/
+                  * empty/immediate-finish (was: immediate ctx
+                  * state reset), execute cmds replayed,
+                  * unknown-list + execute-on-deferred (was:
+                  * encoded early), restore-state executes,
+                  * record-cap truncations (was silent whole-
+                  * log clear), max list cmds. State cache:
+                  * depth/sampler MTL state hit/miss/distinct/
+                  * cap-bypass (D3D11 runtime dedups identical
+                  * state descs; every create made a new MTL
+                  * state). COM: singleton device/context
+                  * returns now AddRef'd (was ref leak toward
+                  * 0). Query: creates by D3D11_QUERY class,
+                  * Begin/End/GetData, not-ready S_FALSE,
+                  * DO_NOT_FLUSH, GetDataSize calls (was size
+                  * 0 + zero data: occlusion read fully
+                  * occluded, event BOOL false, disjoint freq
+                  * 0). Fence: EnqueueSetEvent signalled/
+                  * invalid (was never signalled = guest wait
+                  * hang), Flush, WaitForVBlank. Map:
+                  * DO_NOT_WAIT, invalid type, deferred-ctx
+                  * maps + bad type there, texture slice>0
+                  * (was mip=sub%levels, slice ignored),
+                  * buffer sub!=0, unknown flags. */
+                 uint64_t def_finish, def_finish_empty,
+                          def_finish_immediate, def_replay_cmds,
+                          def_execute_unknown,
+                          def_execute_on_deferred, def_restore,
+                          def_log_trunc, def_list_max_cmds,
+                          state_cache_hit, state_cache_miss,
+                          state_cache_distinct,
+                          state_cache_bypass,
+                          com_dev_addref, com_ctx_addref,
+                          q_create_event, q_create_occ,
+                          q_create_ts, q_create_disjoint,
+                          q_create_pipe, q_create_pred,
+                          q_create_other, q_begin, q_end,
+                          q_getdata, q_getdata_notready,
+                          q_getdata_noflush, q_datasize,
+                          fence_enqueue, fence_signaled,
+                          fence_invalid, flush_calls,
+                          wait_vblank,
+                          map_do_not_wait, map_invalid_type,
+                          map_deferred, map_deferred_badtype,
+                          map_tex_slice, map_buf_sub,
+                          map_unknown_flags;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -1662,4 +1719,64 @@ void ac4_metal_stats_dump(void);
 #ifdef __cplusplus
 }
 #endif
+
+/* Round20 pure helpers (host-tested). D3D11_QUERY enum:
+ * 0 EVENT,1 OCCLUSION,2 TIMESTAMP,3 TIMESTAMP_DISJOINT,
+ * 4 PIPELINE_STATISTICS,5 OCCLUSION_PREDICATE,
+ * 6 SO_STATISTICS,7 SO_OVERFLOW_PREDICATE,
+ * 8..11 SO_STATISTICS_STREAMn,12..15 SO_OVERFLOW_STREAMn.
+ * GetDataSize was generic S_OK=0 for every query. */
+static inline uint32_t ac4_metal_query_data_size(uint32_t q){
+    switch(q){
+    case 0: case 5: case 7: case 12: case 13: case 14:
+    case 15: return 4;              /* BOOL */
+    case 1: case 2: return 8;       /* UINT64 */
+    case 3: return 16;              /* {UINT64,BOOL} */
+    case 4: return 88;              /* 11x UINT64 */
+    case 6: case 8: case 9: case 10: case 11: return 16;
+    default: return 0; } }
+/* Query create census bucket 0 event 1 occ 2 ts 3 disjoint
+ * 4 pipe 5 predicate-class 6 other. */
+static inline int ac4_metal_query_bucket(uint32_t q){
+    switch(q){ case 0:return 0; case 1:return 1; case 2:return 2;
+    case 3:return 3; case 4:return 4;
+    case 5: case 7: case 12: case 13: case 14: case 15:
+        return 5; default:return 6; } }
+/* Synthetic GetData BOOL: event finished + occlusion
+ * predicate visible = TRUE; SO overflow = FALSE. -1 = not
+ * a BOOL query. Zero-fill read event unfinished and every
+ * occlusion fully occluded. */
+static inline int ac4_metal_query_bool_value(uint32_t q){
+    if(q==0||q==5) return 1;
+    if(q==7||(q>=12&&q<=15)) return 0;
+    return -1; }
+/* Map flag census mask: 1 DO_NOT_WAIT (0x100000),
+ * 2 unknown bits. Map never blocks here (ring fallback is
+ * backing), so DO_NOT_WAIT needs no WAS_STILL_DRAWING. */
+static inline uint32_t ac4_metal_map_flag_mask(uint32_t f){
+    uint32_t m=0; if(f&0x100000u)m|=1;
+    if(f&~0x100000u)m|=2;
+    return m; }
+static inline int ac4_metal_map_type_valid(uint32_t t){
+    return t>=1&&t<=5; }
+/* Deferred-context Map is only defined for WRITE_DISCARD /
+ * WRITE_NO_OVERWRITE dynamic resources; other types there
+ * are counted exposure. */
+static inline int ac4_metal_map_deferred_ok(uint32_t t){
+    return t==4||t==5; }
+/* Subresource decode: sub = mip + slice*levels. Map used
+ * mip=sub%levels and dropped slice, so array/cube slice
+ * maps staged slice 0. */
+static inline void ac4_metal_sub_decode(uint32_t sub,
+        uint32_t levels,uint32_t*mip,uint32_t*slice){
+    if(!levels)levels=1;
+    *mip=sub%levels; *slice=sub/levels; }
+/* State-cache key hash (exact words compared on hit in the
+ * backends; hash only buckets). */
+static inline uint64_t ac4_metal_state_key_hash(int kind,
+        const uint32_t*w,uint32_t n){
+    uint64_t h=1469598103934665603ull^(uint64_t)(kind+1)*1099511628211ull;
+    for(uint32_t i=0;i<n;i++){ h^=w?w[i]:0; h*=1099511628211ull;
+        h^=h>>29; }
+    return h?h:1; }
 #endif

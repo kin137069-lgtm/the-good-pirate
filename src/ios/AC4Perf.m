@@ -284,7 +284,15 @@ static NSString *AC4BuildVer(void){
                "stencil%llu vp%llu/%llu/%llu sc%llu/%llu/%llu "
                "clipoff%llu ib%llu/%llu/%llu base%llu sinst%llu "
                "gs%llu/%llu/%llu adj%llu patch%llu/%llu vbmiss%llu "
-               "stride%llu/%llu/%llu zero%llu",
+               "stride%llu/%llu/%llu zero%llu "
+               "def20=fin%llu/%llu imm%llu replay%llu unk%llu "
+               "ondef%llu restore%llu trunc%llu maxcmd%llu "
+               "statecache%llu/%llu/%llu/%llu com%llu/%llu "
+               "query%llu/%llu/%llu/%llu/%llu/%llu/%llu "
+               "begin%llu end%llu getdata%llu/%llu/%llu size%llu "
+               "fence%llu/%llu/%llu flush%llu vblank%llu "
+               "mapflag%llu/%llu/%llu defmap%llu/%llu "
+               "texslice%llu bufsub%llu",
                AC4BuildVer(),red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -797,7 +805,47 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.stride_zero,
                (unsigned long long)st.stride_big,
                (unsigned long long)st.stride_lt_need,
-               (unsigned long long)st.zero_draw_skip);
+               (unsigned long long)st.zero_draw_skip,
+               (unsigned long long)st.def_finish,
+               (unsigned long long)st.def_finish_empty,
+               (unsigned long long)st.def_finish_immediate,
+               (unsigned long long)st.def_replay_cmds,
+               (unsigned long long)st.def_execute_unknown,
+               (unsigned long long)st.def_execute_on_deferred,
+               (unsigned long long)st.def_restore,
+               (unsigned long long)st.def_log_trunc,
+               (unsigned long long)st.def_list_max_cmds,
+               (unsigned long long)st.state_cache_hit,
+               (unsigned long long)st.state_cache_miss,
+               (unsigned long long)st.state_cache_distinct,
+               (unsigned long long)st.state_cache_bypass,
+               (unsigned long long)st.com_dev_addref,
+               (unsigned long long)st.com_ctx_addref,
+               (unsigned long long)st.q_create_event,
+               (unsigned long long)st.q_create_occ,
+               (unsigned long long)st.q_create_ts,
+               (unsigned long long)st.q_create_disjoint,
+               (unsigned long long)st.q_create_pipe,
+               (unsigned long long)st.q_create_pred,
+               (unsigned long long)st.q_create_other,
+               (unsigned long long)st.q_begin,
+               (unsigned long long)st.q_end,
+               (unsigned long long)st.q_getdata,
+               (unsigned long long)st.q_getdata_notready,
+               (unsigned long long)st.q_getdata_noflush,
+               (unsigned long long)st.q_datasize,
+               (unsigned long long)st.fence_enqueue,
+               (unsigned long long)st.fence_signaled,
+               (unsigned long long)st.fence_invalid,
+               (unsigned long long)st.flush_calls,
+               (unsigned long long)st.wait_vblank,
+               (unsigned long long)st.map_do_not_wait,
+               (unsigned long long)st.map_invalid_type,
+               (unsigned long long)st.map_unknown_flags,
+               (unsigned long long)st.map_deferred,
+               (unsigned long long)st.map_deferred_badtype,
+               (unsigned long long)st.map_tex_slice,
+               (unsigned long long)st.map_buf_sub);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

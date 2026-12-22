@@ -318,7 +318,19 @@ struct Global {
     id<MTLSamplerState> default_sampler = nil;
     std::unordered_map<Ac4MetalHandle, ResPtr> res;
     std::unordered_map<Ac4MetalHandle, std::shared_ptr<Ctx>> ctxs;
-    std::unordered_map<Ac4MetalHandle, std::vector<Cmd>> lists;
+    /* Round20: shared_ptr lists -- Execute deep-copied the
+     * whole vector<Cmd> (every hs/words/bytes vector) per
+     * execute; now it grabs the shared list and replays in
+     * place. Release during execute stays safe. */
+    std::unordered_map<Ac4MetalHandle,
+        std::shared_ptr<std::vector<Cmd>>> lists;
+    /* Round20 depth/sampler MTL state cache, exact desc
+     * words key (kind in hash + stored words compared). */
+    struct StateCacheEnt { int kind; std::vector<uint32_t> words;
+        id<MTLDepthStencilState> depth = nil;
+        id<MTLSamplerState> sampler = nil; };
+    std::unordered_map<uint64_t, std::vector<StateCacheEnt>>
+        state_cache;
     std::unordered_map<uint32_t, id<MTLFunction>> fn_by_fnv; /* bake lookup */
     std::unordered_map<uint32_t, std::array<uint32_t,3>> tg_by_fnv;
     std::unordered_map<uint32_t, BlendParsed> blend_by_state_fnv;
@@ -1009,24 +1021,9 @@ id<MTLSamplerState> make_sampler_state(const std::vector<uint32_t> &w) {
     d.sAddressMode = address_mode(word_at(w,1,1));
     d.tAddressMode = address_mode(word_at(w,2,1));
     d.rAddressMode = address_mode(word_at(w,3,1));
-    /* MipLODBias w[4]: MTLSamplerDescriptor has no lodBias;
-     * dropped, counted (round14; clamp-shift is not exact). */
-    { float bias = finite_or(fword_at(w,4,0),0);
-      if (ac4_metal_lod_bias_nonzero(bias)) {
-          G.stats.sampler_lod_bias++;
-          if (bias < 0) G.stats.sampler_bias_neg++;
-          else G.stats.sampler_bias_pos++; } }
-    if (word_at(w,5,1) > 1) G.stats.sampler_aniso++;
-    if (comparison) G.stats.sampler_cmp_create++;
-    /* Round18 aniso truth: MaxAnisotropy honoured only for
-     * anisotropic filters in D3D11 (default desc field=16
-     * with linear filter); passing it through made every
-     * linear sampler up to 16x aniso in Metal. */
-    if (filter & 0x40u) G.stats.sampler_aniso_true++;
-    else if (word_at(w,5,1) > 1)
-        G.stats.sampler_aniso_suppressed++;
-    if (ac4_metal_sampler_is_minmax(filter))
-        G.stats.sampler_minmax++;
+    /* Round20: per-create sampler census moved to
+     * note_sampler_create (state cache hits must still
+     * count as creates, exactly as before). */
     d.maxAnisotropy = ac4_metal_sampler_anisotropy(
         filter, word_at(w,5,1));
     if (comparison) d.compareFunction = compare_fn(word_at(w,6,2));
@@ -1034,12 +1031,6 @@ id<MTLSamplerState> make_sampler_state(const std::vector<uint32_t> &w) {
     float maxlod = finite_or(fword_at(w,12,1000.0f),1000.0f);
     d.lodMinClamp = std::max(0.0f,std::min(1000.0f,minlod));
     d.lodMaxClamp = std::max(d.lodMinClamp,std::min(1000.0f,maxlod));
-    /* Round10 sample_c_lz: plain sample_compare takes implicit
-     * LOD (no level overload on A13); exact iff comparison
-     * sampler lodMaxClamp==0 or depth tex mips==1 (shadow atlas
-     * proven mips1 round4). Count creates that could differ. */
-    if (comparison && d.lodMaxClamp > 0)
-        G.stats.cmp_sampler_lodmax_gt0++;
     /* Round8: nearest expressible border (white shadow border
      * was built opaque black = occluded outside frustum). */
     { int bc = ac4_metal_border_choice(fword_at(w,7,0), fword_at(w,8,0),
@@ -1048,6 +1039,68 @@ id<MTLSamplerState> make_sampler_state(const std::vector<uint32_t> &w) {
                     : bc==0 ? MTLSamplerBorderColorTransparentBlack
                             : MTLSamplerBorderColorOpaqueBlack; }
     @try { return [G.device newSamplerStateWithDescriptor:d]; } @catch(NSException*e){ fprintf(stderr,"[metal] sampler exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
+}
+
+/* Round20 per-create sampler census (was inside
+ * make_sampler_state; cache hits count identically). */
+void note_sampler_create(const std::vector<uint32_t> &w) {
+    uint32_t filter = word_at(w,0,0x15);
+    uint32_t fd[5]; ac4_metal_sampler_filter(filter, fd);
+    bool comparison = fd[3] != 0;
+    float bias = finite_or(fword_at(w,4,0),0);
+    if (ac4_metal_lod_bias_nonzero(bias)) {
+        G.stats.sampler_lod_bias++;
+        if (bias < 0) G.stats.sampler_bias_neg++;
+        else G.stats.sampler_bias_pos++; }
+    if (word_at(w,5,1) > 1) G.stats.sampler_aniso++;
+    if (comparison) G.stats.sampler_cmp_create++;
+    if (filter & 0x40u) G.stats.sampler_aniso_true++;
+    else if (word_at(w,5,1) > 1)
+        G.stats.sampler_aniso_suppressed++;
+    if (ac4_metal_sampler_is_minmax(filter))
+        G.stats.sampler_minmax++;
+    float minlod = finite_or(fword_at(w,11,0),0);
+    float maxlod = finite_or(fword_at(w,12,1000.0f),1000.0f);
+    float lod_min = std::max(0.0f,std::min(1000.0f,minlod));
+    float lod_max = std::max(lod_min,std::min(1000.0f,maxlod));
+    if (comparison && lod_max > 0)
+        G.stats.cmp_sampler_lodmax_gt0++;
+}
+/* Round20 state cache: D3D11 runtime returns the existing
+ * state object for an identical desc; guest churn creates
+ * duplicates and every one made a new MTL state. Exact
+ * words compared; cap 4096 distinct, beyond = bypass. */
+id<MTLDepthStencilState> cached_depth_state(
+        const std::vector<uint32_t> &w) {
+    uint64_t key = ac4_metal_state_key_hash(1, w.data(),
+                                            (uint32_t)w.size());
+    for (auto &e : G.state_cache[key])
+        if (e.kind == 1 && e.words == w) {
+            G.stats.state_cache_hit++; return e.depth; }
+    G.stats.state_cache_miss++;
+    id<MTLDepthStencilState> st = make_depth_state(w);
+    if (G.stats.state_cache_distinct < 4096) {
+        Global::StateCacheEnt e; e.kind = 1; e.words = w;
+        e.depth = st; G.state_cache[key].push_back(e);
+        G.stats.state_cache_distinct++;
+    } else G.stats.state_cache_bypass++;
+    return st;
+}
+id<MTLSamplerState> cached_sampler_state(
+        const std::vector<uint32_t> &w) {
+    uint64_t key = ac4_metal_state_key_hash(3, w.data(),
+                                            (uint32_t)w.size());
+    for (auto &e : G.state_cache[key])
+        if (e.kind == 3 && e.words == w) {
+            G.stats.state_cache_hit++; return e.sampler; }
+    G.stats.state_cache_miss++;
+    id<MTLSamplerState> st = make_sampler_state(w);
+    if (G.stats.state_cache_distinct < 4096) {
+        Global::StateCacheEnt e; e.kind = 3; e.words = w;
+        e.sampler = st; G.state_cache[key].push_back(e);
+        G.stats.state_cache_distinct++;
+    } else G.stats.state_cache_bypass++;
+    return st;
 }
 
 /* ---- shaders: MSL from cfg.msl_dir/<fnv>_<stage>.msl, else placeholder.
@@ -2736,7 +2789,9 @@ enum CmdType { CT_SHADER, CT_CB, CT_SRV, CT_SAMPLER, CT_UAV, CT_LAYOUT, CT_VB,
     CT_COPY_REGION, CT_RESOLVE, CT_GEN_MIPS, CT_CLEAR_UAV, CT_RT_UAV,
     CT_CLEAR_STATE };
 void record(Ctx &c, Cmd cmd) {
-    if (c.log.size() > 262144) c.log.clear(); /* bounded; see APPLE_BUILD.md */
+    if (c.log.size() > 262144) { c.log.clear();
+        G.stats.def_log_trunc++; } /* bounded; round20 counted
+        (was silent: Execute replayed only the tail) */
     c.log.push_back(std::move(cmd));
     G.stats.commands++;
 }
@@ -4452,6 +4507,7 @@ void ac4_metal_shutdown(void) {
     commit_cb(true);
     archive_serialize();
     G.res.clear(); G.ctxs.clear(); G.lists.clear(); G.pipelines.clear();
+    G.state_cache.clear(); /* round20 */
     G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;
     find_ctx_cache_clear();
     G.fn_by_fnv.clear(); G.archive = nil; G.layer = nil;
@@ -5546,9 +5602,10 @@ void ac4_metal_create_state(Ac4MetalHandle h, int kind,
         case 0: r->blend = parse_blend(r->words);
                 G.blend_by_state_fnv[hash_words(r->words.data(), r->words.size(), 0xB1)]
                     = r->blend; break;
-        case 1: r->depth_state = make_depth_state(r->words); break;
+        case 1: r->depth_state = cached_depth_state(r->words); break;
         case 2: r->raster = parse_raster(r->words); break;
-        case 3: r->sampler_state = make_sampler_state(r->words);
+        case 3: note_sampler_create(r->words); /* round20 */
+                r->sampler_state = cached_sampler_state(r->words);
                 r->sampler_comparison = /* round14: MAXIMUM fix */
                     ac4_metal_sampler_is_comparison(
                         word_at(r->words, 0, 0x15)) != 0; break;
@@ -5651,6 +5708,32 @@ void ac4_metal_ctx_set_uavs(Ac4MetalHandle ctx, uint32_t slot,
 void ac4_metal_ctx_note_uav_init_counts(Ac4MetalHandle ctx,
                                         uint32_t nonneg) {
     (void)ctx; AC4_LOCK(); G.stats.cs_uav_init_counts += nonneg;
+}
+void ac4_metal_note20(uint32_t kind, uint32_t n) {
+    AC4_LOCK();
+    switch (kind) {
+    case AC4_NOTE20_COM_DEV: G.stats.com_dev_addref++; break;
+    case AC4_NOTE20_COM_CTX: G.stats.com_ctx_addref++; break;
+    case AC4_NOTE20_Q_CREATE:
+        switch (ac4_metal_query_bucket(n)) {
+        case 0: G.stats.q_create_event++; break;
+        case 1: G.stats.q_create_occ++; break;
+        case 2: G.stats.q_create_ts++; break;
+        case 3: G.stats.q_create_disjoint++; break;
+        case 4: G.stats.q_create_pipe++; break;
+        case 5: G.stats.q_create_pred++; break;
+        default: G.stats.q_create_other++; break; } break;
+    case AC4_NOTE20_Q_BEGIN: G.stats.q_begin++; break;
+    case AC4_NOTE20_Q_END: G.stats.q_end++; break;
+    case AC4_NOTE20_Q_GETDATA: G.stats.q_getdata++; break;
+    case AC4_NOTE20_Q_NOTREADY: G.stats.q_getdata_notready++; break;
+    case AC4_NOTE20_Q_NOFLUSH: G.stats.q_getdata_noflush++; break;
+    case AC4_NOTE20_Q_DATASIZE: G.stats.q_datasize++; break;
+    case AC4_NOTE20_FENCE_ENQ: G.stats.fence_enqueue++; break;
+    case AC4_NOTE20_FENCE_SIG: G.stats.fence_signaled++; break;
+    case AC4_NOTE20_FENCE_INV: G.stats.fence_invalid++; break;
+    case AC4_NOTE20_WAIT_VBLANK: G.stats.wait_vblank++; break;
+    default: break; }
 }
 void ac4_metal_ctx_set_input_layout(Ac4MetalHandle ctx, Ac4MetalHandle layout) {
     AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_LAYOUT, 0, 0, &layout, 1));
@@ -5867,6 +5950,7 @@ void ac4_metal_ctx_clear_state(Ac4MetalHandle ctx) {
 }
 void ac4_metal_ctx_flush(Ac4MetalHandle ctx) {
     AC4_LOCK(); (void)ctx;
+    G.stats.flush_calls++; /* round20 */
     commit_cb();
     auto c = find_ctx(ctx);
     if (!c->deferred) c->log.clear();
@@ -5874,7 +5958,22 @@ void ac4_metal_ctx_flush(Ac4MetalHandle ctx) {
 void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list) {
     AC4_LOCK();
     auto c = find_ctx(ctx);
-    G.lists[list] = std::move(c->log);
+    G.stats.def_finish++;
+    if (!c->deferred) {
+        /* Round20: Finish on the immediate context is invalid
+         * in D3D11; was: stored the (empty) log and RESET the
+         * immediate context state, losing every binding.
+         * Count it, store an empty list, keep state. */
+        G.stats.def_finish_immediate++;
+        G.stats.def_finish_empty++;
+        G.lists[list] = std::make_shared<std::vector<Cmd>>();
+        return;
+    }
+    if (c->log.empty()) G.stats.def_finish_empty++;
+    if (c->log.size() > G.stats.def_list_max_cmds)
+        G.stats.def_list_max_cmds = c->log.size();
+    G.lists[list] = std::make_shared<std::vector<Cmd>>(
+        std::move(c->log));
     bool def = c->deferred;
     *c = Ctx{}; /* D3D11: deferred context resets after Finish */
     c->deferred = def;
@@ -5882,22 +5981,38 @@ void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list) 
 void ac4_metal_ctx_execute_command_list_restore(Ac4MetalHandle ctx,
     Ac4MetalHandle list, int restore_state) {
     AC4_LOCK();
+    if (restore_state) G.stats.def_restore++;
+    auto c = find_ctx(ctx);
+    if (c->deferred) {
+        /* Round20: ExecuteCommandList is immediate-only in
+         * D3D11; was: replayed with encode=true on the
+         * deferred context, encoding at record time. */
+        G.stats.def_execute_on_deferred++;
+        return;
+    }
     auto it = G.lists.find(list);
-    if (it == G.lists.end()) {
+    if (it == G.lists.end() || !it->second) {
+        G.stats.def_execute_unknown++;
         logf_throttled("execute unknown command list", list);
         return;
     }
-    auto c = find_ctx(ctx);
-    std::vector<Cmd> cmds = it->second; /* copy: replay may touch lists */
+    /* Round20: shared list, no deep copy. Replay never
+     * re-enters guest code, and the shared_ptr keeps the
+     * list alive if replay releases its handle. */
+    auto cmds = it->second;
     Ctx saved;
-    if (restore_state) saved = *c;
-    for (const Cmd &cmd : cmds) {
+    std::vector<Cmd> saved_log;
+    if (restore_state) {
+        saved_log = std::move(c->log); /* avoid log deep copy */
+        saved = *c;
+    }
+    for (const Cmd &cmd : *cmds) {
         replay(*c, cmd, true); G.stats.commands++;
+        G.stats.def_replay_cmds++;
     }
     G.stats.deferred_executed++;
     if (restore_state) {
-        std::vector<Cmd> log = std::move(c->log);
-        *c = saved; c->log = std::move(log);
+        *c = saved; c->log = std::move(saved_log);
     }
 }
 void ac4_metal_ctx_execute_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list) {
@@ -5916,10 +6031,23 @@ void ac4_metal_ctx_execute_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list)
  * shared contents; textures map a staging copy uploaded at Unmap. */
 void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
                     uint32_t map_type, uint32_t flags, uint32_t *row_pitch) {
-    AC4_LOCK(); (void)ctx; (void)flags;
+    AC4_LOCK();
     if (row_pitch) *row_pitch = 0;
     ResPtr owner; id<MTLBuffer> b = buf_of(res, &owner);
     G.stats.maps++;
+    { /* Round20 Map flags/type/context census (flags were
+       * dropped): DO_NOT_WAIT never blocks here, invalid
+       * type and deferred bad-type are exposure. */
+      uint32_t fm = ac4_metal_map_flag_mask(flags);
+      if (fm & 1) G.stats.map_do_not_wait++;
+      if (fm & 2) G.stats.map_unknown_flags++;
+      if (!ac4_metal_map_type_valid(map_type))
+          G.stats.map_invalid_type++;
+      auto mctx = find_ctx(ctx);
+      if (mctx->deferred) { G.stats.map_deferred++;
+          if (!ac4_metal_map_deferred_ok(map_type))
+              G.stats.map_deferred_badtype++; }
+      if (b && sub) G.stats.map_buf_sub++; }
     if (b && owner) {
         uint32_t bind = owner->bdesc.bind_flags;
         uint32_t bytes = owner->bdesc.byte_width ? owner->bdesc.byte_width
@@ -5971,7 +6099,14 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
     }
     id<MTLTexture> t = tex_of(res, nullptr, &owner);
     if (t && owner && owner->kind == RK_TEXTURE) {
-        uint32_t mip = sub % std::max(1u, owner->tdesc.mip_levels ? owner->tdesc.mip_levels : 1);
+        /* Round20: decode slice too (was sub%levels only,
+         * array/cube slice maps staged slice 0 geometry;
+         * Unmap already uploaded to the real sub). */
+        uint32_t mip = 0, slice = 0;
+        ac4_metal_sub_decode(sub,
+            owner->tdesc.mip_levels ? owner->tdesc.mip_levels : 1,
+            &mip, &slice);
+        if (slice) G.stats.map_tex_slice++;
         uint32_t w = std::max(1u, owner->tdesc.width >> mip);
         uint32_t hgt = std::max(1u, owner->tdesc.height >> mip);
         owner->map_row_pitch = w * bpp_for_mtl(owner->mtl_format);

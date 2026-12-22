@@ -862,5 +862,102 @@ int main(void){
    assert(after.blend_a2c-before.blend_a2c==1);
    assert(after.blend_dual_src-before.blend_dual_src==1);
    assert(after.depth_stencil_on-before.depth_stencil_on==1); }
+ { /* round20 query/map/sub/state-key helpers */
+   assert(ac4_metal_query_data_size(0)==4);
+   assert(ac4_metal_query_data_size(1)==8);
+   assert(ac4_metal_query_data_size(2)==8);
+   assert(ac4_metal_query_data_size(3)==16);
+   assert(ac4_metal_query_data_size(4)==88);
+   assert(ac4_metal_query_data_size(5)==4);
+   assert(ac4_metal_query_data_size(6)==16);
+   assert(ac4_metal_query_data_size(7)==4);
+   assert(ac4_metal_query_data_size(11)==16);
+   assert(ac4_metal_query_data_size(15)==4);
+   assert(ac4_metal_query_data_size(99)==0);
+   assert(ac4_metal_query_bucket(0)==0);
+   assert(ac4_metal_query_bucket(1)==1);
+   assert(ac4_metal_query_bucket(5)==5);
+   assert(ac4_metal_query_bucket(7)==5);
+   assert(ac4_metal_query_bucket(6)==6);
+   assert(ac4_metal_query_bool_value(0)==1);
+   assert(ac4_metal_query_bool_value(5)==1);
+   assert(ac4_metal_query_bool_value(7)==0);
+   assert(ac4_metal_query_bool_value(12)==0);
+   assert(ac4_metal_query_bool_value(1)==-1);
+   assert(ac4_metal_map_flag_mask(0)==0);
+   assert(ac4_metal_map_flag_mask(0x100000)==1);
+   assert(ac4_metal_map_flag_mask(0x100001)==3);
+   assert(ac4_metal_map_type_valid(1));
+   assert(ac4_metal_map_type_valid(5));
+   assert(!ac4_metal_map_type_valid(0));
+   assert(!ac4_metal_map_type_valid(6));
+   assert(ac4_metal_map_deferred_ok(4));
+   assert(ac4_metal_map_deferred_ok(5));
+   assert(!ac4_metal_map_deferred_ok(1));
+   uint32_t mip,slice;
+   ac4_metal_sub_decode(0,4,&mip,&slice);
+   assert(mip==0&&slice==0);
+   ac4_metal_sub_decode(6,4,&mip,&slice);
+   assert(mip==2&&slice==1);
+   ac4_metal_sub_decode(5,1,&mip,&slice);
+   assert(mip==0&&slice==5);
+   ac4_metal_sub_decode(3,0,&mip,&slice);
+   assert(mip==0&&slice==3);
+   uint32_t w1[3]={1,2,3},w2[3]={1,2,4};
+   assert(ac4_metal_state_key_hash(1,w1,3)==
+          ac4_metal_state_key_hash(1,w1,3));
+   assert(ac4_metal_state_key_hash(1,w1,3)!=
+          ac4_metal_state_key_hash(3,w1,3));
+   assert(ac4_metal_state_key_hash(1,w1,3)!=
+          ac4_metal_state_key_hash(1,w2,3)); }
+ { /* round20 portable parity: state cache hit/miss,
+    * deferred finish/execute, map flags, note20 */
+   Ac4MetalStats before,after; ac4_metal_stats(&before);
+   uint32_t dw[14]={1,1,2,0,0xff,0xff,1,1,1,8,1,1,1,8};
+   ac4_metal_create_state(0x20001,1,dw,14);
+   ac4_metal_create_state(0x20002,1,dw,14); /* dup = hit */
+   dw[2]=4; ac4_metal_create_state(0x20003,1,dw,14);
+   ac4_metal_ctx_set_deferred(0x20100,1);
+   ac4_metal_ctx_draw_indexed(0x20100,3,0,0);
+   ac4_metal_ctx_finish_command_list(0x20100,0x20200);
+   ac4_metal_ctx_execute_command_list_restore(0x20000,0x20200,1);
+   ac4_metal_ctx_execute_command_list(0x20000,0x20fff);
+   ac4_metal_ctx_execute_command_list(0x20100,0x20200);
+   ac4_metal_ctx_finish_command_list(0x20000,0x20201);
+   ac4_metal_ctx_flush(0x20000);
+   Ac4BufferDesc bd={256,2,4,0x30000,0,0};
+   ac4_metal_create_buffer(0x20300,&bd,NULL,0);
+   uint32_t pitch=0;
+   ac4_metal_map(0x20000,0x20300,1,9,0x100001,&pitch);
+   ac4_metal_map(0x20100,0x20300,0,1,0,&pitch);
+   ac4_metal_note20(AC4_NOTE20_Q_CREATE,1);
+   ac4_metal_note20(AC4_NOTE20_Q_BEGIN,0);
+   ac4_metal_note20(AC4_NOTE20_FENCE_SIG,0);
+   ac4_metal_stats(&after);
+   assert(after.state_cache_hit-before.state_cache_hit==1);
+   assert(after.state_cache_miss-before.state_cache_miss==2);
+   assert(after.state_cache_distinct-
+          before.state_cache_distinct==2);
+   assert(after.def_finish-before.def_finish==2);
+   assert(after.def_finish_immediate-
+          before.def_finish_immediate==1);
+   assert(after.def_restore-before.def_restore==1);
+   assert(after.def_execute_unknown-
+          before.def_execute_unknown==1);
+   assert(after.def_execute_on_deferred-
+          before.def_execute_on_deferred==1);
+   assert(after.flush_calls-before.flush_calls==1);
+   assert(after.map_do_not_wait-before.map_do_not_wait==1);
+   assert(after.map_unknown_flags-
+          before.map_unknown_flags==1);
+   assert(after.map_invalid_type-
+          before.map_invalid_type==1);
+   assert(after.map_buf_sub-before.map_buf_sub==1);
+   assert(after.map_deferred-before.map_deferred==1);
+   assert(after.map_deferred_badtype-
+          before.map_deferred_badtype==1);
+   assert(after.q_create_occ-before.q_create_occ==1);
+   assert(after.q_begin-before.q_begin==1);
+   assert(after.fence_signaled-before.fence_signaled==1); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
