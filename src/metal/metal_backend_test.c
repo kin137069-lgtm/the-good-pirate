@@ -640,5 +640,40 @@ int main(void){
    assert(after.unfwd_copy_structure-
           before.unfwd_copy_structure==1);
    assert(after.unfwd_predication-before.unfwd_predication==1); }
+ /* Round17 compute helpers + init-count stub. */
+ { assert(ac4_metal_cs_class(0x721a1299u)==1);
+   assert(ac4_metal_cs_class(0x49984a2au)==1); /* was unskipped */
+   assert(ac4_metal_cs_class(0xeaeb6197u)==1);
+   assert(ac4_metal_cs_class(0x16d7116cu)==2);
+   assert(ac4_metal_cs_class(0x574e30beu)==3);
+   assert(ac4_metal_cs_class(0x2cc567b3u)==4);
+   assert(ac4_metal_cs_class(0x08b6c611u)==5);
+   assert(ac4_metal_cs_class(0x0f0a91deu)==6);
+   assert(ac4_metal_cs_class(0x14547bf6u)==0);
+   assert(ac4_metal_dispatch_zero(0,1,1));
+   assert(ac4_metal_dispatch_zero(1,0,1));
+   assert(!ac4_metal_dispatch_zero(1,1,1));
+   assert(ac4_metal_tg_bucket(64)==0);
+   assert(ac4_metal_tg_bucket(256)==1);
+   assert(ac4_metal_tg_bucket(512)==2);
+   assert(ac4_metal_tg_bucket(1024)==3);
+   /* view subrange: 100 elems x16B at off 160 in 64KB */
+   assert(ac4_metal_view_len_bytes(65536,160,100,16)==1600);
+   assert(ac4_metal_view_len_bytes(65536,160,0,16)==65376);
+   assert(ac4_metal_view_len_bytes(100,160,100,16)==0);
+   assert(ac4_metal_view_len_bytes(65536,0,100000,16)==65536);
+   assert(ac4_metal_bufinfo_count(100,1600,16)==100);
+   assert(ac4_metal_bufinfo_count(0,1600,16)==100);
+   assert(ac4_metal_bufinfo_count(0,1600,0)==0);
+   { uint32_t prev[2]={7,9}, cur[3]={1,9,2}, cur2[2]={1,2};
+     assert(ac4_metal_hazard_overlap(prev,2,cur,3));
+     assert(!ac4_metal_hazard_overlap(prev,2,cur2,2));
+     assert(!ac4_metal_hazard_overlap(prev,0,cur,3)); } }
+ { Ac4MetalStats before, after; ac4_metal_stats(&before);
+   ac4_metal_ctx_note_uav_init_counts(0xC0,3);
+   ac4_metal_ctx_note_uav_init_counts(0xC0,0);
+   ac4_metal_stats(&after);
+   assert(after.cs_uav_init_counts-
+          before.cs_uav_init_counts==3); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

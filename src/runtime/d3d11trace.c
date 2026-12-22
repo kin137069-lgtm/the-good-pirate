@@ -1510,7 +1510,16 @@ static void metal_forward_ctx(Cpu*c,int iface,int method,Obj*o){
     case 58: ac4_metal_ctx_execute_command_list_restore(self,arg(c,1),
         arg(c,2)?1:0); break;
     case 68: n=arg(c,2); metal_handles(c,arg(c,3),n,hs);
-        ac4_metal_ctx_set_uavs(self,arg(c,1),hs,n); break;
+        ac4_metal_ctx_set_uavs(self,arg(c,1),hs,n);
+        /* Round17: arg4 = UINT initial counts (-1 = keep);
+         * was dropped. Append/consume census 0, so exposure
+         * count only. */
+        { uint32_t ic=arg(c,4),nonneg=0;
+          if(ic) for(uint32_t i=0;i<n&&i<64;i++)
+              if(gok(c,ic+i*4,4)&&mem_r32(c,ic+i*4)!=0xffffffffu)
+                  nonneg++;
+          if(nonneg) ac4_metal_ctx_note_uav_init_counts(self,nonneg); }
+        break;
     case 110: ac4_metal_ctx_clear_state(self); break;
     case 111: ac4_metal_ctx_flush(self); break;
     case 114: /* FinishCommandList(BOOL, ID3D11CommandList**):

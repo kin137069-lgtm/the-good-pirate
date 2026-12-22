@@ -267,7 +267,12 @@ static NSString *AC4BuildVer(void){
                "cull%llu/%llu/%llu depthnw%llu depthoff%llu "
                "blend%llu minlod%llu/%llu/%llu "
                "unfwd%llu/%llu/%llu/%llu/%llu/%llu "
-               "glow_env%llu tex%llu shadow%llu refl%llu apex%llu",
+               "glow_env%llu tex%llu shadow%llu refl%llu apex%llu "
+               "cs17=fog%llu/%lluk rain%llu/%lluk ssr%llu blur%llu "
+               "dd%llu shadow%llu other%llu/%lluk grp%llu thr%lluk "
+               "tg%llu/%llu/%llu/%llu zero%llu clamp%llu shrink%llu "
+               "barrier%llu/%llu uavt%llu uavb%llu srvb%llu "
+               "lensclamp%llu bufinfo%llu initcnt%llu",
                AC4BuildVer(),red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -682,7 +687,35 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)io.guest_low_key_reads[2],
                (unsigned long long)io.guest_low_key_reads[3],
                (unsigned long long)io.guest_low_key_reads[4],
-               (unsigned long long)io.guest_low_key_reads[9]);
+               (unsigned long long)io.guest_low_key_reads[9],
+               /* round17 compute census (threads in k) */
+               (unsigned long long)st.cs_fog_disp,
+               (unsigned long long)(st.cs_fog_threads>>10),
+               (unsigned long long)st.cs_rain_disp,
+               (unsigned long long)(st.cs_rain_threads>>10),
+               (unsigned long long)st.cs_ssr_disp,
+               (unsigned long long)st.cs_blur_disp,
+               (unsigned long long)st.cs_depthdown_disp,
+               (unsigned long long)st.cs_shadow_disp,
+               (unsigned long long)st.cs_other_disp,
+               (unsigned long long)(st.cs_other_threads>>10),
+               (unsigned long long)st.cs_groups_total,
+               (unsigned long long)(st.cs_threads_total>>10),
+               (unsigned long long)st.cs_tg_le64,
+               (unsigned long long)st.cs_tg_le256,
+               (unsigned long long)st.cs_tg_le512,
+               (unsigned long long)st.cs_tg_big,
+               (unsigned long long)st.cs_zero_groups,
+               (unsigned long long)st.cs_groups_clamped,
+               (unsigned long long)st.cs_tg_shrunk,
+               (unsigned long long)st.cs_hazard_barriers,
+               (unsigned long long)st.cs_hazard_none,
+               (unsigned long long)st.cs_uav_tex_binds,
+               (unsigned long long)st.cs_uav_buf_binds,
+               (unsigned long long)st.cs_srv_buf_binds,
+               (unsigned long long)st.cs_lens_view_clamp,
+               (unsigned long long)st.cs_bufinfo_real,
+               (unsigned long long)st.cs_uav_init_counts);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

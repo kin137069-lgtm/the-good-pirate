@@ -245,6 +245,9 @@ SETTER(ac4_metal_ctx_set_samplers)
 void ac4_metal_ctx_set_uavs(Ac4MetalHandle ctx,uint32_t slot,
     const Ac4MetalHandle*a,uint32_t n){(void)ctx;(void)slot;(void)a;(void)n;
     pthread_mutex_lock(&lock);st.commands++;pthread_mutex_unlock(&lock);}
+void ac4_metal_ctx_note_uav_init_counts(Ac4MetalHandle ctx,
+    uint32_t nonneg){(void)ctx;pthread_mutex_lock(&lock);
+    st.cs_uav_init_counts+=nonneg;pthread_mutex_unlock(&lock);}
 void ac4_metal_ctx_set_input_layout(Ac4MetalHandle ctx,Ac4MetalHandle l){
     pthread_mutex_lock(&lock);ctxs[ctx_idx(ctx)].layout=l;st.commands++;
     pthread_mutex_unlock(&lock);}

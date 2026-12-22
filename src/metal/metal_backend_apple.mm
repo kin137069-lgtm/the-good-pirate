@@ -141,6 +141,7 @@ struct Res {
     uint32_t class_flags = 0, color_outputs = 0;
     float min_lod = 0;
     bool bufinfo_count = false; /* phase64: declares uN_count [[buffer(30)]] */
+    int bufinfo_slot = -1; /* round17: N in uN_count */
     bool sampler_comparison = false;
     /* input layout */
     uint32_t elem_count = 0, desc_fnv = 0;
@@ -300,7 +301,8 @@ struct Global {
     uint64_t cb_snap_passes=0, cb_snap_draws=0, cb_snap_indices=0,
              cb_snap_dispatch=0, cb_snap_copy=0, cb_snap_attach=0,
              cb_snap_binds=0;
-    std::unordered_map<uint32_t, bool> count_by_fnv; /* phase64 */
+    std::unordered_map<uint32_t, int> count_by_fnv; /* phase64; round17 slot */
+    std::vector<uint32_t> cs_prev_uav_res; /* round17 hazard */
     CAMetalLayer *layer = nil; /* retained by app shell; assign here */
     id<MTLBinaryArchive> archive = nil;
     id<MTLDepthStencilState> default_depth = nil;
@@ -681,7 +683,7 @@ void end_encoders() {
     G.renc = nil; G.pass_nrtv = 0; G.pass_dsv = 0;
     @try { if (G.cenc) [G.cenc endEncoding]; }
     @catch (NSException *e) { fprintf(stderr,"[metal] cenc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
-    G.cenc = nil;
+    G.cenc = nil; G.cs_prev_uav_res.clear(); /* round17 */
     @try { if (G.benc) [G.benc endEncoding]; }
     @catch (NSException *e) { fprintf(stderr,"[metal] benc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
     G.benc = nil;
@@ -1117,7 +1119,12 @@ bool load_shader_function(ResPtr r) {
                 ac4_metal_shader_class_flags(src.c_str());
             r->color_outputs =
                 ac4_metal_color_outputs(src.c_str()); /* round16 */
-            r->bufinfo_count = src.find("_count [[buffer(30)]]") != std::string::npos;
+            { size_t cp = src.find("_count [[buffer(30)]]");
+              r->bufinfo_count = cp != std::string::npos;
+              r->bufinfo_slot = -1;
+              if (r->bufinfo_count && cp > 1 && src[cp-1] >= '0' &&
+                  src[cp-1] <= '9') r->bufinfo_slot = src[cp-1] - '0';
+            } /* round17 slot parse */
             for (size_t pos = 0; (pos = src.find("depth", pos)) !=
                      std::string::npos; pos += 5) {
                 size_t a = src.find("[[texture(", pos);
@@ -1208,7 +1215,7 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
     G.cube_slots_by_fnv[fnv] = r->cube_tex_slots;
     G.array_slots_by_fnv[fnv] = r->array_tex_slots;
     G.lens_by_fnv[fnv] = r->buf_lens;
-    G.count_by_fnv[fnv] = r->bufinfo_count;
+    G.count_by_fnv[fnv] = r->bufinfo_slot;
     G.slot_masks_by_fnv[fnv] = {r->slot_buf_mask, r->slot_tex_mask,
         r->slot_samp_mask, r->slots_parsed ? 1u : 0u}; /* phase93 */
     G.class_by_fnv[fnv] = r->class_flags |
@@ -1234,7 +1241,8 @@ void restore_shader_meta(ResPtr r) {
     r->cube_tex_slots = G.cube_slots_by_fnv[r->fnv];
     r->array_tex_slots = G.array_slots_by_fnv[r->fnv];
     r->buf_lens = G.lens_by_fnv[r->fnv];
-    r->bufinfo_count = G.count_by_fnv[r->fnv];
+    r->bufinfo_slot = G.count_by_fnv.count(r->fnv) ? G.count_by_fnv[r->fnv] : -1;
+    r->bufinfo_count = r->bufinfo_slot >= 0;
     { auto sm = G.slot_masks_by_fnv.find(r->fnv); /* phase93 */
       if (sm != G.slot_masks_by_fnv.end()) {
           r->slot_buf_mask = sm->second[0];
@@ -1280,7 +1288,7 @@ bool ensure_shader_fn(ResPtr r) {
         G.cube_slots_by_fnv[r->fnv] = r->cube_tex_slots;
         G.array_slots_by_fnv[r->fnv] = r->array_tex_slots;
         G.lens_by_fnv[r->fnv] = r->buf_lens;
-        G.count_by_fnv[r->fnv] = r->bufinfo_count;
+        G.count_by_fnv[r->fnv] = r->bufinfo_slot;
         G.slot_masks_by_fnv[r->fnv] = {r->slot_buf_mask,
             r->slot_tex_mask, r->slot_samp_mask,
             r->slots_parsed ? 1u : 0u}; /* phase93 */
@@ -2207,6 +2215,21 @@ void count_class_bind(int cls, bool guest_present) {
  * setBytes (no shared mutable buffer, no race between stages).
  * Length is guest-visible bytes minus view offset: D3D OOB loads
  * return 0 / stores drop, exactly what the MSL clamp implements. */
+uint32_t view_len_clamped(Ac4MetalHandle h, id<MTLBuffer> b) {
+    ResPtr r = find_res(h);
+    uint32_t num = 0, stride = 0;
+    if (r && r->kind == RK_VIEW && r->vdesc.dimension == 1) {
+        num = r->vdesc.b;
+        ResPtr o = find_res(r->resource);
+        stride = (o && o->bdesc.stride) ? o->bdesc.stride
+            : bpp_for_mtl(r->mtl_format);
+    }
+    uint64_t gl = guest_buf_len(h, b), off = buf_view_offset(h, b);
+    uint32_t len = ac4_metal_view_len_bytes(gl, off, num, stride);
+    if (num && stride && (uint64_t)len < (gl > off ? gl - off : 0))
+        G.stats.cs_lens_view_clamp++;
+    return len;
+}
 void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
                    uint32_t buf_mask = 0xffffffffu) {
     /* Round3: only declared structured/UAV buffer slots
@@ -2218,18 +2241,14 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
         Ac4MetalHandle h = c.srv[stage][slot];
         if (h && 16 + slot < 31 && (buf_mask & (1u << (16 + slot)))) {
             if (id<MTLBuffer> b = buf_of(h)) {
-                NSUInteger gl = guest_buf_len(h, b);
-                NSUInteger off = buf_view_offset(h, b);
-                lens[16 + slot] = (uint32_t)(gl > off ? gl - off : 0);
+                lens[16 + slot] = view_len_clamped(h, b); /* round17 */
             }
         }
         if (with_uav && slot < 7 && (buf_mask & (1u << (24 + slot)))) {
             Ac4MetalHandle uh = stage==AC4_STAGE_CS ? c.cs_uav[slot] : c.om_uav[slot];
             if (uh) {
                 if (id<MTLBuffer> b = buf_of(uh)) {
-                    NSUInteger gl = guest_buf_len(uh, b);
-                    NSUInteger off = buf_view_offset(uh, b);
-                    lens[24 + slot] = (uint32_t)(gl > off ? gl - off : 0);
+                    lens[24 + slot] = view_len_clamped(uh, b); /* round17 */
                 }
             }
         }
@@ -2975,12 +2994,21 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
 void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     ResPtr cs = cached_res(c.shader_res[AC4_STAGE_CS],
         c.shader_res_h[AC4_STAGE_CS], c.shader[AC4_STAGE_CS]);
+    /* Round17: zero-dimension Dispatch is a D3D11 no-op
+     * (was max(1,x): one group ran with stale constants). */
+    if (ac4_metal_dispatch_zero(x, y, z)) {
+        G.stats.cs_zero_groups++; return; }
     /* Phase85 low-fx preset: volumetric fog CS pair skipped.
      * 0.82 proof: u0 never bound (fog_uav=0/390, om_clobber=0),
      * placeholder writes + GPU hang/tout every present, white
      * blocks from unwritten volume. fx>=1 keeps exact prior path. */
+    /* Round17: skip ALL 8 volumetric-fog CS (census:
+     * 6 injection + 2 integration, every one u0 tex3d
+     * volume writer); phase85 listed only 721a1299/
+     * 34051fcf, so 6 variants still dispatched at fx0
+     * into the placeholder/real volume. */
     if (cs && G.cfg.effects_quality == 0 &&
-        (cs->fnv == 0x721a1299u || cs->fnv == 0x34051fcfu)) {
+        ac4_metal_cs_class(cs->fnv) == 1) {
         G.stats.fog_skipped_fx++; return; }
     /* Phase92 low-fx preset: rain CS class skipped (all 19
      * RainDropSystemConstantscb/RainDrops/RainBlocking CS
@@ -2996,14 +3024,9 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
      * path. rain_loop samples cb2.v[27].x before skipping
      * so the verdict proves/refutes the huge-loop cause;
      * rain_skip>0 with err_new=0/fps up = fix judged. */
-    if (cs && G.cfg.effects_quality == 0) {
-        static const uint32_t rain_cs[] = {
-            0x03abf03eu,0x05124178u,0x0b306827u,0x16d7116cu,
-            0x16e02f5cu,0x3100a52du,0x6b5915ceu,0x827d853eu,
-            0x9f0b528du,0xb6ed71f1u,0xbd2d9a11u,0xc10601c4u,
-            0xc466f090u,0xd7903aa7u,0xe0b3729eu,0xe9c6011fu,
-            0xeabd3f88u,0xec9cee57u,0xee855b5cu};
-        for (uint32_t rf : rain_cs) if (cs->fnv == rf) {
+    if (cs && G.cfg.effects_quality == 0 &&
+        ac4_metal_cs_class(cs->fnv) == 2) {
+        {
             if (cs->fnv == 0x16d7116cu) {
                 const CbBind &b2 = c.cb[AC4_STAGE_CS][2];
                 NSUInteger off2 = 0;
@@ -3071,7 +3094,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     for (int slot = 0; slot < 31; slot++) {
         Ac4MetalHandle h = c.srv[AC4_STAGE_CS][slot]; if (!h) continue;
         if (id<MTLTexture> t = tex_of(h)) [enc setTexture:t atIndex:(NSUInteger)slot];
-        else if (id<MTLBuffer> b = buf_of(h)) { if (16+slot<31) [enc setBuffer:b offset:buf_view_offset(h,b) atIndex:(NSUInteger)(16 + slot)]; }
+        else if (id<MTLBuffer> b = buf_of(h)) { if (16+slot<31) { G.stats.cs_srv_buf_binds++; [enc setBuffer:b offset:buf_view_offset(h,b) atIndex:(NSUInteger)(16 + slot)]; } }
     }
     for (int slot = 0; slot < 16; slot++) {
         ResPtr s = find_res(c.sampler[AC4_STAGE_CS][slot]);
@@ -3080,15 +3103,35 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     }
     for (int slot = 0; slot < 15; slot++) {
         Ac4MetalHandle h = c.cs_uav[slot]; if (!h) continue;
-        if (id<MTLTexture> t = tex_of(h)) [enc setTexture:t atIndex:(NSUInteger)(16 + slot)];
+        if (id<MTLTexture> t = tex_of(h)) { G.stats.cs_uav_tex_binds++; [enc setTexture:t atIndex:(NSUInteger)(16 + slot)]; }
         else if (id<MTLBuffer> b = buf_of(h))
-            if (24+slot<31) [enc setBuffer:b offset:buf_view_offset(h,b) atIndex:(NSUInteger)(24 + slot)];
+            if (24+slot<31) { G.stats.cs_uav_buf_binds++; [enc setBuffer:b offset:buf_view_offset(h,b) atIndex:(NSUInteger)(24 + slot)]; }
     }
     /* Phase64: bufinfo count uniform at buffer(30) (was illegal
      * 31); bind placeholder (zero count) only for shaders that
      * declare it, after real binds so UAV6/SRV14 users keep 30. */
-    if (cs->bufinfo_count && G.placeholder_buf)
-        [enc setBuffer:G.placeholder_buf offset:0 atIndex:30];
+    if (cs->bufinfo_count) {
+        /* Round17: real element count (was zero placeholder:
+         * count-bounded loops ran zero times). View
+         * NumElements, else clamped view bytes / stride. */
+        uint32_t cnt = 0;
+        Ac4MetalHandle uh = (cs->bufinfo_slot >= 0 &&
+            cs->bufinfo_slot < 64) ? c.cs_uav[cs->bufinfo_slot] : 0;
+        if (uh) if (id<MTLBuffer> b = buf_of(uh)) {
+            ResPtr r = find_res(uh); uint32_t num = 0, stride = 0;
+            if (r && r->kind == RK_VIEW &&
+                r->vdesc.dimension == 1) {
+                num = r->vdesc.b;
+                ResPtr o = find_res(r->resource);
+                stride = (o && o->bdesc.stride) ? o->bdesc.stride
+                    : bpp_for_mtl(r->mtl_format);
+            }
+            cnt = ac4_metal_bufinfo_count(num,
+                view_len_clamped(uh, b), stride);
+        }
+        [enc setBytes:&cnt length:sizeof(cnt) atIndex:30];
+        G.stats.cs_bufinfo_real++;
+    }
     /* Phase 76: compute path never got the phase63 class-correct
      * placeholders. 0.74 first dispatches: ec9cee57 declares
      * depth2d t15 + comparison sampler s15, fog 721a1299/34051fcf
@@ -3164,11 +3207,12 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         { AC4Marker("[ac4-metal] stage first dispatch cs=%08x presents=%llu\n", cs->fnv, (unsigned long long)G.stats.presents); }
     /* Phase 74: D3D11 dispatch group limit is 65535/dim; a
      * garbage count would fault/timeout the GPU queue. */
-    if (x > 65535 || y > 65535 || z > 65535)
+    if (x > 65535 || y > 65535 || z > 65535) {
         logf_throttled("dispatch groups clamped", x, y);
+        G.stats.cs_groups_clamped++; }
     x = std::min(x, 65535u); y = std::min(y, 65535u);
     z = std::min(z, 65535u);
-    MTLSize groups = MTLSizeMake(std::max(1u,x), std::max(1u,y), std::max(1u,z));
+    MTLSize groups = MTLSizeMake(x, y, z); /* round17 zero handled above */
     /* Phase84 discriminator: fog CS u0 real vs placeholder and
      * cb2.v[17].w loop count (721a1299 breaks at r1.w>=that,
      * indexes cb2.v[i+22]/[i+38] of 55). Sampled from the exact
@@ -3235,8 +3279,61 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     uint32_t tx=std::max(1u,cs->tg[0]),ty=std::max(1u,cs->tg[1]),tz=std::max(1u,cs->tg[2]);
     NSUInteger maxtg = pso.maxTotalThreadsPerThreadgroup ? pso.maxTotalThreadsPerThreadgroup : 1024;
     while ((uint64_t)tx*ty*tz > maxtg) { if (tz>1) tz--; else if (ty>1) ty--; else if (tx>1) tx--; else break; }
+    if (tx != cs->tg[0] || ty != cs->tg[1] || tz != cs->tg[2])
+        G.stats.cs_tg_shrunk++; /* round17 exposure: coverage/TGSM shape changed */
     MTLSize tg = MTLSizeMake(tx,ty,tz);
+    /* Round17 UAV hazard barrier: D3D11 dispatches are
+     * sequential, Metal dispatches in one compute encoder
+     * are not ordered for dependent UAV->SRV/UAV access
+     * without memoryBarrierWithScope. Barrier only on a
+     * proven resource overlap with the previous dispatch
+     * in this encoder (fog integrate, rain cluster,
+     * blur/depth chains); independent dispatches pay 0.
+     * Encoder boundaries already order CS->render. */
+    {
+        uint32_t cur[80]; unsigned ncur = 0;
+        for (int i = 0; i < 64 && ncur < 80; i++) {
+            if (c.srv[AC4_STAGE_CS][i])
+                cur[ncur++] = res_key(c.srv[AC4_STAGE_CS][i]);
+            if (i < 16 && c.cs_uav[i] && ncur < 80)
+                cur[ncur++] = res_key(c.cs_uav[i]);
+        }
+        if (!G.cs_prev_uav_res.empty() &&
+            ac4_metal_hazard_overlap(G.cs_prev_uav_res.data(),
+                (unsigned)G.cs_prev_uav_res.size(), cur, ncur)) {
+            [enc memoryBarrierWithScope:
+                MTLBarrierScopeBuffers | MTLBarrierScopeTextures];
+            G.stats.cs_hazard_barriers++;
+        } else if (!G.cs_prev_uav_res.empty())
+            G.stats.cs_hazard_none++;
+        G.cs_prev_uav_res.clear();
+        for (int i = 0; i < 16; i++)
+            if (c.cs_uav[i])
+                G.cs_prev_uav_res.push_back(res_key(c.cs_uav[i]));
+    }
     [enc dispatchThreadgroups:groups threadsPerThreadgroup:tg];
+    { /* round17 census: encoded dispatch shape + class */
+        uint64_t ng = (uint64_t)x * y * z;
+        uint64_t nt = ng * tx * ty * tz;
+        G.stats.cs_groups_total += ng;
+        G.stats.cs_threads_total += nt;
+        switch (ac4_metal_tg_bucket(tx * ty * tz)) {
+        case 0: G.stats.cs_tg_le64++; break;
+        case 1: G.stats.cs_tg_le256++; break;
+        case 2: G.stats.cs_tg_le512++; break;
+        default: G.stats.cs_tg_big++; break; }
+        switch (ac4_metal_cs_class(cs->fnv)) {
+        case 1: G.stats.cs_fog_disp++;
+                G.stats.cs_fog_threads += nt; break;
+        case 2: G.stats.cs_rain_disp++;
+                G.stats.cs_rain_threads += nt; break;
+        case 3: G.stats.cs_ssr_disp++; break;
+        case 4: G.stats.cs_blur_disp++; break;
+        case 5: G.stats.cs_depthdown_disp++; break;
+        case 6: G.stats.cs_shadow_disp++; break;
+        default: G.stats.cs_other_disp++;
+                 G.stats.cs_other_threads += nt; break; }
+    }
     if (!G.stats.dispatches) {
         AC4Marker("[ac4-metal] stage first dispatch encoded "
                 "cs=%08x presents=%llu\n", cs->fnv,
@@ -5285,6 +5382,10 @@ void ac4_metal_ctx_set_samplers(Ac4MetalHandle ctx, int stage, uint32_t slot,
 void ac4_metal_ctx_set_uavs(Ac4MetalHandle ctx, uint32_t slot,
                             const Ac4MetalHandle *views, uint32_t n) {
     AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_UAV, AC4_STAGE_CS, slot, views, n));
+}
+void ac4_metal_ctx_note_uav_init_counts(Ac4MetalHandle ctx,
+                                        uint32_t nonneg) {
+    (void)ctx; AC4_LOCK(); G.stats.cs_uav_init_counts += nonneg;
 }
 void ac4_metal_ctx_set_input_layout(Ac4MetalHandle ctx, Ac4MetalHandle layout) {
     AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_LAYOUT, 0, 0, &layout, 1));

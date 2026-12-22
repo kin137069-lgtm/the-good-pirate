@@ -300,6 +300,13 @@ void ac4_metal_ctx_set_samplers(Ac4MetalHandle ctx, int stage, uint32_t slot,
                                 const Ac4MetalHandle *states, uint32_t n);
 void ac4_metal_ctx_set_uavs(Ac4MetalHandle ctx, uint32_t slot,
                             const Ac4MetalHandle *views, uint32_t n);
+/* Round17: CSSetUnorderedAccessViews initial counts were
+ * dropped at the trace layer. Append/consume census is 0
+ * (no imm_atomic_alloc/consume in 66 CS), so counts are
+ * exposure-counted (non -1), never guessed into a counter
+ * buffer whose location D3D11 keeps hidden. */
+void ac4_metal_ctx_note_uav_init_counts(Ac4MetalHandle ctx,
+                                        uint32_t nonneg);
 void ac4_metal_ctx_set_input_layout(Ac4MetalHandle ctx, Ac4MetalHandle layout);
 void ac4_metal_ctx_set_vertex_buffers(Ac4MetalHandle ctx, uint32_t slot,
     const Ac4MetalHandle *bufs, const uint32_t *strides,
@@ -780,6 +787,32 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           unfwd_draw_auto, unfwd_draw_indirect,
                           unfwd_dispatch_indirect, unfwd_so_targets,
                           unfwd_copy_structure, unfwd_predication;
+                 /* Round17 compute census (appended): encoded
+                  * dispatches/threads by CS class (66 census:
+                  * fog8 rain19 ssr5 blur4 depthdown3
+                  * shadowmap6 other21; SSAO is PS231, no CS),
+                  * group/thread totals, tg buckets, zero-group
+                  * no-ops, clamp/shrink exposure, same-encoder
+                  * UAV hazard barriers (D3D11 Dispatch is
+                  * sequential; Metal compute encoder needs an
+                  * explicit memory barrier between dependent
+                  * dispatches), UAV tex/buf + SRV buf binds,
+                  * view-subrange lens clamps, real bufinfo
+                  * counts, CSSetUAV initial-count exposure
+                  * (append/consume census 0). */
+                 uint64_t cs_fog_disp, cs_fog_threads,
+                          cs_rain_disp, cs_rain_threads,
+                          cs_ssr_disp, cs_blur_disp,
+                          cs_depthdown_disp, cs_shadow_disp,
+                          cs_other_disp, cs_other_threads,
+                          cs_groups_total, cs_threads_total,
+                          cs_tg_le64, cs_tg_le256, cs_tg_le512,
+                          cs_tg_big, cs_zero_groups,
+                          cs_groups_clamped, cs_tg_shrunk,
+                          cs_hazard_barriers, cs_hazard_none,
+                          cs_uav_tex_binds, cs_uav_buf_binds,
+                          cs_srv_buf_binds, cs_lens_view_clamp,
+                          cs_bufinfo_real, cs_uav_init_counts;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -799,6 +832,61 @@ static inline int ac4_metal_is_big_ps(uint32_t fnv){
         0x6ee4ced9u,0x32b0b192u,0xc27a5b15u,0x004769f8u};
     for(unsigned i=0;i<sizeof big_ps/sizeof big_ps[0];i++)
         if(fnv==big_ps[i]) return 1;
+    return 0; }
+/* Round17 pure helpers (host-tested). CS class by fnv from
+ * the 66-CS census (RDEF names): 1 volumetric fog (all 8
+ * tex3d-volume writers; fx0 skip listed only 2), 2 rain
+ * (19, phase92 list), 3 SSR (5), 4 blur (4), 5 depth
+ * downsample (3), 6 shadowmap copy (6), 0 other (21:
+ * unnamed 8x8x16 x15 + LUT/buffer/misc). SSAO has no CS
+ * (PS231 input class), so no SSAO CS skip exists to fix. */
+static inline int ac4_metal_cs_class(uint32_t fnv){
+    static const uint32_t fog[]={0x19a49da9u,0x34051fcfu,
+        0x49984a2au,0x721a1299u,0x74a59024u,0x8e03a232u,
+        0xe938eda6u,0xeaeb6197u};
+    static const uint32_t rain[]={0x03abf03eu,0x05124178u,
+        0x0b306827u,0x16d7116cu,0x16e02f5cu,0x3100a52du,
+        0x6b5915ceu,0x827d853eu,0x9f0b528du,0xb6ed71f1u,
+        0xbd2d9a11u,0xc10601c4u,0xc466f090u,0xd7903aa7u,
+        0xe0b3729eu,0xe9c6011fu,0xeabd3f88u,0xec9cee57u,
+        0xee855b5cu};
+    static const uint32_t ssr[]={0x574e30beu,0x8fdaaa08u,
+        0xb005d96bu,0xf5750437u,0xffcd8327u};
+    static const uint32_t blur[]={0x2cc567b3u,0x5f72d1d2u,
+        0xc6c7ae27u,0xe1ed4183u};
+    static const uint32_t dd[]={0x08b6c611u,0x4e7f1aaeu,
+        0xb8fd5229u};
+    static const uint32_t sh[]={0x0f0a91deu,0x20c8399du,
+        0x37134e94u,0x99905ba9u,0xa9033c5fu,0xebc576bau};
+    const uint32_t *lists[6]={fog,rain,ssr,blur,dd,sh};
+    const unsigned ns[6]={8,19,5,4,3,6};
+    for(int k=0;k<6;k++)
+        for(unsigned i=0;i<ns[k];i++)
+            if(fnv==lists[k][i]) return k+1;
+    return 0; }
+static inline int ac4_metal_dispatch_zero(uint32_t x,
+        uint32_t y,uint32_t z){ return !x||!y||!z; }
+static inline int ac4_metal_tg_bucket(uint32_t n){
+    return n<=64?0:n<=256?1:n<=512?2:3; }
+static inline uint32_t ac4_metal_view_len_bytes(
+        uint64_t guest_len,uint64_t offset,
+        uint32_t num_elements,uint32_t stride){
+    uint64_t avail=guest_len>offset?guest_len-offset:0;
+    if(num_elements&&stride){
+        uint64_t want=(uint64_t)num_elements*stride;
+        if(want<avail) avail=want; }
+    return avail>0xffffffffull?0xffffffffu:(uint32_t)avail; }
+static inline uint32_t ac4_metal_bufinfo_count(
+        uint32_t num_elements,uint32_t view_len_bytes,
+        uint32_t stride){
+    if(num_elements) return num_elements;
+    return stride?view_len_bytes/stride:0; }
+static inline int ac4_metal_hazard_overlap(
+        const uint32_t *prev_writes,unsigned nprev,
+        const uint32_t *cur,unsigned ncur){
+    for(unsigned i=0;i<nprev;i++) if(prev_writes[i])
+        for(unsigned j=0;j<ncur;j++)
+            if(cur[j]&&cur[j]==prev_writes[i]) return 1;
     return 0; }
 /* Round7 pure helpers (host-tested). Texture resident bytes:
  * exact mip-chain sum x array x samples (was w*h*bpp*4/3 for
