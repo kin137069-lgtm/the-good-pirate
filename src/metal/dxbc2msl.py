@@ -484,6 +484,16 @@ class Translator:
             return '(%s + %d)' % (rel_e, imm)
         return rel_e
 
+    def _clamped_index(self, idx, size):
+        # 0.95: D3D11 OOB CB/icb/indexable read returns 0;
+        # Metal faults (GPU page fault every ~6 presents in
+        # scene, skinning bone index from vertex data).
+        # Clamp dynamic index into declared size.
+        imm, rel = idx
+        if rel is None or not size or size < 1:
+            return self._index_expr(idx)
+        return 'clamp(%s, 0, %d)' % (self._index_expr(idx), size - 1)
+
     def src_int_component(self, o):
         """Scalar int expression for a relative-index operand."""
         e = self.src(o, 'int')
@@ -502,13 +512,13 @@ class Translator:
             return 'o%d' % o.reg()
         if t == 3:
             if len(o.indices) < 2: return None
-            return 'x%d[%s]' % (o.indices[0][0], self._index_expr(o.indices[1]))
+            return 'x%d[%s]' % (o.indices[0][0], self._clamped_index(o.indices[1], self.indexable.get(o.indices[0][0], (0,0))[0]))
         if t == 8:  # cb[slot][index]
             if len(o.indices) < 2: return None
-            return 'cb%d.v[%s]' % (o.indices[0][0], self._index_expr(o.indices[1]))
+            return 'cb%d.v[%s]' % (o.indices[0][0], self._clamped_index(o.indices[1], self.cbuffers.get(o.indices[0][0], 0)))
         if t == 9:
             if not o.indices: return None
-            return 'icb[%s]' % self._index_expr(o.indices[0])
+            return 'icb[%s]' % self._clamped_index(o.indices[0], len(self.icb))
         if t == 11: return 'float4(float(ac4_primitive_id))'
         if t == 12: return 'float4(oDepth)'
         if t == 25 or t == 26 or t == 27:  # control point / patch constant

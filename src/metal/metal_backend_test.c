@@ -44,7 +44,7 @@ int main(void){
  /* round2 clear action + ring pick */
  assert(ac4_metal_clear_action(0,5)==0);
  assert(ac4_metal_clear_action(1,0)==1);
- assert(ac4_metal_clear_action(1,3)==2);
+ assert(ac4_metal_clear_action(1,3)==0); /* 0.95 defer */
  assert(ac4_metal_ring_pick_seg(0,0)==1);
  assert(ac4_metal_ring_pick_seg(0,2)==2);
  assert(ac4_metal_ring_pick_seg(0,6)==0);

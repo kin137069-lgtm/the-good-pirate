@@ -97,8 +97,17 @@ static inline void stat_time_add(uint64_t &total, uint64_t &mx,
 struct TimedLock {
     std::unique_lock<std::recursive_mutex> lk;
     explicit TimedLock(std::recursive_mutex &m) {
+        /* 0.95: ~20k clock reads/frame at ~10k entries. Fast
+         * path: recursive re-entry or uncontended try_lock
+         * takes no clock reads; wait stats only on contention. */
+        static thread_local int depth = 0;
+        if (depth > 0 || m.try_lock()) {
+            lk = std::unique_lock<std::recursive_mutex>(m, std::adopt_lock);
+            depth++; depth_guard = &depth; return;
+        }
         uint64_t t0 = mono_us_now();
         lk = std::unique_lock<std::recursive_mutex>(m);
+        depth++; depth_guard = &depth;
         uint64_t dt = mono_us_now() - t0;
         if (dt) {
             g_lock_wait_us.fetch_add(dt);
@@ -107,6 +116,8 @@ struct TimedLock {
                    !g_lock_wait_max_us.compare_exchange_weak(cur, dt)) {}
         }
     }
+    int *depth_guard = nullptr;
+    ~TimedLock() { if (depth_guard) (*depth_guard)--; }
 };
 #define AC4_LOCK() TimedLock _lock(g_mu)
 
@@ -1375,7 +1386,8 @@ void restore_shader_meta(ResPtr r) {
 bool ensure_shader_fn(ResPtr r) {
     if (!r) return false;
     if (r->fn) { /* phase78: fn may come from CreateShader cache */
-        if (G.fn_by_fnv.count(r->fnv)) restore_shader_meta(r);
+        if (!r->meta_restored_once && G.fn_by_fnv.count(r->fnv))
+            restore_shader_meta(r); /* 0.95: was hash lookup/draw */
         return true; }
     if (r->stage == AC4_STAGE_GS || r->stage == AC4_STAGE_HS ||
         r->stage == AC4_STAGE_DS) return false;
@@ -2078,6 +2090,13 @@ MTLRenderPassDescriptor *pass_desc_template() {
     pd.visibilityResultBuffer = nil;
     return pd;
 }
+bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
+    if (G.clear_rtv.empty() && G.clear_dsv.empty()) return false;
+    for (uint32_t i = 0; i < e.nrtv && i < 8; i++)
+        if (e.rtv[i] && G.clear_rtv.count(clear_key_of(e.rtv[i])))
+            return true;
+    return e.dsv && G.clear_dsv.count(clear_key_of(e.dsv));
+}
 bool pass_matches(const EffRT &e) { /* round3 hoist */
     if (!G.renc) return false;
     if (G.pass_nrtv != e.nrtv || G.pass_dsv != e.dsv) return false;
@@ -2086,7 +2105,12 @@ bool pass_matches(const EffRT &e) { /* round3 hoist */
 }
 id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         const EffRT &eff) { /* round3 hoist */
-    if (pass_matches(eff)) return G.renc;
+    /* 0.95: deferred in-pass clear must restart so LoadClear
+     * consumption applies it; reused encoder would drop it. */
+    if (pass_matches(eff) && !eff_has_pending_clear(eff))
+        return G.renc;
+    if (G.renc && eff_has_pending_clear(eff))
+        G.stats.clear_coalesced++;
     if (G.renc) G.stats.pass_break_rt++; /* round2 */
     end_encoders();
     id<MTLCommandBuffer> cb = ensure_cb(); if (!cb) return nil;
@@ -2362,9 +2386,12 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
      * keeps exact prior full scan. */
     bool parsed = sh && sh->slots_parsed;
     /* 0.93 bind plan: declared-slot iteration only. */
+    /* 0.95: tex bits 16-30 are PS UAVs, owned by the UAV loop
+     * below; leaking them here bound placeholder then real UAV
+     * every draw and inflated ph_srv ~12k/frame. */
     uint32_t srv_mask = parsed
-        ? (sh->slot_tex_mask | ((sh->slot_buf_mask >> 16) & 0x7fffu))
-          & 0x7fffffffu
+        ? ((sh->slot_tex_mask & 0xffffu) |
+           ((sh->slot_buf_mask >> 16) & 0x7fffu)) & 0x7fffffffu
         : 0x7fffffffu;
     while (srv_mask) {
         int slot = __builtin_ctz(srv_mask);

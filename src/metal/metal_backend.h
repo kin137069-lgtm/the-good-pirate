@@ -1232,7 +1232,10 @@ static inline int ac4_metal_parse_slot_masks(const char *src,
 static inline int ac4_metal_clear_action(int in_live_pass,
                                          uint64_t pass_draws){
     if(!in_live_pass) return 0;
-    return pass_draws ? 2 : 1;
+    /* 0.95: in-pass after draws pends (was clear-only restart
+     * pass); ensure_render_encoder restarts on pending clear
+     * so LoadClear applies, reads flush first. */
+    return pass_draws ? 0 : 1;
 }
 /* Next ring segment not in flight; returns cur when all busy
  * (caller then appends/overflows instead of overwriting). */
