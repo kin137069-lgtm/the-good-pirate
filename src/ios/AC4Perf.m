@@ -277,7 +277,14 @@ static NSString *AC4BuildVer(void){
                "bctypeless%llu srgbview%llu blk%llu/%llu unk%llu "
                "genmips%llu/%llu/%llu srgb%llu subset%llu "
                "aniso%llu supp%llu minmax%llu bias%llu/%llu "
-               "cube%llu 1d%llu 3d%llu misc%llu/%llu",
+               "cube%llu 1d%llu 3d%llu misc%llu/%llu "
+               "geo19=layout%llu/%llu append%llu inst%llu/%llu "
+               "approx%llu unk%llu slot16%llu gt31%llu mixed%llu "
+               "raster%llu/%llu/%llu/%llu/%llu blend%llu/%llu/%llu "
+               "stencil%llu vp%llu/%llu/%llu sc%llu/%llu/%llu "
+               "clipoff%llu ib%llu/%llu/%llu base%llu sinst%llu "
+               "gs%llu/%llu/%llu adj%llu patch%llu/%llu vbmiss%llu "
+               "stride%llu/%llu/%llu zero%llu",
                AC4BuildVer(),red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -747,7 +754,50 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.tex1d_creates,
                (unsigned long long)st.tex3d_creates,
                (unsigned long long)st.tex_genmips_misc,
-               (unsigned long long)st.tex_res_clamp_misc);
+               (unsigned long long)st.tex_res_clamp_misc,
+               /* round19 geo census */
+               (unsigned long long)st.layout_creates,
+               (unsigned long long)st.layout_elems,
+               (unsigned long long)st.layout_append,
+               (unsigned long long)st.layout_inst_elems,
+               (unsigned long long)st.layout_step_gt1,
+               (unsigned long long)st.layout_approx_fmt,
+               (unsigned long long)st.layout_unknown_fmt,
+               (unsigned long long)st.layout_slot_ge16,
+               (unsigned long long)st.layout_elem_gt31,
+               (unsigned long long)st.layout_mixed_class,
+               (unsigned long long)st.raster_depthclip_off,
+               (unsigned long long)st.raster_wireframe,
+               (unsigned long long)st.raster_cull_none,
+               (unsigned long long)st.raster_scissor,
+               (unsigned long long)st.raster_msaa_line,
+               (unsigned long long)st.blend_a2c,
+               (unsigned long long)st.blend_indep,
+               (unsigned long long)st.blend_dual_src,
+               (unsigned long long)st.depth_stencil_on,
+               (unsigned long long)st.vp_multi,
+               (unsigned long long)st.vp_neg,
+               (unsigned long long)st.vp_zpartial,
+               (unsigned long long)st.sc_multi,
+               (unsigned long long)st.sc_partial,
+               (unsigned long long)st.sc_empty_skip,
+               (unsigned long long)st.depthclip_off_draws,
+               (unsigned long long)st.ib16_draws,
+               (unsigned long long)st.ib32_draws,
+               (unsigned long long)st.ib_other_draws,
+               (unsigned long long)st.base_vtx_neg,
+               (unsigned long long)st.start_inst_nz,
+               (unsigned long long)st.gs_point_draws,
+               (unsigned long long)st.gs_line_draws,
+               (unsigned long long)st.gs_tri_draws,
+               (unsigned long long)st.adj_skip19,
+               (unsigned long long)st.patch_skip,
+               (unsigned long long)st.patch_ctrl_pts,
+               (unsigned long long)st.vb_missing_bind,
+               (unsigned long long)st.stride_zero,
+               (unsigned long long)st.stride_big,
+               (unsigned long long)st.stride_lt_need,
+               (unsigned long long)st.zero_draw_skip);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

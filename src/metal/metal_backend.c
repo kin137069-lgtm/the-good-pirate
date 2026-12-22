@@ -234,7 +234,30 @@ void ac4_metal_create_input_layout(Ac4MetalHandle h,uint32_t n,uint32_t fnv){
     pthread_mutex_unlock(&lock); }
 void ac4_metal_create_input_layout_elems(Ac4MetalHandle h,
     const Ac4InputElem*elems,uint32_t n,uint32_t fnv){
-    (void)elems; ac4_metal_create_input_layout(h,n,fnv); }
+    /* Round19 layout census parity (append resolved on
+     * a bounded copy; portable stores no elements). */
+    Ac4InputElem tmp[31]; uint32_t m=n<31?n:31;
+    if(elems&&m) memcpy(tmp,elems,m*sizeof tmp[0]);
+    pthread_mutex_lock(&lock);
+    st.layout_creates++; st.layout_elems+=n;
+    if(n>31) st.layout_elem_gt31++;
+    st.layout_append+=ac4_metal_resolve_append(tmp,m);
+    { int seen[16]; for(int i=0;i<16;i++) seen[i]=-1;
+      int mixed=0;
+      for(uint32_t i=0;i<m;i++){
+        int fc=ac4_metal_vertex_format_class(tmp[i].format);
+        if(fc==1) st.layout_approx_fmt++;
+        else if(fc==2) st.layout_unknown_fmt++;
+        if(tmp[i].slot>=16) st.layout_slot_ge16++;
+        if(tmp[i].slot_class==1){ st.layout_inst_elems++;
+            if(tmp[i].step_rate>1) st.layout_step_gt1++; }
+        if(tmp[i].slot<16){ int cls=tmp[i].slot_class==1;
+            if(seen[tmp[i].slot]>=0&&seen[tmp[i].slot]!=cls)
+                mixed=1;
+            seen[tmp[i].slot]=cls; } }
+      if(mixed) st.layout_mixed_class++; }
+    pthread_mutex_unlock(&lock);
+    ac4_metal_create_input_layout(h,n,fnv); }
 void ac4_metal_create_texture1d(Ac4MetalHandle h,const Ac4Tex2DDesc*d){
     pthread_mutex_lock(&lock); st.tex1d_creates++;
     pthread_mutex_unlock(&lock);
@@ -263,6 +286,16 @@ void ac4_metal_create_state(Ac4MetalHandle h,int kind,const uint32_t*w,uint32_t 
         else if(w[5]>1) st.sampler_aniso_suppressed++;
         if(ac4_metal_sampler_is_minmax(filter))
             st.sampler_minmax++; }
+    { uint32_t m19=ac4_metal_state19_mask(kind,w,n); /* round19 */
+      if(kind==0){ if(m19&1)st.blend_a2c++;
+          if(m19&2)st.blend_indep++;
+          if(m19&4)st.blend_dual_src++; }
+      else if(kind==1){ if(m19&1)st.depth_stencil_on++; }
+      else if(kind==2){ if(m19&1)st.raster_depthclip_off++;
+          if(m19&2)st.raster_wireframe++;
+          if(m19&4)st.raster_cull_none++;
+          if(m19&8)st.raster_scissor++;
+          if(m19&16)st.raster_msaa_line++; } }
     st.states++; st.commands++; pthread_mutex_unlock(&lock); }
 void ac4_metal_release(Ac4MetalHandle h){ pthread_mutex_lock(&lock);
     Res*r=find_res(h); if(r){ free(r->backing); r->backing=NULL; r->h=0;

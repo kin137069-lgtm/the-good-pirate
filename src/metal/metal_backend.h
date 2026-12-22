@@ -851,6 +851,56 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           sampler_bias_pos, tex_cube_creates,
                           tex1d_creates, tex3d_creates,
                           tex_genmips_misc, tex_res_clamp_misc;
+                 /* Round19 vertex/layout/index/instancing/
+                  * tess-GS/topology/viewport/scissor/raster/
+                  * blend/depth census (appended). Layout
+                  * creates: APPEND_ALIGNED_ELEMENT elems
+                  * (were clamped to offset 2047), per-
+                  * instance elems/step>1, approx (size-
+                  * correct packed/typeless/sRGB) vs unknown
+                  * vertex formats (were Float4 16B reads),
+                  * slot>=16 (merged onto 15), >31 elems
+                  * (truncated), mixed per-vertex/per-
+                  * instance class on one slot. State
+                  * creates: DepthClipEnable off (parsed,
+                  * never applied/counted; Metal iOS has
+                  * no depth-clamp encoder state), wire-
+                  * frame, cull-none, scissor-on, MSAA/AA-
+                  * line raster words (never parsed),
+                  * alpha-to-coverage, independent blend,
+                  * dual-source factors, stencil-on.
+                  * Draws: multi-viewport/scissor (only
+                  * [0] applied), negative viewport origin,
+                  * partial depth range, partial scissor,
+                  * empty/off-target scissor skips (was
+                  * stale scissor), depth-clip-off draws,
+                  * IB format split, negative baseVertex,
+                  * nonzero startInstance, GS fallback by
+                  * topology, adjacency vs patch skips +
+                  * patch control points, layout slot with
+                  * no valid VB (was stale bind, now
+                  * placeholder), stride 0/>2048/<layout
+                  * need, zero-count draw no-ops (was
+                  * pipeline compile + 0-count encode). */
+                 uint64_t layout_creates, layout_elems,
+                          layout_append, layout_inst_elems,
+                          layout_step_gt1, layout_approx_fmt,
+                          layout_unknown_fmt, layout_slot_ge16,
+                          layout_elem_gt31, layout_mixed_class,
+                          raster_depthclip_off, raster_wireframe,
+                          raster_cull_none, raster_scissor,
+                          raster_msaa_line, blend_a2c,
+                          blend_indep, blend_dual_src,
+                          depth_stencil_on, vp_multi, vp_neg,
+                          vp_zpartial, sc_multi, sc_partial,
+                          sc_empty_skip, depthclip_off_draws,
+                          ib16_draws, ib32_draws, ib_other_draws,
+                          base_vtx_neg, start_inst_nz,
+                          gs_point_draws, gs_line_draws,
+                          gs_tri_draws, adj_skip19, patch_skip,
+                          patch_ctrl_pts, vb_missing_bind,
+                          stride_zero, stride_big,
+                          stride_lt_need, zero_draw_skip;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -1504,6 +1554,109 @@ static inline int ac4_metal_depth_class(uint32_t enable,
     return write_mask?0:1; }
 static inline int ac4_metal_minlod_nonzero(float v){
     return v!=0.0f&&(v==v); }
+
+/* Round19 pure helpers (host-tested). DXGI vertex-element
+ * byte size; 0 = not a vertex format (BC/depth-stencil
+ * packed/video/unknown). Typeless/depth sizes included so
+ * a defensive size-correct mapping never over-reads. */
+static inline uint32_t ac4_metal_dxgi_vertex_bytes(uint32_t f){
+    if(f>=1&&f<=4) return 16;
+    if(f>=5&&f<=8) return 12;
+    if(f>=9&&f<=18) return 8;
+    if(f>=19&&f<=47) return 4;
+    if(f>=48&&f<=59) return 2;
+    if(f>=60&&f<=65) return 1;
+    if(f==67||f==68||f==69) return 4;
+    if(f==85||f==86||f==93) return 2;
+    if(f>=87&&f<=92) return 4;
+    return 0; }
+/* Vertex format mapping class: 0 exact Metal vertex
+ * format, 1 size-correct approximation (packed B5G6R5/
+ * B5G5R5A1/B4G4R4A4/YUV/A8 component placement, typeless
+ * or depth format in a layout, sRGB with no sRGB decode,
+ * R10G10B10A2_UINT packed bits), 2 unknown (Float4
+ * fallback over-reads: counted, never silent). */
+static inline int ac4_metal_vertex_format_class(uint32_t f){
+    switch(f){
+    case 2: case 3: case 4: case 6: case 7: case 8:
+    case 10: case 11: case 12: case 13: case 14:
+    case 16: case 17: case 18: case 24: case 26:
+    case 28: case 30: case 31: case 32:
+    case 34: case 35: case 36: case 37: case 38:
+    case 41: case 42: case 43:
+    case 49: case 50: case 51: case 52:
+    case 54: case 56: case 57: case 58: case 59:
+    case 61: case 62: case 63: case 64:
+    case 67: case 87: case 90: return 0;
+    default: break; }
+    return ac4_metal_dxgi_vertex_bytes(f)?1:2; }
+/* Resolve D3D11 APPEND_ALIGNED_ELEMENT (0xffffffff)
+ * offsets in place: appended after the previous element
+ * of the same slot (array order). Was: clamped to 2047
+ * in the vertex descriptor and need=offset+bytes wrapped
+ * small, so every appended attribute read wrong bytes.
+ * Returns append count. Explicit offsets update the
+ * per-slot cursor to their end. */
+static inline uint32_t ac4_metal_resolve_append(
+        Ac4InputElem *elems,uint32_t n){
+    uint32_t next[32]={0},appended=0;
+    if(!elems) return 0;
+    for(uint32_t i=0;i<n;i++){
+        uint32_t slot=elems[i].slot<32?elems[i].slot:31;
+        uint32_t bytes=ac4_metal_dxgi_vertex_bytes(
+            elems[i].format);
+        if(!bytes) bytes=16; /* unknown: Float4 fallback */
+        if(elems[i].offset==0xffffffffu){
+            elems[i].offset=next[slot]; appended++; }
+        next[slot]=elems[i].offset+bytes; }
+    return appended; }
+/* Scissor rect (left,top,right,bottom) intersected with
+ * the render target. Was: x=max(0,left) but width=
+ * right-left, so a negative left widened/shifted the
+ * rect; empty/off-target rects left the stale scissor
+ * bound and drew clipped content. Returns 1 + xywh
+ * when the intersection is non-empty. */
+static inline int ac4_metal_scissor_clip(int32_t l,int32_t t,
+        int32_t r,int32_t b,uint32_t w,uint32_t h,
+        uint32_t out[4]){
+    int64_t x0=l<0?0:l,y0=t<0?0:t;
+    int64_t x1=r>(int64_t)w?(int64_t)w:r;
+    int64_t y1=b>(int64_t)h?(int64_t)h:b;
+    if(x1<=x0||y1<=y0) return 0;
+    out[0]=(uint32_t)x0; out[1]=(uint32_t)y0;
+    out[2]=(uint32_t)(x1-x0); out[3]=(uint32_t)(y1-y0);
+    return 1; }
+/* Patch topology control points: 33..64 = 1..32 CPs. */
+static inline uint32_t ac4_metal_patch_ctrl_pts(uint32_t topo){
+    return (topo>=33&&topo<=64)?topo-32:0; }
+/* State-create census mask (kind 0 blend 1 depth
+ * 2 raster), shared portable/Apple parity. Bits:
+ * blend 1 a2c 2 independent 4 dual-source factor;
+ * depth 1 stencil-on 2 depth-off 4 write-off;
+ * raster 1 depth-clip-off 2 wireframe 4 cull-none
+ * 8 scissor-on 16 multisample/AA-line words. */
+static inline uint32_t ac4_metal_state19_mask(int kind,
+        const uint32_t *w,uint32_t n){
+    uint32_t m=0;
+    if(!w) return 0;
+    if(kind==0){
+        if(n>0&&w[0]) m|=1;
+        if(n>1&&w[1]) m|=2;
+        for(int i=0;i<8;i++){ uint32_t o=2+(uint32_t)i*8;
+            for(int j=1;j<7;j+=3)
+                if(o+j<n&&w[o+j]>=16&&w[o+j]<=19) m|=4; }
+    } else if(kind==1){
+        if(n>3&&w[3]) m|=1;
+        if(n>0&&!w[0]) m|=2;
+        if(n>1&&!w[1]) m|=4;
+    } else if(kind==2){
+        if(n>6&&!w[6]) m|=1;
+        if(n>0&&w[0]==2) m|=2;
+        if(n>1&&w[1]==1) m|=4;
+        if(n>7&&w[7]) m|=8;
+        if((n>8&&w[8])||(n>9&&w[9])) m|=16;
+    }
+    return m; }
 void ac4_metal_stats(Ac4MetalStats *out);
 void ac4_metal_stats_dump(void);
 #ifdef __cplusplus

@@ -779,5 +779,86 @@ int main(void){
    assert(after.sampler_bias_pos-before.sampler_bias_pos==1);
    assert(after.genmips_calls-before.genmips_calls==1);
    assert(after.genmips_skip-before.genmips_skip==1); }
+ { /* round19 vertex/layout/scissor/state helpers */
+   assert(ac4_metal_dxgi_vertex_bytes(2)==16);
+   assert(ac4_metal_dxgi_vertex_bytes(6)==12);
+   assert(ac4_metal_dxgi_vertex_bytes(28)==4);
+   assert(ac4_metal_dxgi_vertex_bytes(65)==1);
+   assert(ac4_metal_dxgi_vertex_bytes(85)==2);
+   assert(ac4_metal_dxgi_vertex_bytes(91)==4);
+   assert(ac4_metal_dxgi_vertex_bytes(71)==0); /* BC1 */
+   assert(ac4_metal_vertex_format_class(6)==0);
+   assert(ac4_metal_vertex_format_class(28)==0);
+   assert(ac4_metal_vertex_format_class(29)==1); /* sRGB */
+   assert(ac4_metal_vertex_format_class(25)==1);
+   assert(ac4_metal_vertex_format_class(85)==1);
+   assert(ac4_metal_vertex_format_class(91)==1);
+   assert(ac4_metal_vertex_format_class(71)==2);
+   assert(ac4_metal_vertex_format_class(999)==2);
+   /* APPEND: pos float3 + uv float2 append + colour
+    * append on slot0; instance float4 append slot1
+    * starts at 0; explicit offset moves cursor. */
+   Ac4InputElem el[5]={{6,0,0,0,0},{16,0,0xffffffffu,0,0},
+     {28,0,0xffffffffu,0,0},{2,1,0xffffffffu,1,1},
+     {41,0,32,0,0}};
+   assert(ac4_metal_resolve_append(el,5)==3);
+   assert(el[1].offset==12&&el[2].offset==20);
+   assert(el[3].offset==0&&el[4].offset==32);
+   Ac4InputElem el2[2]={{41,0,32,0,0},{41,0,0xffffffffu,0,0}};
+   assert(ac4_metal_resolve_append(el2,2)==1);
+   assert(el2[1].offset==36);
+   assert(ac4_metal_resolve_append(NULL,3)==0);
+   /* scissor intersection: negative left, partial,
+    * empty, off-target, full */
+   uint32_t xywh[4];
+   assert(ac4_metal_scissor_clip(-100,0,100,50,200,100,xywh));
+   assert(xywh[0]==0&&xywh[1]==0&&xywh[2]==100&&xywh[3]==50);
+   assert(ac4_metal_scissor_clip(150,50,300,300,200,100,xywh));
+   assert(xywh[0]==150&&xywh[2]==50&&xywh[3]==50);
+   assert(!ac4_metal_scissor_clip(0,0,0,0,200,100,xywh));
+   assert(!ac4_metal_scissor_clip(200,0,300,50,200,100,xywh));
+   assert(!ac4_metal_scissor_clip(-300,-300,-1,-1,200,100,xywh));
+   assert(ac4_metal_scissor_clip(0,0,200,100,200,100,xywh));
+   assert(xywh[2]==200&&xywh[3]==100);
+   assert(ac4_metal_patch_ctrl_pts(33)==1);
+   assert(ac4_metal_patch_ctrl_pts(64)==32);
+   assert(ac4_metal_patch_ctrl_pts(4)==0);
+   /* state masks */
+   uint32_t rw[10]={2,1,0,0,0,0,0,1,1,0}; /* wire,cull-none,
+     clip-off,scissor,msaa */
+   assert(ac4_metal_state19_mask(2,rw,10)==31);
+   uint32_t bw[18]={0}; bw[0]=1; bw[1]=1; bw[3]=16;
+   assert(ac4_metal_state19_mask(0,bw,18)==7);
+   uint32_t dw[14]={1,1,2,1,0xff,0xff,1,1,1,8,1,1,1,8};
+   assert(ac4_metal_state19_mask(1,dw,14)==1);
+   assert(ac4_metal_state19_mask(2,NULL,0)==0); }
+ { /* round19 portable census parity: layout append/
+    * inst/approx/unknown/slot/mixed + state creates */
+   Ac4MetalStats before,after; ac4_metal_stats(&before);
+   Ac4InputElem el[4]={{6,0,0,0,0},{85,0,0xffffffffu,0,0},
+     {999,17,0,1,4},{28,0,24,1,1}};
+   ac4_metal_create_input_layout_elems(0x19000,el,4,0x19);
+   uint32_t rw[10]={3,3,0,0,0,0,0,1,0,0};
+   ac4_metal_create_state(0x19001,2,rw,10);
+   uint32_t bw[18]={0}; bw[0]=1; bw[3]=18;
+   ac4_metal_create_state(0x19002,0,bw,18);
+   uint32_t dw[14]={1,1,2,1,0xff,0xff,1,1,1,8,1,1,1,8};
+   ac4_metal_create_state(0x19003,1,dw,14);
+   ac4_metal_stats(&after);
+   assert(after.layout_creates-before.layout_creates==1);
+   assert(after.layout_elems-before.layout_elems==4);
+   assert(after.layout_append-before.layout_append==1);
+   assert(after.layout_inst_elems-before.layout_inst_elems==2);
+   assert(after.layout_step_gt1-before.layout_step_gt1==1);
+   assert(after.layout_approx_fmt-before.layout_approx_fmt==1);
+   assert(after.layout_unknown_fmt-before.layout_unknown_fmt==1);
+   assert(after.layout_slot_ge16-before.layout_slot_ge16==1);
+   assert(after.layout_mixed_class-before.layout_mixed_class==1);
+   assert(after.raster_depthclip_off-
+          before.raster_depthclip_off==1);
+   assert(after.raster_scissor-before.raster_scissor==1);
+   assert(after.blend_a2c-before.blend_a2c==1);
+   assert(after.blend_dual_src-before.blend_dual_src==1);
+   assert(after.depth_stencil_on-before.depth_stencil_on==1); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

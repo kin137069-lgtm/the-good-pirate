@@ -118,6 +118,7 @@ struct BlendParsed {
 struct RasterParsed {
     uint32_t fill=3, cull=3; bool front_ccw=false, scissor=false, depth_clip=true;
     int32_t depth_bias=0; float depth_bias_clamp=0, slope_bias=0;
+    bool multisample=false, aa_line=false; /* round19 census */
 };
 
 enum ResKind { RK_BUFFER, RK_TEXTURE, RK_VIEW, RK_SHADER, RK_LAYOUT, RK_STATE, RK_SWAP };
@@ -153,6 +154,7 @@ struct Res {
     /* input layout */
     uint32_t elem_count = 0, desc_fnv = 0;
     std::vector<Ac4InputElem> elems; /* phase 58 real elements */
+    bool layout_has_inst = false; uint32_t layout_step_max = 0; /* round19 */
     /* state */
     int state_kind = 0; std::vector<uint32_t> words;
     BlendParsed blend; RasterParsed raster;
@@ -972,6 +974,8 @@ RasterParsed parse_raster(const std::vector<uint32_t> &w) {
     r.depth_bias = (int32_t)word_at(w,3,0);
     r.depth_bias_clamp = fword_at(w,4,0); r.slope_bias = fword_at(w,5,0);
     r.depth_clip = word_at(w,6,1) != 0; r.scissor = word_at(w,7,0) != 0;
+    r.multisample = word_at(w,8,0) != 0;
+    r.aa_line = word_at(w,9,0) != 0; /* round19: parsed, counted */
     return r;
 }
 id<MTLDepthStencilState> make_depth_state(const std::vector<uint32_t> &w) {
@@ -1461,6 +1465,31 @@ MTLVertexFormat vertex_format(uint32_t dxgi) {
     case 62: return MTLVertexFormatUChar;
     case 63: return MTLVertexFormatCharNormalized;
     case 64: return MTLVertexFormatChar;
+    /* Round19 size-correct approximations (were Float4:
+     * 16B read of a 1/2/4B element): A8, packed YUV,
+     * B5G6R5/B5G5R5A1/B4G4R4A4 (no Metal vertex format,
+     * packed bits in .x), BGRA/BGRX typeless + BGRX
+     * sRGB (91 was missing), typeless/depth formats in
+     * a layout mapped by size. Class counted at create
+     * (ac4_metal_vertex_format_class). */
+    case 65: return MTLVertexFormatUCharNormalized;
+    case 68: case 69: return MTLVertexFormatUInt;
+    case 85: case 86: case 93: return MTLVertexFormatUShort;
+    case 89: case 91:
+        return MTLVertexFormatUChar4Normalized_BGRA;
+    case 1: return MTLVertexFormatUInt4;
+    case 5: return MTLVertexFormatUInt3;
+    case 9: return MTLVertexFormatUShort4;
+    case 15: return MTLVertexFormatUInt2;
+    case 23: return MTLVertexFormatUInt;
+    case 27: return MTLVertexFormatUChar4;
+    case 33: return MTLVertexFormatUShort2;
+    case 19: case 20: case 21: case 22: case 39:
+    case 40: case 44: case 45: case 46: case 47:
+        return MTLVertexFormatUInt;
+    case 48: return MTLVertexFormatUChar2;
+    case 53: case 55: return MTLVertexFormatUShort;
+    case 60: return MTLVertexFormatUChar;
     default: return MTLVertexFormatFloat4;
     }
 }
@@ -1631,9 +1660,15 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
          * bound VB stride for that slot (fallback: max elem end). */
         MTLVertexDescriptor *vd = [MTLVertexDescriptor vertexDescriptor];
         uint32_t n = std::min<uint32_t>((uint32_t)vl->elems->size(), 31u);
+        /* Round19: recipe elems recorded before append
+         * resolution may carry 0xffffffff; resolve a copy
+         * (layout creates already store resolved elems). */
+        std::vector<Ac4InputElem> elems19(vl->elems->begin(),
+                                          vl->elems->begin() + n);
+        ac4_metal_resolve_append(elems19.data(), n);
         uint32_t need[16] = {};
         for (uint32_t i = 0; i < n; i++) {
-            const Ac4InputElem &e = (*vl->elems)[i];
+            const Ac4InputElem &e = elems19[i];
             uint32_t slot = std::min(e.slot, 15u);
             MTLVertexFormat f = vertex_format(e.format);
             vd.attributes[i].format = f;
@@ -1651,7 +1686,7 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             vd.layouts[30 - slot].stepFunction =
                 MTLVertexStepFunctionPerVertex;
             for (uint32_t i = 0; i < n; i++) {
-                const Ac4InputElem &e = (*vl->elems)[i];
+                const Ac4InputElem &e = elems19[i];
                 if (std::min(e.slot, 15u) == slot && e.slot_class == 1) {
                     vd.layouts[30 - slot].stepFunction =
                         MTLVertexStepFunctionPerInstance;
@@ -2338,6 +2373,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
     else G.stats.red_blend_vp_sc++; /* round13 */
     ResPtr raster = cached_res(c.raster_res, c.raster_res_h, c.raster);
     RasterParsed rp = raster ? raster->raster : RasterParsed{};
+    if (!rp.depth_clip) G.stats.depthclip_off_draws++; /* round19 */
     { int cull = rp.cull == 1 ? 0 : rp.cull == 2 ? 1 : 2;
       if (G.bc_cull != cull) { G.bc_cull = cull;
           [enc setCullMode:cull == 0 ? MTLCullModeNone
@@ -2376,6 +2412,11 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
       id<MTLTexture> att0 = eff_in.nrtv ? tex_of(eff_in.rtv[0])
                           : (eff_in.dsv ? tex_of(eff_in.dsv) : nil);
       MTLViewport vp{0,0,0,0,0,1};
+      if (c.nvp > 1) G.stats.vp_multi++; /* round19: only [0] applied */
+      if (c.nvp && (c.vp[0][0] < 0 || c.vp[0][1] < 0))
+          G.stats.vp_neg++;
+      if (c.nvp && (c.vp[0][4] > 0 || c.vp[0][5] < 1))
+          G.stats.vp_zpartial++;
       if (c.nvp) {
         vp.originX = finite_or(c.vp[0][0],0); vp.originY = finite_or(c.vp[0][1],0);
         vp.width = finite_or(c.vp[0][2],0); vp.height = finite_or(c.vp[0][3],0);
@@ -2398,24 +2439,31 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         else G.stats.red_blend_vp_sc++; }
     }
     if (rp.scissor) {
-        for (uint32_t i = 0; i < c.nsc && i < 16; i++) {
-            MTLScissorRect sr;
-            sr.x = (NSUInteger)std::max(0, c.sc[i][0]);
-            sr.y = (NSUInteger)std::max(0, c.sc[i][1]);
-            sr.width = (NSUInteger)std::max(0, c.sc[i][2] - c.sc[i][0]);
-            sr.height = (NSUInteger)std::max(0, c.sc[i][3] - c.sc[i][1]);
+        if (c.nsc > 1) G.stats.sc_multi++; /* round19: only [0] */
+        if (c.nsc) {
+            /* Round19 exact intersection (was x=max(0,l),
+             * width=r-l: negative left widened the rect;
+             * empty/off-target left stale scissor bound.
+             * Empty intersection is skipped in impl_draw
+             * before encode; here it never rebinds stale
+             * as a fallback if reached). */
             const EffRT &eff = eff_in; /* round3 */
             id<MTLTexture> rt0 = eff.nrtv?tex_of(eff.rtv[0]):(eff.dsv?tex_of(eff.dsv):nil);
-            if (rt0) { if (sr.x>=rt0.width||sr.y>=rt0.height) break;
-                sr.width=std::min(sr.width,rt0.width-sr.x);
-                sr.height=std::min(sr.height,rt0.height-sr.y); }
-            if (sr.width&&sr.height) {
+            uint32_t xywh[4];
+            if (rt0 && ac4_metal_scissor_clip(
+                    c.sc[0][0], c.sc[0][1], c.sc[0][2], c.sc[0][3],
+                    (uint32_t)rt0.width, (uint32_t)rt0.height, xywh)) {
+                if (xywh[0] || xywh[1] ||
+                    xywh[2] != rt0.width || xywh[3] != rt0.height)
+                    G.stats.sc_partial++;
+                MTLScissorRect sr{xywh[0], xywh[1], xywh[2], xywh[3]};
                 int64_t sv[4] = {(int64_t)sr.x,(int64_t)sr.y,
                                  (int64_t)sr.width,(int64_t)sr.height};
                 if (memcmp(sv, G.bc_sc, sizeof sv)) {
                     memcpy(G.bc_sc, sv, sizeof sv);
                     [enc setScissorRect:sr]; }
-                else G.stats.red_blend_vp_sc++; } break;
+                else G.stats.red_blend_vp_sc++;
+            }
         }
     }
     { const ResPtr &vsh = vsh_in; /* phase93, round3 hoist */
@@ -2551,6 +2599,23 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         }
       } }
     }
+    uint32_t used19 = 0;
+    { /* Round19 layout-used VB slots: an unbound/oob slot
+       * left the previous draw's buffer bound in the
+       * encoder (stale geometry); D3D reads 0. Bind the
+       * zero placeholder for used slots with no valid VB. */
+      ResPtr layout19 = (c.layout_res_h == c.layout)
+          ? c.layout_res : find_res(c.layout); /* no cache-hit inflation */
+      if (layout19) for (auto &e : layout19->elems)
+          if (e.slot < 16) used19 |= 1u << e.slot;
+      for (int slot = 0; slot < 16; slot++) {
+        if (!(used19 & (1u << slot))) continue;
+        if (c.vb[slot].h) continue;
+        if (G.placeholder_buf) {
+            G.stats.vb_missing_bind++;
+            bc_set_buf(enc, true, G.placeholder_buf, 0,
+                       (NSUInteger)(30 - slot)); }
+      } }
     for (int slot = 0; slot < 16; slot++) { /* VB stream i -> buffer 30-i */
         if (!c.vb[slot].h) continue;
         /* Round14: renamed dynamic VB binds its latest ring
@@ -2567,8 +2632,14 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             ResPtr owner; b = buf_of(c.vb[slot].h, &owner);
             guest_len = b ? b.length : 0;
         }
-        if (b) { if (c.vb[slot].offset < guest_len && boff < b.length)
-            bc_set_buf(enc, true, b, boff, (NSUInteger)(30 - slot)); else logf_throttled("vb offset oob skipped",slot,c.vb[slot].offset); }
+        if (b && c.vb[slot].offset < guest_len && boff < b.length)
+            bc_set_buf(enc, true, b, boff, (NSUInteger)(30 - slot));
+        else if (G.placeholder_buf &&
+                 (used19 & (1u << slot))) { /* round19 */
+            G.stats.vb_missing_bind++;
+            bc_set_buf(enc, true, G.placeholder_buf, 0,
+                       (NSUInteger)(30 - slot));
+            logf_throttled("vb offset oob placeholder",slot,c.vb[slot].offset); }
     }
 }
 id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
@@ -2639,6 +2710,13 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         uint32_t eff[16] = {};
         for (int i = 0; i < 16; i++) if (need[i]) {
             uint32_t st = vl.strides[i] ? vl.strides[i] : need[i];
+            /* Round19 stride census: 0 (descriptor raises
+             * to need: constant-vertex semantics lost),
+             * >2048 (Metal stride clamp), <need (raised). */
+            if (!vl.strides[i]) G.stats.stride_zero++;
+            else if (vl.strides[i] > 2048) G.stats.stride_big++;
+            else if (vl.strides[i] < need[i])
+                G.stats.stride_lt_need++;
             eff[i] = std::min(2048u, std::max(st, need[i]));
         }
         words_hash = hash_words(eff, 16, words_hash ^ 0x58);
@@ -2778,8 +2856,13 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         logf_throttled("draw instances clamped", instances, verts);
         instances = 1u<<20;
     }
-    if (!(indexed ? indices : verts) || !instances)
+    if (!(indexed ? indices : verts) || !instances) {
         G.stats.geo_zero++; /* round14 */
+        /* Round19: D3D zero-count draw is a no-op; was
+         * pipeline compile + 0-count Metal encode. */
+        G.stats.zero_draw_skip++; return; }
+    if (start_instance) G.stats.start_inst_nz++; /* round19 */
+    if (indexed && base_vertex < 0) G.stats.base_vtx_neg++;
     if (indexed) { static uint64_t idx_attempts;
         if (++idx_attempts <= 3) {
             AC4Marker("[ac4-metal] stage indexed attempt #%llu "
@@ -2800,7 +2883,14 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         /* Round10: split fallback counters + first fnv (the old
          * skipped_gs_hs_ds name claimed a skip; draws proceed). */
         if (gs) { G.stats.gs_fallback_draws++;
-            if (!G.stats.first_gs_fnv) G.stats.first_gs_fnv = gs->fnv; }
+            if (!G.stats.first_gs_fnv) G.stats.first_gs_fnv = gs->fnv;
+            /* Round19 GS fallback shape: point GS (particle
+             * expansion lost) vs line/triangle input. */
+            if (c.topology == 1) G.stats.gs_point_draws++;
+            else if (c.topology == 2 || c.topology == 3)
+                G.stats.gs_line_draws++;
+            else if (c.topology == 4 || c.topology == 5)
+                G.stats.gs_tri_draws++; }
         if (hs || c.shader[AC4_STAGE_DS]) {
             G.stats.hs_ds_fallback_draws++;
             if (!G.stats.first_hs_ds_fnv)
@@ -2813,8 +2903,15 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
      * either as plain triangles in the fallback is garbage
      * geometry (streaks/blocks), worse than missing content. */
     { int tc = ac4_metal_topology_class(c.topology);
-      if (tc == 2 || (tc == 1 && c.shader[AC4_STAGE_GS])) {
+      /* Round19: adjacency without GS was drawn as plain
+       * triangles (primitive_type default) = garbage;
+       * adjacency primitives require the GS in D3D11. */
+      if (tc == 2 || tc == 1) {
         G.stats.adj_patch_skipped++;
+        if (tc == 2) { G.stats.patch_skip++;
+            G.stats.patch_ctrl_pts +=
+                ac4_metal_patch_ctrl_pts(c.topology); }
+        else G.stats.adj_skip19++;
         logf_throttled("adjacency/patch draw skipped", c.topology, (uint32_t)tc);
         return;
       } }
@@ -2841,6 +2938,22 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
     ResPtr psh = cached_res(c.shader_res[AC4_STAGE_PS],
         c.shader_res_h[AC4_STAGE_PS], c.shader[AC4_STAGE_PS]);
     EffRT eff = effective_rt(c);
+    { /* Round19: scissor-on with an explicit empty/
+       * off-target rect clips every fragment in D3D;
+       * was stale scissor + drawn content. Skip exact.
+       * No rects set (nsc==0) keeps prior behaviour,
+       * counted only via sc_multi/vp census shape. */
+      ResPtr raster19 = (c.raster_res_h == c.raster)
+          ? c.raster_res : find_res(c.raster);
+      if (raster19 && raster19->raster.scissor && c.nsc) {
+          id<MTLTexture> rt19 = eff.nrtv ? tex_of(eff.rtv[0])
+              : (eff.dsv ? tex_of(eff.dsv) : nil);
+          uint32_t xywh[4];
+          if (rt19 && !ac4_metal_scissor_clip(
+                  c.sc[0][0], c.sc[0][1], c.sc[0][2], c.sc[0][3],
+                  (uint32_t)rt19.width, (uint32_t)rt19.height,
+                  xywh)) {
+              G.stats.sc_empty_skip++; return; } } }
     /* Round3 big-PS census counter (top16 CSM shadow-resolve
      * PS, round4 RDEF); counter only, no skip. */
     if (psh && ac4_metal_is_big_ps(psh->fnv)) {
@@ -2920,6 +3033,9 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
             logf_throttled("drawIndexed skipped: no index buffer", c.ib);
             return; }
         MTLIndexType it = (c.ib_format == 57) ? MTLIndexTypeUInt16 : MTLIndexTypeUInt32;
+        if (c.ib_format == 57) G.stats.ib16_draws++; /* round19 */
+        else if (c.ib_format == 42) G.stats.ib32_draws++;
+        else G.stats.ib_other_draws++;
         NSUInteger isz = (it == MTLIndexTypeUInt16 ? 2 : 4);
         NSUInteger guest_off = c.ib_offset + (NSUInteger)start_index * isz;
         NSUInteger off = slice_off + guest_off;
@@ -5305,6 +5421,34 @@ void ac4_metal_create_input_layout_elems(Ac4MetalHandle h,
     r->elem_count = elem_count; r->desc_fnv = desc_fnv;
     if (elems && elem_count)
         r->elems.assign(elems, elems + std::min(elem_count, 31u));
+    /* Round19: resolve APPEND offsets once at create so
+     * descriptor/need/recipes agree; census the layout. */
+    G.stats.layout_creates++;
+    G.stats.layout_elems += elem_count;
+    if (elem_count > 31) G.stats.layout_elem_gt31++;
+    G.stats.layout_append += ac4_metal_resolve_append(
+        r->elems.data(), (uint32_t)r->elems.size());
+    { int slot_class_seen[16]; for (int i=0;i<16;i++)
+          slot_class_seen[i] = -1;
+      bool mixed = false;
+      for (auto &e : r->elems) {
+        int fc = ac4_metal_vertex_format_class(e.format);
+        if (fc == 1) G.stats.layout_approx_fmt++;
+        else if (fc == 2) G.stats.layout_unknown_fmt++;
+        if (e.slot >= 16) G.stats.layout_slot_ge16++;
+        if (e.slot_class == 1) {
+            G.stats.layout_inst_elems++;
+            r->layout_has_inst = true;
+            if (e.step_rate > 1) G.stats.layout_step_gt1++;
+            if (e.step_rate > r->layout_step_max)
+                r->layout_step_max = e.step_rate; }
+        if (e.slot < 16) {
+            int cls = e.slot_class == 1 ? 1 : 0;
+            if (slot_class_seen[e.slot] >= 0 &&
+                slot_class_seen[e.slot] != cls) mixed = true;
+            slot_class_seen[e.slot] = cls; }
+      }
+      if (mixed) G.stats.layout_mixed_class++; }
     G.res[h] = r;
 }
 void ac4_metal_create_texture1d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
@@ -5409,6 +5553,22 @@ void ac4_metal_create_state(Ac4MetalHandle h, int kind,
                         word_at(r->words, 0, 0x15)) != 0; break;
         }
     }
+    { /* Round19 state-create census (shared mask). */
+      uint32_t m19 = ac4_metal_state19_mask(kind,
+          r->words.data(), (uint32_t)r->words.size());
+      if (kind == 0) {
+          if (m19 & 1) G.stats.blend_a2c++;
+          if (m19 & 2) G.stats.blend_indep++;
+          if (m19 & 4) G.stats.blend_dual_src++;
+      } else if (kind == 1) {
+          if (m19 & 1) G.stats.depth_stencil_on++;
+      } else if (kind == 2) {
+          if (m19 & 1) G.stats.raster_depthclip_off++;
+          if (m19 & 2) G.stats.raster_wireframe++;
+          if (m19 & 4) G.stats.raster_cull_none++;
+          if (m19 & 8) G.stats.raster_scissor++;
+          if (m19 & 16) G.stats.raster_msaa_line++;
+      } }
     G.res[h] = r; G.stats.states++;
 }
 void ac4_metal_release(Ac4MetalHandle h) {
