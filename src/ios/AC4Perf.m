@@ -128,6 +128,7 @@ static NSString *AC4BuildVer(void){
         Ac4IoStats io; ac4_k32_io_stats(&io); /* round6 */
         Ac4Win22Stats w22; ac4_win22_stats(&w22); /* round22 */
         Ac4Crt23Stats c23; ac4_crt23_stats(&c23); /* round23 */
+        Ac4Net24Stats n24; ac4_net24_stats(&n24); /* round24 */
         Ac4ArenaStats ar; ac4_arena_stats(&ar); /* round7 */
         Ac4BinkStats bk; ac4_bink_stats(&bk);
         int64_t au_queue_ms = (int64_t)((int64_t)au.frames_submitted -
@@ -330,7 +331,21 @@ static NSString *AC4BuildVer(void){
                "/unhandled%llu/nested%llu/noncont%llu/unwind%llu"
                "/unwind_frames%llu/synthrec%llu/tls_alloc%llu/tls_free%llu"
                "/tls_get%llu/tls_set%llu/tls_bad%llu/tls_clear%llu"
-               "/tls_tmpl_blocked%llu",
+               "/tls_tmpl_blocked%llu"
+               " net24=ws_startup%llu/ws_cleanup%llu/ws_notinit%llu/ws_socket_fail%llu/ws_close_bad%llu"
+               "/ws_select%llu/ws_select_timeout%llu/ws_event%llu/ws_event_bad%llu/ws_overlapped%llu"
+               "/ws_addr_ok%llu/ws_addr_bad%llu/ws_host_local%llu/ws_host_remote%llu/ws_gai_local%llu"
+               "/ws_gai_remote%llu/ws_gni%llu/ws_iphlp%llu/ws_cookie%llu/steam_init%llu/steam_shutdown%llu"
+               "/steam_iface%llu/steam_method%llu/steam_cb_reg%llu/steam_cb_unreg%llu/steam_restart%llu"
+               "/uplay_startup24%llu/uplay_quit%llu/uplay_update%llu/uplay_event%llu/uplay_singleton%llu"
+               "/uplay_bad_out%llu/gfsdk_ssao%llu/gfsdk_shadow%llu/gfsdk_godrays%llu/gfsdk_gsa%llu"
+               "/gfsdk_out_write%llu/gfsdk_unsupported%llu/load_physx%llu/load_apex%llu/load_cuda%llu"
+               "/load_other_fail%llu/proc_ok%llu/proc_miss%llu/proc_wrong_module%llu/di_create%llu"
+               "/di_device%llu/di_device_unknown%llu/di_caps%llu/di_prop%llu/di_acquire%llu/di_state%llu"
+               "/di_state_unacquired%llu/di_enum%llu/di_ref%llu/xi_state%llu/xi_caps%llu/xi_rumble%llu"
+               "/xi_bad_user%llu/xi_bad_arg%llu/xi_notconn%llu/bink_open24%llu/bink_open_bad%llu"
+               "/bink_close_bad%llu/bink_loop%llu/bink_goto_clamp%llu/bink_pause%llu/bink_bad_handle%llu"
+               "/bink_no_planes%llu/bink_bad_pitch%llu",
                AC4BuildVer(),red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -1034,7 +1049,77 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)c23.tls_set,
                (unsigned long long)c23.tls_bad,
                (unsigned long long)c23.tls_clear_threads,
-               (unsigned long long)c23.tls_free_template_blocked);
+               (unsigned long long)c23.tls_free_template_blocked,
+               (unsigned long long)n24.ws_startup,
+               (unsigned long long)n24.ws_cleanup,
+               (unsigned long long)n24.ws_notinit,
+               (unsigned long long)n24.ws_socket_fail,
+               (unsigned long long)n24.ws_close_bad,
+               (unsigned long long)n24.ws_select,
+               (unsigned long long)n24.ws_select_timeout,
+               (unsigned long long)n24.ws_event,
+               (unsigned long long)n24.ws_event_bad,
+               (unsigned long long)n24.ws_overlapped,
+               (unsigned long long)n24.ws_addr_ok,
+               (unsigned long long)n24.ws_addr_bad,
+               (unsigned long long)n24.ws_host_local,
+               (unsigned long long)n24.ws_host_remote,
+               (unsigned long long)n24.ws_gai_local,
+               (unsigned long long)n24.ws_gai_remote,
+               (unsigned long long)n24.ws_gni,
+               (unsigned long long)n24.ws_iphlp,
+               (unsigned long long)n24.ws_cookie,
+               (unsigned long long)n24.steam_init,
+               (unsigned long long)n24.steam_shutdown,
+               (unsigned long long)n24.steam_iface,
+               (unsigned long long)n24.steam_method,
+               (unsigned long long)n24.steam_cb_reg,
+               (unsigned long long)n24.steam_cb_unreg,
+               (unsigned long long)n24.steam_restart,
+               (unsigned long long)n24.uplay_startup24,
+               (unsigned long long)n24.uplay_quit,
+               (unsigned long long)n24.uplay_update,
+               (unsigned long long)n24.uplay_event,
+               (unsigned long long)n24.uplay_singleton,
+               (unsigned long long)n24.uplay_bad_out,
+               (unsigned long long)n24.gfsdk_ssao,
+               (unsigned long long)n24.gfsdk_shadow,
+               (unsigned long long)n24.gfsdk_godrays,
+               (unsigned long long)n24.gfsdk_gsa,
+               (unsigned long long)n24.gfsdk_out_write,
+               (unsigned long long)n24.gfsdk_unsupported,
+               (unsigned long long)n24.load_physx,
+               (unsigned long long)n24.load_apex,
+               (unsigned long long)n24.load_cuda,
+               (unsigned long long)n24.load_other_fail,
+               (unsigned long long)n24.proc_ok,
+               (unsigned long long)n24.proc_miss,
+               (unsigned long long)n24.proc_wrong_module,
+               (unsigned long long)n24.di_create,
+               (unsigned long long)n24.di_device,
+               (unsigned long long)n24.di_device_unknown,
+               (unsigned long long)n24.di_caps,
+               (unsigned long long)n24.di_prop,
+               (unsigned long long)n24.di_acquire,
+               (unsigned long long)n24.di_state,
+               (unsigned long long)n24.di_state_unacquired,
+               (unsigned long long)n24.di_enum,
+               (unsigned long long)n24.di_ref,
+               (unsigned long long)n24.xi_state,
+               (unsigned long long)n24.xi_caps,
+               (unsigned long long)n24.xi_rumble,
+               (unsigned long long)n24.xi_bad_user,
+               (unsigned long long)n24.xi_bad_arg,
+               (unsigned long long)n24.xi_notconn,
+               (unsigned long long)n24.bink_open24,
+               (unsigned long long)n24.bink_open_bad,
+               (unsigned long long)n24.bink_close_bad,
+               (unsigned long long)n24.bink_loop,
+               (unsigned long long)n24.bink_goto_clamp,
+               (unsigned long long)n24.bink_pause,
+               (unsigned long long)n24.bink_bad_handle,
+               (unsigned long long)n24.bink_no_planes,
+               (unsigned long long)n24.bink_bad_pitch);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

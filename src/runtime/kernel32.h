@@ -135,6 +135,35 @@ typedef struct {
              cp_conv,cp_invalid,lcmap_compare;
 } Ac4Win22Stats;
 void ac4_win22_stats(Ac4Win22Stats*out);
+/* Round24 network/platform census (WS2 offline, Steam/Uplay,
+ * GFSDK/PhysX load, DInput/XInput, Bink2 in bootshims; PhysX/Apex
+ * LoadLibrary + GetProcAddress strictness here). Cumulative
+ * counters only; verdict net24= in AC4Perf. */
+typedef struct {
+    uint64_t ws_startup,ws_cleanup,ws_notinit,ws_socket_fail,
+             ws_close_bad,ws_select,ws_select_timeout,ws_event,
+             ws_event_bad,ws_overlapped,ws_addr_ok,ws_addr_bad,
+             ws_host_local,ws_host_remote,ws_gai_local,ws_gai_remote,
+             ws_gni,ws_iphlp,ws_cookie;
+    uint64_t steam_init,steam_shutdown,steam_iface,steam_method,
+             steam_cb_reg,steam_cb_unreg,steam_restart;
+    uint64_t uplay_startup24,uplay_quit,uplay_update,uplay_event,
+             uplay_singleton,uplay_bad_out;
+    uint64_t gfsdk_ssao,gfsdk_shadow,gfsdk_godrays,gfsdk_gsa,
+             gfsdk_out_write,gfsdk_unsupported;
+    uint64_t load_physx,load_apex,load_cuda,load_other_fail,
+             proc_ok,proc_miss,proc_wrong_module;
+    uint64_t di_create,di_device,di_device_unknown,di_caps,
+             di_prop,di_acquire,di_state,di_state_unacquired,
+             di_enum,di_ref;
+    uint64_t xi_state,xi_caps,xi_rumble,xi_bad_user,xi_bad_arg,
+             xi_notconn;
+    uint64_t bink_open24,bink_open_bad,bink_close_bad,bink_loop,
+             bink_goto_clamp,bink_pause,bink_bad_handle,
+             bink_no_planes,bink_bad_pitch;
+} Ac4Net24Stats;
+void ac4_net24_stats(Ac4Net24Stats*out);
+void ac4_k32_net24_stats(Ac4Net24Stats*out); /* adds kernel32 half */
 uint64_t ac4_k32_tick_ms(void); /* shared tick/QPC/timeGetTime epoch */
 uint64_t ac4_k32_qpc_us(void);
 

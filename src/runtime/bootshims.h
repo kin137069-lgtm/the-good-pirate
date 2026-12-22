@@ -9,6 +9,25 @@
 #include "kernel32.h" /* round22 Ac4Win22Stats */
 void ac4_boot_win22_stats(Ac4Win22Stats*out);
 void ac4_boot_GFSDK_Generic(Cpu*c);
+/* Round24 named GFSDK entry points (was one indistinguishable
+ * generic for all 17 mangled imports: out-params never written). */
+void ac4_boot_GFSDK_SSAO_Initialize(Cpu*c);
+void ac4_boot_GFSDK_SSAO_SetInputDepths(Cpu*c);
+void ac4_boot_GFSDK_SSAO_ReleaseResources(Cpu*c);
+void ac4_boot_GFSDK_SSAO_RenderAO(Cpu*c);
+void ac4_boot_GFSDK_SSAO_SetParameters(Cpu*c);
+void ac4_boot_GFSDK_SSAO_SetInputNormals(Cpu*c);
+void ac4_boot_GFSDK_Shadow_AddBuffer(Cpu*c);
+void ac4_boot_GFSDK_Shadow_OpenDX(Cpu*c);
+void ac4_boot_GFSDK_Shadow_CloseDX(Cpu*c);
+void ac4_boot_GFSDK_Shadow_FinalizeBuffer(Cpu*c);
+void ac4_boot_GFSDK_Shadow_RenderExternal(Cpu*c);
+void ac4_boot_GFSDK_Shadow_ClearBuffer(Cpu*c);
+void ac4_boot_GFSDK_Shadow_RemoveBuffer(Cpu*c);
+void ac4_boot_GFSDK_Godrays_RenderVolume(Cpu*c);
+void ac4_boot_GFSDK_Godrays_GetVersion(Cpu*c);
+void ac4_boot_GFSDK_Godrays_OpenDX(Cpu*c);
+void ac4_boot_GFSDK_Godrays_CloseDX(Cpu*c);
 /* Phase85: preset render scale -> reported display size.
  * AC4_RENDER_SCALE_PCT (Low=60) scales 1920x1080 down (even,
  * min 960x540); unset/100 = exact prior 1920x1080. Guest then

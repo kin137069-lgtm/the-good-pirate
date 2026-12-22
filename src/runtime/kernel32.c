@@ -199,6 +199,23 @@ void ac4_win22_stats(Ac4Win22Stats*out){
     for(unsigned i=0;i<sizeof(Ac4Win22Stats)/sizeof(uint64_t);i++)
         dst[i]=__atomic_load_n(&src[i],__ATOMIC_RELAXED);
     ac4_boot_win22_stats(out); }
+/* Round24 kernel32 half: PhysX/Apex/CUDA LoadLibrary census +
+ * GetProcAddress module strictness (bootshims owns the rest). */
+static Ac4Net24Stats net24k;
+#define N24K(f) io_add(&net24k.f,1)
+void ac4_k32_net24_stats(Ac4Net24Stats*out){
+    if(!out) return;
+    uint64_t*dst=(uint64_t*)out; const uint64_t*src=(const uint64_t*)&net24k;
+    for(unsigned i=0;i<sizeof(Ac4Net24Stats)/sizeof(uint64_t);i++)
+        dst[i]+=__atomic_load_n(&src[i],__ATOMIC_RELAXED); }
+static int ci_contains(const char*hay,const char*needle);
+static void loadlib_classify(const char*name,int ok){
+    if(ok||!name) return;
+    if(ci_contains(name,"physx")) N24K(load_physx);
+    else if(ci_contains(name,"apex")) N24K(load_apex);
+    else if(ci_contains(name,"cuda")||ci_contains(name,"nvcuda"))
+        N24K(load_cuda);
+    else N24K(load_other_fail); }
 /* Round22: one epoch for GetTickCount/QPC/timeGetTime/MSG.time.
  * Before, tick was start-relative while QPC/timeGetTime/MSG used
  * absolute host monotonic: guest cross-clock deltas were garbage. */
@@ -2447,40 +2464,58 @@ void ac4_k32_GetModuleHandleW(Cpu*c){
     ret_stdcall(c,r,1);
 }
 void ac4_k32_LoadLibraryA(Cpu*c){ /* no guest DLLs load; known imports only */
-    char name[256];
+    char name[256]; name[0]=0;
     uint32_t r=guest_str(c,arg(c,0),name,sizeof name)<0?0:module_by_name(name);
+    /* Round24: name the module + census PhysX/Apex/CUDA attempts
+     * (guest DLLs like PhysX3_x86/ApexFramework_x86 are not
+     * statically imported, so they land here; the verdict now
+     * proves whether the guest even tries, and failure stays
+     * honest so the guest disables Apex instead of calling into
+     * a fake C++ interface). */
+    loadlib_classify(name,r!=0);
     if(!r){ set_err(c,ERR_MOD_NOT_FOUND);
-        if(log_sample(3,4,50)) fprintf(stderr,"AC4 LoadLibraryA unknown module (no guest DLL loading)\n"); }
+        if(log_sample(3,4,50)) fprintf(stderr,"AC4 LoadLibraryA %s unknown module (no guest DLL loading)\n",name[0]?name:"?"); }
     ret_stdcall(c,r,1);
 }
 void ac4_k32_LoadLibraryW(Cpu*c){
-    char name[256];
+    char name[256]; name[0]=0;
     uint32_t r=guest_wstr(c,arg(c,0),name,sizeof name)<0?0:module_by_name(name);
+    loadlib_classify(name,r!=0);
     if(!r){ set_err(c,ERR_MOD_NOT_FOUND);
-        if(log_sample(3,4,50)) fprintf(stderr,"AC4 LoadLibraryW unknown module (no guest DLL loading)\n"); }
+        if(log_sample(3,4,50)) fprintf(stderr,"AC4 LoadLibraryW %s unknown module (no guest DLL loading)\n",name[0]?name:"?"); }
     ret_stdcall(c,r,1);
 }
 void ac4_k32_FreeLibrary(Cpu*c){ ret_stdcall(c,module_name(arg(c,0))?1:0,1); }
 void ac4_k32_GetProcAddress(Cpu*c){
     uint32_t mod=arg(c,0), namep=arg(c,1); uint32_t r=0;
     const char*dll=module_name(mod);
+    /* Round24: module strictness. Old any-DLL fallback returned
+     * an unrelated shim for GetProcAddress(wrong/NULL module,
+     * name) -- e.g. a PhysX proc lookup could land on a WS2
+     * shim. Real Windows fails; census the blocked fallback.
+     * module_name(0) is the exe for GetModuleHandle semantics,
+     * but GetProcAddress(NULL,...) is invalid. */
+    if(!mod||!dll){ N24K(proc_wrong_module);
+        set_err(c,ERR_MOD_NOT_FOUND); ret_stdcall(c,0,2); return; }
     if(namep<0x10000){ /* ordinal */
         char want[32]; snprintf(want,sizeof want,"Ordinal%u",namep);
         for(int i=0;i<AC4_IMPORT_COUNT;i++)
-            if((!dll||ci_eq(ac4_imports[i].dll,dll))
+            if(ci_eq(ac4_imports[i].dll,dll)
                && !strcmp(ac4_imports[i].name,want)){ r=ac4_imports[i].iat_va; break; }
     } else {
         char name[256];
         if(guest_str(c,namep,name,sizeof name)>=0){
             for(int i=0;i<AC4_IMPORT_COUNT && !r;i++)
-                if(dll && ci_eq(ac4_imports[i].dll,dll)
+                if(ci_eq(ac4_imports[i].dll,dll)
                    && !strcmp(ac4_imports[i].name,name)) r=ac4_imports[i].iat_va;
-            for(int i=0;i<AC4_IMPORT_COUNT && !r;i++) /* any DLL fallback */
-                if(!strcmp(ac4_imports[i].name,name)) r=ac4_imports[i].iat_va;
+            if(!r) for(int i=0;i<AC4_IMPORT_COUNT;i++)
+                if(!strcmp(ac4_imports[i].name,name)){
+                    N24K(proc_wrong_module); break; }
         }
     }
     /* r is the IAT slot VA: call_indirect on it dispatches to the shim. */
-    if(!r) set_err(c,ERR_PROC_NOT_FOUND);
+    if(r) N24K(proc_ok); else { N24K(proc_miss);
+        set_err(c,ERR_PROC_NOT_FOUND); }
     ret_stdcall(c,r,2);
 }
 static uint32_t module_filename(Cpu*c,uint32_t mod,uint32_t buf,uint32_t cap,int wide){

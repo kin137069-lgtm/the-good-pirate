@@ -75,8 +75,32 @@ def main():
     implemented = set(re.findall(r'void ac4_k32_(\w+)\(Cpu\*c\);', k32_hdr))
     boot_hdr = open(os.path.join(ROOT,'src','runtime','bootshims.h')).read()
     boot_impl = set(re.findall(r'void ac4_boot_(\w+)\(Cpu\*c\);', boot_hdr))
+    # Round24: named GFSDK entry points (mangled substring -> shim),
+    # was one indistinguishable GFSDK_Generic for all 17.
+    gfsdk_named = [
+        ('NV_SSAO_Initialize','GFSDK_SSAO_Initialize'),
+        ('NV_SSAO_SetInputDepths','GFSDK_SSAO_SetInputDepths'),
+        ('NV_SSAO_ReleaseResources','GFSDK_SSAO_ReleaseResources'),
+        ('NV_SSAO_RenderAO','GFSDK_SSAO_RenderAO'),
+        ('NV_SSAO_SetParameters','GFSDK_SSAO_SetParameters'),
+        ('NV_SSAO_SetInputNormals','GFSDK_SSAO_SetInputNormals'),
+        ('NV_ShadowLib_AddBuffer','GFSDK_Shadow_AddBuffer'),
+        ('NV_ShadowLib_OpenDX','GFSDK_Shadow_OpenDX'),
+        ('NV_ShadowLib_CloseDX','GFSDK_Shadow_CloseDX'),
+        ('NV_ShadowLib_FinalizeBuffer','GFSDK_Shadow_FinalizeBuffer'),
+        ('NV_ShadowLib_RenderBufferUsingExternalMap','GFSDK_Shadow_RenderExternal'),
+        ('NV_ShadowLib_ClearBuffer','GFSDK_Shadow_ClearBuffer'),
+        ('NV_ShadowLib_RemoveBuffer','GFSDK_Shadow_RemoveBuffer'),
+        ('GFSDK_GodraysLib_RenderVolume','GFSDK_Godrays_RenderVolume'),
+        ('GFSDK_GodraysLib_GetVersion','GFSDK_Godrays_GetVersion'),
+        ('GFSDK_GodraysLib_OpenDX','GFSDK_Godrays_OpenDX'),
+        ('GFSDK_GodraysLib_CloseDX','GFSDK_Godrays_CloseDX'),
+    ]
     def boot_ident(dll, name):
         if name.startswith('?'):
+            for sub, ident in gfsdk_named:
+                if sub in name:
+                    return ident
             return 'GFSDK_Generic'
         n = name.lstrip('_')
         n = re.sub(r'@\d+$', '', n)

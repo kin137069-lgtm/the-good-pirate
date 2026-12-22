@@ -15,6 +15,7 @@
 #ifdef AC4_IOS_SHIM
 struct timespec { long tv_sec; long tv_nsec; };
 int clock_gettime(int,struct timespec*);
+int nanosleep(const struct timespec*,struct timespec*);
 #else
 #include <time.h>
 #endif
@@ -61,16 +62,21 @@ static uint64_t mono_ms(void){
 #endif
     return (uint64_t)ts.tv_sec*1000ull+(uint64_t)(ts.tv_nsec/1000000); }
 
+/* Round24 census (see kernel32.h Ac4Net24Stats). */
+static Ac4Net24Stats net24;
+#define N24(f) __atomic_fetch_add(&net24.f,1,__ATOMIC_RELAXED)
+void ac4_net24_stats(Ac4Net24Stats*out){
+    if(!out) return; memset(out,0,sizeof*out);
+    uint64_t*dst=(uint64_t*)out; const uint64_t*src=(const uint64_t*)&net24;
+    for(unsigned i=0;i<sizeof(Ac4Net24Stats)/sizeof(uint64_t);i++)
+        dst[i]=__atomic_load_n(&src[i],__ATOMIC_RELAXED);
+    ac4_k32_net24_stats(out); }
+
 /* ---- fake COM objects: vtable entries are dynamic stub VAs ---- */
 #define COM_VA_BASE 0x7e000000u
 #define COM_METHODS 128
-static uint32_t com_vtable_va, com_vtable_thiscall_va;
+static uint32_t com_vtable_va;
 static const char*com_names[256]; static int com_count;
-static void com_dispatch_thiscall(Cpu*c,int method){
-    fprintf(stderr,"AC4 COM(thiscall) method %d this=0x%x args=%08x %08x %08x (fake, 1)\n",
-            method,c->ecx,arg(c,0),arg(c,1),arg(c,2));
-    ret_s(c,1,0);
-}
 static void com_dispatch(Cpu*c,int method){
     fprintf(stderr,"AC4 COM method %d called this=0x%x args=%08x %08x %08x %08x (fake, S_OK)\n",
             method,arg(c,0),arg(c,1),arg(c,2),arg(c,3),arg(c,4));
@@ -80,43 +86,298 @@ static void com_dispatch(Cpu*c,int method){
     ret_s(c,method==1||method==2?2:0,8);
 }
 #define COM_STUB(n) static void com_stub_##n(Cpu*c){ com_dispatch(c,n); }
-COM_STUB(0) COM_STUB(1) COM_STUB(2) COM_STUB(3) COM_STUB(4) COM_STUB(5) COM_STUB(6) COM_STUB(7)
-COM_STUB(8) COM_STUB(9) COM_STUB(10) COM_STUB(11) COM_STUB(12) COM_STUB(13) COM_STUB(14) COM_STUB(15)
-COM_STUB(16) COM_STUB(17) COM_STUB(18) COM_STUB(19) COM_STUB(20) COM_STUB(21) COM_STUB(22) COM_STUB(23)
-COM_STUB(24) COM_STUB(25) COM_STUB(26) COM_STUB(27) COM_STUB(28) COM_STUB(29) COM_STUB(30) COM_STUB(31)
-COM_STUB(32) COM_STUB(33) COM_STUB(34) COM_STUB(35) COM_STUB(36) COM_STUB(37) COM_STUB(38) COM_STUB(39)
-COM_STUB(40) COM_STUB(41) COM_STUB(42) COM_STUB(43) COM_STUB(44) COM_STUB(45) COM_STUB(46) COM_STUB(47)
-COM_STUB(48) COM_STUB(49) COM_STUB(50) COM_STUB(51) COM_STUB(52) COM_STUB(53) COM_STUB(54) COM_STUB(55)
-COM_STUB(56) COM_STUB(57) COM_STUB(58) COM_STUB(59) COM_STUB(60) COM_STUB(61) COM_STUB(62) COM_STUB(63)
+COM_STUB(0) COM_STUB(1) COM_STUB(2) COM_STUB(3) COM_STUB(4) COM_STUB(5) COM_STUB(6) COM_STUB(7) COM_STUB(8) COM_STUB(9) COM_STUB(10) COM_STUB(11) COM_STUB(12) COM_STUB(13) COM_STUB(14) COM_STUB(15) COM_STUB(16) COM_STUB(17) COM_STUB(18) COM_STUB(19) COM_STUB(20) COM_STUB(21) COM_STUB(22) COM_STUB(23) COM_STUB(24) COM_STUB(25) COM_STUB(26) COM_STUB(27) COM_STUB(28) COM_STUB(29) COM_STUB(30) COM_STUB(31) COM_STUB(32) COM_STUB(33) COM_STUB(34) COM_STUB(35) COM_STUB(36) COM_STUB(37) COM_STUB(38) COM_STUB(39) COM_STUB(40) COM_STUB(41) COM_STUB(42) COM_STUB(43) COM_STUB(44) COM_STUB(45) COM_STUB(46) COM_STUB(47) COM_STUB(48) COM_STUB(49) COM_STUB(50) COM_STUB(51) COM_STUB(52) COM_STUB(53) COM_STUB(54) COM_STUB(55) COM_STUB(56) COM_STUB(57) COM_STUB(58) COM_STUB(59) COM_STUB(60) COM_STUB(61) COM_STUB(62) COM_STUB(63) 
 static Ac4Fn com_stubs[64]={
- com_stub_0,com_stub_1,com_stub_2,com_stub_3,com_stub_4,com_stub_5,com_stub_6,com_stub_7,
- com_stub_8,com_stub_9,com_stub_10,com_stub_11,com_stub_12,com_stub_13,com_stub_14,com_stub_15,
- com_stub_16,com_stub_17,com_stub_18,com_stub_19,com_stub_20,com_stub_21,com_stub_22,com_stub_23,
- com_stub_24,com_stub_25,com_stub_26,com_stub_27,com_stub_28,com_stub_29,com_stub_30,com_stub_31,
- com_stub_32,com_stub_33,com_stub_34,com_stub_35,com_stub_36,com_stub_37,com_stub_38,com_stub_39,
- com_stub_40,com_stub_41,com_stub_42,com_stub_43,com_stub_44,com_stub_45,com_stub_46,com_stub_47,
- com_stub_48,com_stub_49,com_stub_50,com_stub_51,com_stub_52,com_stub_53,com_stub_54,com_stub_55,
- com_stub_56,com_stub_57,com_stub_58,com_stub_59,com_stub_60,com_stub_61,com_stub_62,com_stub_63};
-static void com_stub_tc_0(Cpu*c){ com_dispatch_thiscall(c,0); }
-static void com_stub_tc_1(Cpu*c){ com_dispatch_thiscall(c,1); }
-static void com_stub_tc_2(Cpu*c){ com_dispatch_thiscall(c,2); }
-static void com_stub_tc_3(Cpu*c){ com_dispatch_thiscall(c,3); }
-static void com_stub_tc_4(Cpu*c){ com_dispatch_thiscall(c,4); }
-static void com_stub_tc_5(Cpu*c){ com_dispatch_thiscall(c,5); }
-static void com_stub_tc_6(Cpu*c){ com_dispatch_thiscall(c,6); }
-static void com_stub_tc_7(Cpu*c){ com_dispatch_thiscall(c,7); }
+ com_stub_0,com_stub_1,com_stub_2,com_stub_3,com_stub_4,com_stub_5,com_stub_6,com_stub_7,com_stub_8,com_stub_9,com_stub_10,com_stub_11,com_stub_12,com_stub_13,com_stub_14,com_stub_15,com_stub_16,com_stub_17,com_stub_18,com_stub_19,com_stub_20,com_stub_21,com_stub_22,com_stub_23,com_stub_24,com_stub_25,com_stub_26,com_stub_27,com_stub_28,com_stub_29,com_stub_30,com_stub_31,com_stub_32,com_stub_33,com_stub_34,com_stub_35,com_stub_36,com_stub_37,com_stub_38,com_stub_39,com_stub_40,com_stub_41,com_stub_42,com_stub_43,com_stub_44,com_stub_45,com_stub_46,com_stub_47,com_stub_48,com_stub_49,com_stub_50,com_stub_51,com_stub_52,com_stub_53,com_stub_54,com_stub_55,com_stub_56,com_stub_57,com_stub_58,com_stub_59,com_stub_60,com_stub_61,com_stub_62,com_stub_63};
+/* Round24 Steam traced interfaces. Old fake COM: 8 thiscall stubs
+ * cycling method%8, every method returned 1 and cleaned ZERO stack
+ * args (thiscall callee-cleanup: any Steam method with args left
+ * esp high and corrupted the caller), and every SteamUserStats()
+ * call minted a fresh object (real API returns a singleton).
+ * Tables below are the 2013-era SDK vtable order/nargs for the
+ * three interfaces the guest imports; returns keep the proven
+ * eax=1 shape, out-params are zeroed, string getters return a
+ * cached empty string, 64-bit getters zero edx. */
+typedef struct { const char*name; int8_t nargs; int8_t out_arg;
+                 int8_t kind; } SteamMethod; /* kind 0 int 1 str 2 id64 */
+#define SM(n,a,o,k) {n,a,o,k}
+static const SteamMethod steam_stats_m[]={
+ SM("RequestCurrentStats",0,-1,0),SM("GetStatI",2,1,0),
+ SM("GetStatF",2,1,0),SM("SetStatI",2,-1,0),SM("SetStatF",2,-1,0),
+ SM("UpdateAvgRateStat",4,-1,0),SM("GetAchievement",2,1,0),
+ SM("SetAchievement",1,-1,0),SM("ClearAchievement",1,-1,0),
+ SM("GetAchievementAndUnlockTime",3,1,0),SM("StoreStats",0,-1,0),
+ SM("GetAchievementIcon",1,-1,0),
+ SM("GetAchievementDisplayAttribute",2,-1,1),
+ SM("IndicateAchievementProgress",3,-1,0),
+ SM("GetNumAchievements",0,-1,0),SM("GetAchievementName",1,-1,1),
+ SM("RequestUserStats",2,-1,0),SM("GetUserStatI",4,3,0),
+ SM("GetUserStatF",4,3,0),SM("GetUserAchievement",4,3,0),
+ SM("ResetAllStats",1,-1,0),SM("FindOrCreateLeaderboard",3,-1,0),
+ SM("FindLeaderboard",1,-1,0),SM("GetLeaderboardName",1,-1,1),
+ SM("GetLeaderboardEntryCount",1,-1,0),
+ SM("GetLeaderboardSortMethod",1,-1,0),
+ SM("GetLeaderboardDisplayType",1,-1,0),
+ SM("DownloadLeaderboardEntries",4,-1,0),
+ SM("DownloadLeaderboardEntriesForUsers",3,-1,0),
+ SM("GetDownloadedLeaderboardEntry",5,2,0),
+ SM("UploadLeaderboardScore",5,-1,0),
+ SM("GetNumberOfCurrentPlayers",0,-1,0),
+ SM("RequestGlobalStats",1,-1,0),SM("GetGlobalStatI",2,1,0),
+ SM("GetGlobalStatD",2,1,0),SM("GetGlobalStatHistoryI",3,1,0),
+ SM("GetGlobalStatHistoryD",3,1,0)};
+static const SteamMethod steam_utils_m[]={
+ SM("GetSecondsSinceAppActive",0,-1,0),
+ SM("GetSecondsSinceComputerActive",0,-1,0),
+ SM("GetConnectedUniverse",0,-1,0),SM("GetServerRealTime",0,-1,0),
+ SM("GetIPCountry",0,-1,1),SM("GetImageSize",3,1,0),
+ SM("GetImageRGBA",3,-1,0),SM("GetCSERIPPort",2,0,0),
+ SM("GetCurrentBatteryPower",0,-1,0),SM("GetAppID",0,-1,0),
+ SM("SetOverlayNotificationPosition",1,-1,0),
+ SM("IsAPICallCompleted",3,2,0),SM("GetAPICallFailureReason",2,-1,0),
+ SM("GetAPICallResult",6,4,0),SM("RunFrame",0,-1,0),
+ SM("GetIPCCallCount",0,-1,0),SM("SetWarningMessageHook",1,-1,0),
+ SM("IsOverlayEnabled",0,-1,0),SM("BOverlayNeedsPresent",0,-1,0),
+ SM("CheckFileSignature",1,-1,0),SM("ShowGamepadTextInput",5,-1,0),
+ SM("GetEnteredGamepadTextLength",0,-1,0),
+ SM("GetEnteredGamepadText",2,-1,0),SM("GetSteamUILanguage",0,-1,1),
+ SM("IsSteamRunningInVR",0,-1,0),
+ SM("SetOverlayNotificationInset",2,-1,0),
+ SM("IsSteamInBigPictureMode",0,-1,0),SM("StartVRDashboard",0,-1,0),
+ SM("IsVRHeadsetStreamingEnabled",0,-1,0),
+ SM("SetVRHeadsetStreamingEnabled",1,-1,0),
+ SM("IsSteamChinaLauncher",0,-1,0)};
+static const SteamMethod steam_friends_m[]={
+ SM("GetPersonaName",0,-1,1),SM("SetPersonaName",1,-1,0),
+ SM("GetPersonaState",0,-1,0),SM("GetFriendCount",1,-1,0),
+ SM("GetFriendByIndex",2,-1,2),SM("GetFriendRelationship",2,-1,0),
+ SM("GetFriendPersonaState",2,-1,0),SM("GetFriendPersonaName",2,-1,1),
+ SM("GetFriendGamePlayed",3,2,0),
+ SM("GetFriendPersonaNameHistory",3,-1,1),
+ SM("GetFriendSteamLevel",2,-1,0),SM("GetPlayerNickname",2,-1,1),
+ SM("GetFriendsGroupCount",0,-1,0),
+ SM("GetFriendsGroupIDByIndex",1,-1,0),
+ SM("GetFriendsGroupName",1,-1,1),
+ SM("GetFriendsGroupMembersCount",1,-1,0),
+ SM("GetFriendsGroupMembersList",3,-1,0),SM("HasFriend",3,-1,0),
+ SM("GetClanCount",0,-1,0),SM("GetClanByIndex",1,-1,2),
+ SM("GetClanName",2,-1,1),SM("GetClanTag",2,-1,1),
+ SM("GetClanActivityCounts",5,2,0),
+ SM("DownloadClanActivityCounts",2,-1,0),
+ SM("GetFriendCountFromSource",2,-1,0),
+ SM("GetFriendFromSourceByIndex",3,-1,2),
+ SM("IsUserInSource",4,-1,0),SM("SetInGameVoiceSpeaking",3,-1,0),
+ SM("ActivateGameOverlay",1,-1,0),
+ SM("ActivateGameOverlayToUser",3,-1,0),
+ SM("ActivateGameOverlayToWebPage",1,-1,0),
+ SM("ActivateGameOverlayToStore",2,-1,0),SM("SetPlayedWith",2,-1,0),
+ SM("ActivateGameOverlayInviteDialog",2,-1,0),
+ SM("GetSmallFriendAvatar",2,-1,0),SM("GetMediumFriendAvatar",2,-1,0),
+ SM("GetLargeFriendAvatar",2,-1,0),
+ SM("RequestUserInformation",3,-1,0),
+ SM("RequestClanOfficerList",2,-1,0),SM("GetClanOwner",2,-1,2),
+ SM("GetClanOfficerCount",2,-1,0),
+ SM("GetClanOfficerByIndex",3,-1,2),SM("GetUserRestrictions",0,-1,0)};
+static const struct{const char*name; const SteamMethod*m; int n;}
+steam_ifaces[3]={
+ {"SteamUserStats",steam_stats_m,
+  (int)(sizeof steam_stats_m/sizeof steam_stats_m[0])},
+ {"SteamUtils",steam_utils_m,
+  (int)(sizeof steam_utils_m/sizeof steam_utils_m[0])},
+ {"SteamFriends",steam_friends_m,
+  (int)(sizeof steam_friends_m/sizeof steam_friends_m[0])}};
+static uint32_t steam_vtables[3], steam_objs[3], steam_empty_str;
+static void steam_dispatch(Cpu*c,int iface,int method){
+    N24(steam_method);
+    const SteamMethod*M=(method<steam_ifaces[iface].n)?
+        &steam_ifaces[iface].m[method]:NULL;
+    static unsigned sn[3][48]; unsigned k=0;
+    if(method<48) k=++sn[iface][method];
+    if(k<=2||k%1000==0)
+        fprintf(stderr,"AC4 Steam %s::%s #%u this=0x%x args=%08x %08x %08x\n",
+            steam_ifaces[iface].name,M?M->name:"?",k,c->ecx,
+            arg(c,0),arg(c,1),arg(c,2));
+    uint32_t ret=1;
+    if(M&&M->out_arg>=0&&gok(c,arg(c,M->out_arg),4)){
+        mem_w32(c,arg(c,M->out_arg),0);
+        if(M->out_arg+1<M->nargs&&gok(c,arg(c,M->out_arg+1),4)&&
+           method==9) mem_w32(c,arg(c,M->out_arg+1),0); }
+    if(M&&M->kind==1){
+        if(!steam_empty_str) steam_empty_str=guest_dup(c,"");
+        ret=steam_empty_str; }
+    if(M&&M->kind==2){ ret=0; c->edx=0; }
+    /* GetImageSize second out, GetCSERIPPort port out */
+    if(iface==1&&method==5&&gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),0);
+    if(iface==1&&method==7&&gok(c,arg(c,1),2)) mem_w16(c,arg(c,1),0);
+    ret_s(c,ret,M?M->nargs:0); }
+#define STEAM_STUB(i,m) static void steam_stub_##i##_##m(Cpu*c){ \
+    steam_dispatch(c,i,m); }
+STEAM_STUB(0,0)
+STEAM_STUB(0,1)
+STEAM_STUB(0,2)
+STEAM_STUB(0,3)
+STEAM_STUB(0,4)
+STEAM_STUB(0,5)
+STEAM_STUB(0,6)
+STEAM_STUB(0,7)
+STEAM_STUB(0,8)
+STEAM_STUB(0,9)
+STEAM_STUB(0,10)
+STEAM_STUB(0,11)
+STEAM_STUB(0,12)
+STEAM_STUB(0,13)
+STEAM_STUB(0,14)
+STEAM_STUB(0,15)
+STEAM_STUB(0,16)
+STEAM_STUB(0,17)
+STEAM_STUB(0,18)
+STEAM_STUB(0,19)
+STEAM_STUB(0,20)
+STEAM_STUB(0,21)
+STEAM_STUB(0,22)
+STEAM_STUB(0,23)
+STEAM_STUB(0,24)
+STEAM_STUB(0,25)
+STEAM_STUB(0,26)
+STEAM_STUB(0,27)
+STEAM_STUB(0,28)
+STEAM_STUB(0,29)
+STEAM_STUB(0,30)
+STEAM_STUB(0,31)
+STEAM_STUB(0,32)
+STEAM_STUB(0,33)
+STEAM_STUB(0,34)
+STEAM_STUB(0,35)
+STEAM_STUB(0,36)
+STEAM_STUB(0,37)
+STEAM_STUB(0,38)
+STEAM_STUB(0,39)
+STEAM_STUB(0,40)
+STEAM_STUB(0,41)
+STEAM_STUB(0,42)
+STEAM_STUB(0,43)
+STEAM_STUB(0,44)
+STEAM_STUB(0,45)
+STEAM_STUB(0,46)
+STEAM_STUB(0,47)
+STEAM_STUB(1,0)
+STEAM_STUB(1,1)
+STEAM_STUB(1,2)
+STEAM_STUB(1,3)
+STEAM_STUB(1,4)
+STEAM_STUB(1,5)
+STEAM_STUB(1,6)
+STEAM_STUB(1,7)
+STEAM_STUB(1,8)
+STEAM_STUB(1,9)
+STEAM_STUB(1,10)
+STEAM_STUB(1,11)
+STEAM_STUB(1,12)
+STEAM_STUB(1,13)
+STEAM_STUB(1,14)
+STEAM_STUB(1,15)
+STEAM_STUB(1,16)
+STEAM_STUB(1,17)
+STEAM_STUB(1,18)
+STEAM_STUB(1,19)
+STEAM_STUB(1,20)
+STEAM_STUB(1,21)
+STEAM_STUB(1,22)
+STEAM_STUB(1,23)
+STEAM_STUB(1,24)
+STEAM_STUB(1,25)
+STEAM_STUB(1,26)
+STEAM_STUB(1,27)
+STEAM_STUB(1,28)
+STEAM_STUB(1,29)
+STEAM_STUB(1,30)
+STEAM_STUB(1,31)
+STEAM_STUB(1,32)
+STEAM_STUB(1,33)
+STEAM_STUB(1,34)
+STEAM_STUB(1,35)
+STEAM_STUB(1,36)
+STEAM_STUB(1,37)
+STEAM_STUB(1,38)
+STEAM_STUB(1,39)
+STEAM_STUB(1,40)
+STEAM_STUB(1,41)
+STEAM_STUB(1,42)
+STEAM_STUB(1,43)
+STEAM_STUB(1,44)
+STEAM_STUB(1,45)
+STEAM_STUB(1,46)
+STEAM_STUB(1,47)
+STEAM_STUB(2,0)
+STEAM_STUB(2,1)
+STEAM_STUB(2,2)
+STEAM_STUB(2,3)
+STEAM_STUB(2,4)
+STEAM_STUB(2,5)
+STEAM_STUB(2,6)
+STEAM_STUB(2,7)
+STEAM_STUB(2,8)
+STEAM_STUB(2,9)
+STEAM_STUB(2,10)
+STEAM_STUB(2,11)
+STEAM_STUB(2,12)
+STEAM_STUB(2,13)
+STEAM_STUB(2,14)
+STEAM_STUB(2,15)
+STEAM_STUB(2,16)
+STEAM_STUB(2,17)
+STEAM_STUB(2,18)
+STEAM_STUB(2,19)
+STEAM_STUB(2,20)
+STEAM_STUB(2,21)
+STEAM_STUB(2,22)
+STEAM_STUB(2,23)
+STEAM_STUB(2,24)
+STEAM_STUB(2,25)
+STEAM_STUB(2,26)
+STEAM_STUB(2,27)
+STEAM_STUB(2,28)
+STEAM_STUB(2,29)
+STEAM_STUB(2,30)
+STEAM_STUB(2,31)
+STEAM_STUB(2,32)
+STEAM_STUB(2,33)
+STEAM_STUB(2,34)
+STEAM_STUB(2,35)
+STEAM_STUB(2,36)
+STEAM_STUB(2,37)
+STEAM_STUB(2,38)
+STEAM_STUB(2,39)
+STEAM_STUB(2,40)
+STEAM_STUB(2,41)
+STEAM_STUB(2,42)
+STEAM_STUB(2,43)
+STEAM_STUB(2,44)
+STEAM_STUB(2,45)
+STEAM_STUB(2,46)
+STEAM_STUB(2,47)
+static Ac4Fn steam_stubs[3][48]={
+ {steam_stub_0_0,steam_stub_0_1,steam_stub_0_2,steam_stub_0_3,steam_stub_0_4,steam_stub_0_5,steam_stub_0_6,steam_stub_0_7,steam_stub_0_8,steam_stub_0_9,steam_stub_0_10,steam_stub_0_11,steam_stub_0_12,steam_stub_0_13,steam_stub_0_14,steam_stub_0_15,steam_stub_0_16,steam_stub_0_17,steam_stub_0_18,steam_stub_0_19,steam_stub_0_20,steam_stub_0_21,steam_stub_0_22,steam_stub_0_23,steam_stub_0_24,steam_stub_0_25,steam_stub_0_26,steam_stub_0_27,steam_stub_0_28,steam_stub_0_29,steam_stub_0_30,steam_stub_0_31,steam_stub_0_32,steam_stub_0_33,steam_stub_0_34,steam_stub_0_35,steam_stub_0_36,steam_stub_0_37,steam_stub_0_38,steam_stub_0_39,steam_stub_0_40,steam_stub_0_41,steam_stub_0_42,steam_stub_0_43,steam_stub_0_44,steam_stub_0_45,steam_stub_0_46,steam_stub_0_47},
+ {steam_stub_1_0,steam_stub_1_1,steam_stub_1_2,steam_stub_1_3,steam_stub_1_4,steam_stub_1_5,steam_stub_1_6,steam_stub_1_7,steam_stub_1_8,steam_stub_1_9,steam_stub_1_10,steam_stub_1_11,steam_stub_1_12,steam_stub_1_13,steam_stub_1_14,steam_stub_1_15,steam_stub_1_16,steam_stub_1_17,steam_stub_1_18,steam_stub_1_19,steam_stub_1_20,steam_stub_1_21,steam_stub_1_22,steam_stub_1_23,steam_stub_1_24,steam_stub_1_25,steam_stub_1_26,steam_stub_1_27,steam_stub_1_28,steam_stub_1_29,steam_stub_1_30,steam_stub_1_31,steam_stub_1_32,steam_stub_1_33,steam_stub_1_34,steam_stub_1_35,steam_stub_1_36,steam_stub_1_37,steam_stub_1_38,steam_stub_1_39,steam_stub_1_40,steam_stub_1_41,steam_stub_1_42,steam_stub_1_43,steam_stub_1_44,steam_stub_1_45,steam_stub_1_46,steam_stub_1_47},
+ {steam_stub_2_0,steam_stub_2_1,steam_stub_2_2,steam_stub_2_3,steam_stub_2_4,steam_stub_2_5,steam_stub_2_6,steam_stub_2_7,steam_stub_2_8,steam_stub_2_9,steam_stub_2_10,steam_stub_2_11,steam_stub_2_12,steam_stub_2_13,steam_stub_2_14,steam_stub_2_15,steam_stub_2_16,steam_stub_2_17,steam_stub_2_18,steam_stub_2_19,steam_stub_2_20,steam_stub_2_21,steam_stub_2_22,steam_stub_2_23,steam_stub_2_24,steam_stub_2_25,steam_stub_2_26,steam_stub_2_27,steam_stub_2_28,steam_stub_2_29,steam_stub_2_30,steam_stub_2_31,steam_stub_2_32,steam_stub_2_33,steam_stub_2_34,steam_stub_2_35,steam_stub_2_36,steam_stub_2_37,steam_stub_2_38,steam_stub_2_39,steam_stub_2_40,steam_stub_2_41,steam_stub_2_42,steam_stub_2_43,steam_stub_2_44,steam_stub_2_45,steam_stub_2_46,steam_stub_2_47},
+};
+static uint32_t steam_iface_obj(Cpu*c,int iface){
+    N24(steam_iface);
+    if(steam_objs[iface]) return steam_objs[iface];
+    if(!steam_vtables[iface]){
+        steam_vtables[iface]=ac4_heap_alloc(c,48*4,1);
+        for(int m=0;m<48;m++){
+            uint32_t va=0x7e180000u+(uint32_t)iface*0x1000u+4u*(uint32_t)m;
+            mem_w32(c,steam_vtables[iface]+4u*(uint32_t)m,va);
+            ac4_register_fn_dynamic(va,steam_stubs[iface][m]); } }
+    steam_objs[iface]=ac4_heap_alloc(c,64,1);
+    if(steam_objs[iface]) mem_w32(c,steam_objs[iface],steam_vtables[iface]);
+    fprintf(stderr,"AC4 Steam singleton %s at 0x%x\n",
+            steam_ifaces[iface].name,steam_objs[iface]);
+    return steam_objs[iface]; }
 uint32_t ac4_fake_com(Cpu*c,const char*name){
-    int thiscall = strncmp(name,"Steam",5)==0;
-    if(thiscall && !com_vtable_thiscall_va){
-        static Ac4Fn tc[8]={com_stub_tc_0,com_stub_tc_1,com_stub_tc_2,com_stub_tc_3,
-                            com_stub_tc_4,com_stub_tc_5,com_stub_tc_6,com_stub_tc_7};
-        com_vtable_thiscall_va=ac4_heap_alloc(c,COM_METHODS*4,1);
-        for(int i=0;i<COM_METHODS;i++){
-            uint32_t va=COM_VA_BASE+0x10000+4*(uint32_t)i;
-            mem_w32(c,com_vtable_thiscall_va+4*(uint32_t)i,va);
-            ac4_register_fn_dynamic(va,tc[i&7]);
-        }
-    }
+    for(int i=0;i<3;i++) if(!strcmp(name,steam_ifaces[i].name))
+        return steam_iface_obj(c,i); /* round24 traced singleton */
     if(!com_vtable_va){
         com_vtable_va=ac4_heap_alloc(c,COM_METHODS*4,1);
         for(int i=0;i<COM_METHODS;i++){
@@ -126,7 +387,7 @@ uint32_t ac4_fake_com(Cpu*c,const char*name){
         }
     }
     uint32_t obj=ac4_heap_alloc(c,64,1);
-    if(obj){ mem_w32(c,obj,thiscall?com_vtable_thiscall_va:com_vtable_va);
+    if(obj){ mem_w32(c,obj,com_vtable_va);
         if(com_count<256) com_names[com_count++]=name; }
     fprintf(stderr,"AC4 fake COM object %s at 0x%x\n",name,obj);
     return obj;
@@ -153,6 +414,7 @@ void ac4_boot_win22_stats(Ac4Win22Stats*out){
     uint64_t*dst=(uint64_t*)out; const uint64_t*src=(const uint64_t*)&win22b;
     for(unsigned i=0;i<sizeof(Ac4Win22Stats)/sizeof(uint64_t);i++)
         dst[i]+=__atomic_load_n(&src[i],__ATOMIC_RELAXED); }
+
 static void set_last_err(Cpu*c,uint32_t e){ ac4_teb_w32(c,0x34,e); }
 static int ci_eq_b(const char*a,const char*b){
     while(*a&&*b){ char x=*a++,y=*b++;
@@ -772,11 +1034,21 @@ void ac4_boot_timeGetTime(Cpu*c){ uint32_t v=(uint32_t)ac4_k32_tick_ms();
       if(mt){ n++; if(n<=3||n%1000==0) fprintf(stderr,
         "[mv16] timeGetTime #%u -> %u ret=%x\n",n,v,mem_r32(c,c->esp)); } }
     ret_s(c,v,0); }
-void ac4_boot_InternetSetCookieExA(Cpu*c){ ret_s(c,1,5); }
+void ac4_boot_InternetSetCookieExA(Cpu*c){ N24(ws_cookie);
+    /* Offline: accept only well-formed (url,name,data); a NULL
+     * url/name was silently "stored" before. */
+    if(!arg(c,0)||!arg(c,1)){ set_last_err(c,87); ret_s(c,0,5); return; }
+    ret_s(c,1,5); }
 uint32_t ac4_dinput_new(Cpu*c); /* traced table below */
 void ac4_boot_DirectInput8Create(Cpu*c){
-    if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),ac4_dinput_new(c));
-    ret_s(c,0,5); }
+    N24(di_create);
+    /* Round24: NULL ppvOut returned DI_OK with nothing written;
+     * dwVersion is DIRECTINPUT_VERSION 0x0800 (census others,
+     * still accept: guest-proven value unknown). */
+    if(!gok(c,arg(c,3),4)){ ret_s(c,0x80004003u,5); return; }
+    mem_w32(c,arg(c,3),0);
+    mem_w32(c,arg(c,3),ac4_dinput_new(c));
+    ret_s(c,mem_r32(c,arg(c,3))?0:0x8007000eu,5); }
 /* Phase 32 pad census / pad-from-boot (discovery only, env-gated,
  * default off = exact prior behaviour):
  * AC4_PAD_CONNECTED=1 connects the synthetic pad before the game's
@@ -811,24 +1083,37 @@ static void pad32_log(const char*what,Cpu*c,int connected,uint16_t buttons){
     last[idx]=buttons; memcpy(last_ax[idx],ax,sizeof ax); }
 void ac4_boot_XINPUT1_3_Ordinal2(Cpu*c){ /* XInputGetState */
     /* Phase 29: pad state from AC4Input/GCController via input_state;
-     * disconnected (host default) keeps ERROR_DEVICE_NOT_CONNECTED. */
-    uint8_t st[16]; pad32_boot_connect();
+     * disconnected (host default) keeps ERROR_DEVICE_NOT_CONNECTED.
+     * Round24: user>3 / NULL state were answered as a normal
+     * disconnected pad (and success-with-no-write when connected). */
+    uint8_t st[16]; pad32_boot_connect(); N24(xi_state);
+    if(arg(c,0)>3){ N24(xi_bad_user); ret_s(c,1167,2); return; }
+    if(!gok(c,arg(c,1),16)){ N24(xi_bad_arg); ret_s(c,160,2); return; }
     if(arg(c,0)==0&&ac4_input_fill_xinput(st)){
         pad32_log("Ordinal2",c,1,(uint16_t)(st[4]|(st[5]<<8)));
-        if(gok(c,arg(c,1),16)) memcpy(c->mem+arg(c,1),st,16);
+        memcpy(c->mem+arg(c,1),st,16);
         ret_s(c,0,2); return; }
+    N24(xi_notconn);
     pad32_log("Ordinal2",c,0,0);
-    if(gok(c,arg(c,1),16)) memset(c->mem+arg(c,1),0,16);
+    memset(c->mem+arg(c,1),0,16);
     ret_s(c,1167,2); } /* ERROR_DEVICE_NOT_CONNECTED */
 void ac4_boot_XINPUT1_3_Ordinal3(Cpu*c){ /* SetState (rumble: accepted
     * when pad connected, no motor on touch; honest not-connected else) */
-    uint8_t st[16]; pad32_boot_connect();
-    int conn=ac4_input_fill_xinput(st)?1:0;
+    uint8_t st[16]; pad32_boot_connect(); N24(xi_rumble);
+    if(arg(c,0)>3){ N24(xi_bad_user); ret_s(c,1167,2); return; }
+    if(!gok(c,arg(c,1),4)){ N24(xi_bad_arg); ret_s(c,160,2); return; }
+    int conn=(arg(c,0)==0&&ac4_input_fill_xinput(st))?1:0;
+    if(!conn) N24(xi_notconn);
     pad32_log("Ordinal3",c,conn,conn?(uint16_t)(st[4]|(st[5]<<8)):0);
     ret_s(c,conn?0:1167,2); }
 void ac4_boot_XINPUT1_3_Ordinal4(Cpu*c){ /* GetCapabilities */
-    uint8_t st[16]; pad32_boot_connect();
-    if(arg(c,0)==0&&ac4_input_fill_xinput(st)&&gok(c,arg(c,2),20)){
+    uint8_t st[16]; pad32_boot_connect(); N24(xi_caps);
+    if(arg(c,0)>3){ N24(xi_bad_user); ret_s(c,1167,3); return; }
+    /* dwFlags: 0 or XINPUT_FLAG_GAMEPAD(1) only; NULL caps was
+     * answered 1167 even with a pad connected. */
+    if(arg(c,1)>1||!gok(c,arg(c,2),20)){
+        N24(xi_bad_arg); ret_s(c,160,3); return; }
+    if(arg(c,0)==0&&ac4_input_fill_xinput(st)){
         pad32_log("Ordinal4",c,1,(uint16_t)(st[4]|(st[5]<<8)));
         memset(c->mem+arg(c,2),0,20); c->mem[arg(c,2)]=1; /* type gamepad */
         c->mem[arg(c,2)+1]=1; /* subtype */
@@ -843,7 +1128,9 @@ void ac4_boot_XINPUT1_3_Ordinal4(Cpu*c){ /* GetCapabilities */
         mem_w16(c,arg(c,2)+12,32767); mem_w16(c,arg(c,2)+14,32767);
         mem_w16(c,arg(c,2)+16,255); mem_w16(c,arg(c,2)+18,255);
         ret_s(c,0,3); return; }
+    N24(xi_notconn);
     pad32_log("Ordinal4",c,0,0);
+    memset(c->mem+arg(c,2),0,20);
     ret_s(c,1167,3); }
 void ac4_boot_CoInitialize(Cpu*c){ ret_s(c,0,1); }
 void ac4_boot_CoInitializeEx(Cpu*c){ ret_s(c,0,2); }
@@ -2054,16 +2341,41 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
         fprintf(stderr,"[dinput] %s::%s #%u this=0x%x args=%08x %08x %08x %08x\n",
         I->name,M->name,dn,arg(c,0),arg(c,1),arg(c,2),arg(c,3),arg(c,4)); }
     uint32_t ret=0;
-    if(method==0){ if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),arg(c,0)); }
-    else if(method==1||method==2) ret=2;
+    if(method==0){ if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),arg(c,0));
+        else ret=0x80004003u; }
+    else if(method==1||method==2){ /* AddRef/Release: real refcount
+        * (was constant 2; object fields +8 acquired +12 fmt size
+        * +16 refcount +20 buffer size). Never freed: guest may
+        * reuse after Release, heap slot is one 64B alloc. */
+        N24(di_ref);
+        uint32_t obj=arg(c,0);
+        int32_t rc=gok(c,obj+16,4)?(int32_t)mem_r32(c,obj+16):1;
+        rc+=method==1?1:-1; if(rc<0)rc=0;
+        if(gok(c,obj+16,4)) mem_w32(c,obj+16,(uint32_t)rc);
+        ret=(uint32_t)rc; }
     else if(iface==0&&method==3){ /* CreateDevice(guid,ppv,unk) */
-        uint32_t out=arg(c,2),obj=dinput_new_iface(c,1);
+        N24(di_device);
+        uint32_t out=arg(c,2);
         uint32_t kind=gok(c,arg(c,1),4)?mem_r32(c,arg(c,1)):0;
-        if(obj) mem_w32(c,obj+4,kind); /* SysKeyboard/SysMouse guid lo */
-        if(gok(c,out,4)) mem_w32(c,out,obj);
+        if(!gok(c,out,4)) ret=0x80004003u;
+        else if(kind!=0x6f1d2b61u&&kind!=0x6f1d2b60u){
+            /* Round24: unknown GUID (joystick etc) minted a fake
+             * device EnumObjects then treated as a mouse. No such
+             * device exists here: DIERR_DEVICENOTREG, *out=NULL. */
+            N24(di_device_unknown); mem_w32(c,out,0);
+            ret=0x80040154u; }
+        else { uint32_t obj=dinput_new_iface(c,1);
+            if(obj) mem_w32(c,obj+4,kind); /* SysKeyboard/SysMouse */
+            mem_w32(c,out,obj);
+            if(!obj) ret=0x8007000eu; }
     }
+    else if(iface==0&&method==5){ /* GetDeviceStatus(guid) */
+        uint32_t kind=gok(c,arg(c,1),4)?mem_r32(c,arg(c,1)):0;
+        ret=(kind==0x6f1d2b61u||kind==0x6f1d2b60u)?0:0x80040154u; }
     else if(iface==0&&method==4){ /* EnumDevices(class,cb,ref,flags) */
+        N24(di_enum);
         uint32_t cls=arg(c,1),cb=arg(c,2),ref=arg(c,3);
+        if(!cb) ret=0x80004003u; else {
         uint32_t inst=ac4_heap_alloc(c,0x244,1);
         /* keyboard + mouse instances; class filter: 0 all,2 pointer,
          * 3 keyboard,4 gamectrl (none). DIDEVICEINSTANCE 0x244. */
@@ -2083,7 +2395,7 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
             ac4_call(c,cb);
             c->esp=save_esp;
             if(!c->eax) break; /* DIENUM_STOP */
-        }
+        } }
     }
     else if(iface==1&&method==4){ /* EnumObjects(callback,pvRef,flags) */
         uint32_t cb=arg(c,1),ref=arg(c,2),kind=mem_r32(c,arg(c,0)+4);
@@ -2119,6 +2431,80 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
         uint32_t out=arg(c,1+M->out_arg);
         if(gok(c,out,4)) mem_w32(c,out,dinput_new_iface(c,M->out_iface));
     }
+    else if(iface==1&&method==3){ /* GetCapabilities(DIDEVCAPS*) */
+        N24(di_caps);
+        uint32_t out=arg(c,1),kind=mem_r32(c,arg(c,0)+4);
+        uint32_t sz=gok(c,out,4)?mem_r32(c,out):0;
+        if(!gok(c,out,44)||sz<44) ret=0x80070057u; /* DIERR_INVALIDPARAM */
+        else { int kb=kind==0x6f1d2b61u;
+            memset(c->mem+out,0,44); mem_w32(c,out,44);
+            mem_w32(c,out+4,0x00000001u); /* DIDC_ATTACHED */
+            mem_w32(c,out+8,kb?0x13u:0x12u); /* dwDevType */
+            mem_w32(c,out+12,kb?0:3);    /* dwAxes */
+            mem_w32(c,out+16,kb?256:8);  /* dwButtons */
+            mem_w32(c,out+20,0);          /* dwPOVs */ }
+    }
+    else if(iface==1&&(method==5||method==6)){ /* Get/SetProperty */
+        N24(di_prop);
+        /* rguidProp is a small integer for DIPROP_* (RANGE=4,
+         * DEADZONE=5, SATURATION=6, BUFFERSIZE=1, AXISMODE=2);
+         * header DIPROPHEADER{dwSize,dwHeaderSize,dwObj,dwHow}.
+         * Was DI_OK with the struct left as guest garbage. */
+        uint32_t prop=arg(c,1),hdr=arg(c,2);
+        if(prop>0xffffu||!gok(c,hdr,16)) ret=0x80070057u;
+        else if(method==6){ /* SetProperty */
+            if(prop==1&&gok(c,hdr+16,4))
+                mem_w32(c,arg(c,0)+20,mem_r32(c,hdr+16));
+        } else { uint32_t sz=mem_r32(c,hdr);
+            if(sz>=24&&gok(c,hdr,24)){
+                if(prop==4){ mem_w32(c,hdr+16,(uint32_t)-10000);
+                             mem_w32(c,hdr+20,10000); }
+                else if(prop==5) mem_w32(c,hdr+16,0);
+                else if(prop==6) mem_w32(c,hdr+16,10000);
+                else if(prop==1) mem_w32(c,hdr+16,
+                                         mem_r32(c,arg(c,0)+20));
+                else if(prop==2) mem_w32(c,hdr+16,0); /* DIPROPAXISMODE_REL */
+                else ret=0x80004001u; /* DIERR_UNSUPPORTED */
+            } else ret=0x80070057u; }
+    }
+    else if(iface==1&&(method==7||method==8)){ /* Acquire/Unacquire */
+        N24(di_acquire);
+        mem_w32(c,arg(c,0)+8,method==7?1:0);
+        ret=method==7?0:0; /* DI_OK / DI_NOEFFECT both 0/1: keep 0 */
+    }
+    else if(iface==1&&method==11){ /* SetDataFormat(DIDATAFORMAT*) */
+        uint32_t fmt=arg(c,1);
+        if(!gok(c,fmt,20)) ret=0x80070057u;
+        else mem_w32(c,arg(c,0)+12,mem_r32(c,fmt+12)); /* dwDataSize */
+    }
+    else if(iface==1&&method==14){ /* GetObjectInfo(inst,dwObj,dwHow) */
+        uint32_t out=arg(c,1),kind=mem_r32(c,arg(c,0)+4);
+        uint32_t sz=gok(c,out,4)?mem_r32(c,out):0;
+        if(!gok(c,out,32)||sz<32) ret=0x80070057u;
+        else { uint32_t n=sz<0x208?sz:0x208;
+            memset(c->mem+out,0,n); mem_w32(c,out,sz);
+            mem_w32(c,out+20,arg(c,2)); /* dwOfs echo */
+            put_str(c,out+32,kind==0x6f1d2b61u?"Key":"Button",
+                    (n>32?n-32:0)<260?(n>32?n-32:0):260); }
+    }
+    else if(iface==1&&method==15){ /* GetDeviceInfo(DIDEVICEINSTANCE*) */
+        uint32_t out=arg(c,1),kind=mem_r32(c,arg(c,0)+4);
+        uint32_t sz=gok(c,out,4)?mem_r32(c,out):0;
+        if(!gok(c,out,40)||sz<40) ret=0x80070057u;
+        else { int kb=kind==0x6f1d2b61u;
+            uint32_t n=sz<0x244?sz:0x244;
+            memset(c->mem+out,0,n); mem_w32(c,out,sz);
+            static const uint8_t tail[12]={0xa0,0xd5,0xcf,0x11,0xbf,
+                0xc7,0x44,0x45,0x53,0x54,0,0};
+            mem_w32(c,out+4,kind); memcpy(c->mem+out+8,tail,12);
+            mem_w32(c,out+20,kind); memcpy(c->mem+out+24,tail,12);
+            mem_w32(c,out+36,kb?0x13u:0x12u);
+            if(n>40) put_str(c,out+40,kb?"AC4 Keyboard":"AC4 Mouse",
+                             (n-40)<260?(n-40):260); }
+    }
+    else if(iface==1&&method==25){ /* Poll: state always current;
+        * DI_OK kept even unacquired (guarded poll path). */
+        ret=0; }
     else if(iface==1&&method==10){ /* GetDeviceData: buffered
          * path unimplemented; report 0 events truthfully instead
          * of DI_OK with the count left as guest garbage. State
@@ -2126,6 +2512,11 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
         if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),0);
     }
     else if(iface==1&&method==9){ /* GetDeviceState(cbData,lpvData) */
+        N24(di_state);
+        /* Census only: state still served unacquired (guarded
+         * proven poll path), but the verdict now proves whether
+         * the guest ever Acquires. */
+        if(!mem_r32(c,arg(c,0)+8)) N24(di_state_unacquired);
         uint32_t sz=arg(c,1),out=arg(c,2); if(sz>1024)sz=1024;
         if(gok(c,out,sz)) memset(c->mem+out,0,sz);
         /* Phase 29: fill from AC4Input bridge (touch/controller shapes).
@@ -2549,7 +2940,8 @@ static uint32_t dinput_new_iface(Cpu*c,int iface){
         }
     }
     uint32_t obj=ac4_heap_alloc(c,64,1);
-    if(obj) mem_w32(c,obj,dinput_vtables[iface]);
+    if(obj){ mem_w32(c,obj,dinput_vtables[iface]);
+             mem_w32(c,obj+16,1); /* refcount */ }
     fprintf(stderr,"[dinput] new %s at 0x%x\n",dinput_ifaces[iface].name,obj);
     return obj;
 }
@@ -2916,41 +3308,89 @@ void ac4_boot_glGetString(Cpu*c){ ret_s(c,guest_dup(c,"AC4 Metal"),1); }
 
 /* ---- GFSDK (cdecl, generic success) ---- */
 static Ac4BinkStats bink_stats; /* fwd: defined with Bink state */
-void ac4_boot_GFSDK_Generic(Cpu*c){
-    /* Round11: this logged EVERY call unbuffered -- SSAO/
-     * ShadowLib/Godrays render entry points are per-frame, so
-     * the render thread paid a stderr line per frame. Sample
-     * first 20 + every 1000th (phase89 discriminator kept),
-     * count all into the verdict. Return unchanged. */
+static void gfsdk_log(Cpu*c,const char*name){
+    /* Round11: per-frame render entry points logged EVERY call
+     * unbuffered. Sample first 20 + every 1000th, count all.
+     * Round24: named entry points (below) so the census separates
+     * SSAO/ShadowLib/Godrays and out-params get written. */
     uint64_t n=__sync_fetch_and_add(&bink_stats.gfsdk_calls,1)+1;
     if(n<=20||n%1000==0)
-        fprintf(stderr,"AC4 GFSDK generic call #%llu ret=%08x args=%08x %08x %08x (success)\n",
-            (unsigned long long)n,
-            mem_r32(c,c->esp),arg(c,0),arg(c,1),arg(c,2));
+        fprintf(stderr,"AC4 GFSDK %s call #%llu ret=%08x args=%08x %08x %08x (success)\n",
+            name,(unsigned long long)n,
+            mem_r32(c,c->esp),arg(c,0),arg(c,1),arg(c,2)); }
+void ac4_boot_GFSDK_Generic(Cpu*c){ gfsdk_log(c,"generic"); ret_c(c,0); }
+/* SSAO: status 0 = NV_SSAO_OK. No out-params in these signatures. */
+#define GFSDK_FN(name,field) void ac4_boot_GFSDK_##name(Cpu*c){ \
+    N24(field); gfsdk_log(c,#name); ret_c(c,0); }
+GFSDK_FN(SSAO_Initialize,gfsdk_ssao)
+GFSDK_FN(SSAO_SetInputDepths,gfsdk_ssao)
+GFSDK_FN(SSAO_ReleaseResources,gfsdk_ssao)
+GFSDK_FN(SSAO_RenderAO,gfsdk_ssao)
+GFSDK_FN(SSAO_SetParameters,gfsdk_ssao)
+GFSDK_FN(SSAO_SetInputNormals,gfsdk_ssao)
+GFSDK_FN(Shadow_OpenDX,gfsdk_shadow)
+GFSDK_FN(Shadow_CloseDX,gfsdk_shadow)
+GFSDK_FN(Shadow_RenderExternal,gfsdk_shadow)
+GFSDK_FN(Shadow_ClearBuffer,gfsdk_shadow)
+GFSDK_FN(Godrays_RenderVolume,gfsdk_godrays)
+GFSDK_FN(Godrays_OpenDX,gfsdk_godrays)
+GFSDK_FN(Godrays_CloseDX,gfsdk_godrays)
+void ac4_boot_GFSDK_Shadow_AddBuffer(Cpu*c){
+    /* (ctx, desc, unsigned int** outBuffer): out was left as
+     * guest garbage, later passed to Finalize/Remove. Write a
+     * deterministic zeroed buffer-id block. */
+    N24(gfsdk_shadow); gfsdk_log(c,"Shadow_AddBuffer");
+    if(gok(c,arg(c,2),4)){ uint32_t id=ac4_heap_alloc(c,64,1);
+        mem_w32(c,arg(c,2),id); N24(gfsdk_out_write); }
     ret_c(c,0); }
-void ac4_boot_GFSDK_GSA_InitializeSDK(Cpu*c){ ret_c(c,1); }
-void ac4_boot_GFSDK_GSA_ReleaseSDK(Cpu*c){ ret_c(c,0); }
-void ac4_boot_GFSDK_GSA_RegisterOption(Cpu*c){ ret_c(c,0); }
-void ac4_boot_GFSDK_GSA_RegisterResolutions(Cpu*c){ ret_c(c,0); }
-void ac4_boot_GFSDK_GSA_LoadConfigFile(Cpu*c){ ret_c(c,0); }
-void ac4_boot_GFSDK_GSA_SaveConfigFile(Cpu*c){ ret_c(c,0); }
-void ac4_boot_GFSDK_GSA_SetOptionValue(Cpu*c){ ret_c(c,0); }
-void ac4_boot_GFSDK_GSA_GetOptionValue(Cpu*c){ ret_c(c,0); }
-void ac4_boot_GFSDK_GSA_SetResolution(Cpu*c){ ret_c(c,0); }
+void ac4_boot_GFSDK_Shadow_FinalizeBuffer(Cpu*c){
+    /* (ctx, unsigned int* buffer, ID3D11ShaderResourceView** out):
+     * no shadow map exists offline; *out=NULL deterministically
+     * instead of garbage SRV the guest could bind. */
+    N24(gfsdk_shadow); gfsdk_log(c,"Shadow_FinalizeBuffer");
+    if(gok(c,arg(c,2),4)){ mem_w32(c,arg(c,2),0); N24(gfsdk_out_write); }
+    ret_c(c,0); }
+void ac4_boot_GFSDK_Shadow_RemoveBuffer(Cpu*c){
+    /* (ctx, unsigned int** buffer): null the guest handle. */
+    N24(gfsdk_shadow); gfsdk_log(c,"Shadow_RemoveBuffer");
+    if(gok(c,arg(c,1),4)){ mem_w32(c,arg(c,1),0); N24(gfsdk_out_write); }
+    ret_c(c,0); }
+void ac4_boot_GFSDK_Godrays_GetVersion(Cpu*c){
+    /* (float* version): was success with *version garbage. */
+    N24(gfsdk_godrays); gfsdk_log(c,"Godrays_GetVersion");
+    if(gok(c,arg(c,0),4)){ float v=1.0f; uint32_t u;
+        memcpy(&u,&v,4); mem_w32(c,arg(c,0),u); N24(gfsdk_out_write); }
+    ret_c(c,0); }
+void ac4_boot_GFSDK_GSA_InitializeSDK(Cpu*c){ N24(gfsdk_gsa); ret_c(c,1); }
+void ac4_boot_GFSDK_GSA_ReleaseSDK(Cpu*c){ N24(gfsdk_gsa); ret_c(c,0); }
+void ac4_boot_GFSDK_GSA_RegisterOption(Cpu*c){ N24(gfsdk_gsa); ret_c(c,0); }
+void ac4_boot_GFSDK_GSA_RegisterResolutions(Cpu*c){ N24(gfsdk_gsa); ret_c(c,0); }
+void ac4_boot_GFSDK_GSA_LoadConfigFile(Cpu*c){ N24(gfsdk_gsa); ret_c(c,0); }
+void ac4_boot_GFSDK_GSA_SaveConfigFile(Cpu*c){ N24(gfsdk_gsa); ret_c(c,0); }
+void ac4_boot_GFSDK_GSA_SetOptionValue(Cpu*c){ N24(gfsdk_gsa); ret_c(c,0); }
+void ac4_boot_GFSDK_GSA_GetOptionValue(Cpu*c){ N24(gfsdk_gsa); ret_c(c,0); }
+void ac4_boot_GFSDK_GSA_SetResolution(Cpu*c){ N24(gfsdk_gsa); ret_c(c,0); }
 void ac4_boot_GFSDK_GSA_GetResolution(Cpu*c){
+    N24(gfsdk_gsa);
     if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),ac4_display_w());
     if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),ac4_display_h());
     ret_c(c,0); }
 void ac4_boot_GFSDK_MultiRes_CreateClassInterface(Cpu*c){
     /* Interface layout unknown: honest failure (feature off) beats
-     * a fake COM object whose methods clean the wrong arg count. */
-    /* Caller-proven (86161f): single version arg 0x1332c00,
-     * interface pointer returned in eax and stored. Return NULL
-     * (feature off) rather than a fake COM with unknown methods. */
-    fprintf(stderr,"AC4 GFSDK_MultiRes_CreateClassInterface ver=0x%x (unsupported, NULL)\n",arg(c,0));
+     * a fake COM object whose methods clean the wrong arg count.
+     * Caller-proven (86161f): single version arg, interface
+     * pointer returned in eax and stored. Round24: sampled log
+     * (was every call) + census. */
+    N24(gfsdk_unsupported);
+    static unsigned mr_n; unsigned k=++mr_n;
+    if(k<=4||k%1000==0)
+        fprintf(stderr,"AC4 GFSDK_MultiRes_CreateClassInterface ver=0x%x (unsupported, NULL)\n",arg(c,0));
     ret_c(c,0); }
 void ac4_boot_GFSDK_PSM_Create(Cpu*c){
-    fprintf(stderr,"AC4 GFSDK_PSM_Create (unsupported, failing)\n");
+    N24(gfsdk_unsupported);
+    static unsigned psm_n; unsigned k=++psm_n;
+    if(k<=4||k%1000==0)
+        fprintf(stderr,"AC4 GFSDK_PSM_Create (unsupported, failing)\n");
     if(arg(c,0)>=0x10000&&gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),0);
     ret_c(c,1); }
 
@@ -2991,7 +3431,14 @@ static void uplay_persist(Cpu*c,const char*what){
         __sync_fetch_and_add(&bink_stats.uplay_persisted,1);
     else fprintf(stderr,"AC4 Uplay persist FAILED %s\n",what);
 }
+static uint32_t uplay_str_user,uplay_str_email,uplay_str_pass;
+static uint32_t uplay_cdkey_list,uplay_ach_list,uplay_save_list;
+static uint32_t uplay_singleton_str(Cpu*c,uint32_t*slot,const char*txt){
+    if(!*slot){ *slot=guest_dup(c,txt); }
+    else N24(uplay_singleton);
+    return *slot; }
 void ac4_boot_UPLAY_Startup(Cpu*c){
+    N24(uplay_startup24);
     uplay_log(c,"UPLAY_Startup",0);
     __sync_fetch_and_add(&bink_stats.uplay_startup,1);
     { char buf[8192]; int n=ac4_k32_save_read("uplay_offline.txt",buf,sizeof buf);
@@ -3001,11 +3448,16 @@ void ac4_boot_UPLAY_Startup(Cpu*c){
       fprintf(stderr,"AC4 UPLAY_Startup offline (owned, no network) "
               "persisted_profile_lines=%llu\n",(unsigned long long)lines); }
     ret_c(c,0); }
-void ac4_boot_UPLAY_Quit(Cpu*c){ uplay_log(c,"UPLAY_Quit",0); ret_c(c,0); }
-void ac4_boot_UPLAY_Release(Cpu*c){ uplay_log(c,"UPLAY_Release",0); ret_c(c,0); }
-void ac4_boot_UPLAY_Update(Cpu*c){ uplay_log(c,"UPLAY_Update",1); ret_c(c,1); } /* success, no events queued */
+void ac4_boot_UPLAY_Quit(Cpu*c){ N24(uplay_quit); uplay_log(c,"UPLAY_Quit",0); ret_c(c,0); }
+void ac4_boot_UPLAY_Release(Cpu*c){ N24(uplay_quit); uplay_log(c,"UPLAY_Release",0); ret_c(c,0); }
+void ac4_boot_UPLAY_Update(Cpu*c){ N24(uplay_update); uplay_log(c,"UPLAY_Update",1); ret_c(c,1); } /* success, no events queued */
 void ac4_boot_UPLAY_GetLastError(Cpu*c){ uplay_log(c,"UPLAY_GetLastError",0); ret_c(c,0); }
-void ac4_boot_UPLAY_GetNextEvent(Cpu*c){ uplay_log(c,"UPLAY_GetNextEvent",0); ret_c(c,0); }
+void ac4_boot_UPLAY_GetNextEvent(Cpu*c){ N24(uplay_event);
+    uplay_log(c,"UPLAY_GetNextEvent",0);
+    /* No events offline: zero the event out-pointer if the
+     * caller passed one (was left as guest garbage). */
+    if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),0);
+    ret_c(c,0); }
 void ac4_boot_UPLAY_HasOverlappedOperationCompleted(Cpu*c){ uplay_log(c,"UPLAY_HasOverlappedOperationCompleted",1); ret_c(c,1); }
 void ac4_boot_UPLAY_GetOverlappedOperationResult(Cpu*c){
     uplay_log(c,"UPLAY_GetOverlappedOperationResult",1);
@@ -3016,27 +3468,31 @@ void ac4_boot_UPLAY_GetOverlappedOperationResult(Cpu*c){
     if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),0);
     ret_c(c,1); }
 void ac4_boot_UPLAY_USER_IsOwned(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_isowned,1); uplay_log(c,"UPLAY_USER_IsOwned",1); ret_c(c,1); }
-void ac4_boot_UPLAY_USER_GetUsernameUtf8(Cpu*c){ uplay_log(c,"UPLAY_USER_GetUsernameUtf8",0x2a); ret_c(c,guest_dup(c,"player")); }
-void ac4_boot_UPLAY_USER_GetEmailUtf8(Cpu*c){ uplay_log(c,"UPLAY_USER_GetEmailUtf8",0x2a); ret_c(c,guest_dup(c,"player@example.com")); }
+void ac4_boot_UPLAY_USER_GetUsernameUtf8(Cpu*c){ uplay_log(c,"UPLAY_USER_GetUsernameUtf8",0x2a); ret_c(c,uplay_singleton_str(c,&uplay_str_user,"player")); }
+void ac4_boot_UPLAY_USER_GetEmailUtf8(Cpu*c){ uplay_log(c,"UPLAY_USER_GetEmailUtf8",0x2a); ret_c(c,uplay_singleton_str(c,&uplay_str_email,"player@example.com")); }
 void ac4_boot_UPLAY_USER_GetPasswordUtf8(Cpu*c){
     /* Offline dummy profile: fn 0x517fa0 requires username, password
      * and email all non-empty before Uplay init creates [obj+0x34];
      * empty password silently skipped it (phase 12 SIGSEGV). */
     uplay_log(c,"UPLAY_USER_GetPasswordUtf8",0x2a);
-    ret_c(c,guest_dup(c,"player")); }
+    ret_c(c,uplay_singleton_str(c,&uplay_str_pass,"player")); }
 void ac4_boot_UPLAY_USER_GetCdKeys(Cpu*c){
     uplay_log(c,"UPLAY_USER_GetCdKeys",1);
     /* out param receives pointer to {count, items} list; caller
      * 0x51dd50 requires count>0 (returns count!=0) and strips an
      * "ORBIT" prefix from each key string. Offline owned copy: one
      * dummy key. Empty list silently skipped Uplay init (phase 12). */
-    uint32_t lst=ac4_heap_alloc(c,8,1);
-    uint32_t items=ac4_heap_alloc(c,4,1);
-    uint32_t item=ac4_heap_alloc(c,16,1);
-    if(item) mem_w32(c,item,guest_dup(c,"ORBIT-0000-0000-0000"));
-    if(items) mem_w32(c,items,item);
-    if(lst){ mem_w32(c,lst,1); mem_w32(c,lst+4,items); }
-    if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),lst);
+    if(!uplay_cdkey_list){
+        uint32_t lst=ac4_heap_alloc(c,8,1);
+        uint32_t items=ac4_heap_alloc(c,4,1);
+        uint32_t item=ac4_heap_alloc(c,16,1);
+        if(item) mem_w32(c,item,guest_dup(c,"ORBIT-0000-0000-0000"));
+        if(items) mem_w32(c,items,item);
+        if(lst){ mem_w32(c,lst,1); mem_w32(c,lst+4,items); }
+        uplay_cdkey_list=lst;
+    } else N24(uplay_singleton);
+    if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),uplay_cdkey_list);
+    else N24(uplay_bad_out);
     ret_c(c,1); }
 void ac4_boot_UPLAY_ACH_GetAchievements(Cpu*c){
     __sync_fetch_and_add(&bink_stats.uplay_ach_get,1);
@@ -3044,8 +3500,10 @@ void ac4_boot_UPLAY_ACH_GetAchievements(Cpu*c){
     /* Args (0,0,out_list,overlapped) per caller 0x50be20: out list is
      * arg2, stored at [obj+0x6c] and dereferenced by 0x51dbe0.
      * Offline: empty {count,items} list. */
-    uint32_t lst=ac4_heap_alloc(c,8,1);
-    if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),lst);
+    if(!uplay_ach_list) uplay_ach_list=ac4_heap_alloc(c,8,1);
+    else N24(uplay_singleton);
+    if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),uplay_ach_list);
+    else N24(uplay_bad_out);
     ret_c(c,1); }
 void ac4_boot_UPLAY_ACH_EarnAchievement(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_ach_earn,1); uplay_persist(c,"ACH_EARN"); uplay_log(c,"UPLAY_ACH_EarnAchievement",1); ret_c(c,1); }
 void ac4_boot_UPLAY_OVERLAY_Show(Cpu*c){ uplay_log(c,"UPLAY_OVERLAY_Show",0); ret_c(c,0); }
@@ -3080,21 +3538,43 @@ void ac4_boot_UPLAY_SAVE_GetSavegames(Cpu*c){
     /* out param receives pointer to {count, items} list struct;
      * caller dereferences it (0x51ddd1), so NULL was a latent crash.
      * Offline: empty list. */
-    uint32_t lst=ac4_heap_alloc(c,8,1);
-    if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),lst);
+    if(!uplay_save_list) uplay_save_list=ac4_heap_alloc(c,8,1);
+    else N24(uplay_singleton);
+    if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),uplay_save_list);
+    else N24(uplay_bad_out);
     ret_c(c,1); }
 
 /* ---- Steam offline (delay-load, cdecl) ---- */
-void ac4_boot_SteamAPI_RestartAppIfNecessary(Cpu*c){ uplay_log(c,"SteamAPI_RestartAppIfNecessary",0); ret_c(c,0); }
+static int steam_inited;
+static uint32_t steam_cbs[64]; static int steam_ncb;
+void ac4_boot_SteamAPI_RestartAppIfNecessary(Cpu*c){
+    N24(steam_restart);
+    uplay_log(c,"SteamAPI_RestartAppIfNecessary",0); ret_c(c,0); }
 void ac4_boot_SteamAPI_Init(Cpu*c){
+    N24(steam_init); steam_inited=1;
     uplay_log(c,"SteamAPI_Init",1);
     fprintf(stderr,"AC4 SteamAPI_Init offline stub\n"); ret_c(c,1); }
-void ac4_boot_SteamAPI_Shutdown(Cpu*c){ uplay_log(c,"SteamAPI_Shutdown",0); ret_c(c,0); }
+void ac4_boot_SteamAPI_Shutdown(Cpu*c){
+    N24(steam_shutdown); steam_inited=0; steam_ncb=0;
+    uplay_log(c,"SteamAPI_Shutdown",0); ret_c(c,0); }
 void ac4_boot_SteamUserStats(Cpu*c){ ret_c(c,ac4_fake_com(c,"SteamUserStats")); }
 void ac4_boot_SteamUtils(Cpu*c){ ret_c(c,ac4_fake_com(c,"SteamUtils")); }
 void ac4_boot_SteamFriends(Cpu*c){ ret_c(c,ac4_fake_com(c,"SteamFriends")); }
-void ac4_boot_SteamAPI_RegisterCallback(Cpu*c){ uplay_log(c,"SteamAPI_RegisterCallback",0); ret_c(c,0); }
-void ac4_boot_SteamAPI_UnregisterCallback(Cpu*c){ uplay_log(c,"SteamAPI_UnregisterCallback",0); ret_c(c,0); }
+void ac4_boot_SteamAPI_RegisterCallback(Cpu*c){
+    /* (CCallbackBase* pCallback, int iCallback): registry so
+     * duplicate registration / unregister-of-unknown is census
+     * visible; callbacks are never invoked offline (no events). */
+    N24(steam_cb_reg);
+    uint32_t cb=arg(c,0); int found=0;
+    for(int i=0;i<steam_ncb;i++) if(steam_cbs[i]==cb) found=1;
+    if(cb&&!found&&steam_ncb<64) steam_cbs[steam_ncb++]=cb;
+    uplay_log(c,"SteamAPI_RegisterCallback",0); ret_c(c,0); }
+void ac4_boot_SteamAPI_UnregisterCallback(Cpu*c){
+    N24(steam_cb_unreg);
+    uint32_t cb=arg(c,0);
+    for(int i=0;i<steam_ncb;i++) if(steam_cbs[i]==cb){
+        steam_cbs[i]=steam_cbs[--steam_ncb]; break; }
+    uplay_log(c,"SteamAPI_UnregisterCallback",0); ret_c(c,0); }
 
 /* ---- Bink (stdcall, decorated names) ---- */
 /* Phase 10: no decoder yet (Metal/Bink decode is a later layer), but
@@ -3157,6 +3637,7 @@ typedef struct { uint32_t handle,w,h,frames,fpsn,fpsd;
     char path[256]; void*vid; int vid_tried;
     uint32_t y_ptr,cr_ptr,cb_ptr; int32_t y_pitch,cr_pitch,cb_pitch;
     uint32_t decoded_frame; int decoded_ok, logged_decode;
+    uint32_t flags; int attract; /* round24 BINKLOOP + per-movie */
     uint64_t start_ms,pause_ms; int paused; } BinkState;
 static BinkState bink_states[8];
 static BinkState*bink_state(uint32_t h,int create){
@@ -3179,8 +3660,11 @@ static void bink_fill_black(Cpu*c,BinkState*s){
             uint32_t a=p+(uint32_t)(row*(uint32_t)pitch);
             if(gok(c,a,planes[i].w))
                 memset(c->mem+a,planes[i].v,planes[i].w); } } }
-void ac4_boot_BinkOpen(Cpu*c){ bink_count(0);
-    char f[256]; gstr(c,arg(c,0),f,sizeof f);
+void ac4_boot_BinkOpen(Cpu*c){ bink_count(0); N24(bink_open24);
+    char f[256]; f[0]=0; gstr(c,arg(c,0),f,sizeof f);
+    if(!f[0]){ N24(bink_open_bad);
+        fprintf(stderr,"AC4 BinkOpen NULL/empty path -> NULL\n");
+        ret_s(c,0,2); return; }
     uint32_t w=1280,hgt=720,frames=1,fpsn=30,fpsd=1; int real=0;
     uint32_t audio_tracks=0; /* round15: KB2 header +40 (proven) */
     unsigned char hdr[64];
@@ -3189,9 +3673,17 @@ void ac4_boot_BinkOpen(Cpu*c){ bink_count(0);
         uint32_t v[9]; for(int i=0;i<9;i++)
             v[i]=(uint32_t)hdr[4*i]|(uint32_t)hdr[4*i+1]<<8|
                  (uint32_t)hdr[4*i+2]<<16|(uint32_t)hdr[4*i+3]<<24;
-        /* BIKi: sig,size,frames,largest,internal_frames,w,h,fpsn,fpsd */
-        frames=v[2]?v[2]:1; w=v[5]; hgt=v[6]; fpsn=v[7]; fpsd=v[8]?v[8]:1;
-        real=1;
+        /* BIKi: sig,size,frames,largest,internal_frames,w,h,fpsn,fpsd.
+         * Round24: same sanity gate KB2 already had; an insane
+         * header previously set guest Width/Height/Frames raw. */
+        if(v[2]&&v[2]<=1000000&&v[5]>=16&&v[5]<=7680&&
+           v[6]>=16&&v[6]<=4320&&v[7]&&v[7]<=10000000&&v[8]&&v[8]<=1000000){
+            frames=v[2]; w=v[5]; hgt=v[6]; fpsn=v[7]; fpsd=v[8];
+            real=1;
+        } else { N24(bink_open_bad);
+            fprintf(stderr,"AC4 BinkOpen BIKi INSANE header %s "
+                "%ux%u frames=%u fps=%u/%u (defaults kept)\n",
+                f,v[5],v[6],v[2],v[7],v[8]); }
     } else if(n>=44&&hdr[0]=='K'&&hdr[1]=='B'&&hdr[2]=='2'){
         /* KB2* (.bk2) shares the BIKi field offsets above (proven
          * on all 11 shipped .bk2: size-8, frames, w/h, fps all
@@ -3236,20 +3728,28 @@ void ac4_boot_BinkOpen(Cpu*c){ bink_count(0);
       if(s){ s->w=w; s->h=hgt; s->frames=frames;
              s->fpsn=fpsn; s->fpsd=fpsd;
              s->audio_tracks=audio_tracks; s->volume=1.0f;
+             s->flags=arg(c,1); s->attract=strstr(f,"attract")?1:0;
              snprintf(s->path,sizeof s->path,"%s",f); } }
     ret_s(c,h,2); }
 void ac4_boot_BinkClose(Cpu*c){ bink_count(1); uint32_t h=arg(c,0);
+    BinkState*s=bink_state(h,0);
+    if(!s) N24(bink_close_bad); /* double/invalid close */
     bink38_closes++; bink_stat_add(&bink_stats.closes,1);
-    if(bink38_closes>=bink38_opens) bink38_attract_open=0;
     if(gok(c,h,20)) fprintf(stderr,"AC4 BinkClose frame %u/%u\n",
                             mem_r32(c,h+12),mem_r32(c,h+8));
-    { BinkState*s=bink_state(h,0);
-      if(s){ if(s->vid) ac4_binkvid_close(s->vid);
-             memset(s,0,sizeof*s); } }
+    if(s){ if(s->vid) ac4_binkvid_close(s->vid);
+           memset(s,0,sizeof*s); }
+    /* Round24: attract flag from live states, not opens/closes
+     * totals (closing a logo while attract played cleared it). */
+    bink38_attract_open=0;
+    for(int i=0;i<8;i++) if(bink_states[i].handle&&bink_states[i].attract)
+        bink38_attract_open=1;
     ret_s(c,0,1); }
 void ac4_boot_BinkDoFrame(Cpu*c){ bink_count(2); uint32_t h=arg(c,0);
     bink_stat_add(&bink_stats.doframe,1);
     BinkState*s=bink_state(h,0);
+    if(!s) N24(bink_bad_handle);
+    else if(!s->y_ptr) N24(bink_no_planes);
     if(s&&s->y_ptr&&gok(c,h,20)){
         uint32_t fn=mem_r32(c,h+12);
         if(fn<1)fn=1; if(fn>s->frames)fn=s->frames;
@@ -3303,6 +3803,7 @@ void ac4_boot_BinkWait(Cpu*c){ bink_count(3); uint32_t h=arg(c,0);
      * Presents. Frame 1 and past-end are always ready; the
      * 1-frame disclaimer is never paced (guest timer holds it). */
     BinkState*s=bink_state(h,0); uint32_t ready=0;
+    if(!s) N24(bink_bad_handle);
     if(s&&s->frames>1&&!s->paused&&gok(c,h,20)){
         uint32_t fn=mem_r32(c,h+12);
         if(fn>1&&fn<=s->frames&&s->fpsn){
@@ -3319,6 +3820,7 @@ void ac4_boot_BinkShouldSkip(Cpu*c){ bink_count(4);
      * never catches up (cutscene watchability). Frame 1, the
      * 1-frame disclaimer and paused movies never skip. */
     uint32_t h=arg(c,0); BinkState*s=bink_state(h,0);
+    if(!s) N24(bink_bad_handle);
     uint32_t skip=0;
     if(s&&s->frames>1&&!s->paused&&s->start_ms&&gok(c,h,20)){
         uint32_t fn=mem_r32(c,h+12);
@@ -3331,8 +3833,15 @@ void ac4_boot_BinkNextFrame(Cpu*c){ bink_count(5); uint32_t h=arg(c,0);
         mem_w32(c,h+16,fn); /* LastFrameNum */
         /* Advance past the end (Frames+1 = done): capping AT Frames
          * left the 1-frame disclaimer playing forever at Present
-         * #1000, so the engine's end test is FrameNum>Frames. */
-        if(fn<=frames) mem_w32(c,h+12,fn+1);
+         * #1000, so the engine's end test is FrameNum>Frames.
+         * Round24: BINKLOOP (0x00010000) movies wrap to frame 1
+         * and rebase the pacing clock instead of ending. */
+        { BinkState*s=bink_state(h,0);
+          if(s&&(s->flags&0x00010000u)&&fn>=frames&&frames>1){
+              N24(bink_loop); mem_w32(c,h+12,1);
+              s->decoded_frame=0; s->start_ms=mono_ms();
+              mem_w32(c,h+200,0);
+          } else if(fn<=frames) mem_w32(c,h+12,fn+1); }
         /* Phase 36 log-only (gate ON): sampled progress so a
          * bounded A/B proves a long KB2 advances instead of
          * closing 1/1. Guest values above are unchanged. */
@@ -3350,25 +3859,35 @@ void ac4_boot_BinkNextFrame(Cpu*c){ bink_count(5); uint32_t h=arg(c,0);
     if(bink_counts[i]<=4) fprintf(stderr,"AC4 %s " fmt "\n",name,__VA_ARGS__); \
     }while(0)
 void ac4_boot_BinkPause(Cpu*c){ BINK_LOG1(6,"BinkPause","h=0x%x pause=%u",arg(c,0),arg(c,1));
+    N24(bink_pause);
     BinkState*s=bink_state(arg(c,0),0);
+    uint32_t prev=s&&s->paused?1:0; /* BinkPause returns prev state */
+    if(!s) N24(bink_bad_handle);
     if(s){ if(arg(c,1)&&!s->paused){ s->paused=1;
                s->pause_ms=mono_ms(); }
            else if(!arg(c,1)&&s->paused){ s->paused=0;
                if(s->start_ms) s->start_ms+=mono_ms()-s->pause_ms; } }
-    ret_s(c,0,2); }
+    ret_s(c,prev,2); }
 void ac4_boot_BinkGoto(Cpu*c){ BINK_LOG1(7,"BinkGoto","h=0x%x frame=%u flags=0x%x",arg(c,0),arg(c,1),arg(c,2));
     uint32_t h=arg(c,0);
-    if(gok(c,h,20)) mem_w32(c,h+12,arg(c,1)?arg(c,1):1);
-    { BinkState*s=bink_state(h,0);
-      if(s){ uint32_t fn=arg(c,1)?arg(c,1):1;
-             s->decoded_frame=0; s->paused=0;
-             /* Round6: rebase so frame fn is due NOW. The old
-              * start=now made Wait block (fn-1) intervals
-              * (seek to frame 1000 at 24fps = 41s freeze). */
-             uint64_t now=mono_ms();
-             uint64_t back=ac4_bink_due_ms(0,fn,s->fpsn,s->fpsd);
-             s->start_ms=now>back?now-back:1;
-             bink_stat_add(&bink_stats.gotos,1); } }
+    BinkState*s=bink_state(h,0);
+    if(!s) N24(bink_bad_handle);
+    uint32_t fn=arg(c,1)?arg(c,1):1;
+    /* Round24: clamp to [1,Frames] (seek past end left FrameNum
+     * beyond the movie and Wait/DoFrame clamped differently) and
+     * keep the paused state (was silently unpaused). */
+    if(s&&fn>s->frames){ fn=s->frames; N24(bink_goto_clamp); }
+    if(gok(c,h,20)){ mem_w32(c,h+16,mem_r32(c,h+12));
+                     mem_w32(c,h+12,fn); mem_w32(c,h+200,0); }
+    if(s){ s->decoded_frame=0;
+           /* Round6: rebase so frame fn is due NOW. The old
+            * start=now made Wait block (fn-1) intervals
+            * (seek to frame 1000 at 24fps = 41s freeze). */
+           uint64_t now=mono_ms();
+           uint64_t back=ac4_bink_due_ms(0,fn,s->fpsn,s->fpsd);
+           s->start_ms=now>back?now-back:1;
+           if(s->paused) s->pause_ms=now;
+           bink_stat_add(&bink_stats.gotos,1); }
     ret_s(c,0,3); }
 void ac4_boot_BinkSetVolume(Cpu*c){ BINK_LOG1(8,"BinkSetVolume","a=0x%x b=0x%x c=0x%x",arg(c,0),arg(c,1),arg(c,2));
     /* Round15: c is 0..32768 (proven 0x8000 full). Store per
@@ -3400,6 +3919,8 @@ void ac4_boot_BinkRegisterFrameBuffers(Cpu*c){ BINK_LOG1(12,"BinkRegisterFrameBu
         s->y_pitch=(int32_t)mem_r32(c,info+32);
         s->cr_pitch=(int32_t)mem_r32(c,info+44);
         s->cb_pitch=(int32_t)mem_r32(c,info+56);
+        if(s->y_pitch<(int32_t)s->w||s->cr_pitch<(int32_t)(s->w/2)||
+           s->cb_pitch<(int32_t)(s->w/2)) N24(bink_bad_pitch);
         s->decoded_frame=0;
         { fprintf(stderr,"AC4 BinkRegisterFrameBuffers words %s:",s->path);
           for(int wi=0;wi<32&&gok(c,info+4*wi,4);wi++)
@@ -3455,84 +3976,337 @@ void ac4_boot_BinkSetSoundTrack(Cpu*c){ BINK_LOG1(16,"BinkSetSoundTrack","a=0x%x
         fprintf(stderr,"\n"); }
     ret_s(c,0,2); }
 
-/* ---- WS2/WSOCK/IPHLPAPI offline ---- */
-static uint32_t wsa_error;
+/* ---- WS2/WSOCK/IPHLPAPI offline ----
+ * Round24 deep pass. Old defects: one global wsa_error shared by
+ * every guest thread; socket ops failed WSAENETDOWN even before
+ * WSAStartup (real: WSANOTINITIALISED) and WSACleanup had no
+ * refcount; ordinal 11 (inet_ntoa) dispatched to inet_addr;
+ * inet_addr accepted 999.x and no BSD shorthand; gethostbyname
+ * resolved ANY name to localhost (offline game could believe a
+ * server resolved) and leaked a hostent per call; getaddrinfo
+ * failed without clearing *res (guest frees garbage) and could
+ * not resolve localhost/numeric; getnameinfo wrote nothing;
+ * WSA events were one fake handle for all, Reset/Close always
+ * succeeded, Wait never returned WAIT_TIMEOUT, overlapped byte
+ * counts left garbage; select failed instantly instead of
+ * timing out; GetAdaptersAddresses returned BUFFER_OVERFLOW
+ * with size 0 (retry loop), GetBestInterface/GetIfEntry wrote
+ * nothing. Offline truth kept: no sockets ever connect. */
+static __thread uint32_t wsa_error;
+static int wsa_refcount;
 #define SOCKET_ERROR 0xffffffffu
+static int wsa_ready(Cpu*c){
+    if(wsa_refcount>0) return 1;
+    N24(ws_notinit); wsa_error=10093; /* WSANOTINITIALISED */
+    (void)c; return 0; }
 void ac4_boot_WS2_32_Ordinal115(Cpu*c){ /* WSAStartup */
-    uint32_t data=arg(c,1);
-    if(gok(c,data,400)){ memset(c->mem+data,0,400);
-        mem_w16(c,data,0x0202); mem_w16(c,data+2,0x0202);
-        put_str(c,data+4,"AC4 offline Winsock",257); }
+    N24(ws_startup);
+    uint32_t want=arg(c,0),data=arg(c,1);
+    if(!gok(c,data,400)){ wsa_error=10014; ret_s(c,10014,2); return; }
+    memset(c->mem+data,0,400);
+    mem_w16(c,data,0x0202); mem_w16(c,data+2,0x0202);
+    put_str(c,data+4,"AC4 offline Winsock",257);
+    /* iMaxSockets/iMaxUdpDg at +390/+392, lpVendorInfo +396 */
+    mem_w16(c,data+390,0); mem_w16(c,data+392,0);
+    if((want&0xff)>2||((want&0xff)==2&&(want>>8)>2)){
+        ret_s(c,10092,2); return; } /* WSAVERNOTSUPPORTED */
+    wsa_refcount++;
     ret_s(c,0,2); }
-void ac4_boot_WS2_32_Ordinal116(Cpu*c){ ret_s(c,0,0); } /* WSACleanup */
+void ac4_boot_WS2_32_Ordinal116(Cpu*c){ /* WSACleanup */
+    N24(ws_cleanup);
+    if(wsa_refcount<=0){ wsa_error=10093;
+        ret_s(c,SOCKET_ERROR,0); return; }
+    wsa_refcount--;
+    ret_s(c,0,0); }
 void ac4_boot_WS2_32_Ordinal111(Cpu*c){ ret_s(c,wsa_error,0); }
 void ac4_boot_WS2_32_Ordinal112(Cpu*c){ wsa_error=arg(c,0); ret_s(c,0,1); }
-void ac4_boot_WS2_32_Ordinal23(Cpu*c){ wsa_error=10050; ret_s(c,SOCKET_ERROR,3); } /* socket */
-void ac4_boot_WS2_32_Ordinal3(Cpu*c){ ret_s(c,0,1); } /* closesocket */
+void ac4_boot_WS2_32_Ordinal23(Cpu*c){ /* socket */
+    N24(ws_socket_fail);
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,3); return; }
+    wsa_error=10050; ret_s(c,SOCKET_ERROR,3); } /* WSAENETDOWN */
+void ac4_boot_WS2_32_Ordinal3(Cpu*c){ /* closesocket */
+    /* No socket was ever created offline: closing anything is
+     * WSAENOTSOCK (was success, hiding guest double-close). */
+    N24(ws_close_bad); wsa_error=10038; ret_s(c,SOCKET_ERROR,1); }
 void ac4_boot_WS2_32_Ordinal9(Cpu*c){ uint32_t v=arg(c,0)&0xffff;
     ret_s(c,(v>>8)|((v&0xff)<<8),1); } /* htons */
 void ac4_boot_WS2_32_Ordinal15(Cpu*c){ ac4_boot_WS2_32_Ordinal9(c); } /* ntohs */
 void ac4_boot_WS2_32_Ordinal8(Cpu*c){ uint32_t v=arg(c,0);
     ret_s(c,((v&0xff)<<24)|((v&0xff00)<<8)|((v>>8)&0xff00)|(v>>24),1); } /* htonl */
 void ac4_boot_WS2_32_Ordinal14(Cpu*c){ ac4_boot_WS2_32_Ordinal8(c); } /* ntohl */
-void ac4_boot_WS2_32_Ordinal11(Cpu*c){ ac4_boot_WS2_32_Ordinal10(c); }
-void ac4_boot_WS2_32_Ordinal10(Cpu*c){ char s[64]; gstr(c,arg(c,0),s,sizeof s);
-    unsigned a=0,b=0,d=0,e=0;
-    if(sscanf(s,"%u.%u.%u.%u",&a,&b,&d,&e)==4)
-        ret_s(c,a|(b<<8)|(d<<16)|(e<<24),1);
-    else ret_s(c,SOCKET_ERROR,1); } /* inet_addr */
-void ac4_boot_WS2_32_Ordinal12(Cpu*c){ uint32_t v=arg(c,0); char s[32];
+static int parse_ipv4(const char*s,uint32_t*out){
+    /* BSD inet_addr forms: a, a.b, a.b.c, a.b.c.d with per-part
+     * range rules; decimal only (guest passes dotted decimal). */
+    unsigned long parts[4]; int n=0; const char*p=s;
+    if(!s||!*s) return 0;
+    while(n<4){
+        if(*p<'0'||*p>'9') return 0;
+        unsigned long v=0;
+        while(*p>='0'&&*p<='9'){ v=v*10+(unsigned long)(*p-'0');
+            if(v>0xfffffffful) return 0; p++; }
+        parts[n++]=v;
+        if(*p=='.'){ p++; if(n==4) return 0; continue; }
+        break; }
+    if(*p) return 0;
+    uint32_t a,b,c2,d;
+    if(n==1){ a=(uint32_t)(parts[0]>>24); b=(uint32_t)(parts[0]>>16)&0xff;
+              c2=(uint32_t)(parts[0]>>8)&0xff; d=(uint32_t)parts[0]&0xff; }
+    else if(n==2){ if(parts[0]>255||parts[1]>0xffffff) return 0;
+              a=(uint32_t)parts[0]; b=(uint32_t)(parts[1]>>16);
+              c2=(uint32_t)(parts[1]>>8)&0xff; d=(uint32_t)parts[1]&0xff; }
+    else if(n==3){ if(parts[0]>255||parts[1]>255||parts[2]>0xffff) return 0;
+              a=(uint32_t)parts[0]; b=(uint32_t)parts[1];
+              c2=(uint32_t)(parts[2]>>8); d=(uint32_t)parts[2]&0xff; }
+    else { for(int i=0;i<4;i++) if(parts[i]>255) return 0;
+              a=(uint32_t)parts[0]; b=(uint32_t)parts[1];
+              c2=(uint32_t)parts[2]; d=(uint32_t)parts[3]; }
+    *out=a|(b<<8)|(c2<<16)|(d<<24); return 1; }
+void ac4_boot_WS2_32_Ordinal10(Cpu*c){ /* inet_addr */
+    char s[64]; uint32_t v;
+    if(gstr(c,arg(c,0),s,sizeof s)>=0&&parse_ipv4(s,&v)){
+        N24(ws_addr_ok); ret_s(c,v,1); }
+    else { N24(ws_addr_bad); ret_s(c,SOCKET_ERROR,1); } }
+static uint32_t inet_ntoa_buf;
+void ac4_boot_WS2_32_Ordinal11(Cpu*c){ /* inet_ntoa (was inet_addr!) */
+    uint32_t v=arg(c,0); char s[32];
     snprintf(s,sizeof s,"%u.%u.%u.%u",v&0xff,(v>>8)&0xff,(v>>16)&0xff,v>>24);
-    ret_s(c,guest_dup(c,s),1); } /* inet_ntoa (ordinal 12) */
+    /* Real inet_ntoa returns a per-thread static buffer; one
+     * cached guest buffer, rewritten per call (no leak). */
+    if(!inet_ntoa_buf) inet_ntoa_buf=ac4_heap_alloc(c,32,1);
+    if(inet_ntoa_buf) put_str(c,inet_ntoa_buf,s,32);
+    N24(ws_addr_ok); ret_s(c,inet_ntoa_buf,1); }
+void ac4_boot_WS2_32_Ordinal12(Cpu*c){
+    /* Ordinal12 evidence from boot trace: 1 arg IP dword, char*
+     * expected (inet_ntoa), not ioctlsocket. Kept exactly. */
+    ac4_boot_WS2_32_Ordinal11(c); }
 void ac4_boot_WS2_32_Ordinal57(Cpu*c){ /* gethostname */
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,2); return; }
+    if(!arg(c,0)||arg(c,1)<8){ wsa_error=10014;
+        ret_s(c,SOCKET_ERROR,2); return; }
     put_str(c,arg(c,0),"iphone",arg(c,1)); ret_s(c,0,2); }
-void ac4_boot_WS2_32_Ordinal52(Cpu*c){ /* gethostbyname: fake localhost hostent */
-    uint32_t he=ac4_heap_alloc(c,64,1);
-    uint32_t name=guest_dup(c,"iphone");
-    uint32_t addr=ac4_heap_alloc(c,4,1);
-    uint32_t list=ac4_heap_alloc(c,8,1);
-    if(addr) mem_w32(c,addr,0x0100007fu); /* 127.0.0.1 network order bytes */
-    if(list){ mem_w32(c,list,addr); mem_w32(c,list+4,0); }
-    if(he){ mem_w32(c,he,name); mem_w32(c,he+4,0);
-        mem_w16(c,he+8,2); mem_w16(c,he+10,4); mem_w32(c,he+12,list); }
-    ret_s(c,he,1); }
-void ac4_boot_WS2_32_Ordinal151(Cpu*c){ ret_s(c,0,2); } /* __WSAFDIsSet */
-#define WSA_FAIL(name,n) void ac4_boot_##name(Cpu*c){ wsa_error=10050; ret_s(c,SOCKET_ERROR,n); }
+static uint32_t hostent_local;
+void ac4_boot_WS2_32_Ordinal52(Cpu*c){ /* gethostbyname */
+    char name[128]; name[0]=0; gstr(c,arg(c,0),name,sizeof name);
+    int local=!name[0]||ci_eq_b(name,"localhost")||
+              ci_eq_b(name,"iphone")||!strcmp(name,"127.0.0.1");
+    if(!wsa_ready(c)){ ret_s(c,0,1); return; }
+    if(!local){ N24(ws_host_remote); wsa_error=11001;
+        ret_s(c,0,1); return; } /* WSAHOST_NOT_FOUND offline */
+    N24(ws_host_local);
+    if(!hostent_local){
+        uint32_t he=ac4_heap_alloc(c,64,1);
+        uint32_t nm=guest_dup(c,"iphone");
+        uint32_t addr=ac4_heap_alloc(c,4,1);
+        uint32_t list=ac4_heap_alloc(c,8,1);
+        if(addr) mem_w32(c,addr,0x0100007fu); /* 127.0.0.1 net order */
+        if(list){ mem_w32(c,list,addr); mem_w32(c,list+4,0); }
+        if(he){ mem_w32(c,he,nm); mem_w32(c,he+4,0);
+            mem_w16(c,he+8,2); mem_w16(c,he+10,4);
+            mem_w32(c,he+12,list); }
+        hostent_local=he; }
+    ret_s(c,hostent_local,1); }
+void ac4_boot_WS2_32_Ordinal151(Cpu*c){ /* __WSAFDIsSet(fd,fd_set*) */
+    uint32_t set=arg(c,1);
+    if(!gok(c,set,4)){ ret_s(c,0,2); return; }
+    uint32_t n=mem_r32(c,set); if(n>64)n=64;
+    for(uint32_t i=0;i<n;i++)
+        if(gok(c,set+4+4*i,4)&&mem_r32(c,set+4+4*i)==arg(c,0)){
+            ret_s(c,1,2); return; }
+    ret_s(c,0,2); }
+#define WSA_FAIL(name,n) void ac4_boot_##name(Cpu*c){ \
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,n); return; } \
+    wsa_error=10050; ret_s(c,SOCKET_ERROR,n); }
 WSA_FAIL(WS2_32_Ordinal1,3)  /* accept */
 WSA_FAIL(WS2_32_Ordinal2,3)  /* bind */
 WSA_FAIL(WS2_32_Ordinal4,3)  /* connect */
 WSA_FAIL(WS2_32_Ordinal5,3)  /* getpeername */
 WSA_FAIL(WS2_32_Ordinal6,3)  /* getsockname */
 WSA_FAIL(WS2_32_Ordinal7,5)  /* getsockopt */
-/* Ordinal12 evidence from boot trace: 1 arg IP dword, char* expected
- * (inet_ntoa), not ioctlsocket. */
 WSA_FAIL(WS2_32_Ordinal13,2) /* listen */
 WSA_FAIL(WS2_32_Ordinal16,4) /* recv */
 WSA_FAIL(WS2_32_Ordinal17,6) /* recvfrom */
-WSA_FAIL(WS2_32_Ordinal18,5) /* select */
 WSA_FAIL(WS2_32_Ordinal19,4) /* send */
 WSA_FAIL(WS2_32_Ordinal20,6) /* sendto */
 WSA_FAIL(WS2_32_Ordinal21,5) /* setsockopt */
 WSA_FAIL(WS2_32_Ordinal22,2) /* shutdown */
+void ac4_boot_WS2_32_Ordinal18(Cpu*c){ /* select */
+    N24(ws_select);
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,5); return; }
+    /* Any fd in the sets is not a real socket offline. Empty
+     * sets + timeout = sleep-then-0 (real select semantics);
+     * was instant WSAENETDOWN, a busy-loop/error-path trigger. */
+    int any=0;
+    for(int a=1;a<=3;a++){ uint32_t set=arg(c,a);
+        if(gok(c,set,4)&&mem_r32(c,set)) any=1; }
+    if(any){ wsa_error=10038; ret_s(c,SOCKET_ERROR,5); return; }
+    uint32_t tv=arg(c,4);
+    if(gok(c,tv,8)){
+        int64_t us=(int64_t)(int32_t)mem_r32(c,tv)*1000000+
+                   (int32_t)mem_r32(c,tv+4);
+        if(us>0){ if(us>100000)us=100000; /* cap 100ms: guest
+            thread must not park unbounded in a shim */
+            struct timespec ts; ts.tv_sec=us/1000000;
+            ts.tv_nsec=(long)(us%1000000)*1000l;
+            nanosleep(&ts,NULL); }
+        mem_w32(c,tv,0); mem_w32(c,tv+4,0); }
+    N24(ws_select_timeout);
+    ret_s(c,0,5); }
 void ac4_boot_WS2_32_Ordinal101(Cpu*c){ ret_s(c,0,0); }
-void ac4_boot_getaddrinfo(Cpu*c){ ret_s(c,11001,4); }
+void ac4_boot_getaddrinfo(Cpu*c){
+    /* (node, service, hints, res): localhost/numeric resolves to
+     * loopback offline; anything else EAI_NONAME with *res=NULL
+     * (was garbage for the guest's freeaddrinfo). */
+    char node[128]; node[0]=0;
+    if(arg(c,0)) gstr(c,arg(c,0),node,sizeof node);
+    uint32_t res=arg(c,3);
+    if(gok(c,res,4)) mem_w32(c,res,0);
+    uint32_t ip=0x0100007fu; int local=0;
+    if(!node[0]||ci_eq_b(node,"localhost")||ci_eq_b(node,"iphone"))
+        local=1;
+    else if(parse_ipv4(node,&ip)) local=1;
+    if(!local){ N24(ws_gai_remote); wsa_error=11001;
+        ret_s(c,11001,4); return; }
+    N24(ws_gai_local);
+    uint32_t ai=ac4_heap_alloc(c,32,1);      /* addrinfo (32-bit) */
+    uint32_t sa=ac4_heap_alloc(c,16,1);      /* sockaddr_in */
+    uint32_t canon=guest_dup(c,node[0]?node:"localhost");
+    uint16_t port=0;
+    if(arg(c,1)){ char svc[32]; svc[0]=0;
+        gstr(c,arg(c,1),svc,sizeof svc);
+        port=(uint16_t)atoi(svc); }
+    if(sa){ mem_w16(c,sa,2); /* AF_INET */
+        mem_w16(c,sa+2,(uint16_t)((port>>8)|((port&0xff)<<8)));
+        mem_w32(c,sa+4,ip); }
+    if(ai){ uint32_t hints=arg(c,2);
+        mem_w32(c,ai,gok(c,hints,4)?mem_r32(c,hints):0);
+        mem_w32(c,ai+4,2);                   /* ai_family */
+        mem_w32(c,ai+8,gok(c,hints+8,4)?mem_r32(c,hints+8):1);
+        mem_w32(c,ai+12,gok(c,hints+12,4)?mem_r32(c,hints+12):0);
+        mem_w32(c,ai+16,16);                 /* ai_addrlen */
+        mem_w32(c,ai+20,canon);              /* ai_canonname */
+        mem_w32(c,ai+24,sa);                 /* ai_addr */
+        mem_w32(c,ai+28,0); }                /* ai_next */
+    if(gok(c,res,4)) mem_w32(c,res,ai);
+    ret_s(c,ai?0:11001,4); }
 void ac4_boot_freeaddrinfo(Cpu*c){ ret_s(c,0,1); }
-void ac4_boot_getnameinfo(Cpu*c){ ret_s(c,11001,7); }
-void ac4_boot_WSAIoctl(Cpu*c){ wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
-void ac4_boot_WSAGetOverlappedResult(Cpu*c){ ret_s(c,0,5); }
-void ac4_boot_WSAWaitForMultipleEvents(Cpu*c){ ret_s(c,0xffffffffu,5); }
-void ac4_boot_WSASocketA(Cpu*c){ wsa_error=10050; ret_s(c,SOCKET_ERROR,6); }
-void ac4_boot_WSASendTo(Cpu*c){ wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
-void ac4_boot_WSAResetEvent(Cpu*c){ ret_s(c,1,1); }
-void ac4_boot_WSARecvFrom(Cpu*c){ wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
-void ac4_boot_WSACreateEvent(Cpu*c){ ret_s(c,0x90001,0); }
-void ac4_boot_WSACloseEvent(Cpu*c){ ret_s(c,1,1); }
-void ac4_boot_WSOCK32_Ordinal22(Cpu*c){ ret_s(c,SOCKET_ERROR,3); }
+void ac4_boot_getnameinfo(Cpu*c){
+    /* (sa, salen, host, hostlen, serv, servlen, flags): numeric
+     * formatting for AF_INET; buffers always written/cleared. */
+    N24(ws_gni);
+    uint32_t sa=arg(c,0),host=arg(c,2),hostlen=arg(c,3);
+    uint32_t serv=arg(c,4),servlen=arg(c,5);
+    if(host&&hostlen) put_str(c,host,"",hostlen);
+    if(serv&&servlen) put_str(c,serv,"",servlen);
+    if(!gok(c,sa,16)||mem_r16(c,sa)!=2){ wsa_error=11001;
+        ret_s(c,11001,7); return; }
+    uint32_t ip=mem_r32(c,sa+4);
+    char buf[32];
+    snprintf(buf,sizeof buf,"%u.%u.%u.%u",ip&0xff,(ip>>8)&0xff,
+             (ip>>16)&0xff,ip>>24);
+    if(host&&hostlen) put_str(c,host,buf,hostlen);
+    if(serv&&servlen){ uint16_t p=mem_r16(c,sa+2);
+        snprintf(buf,sizeof buf,"%u",(unsigned)((p>>8)|((p&0xff)<<8)));
+        put_str(c,serv,buf,servlen); }
+    ret_s(c,0,7); }
+void ac4_boot_WSAIoctl(Cpu*c){
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,9); return; }
+    if(gok(c,arg(c,6),4)) mem_w32(c,arg(c,6),0); /* bytes returned */
+    wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
+void ac4_boot_WSAGetOverlappedResult(Cpu*c){
+    N24(ws_overlapped);
+    if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),0); /* cbTransferred */
+    if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),0); /* flags */
+    wsa_error=996; /* WSA_IO_INCOMPLETE */
+    ret_s(c,0,5); }
+static struct{uint32_t h; int signaled;} wsa_events[32];
+static uint32_t wsa_event_next=0x90001;
+void ac4_boot_WSACreateEvent(Cpu*c){
+    N24(ws_event);
+    for(int i=0;i<32;i++) if(!wsa_events[i].h){
+        wsa_events[i].h=wsa_event_next++;
+        wsa_events[i].signaled=0;
+        ret_s(c,wsa_events[i].h,0); return; }
+    wsa_error=10055; ret_s(c,0,0); } /* WSAENOBUFS, INVALID_HANDLE */
+static int wsa_event_find(uint32_t h){
+    for(int i=0;i<32;i++) if(wsa_events[i].h==h&&h) return i;
+    return -1; }
+void ac4_boot_WSACloseEvent(Cpu*c){
+    int i=wsa_event_find(arg(c,0));
+    if(i<0){ N24(ws_event_bad); wsa_error=10022;
+        ret_s(c,0,1); return; }
+    wsa_events[i].h=0; wsa_events[i].signaled=0;
+    ret_s(c,1,1); }
+void ac4_boot_WSAResetEvent(Cpu*c){
+    int i=wsa_event_find(arg(c,0));
+    if(i<0){ N24(ws_event_bad); wsa_error=10022;
+        ret_s(c,0,1); return; }
+    wsa_events[i].signaled=0;
+    ret_s(c,1,1); }
+void ac4_boot_WSAWaitForMultipleEvents(Cpu*c){
+    /* (count, events, waitAll, timeout, alertable): offline
+     * events never signal; timeout 0/short = WAIT_TIMEOUT (258),
+     * was WAIT_FAILED with no error set. Long/infinite waits are
+     * capped at 100ms and reported as timeout so a guest thread
+     * cannot park forever inside the shim. */
+    N24(ws_event);
+    uint32_t n=arg(c,0),ev=arg(c,1),timeout=arg(c,3);
+    if(!n||n>64||!gok(c,ev,4*n)){ wsa_error=10022;
+        ret_s(c,0xffffffffu,5); return; }
+    for(uint32_t i=0;i<n;i++)
+        if(wsa_event_find(mem_r32(c,ev+4*i))<0){
+            N24(ws_event_bad); wsa_error=10022;
+            ret_s(c,0xffffffffu,5); return; }
+    if(timeout){ uint32_t ms=timeout>100?100:timeout;
+        struct timespec ts; ts.tv_sec=ms/1000;
+        ts.tv_nsec=(long)(ms%1000)*1000000l;
+        nanosleep(&ts,NULL); }
+    ret_s(c,258,5); } /* WAIT_TIMEOUT */
+void ac4_boot_WSASocketA(Cpu*c){
+    N24(ws_socket_fail);
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,6); return; }
+    wsa_error=10050; ret_s(c,SOCKET_ERROR,6); }
+void ac4_boot_WSASendTo(Cpu*c){
+    if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),0); /* bytes sent */
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,9); return; }
+    wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
+void ac4_boot_WSARecvFrom(Cpu*c){
+    if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),0); /* bytes recvd */
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,9); return; }
+    wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
+void ac4_boot_WSOCK32_Ordinal22(Cpu*c){ /* shutdown */
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,2); return; }
+    wsa_error=10050; ret_s(c,SOCKET_ERROR,2); }
 void ac4_boot_WSOCK32_Ordinal101(Cpu*c){ ret_s(c,0,0); }
-void ac4_boot_WSOCK32_Ordinal5(Cpu*c){ ret_s(c,SOCKET_ERROR,3); }
-void ac4_boot_WSOCK32_Ordinal112(Cpu*c){ ret_s(c,0,1); }
+void ac4_boot_WSOCK32_Ordinal5(Cpu*c){ /* getsockname */
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,3); return; }
+    wsa_error=10050; ret_s(c,SOCKET_ERROR,3); }
+void ac4_boot_WSOCK32_Ordinal112(Cpu*c){ /* WSASetLastError */
+    wsa_error=arg(c,0); ret_s(c,0,1); }
 void ac4_boot_GetAdaptersAddresses(Cpu*c){
+    N24(ws_iphlp);
     if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),0);
-    ret_s(c,111,5); } /* ERROR_BUFFER_OVERFLOW, size 0 = no adapters */
-void ac4_boot_GetIfEntry(Cpu*c){ ret_s(c,87,1); }
-void ac4_boot_GetBestInterface(Cpu*c){ ret_s(c,87,2); }
+    /* No adapters offline: ERROR_NO_DATA, not BUFFER_OVERFLOW
+     * with size 0 (guest retry-with-0 loop). */
+    ret_s(c,232,5); }
+void ac4_boot_GetIfEntry(Cpu*c){
+    N24(ws_iphlp);
+    uint32_t row=arg(c,0);
+    if(!gok(c,row,16)){ ret_s(c,87,1); return; }
+    /* MIB_IFROW: wszName[256] then dwIndex at +512. Only the
+     * loopback index exists; echo it, type IF_TYPE_SOFTWARE_LOOPBACK. */
+    if(gok(c,row,860)){ uint32_t want=mem_r32(c,row+512);
+        memset(c->mem+row,0,860);
+        mem_w32(c,row+512,want?want:1);
+        mem_w32(c,row+516,24);       /* dwType loopback */
+        mem_w32(c,row+520,1500);     /* dwMtu */
+        mem_w32(c,row+524,100000000);/* dwSpeed */
+        mem_w32(c,row+544,1);        /* dwOperStatus up */
+        ret_s(c,want&&want!=1?87:0,1); return; }
+    ret_s(c,87,1); }
+void ac4_boot_GetBestInterface(Cpu*c){
+    N24(ws_iphlp);
+    uint32_t dest=arg(c,0),out=arg(c,1);
+    if(!gok(c,out,4)){ ret_s(c,87,2); return; }
+    if((dest&0xff)==127){ mem_w32(c,out,1); ret_s(c,0,2); return; }
+    mem_w32(c,out,0);
+    ret_s(c,1231,2); } /* ERROR_NETWORK_UNREACHABLE offline */
