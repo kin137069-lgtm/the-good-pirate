@@ -1081,6 +1081,14 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t pass_desc_reuse, pass_desc_new,
                           vtx_desc_hit, vtx_desc_miss,
                           fn_kept_after_bake, pipe_cap;
+                 /* 0.97 segment/fault (appended) */
+                 uint64_t seg_commits, seg_discards,
+                          fault_cb_ops, fault_isolate_level,
+                          quarantine_keys, quarantine_skips,
+                          poison_stale_ignored,
+                          present_cb_errors, cs_bind_calls,
+                          cs_ph_binds, copy_break_skipped,
+                          attach_stencil_bytes;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting

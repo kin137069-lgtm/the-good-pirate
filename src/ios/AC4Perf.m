@@ -315,7 +315,8 @@ static NSString *AC4BuildVer(void){
                "astc_ph_live=%llu arch_add_fail=%llu "
                "pipe_fail_distinct=%llu pipe_fail_first=%08x/%08x "
                "pressure_freed_mb=%llu drawable_wait_max_ms=%llu "
-               "prebuild93=cap%llu/passdesc%llu/%llu/vtxdesc%llu/%llu/fnkept%llu ",
+               "prebuild93=cap%llu/passdesc%llu/%llu/vtxdesc%llu/%llu/fnkept%llu "
+               "seg97=commits%llu/disc%llu/faultops%llu/isolate%llu/qkeys%llu/qskip%llu/stale%llu/perr%llu/csbind%llu/csph%llu/copybrk%llu ",
                blocks,
                (unsigned long long)(st.present_blits - _vBlits),
                (unsigned long long)(st.skipped_no_pipeline - _vSkipPipe),
@@ -409,7 +410,18 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.pass_desc_new,
                (unsigned long long)st.vtx_desc_hit,
                (unsigned long long)st.vtx_desc_miss,
-               (unsigned long long)st.fn_kept_after_bake);
+               (unsigned long long)st.fn_kept_after_bake,
+               (unsigned long long)st.seg_commits,
+               (unsigned long long)st.seg_discards,
+               (unsigned long long)st.fault_cb_ops,
+               (unsigned long long)st.fault_isolate_level,
+               (unsigned long long)st.quarantine_keys,
+               (unsigned long long)st.quarantine_skips,
+               (unsigned long long)st.poison_stale_ignored,
+               (unsigned long long)st.present_cb_errors,
+               (unsigned long long)st.cs_bind_calls,
+               (unsigned long long)st.cs_ph_binds,
+               (unsigned long long)st.copy_break_skipped);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "

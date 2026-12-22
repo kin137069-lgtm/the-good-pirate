@@ -232,7 +232,7 @@ struct Global {
     bool inited = false;
     std::atomic<int> background{0}; /* phase60 lifecycle */
     std::atomic<uint64_t> cb_inflight{0}, cb_completed{0}, cb_errors{0}, cb_timeouts{0};
-    dispatch_semaphore_t cb_sem = dispatch_semaphore_create(2); /* phase90 UNDO phase86 pacing: 0.87 sem3+300ms present wait+1s commit wait floored scene fps1 (pace 57x~293ms, tout34, blits frozen 3774, frame_p95 1465ms) vs 0.83 fps5; restore proven sem2 */
+    dispatch_semaphore_t cb_sem = dispatch_semaphore_create(24); /* 0.97 segment inflight cap ~2 frames; was sem2 whole-frame UNDO phase86 pacing: 0.87 sem3+300ms present wait+1s commit wait floored scene fps1 (pace 57x~293ms, tout34, blits frozen 3774, frame_p95 1465ms) vs 0.83 fps5; restore proven sem2 */
     /* Phase85 pacing: last <=120 present intervals (ms). */
     uint32_t frame_ms[120] = {}; uint32_t frame_n = 0, frame_head = 0;
     double last_present_t = 0; /* phase61 bound; phase72: 2 not 3, one less queued frame of input lag at 30fps */
@@ -362,6 +362,18 @@ struct Global {
     dispatch_queue_t pipe_queue = dispatch_queue_create(
         "ac4.pipe-compile", DISPATCH_QUEUE_CONCURRENT);
     std::atomic<int> queue_poisoned{0};
+    /* 0.97: queue generation (stale poison), segment commits,
+     * op ring + fault isolation/quarantine (atomic: completion
+     * handler must never take g_mu, commit waits holding it). */
+    std::atomic<uint64_t> queue_gen{1};
+    uint32_t seg_passes = 0;
+    std::atomic<uint32_t> seg_limit{16};
+    std::atomic<uint64_t> seg_limit_until{0};
+    struct OpEnt { uint32_t kind=0,a=0,b=0; };
+    OpEnt op_ring[128]; uint32_t op_n = 0;
+    std::atomic<uint64_t> q_keys[8]{};
+    std::atomic<uint64_t> q_fault_keys[8]{};
+    std::atomic<uint32_t> q_fault_n[8]{};
     /* Phase 76 fault verdict: last encoded op (kind 1=draw
      * vs/ps fnv, 2=dispatch cs fnv) so a cb page-fault log names
      * the encode stream tail instead of only the present count.
@@ -653,6 +665,37 @@ uint32_t normalize_ds_fmt(uint32_t fmt) {
 
 /* ---- encoder / command-buffer lifecycle (mutex held) ---- */
 void end_encoders(); /* phase74: queue recovery in ensure_cb */
+void commit_cb(bool wait = false);
+bool quarantined(uint64_t key) {
+    if (!key) return false;
+    for (int i=0;i<8;i++) if (G.q_keys[i].load()==key) return true;
+    return false;
+}
+void note_op(uint32_t kind, uint32_t a, uint32_t b) {
+    if (G.op_n < 128) G.op_ring[G.op_n++] = {kind,a,b};
+    else { memmove(&G.op_ring[0], &G.op_ring[1], 127*sizeof(G.op_ring[0]));
+           G.op_ring[127] = {kind,a,b}; }
+}
+void maybe_commit_segment() {
+    if (!G.cb) return;
+    if (G.stats.presents > G.seg_limit_until.load() &&
+        G.seg_limit.load() != 16) {
+        G.seg_limit.store(16); G.stats.fault_isolate_level = 16; }
+    if (G.seg_passes >= G.seg_limit.load()) {
+        G.stats.seg_commits++; commit_cb(); }
+}
+void recover_queue_if_poisoned() {
+    if (G.queue_poisoned.exchange(0) && G.device) {
+        end_encoders(); G.cb = nil; G.seg_passes = 0; G.op_n = 0;
+        G.queue = [G.device newCommandQueue];
+        G.queue_gen.fetch_add(1);
+        fprintf(stderr, "[ac4-metal] command queue recreated after "
+                "cb error presents=%llu err=%llu gen=%llu\n",
+                (unsigned long long)G.stats.presents,
+                (unsigned long long)G.cb_errors.load(),
+                (unsigned long long)G.queue_gen.load());
+    }
+}
 id<MTLCommandBuffer> ensure_cb() {
     /* Phase 68: log-not-abort sweep. Draw/dispatch encode were
      * guarded (phase63/67); encoder/command-buffer creation,
@@ -661,18 +704,7 @@ id<MTLCommandBuffer> ensure_cb() {
      * the TitleScreen transition with no marker. Same class,
      * same guard: log, discard the command buffer, guest redraws
      * next present. */
-    if (G.queue_poisoned.exchange(0) && G.device) {
-        /* Phase 74: a page fault poisons the MTLCommandQueue
-         * (every later submission ignored, 0.72 err=270 black).
-         * Resources/pipelines are device-level, so a fresh queue
-         * recovers rendering instead of black forever. */
-        end_encoders(); G.cb = nil;
-        G.queue = [G.device newCommandQueue];
-        fprintf(stderr, "[ac4-metal] command queue recreated after "
-                "cb error presents=%llu err=%llu\n",
-                (unsigned long long)G.stats.presents,
-                (unsigned long long)G.cb_errors.load());
-    }
+    recover_queue_if_poisoned(); /* 0.97 gen-tagged */
     if (!G.cb && G.queue) {
         /* Phase93 composition snapshot for slow-CB log. */
         G.cb_snap_passes = G.stats.render_passes;
@@ -682,6 +714,7 @@ id<MTLCommandBuffer> ensure_cb() {
         G.cb_snap_copy = G.stats.copy_bytes;
         G.cb_snap_attach = G.stats.attach_bytes;
         G.cb_snap_binds = G.stats.bind_api_calls;
+        G.op_n = 0; /* 0.97 op ring per CB segment */
         @try { G.cb = [G.queue commandBuffer]; }
         @catch (NSException *e) {
             fprintf(stderr, "[metal] commandBuffer exception %s\n",
@@ -744,7 +777,8 @@ void discard_cb_after_exception(const char *where, NSException *e) {
               (unsigned long long)G.stats.draw_indexed,
               e.reason ? e.reason.UTF8String : "?");
     end_encoders();
-    if (G.cb) { G.cb = nil; G.stats.background_discards++; }
+    if (G.cb) { G.cb = nil; G.seg_passes = 0; G.op_n = 0;
+                 G.stats.background_discards++; }
 }
 /* 0.92 contiguous CB-done watermark (see Global). Called
  * from completion handlers and from the commit-exception
@@ -769,6 +803,7 @@ void commit_cb(bool wait = false) {
          * work; guest state/CPU uploads are unaffected and the
          * next foreground present redraws. */
         G.cb = nil; G.ring_touched_mask = 0; /* round2 */
+        G.seg_passes = 0; G.op_n = 0;
         G.stats.background_discards++;
         return;
     }
@@ -795,6 +830,8 @@ void commit_cb(bool wait = false) {
                     (unsigned long long)G.cb_inflight.load(),
                     (unsigned long long)G.stats.presents);
             G.cb = nil; G.ring_touched_mask = 0; /* round2 */
+            G.seg_passes = 0; G.op_n = 0;
+            G.stats.seg_discards++; /* 0.97 tail segment only */
             return;
         }
         /* Phase93 round2: tag every seg mapped into this CB
@@ -826,6 +863,11 @@ void commit_cb(bool wait = false) {
         uint64_t c_copy_mb = (G.stats.copy_bytes - G.cb_snap_copy) >> 20;
         uint64_t c_attach_mb = (G.stats.attach_bytes - G.cb_snap_attach) >> 20;
         uint64_t c_binds = G.stats.bind_api_calls - G.cb_snap_binds;
+        uint64_t cb_gen = G.queue_gen.load(); /* 0.97 */
+        uint32_t seg_passes_done = G.seg_passes; G.seg_passes = 0;
+        (void)seg_passes_done;
+        Global::OpEnt ops[128]; uint32_t ops_n = G.op_n;
+        memcpy(ops, G.op_ring, ops_n * sizeof(ops[0])); G.op_n = 0;
         uint32_t lop_kind = G.last_op_kind.load();
         uint32_t lop_a = G.last_op_a.load(), lop_b = G.last_op_b.load();
         uint64_t lop_pres = G.last_op_presents.load();
@@ -863,7 +905,48 @@ void commit_cb(bool wait = false) {
                 }
             }
             if (buf.error) {
-                G.queue_poisoned.store(1); /* phase74 recovery */
+                if (cb_gen == G.queue_gen.load())
+                    G.queue_poisoned.store(1); /* phase74 recovery */
+                else G.stats.poison_stale_ignored++; /* 0.97 */
+                G.stats.fault_cb_ops = ops_n;
+                if (buf.error.code == 3 && ops_n) {
+                    /* 0.97 adaptive isolation + quarantine only
+                     * when every op shares one key, twice. */
+                    uint32_t lim = G.seg_limit.load();
+                    uint32_t nl = lim > 4 ? 4 : (lim > 1 ? 1 : 1);
+                    G.seg_limit.store(nl);
+                    G.seg_limit_until.store(pres + 60);
+                    G.stats.fault_isolate_level = nl;
+                    auto key_of = [](const Global::OpEnt &o)->uint64_t{
+                        return o.kind == 2
+                            ? (0x8000000000000000ull | o.a)
+                            : (((uint64_t)o.a << 32) | o.b); };
+                    uint64_t k0 = key_of(ops[0]); bool same = k0 != 0;
+                    for (uint32_t i=1;i<ops_n;i++)
+                        if (key_of(ops[i]) != k0) same = false;
+                    fprintf(stderr, "[ac4-metal] fault cb ops=%u "
+                        "first=%u/%08x/%08x last=%u/%08x/%08x "
+                        "same_key=%d isolate=%u\n", ops_n,
+                        ops[0].kind, ops[0].a, ops[0].b,
+                        ops[ops_n-1].kind, ops[ops_n-1].a,
+                        ops[ops_n-1].b, (int)same, nl);
+                    if (same) {
+                        for (int i=0;i<8;i++) {
+                            uint64_t cur = G.q_fault_keys[i].load();
+                            if (cur == k0 || (!cur &&
+                                G.q_fault_keys[i].compare_exchange_strong(cur,k0))) {
+                                if (G.q_fault_n[i].fetch_add(1)+1 >= 2) {
+                                    bool added=false;
+                                    for (int j=0;j<8;j++) {
+                                        uint64_t q=G.q_keys[j].load();
+                                        if (q==k0) { added=true; break; }
+                                        if (!q && G.q_keys[j].compare_exchange_strong(q,k0)) { added=true; break; } }
+                                    if (added) {
+                                        uint32_t nq=0;
+                                        for (int j=0;j<8;j++) if (G.q_keys[j].load()) nq++;
+                                        G.stats.quarantine_keys = nq; } }
+                                break; } } }
+                }
                 uint64_t n = G.cb_errors.fetch_add(1) + 1;
                 if (n <= 20) {
                     AC4Marker("[ac4-metal] stage cb error seq=%llu "
@@ -906,10 +989,12 @@ void commit_cb(bool wait = false) {
             mark_cb_done(commit_seq); /* 0.92: no handler fires */
             dispatch_semaphore_signal(G.cb_sem);
         }
+        G.seg_passes = 0; G.op_n = 0;
         G.cb = nil;
     }
 }
 id<MTLBlitCommandEncoder> ensure_blit() {
+    if (!G.benc) maybe_commit_segment(); /* 0.97 */
     if (!G.benc) { if (G.renc) G.stats.pass_break_copy++; /* round2 */
                    end_encoders(); id<MTLCommandBuffer> cb = ensure_cb();
                    if (cb) { @try { G.benc = [cb blitCommandEncoder]; }
@@ -2118,6 +2203,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
      * consumption applies it; reused encoder would drop it. */
     if (pass_matches(eff) && !eff_has_pending_clear(eff))
         return G.renc;
+    maybe_commit_segment(); /* 0.97: commit tail at pass boundary;
+        commit_cb ends encoders, pass state below re-created */
     if (G.renc && eff_has_pending_clear(eff))
         G.stats.clear_coalesced++;
     if (G.renc) G.stats.pass_break_rt++; /* round2 */
@@ -2139,11 +2226,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         attached[i] = t; /* 0.96 */
         ncolor++;
         G.stats.attach_store_bytes += (uint64_t)t.width * t.height *
-            bpp_for_mtl((uint32_t)t.pixelFormat); /* round4 */
+            bpp_for_mtl((uint32_t)t.pixelFormat) * t.sampleCount; /* round4/0.97 */
         /* Phase93: Load+Store volume estimate (clear = store
          * only, adjusted below via clear hit). */
         G.stats.attach_bytes += (uint64_t)t.width * t.height *
-            bpp_for_mtl((uint32_t)t.pixelFormat) * 2;
+            bpp_for_mtl((uint32_t)t.pixelFormat) * 2 * t.sampleCount;
         auto cl = G.clear_rtv.find(clear_key_of(eff.rtv[i])); /* round8 */
         if (cl != G.clear_rtv.end()) {
             att.loadAction = MTLLoadActionClear;
@@ -2169,7 +2256,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             pd.depthAttachment.texture = t; attached_ds = t; /* 0.96 */
             pd.depthAttachment.storeAction = MTLStoreActionStore; any = true;
             G.stats.attach_bytes += (uint64_t)t.width * t.height *
-                bpp_for_mtl((uint32_t)t.pixelFormat) * 2; /* phase93 */
+                bpp_for_mtl((uint32_t)t.pixelFormat) * 2 * t.sampleCount; /* phase93 */
             G.stats.attach_store_bytes += (uint64_t)t.width *
                 t.height * bpp_for_mtl((uint32_t)t.pixelFormat);
             /* Phase 69: pipeline declares stencil format whenever
@@ -2214,7 +2301,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     }
     if (!any) return nil;
     @try { G.renc = [cb renderCommandEncoderWithDescriptor:pd]; } @catch(NSException*e){ fprintf(stderr,"[metal] render encoder exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
-    G.stats.render_passes++; /* phase86 */
+    G.stats.render_passes++; G.seg_passes++; /* phase86/0.97 */
     if (any_load) G.stats.load_action_passes++; /* round4 */
     if (ncolor > 1) G.stats.mrt_passes++;
     if (!ncolor) G.stats.ds_only_passes++;
@@ -2246,8 +2333,13 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     G.pass_draws = 0; /* phase93 */
     G.pass_nrtv = eff.nrtv; G.pass_dsv = eff.dsv;
     for (int i = 0; i < 8; i++) { G.pass_rtv[i] = eff.rtv[i];
-        G.pass_tex[i] = attached[i]; } /* 0.96 */
-    G.pass_ds_tex = attached_ds;
+        /* 0.97: snapshot eff-resolved tex, not attached[] (nil
+         * for skipped attachments made identical eff sets never
+         * match -> reopen Load+Store+rebind every draw). */
+        G.pass_tex[i] = (i < (int)eff.nrtv && eff.rtv[i])
+            ? tex_of(eff.rtv[i]) : nil; }
+    G.pass_ds_tex = eff.dsv ? tex_of(eff.dsv) : nil;
+    (void)attached; (void)attached_ds;
     return G.renc;
 }
 /* Phase 71: resolve a CB's ring slice at draw/dispatch encode
@@ -2443,7 +2535,25 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
         id<MTLTexture> t = h ? tex_of(h) : nil;
         id<MTLBuffer> b = (!t && h) ? buf_of(h) : nil;
         if (want_tex) {
-            if (t) bc_set_tex(enc, vertex, t, (NSUInteger)slot);
+            /* 0.97: wrong-class guest tex would be overwritten by
+             * class placeholder loop; skip guest bind, same final. */
+            bool wrong_class = false;
+            if (t && sh && !sh->placeholder) {
+                if (slot_in(sh->depth_tex_slots, slot) &&
+                    !is_depth_fmt((uint32_t)t.pixelFormat)) wrong_class = true;
+                else if (slot_in(sh->tex3d_tex_slots, slot) &&
+                    t.textureType != MTLTextureType3D) wrong_class = true;
+                else if (slot_in(sh->ms_tex_slots, slot) &&
+                    t.textureType != MTLTextureType2DMultisample &&
+                    t.textureType != MTLTextureType2DMultisampleArray) wrong_class = true;
+                else if (slot_in(sh->cube_tex_slots, slot) &&
+                    t.textureType != MTLTextureTypeCube &&
+                    t.textureType != MTLTextureTypeCubeArray) wrong_class = true;
+                else if (slot_in(sh->array_tex_slots, slot) &&
+                    t.textureType != MTLTextureType2DArray &&
+                    t.textureType != MTLTextureType2DMultisampleArray) wrong_class = true;
+            }
+            if (t && !wrong_class) bc_set_tex(enc, vertex, t, (NSUInteger)slot);
             else if (G.placeholder_tex && !class_tex_owned(sh, slot)) {
                 G.stats.placeholder_srv_binds++; /* round2 */
                 bc_set_tex(enc, vertex, G.placeholder_tex, (NSUInteger)slot); }
@@ -3216,6 +3326,9 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
             G.stats.big_ps_quad_draws++;
         else G.stats.big_ps_geo_draws++;
     }
+    { uint64_t qk = ((uint64_t)(vsh?vsh->fnv:0) << 32) |
+                     (psh?psh->fnv:0);
+      if (quarantined(qk)) { G.stats.quarantine_skips++; return; } }
     id<MTLRenderPipelineState> pso = pipeline_for_ctx(c, vsh, psh, eff);
     if (!pso) { G.stats.skipped_no_pipeline++;
         logf_throttled("draw skipped: no pipeline",
@@ -3253,7 +3366,8 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
       G.last_op_kind.store(1);
       G.last_op_a.store(vsr ? vsr->fnv : 0);
       G.last_op_b.store(psr2 ? psr2->fnv : 0);
-      G.last_op_presents.store(G.stats.presents); }
+      G.last_op_presents.store(G.stats.presents);
+      note_op(1, vsr ? vsr->fnv : 0, psr2 ? psr2->fnv : 0); }
     MTLPrimitiveType prim = primitive_type(c.topology);
     if (indexed) {
         /* Round13 IB resolution cache (exact handle; release/
@@ -3441,8 +3555,11 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         }
         if (nh) flush_pending_clears_for(hits, nh);
     }
+    if (quarantined(0x8000000000000000ull | cs->fnv)) {
+        G.stats.quarantine_skips++; return; }
     id<MTLComputePipelineState> pso = compute_pipeline(cs->fnv, cs->fn);
     if (!pso) { G.stats.skipped_no_pipeline++; return; }
+    if (!G.cenc) maybe_commit_segment(); /* 0.97 */
     if (!G.cenc) { if (G.renc) G.stats.pass_break_dispatch++; /* round2 */
                    end_encoders(); id<MTLCommandBuffer> cb = ensure_cb();
                    if (!cb) return;
@@ -3459,18 +3576,10 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
      * Real binds below overwrite their slots. */
     /* Phase93: placeholders only at declared slots (was
      * 31+31+16 encoder calls per dispatch). */
-    if (G.placeholder_buf)
-        for (NSUInteger i = 0; i < 31; i++)
-            if (!cs->slots_parsed || (cs->slot_buf_mask & (1u << i)))
-                [enc setBuffer:G.placeholder_buf offset:0 atIndex:i];
-    if (G.placeholder_tex)
-        for (NSUInteger i = 0; i < 31; i++)
-            if (!cs->slots_parsed || (cs->slot_tex_mask & (1u << i)))
-                [enc setTexture:G.placeholder_tex atIndex:i];
-    if (G.default_sampler)
-        for (NSUInteger i = 0; i < 16; i++)
-            if (!cs->slots_parsed || (cs->slot_samp_mask & (1u << i)))
-                [enc setSamplerState:G.default_sampler atIndex:i];
+    /* 0.97 desired-state: placeholders only where guest bind
+     * missing/wrong-kind (below, after real binds); was
+     * placeholder-first triple-bind every dispatch. */
+    G.stats.cs_bind_calls++;
     for (int slot = 0; slot < 14; slot++) {
         const CbBind &b = c.cb[AC4_STAGE_CS][slot]; if (!b.h) continue;
         NSUInteger off = 0;
@@ -3493,6 +3602,53 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         if (id<MTLTexture> t = tex_of(h)) { G.stats.cs_uav_tex_binds++; [enc setTexture:t atIndex:(NSUInteger)(16 + slot)]; }
         else if (id<MTLBuffer> b = buf_of(h))
             if (24+slot<31) { G.stats.cs_uav_buf_binds++; [enc setBuffer:b offset:buf_view_offset(h,b) atIndex:(NSUInteger)(24 + slot)]; }
+    }
+    /* 0.97 missing-only placeholders, identical final state. */
+    {
+        bool buf_bound[31] = {}, tex_bound[31] = {}, samp_bound[16] = {};
+        for (int slot = 0; slot < 14; slot++) {
+            const CbBind &b = c.cb[AC4_STAGE_CS][slot]; if (!b.h) continue;
+            NSUInteger off = 0; id<MTLBuffer> buf = cb_latest(b, &off);
+            if (buf && off + 16 <= buf.length) buf_bound[slot] = true; }
+        for (int slot = 0; slot < 31; slot++) {
+            Ac4MetalHandle h = c.srv[AC4_STAGE_CS][slot]; if (!h) continue;
+            if (tex_of(h)) tex_bound[slot] = true;
+            else if (buf_of(h) && 16+slot < 31) buf_bound[16+slot] = true; }
+        for (int slot = 0; slot < 15; slot++) {
+            Ac4MetalHandle h = c.cs_uav[slot]; if (!h) continue;
+            if (tex_of(h)) tex_bound[16+slot] = true;
+            else if (buf_of(h) && 24+slot < 31) buf_bound[24+slot] = true; }
+        for (int slot = 0; slot < 16; slot++) {
+            ResPtr s = find_res(c.sampler[AC4_STAGE_CS][slot]);
+            if ((s && s->sampler_state) || G.default_sampler)
+                samp_bound[slot] = true; }
+        if (cs->bufinfo_count) buf_bound[30] = true;
+        if (cs->buf_lens) buf_bound[15] = true;
+        auto class_owned = [&](int slot)->bool{
+            return slot_in(cs->depth_tex_slots, slot) ||
+                   slot_in(cs->tex3d_tex_slots, slot) ||
+                   slot_in(cs->ms_tex_slots, slot) ||
+                   slot_in(cs->cube_tex_slots, slot) ||
+                   slot_in(cs->array_tex_slots, slot); };
+        if (G.placeholder_buf)
+            for (NSUInteger i = 0; i < 31; i++)
+                if ((!cs->slots_parsed || (cs->slot_buf_mask & (1u << i))) &&
+                    !buf_bound[i]) {
+                    [enc setBuffer:G.placeholder_buf offset:0 atIndex:i];
+                    G.stats.cs_ph_binds++; G.stats.cs_bind_calls++; }
+        if (G.placeholder_tex)
+            for (NSUInteger i = 0; i < 31; i++)
+                if ((!cs->slots_parsed || (cs->slot_tex_mask & (1u << i))) &&
+                    !tex_bound[i] && !class_owned((int)i)) {
+                    [enc setTexture:G.placeholder_tex atIndex:i];
+                    G.stats.cs_ph_binds++; G.stats.cs_bind_calls++; }
+        if (G.default_sampler)
+            for (NSUInteger i = 0; i < 16; i++)
+                if ((!cs->slots_parsed || (cs->slot_samp_mask & (1u << i))) &&
+                    !samp_bound[i] &&
+                    !slot_in(cs->cmp_sampler_slots, (int)i)) {
+                    [enc setSamplerState:G.default_sampler atIndex:i];
+                    G.stats.cs_ph_binds++; G.stats.cs_bind_calls++; }
     }
     /* Phase64: bufinfo count uniform at buffer(30) (was illegal
      * 31); bind placeholder (zero count) only for shaders that
@@ -3588,6 +3744,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                                        : 0xffffffffu);
         [enc setBytes:lens length:sizeof(lens) atIndex:15];
     }
+    note_op(2, cs->fnv, 0);
     G.last_op_kind.store(2); G.last_op_a.store(cs->fnv);
     G.last_op_b.store(0); G.last_op_presents.store(G.stats.presents);
     if (!G.stats.dispatches)
@@ -3919,6 +4076,20 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
 void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
     id<MTLBuffer> db = buf_of(dst_h), sb = buf_of(src_h);
     id<MTLTexture> dt = tex_of(dst_h), st = tex_of(src_h);
+    /* 0.97 validate before ensure_blit: skipped copy must not
+     * break render pass (Store+Load+rebind). */
+    id<MTLTexture> sv = nil;
+    if (!(db && sb)) {
+        if (dt && st) {
+            sv = tex_reinterpret(st, (uint32_t)dt.pixelFormat);
+            if (!sv || dt.sampleCount!=st.sampleCount || dt.sampleCount>1) {
+                G.stats.copy_break_skipped++;
+                logf_throttled("copyResource format/sample skipped",dst_h,src_h);
+                return; }
+        } else { G.stats.copy_break_skipped++;
+                 logf_throttled("copyResource: mismatched kinds", dst_h, src_h);
+                 return; }
+    }
     id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
     if (db && sb) {
         NSUInteger n = std::min(guest_buf_len(dst_h, db),
@@ -3926,9 +4097,6 @@ void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
         G.stats.copy_bytes += n; /* round3: was uncounted */
         [enc copyFromBuffer:sb sourceOffset:0 toBuffer:db destinationOffset:0 size:n];
     } else if (dt && st) {
-        id<MTLTexture> sv = tex_reinterpret(st, (uint32_t)dt.pixelFormat);
-        if (!sv || dt.sampleCount!=st.sampleCount || dt.sampleCount>1) {
-            logf_throttled("copyResource format/sample skipped",dst_h,src_h); return; }
         if (is_depth_fmt((uint32_t)dt.pixelFormat)) G.stats.depth_copies++;
         NSUInteger slices = std::min(tex_slice_count(dt),
                                      tex_slice_count(st));
@@ -4924,6 +5092,8 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
                 (uint32_t)swap_tex.pixelFormat);
             G.present_dirty = false; /* permanent, no retry storm */
         } else {
+            recover_queue_if_poisoned(); /* 0.97 */
+            uint64_t pcb_gen = G.queue_gen.load();
             id<MTLCommandBuffer> pcb = nil;
             @try { pcb = [G.queue commandBuffer]; }
             @catch (NSException *e) { pcb = nil; }
@@ -4951,7 +5121,13 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
                 pcb_counted = true;
                 id<CAMetalDrawable> keep = drawable;
                 [pcb addCompletedHandler:^(id<MTLCommandBuffer> bb) {
-                    (void)bb; (void)keep;
+                    (void)keep;
+                    if (bb.error) { /* 0.97 counted, gen rule */
+                        G.stats.present_cb_errors++;
+                        if (pcb_gen == G.queue_gen.load())
+                            G.queue_poisoned.store(1);
+                        else G.stats.poison_stale_ignored++;
+                        G.present_dirty = true; }
                     G.present_cb_inflight.fetch_sub(1);
                 }];
                 [pcb commit];
