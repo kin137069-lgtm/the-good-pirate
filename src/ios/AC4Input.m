@@ -228,30 +228,33 @@ static float dz(float v){ float a=fabsf(v);
     in.keyChangedHandler=^(GCKeyboardInput*input,GCControllerButtonInput*key,
                            GCKeyCode keyCode,BOOL pressed){
         uint8_t dik=0;
-        switch(keyCode){
-            case GCKeyCodeEscape:dik=AC4_DIK_ESC;break;
-            case GCKeyCodeOne:dik=AC4_DIK_1;break;
-            case GCKeyCodeKeyW:dik=AC4_DIK_W;break;
-            case GCKeyCodeKeyA:dik=AC4_DIK_A;break;
-            case GCKeyCodeKeyS:dik=AC4_DIK_S;break;
-            case GCKeyCodeKeyD:dik=AC4_DIK_D;break;
-            case GCKeyCodeKeyE:dik=AC4_DIK_E;break;
-            case GCKeyCodeKeyQ:dik=AC4_DIK_Q;break;
-            case GCKeyCodeKeyF:dik=AC4_DIK_F;break;
-            case GCKeyCodeKeyM:dik=AC4_DIK_M;break;
-            case GCKeyCodeSpacebar:dik=AC4_DIK_SPACE;break;
-            case GCKeyCodeLeftShift:case GCKeyCodeRightShift:
-                dik=AC4_DIK_LSHIFT;break;
-            case GCKeyCodeLeftControl:case GCKeyCodeRightControl:
-                dik=AC4_DIK_LCTRL;break;
-            case GCKeyCodeReturnOrEnter:dik=AC4_DIK_RETURN;break;
-            case GCKeyCodeTab:dik=AC4_DIK_TAB;break;
-            case GCKeyCodeDeleteOrBackspace:dik=AC4_DIK_BACK;break;
-            case GCKeyCodeUpArrow:dik=AC4_DIK_UP;break;
-            case GCKeyCodeDownArrow:dik=AC4_DIK_DOWN;break;
-            case GCKeyCodeLeftArrow:dik=AC4_DIK_LEFT;break;
-            case GCKeyCodeRightArrow:dik=AC4_DIK_RIGHT;break;
-            default:return;}
+        /* Round14 CI fix: GCKeyCode* are extern constants,
+         * not integer constant expressions on Xcode 26.6
+         * (run 50930962578), so switch cases do not compile.
+         * If-else chain, exact same mapping/default return. */
+        if(keyCode==GCKeyCodeEscape)dik=AC4_DIK_ESC;
+        else if(keyCode==GCKeyCodeOne)dik=AC4_DIK_1;
+        else if(keyCode==GCKeyCodeKeyW)dik=AC4_DIK_W;
+        else if(keyCode==GCKeyCodeKeyA)dik=AC4_DIK_A;
+        else if(keyCode==GCKeyCodeKeyS)dik=AC4_DIK_S;
+        else if(keyCode==GCKeyCodeKeyD)dik=AC4_DIK_D;
+        else if(keyCode==GCKeyCodeKeyE)dik=AC4_DIK_E;
+        else if(keyCode==GCKeyCodeKeyQ)dik=AC4_DIK_Q;
+        else if(keyCode==GCKeyCodeKeyF)dik=AC4_DIK_F;
+        else if(keyCode==GCKeyCodeKeyM)dik=AC4_DIK_M;
+        else if(keyCode==GCKeyCodeSpacebar)dik=AC4_DIK_SPACE;
+        else if(keyCode==GCKeyCodeLeftShift||
+                keyCode==GCKeyCodeRightShift)dik=AC4_DIK_LSHIFT;
+        else if(keyCode==GCKeyCodeLeftControl||
+                keyCode==GCKeyCodeRightControl)dik=AC4_DIK_LCTRL;
+        else if(keyCode==GCKeyCodeReturnOrEnter)dik=AC4_DIK_RETURN;
+        else if(keyCode==GCKeyCodeTab)dik=AC4_DIK_TAB;
+        else if(keyCode==GCKeyCodeDeleteOrBackspace)dik=AC4_DIK_BACK;
+        else if(keyCode==GCKeyCodeUpArrow)dik=AC4_DIK_UP;
+        else if(keyCode==GCKeyCodeDownArrow)dik=AC4_DIK_DOWN;
+        else if(keyCode==GCKeyCodeLeftArrow)dik=AC4_DIK_LEFT;
+        else if(keyCode==GCKeyCodeRightArrow)dik=AC4_DIK_RIGHT;
+        else return;
         [AC4Input.shared setKey:dik down:pressed
             source:AC4_PAD_SRC_GC];};}
 - (void)installMouse:(GCMouse *)m{

@@ -70,9 +70,13 @@ syntax-clean, 0 errors. AC4Perf.m shim incomplete in headers
 SDK = CI proof.
 
 ## CI / commit
-Shell-safe push + workflow_dispatch of round14 commit;
-batched gh run list check (queued runs incl. earlier
-rounds). No artifact download. Results reported to parent.
+Round14 commit 6ba030e pushed, run 50931842865 queued.
+Batched run list showed round13 run 50930962578 failed in
+43s: AC4Input.m switch cases on GCKeyCode* extern constants
+are not integer constant expressions on Xcode 26.6 (round9
+keyboard code, pre-existing). Fixed round14b: if-else chain,
+exact same key mapping/default return, control guarded.
+No artifact download. Results reported to parent.
 
 ## Open list (numbered)
 1. CI results rounds 11-14 (compile proof).
