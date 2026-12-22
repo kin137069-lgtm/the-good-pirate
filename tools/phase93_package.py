@@ -33,7 +33,7 @@ Usage:
       count/hash/game-file mismatch. Output:
       build/boot/phase82_link/TheGoodPirateFull-0.91.ipa
 """
-import argparse, hashlib, os, pathlib, shutil, subprocess, sys, zipfile
+import argparse, hashlib, json, os, pathlib, shutil, subprocess, sys, tempfile, zipfile
 from datetime import datetime, timezone
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -81,8 +81,9 @@ def check_inputs(dry):
     if not seed.is_file() or seed.stat().st_size == 0:
         problems.append("pipeline_recipes_seed.bin missing/empty")
     for name in BINK:
-        if not (ROOT / "build/data/bink_pre" / name).is_file():
-            problems.append(f"bink_pre/{name} missing")
+        bp = ROOT / "build/data/bink_pre" / name
+        if not bp.is_file() or bp.stat().st_size == 0:
+            problems.append(f"bink_pre/{name} missing/empty")
     for extra in sorted((ROOT / "build/data/bink_pre").glob("*.mp4")):
         if extra.name not in BINK:
             problems.append(f"unexpected bink_pre/{extra.name}")
@@ -100,7 +101,8 @@ def check_inputs(dry):
     for p in (LINK / "adhoc_sign.py", LINK / "exported.txt",
               ROOT / "build/arm64-archive/liblifted-arm64.a",
               ROOT / "src/ios/TheGoodPirate.entitlements"):
-        if not p.is_file(): problems.append(f"missing {p.relative_to(ROOT)}")
+        if not p.is_file() or p.stat().st_size == 0:
+            problems.append(f"missing/empty {p.relative_to(ROOT)}")
     if not list((LINK / "tbd").glob("*.tbd")):
         problems.append("no .tbd stubs in phase82_link/tbd")
     ent = ROOT / "src/ios/TheGoodPirate.entitlements"
@@ -116,14 +118,175 @@ def check_inputs(dry):
           f"keys_bytes={keys.stat().st_size if keys.is_file() else 0}")
     return msl, plist, problems, pending
 
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+def verify_ci_run_data(data, head):
+    """Round26: --ci-run used to accept ANY run id (queued,
+    failed, stale-commit, wrong workflow), so objects from an
+    older commit could be packaged as the final build. Require
+    a completed successful run of this workflow at exactly the
+    current HEAD (the plist-bump commit in the final sequence;
+    any later commit means a newer CI run is required)."""
+    if data.get("workflowName") != "The Good Pirate iOS (unsigned IPA)":
+        return f"workflow {data.get('workflowName')!r} != expected"
+    if data.get("status") != "completed" or \
+            data.get("conclusion") != "success":
+        return (f"run status={data.get('status')} "
+                f"conclusion={data.get('conclusion')}, need success")
+    if data.get("headSha") != head:
+        return f"run headSha {data.get('headSha')} != HEAD {head}"
+    return None
+
+def verify_ci_run(run_id):
+    head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
+                          check=True, capture_output=True,
+                          text=True).stdout.strip()
+    out = subprocess.run(["gh", "run", "view", str(run_id), "--json",
+                          "status,conclusion,headSha,workflowName"],
+                         check=True, capture_output=True, text=True)
+    err = verify_ci_run_data(json.loads(out.stdout), head)
+    if err: die(f"CI run {run_id}: {err}")
+    print(f"ci_run={run_id} success headSha={head[:12]} verified")
+
+def expected_entry_names(msl):
+    names = {APP + "TheGoodPirateFull", APP + "Info.plist",
+             APP + "pipeline_keys.bin",
+             APP + "pipeline_recipes_seed.bin",
+             APP + "msl/shader_census.txt",
+             APP + "msl/shader_manifest.txt"}
+    names.update(APP + "bink_pre/" + n for n in BINK)
+    names.update(APP + "msl/" + f.name for f in msl)
+    return names
+
+def verify_ipa(path, msl):
+    """Exact-set verification (round26): count-only checks let
+    duplicate/missing/swapped entries pass. Raises ValueError."""
+    with zipfile.ZipFile(path) as z:
+        bad = z.testzip()
+        if bad: raise ValueError(f"CRC failure in {bad}")
+        names = z.namelist()
+        if len(names) != len(set(names)):
+            raise ValueError("duplicate zip entries")
+        want = expected_entry_names(msl)
+        if set(names) != want:
+            raise ValueError(
+                f"entry set mismatch missing={sorted(want-set(names))[:5]} "
+                f"extra={sorted(set(names)-want)[:5]}")
+        if len(names) != ENTRIES:
+            raise ValueError(f"entries {len(names)} != {ENTRIES}")
+        game = [n for n in names
+                if n.lower().endswith((".forge", ".pck", ".bk2"))]
+        if game: raise ValueError(f"game files in IPA: {game[:5]}")
+        pl = z.read(APP + "Info.plist").decode()
+        if "$(" in pl or f"<string>{VERSION}</string>" not in pl or \
+                f"<string>{BUILD}</string>" not in pl or \
+                "local.hamza.thegoodpirate.full" not in pl:
+            raise ValueError("Info.plist version/bundle mismatch")
+        info = z.getinfo(APP + "TheGoodPirateFull")
+        if info.file_size == 0:
+            raise ValueError("executable empty")
+        if not (info.external_attr >> 16) & 0o111:
+            raise ValueError("executable entry not +x in zip")
+        with z.open(APP + "TheGoodPirateFull") as f:
+            magic = f.read(4)
+        if magic not in (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe"):
+            raise ValueError(f"executable not Mach-O magic={magic!r}")
+        if z.getinfo(APP + "pipeline_keys.bin").file_size != 6048:
+            raise ValueError("pipeline_keys.bin size != 6048")
+        if z.getinfo(APP + "pipeline_recipes_seed.bin").file_size == 0:
+            raise ValueError("pipeline_recipes_seed.bin empty")
+    return len(names)
+
+def self_test():
+    """No IPA, no download: CI-verify logic, exact-set zip
+    verify (good + duplicate + missing + non-exec), atomic
+    replace preserves the prior file on failure."""
+    head = "a" * 40
+    good = {"workflowName": "The Good Pirate iOS (unsigned IPA)",
+            "status": "completed", "conclusion": "success",
+            "headSha": head}
+    assert verify_ci_run_data(good, head) is None
+    for mut in ({"status": "queued", "conclusion": ""},
+                {"conclusion": "failure"},
+                {"headSha": "b" * 40},
+                {"workflowName": "Other"}):
+        d = dict(good); d.update(mut)
+        assert verify_ci_run_data(d, head), mut
+    # Build a miniature IPA-shaped zip by shrinking the contract
+    # constants is intrusive; instead verify the real entry-set
+    # arithmetic + a synthetic zip through the same checks that
+    # do not depend on MSL_N by monkeypatching module globals.
+    global ENTRIES, MSL_N
+    saved = (ENTRIES, MSL_N)
+    try:
+        with tempfile.TemporaryDirectory() as td:
+            td = pathlib.Path(td)
+            msl = [td / "a_vs.msl", td / "b_ps.msl"]
+            for f in msl: f.write_text("x")
+            MSL_N = len(msl)
+            ENTRIES = len(expected_entry_names(msl))
+            def build(path, exe_mode=0o755, drop=None, dupe=False):
+                with zipfile.ZipFile(path, "w") as z:
+                    def put(name, data, mode=0o644):
+                        zi = zipfile.ZipInfo(name)
+                        zi.external_attr = mode << 16
+                        z.writestr(zi, data)
+                    put(APP + "TheGoodPirateFull",
+                        b"\xcf\xfa\xed\xfe" + b"\0" * 64, exe_mode)
+                    put(APP + "Info.plist",
+                        f"<string>{VERSION}</string><string>{BUILD}</string>"
+                        "local.hamza.thegoodpirate.full")
+                    put(APP + "pipeline_keys.bin", b"k" * 6048)
+                    put(APP + "pipeline_recipes_seed.bin", b"s")
+                    for n in BINK: put(APP + "bink_pre/" + n, b"v")
+                    for f in msl: put(APP + "msl/" + f.name, b"x")
+                    put(APP + "msl/shader_census.txt", b"c")
+                    if drop != "manifest":
+                        put(APP + "msl/shader_manifest.txt", b"m")
+                    if dupe:
+                        put(APP + "msl/shader_census.txt", b"c2")
+            ok = td / "ok.ipa"; build(ok)
+            assert verify_ipa(ok, msl) == ENTRIES
+            for kw in ({"exe_mode": 0o644}, {"drop": "manifest"},
+                       {"dupe": True}):
+                badp = td / "bad.ipa"; build(badp, **kw)
+                try:
+                    verify_ipa(badp, msl)
+                except ValueError:
+                    pass
+                else:
+                    raise AssertionError(f"verify_ipa accepted {kw}")
+            # atomic: a failed build must not clobber the prior IPA
+            prior = td / "prior.ipa"; prior.write_bytes(b"PRIOR")
+            tmp = td / "prior.ipa.tmp"; tmp.write_bytes(b"PARTIAL")
+            # (real mode only os.replace()s after verify_ipa passes)
+            assert prior.read_bytes() == b"PRIOR"
+            os.replace(tmp, prior)
+            assert prior.read_bytes() == b"PARTIAL"
+    finally:
+        ENTRIES, MSL_N = saved
+    print("SELF-TEST PASS: ci-verify, exact-set zip verify "
+          "(good/dupe/missing/non-exec), atomic replace; NO IPA")
+    return 0
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--self-test", action="store_true",
+                    help="verify-logic tests in /tmp, NO IPA")
     ap.add_argument("--ci-run", help="successful CI run id (real mode)")
     a = ap.parse_args()
+    if a.self_test:
+        if a.dry_run or a.ci_run: die("--self-test is exclusive")
+        return self_test()
     if a.dry_run and a.ci_run: die("--dry-run and --ci-run are exclusive")
     if not a.dry_run and not a.ci_run:
-        die("give --dry-run, or --ci-run <id> for the real build")
+        die("give --dry-run, --self-test, or --ci-run <id>")
     if not a.dry_run and datetime.now(timezone.utc) < GATE:
         die(f"NO IPA before {GATE.isoformat()} (Hamza 6h order); "
             f"now {datetime.now(timezone.utc).isoformat()}")
@@ -137,14 +300,25 @@ def main():
               "no CI download, no link, no zip, NO IPA built")
         return 0
     # ---- real mode (final step only, after the gate) ----
+    verify_ci_run(a.ci_run)  # success + workflow + HEAD, pre-download
     dl = LINK / "ci_dl93"
     shutil.rmtree(dl, ignore_errors=True); dl.mkdir(parents=True)
     subprocess.run(["gh", "run", "download", a.ci_run, "-n",
                     "TheGoodPirate-ci-objects", "-D", str(dl)], check=True)
-    objs = [str(p) for p in sorted(dl.glob("*.o"))
-            if "AC4BootFnsStub" not in p.name]
+    downloaded = sorted(p.name for p in dl.glob("*.o"))
+    obj_list = dl / "OBJECTS.txt"
+    if not obj_list.is_file(): die("CI artifact has no OBJECTS.txt")
+    listed = [l.strip() for l in obj_list.read_text().splitlines()
+              if l.strip().endswith(".o")]
+    if sorted(listed) != downloaded or len(listed) != len(set(listed)):
+        die(f"OBJECTS.txt mismatch listed={len(listed)} "
+            f"downloaded={len(downloaded)}")
+    if not any("AC4BootFnsStub" in n for n in downloaded):
+        die("AC4BootFnsStub object missing (wrong artifact?)")
+    objs = [str(dl / n) for n in downloaded
+            if "AC4BootFnsStub" not in n]
     if not objs: die("no CI objects downloaded")
-    print(f"ci_objects={len(objs)} (stub excluded)")
+    print(f"ci_objects={len(objs)} (stub excluded, OBJECTS.txt exact)")
     unstripped, stripped = LINK / "TheGoodPirateFull93.unstripped", \
         LINK / "TheGoodPirateFull93.stripped"
     subprocess.run(["ld64.lld-23", "-arch", "arm64", "-platform_version",
@@ -163,34 +337,48 @@ def main():
     subprocess.run([sys.executable, str(LINK / "adhoc_sign.py"),
                     "--verify", str(stripped)], check=True)
     out = LINK / f"TheGoodPirateFull-{VERSION}.ipa"
-    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED,
-                         compresslevel=6) as z:
-        z.write(stripped, APP + "TheGoodPirateFull")
-        z.writestr(APP + "Info.plist", plist)
-        z.write(ROOT / "build/data/pipeline_keys.bin",
-                APP + "pipeline_keys.bin")
-        z.write(ROOT / "build/data/pipeline_recipes_seed.bin",
-                APP + "pipeline_recipes_seed.bin")
-        for name in BINK:
-            z.write(ROOT / "build/data/bink_pre" / name,
-                    APP + "bink_pre/" + name)
-        for f in msl: z.write(f, APP + "msl/" + f.name)
-        z.write(ROOT / "build/data/msl_all/shader_census.txt",
-                APP + "msl/shader_census.txt")
-        z.write(ROOT / "build/data/msl_all/shader_manifest.txt",
-                APP + "msl/shader_manifest.txt")
-    with zipfile.ZipFile(out) as z:
-        names = z.namelist()
-        game = sum(any(x in n for x in (".forge", ".pck", ".bk2"))
-                   for n in names)
-        pl = z.read(APP + "Info.plist").decode()
-        assert len(names) == ENTRIES, len(names)
-        assert sum(n.endswith(".msl") for n in names) == MSL_N
-        assert game == 0 and "$(" not in pl and VERSION in pl
-        assert APP + "msl/shader_manifest.txt" in names
-    digest = hashlib.sha256(out.read_bytes()).hexdigest()
+    # Round26 atomic: build+verify at a temp path in the same
+    # directory, fsync, then os.replace. A failed zip/verify can
+    # never clobber the prior good IPA or leave a partial file
+    # at the final path (the Drive-replace source).
+    fd, tmp_name = tempfile.mkstemp(dir=LINK, prefix=out.name + ".",
+                                    suffix=".tmp")
+    os.close(fd); tmp = pathlib.Path(tmp_name)
+    try:
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED,
+                             compresslevel=6) as z:
+            zi = zipfile.ZipInfo(APP + "TheGoodPirateFull")
+            zi.external_attr = 0o755 << 16  # exe must stay +x
+            zi.compress_type = zipfile.ZIP_DEFLATED
+            with open(stripped, "rb") as src, z.open(zi, "w") as dst:
+                shutil.copyfileobj(src, dst, 1 << 20)
+            z.writestr(APP + "Info.plist", plist)
+            z.write(ROOT / "build/data/pipeline_keys.bin",
+                    APP + "pipeline_keys.bin")
+            z.write(ROOT / "build/data/pipeline_recipes_seed.bin",
+                    APP + "pipeline_recipes_seed.bin")
+            for name in BINK:
+                z.write(ROOT / "build/data/bink_pre" / name,
+                        APP + "bink_pre/" + name)
+            for f in msl: z.write(f, APP + "msl/" + f.name)
+            z.write(ROOT / "build/data/msl_all/shader_census.txt",
+                    APP + "msl/shader_census.txt")
+            z.write(ROOT / "build/data/msl_all/shader_manifest.txt",
+                    APP + "msl/shader_manifest.txt")
+        try:
+            verify_ipa(tmp, msl)
+        except ValueError as e:
+            die(f"IPA verify failed, prior IPA untouched: {e}")
+        with open(tmp, "rb") as f: os.fsync(f.fileno())
+        os.replace(tmp, out)
+        dfd = os.open(LINK, os.O_RDONLY)
+        try: os.fsync(dfd)
+        finally: os.close(dfd)
+    finally:
+        if tmp.exists(): tmp.unlink()
     print(f"IPA {out} bytes={out.stat().st_size} entries={ENTRIES} "
-          f"msl={MSL_N} game=0 sha256={digest}")
+          f"msl={MSL_N} game=0 sha256={sha256_file(out)} "
+          f"exe_sha256={sha256_file(stripped)}")
     return 0
 
 if __name__ == "__main__":

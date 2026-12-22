@@ -11,6 +11,7 @@
 #include <time.h>
 #include <execinfo.h>
 #include <stdarg.h>
+#include "ac4_log_trim.h" /* round26 line-aligned tail trim */
 
 /* Cap the mirror so perf ticks (every 2 s) cannot grow it without
  * bound across launches: past the cap the old file rotates to
@@ -27,7 +28,13 @@ static void ac4_log_trim_tail(NSString *name, unsigned long long keep){
     NSFileHandle *h=[NSFileHandle fileHandleForReadingAtPath:path];
     if(!h)return; [h seekToFileOffset:sz-keep];
     NSData *tail=[h readDataToEndOfFile]; [h closeFile];
-    [tail writeToFile:path atomically:NO]; }
+    /* Round26: cut at sz-keep starts mid-line (mid-UTF-8 too);
+     * align to the next whole line. Atomic replace so a kill
+     * during the launch/session trim cannot leave a torn log. */
+    NSUInteger start=ac4_log_tail_start(tail.bytes,tail.length);
+    if(start) tail=[tail subdataWithRange:
+        NSMakeRange(start,tail.length-start)];
+    [tail writeToFile:path atomically:YES]; }
 
 static NSFileHandle *g_handle;
 static NSDateFormatter *g_stamp;
@@ -46,18 +53,36 @@ static const unsigned long long kAC4LogRuntimeCap = 240ull*1024;
 static const unsigned long long kAC4LogRuntimeKeep = 160ull*1024;
 static int g_err_fd = -1;
 static unsigned long long g_err_size = 0;
-static void ac4_trim_fd_tail(int fd, unsigned long long size,
-                             unsigned long long keep){
-    if(fd<0||size<=keep)return;
-    char *tail=malloc((size_t)keep); if(!tail)return;
-    ssize_t got=pread(fd,tail,(size_t)keep,(off_t)(size-keep));
-    if(got>0&&ftruncate(fd,0)==0){
-        ssize_t off=0;
-        while(off<got){ ssize_t w=pwrite(fd,tail+off,(size_t)(got-off),off);
-            if(w<=0)break; off+=w; }
-        lseek(fd,0,SEEK_END);
-    }
-    free(tail); }
+/* Returns the file size after trimming (== size when no trim
+ * happened or the trim could not start), so callers' size
+ * tracking stays truthful on short reads / write failures --
+ * round26: callers used to assume exactly `keep` even when
+ * pread came up short, corrupting the next trim's offset.
+ * Sole-writer fds only: O_APPEND pwrites append sequentially
+ * after the truncate, which is the order written here. */
+static unsigned long long ac4_trim_fd_tail(int fd,
+        unsigned long long size, unsigned long long keep){
+    if(fd<0||size<=keep)return size;
+    char *tail=malloc((size_t)keep); if(!tail)return size;
+    size_t got=0;
+    while(got<(size_t)keep){
+        ssize_t r=pread(fd,tail+got,(size_t)keep-got,
+                        (off_t)(size-keep+got));
+        if(r<0){ if(errno==EINTR)continue; break; }
+        if(r==0)break;
+        got+=(size_t)r; }
+    if(got==0){ free(tail); return size; }
+    size_t start=ac4_log_tail_start(tail,got); /* whole lines */
+    if(ftruncate(fd,0)!=0){ free(tail); return size; }
+    size_t off=0;
+    while(off<got-start){
+        ssize_t w=pwrite(fd,tail+start+off,got-start-off,(off_t)off);
+        if(w<0){ if(errno==EINTR)continue; break; }
+        if(w==0)break;
+        off+=(size_t)w; }
+    lseek(fd,0,SEEK_END);
+    free(tail);
+    return (unsigned long long)off; }
 static void *ac4_stderr_writer(void *arg){
     int rfd=(int)(long)arg; char buf[8192];
     for(;;){
@@ -67,20 +92,21 @@ static void *ac4_stderr_writer(void *arg){
         ssize_t off=0;
         while(off<n){ ssize_t w=write(g_err_fd,buf+off,(size_t)(n-off));
             if(w<0){ if(errno==EINTR)continue; break; } off+=w; }
-        g_err_size+=(unsigned long long)n;
+        g_err_size+=(unsigned long long)off; /* written, not read */
         /* Phase88: flush stderr file at most every ~2s so an
          * early grab/kill does not lose the buffered tail. */
         { static long last_sync; struct timespec ts;
           clock_gettime(CLOCK_MONOTONIC,&ts);
           if(ts.tv_sec-last_sync>=2){ last_sync=ts.tv_sec;
               fsync(g_err_fd); } }
-        if(g_err_size>kAC4LogRuntimeCap){
-            ac4_trim_fd_tail(g_err_fd,g_err_size,kAC4LogRuntimeKeep);
-            g_err_size=kAC4LogRuntimeKeep; }
+        if(g_err_size>kAC4LogRuntimeCap)
+            g_err_size=ac4_trim_fd_tail(g_err_fd,g_err_size,
+                                        kAC4LogRuntimeKeep);
     }
     return NULL; }
 
 static int g_marker_fd = -1;
+static unsigned long long g_marker_size = 0;
 static pthread_mutex_t g_marker_mutex = PTHREAD_MUTEX_INITIALIZER;
 void AC4Marker(const char *format, ...) {
     char buf[512]; va_list ap; va_start(ap, format);
@@ -91,7 +117,17 @@ void AC4Marker(const char *format, ...) {
     if (g_marker_fd >= 0) {
         ssize_t off = 0;
         while (off < n) { ssize_t w = write(g_marker_fd, buf + off, n - off);
-            if (w <= 0) break; off += w; }
+            if (w < 0) { if (errno == EINTR) continue; break; }
+            if (w == 0) break; off += w; }
+        g_marker_size += (unsigned long long)off;
+        /* Round26: marker log had only the launch 128KB trim, so
+         * a marker-heavy session (pipeline-create markers) grew
+         * past the <256KB sendable cap unbounded. Same runtime
+         * 240/160KB line-aligned cap as ac4.log/stderr, under
+         * the marker mutex (sole writer), before the fsync. */
+        if (g_marker_size > kAC4LogRuntimeCap)
+            g_marker_size = ac4_trim_fd_tail(g_marker_fd,
+                g_marker_size, kAC4LogRuntimeKeep);
         fsync(g_marker_fd);
     }
     pthread_mutex_unlock(&g_marker_mutex);
@@ -119,13 +155,21 @@ void AC4LogStart(void) {
         ac4_log_trim_tail(@"ac4-crash.log",128ull*1024);
         ac4_log_trim_tail(@"ac4-marker.log",128ull*1024);
         { NSString *mp = ac4_log_path(@"ac4-marker.log");
-          if (mp) g_marker_fd = open(mp.UTF8String,
-              O_WRONLY|O_CREAT|O_APPEND, 0644); }
+          if (mp) { g_marker_fd = open(mp.UTF8String,
+              O_RDWR|O_CREAT|O_APPEND, 0644); /* RDWR: trim preads */
+            if (g_marker_fd >= 0) { off_t msz =
+                lseek(g_marker_fd, 0, SEEK_END);
+              g_marker_size = msz > 0 ?
+                (unsigned long long)msz : 0; } } }
         [fm removeItemAtPath:ac4_log_path(@"ac4.prev.log") error:nil];
         [fm removeItemAtPath:ac4_log_path(@"ac4-stderr.prev.log") error:nil];
         if (![fm fileExistsAtPath:path])
             [fm createFileAtPath:path contents:nil attributes:nil];
-        g_handle = [NSFileHandle fileHandleForWritingAtPath:path];
+        /* Round26: Updating (O_RDWR), not Writing (O_WRONLY):
+         * the runtime trim preads the tail, which fails EBADF
+         * on a write-only fd, so ac4.log never actually trimmed
+         * in-session and grew past the sendable cap. */
+        g_handle = [NSFileHandle fileHandleForUpdatingAtPath:path];
         [g_handle seekToEndOfFile];
         /* Phase 55: runtime abort reasons go to stderr, which iOS
          * discards; capture stdout+stderr unbuffered to Documents. */
@@ -209,7 +253,10 @@ static void ac4_write_file_sync(NSString *name, NSString *text, BOOL append){
     NSString *p=ac4_log_path(name); if(!p)return;
     int fd=open(p.UTF8String,O_RDWR|O_CREAT|(append?O_APPEND:O_TRUNC),0644);
     if(fd<0)return; const char *b=text.UTF8String;
-    write(fd,b,strlen(b));
+    size_t len=strlen(b), off=0;
+    while(off<len){ ssize_t w=write(fd,b+off,len-off);
+        if(w<0){ if(errno==EINTR)continue; break; }
+        if(w==0)break; off+=(size_t)w; }
     if(append){ off_t sz=lseek(fd,0,SEEK_END);
         if(sz>(off_t)kAC4LogRuntimeCap)
             ac4_trim_fd_tail(fd,(unsigned long long)sz,

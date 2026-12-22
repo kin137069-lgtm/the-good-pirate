@@ -178,7 +178,13 @@ static void shader_cb(float f, void *ctx){
               identPath encoding:NSUTF8StringEncoding error:nil];
           unsigned long long archSz=[fmI attributesOfItemAtPath:
               archive error:nil].fileSize;
-          if(count&&archSz>0&&![haveIdent isEqualToString:mslIdent]){
+          /* Round26: was archSz>0-gated, so an archive deleted/
+           * corrupt-removed before this launch left stale
+           * markers + shader-build-progress claiming the OLD
+           * MSL built; progress resume then skipped rebuilding
+           * into the fresh archive. Delete on ident change
+           * regardless of archive presence. */
+          if(count&&![haveIdent isEqualToString:mslIdent]){
               AC4LogBake(@"AC4 msl identity changed (%@ -> %@): "
                   @"deleting stale archive+markers, rebuild",
                   haveIdent?:@"none",mslIdent);
@@ -257,7 +263,15 @@ static void shader_cb(float f, void *ctx){
                     bake_cb,(__bridge void *)self);
                 AC4StageSet("bake-done");
                 AC4LogBake(@"AC4 bake: done=%d/%u",done,n);
-                if(done>=(int)n)
+                /* Round26: marker only when the archive really
+                 * persisted; a marker written over an empty/
+                 * failed archive later paired with a partial
+                 * runtime-serialized archive (non-empty) and
+                 * skipped the whole bake. */
+                unsigned long long archBaked=[NSFileManager
+                    .defaultManager attributesOfItemAtPath:archive
+                    error:nil].fileSize;
+                if(done>=(int)n&&archBaked>0)
                     [want writeToFile:marker atomically:YES
                              encoding:NSUTF8StringEncoding error:nil];
                 /* Round7: bake_pipelines writes <archive>.count
@@ -311,17 +325,17 @@ static void shader_cb(float f, void *ctx){
                   encoding:NSUTF8StringEncoding error:nil];
               BOOL markerOk=archiveSize>0&&have&&
                   [have hasPrefix:ident];
-              BOOL countOk=archiveSize>0&&countTxt&&
-                  (uint32_t)[countTxt integerValue]>=n;
-              if(markerOk||countOk){
+              /* Round26: .count carries no keys identity, so
+               * count>=n skipped (and then marker-blessed) a
+               * CHANGED recorded-keys set of same/smaller n
+               * that was never baked. Marker (ident-bound) is
+               * the only skip proof now; count stays logged.
+               * Cost: one re-bake for a marker-less upgrade. */
+              long countVal=countTxt?[countTxt integerValue]:-1;
+              if(markerOk){
                   AC4Log(@"AC4 bake recorded: skipped, %u keys "
-                         @"archive=%llu marker=%d count=%d",n,
-                      archiveSize,markerOk?1:0,countOk?1:0);
-                  if(!markerOk)
-                      [[ident stringByAppendingString:
-                          @"done=count\n"] writeToFile:marker
-                          atomically:YES
-                          encoding:NSUTF8StringEncoding error:nil];
+                         @"archive=%llu marker=%d count=%ld",n,
+                      archiveSize,markerOk?1:0,countVal);
               }else{
                   AC4StageSet("bake-recorded");
                   AC4LogBake(@"AC4 bake recorded: %u keys",n);
@@ -392,7 +406,10 @@ static void shader_cb(float f, void *ctx){
                * built (0.79 wrote it on ok>0, hiding failures);
                * any fail re-runs next launch (cache/resume make
                * it cheap) and census/verdict tell the count. */
-              if(ok>=(int)count)
+              unsigned long long archBuilt=[NSFileManager
+                  .defaultManager attributesOfItemAtPath:archive
+                  error:nil].fileSize;
+              if(ok>=(int)count&&archBuilt>0)
                   [want writeToFile:marker atomically:YES
                            encoding:NSUTF8StringEncoding error:nil];
               ac4_metal_trim_after_bake();

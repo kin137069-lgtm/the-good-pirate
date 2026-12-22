@@ -66,8 +66,20 @@ jobs:
       - name: Collect real-SDK objects + import list
         run: |
           mkdir -p build/ci-objects
+          # Round26: flattening with cp silently overwrote
+          # same-basename objects from different dirs, and
+          # `ls | tee OBJECTS.txt` could list OBJECTS.txt
+          # itself (tee creates it while ls runs). Fail on
+          # duplicate basenames; list objects from the source
+          # tree, never from the destination listing.
+          find build/DerivedData -name '*.o' -path '*TheGoodPirate.build*' -exec basename {} \; | sort > build/objects-all.txt
+          dupes=$(uniq -d build/objects-all.txt)
+          if [ -n "$dupes" ]; then echo "duplicate object basenames: $dupes"; exit 1; fi
+          test -s build/objects-all.txt
           find build/DerivedData -name '*.o' -path '*TheGoodPirate.build*' -exec cp {} build/ci-objects/ \;
-          ls build/ci-objects | sort | tee build/ci-objects/OBJECTS.txt
+          cp build/objects-all.txt build/ci-objects/OBJECTS.txt
+          ls build/ci-objects/*.o | wc -l
+          wc -l build/ci-objects/OBJECTS.txt
           APP=$(find build/DerivedData -name 'TheGoodPirate.app' -maxdepth 6 | head -1)
           otool -L "$APP/TheGoodPirate" > build/ci-objects/dylibs.txt
           xcrun dyld_info -imports "$APP/TheGoodPirate" > build/ci-objects/imports.txt || true

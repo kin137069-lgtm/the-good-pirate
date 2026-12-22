@@ -32,6 +32,7 @@ targets:
       - path: src/ios
         excludes:
           - TheGoodPirate.entitlements
+          - ac4_log_trim_test.c
       - path: src/runtime
         excludes:
           - boot_main.c
@@ -91,6 +92,7 @@ targets:
       - path: src/ios
         excludes:
           - TheGoodPirate.entitlements
+          - ac4_log_trim_test.c
       - path: src/runtime
         excludes:
           - boot_main.c
@@ -192,6 +194,7 @@ targets:
       - path: src/ios
         excludes:
           - TheGoodPirate.entitlements
+          - ac4_log_trim_test.c
       - path: src/runtime
         excludes:
           - boot_main.c

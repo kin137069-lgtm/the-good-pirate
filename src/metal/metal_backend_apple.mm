@@ -4792,10 +4792,19 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
         if (ok) G.archive_dirty.store(0);
         if (!G.archive_path.empty()) {
             std::string kp = G.archive_path + ".keys";
-            FILE *kf = fopen(kp.c_str(), "wb");
-            if (kf) { fwrite(G.rec_keys.data(),
+            /* Round26: tmp+rename; truncating in place left a
+             * torn recorded-keys file if killed mid-dump. */
+            std::string kt = kp + ".tmp";
+            FILE *kf = fopen(kt.c_str(), "wb");
+            if (kf) { size_t wr = fwrite(G.rec_keys.data(),
                              sizeof(Ac4PipelineKey),
-                             G.rec_keys.size(), kf); fclose(kf); }
+                             G.rec_keys.size(), kf);
+                      bool okk = wr == G.rec_keys.size() &&
+                                 fflush(kf) == 0 &&
+                                 fsync(fileno(kf)) == 0;
+                      fclose(kf);
+                      if (okk) rename(kt.c_str(), kp.c_str());
+                      else remove(kt.c_str()); }
         }
         fprintf(stderr, "[ac4-metal] archive serialize ok=%d "
                 "keys=%zu presents=%llu\n", ok ? 1 : 0,
@@ -6677,7 +6686,16 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
         std::ifstream in(prog_path);
         std::string line; std::getline(in, line);
         unsigned long long idr = 0; uint32_t nr = 0;
-        if (sscanf(line.c_str(),
+        /* Round26: resume proof is the archive, not the
+         * progress file alone. A deleted/corrupt-removed
+         * archive with done=n progress (fail>0 keeps it)
+         * returned ok instantly and never rebuilt the CS
+         * pipelines into the fresh archive. */
+        unsigned long long arch_sz = [[NSFileManager
+            defaultManager] attributesOfItemAtPath:
+            [NSString stringWithUTF8String:G.archive_path.c_str()]
+            error:nil].fileSize;
+        if (arch_sz > 0 && sscanf(line.c_str(),
                    "v82 ident=%llx n=%u done=%u ok=%u fail=%u cs_ok=%u cs_fail=%u",
                    &idr, &nr, &start, &ok0, &fail0, &cs_ok0, &cs_fail0) == 7 &&
             idr == ident && nr == n && start <= n) {
