@@ -70,6 +70,15 @@ int main(void){
  assert(ac4_metal_noov_rename_lag(0,5,4096,2,999)==0);
  assert(ac4_metal_noov_rename_lag(1,5,(2u<<20)+1,2,999)==0);
  assert(ac4_metal_noov_rename_lag(1,5,2u<<20,2,0)==1);
+ /* phase103 vertex-fetch OOB guard */
+ assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
+ assert(ac4_metal_vb_capacity(1600,160,16,16)==90);
+ assert(ac4_metal_vb_capacity(15,0,16,16)==0);
+ assert(ac4_metal_vb_capacity(1600,0,0,16)==0);
+ assert(!ac4_metal_fetch_oob(0,100,100));
+ assert(ac4_metal_fetch_oob(0,101,100));
+ assert(ac4_metal_fetch_oob(-1,50,100));
+ assert(!ac4_metal_fetch_oob(0,999999,0)); /* unguarded */
  /* round3 log gate exactness */
  assert(ac4_metal_log_gate(1)&&ac4_metal_log_gate(3));
  assert(!ac4_metal_log_gate(4)&&!ac4_metal_log_gate(999));

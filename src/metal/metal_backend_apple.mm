@@ -3567,6 +3567,75 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
         }
     }
 }
+/* Phase103 vertex-fetch OOB guard (see metal_backend.h).
+ * Returns true = skip this draw. lo/hi = vertex span the
+ * draw will fetch (hi exclusive). Unbound slots (zero
+ * placeholder) and layout-less draws stay unguarded exact
+ * prior; only bound VB slots with layout elems cap it. */
+bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
+                     uint32_t instances, uint32_t start_instance) {
+    ResPtr layout = (c.layout_res_h == c.layout)
+        ? c.layout_res : find_res(c.layout);
+    if (!layout || layout->elems.empty()) return false;
+    uint32_t need_v[16] = {}, need_i[16] = {}, step_i[16] = {};
+    for (auto &e : layout->elems) {
+        if (e.slot >= 16) continue;
+        uint32_t bytes = vertex_format_bytes(vertex_format(e.format));
+        if (!bytes) bytes = 16;
+        uint32_t end = (e.offset == 0xffffffffu ? 0 : e.offset) + bytes;
+        if (e.slot_class == 1) {
+            need_i[e.slot] = std::max(need_i[e.slot], end);
+            step_i[e.slot] = std::max(step_i[e.slot],
+                                      std::max(1u, e.step_rate));
+        } else need_v[e.slot] = std::max(need_v[e.slot], end);
+    }
+    auto slot_cap = [&](int slot, uint32_t need) -> uint64_t {
+        if (!need || !c.vb[slot].h) return 0; /* unguarded */
+        ResPtr vr = c.vb[slot].res;
+        uint64_t guest_len = 0;
+        if (vr && vr->ring_valid && vr->ring_buf)
+            guest_len = vr->bdesc.byte_width;
+        else {
+            ResPtr owner; id<MTLBuffer> b =
+                buf_of(c.vb[slot].h, &owner);
+            if (!b) return 0;
+            guest_len = (owner && owner->bdesc.byte_width)
+                ? owner->bdesc.byte_width : b.length;
+        }
+        uint32_t stride = c.vb[slot].stride
+            ? std::min(2048u, std::max(c.vb[slot].stride, need))
+            : need;
+        return ac4_metal_vb_capacity(guest_len,
+            c.vb[slot].offset, stride, need);
+    };
+    uint64_t cap = 0;
+    for (int s = 0; s < 16; s++) {
+        uint64_t sc = slot_cap(s, need_v[s]);
+        if (sc && (!cap || sc < cap)) cap = sc;
+    }
+    if (ac4_metal_fetch_oob(lo, hi, cap)) {
+        G.stats.vb_oob_skip++;
+        if (hi > (int64_t)cap)
+            G.stats.vb_oob_excess += (uint64_t)(hi - (int64_t)cap);
+        logf_throttled("vb fetch oob draw skipped",
+                       (uint32_t)hi, (uint32_t)cap);
+        return true;
+    }
+    for (int s = 0; s < 16; s++) {
+        uint64_t sc = slot_cap(s, need_i[s]);
+        if (!sc) continue;
+        uint32_t step = step_i[s] ? step_i[s] : 1;
+        int64_t ihi = (int64_t)start_instance +
+            (instances + step - 1) / step;
+        if (ac4_metal_fetch_oob((int64_t)start_instance, ihi, sc)) {
+            G.stats.inst_oob_skip++;
+            logf_throttled("instance fetch oob draw skipped",
+                           (uint32_t)ihi, (uint32_t)sc);
+            return true;
+        }
+    }
+    return false;
+}
 void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                uint32_t start_instance, bool indexed, uint32_t indices,
                uint32_t start_index, int32_t base_vertex) {
@@ -3769,6 +3838,30 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         indices = (uint32_t)std::min<NSUInteger>(indices,
             (guest_len - guest_off)/isz);
         if (!indices) return;
+        { /* phase103: scan IB span, guard vertex fetch */
+          bool strip_top = (c.topology == 5 || c.topology == 3);
+          if (ib.storageMode != MTLStorageModePrivate &&
+              ib.contents) {
+              const uint8_t *src = (const uint8_t *)ib.contents + off;
+              uint32_t cut = isz == 2 ? 0xffffu : 0xffffffffu;
+              uint32_t mn = 0xffffffffu, mx = 0; bool any = false;
+              for (uint32_t i = 0; i < indices; i++) {
+                  uint32_t v = isz == 2
+                      ? ((const uint16_t *)src)[i]
+                      : ((const uint32_t *)src)[i];
+                  if (strip_top && v == cut) continue;
+                  any = true;
+                  if (v < mn) mn = v;
+                  if (v > mx) mx = v;
+              }
+              G.stats.ib_scan_indices += indices;
+              if (any && fetch_oob_guard(c,
+                      (int64_t)base_vertex + mn,
+                      (int64_t)base_vertex + mx + 1,
+                      instances, start_instance))
+                  return;
+          } else G.stats.ib_unscanned++;
+        }
         note_ring_bind(ib); /* phase102: IB slice read by CB */
         note_pass_draw(c, indices, instances, true); /* round13/14 */
         note_scene_draw(c, vsh, psh, eff, indices, instances);
@@ -3835,6 +3928,9 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         if (!G.stats.draw_indexed) { AC4Marker("[ac4-metal] stage first indexed draw presents=%llu\n", (unsigned long long)G.stats.presents); }
         G.stats.draw_indexed++; G.pass_draws++; /* phase93 */
     } else {
+        if (fetch_oob_guard(c, start, (int64_t)start + verts,
+                            instances, start_instance))
+            return;
         note_pass_draw(c, verts, instances); /* round13 */
         note_scene_draw(c, vsh, psh, eff, verts, instances);
         [enc drawPrimitives:prim vertexStart:start vertexCount:verts

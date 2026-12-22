@@ -1120,6 +1120,11 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t ring_bind_touches, ring_bind_seg_new,
                           noov_rename_lag, noov_backing_lag,
                           noov_rename_bytes;
+                 /* phase103 (appended): vertex-fetch OOB
+                  * guard (see ac4_metal_vb_capacity). */
+                 uint64_t vb_oob_skip, vb_oob_excess,
+                          ib_scan_indices, ib_unscanned,
+                          inst_oob_skip;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -1419,6 +1424,27 @@ static inline int ac4_metal_noov_rename_lag(
     if(map_type!=2&&map_type!=3&&map_type!=5) return 0;
     if(bytes>(2u<<20)) return 0;
     return cb_inflight>=2||gpu_ms_last>200; }
+/* Phase103: D3D11 OOB vertex fetch returns 0; Metal vertex
+ * fetch past the bound buffer reads neighbour ring slices
+ * (garbage verts = diagonal wedge/blocks) and page-faults
+ * at a segment/allocation end (1.01 Video_47: fault every
+ * ~5-10 scene presents, err44/tout196, top fault CB keys
+ * geometry draws; phase102 ring accounting did not stop
+ * it). Capacity of one VB slot in vertices; a draw whose
+ * max index+baseVertex (or start+count, or instance span)
+ * reaches capacity is skipped+counted, losing that object
+ * instead of the whole CB to fault recovery. */
+static inline uint64_t ac4_metal_vb_capacity(
+        uint64_t guest_len,uint32_t vb_offset,
+        uint32_t stride,uint32_t need){
+    if(!stride||!need) return 0;
+    if(guest_len<(uint64_t)vb_offset+need) return 0;
+    return (guest_len-vb_offset-need)/stride+1; }
+static inline int ac4_metal_fetch_oob(
+        int64_t lo,int64_t hi,uint64_t capacity){
+    /* hi exclusive; capacity 0 = unguarded slot */
+    if(!capacity) return 0;
+    return lo<0||hi>(int64_t)capacity; }
 /* Topology census bucket: 0 point 1 line 2 strip 3 tri
  * 4 other (adjacency/patch/list variants). */
 static inline int ac4_metal_topo_bucket(uint32_t topo){

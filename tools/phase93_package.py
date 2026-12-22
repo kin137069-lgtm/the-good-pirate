@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Phase93 final packaging for The Good Pirate 1.01 phase101 store/stencil-dc+bindplan + phase102 ring/Map fault-race.
+"""Phase93 final packaging for The Good Pirate 1.02 phase103 vertex-fetch OOB guard.
 
 Replaces the stale phase92_build.sh shape (hardcoded 0.90 CI run,
 0.90 assert/output, omitted shader_manifest.txt -> 14203 entries).
@@ -9,7 +9,7 @@ Bundle contract (exactly 14204 zip entries, game files 0):
       linked minus AC4BootFnsStub, stripped, adhoc-signed claiming
       increased-memory-limit; sideloader re-signs, Gate B unchanged)
   Payload/TheGoodPirateFull.app/Info.plist               (expanded,
-      no $(...), version 1.01/101)
+      no $(...), version 1.02/102)
   Payload/TheGoodPirateFull.app/pipeline_keys.bin        (6048 B)
   Payload/TheGoodPirateFull.app/pipeline_recipes_seed.bin
   Payload/TheGoodPirateFull.app/bink_pre/*.mp4           (4)
@@ -30,16 +30,16 @@ Usage:
   tools/phase93_package.py --ci-run <successful-run-id>
       Real build. The 2026-12-22T03:25:00Z gate was removed on
       Hamza's order (2026-12-22: ignore the 6h limit, wrap now).
-      Refuses unless plist is 1.01/101, refuses on any
+      Refuses unless plist is 1.02/102, refuses on any
       count/hash/game-file mismatch. Output:
-      build/boot/phase82_link/TheGoodPirateFull-1.01.ipa
+      build/boot/phase82_link/TheGoodPirateFull-1.02.ipa
 """
 import argparse, hashlib, json, os, pathlib, shutil, subprocess, sys, tempfile, zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LINK = ROOT / "build/boot/phase82_link"
 APP = "Payload/TheGoodPirateFull.app/"
-VERSION, BUILD = "1.01", "101"
+VERSION, BUILD = "1.02", "102"
 MSL_N, ENTRIES = 14194, 14204
 BINK = ["TWIMTBP.mp4", "abstergo_logo.mp4", "ac4bf_logo.mp4",
         "warning_disclaimer.mp4"]

@@ -1219,7 +1219,9 @@ static NSString *AC4BuildVer(void){
                "control=%s dispatch=%llu err=%llu disc=%llu "
                "sync_pipe=%llu skip_pipe=%llu recipes=%llu/%llu "
                "recipes_seed=%llu/%llu swap=%llux%llu "
-               "frame_p95=%llums gpu_ms_max=%llu",
+               "frame_p95=%llums gpu_ms_max=%llu "
+               "v101=ringbind%llu/segnew%llu/noovren%llu/noovback%llu "
+               "v102=vboob%llu/excess%llu/ibscan%llu/ibunscan%llu/instoob%llu",
               AC4BuildVer(),(unsigned long long)st.presents,
               (unsigned long long)_maxPresents,_fps,_maxFps,
               ramMB,_maxRamMB,watch,blocks,fpsv,ramv,sound,
@@ -1235,7 +1237,16 @@ static NSString *AC4BuildVer(void){
               (unsigned long long)st.swap_w,
               (unsigned long long)st.swap_h,
               (unsigned long long)st.frame_p95_ms,
-              (unsigned long long)st.gpu_ms_max];
+              (unsigned long long)st.gpu_ms_max,
+              (unsigned long long)st.ring_bind_touches,
+              (unsigned long long)st.ring_bind_seg_new,
+              (unsigned long long)st.noov_rename_lag,
+              (unsigned long long)st.noov_backing_lag,
+              (unsigned long long)st.vb_oob_skip,
+              (unsigned long long)st.vb_oob_excess,
+              (unsigned long long)st.ib_scan_indices,
+              (unsigned long long)st.ib_unscanned,
+              (unsigned long long)st.inst_oob_skip];
           AC4SessionAppend(sess); AC4Log(@"%@",sess); }
         _vErr = st.cb_errors; _vDisc = st.discarded_frames;
         _vGpuSum = st.gpu_ms_sum; _vGpuN = st.gpu_cb_n;
