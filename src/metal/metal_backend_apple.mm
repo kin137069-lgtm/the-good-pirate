@@ -232,7 +232,7 @@ struct Global {
     bool inited = false;
     std::atomic<int> background{0}; /* phase60 lifecycle */
     std::atomic<uint64_t> cb_inflight{0}, cb_completed{0}, cb_errors{0}, cb_timeouts{0};
-    dispatch_semaphore_t cb_sem = dispatch_semaphore_create(24); /* 0.97 segment inflight cap ~2 frames; was sem2 whole-frame UNDO phase86 pacing: 0.87 sem3+300ms present wait+1s commit wait floored scene fps1 (pace 57x~293ms, tout34, blits frozen 3774, frame_p95 1465ms) vs 0.83 fps5; restore proven sem2 */
+    dispatch_semaphore_t cb_sem = dispatch_semaphore_create(2); /* 0.98 UNDO 0.97 segment commits exactly: sem24+commit every 16 passes made disc1499/tout553/fps1.81/ram2077 vs 0.96 disc374/tout265/fps2.40; restore proven sem2 whole-frame; was sem2 whole-frame UNDO phase86 pacing: 0.87 sem3+300ms present wait+1s commit wait floored scene fps1 (pace 57x~293ms, tout34, blits frozen 3774, frame_p95 1465ms) vs 0.83 fps5; restore proven sem2 */
     /* Phase85 pacing: last <=120 present intervals (ms). */
     uint32_t frame_ms[120] = {}; uint32_t frame_n = 0, frame_head = 0;
     double last_present_t = 0; /* phase61 bound; phase72: 2 not 3, one less queued frame of input lag at 30fps */
@@ -677,12 +677,15 @@ void note_op(uint32_t kind, uint32_t a, uint32_t b) {
            G.op_ring[127] = {kind,a,b}; }
 }
 void maybe_commit_segment() {
-    if (!G.cb) return;
-    if (G.stats.presents > G.seg_limit_until.load() &&
-        G.seg_limit.load() != 16) {
-        G.seg_limit.store(16); G.stats.fault_isolate_level = 16; }
-    if (G.seg_passes >= G.seg_limit.load()) {
-        G.stats.seg_commits++; commit_cb(); }
+    /* 0.98 UNDO 0.97 segment commits exactly (Hamza red line: fix
+     * made it worse, undo it): 13096 seg commits flooded inflight,
+     * disc 374->1499, tout 265->553, fps 2.40->1.81, ram->2077.
+     * Whole-frame commit at present only, proven 0.96 shape.
+     * Kept from 0.97: queue-gen poison guard, fault quarantine,
+     * pass snapshot, CS desired binds, copy validate (bind/skip
+     * gains: skip_pipe 418->174). seg97 verdict commits must read
+     * 0 in 0.98 logs, proving the undo. */
+    return;
 }
 void recover_queue_if_poisoned() {
     if (G.queue_poisoned.exchange(0) && G.device) {
