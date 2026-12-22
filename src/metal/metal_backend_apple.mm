@@ -151,6 +151,7 @@ struct Res {
     bool bufinfo_count = false; /* phase64: declares uN_count [[buffer(30)]] */
     int bufinfo_slot = -1; /* round17: N in uN_count */
     bool sampler_comparison = false;
+    bool meta_restored_once = false; /* 0.94 */
     /* input layout */
     uint32_t elem_count = 0, desc_fnv = 0;
     std::vector<Ac4InputElem> elems; /* phase 58 real elements */
@@ -1337,6 +1338,10 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
  * clamped against placeholder_buf zeros. Restore all metadata
  * on every cache hit. */
 void restore_shader_meta(ResPtr r) {
+    /* 0.94: metadata is immutable per fnv; restoring copied
+     * 6 vectors + ~12 hash lookups on EVERY draw. Once only. */
+    if (r->meta_restored_once) return;
+    r->meta_restored_once = true;
     r->placeholder = G.fn_is_placeholder[r->fnv];
     r->depth_tex_slots = G.depth_slots_by_fnv[r->fnv];
     r->cmp_sampler_slots = G.cmp_slots_by_fnv[r->fnv];
@@ -1414,7 +1419,7 @@ void evict_pipelines_to(size_t cap) {
 }
 void evict_pipelines() {
     evict_pipelines_to(G.cfg.max_live_pipelines
-                       ? G.cfg.max_live_pipelines : 512);
+                       ? G.cfg.max_live_pipelines : 4096);
 }
 void archive_add_render(MTLRenderPipelineDescriptor *d) {
     if (!G.archive) return;
@@ -6984,7 +6989,7 @@ void ac4_metal_memory_pressure(int level) {
      * are tiny and dropping clears leaves stale RT contents,
      * so they are kept too. */
     evict_pipelines_to(G.cfg.max_live_pipelines
-                       ? G.cfg.max_live_pipelines : 512);
+                       ? G.cfg.max_live_pipelines : 4096);
     for (auto &kv : G.ctxs)
         if (!kv.second->deferred) kv.second->log.clear();
     /* Round7: pressure did ~nothing (evict-to-cap no-op under
