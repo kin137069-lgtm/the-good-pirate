@@ -133,153 +133,420 @@ uint32_t ac4_fake_com(Cpu*c,const char*name){
 }
 
 /* ---- USER32 ---- */
-/* Phase 10: real message queue. The window is created visible, active
- * and focused (as on iOS: the app is foreground), so the activation
- * sequence Win32 would post is queued once at CreateWindowExA and
- * delivered through PeekMessageA -> DispatchMessageA -> the guest
- * wndproc captured from RegisterClass(Ex)A (lpfnWndProc at +4) or
- * SetWindowLongW(GWL_WNDPROC). GetActive/ForegroundWindow already
- * return FAKE_HWND, consistent with WM_ACTIVATEAPP(TRUE). */
+/* Phase 10 message queue + Round22 window/class/DC state.
+ * Old defects: one global wndproc (registering a second class
+ * hijacked dispatch), every CreateWindow returned the same hwnd
+ * and DestroyWindow invalidated nothing, PeekMessage only looked
+ * at the queue head (filtered waits missed later matches and
+ * thread messages), DispatchMessage called the wndproc for
+ * WM_QUIT, TranslateMessage never made WM_CHAR, AdjustWindowRect
+ * and SystemParametersInfo were no-ops (SPI zeroed pvParam),
+ * GetSystemMetrics knew 6 indices, MessageBox always IDOK.
+ * Main window keeps FAKE_HWND and the phase-10 activation queue
+ * exactly; extra windows get distinct hwnds/procs. */
 #define FAKE_HWND 0x10001u
-static uint32_t wnd_long[16];
-static uint32_t guest_wndproc;
+#define DESKTOP_HWND 0x10002u
+static Ac4Win22Stats win22b;
+#define B22(f) __atomic_fetch_add(&win22b.f,1,__ATOMIC_RELAXED)
+void ac4_boot_win22_stats(Ac4Win22Stats*out){
+    if(!out) return;
+    uint64_t*dst=(uint64_t*)out; const uint64_t*src=(const uint64_t*)&win22b;
+    for(unsigned i=0;i<sizeof(Ac4Win22Stats)/sizeof(uint64_t);i++)
+        dst[i]+=__atomic_load_n(&src[i],__ATOMIC_RELAXED); }
+static void set_last_err(Cpu*c,uint32_t e){ ac4_teb_w32(c,0x34,e); }
+static int ci_eq_b(const char*a,const char*b){
+    while(*a&&*b){ char x=*a++,y=*b++;
+        if(x>='A'&&x<='Z')x+=32; if(y>='A'&&y<='Z')y+=32;
+        if(x!=y) return 0; } return *a==*b; }
+typedef struct { char name[64]; uint32_t proc,style,atom; int used; } WinClass;
+static WinClass win_classes[16];
+static uint32_t guest_wndproc; /* last registered (fallback) */
+typedef struct { uint32_t hwnd,proc,style,exstyle,instance,id,userdata;
+                 uint32_t w,h; int used,visible,iconic,is_main;
+                 char cls[64]; uint32_t longs[16]; } WinState;
+static WinState wins[8];
+static WinState*win_find(uint32_t hwnd){
+    for(int i=0;i<8;i++) if(wins[i].used&&wins[i].hwnd==hwnd) return &wins[i];
+    return NULL; }
+static WinState*win_main(void){
+    for(int i=0;i<8;i++) if(wins[i].used&&wins[i].is_main) return &wins[i];
+    return NULL; }
 typedef struct { uint32_t hwnd,msg,w,l; } Ac4Msg;
 static Ac4Msg msg_q[64]; static int msg_head,msg_tail;
-static void msg_post(uint32_t hwnd,uint32_t msg,uint32_t w,uint32_t l){
-    int next=(msg_tail+1)%64; if(next==msg_head) return; /* full: drop */
+static int msg_post(uint32_t hwnd,uint32_t msg,uint32_t w,uint32_t l){
+    int next=(msg_tail+1)%64;
+    if(next==msg_head){ B22(queue_full); return 0; }
     msg_q[msg_tail]=(Ac4Msg){hwnd,msg,w,l}; msg_tail=next;
-    fprintf(stderr,"AC4 msg queue hwnd=0x%x msg=0x%x w=0x%x l=0x%x\n",hwnd,msg,w,l);
-}
+    fprintf(stderr,"AC4 msg queue hwnd=0x%x msg=0x%x w=0x%x l=0x%x\n",
+            hwnd,msg,w,l);
+    return 1; }
 static void queue_activation(void){
     static int done; if(done) return; done=1;
     msg_post(FAKE_HWND,0x0018,1,0);            /* WM_SHOWWINDOW TRUE */
     msg_post(FAKE_HWND,0x001c,1,0);            /* WM_ACTIVATEAPP TRUE */
     msg_post(FAKE_HWND,0x0006,1,0);            /* WM_ACTIVATE WA_ACTIVE */
     msg_post(FAKE_HWND,0x0007,0,0);            /* WM_SETFOCUS */
-    msg_post(FAKE_HWND,0x0005,0,(ac4_display_h()<<16)|ac4_display_w()); /* WM_SIZE RESTORED */
+    msg_post(FAKE_HWND,0x0005,0,(ac4_display_h()<<16)|ac4_display_w());
     msg_post(FAKE_HWND,0x000f,0,0);            /* WM_PAINT */
 }
+static uint32_t register_class(Cpu*c,uint32_t proc,uint32_t style,
+                               const char*name){
+    B22(class_reg);
+    if(!proc||!name||!name[0]){ set_last_err(c,87); return 0; }
+    for(int i=0;i<16;i++) if(win_classes[i].used
+        &&ci_eq_b(win_classes[i].name,name)){
+        B22(class_dup); set_last_err(c,1410); /* CLASS_ALREADY_EXISTS */
+        return 0; }
+    for(int i=0;i<16;i++) if(!win_classes[i].used){
+        WinClass*w=&win_classes[i]; memset(w,0,sizeof*w);
+        snprintf(w->name,sizeof w->name,"%s",name);
+        w->proc=proc; w->style=style; w->atom=0xc001u+(uint32_t)i;
+        w->used=1; guest_wndproc=proc;
+        fprintf(stderr,"AC4 RegisterClass %s wndproc=0x%x atom=0x%x\n",
+                name,proc,w->atom);
+        return w->atom; }
+    set_last_err(c,8); return 0; }
 void ac4_boot_RegisterClassExA(Cpu*c){
-    /* WNDCLASSEXA: cbSize,style,lpfnWndProc at +8 (WNDCLASSA: +4) */
-    if(gok(c,arg(c,0),12)) guest_wndproc=mem_r32(c,arg(c,0)+8);
-    fprintf(stderr,"AC4 RegisterClassExA wndproc=0x%x\n",guest_wndproc);
-    ret_s(c,0xc001,1); }
+    /* WNDCLASSEXA 48B: cbSize,style,lpfnWndProc+8,...,lpszClassName+40 */
+    uint32_t a=arg(c,0); char name[64]={0};
+    if(!gok(c,a,48)||mem_r32(c,a)<48){ set_last_err(c,87);
+        ret_s(c,0,1); return; }
+    if(mem_r32(c,a+40)>0xffffu) gstr(c,mem_r32(c,a+40),name,sizeof name);
+    else snprintf(name,sizeof name,"#%u",mem_r32(c,a+40));
+    ret_s(c,register_class(c,mem_r32(c,a+8),mem_r32(c,a+4),name),1); }
 void ac4_boot_RegisterClassA(Cpu*c){
-    if(gok(c,arg(c,0),8)) guest_wndproc=mem_r32(c,arg(c,0)+4);
-    fprintf(stderr,"AC4 RegisterClassA wndproc=0x%x\n",guest_wndproc);
-    ret_s(c,0xc001,1); }
-void ac4_boot_UnregisterClassA(Cpu*c){ ret_s(c,1,2); }
+    /* WNDCLASSA 40B: style,lpfnWndProc+4,...,lpszClassName+36 */
+    uint32_t a=arg(c,0); char name[64]={0};
+    if(!gok(c,a,40)){ set_last_err(c,87); ret_s(c,0,1); return; }
+    if(mem_r32(c,a+36)>0xffffu) gstr(c,mem_r32(c,a+36),name,sizeof name);
+    else snprintf(name,sizeof name,"#%u",mem_r32(c,a+36));
+    ret_s(c,register_class(c,mem_r32(c,a+4),mem_r32(c,a),name),1); }
+void ac4_boot_UnregisterClassA(Cpu*c){
+    char name[64]={0};
+    if(arg(c,0)>0xffffu) gstr(c,arg(c,0),name,sizeof name);
+    else snprintf(name,sizeof name,"#%u",arg(c,0));
+    for(int i=0;i<8;i++) if(wins[i].used&&ci_eq_b(wins[i].cls,name)){
+        set_last_err(c,1412); ret_s(c,0,2); return; } /* HAS_WINDOWS */
+    for(int i=0;i<16;i++) if(win_classes[i].used
+        &&ci_eq_b(win_classes[i].name,name)){
+        win_classes[i].used=0; ret_s(c,1,2); return; }
+    set_last_err(c,1411); ret_s(c,0,2); } /* CLASS_DOES_NOT_EXIST */
 void ac4_boot_CreateWindowExA(Cpu*c){
-    char cls[128],title[256];
-    gstr(c,arg(c,1),cls,sizeof cls); gstr(c,arg(c,2),title,sizeof title);
+    char cls[128]={0},title[256]={0};
+    if(arg(c,1)>0xffffu) gstr(c,arg(c,1),cls,sizeof cls);
+    else snprintf(cls,sizeof cls,"#%u",arg(c,1));
+    gstr(c,arg(c,2),title,sizeof title);
+    B22(win_create);
     fprintf(stderr,"AC4 CreateWindowExA class=%s title=%s %dx%d\n",cls,title,
-            (int)arg(c,6),(int)arg(c,7)); /* phase89: w/h args, was h/parent */
-    if(strcmp(cls,"STATIC")!=0) queue_activation(); /* main window only */
-    ret_s(c,FAKE_HWND,12); }
-void ac4_boot_DestroyWindow(Cpu*c){ ret_s(c,1,1); }
-void ac4_boot_ShowWindow(Cpu*c){ queue_activation(); ret_s(c,1,2); }
-void ac4_boot_UpdateWindow(Cpu*c){ ret_s(c,1,1); }
-void ac4_boot_DefWindowProcA(Cpu*c){ ret_s(c,0,4); }
+            (int)arg(c,6),(int)arg(c,7));
+    WinClass*wc=NULL;
+    for(int i=0;i<16;i++) if(win_classes[i].used
+        &&ci_eq_b(win_classes[i].name,cls)) wc=&win_classes[i];
+    int is_static=ci_eq_b(cls,"STATIC")||ci_eq_b(cls,"Button")
+        ||ci_eq_b(cls,"Edit");
+    WinState*ws=NULL;
+    for(int i=0;i<8;i++) if(!wins[i].used){ ws=&wins[i]; break; }
+    if(!ws){ set_last_err(c,8); ret_s(c,0,12); return; }
+    memset(ws,0,sizeof*ws);
+    ws->used=1; ws->is_main=!is_static&&!win_main();
+    ws->hwnd=ws->is_main?FAKE_HWND:0x10003u+(uint32_t)(ws-wins);
+    if(win_find(ws->hwnd)&&!ws->is_main) ws->hwnd+=0x10;
+    ws->proc=wc?wc->proc:guest_wndproc;
+    ws->exstyle=arg(c,0); ws->style=arg(c,3);
+    ws->w=arg(c,6)==0x80000000u?ac4_display_w():arg(c,6);
+    ws->h=arg(c,7)==0x80000000u?ac4_display_h():arg(c,7);
+    if(!ws->w) ws->w=ac4_display_w();
+    if(!ws->h) ws->h=ac4_display_h();
+    ws->instance=arg(c,10); ws->id=arg(c,9);
+    ws->visible=!!(ws->style&0x10000000u); /* WS_VISIBLE */
+    snprintf(ws->cls,sizeof ws->cls,"%s",cls);
+    if(ws->is_main) queue_activation();
+    ret_s(c,ws->hwnd,12); }
+void ac4_boot_DestroyWindow(Cpu*c){
+    WinState*ws=win_find(arg(c,0));
+    if(!ws){ set_last_err(c,1400); ret_s(c,0,1); return; }
+    B22(win_destroy);
+    msg_post(ws->hwnd,0x0002,0,0); /* WM_DESTROY */
+    ws->used=0; ret_s(c,1,1); }
+void ac4_boot_ShowWindow(Cpu*c){
+    WinState*ws=win_find(arg(c,0));
+    if(!ws){ set_last_err(c,1400); ret_s(c,0,2); return; }
+    int was=ws->visible;
+    uint32_t cmd=arg(c,1);
+    ws->visible=cmd!=0; ws->iconic=(cmd==6||cmd==2||cmd==7);
+    if(ws->is_main) queue_activation();
+    ret_s(c,was?1:0,2); }
+void ac4_boot_UpdateWindow(Cpu*c){
+    WinState*ws=win_find(arg(c,0));
+    if(!ws){ set_last_err(c,1400); ret_s(c,0,1); return; }
+    msg_post(ws->hwnd,0x000f,0,0); ret_s(c,1,1); }
+void ac4_boot_DefWindowProcA(Cpu*c){
+    B22(defproc);
+    uint32_t hwnd=arg(c,0),msg=arg(c,1);
+    if(msg==0x0010){ /* WM_CLOSE: default destroys */
+        WinState*ws=win_find(hwnd);
+        if(ws){ B22(win_destroy); ws->used=0; }
+        ret_s(c,0,4); return; }
+    if(msg==0x0014){ ret_s(c,1,4); return; } /* ERASEBKGND handled */
+    if(msg==0x0084){ ret_s(c,1,4); return; } /* NCHITTEST HTCLIENT */
+    if(msg==0x0020){ ret_s(c,1,4); return; } /* SETCURSOR */
+    ret_s(c,0,4); }
 void ac4_boot_PeekMessageA(Cpu*c){
     uint32_t lp=arg(c,0),hwnd=arg(c,1),lo=arg(c,2),hi=arg(c,3),rm=arg(c,4);
-    if(msg_head!=msg_tail){
-        Ac4Msg*m=&msg_q[msg_head];
-        if((!hwnd||hwnd==m->hwnd)&&(!lo&&!hi||(m->msg>=lo&&m->msg<=hi))){
-            if(gok(c,lp,28)){ memset(c->mem+lp,0,28);
-                mem_w32(c,lp,m->hwnd); mem_w32(c,lp+4,m->msg);
-                mem_w32(c,lp+8,m->w); mem_w32(c,lp+12,m->l);
-                mem_w32(c,lp+16,(uint32_t)mono_ms()); }
-            if(rm&1) msg_head=(msg_head+1)%64; /* PM_REMOVE */
-            ret_s(c,1,5); return;
-        }
-    }
+    B22(peek);
+    if(!lp||!gok(c,lp,28)){ set_last_err(c,87); ret_s(c,0,5); return; }
+    /* scan whole queue: filtered peek must find later matches;
+     * hwnd=-1 = thread messages only (hwnd NULL, e.g. WM_QUIT) */
+    for(int idx=msg_head;idx!=msg_tail;idx=(idx+1)%64){
+        Ac4Msg*m=&msg_q[idx];
+        int hok=!hwnd||(hwnd==0xffffffffu?m->hwnd==0:m->hwnd==hwnd);
+        int mok=(!lo&&!hi)||(m->msg>=lo&&m->msg<=hi);
+        if(!hok||!mok){ B22(peek_skip); continue; }
+        memset(c->mem+lp,0,28);
+        mem_w32(c,lp,m->hwnd); mem_w32(c,lp+4,m->msg);
+        mem_w32(c,lp+8,m->w); mem_w32(c,lp+12,m->l);
+        mem_w32(c,lp+16,(uint32_t)ac4_k32_tick_ms());
+        if(rm&1){ /* PM_REMOVE: compact preserving order */
+            for(int j=idx;j!=msg_tail;j=(j+1)%64){
+                int nx=(j+1)%64; if(nx==msg_tail) break;
+                msg_q[j]=msg_q[nx]; }
+            msg_tail=(msg_tail+63)%64; }
+        B22(peek_hit); ret_s(c,1,5); return; }
     ret_s(c,0,5); }
-void ac4_boot_TranslateMessage(Cpu*c){ ret_s(c,0,1); }
+void ac4_boot_TranslateMessage(Cpu*c){
+    uint32_t lp=arg(c,0);
+    if(!gok(c,lp,16)){ ret_s(c,0,1); return; }
+    uint32_t hwnd=mem_r32(c,lp),msg=mem_r32(c,lp+4),vk=mem_r32(c,lp+8);
+    if(msg==0x0100||msg==0x0104){ /* KEYDOWN/SYSKEYDOWN -> WM_CHAR */
+        uint32_t ch=0;
+        if(vk>='A'&&vk<='Z') ch=vk+32;
+        else if(vk>='0'&&vk<='9') ch=vk;
+        else if(vk==0x20) ch=' ';
+        else if(vk==0x0d) ch='\r';
+        else if(vk==0x08) ch='\b';
+        else if(vk==0x09) ch='\t';
+        else if(vk==0x1b) ch=0x1b;
+        if(ch&&hwnd){ msg_post(hwnd,0x0102,ch,mem_r32(c,lp+12));
+            B22(translate_char); ret_s(c,1,1); return; } }
+    ret_s(c,0,1); }
 void ac4_boot_DispatchMessageA(Cpu*c){
-    uint32_t lp=arg(c,0); uint32_t r=0;
-    if(gok(c,lp,16)&&guest_wndproc){
-        Ac4Fn fn=ac4_lookup_fn(guest_wndproc);
-        if(fn){ uint32_t saved=c->esp;
-            ac4_push32(c,mem_r32(c,lp+12)); ac4_push32(c,mem_r32(c,lp+8));
-            ac4_push32(c,mem_r32(c,lp+4)); ac4_push32(c,mem_r32(c,lp));
-            ac4_push32(c,0xdead0004u);
-            fprintf(stderr,"AC4 DispatchMessage msg=0x%x -> wndproc 0x%x\n",
-                    mem_r32(c,lp+4),guest_wndproc);
-            fn(c); r=c->eax; c->esp=saved;
-        } else fprintf(stderr,"AC4 DispatchMessage wndproc 0x%x not lifted\n",
-                       guest_wndproc);
-    }
+    uint32_t lp=arg(c,0); uint32_t r=0; B22(dispatch);
+    if(!gok(c,lp,16)){ ret_s(c,0,1); return; }
+    uint32_t hwnd=mem_r32(c,lp),msg=mem_r32(c,lp+4);
+    if(msg==0x0012||!hwnd){ B22(dispatch_skip); /* WM_QUIT/thread */
+        ret_s(c,0,1); return; }
+    WinState*ws=win_find(hwnd);
+    uint32_t proc=ws?ws->proc:0;
+    if(!proc){ B22(dispatch_skip); ret_s(c,0,1); return; }
+    Ac4Fn fn=ac4_lookup_fn(proc);
+    if(fn){ uint32_t saved=c->esp;
+        ac4_push32(c,mem_r32(c,lp+12)); ac4_push32(c,mem_r32(c,lp+8));
+        ac4_push32(c,msg); ac4_push32(c,hwnd);
+        ac4_push32(c,0xdead0004u);
+        fprintf(stderr,"AC4 DispatchMessage msg=0x%x -> wndproc 0x%x\n",
+                msg,proc);
+        fn(c); r=c->eax; c->esp=saved;
+    } else fprintf(stderr,"AC4 DispatchMessage wndproc 0x%x not lifted\n",
+                   proc);
     ret_s(c,r,1); }
-void ac4_boot_PostQuitMessage(Cpu*c){ fprintf(stderr,"AC4 PostQuitMessage %u\n",arg(c,0));
-    msg_post(0,0x0012,arg(c,0),0); ret_s(c,0,1); }
-void ac4_boot_PostMessageA(Cpu*c){ msg_post(arg(c,0),arg(c,1),arg(c,2),arg(c,3));
+void ac4_boot_PostQuitMessage(Cpu*c){
+    fprintf(stderr,"AC4 PostQuitMessage %u\n",arg(c,0));
+    B22(post); msg_post(0,0x0012,arg(c,0),0); ret_s(c,0,1); }
+void ac4_boot_PostMessageA(Cpu*c){
+    uint32_t hwnd=arg(c,0); B22(post);
+    if(hwnd==0xffffu) hwnd=win_main()?FAKE_HWND:0; /* broadcast */
+    if(hwnd&&hwnd!=DESKTOP_HWND&&!win_find(hwnd)){
+        B22(post_bad); set_last_err(c,1400); ret_s(c,0,4); return; }
+    if(!msg_post(hwnd,arg(c,1),arg(c,2),arg(c,3))){
+        set_last_err(c,1816); ret_s(c,0,4); return; }
     ret_s(c,1,4); }
-void ac4_boot_GetDC(Cpu*c){ ret_s(c,0x20001,1); }
-void ac4_boot_ReleaseDC(Cpu*c){ ret_s(c,1,2); }
+/* ---- GDI DC table (GetDC vs CreateDC lifetimes differ) ---- */
+typedef struct { uint32_t dc,hwnd; int used,created,pixel_set; } DcState;
+static DcState dcs[16];
+static DcState*dc_find(uint32_t dc){
+    for(int i=0;i<16;i++) if(dcs[i].used&&dcs[i].dc==dc) return &dcs[i];
+    return NULL; }
+static uint32_t dc_new(uint32_t hwnd,int created){
+    for(int i=0;i<16;i++) if(!dcs[i].used){
+        dcs[i]=(DcState){0x20001u+(uint32_t)i*4,hwnd,1,created,0};
+        B22(gdi_dc); return dcs[i].dc; }
+    B22(gdi_bad); return 0; }
+void ac4_boot_GetDC(Cpu*c){
+    uint32_t hwnd=arg(c,0);
+    if(hwnd&&hwnd!=DESKTOP_HWND&&!win_find(hwnd)){
+        B22(gdi_bad); set_last_err(c,1400); ret_s(c,0,1); return; }
+    ret_s(c,dc_new(hwnd,0),1); }
+void ac4_boot_ReleaseDC(Cpu*c){
+    DcState*d=dc_find(arg(c,1));
+    if(!d||d->created||d->hwnd!=arg(c,0)){
+        B22(gdi_bad); ret_s(c,0,2); return; }
+    d->used=0; ret_s(c,1,2); }
 void ac4_boot_LoadIconA(Cpu*c){ ret_s(c,0x30001,2); }
 void ac4_boot_LoadCursorA(Cpu*c){ ret_s(c,0x30002,2); }
-void ac4_boot_LoadImageA(Cpu*c){ ret_s(c,0x30003,6); }
-void ac4_boot_AdjustWindowRect(Cpu*c){ ret_s(c,1,3); }
+void ac4_boot_LoadImageA(Cpu*c){
+    if(arg(c,2)>2){ B22(gdi_bad); set_last_err(c,87);
+        ret_s(c,0,6); return; }
+    ret_s(c,0x30010u+arg(c,2),6); }
+void ac4_boot_AdjustWindowRect(Cpu*c){
+    /* expand client rect by frame/caption/menu for style */
+    uint32_t r=arg(c,0),style=arg(c,1),menu=arg(c,2); B22(adjust);
+    if(!gok(c,r,16)){ set_last_err(c,87); ret_s(c,0,3); return; }
+    int32_t l=(int32_t)mem_r32(c,r),t=(int32_t)mem_r32(c,r+4);
+    int32_t rr=(int32_t)mem_r32(c,r+8),bb=(int32_t)mem_r32(c,r+12);
+    int fx=0,fy=0,cap=0;
+    if(style&0x00040000u){ fx=8; fy=8; }        /* THICKFRAME */
+    else if(style&0x00800000u){ fx=1; fy=1; }   /* BORDER */
+    if((style&0x00c00000u)==0x00c00000u) cap=23;/* CAPTION */
+    l-=fx; rr+=fx; t-=fy+cap; bb+=fy;
+    if(menu) t-=20;
+    mem_w32(c,r,(uint32_t)l); mem_w32(c,r+4,(uint32_t)t);
+    mem_w32(c,r+8,(uint32_t)rr); mem_w32(c,r+12,(uint32_t)bb);
+    ret_s(c,1,3); }
 void ac4_boot_SystemParametersInfoA(Cpu*c){
-    if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),0); ret_s(c,1,4); }
+    uint32_t act=arg(c,0),ui=arg(c,1),pv=arg(c,2); B22(spi);
+    switch(act){
+    case 0x30: /* SPI_GETWORKAREA */
+        if(!gok(c,pv,16)){ set_last_err(c,87); ret_s(c,0,4); return; }
+        mem_w32(c,pv,0); mem_w32(c,pv+4,0);
+        mem_w32(c,pv+8,ac4_display_w()); mem_w32(c,pv+12,ac4_display_h());
+        ret_s(c,1,4); return;
+    case 0x29: /* SPI_GETNONCLIENTMETRICS */
+        if(!gok(c,pv,4)||ui<40){ set_last_err(c,87); ret_s(c,0,4); return; }
+        { uint32_t n=ui<340?ui:340;
+          if(gok(c,pv,n)) memset(c->mem+pv,0,n);
+          mem_w32(c,pv,ui);
+          if(ui>=12){ mem_w32(c,pv+4,1); mem_w32(c,pv+8,20); }
+          if(ui>=20){ mem_w32(c,pv+12,8); mem_w32(c,pv+16,8); } }
+        ret_s(c,1,4); return;
+    case 0x03: /* SPI_GETMOUSE: 3 DWORDs */
+        if(!gok(c,pv,12)){ set_last_err(c,87); ret_s(c,0,4); return; }
+        mem_w32(c,pv,6); mem_w32(c,pv+4,10); mem_w32(c,pv+8,1);
+        ret_s(c,1,4); return;
+    case 0x16: case 0x0a: case 0x10: case 0x34: case 0x54:
+        /* keyboard delay/speed, screensave/power BOOLs */
+        if(!gok(c,pv,4)){ set_last_err(c,87); ret_s(c,0,4); return; }
+        mem_w32(c,pv,act==0x16?1:act==0x0a?31:0);
+        ret_s(c,1,4); return;
+    default:
+        if(act&1){ ret_s(c,1,4); return; } /* SET actions accepted */
+        set_last_err(c,87); ret_s(c,0,4); return; } }
 void ac4_boot_GetAsyncKeyState(Cpu*c){
-    /* Phase 29: real shell input via input_state (VK -> DIK subset).
-     * Default zero state = previous behaviour on host harness. */
     static const struct{uint16_t vk;uint8_t dik;} map[]={
       {0x1b,0x01},{0x0d,0x1c},{0x20,0x39},{0x09,0x0f},{0x10,0x2a},
-      {0x11,0x1d},{0x12,0x38},{0x57,0x11},{0x41,0x1e},{0x53,0x1f},
+      {0xa0,0x2a},{0xa1,0x36},{0x11,0x1d},{0xa2,0x1d},{0xa3,0x9d},
+      {0x12,0x38},{0xa4,0x38},{0xa5,0xb8},
+      {0x57,0x11},{0x41,0x1e},{0x53,0x1f},
       {0x44,0x20},{0x45,0x12},{0x51,0x10},{0x46,0x21},{0x4d,0x32},
       {0x26,0xc8},{0x28,0xd0},{0x25,0xcb},{0x27,0xcd},
-      {0x08,0x0e}}; /* round9 VK_BACK */
-    uint32_t vk=arg(c,0)&0xff, r=0;
+      {0x08,0x0e}};
+    uint32_t vk=arg(c,0)&0xff, r=0; B22(async_key);
     for(unsigned i=0;i<sizeof(map)/sizeof(map[0]);i++)
         if(map[i].vk==vk&&ac4_input_key_down(map[i].dik)) r=0x8000;
-    /* Round9 VK_LBUTTON/RBUTTON/MBUTTON from the mouse shape. */
     if(vk==0x01&&ac4_input_mouse_button_down(0)) r=0x8000;
     if(vk==0x02&&ac4_input_mouse_button_down(1)) r=0x8000;
     if(vk==0x04&&ac4_input_mouse_button_down(2)) r=0x8000;
+    /* low bit: pressed since previous call for this VK */
+    static uint8_t prev_down[256];
+    if(r&&!prev_down[vk]) r|=1;
+    prev_down[vk]=r?1:0;
     ret_s(c,r,1); }
-void ac4_boot_RegisterDeviceNotificationA(Cpu*c){ ret_s(c,0x40001,3); }
-void ac4_boot_RegisterDeviceNotificationW(Cpu*c){ ret_s(c,0x40001,3); }
-void ac4_boot_UnregisterDeviceNotification(Cpu*c){ ret_s(c,1,1); }
-void ac4_boot_IsIconic(Cpu*c){ ret_s(c,0,1); }
-void ac4_boot_IsWindow(Cpu*c){ ret_s(c,arg(c,0)==FAKE_HWND?1:0,1); }
-void ac4_boot_IsWindowVisible(Cpu*c){ ret_s(c,1,1); }
-void ac4_boot_GetDesktopWindow(Cpu*c){ ret_s(c,0x10002,0); }
-void ac4_boot_GetActiveWindow(Cpu*c){ ret_s(c,FAKE_HWND,0); }
-void ac4_boot_GetForegroundWindow(Cpu*c){ ret_s(c,FAKE_HWND,0); }
-void ac4_boot_GetWindowRect(Cpu*c){ uint32_t r=arg(c,1);
-    if(gok(c,r,16)){ mem_w32(c,r,0); mem_w32(c,r+4,0);
-        mem_w32(c,r+8,ac4_display_w()); mem_w32(c,r+12,ac4_display_h()); } ret_s(c,1,2); }
+void ac4_boot_RegisterDeviceNotificationA(Cpu*c){
+    if(arg(c,0)&&!win_find(arg(c,0))){ set_last_err(c,1400);
+        ret_s(c,0,3); return; }
+    static uint32_t next=0x40001;
+    ret_s(c,next+=4,3); }
+void ac4_boot_RegisterDeviceNotificationW(Cpu*c){
+    ac4_boot_RegisterDeviceNotificationA(c); }
+void ac4_boot_UnregisterDeviceNotification(Cpu*c){
+    ret_s(c,arg(c,0)>=0x40001?1:0,1); }
+void ac4_boot_IsIconic(Cpu*c){
+    WinState*ws=win_find(arg(c,0));
+    ret_s(c,ws&&ws->iconic?1:0,1); }
+void ac4_boot_IsWindow(Cpu*c){
+    ret_s(c,arg(c,0)==DESKTOP_HWND||win_find(arg(c,0))?1:0,1); }
+void ac4_boot_IsWindowVisible(Cpu*c){
+    if(arg(c,0)==DESKTOP_HWND){ ret_s(c,1,1); return; }
+    WinState*ws=win_find(arg(c,0));
+    ret_s(c,ws&&ws->visible?1:0,1); }
+void ac4_boot_GetDesktopWindow(Cpu*c){ ret_s(c,DESKTOP_HWND,0); }
+void ac4_boot_GetActiveWindow(Cpu*c){
+    ret_s(c,win_main()?FAKE_HWND:0,0); }
+void ac4_boot_GetForegroundWindow(Cpu*c){
+    ret_s(c,win_main()?FAKE_HWND:0,0); }
+static void fill_rect(Cpu*c,uint32_t r,uint32_t w,uint32_t h){
+    mem_w32(c,r,0); mem_w32(c,r+4,0); mem_w32(c,r+8,w); mem_w32(c,r+12,h); }
+void ac4_boot_GetWindowRect(Cpu*c){
+    uint32_t r=arg(c,1);
+    if(!gok(c,r,16)){ set_last_err(c,87); ret_s(c,0,2); return; }
+    if(arg(c,0)==DESKTOP_HWND){
+        fill_rect(c,r,ac4_display_w(),ac4_display_h());
+        ret_s(c,1,2); return; }
+    WinState*ws=win_find(arg(c,0));
+    if(!ws){ set_last_err(c,1400); ret_s(c,0,2); return; }
+    fill_rect(c,r,ws->w,ws->h); ret_s(c,1,2); }
 void ac4_boot_GetClientRect(Cpu*c){ ac4_boot_GetWindowRect(c); }
-void ac4_boot_GetWindowPlacement(Cpu*c){ uint32_t r=arg(c,1);
-    if(gok(c,r,44)){ memset(c->mem+r,0,44); mem_w32(c,r,44);
-        mem_w32(c,r+28,ac4_display_w()); mem_w32(c,r+32,ac4_display_h()); } ret_s(c,1,2); }
-void ac4_boot_EnumDisplayDevicesA(Cpu*c){ uint32_t dev=arg(c,2);
+void ac4_boot_GetWindowPlacement(Cpu*c){
+    uint32_t r=arg(c,1); WinState*ws=win_find(arg(c,0));
+    if(!ws||!gok(c,r,44)||mem_r32(c,r)<44){
+        set_last_err(c,ws?87:1400); ret_s(c,0,2); return; }
+    memset(c->mem+r,0,44); mem_w32(c,r,44);
+    mem_w32(c,r+8,ws->iconic?2:1); /* showCmd */
+    mem_w32(c,r+12,0xffffffffu); mem_w32(c,r+16,0xffffffffu);
+    mem_w32(c,r+28,ws->w); mem_w32(c,r+32,ws->h);
+    ret_s(c,1,2); }
+void ac4_boot_EnumDisplayDevicesA(Cpu*c){
+    uint32_t dev=arg(c,2);
     if(arg(c,1)>0){ ret_s(c,0,4); return; }
-    if(gok(c,dev,424)){ memset(c->mem+dev,0,424); mem_w32(c,dev,424);
-        put_str(c,dev+4,"\\\\.\\DISPLAY1",32);
-        put_str(c,dev+36,"AC4 Metal Display",128);
-        mem_w32(c,dev+164,1|2); /* ACTIVE|PRIMARY */
-        put_str(c,dev+168,"MONITOR\\AC4",128); }
+    if(!gok(c,dev,4)){ set_last_err(c,87); ret_s(c,0,4); return; }
+    uint32_t cb=mem_r32(c,dev);
+    if(cb<4){ set_last_err(c,87); ret_s(c,0,4); return; }
+    uint32_t n=cb<424?cb:424;
+    if(gok(c,dev,n)) memset(c->mem+dev,0,n);
+    mem_w32(c,dev,cb);
+    if(cb>=36) put_str(c,dev+4,"\\\\.\\DISPLAY1",32);
+    if(cb>=164) put_str(c,dev+36,"AC4 Metal Display",128);
+    if(cb>=168) mem_w32(c,dev+164,1|2);
+    if(cb>=296) put_str(c,dev+168,"MONITOR\\AC4",128);
     ret_s(c,1,4); }
 void ac4_boot_MonitorFromWindow(Cpu*c){ ret_s(c,0x50001,2); }
-void ac4_boot_GetMonitorInfoA(Cpu*c){ uint32_t mi=arg(c,1);
-    if(gok(c,mi,40)){ uint32_t sz=mem_r32(c,mi); memset(c->mem+mi,0,40);
-        mem_w32(c,mi,sz?sz:40);
-        mem_w32(c,mi+12,ac4_display_w()); mem_w32(c,mi+16,ac4_display_h()); /* rcMonitor */
-        mem_w32(c,mi+28,ac4_display_w()); mem_w32(c,mi+32,ac4_display_h()); /* rcWork */
-        mem_w32(c,mi+36,1); }
+void ac4_boot_GetMonitorInfoA(Cpu*c){
+    uint32_t mi=arg(c,1);
+    if(!gok(c,mi,4)){ set_last_err(c,87); ret_s(c,0,2); return; }
+    uint32_t cb=mem_r32(c,mi);
+    if(cb<40){ set_last_err(c,87); ret_s(c,0,2); return; }
+    uint32_t n=cb<104?cb:104;
+    if(gok(c,mi,n)) memset(c->mem+mi,0,n);
+    mem_w32(c,mi,cb);
+    mem_w32(c,mi+12,ac4_display_w()); mem_w32(c,mi+16,ac4_display_h());
+    mem_w32(c,mi+28,ac4_display_w()); mem_w32(c,mi+32,ac4_display_h());
+    mem_w32(c,mi+36,1);
+    if(cb>=104) put_str(c,mi+40,"\\\\.\\DISPLAY1",32);
     ret_s(c,1,2); }
+static uint32_t msgbox_result(uint32_t type){
+    switch(type&0xf){
+    case 1: return 1;  /* OKCANCEL -> IDOK */
+    case 2: return 5;  /* ABORTRETRYIGNORE -> IDIGNORE */
+    case 3: return 6;  /* YESNOCANCEL -> IDYES */
+    case 4: return 6;  /* YESNO -> IDYES (was IDOK, invalid) */
+    case 5: return 4;  /* RETRYCANCEL -> IDRETRY */
+    case 6: return 11; /* CANCELTRYCONTINUE -> IDCONTINUE */
+    default: return 1; } }
 void ac4_boot_MessageBoxA(Cpu*c){ char t[512],cap[128];
     gstr(c,arg(c,1),t,sizeof t); gstr(c,arg(c,2),cap,sizeof cap);
-    fprintf(stderr,"AC4 MessageBoxA [%s] %s\n",cap,t); ret_s(c,1,4); }
+    B22(msgbox);
+    fprintf(stderr,"AC4 MessageBoxA [%s] %s\n",cap,t);
+    ret_s(c,msgbox_result(arg(c,3)),4); }
 void ac4_boot_MessageBoxW(Cpu*c){ char t[512],cap[128];
     gwstr(c,arg(c,1),t,sizeof t); gwstr(c,arg(c,2),cap,sizeof cap);
-    fprintf(stderr,"AC4 MessageBoxW [%s] %s\n",cap,t); ret_s(c,1,4); }
-void ac4_boot_GetRawInputDeviceInfoA(Cpu*c){ ret_s(c,0xffffffffu,4); }
+    B22(msgbox);
+    fprintf(stderr,"AC4 MessageBoxW [%s] %s\n",cap,t);
+    ret_s(c,msgbox_result(arg(c,3)),4); }
+void ac4_boot_GetRawInputDeviceInfoA(Cpu*c){
+    set_last_err(c,87); ret_s(c,0xffffffffu,4); }
 void ac4_boot_GetRawInputDeviceList(Cpu*c){
-    if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),0); ret_s(c,0,3); }
+    if(!gok(c,arg(c,1),4)){ set_last_err(c,87);
+        ret_s(c,0xffffffffu,3); return; }
+    mem_w32(c,arg(c,1),0); ret_s(c,0,3); }
 void ac4_boot_CallWindowProcW(Cpu*c){
     uint32_t proc=arg(c,0); Ac4Fn fn=ac4_lookup_fn(proc);
     if(!fn){ ret_s(c,0,5); return; }
@@ -289,43 +556,179 @@ void ac4_boot_CallWindowProcW(Cpu*c){
     ac4_push32(c,0xdead0003u); fn(c);
     uint32_t r=c->eax; c->esp=saved; ret_s(c,r,5); }
 void ac4_boot_SetWindowLongW(Cpu*c){
+    WinState*ws=win_find(arg(c,0));
     int idx=(int)arg(c,1); uint32_t prev=0;
-    if(idx==-4){ prev=guest_wndproc; guest_wndproc=arg(c,2); } /* GWL_WNDPROC */
-    else if(idx>=0&&idx<16){ prev=wnd_long[idx]; wnd_long[idx]=arg(c,2); }
+    if(!ws){ set_last_err(c,1400); ret_s(c,0,3); return; }
+    switch(idx){
+    case -4: prev=ws->proc; ws->proc=arg(c,2);
+        if(ws->is_main) guest_wndproc=arg(c,2); break;
+    case -16: prev=ws->style; ws->style=arg(c,2);
+        ws->visible=!!(ws->style&0x10000000u); break;
+    case -20: prev=ws->exstyle; ws->exstyle=arg(c,2); break;
+    case -6: prev=ws->instance; ws->instance=arg(c,2); break;
+    case -12: prev=ws->id; ws->id=arg(c,2); break;
+    case -21: prev=ws->userdata; ws->userdata=arg(c,2); break;
+    default:
+        if(idx>=0&&idx<16){ prev=ws->longs[idx]; ws->longs[idx]=arg(c,2); }
+        else { set_last_err(c,87); ret_s(c,0,3); return; } }
     ret_s(c,prev,3); }
 void ac4_boot_GetWindowLongW(Cpu*c){
-    int idx=(int)arg(c,1);
-    ret_s(c,idx==-4?guest_wndproc:(idx>=0&&idx<16)?wnd_long[idx]:0,2); }
+    WinState*ws=win_find(arg(c,0)); int idx=(int)arg(c,1);
+    if(!ws){ set_last_err(c,1400); ret_s(c,0,2); return; }
+    uint32_t v=0;
+    switch(idx){
+    case -4: v=ws->proc; break; case -16: v=ws->style; break;
+    case -20: v=ws->exstyle; break; case -6: v=ws->instance; break;
+    case -12: v=ws->id; break; case -21: v=ws->userdata; break;
+    default: v=(idx>=0&&idx<16)?ws->longs[idx]:0; }
+    ret_s(c,v,2); }
 void ac4_boot_GetUserObjectInformationW(Cpu*c){
     if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),0); ret_s(c,1,5); }
 void ac4_boot_GetProcessWindowStation(Cpu*c){ ret_s(c,0x60001,0); }
 void ac4_boot_ShowCursor(Cpu*c){
-    /* Display counter semantics: TRUE increments, FALSE decrements,
-     * returns new count (negative = hidden). Returning 0 always made
-     * the guest's while(ShowCursor(FALSE)>=0) hide loop spin forever
-     * once WM_ACTIVATEAPP was really dispatched (phase 10). */
     static int32_t cursor_count;
-    cursor_count += arg(c,0)?1:-1;
+    cursor_count+=arg(c,0)?1:-1;
     ret_s(c,(uint32_t)cursor_count,1); }
 void ac4_boot_GetSystemMetrics(Cpu*c){
+    B22(metrics);
     uint32_t r=0; switch(arg(c,0)){
-    case 0: case 59: r=ac4_display_w(); break;  /* CXSCREEN/CXVIRTUALSCREEN */
+    case 0: case 59: r=ac4_display_w(); break;
     case 1: case 60: r=ac4_display_h(); break;
-    case 80: r=1; break;            /* SM_CMONITORS */
-    case 43: r=3; break;            /* SM_CMOUSEBUTTONS */
+    case 2: r=17; break;  /* CXVSCROLL */
+    case 3: r=17; break;  /* CYHSCROLL */
+    case 4: r=23; break;  /* CYCAPTION */
+    case 5: case 6: r=1; break;   /* CX/YBORDER */
+    case 7: case 8: r=3; break;   /* CX/YDLGFRAME */
+    case 11: case 12: r=32; break;/* CX/YICON */
+    case 13: case 14: r=32; break;/* CX/YCURSOR */
+    case 15: r=20; break; /* CYMENU */
+    case 16: r=ac4_display_w(); break; /* CXFULLSCREEN */
+    case 17: r=ac4_display_h(); break;
+    case 21: case 22: r=16; break; /* CX/YCAPTION button */
+    case 28: case 29: r=16; break; /* CX/YMIN */
+    case 30: case 31: r=16; break; /* CX/YMAX */
+    case 32: case 33: r=8; break;  /* CX/YFRAME */
+    case 36: case 37: r=16; break; /* CX/YMINTRACK */
+    case 43: r=3; break;  /* CMOUSEBUTTONS */
+    case 49: case 50: r=16; break; /* CX/YSMICON */
+    case 51: case 52: r=16; break; /* CX/YSMCAPTION */
+    case 61: case 62: r=0; break;  /* virtual screen origin */
+    case 80: r=1; break;  /* CMONITORS */
+    case 86: r=0; break;  /* TABLETPC */
+    case 87: r=0; break;  /* MEDIACENTER */
+    case 88: r=0; break;  /* STARTER */
     default: r=0; }
     ret_s(c,r,1); }
 
-/* ---- ADVAPI32 registry (offline: keys open, values not found) ---- */
-void ac4_boot_RegOpenKeyExA(Cpu*c){
-    if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),0x70001); ret_s(c,0,5); }
-void ac4_boot_RegCreateKeyExA(Cpu*c){
-    if(gok(c,arg(c,7),4)) mem_w32(c,arg(c,7),0x70001);
-    if(gok(c,arg(c,8),4)) mem_w32(c,arg(c,8),1);
-    ret_s(c,0,9); }
-void ac4_boot_RegQueryValueExA(Cpu*c){ ret_s(c,2,6); } /* FILE_NOT_FOUND */
-void ac4_boot_RegSetValueExA(Cpu*c){ ret_s(c,0,6); }
-void ac4_boot_RegCloseKey(Cpu*c){ ret_s(c,0,1); }
+/* ---- ADVAPI32 registry (Round22 in-memory store) ----
+ * Old: every open succeeded with the same handle, every query
+ * FILE_NOT_FOUND, sets dropped. Unset values still not found
+ * (guest defaults preserved); set->query now round-trips, key
+ * existence/disposition/handle validity are truthful. */
+typedef struct { char path[256]; int used; } RegKey;
+typedef struct { char path[256],name[128]; uint32_t type,len;
+                 uint8_t data[512]; int used; } RegVal;
+typedef struct { uint32_t h; char path[256]; int used; } RegHandle;
+static RegKey reg_keys[64]; static RegVal reg_vals[128];
+static RegHandle reg_handles[32]; static uint32_t reg_next_h=0x70001;
+static const char*reg_root_name(uint32_t h){
+    switch(h){
+    case 0x80000000u: return "HKCR"; case 0x80000001u: return "HKCU";
+    case 0x80000002u: return "HKLM"; case 0x80000003u: return "HKU";
+    case 0x80000005u: return "HKCC"; default: return NULL; } }
+static int reg_path_of(uint32_t h,const char*sub,char*out,int cap){
+    const char*root=reg_root_name(h);
+    if(root){ snprintf(out,(size_t)cap,"%s\\%s",root,sub?sub:"");
+        return 1; }
+    for(int i=0;i<32;i++) if(reg_handles[i].used&&reg_handles[i].h==h){
+        if(sub&&sub[0]) snprintf(out,(size_t)cap,"%s\\%s",
+                                 reg_handles[i].path,sub);
+        else snprintf(out,(size_t)cap,"%s",reg_handles[i].path);
+        return 1; }
+    return 0; }
+static int reg_key_exists(const char*path){
+    for(int i=0;i<64;i++) if(reg_keys[i].used
+        &&ci_eq_b(reg_keys[i].path,path)) return 1;
+    return 0; }
+static void reg_key_add(const char*path){
+    if(reg_key_exists(path)) return;
+    for(int i=0;i<64;i++) if(!reg_keys[i].used){
+        snprintf(reg_keys[i].path,256,"%s",path);
+        reg_keys[i].used=1; return; } }
+static uint32_t reg_handle_new(const char*path){
+    for(int i=0;i<32;i++) if(!reg_handles[i].used){
+        reg_handles[i].h=reg_next_h; reg_next_h+=4;
+        snprintf(reg_handles[i].path,256,"%s",path);
+        reg_handles[i].used=1; return reg_handles[i].h; }
+    return 0; }
+static uint32_t reg_open_common(Cpu*c,int create){
+    char sub[200]={0},path[256];
+    uint32_t sub_a=create?arg(c,1):arg(c,1);
+    uint32_t out_a=create?arg(c,7):arg(c,4);
+    if(sub_a) gstr(c,sub_a,sub,sizeof sub);
+    if(!gok(c,out_a,4)){ B22(reg_bad); return 87; }
+    if(!reg_path_of(arg(c,0),sub,path,sizeof path)){
+        B22(reg_bad); return 6; }
+    int existed=reg_key_exists(path);
+    if(create){ B22(reg_create); reg_key_add(path); }
+    else B22(reg_open);
+    uint32_t h=reg_handle_new(path);
+    if(!h) return 8;
+    mem_w32(c,out_a,h);
+    if(create&&gok(c,arg(c,8),4))
+        mem_w32(c,arg(c,8),existed?2:1); /* OPENED_EXISTING/CREATED */
+    return 0; }
+void ac4_boot_RegOpenKeyExA(Cpu*c){ ret_s(c,reg_open_common(c,0),5); }
+void ac4_boot_RegCreateKeyExA(Cpu*c){ ret_s(c,reg_open_common(c,1),9); }
+void ac4_boot_RegQueryValueExA(Cpu*c){
+    B22(reg_query);
+    char name[128]={0},path[256];
+    if(arg(c,1)) gstr(c,arg(c,1),name,sizeof name);
+    if(!reg_path_of(arg(c,0),NULL,path,sizeof path)){
+        B22(reg_bad); ret_s(c,6,6); return; }
+    for(int i=0;i<128;i++){ RegVal*v=&reg_vals[i];
+        if(!v->used||!ci_eq_b(v->path,path)||!ci_eq_b(v->name,name))
+            continue;
+        B22(reg_query_hit);
+        if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),v->type);
+        uint32_t cap=gok(c,arg(c,5),4)?mem_r32(c,arg(c,5)):0;
+        if(gok(c,arg(c,5),4)) mem_w32(c,arg(c,5),v->len);
+        if(!arg(c,4)){ ret_s(c,0,6); return; } /* size query */
+        if(cap<v->len){ ret_s(c,234,6); return; } /* MORE_DATA */
+        if(!gok(c,arg(c,4),v->len)){ ret_s(c,87,6); return; }
+        memcpy(c->mem+arg(c,4),v->data,v->len);
+        ret_s(c,0,6); return; }
+    if(gok(c,arg(c,5),4)) mem_w32(c,arg(c,5),0);
+    ret_s(c,2,6); } /* FILE_NOT_FOUND: unset keeps guest default */
+void ac4_boot_RegSetValueExA(Cpu*c){
+    B22(reg_set);
+    char name[128]={0},path[256];
+    if(arg(c,1)) gstr(c,arg(c,1),name,sizeof name);
+    if(!reg_path_of(arg(c,0),NULL,path,sizeof path)){
+        B22(reg_bad); ret_s(c,6,6); return; }
+    uint32_t type=arg(c,3),len=arg(c,5);
+    if(len>512||(len&&!gok(c,arg(c,4),len))){ B22(reg_bad);
+        ret_s(c,87,6); return; }
+    reg_key_add(path);
+    RegVal*v=NULL;
+    for(int i=0;i<128;i++) if(reg_vals[i].used
+        &&ci_eq_b(reg_vals[i].path,path)
+        &&ci_eq_b(reg_vals[i].name,name)) v=&reg_vals[i];
+    if(!v) for(int i=0;i<128;i++) if(!reg_vals[i].used){
+        v=&reg_vals[i]; break; }
+    if(!v){ ret_s(c,8,6); return; }
+    memset(v,0,sizeof*v); v->used=1; v->type=type; v->len=len;
+    snprintf(v->path,sizeof v->path,"%s",path);
+    snprintf(v->name,sizeof v->name,"%s",name);
+    if(len) memcpy(v->data,c->mem+arg(c,4),len);
+    ret_s(c,0,6); }
+void ac4_boot_RegCloseKey(Cpu*c){
+    B22(reg_close);
+    if(reg_root_name(arg(c,0))){ ret_s(c,0,1); return; }
+    for(int i=0;i<32;i++) if(reg_handles[i].used
+        &&reg_handles[i].h==arg(c,0)){
+        reg_handles[i].used=0; ret_s(c,0,1); return; }
+    B22(reg_bad); ret_s(c,6,1); }
 void ac4_boot_RegisterEventSourceA(Cpu*c){ ret_s(c,0x70002,2); }
 void ac4_boot_DeregisterEventSource(Cpu*c){ ret_s(c,1,1); }
 void ac4_boot_ReportEventA(Cpu*c){ ret_s(c,1,9); }
@@ -336,16 +739,35 @@ void ac4_boot_SHGetSpecialFolderPathW(Cpu*c){
 void ac4_boot_SHCreateDirectoryExW(Cpu*c){ ret_s(c,0,3); }
 void ac4_boot_ShellExecuteA(Cpu*c){ char f[256]; gstr(c,arg(c,2),f,sizeof f);
     fprintf(stderr,"AC4 ShellExecuteA %s (ignored)\n",f); ret_s(c,33,6); }
-void ac4_boot_CreateDCA(Cpu*c){ ret_s(c,0x20002,4); }
-void ac4_boot_DeleteDC(Cpu*c){ ret_s(c,1,1); }
-void ac4_boot_ChoosePixelFormat(Cpu*c){ ret_s(c,1,2); }
-void ac4_boot_SetPixelFormat(Cpu*c){ ret_s(c,1,3); }
-void ac4_boot_ExtEscape(Cpu*c){ ret_s(c,0,6); }
+void ac4_boot_CreateDCA(Cpu*c){
+    char drv[64]={0};
+    if(arg(c,0)) gstr(c,arg(c,0),drv,sizeof drv);
+    if(drv[0]&&!ci_eq_b(drv,"DISPLAY")){ B22(gdi_bad);
+        set_last_err(c,87); ret_s(c,0,4); return; }
+    ret_s(c,dc_new(0,1),4); }
+void ac4_boot_DeleteDC(Cpu*c){
+    DcState*d=dc_find(arg(c,0));
+    if(!d||!d->created){ B22(gdi_bad); ret_s(c,0,1); return; }
+    d->used=0; ret_s(c,1,1); }
+void ac4_boot_ChoosePixelFormat(Cpu*c){
+    if(!dc_find(arg(c,0))||!gok(c,arg(c,1),40)
+       ||mem_r16(c,arg(c,1))<40||mem_r16(c,arg(c,1)+2)!=1){
+        B22(gdi_bad); set_last_err(c,87); ret_s(c,0,2); return; }
+    ret_s(c,1,2); }
+void ac4_boot_SetPixelFormat(Cpu*c){
+    DcState*d=dc_find(arg(c,0));
+    if(!d||arg(c,1)!=1||d->pixel_set){ B22(gdi_bad);
+        set_last_err(c,87); ret_s(c,0,3); return; }
+    d->pixel_set=1; ret_s(c,1,3); }
+void ac4_boot_ExtEscape(Cpu*c){
+    if(!dc_find(arg(c,0))){ B22(gdi_bad);
+        ret_s(c,0xffffffffu,6); return; }
+    ret_s(c,0,6); } /* valid DC, escape not implemented */
 void ac4_boot_GetFileVersionInfoSizeA(Cpu*c){
     if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),0); ret_s(c,0,2); }
 void ac4_boot_GetFileVersionInfoA(Cpu*c){ ret_s(c,0,4); }
 void ac4_boot_VerQueryValueA(Cpu*c){ ret_s(c,0,4); }
-void ac4_boot_timeGetTime(Cpu*c){ uint32_t v=(uint32_t)mono_ms();
+void ac4_boot_timeGetTime(Cpu*c){ uint32_t v=(uint32_t)ac4_k32_tick_ms();
     { static int mt=-1; static unsigned n; if(mt<0) mt=getenv("AC4_TRACE_MOVIE")?1:0;
       if(mt){ n++; if(n<=3||n%1000==0) fprintf(stderr,
         "[mv16] timeGetTime #%u -> %u ret=%x\n",n,v,mem_r32(c,c->esp)); } }

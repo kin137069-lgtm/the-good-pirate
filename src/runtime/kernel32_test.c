@@ -9,6 +9,7 @@
  * Calls shims exactly as lifted code does: push args right-to-left, push
  * return VA, dispatch; stdcall callee-cleanup must restore esp. */
 #include "kernel32.h"
+#include "bootshims.h"
 #include "imports.h"
 #include "runtime.h"
 #include "loader.h"
@@ -43,6 +44,17 @@ static uint32_t calln(Ac4Fn fn,int nargs,const uint32_t*args){
 #define CALL6(fn,a,b,c_,d,e,f) calln(fn,6,(uint32_t[]){(uint32_t)(a),(uint32_t)(b),(uint32_t)(c_),(uint32_t)(d),(uint32_t)(e),(uint32_t)(f)})
 #define CALL7(fn,a,b,c_,d,e,f,g) calln(fn,7,(uint32_t[]){(uint32_t)(a),(uint32_t)(b),(uint32_t)(c_),(uint32_t)(d),(uint32_t)(e),(uint32_t)(f),(uint32_t)(g)})
 #define CALL0(fn) calln(fn,0,NULL)
+#define CALL8(fn,a,b,c_,d,e,f,g,h) calln(fn,8,(uint32_t[]){(uint32_t)(a),(uint32_t)(b),(uint32_t)(c_),(uint32_t)(d),(uint32_t)(e),(uint32_t)(f),(uint32_t)(g),(uint32_t)(h)})
+#define CALL9(fn,a,b,c_,d,e,f,g,h,i) calln(fn,9,(uint32_t[]){(uint32_t)(a),(uint32_t)(b),(uint32_t)(c_),(uint32_t)(d),(uint32_t)(e),(uint32_t)(f),(uint32_t)(g),(uint32_t)(h),(uint32_t)(i)})
+#define CALL12(fn,a,b,c_,d,e,f,g,h,i,j,k,l) calln(fn,12,(uint32_t[]){(uint32_t)(a),(uint32_t)(b),(uint32_t)(c_),(uint32_t)(d),(uint32_t)(e),(uint32_t)(f),(uint32_t)(g),(uint32_t)(h),(uint32_t)(i),(uint32_t)(j),(uint32_t)(k),(uint32_t)(l)})
+static int wndproc_calls; static uint32_t wndproc_last_msg;
+void ac4_test_wndproc(Cpu*c){ wndproc_calls++;
+    wndproc_last_msg=mem_r32(c,c->esp+8);
+    c->eax=0x1234; c->eip=mem_r32(c,c->esp); c->esp+=20; }
+static char enum_seen[32];
+void ac4_test_enum_cb(Cpu*c){ uint32_t a=mem_r32(c,c->esp+4);
+    snprintf(enum_seen,sizeof enum_seen,"%s",(char*)c->mem+a);
+    c->eax=1; c->eip=mem_r32(c,c->esp); c->esp+=8; }
 /* guest scratch string in the heap arena via HeapAlloc itself */
 static uint32_t gstr(const char*s){
     uint32_t p=CALL3(ac4_k32_HeapAlloc,AC4_PROCESS_HEAP,0,strlen(s)+1);
@@ -110,7 +122,7 @@ int main(void){
     cpu.mem[va]=0xab; cpu.mem[va+0x2ffff]=0xcd;
     uint32_t mbi=gbuf(28);
     CHECK(CALL3(ac4_k32_VirtualQuery,va+0x1234,mbi,28)==28,"VirtualQuery ret");
-    CHECK(mem_r32(&cpu,mbi)==va && mem_r32(&cpu,mbi+16)==0x1000,"VirtualQuery commit");
+    CHECK(mem_r32(&cpu,mbi)==va && mem_r32(&cpu,mbi+4)==va && mem_r32(&cpu,mbi+12)==0x30000 && mem_r32(&cpu,mbi+16)==0x1000,"VirtualQuery region+alloc base");
     uint32_t oldp=gbuf(4);
     CHECK(CALL4(ac4_k32_VirtualProtect,va,0x1000,0x02,oldp)==1
           && mem_r32(&cpu,oldp)==0x04,"VirtualProtect old");
@@ -552,6 +564,254 @@ int main(void){
       CHECK(io.forge_read_bytes>=9,"io stats forge reads split");
       CHECK(io.save_write_bytes>=16,"io stats save writes split");
       CHECK(io.flush_calls>=1,"io stats flush counted"); }
+    /* ---- Round22 Win32 deep ---- */
+    { /* VirtualAlloc per-page commit */
+      uint32_t rv2=CALL4(ac4_k32_VirtualAlloc,0,0x30000,0x2000,0x04);
+      CHECK(rv2>=AC4_VA_BASE,"r22 reserve");
+      cpu.mem[rv2+0x1000]=0x5a; cpu.mem[rv2+0x2000]=0x6b;
+      CHECK(CALL4(ac4_k32_VirtualAlloc,rv2,0x1000,0x1000,0x04)==rv2,
+            "r22 commit page0");
+      CHECK(CALL3(ac4_k32_VirtualQuery,rv2+0x1000,mbi,28)==28
+            &&mem_r32(&cpu,mbi+16)==0x2000
+            &&mem_r32(&cpu,mbi+20)==0x01,"r22 query reserved page");
+      CHECK(CALL4(ac4_k32_VirtualAlloc,rv2+0x1000,0x1000,0x1000,0x04)
+            ==rv2+0x1000&&cpu.mem[rv2+0x1000]==0,
+            "r22 second-range first commit zeroed");
+      cpu.mem[rv2+0x1000]=0x77;
+      CHECK(CALL4(ac4_k32_VirtualAlloc,rv2+0x1000,0x1000,0x1000,0x04)
+            &&cpu.mem[rv2+0x1000]==0x77,"r22 recommit preserves");
+      CHECK(CALL4(ac4_k32_VirtualAlloc,rv2+0x20000,0x20000,0x1000,0x04)==0,
+            "r22 commit escaping reservation fails");
+      CHECK(CALL4(ac4_k32_VirtualAlloc,0,0x1000,0,0x04)==0,
+            "r22 invalid type fails");
+      CHECK(CALL4(ac4_k32_VirtualAlloc,0,0x1000,0x3000,0x03)==0,
+            "r22 invalid protect fails");
+      CHECK(CALL3(ac4_k32_VirtualFree,rv2+0x1000,0x1000,0x4000)==1
+            &&cpu.mem[rv2+0x1000]==0,"r22 decommit zeroes range");
+      CHECK(CALL3(ac4_k32_VirtualQuery,rv2,mbi,28)==28
+            &&mem_r32(&cpu,mbi)==rv2&&mem_r32(&cpu,mbi+12)==0x1000,
+            "r22 query commit region size");
+      CHECK(CALL4(ac4_k32_VirtualProtect,rv2,0x1000,0x03,oldp)==0,
+            "r22 VirtualProtect invalid prot");
+      CALL3(ac4_k32_VirtualFree,rv2,0,0x8000);
+      /* QPC/tick/timeGetTime one epoch */
+      uint32_t qq=gbuf(8); CALL1(ac4_k32_QueryPerformanceCounter,qq);
+      uint32_t tk=CALL0(ac4_k32_GetTickCount);
+      uint32_t tt=CALL0(ac4_boot_timeGetTime);
+      CHECK(mem_r64(&cpu,qq)/1000+2000>=tk
+            &&tk+2000>=mem_r64(&cpu,qq)/1000,"r22 QPC/tick epoch");
+      CHECK(tt+2000>=tk&&tk+2000>=tt,"r22 timeGetTime epoch");
+      /* FILETIME ms roundtrip + validation */
+      uint32_t st=gbuf(16),ft2=gbuf(8);
+      uint16_t sv[8]={2026,12,2,22,1,2,3,456};
+      for(int i=0;i<8;i++) mem_w16(&cpu,st+2*i,sv[i]);
+      CHECK(CALL2(ac4_k32_SystemTimeToFileTime,st,ft2)==1
+            &&mem_r64(&cpu,ft2)%10000000==4560000,"r22 systime ms kept");
+      uint32_t st2=gbuf(16);
+      CHECK(CALL2(ac4_k32_FileTimeToSystemTime,ft2,st2)==1
+            &&mem_r16(&cpu,st2+14)==456,"r22 filetime ms roundtrip");
+      mem_w16(&cpu,st+2,13);
+      CHECK(CALL2(ac4_k32_SystemTimeToFileTime,st,ft2)==0,
+            "r22 invalid month fails");
+      /* locale */
+      uint32_t lb=gbuf(128);
+      CHECK(CALL4(ac4_k32_GetLocaleInfoA,0x409,0x14,lb,128)==2
+            &&!strcmp((char*)cpu.mem+lb,"$"),"r22 SCURRENCY");
+      CALL4(ac4_k32_GetLocaleInfoA,0x409,0x2a,lb,128);
+      CHECK(!strcmp((char*)cpu.mem+lb,"Monday"),"r22 SDAYNAME1 Monday");
+      CALL4(ac4_k32_GetLocaleInfoA,0x409,0x59,lb,128);
+      CHECK(!strcmp((char*)cpu.mem+lb,"en"),"r22 SISO639");
+      CHECK(CALL4(ac4_k32_GetLocaleInfoA,0x409,0x7777,lb,128)==0,
+            "r22 locale unknown type fails");
+      CHECK(CALL4(ac4_k32_GetLocaleInfoA,0x40c,0x14,lb,128)==0,
+            "r22 locale bad lcid fails");
+      CHECK(CALL4(ac4_k32_GetLocaleInfoW,0x409,
+                  0x20000000u|0x11,lb,64)==2&&mem_r32(&cpu,lb)==2,
+            "r22 RETURN_NUMBER");
+      CHECK(CALL2(ac4_k32_IsValidLocale,0x409,1)==1
+            &&CALL2(ac4_k32_IsValidLocale,0x9999,1)==0,
+            "r22 IsValidLocale");
+      static const Ac4FnEntry ef[]={{0x402000u,ac4_test_enum_cb}};
+      ac4_register_fns(ef,1);
+      CHECK(CALL2(ac4_k32_EnumSystemLocalesA,0x402000,1)==1
+            &&!strcmp(enum_seen,"00000409"),"r22 EnumLocales LCID string");
+      /* codepages */
+      uint32_t cpinfo=gbuf(20);
+      CHECK(CALL2(ac4_k32_GetCPInfo,65001,cpinfo)==1
+            &&mem_r32(&cpu,cpinfo)==4,"r22 GetCPInfo UTF8 max 4");
+      uint32_t b93=gbuf(4); cpu.mem[b93]=0x93; cpu.mem[b93+1]=0;
+      CHECK(calln(ac4_k32_MultiByteToWideChar,6,
+            (uint32_t[]){1252,0,b93,1,wbuf,32})==1
+            &&mem_r16(&cpu,wbuf)==0x201c,"r22 cp1252 quote decode");
+      mem_w16(&cpu,wbuf,0xe9); mem_w16(&cpu,wbuf+2,0);
+      CHECK(calln(ac4_k32_WideCharToMultiByte,8,
+            (uint32_t[]){1252,0,wbuf,1,abuf,64,0,0})==1
+            &&cpu.mem[abuf]==0xe9,"r22 cp1252 encode 1 byte");
+      cpu.mem[b93]=0xff; cpu.mem[b93+1]=0;
+      CHECK(calln(ac4_k32_MultiByteToWideChar,6,
+            (uint32_t[]){65001,8,b93,1,wbuf,32})==0,
+            "r22 MB_ERR_INVALID_CHARS");
+      mem_w16(&cpu,wbuf,0xd800);
+      CHECK(calln(ac4_k32_WideCharToMultiByte,8,
+            (uint32_t[]){65001,0x80,wbuf,1,abuf,64,0,0})==0,
+            "r22 WC_ERR_INVALID_CHARS");
+      /* file paths */
+      CHECK(CALL1(ac4_k32_GetFileAttributesA,gstr("ghostdir\\x.forge"))
+            ==0xffffffffu&&CALL0(ac4_k32_GetLastError)==3,
+            "r22 attrs PATH_NOT_FOUND");
+      CHECK(CALL1(ac4_k32_GetFileAttributesA,gstr("ghost.forge"))
+            ==0xffffffffu&&CALL0(ac4_k32_GetLastError)==2,
+            "r22 attrs FILE_NOT_FOUND");
+      h=CALL7(ac4_k32_CreateFileA,gstr("DataPC_Test.forge."),
+              0x80000000u,1,0,3,0x80,0);
+      CHECK(h!=0xffffffffu,"r22 trailing dot path");
+      if(h!=0xffffffffu) CALL1(ac4_k32_CloseHandle,h);
+      h=CALL7(ac4_k32_CreateFileA,gstr("NUL"),0xc0000000u,1,0,3,0x80,0);
+      CHECK(h!=0xffffffffu,"r22 NUL device");
+      if(h!=0xffffffffu){ CHECK(CALL5(ac4_k32_WriteFile,h,data,4,nw,0)==1,
+              "r22 NUL write"); CALL1(ac4_k32_CloseHandle,h); }
+      CHECK(CALL3(ac4_k32_CopyFileA,gstr("DataPC_Test.forge"),
+                  gstr("DataPC_Test.forge"),1)==0,
+            "r22 CopyFile failIfExists");
+      h=CALL7(ac4_k32_CreateFileA,gstr("move_src.txt"),
+              0xc0000000u,0,0,2,0x80,0);
+      CALL5(ac4_k32_WriteFile,h,data,4,nw,0); CALL1(ac4_k32_CloseHandle,h);
+      CHECK(CALL2(ac4_k32_MoveFileA,gstr("move_src.txt"),
+                  gstr("move_dst.txt"))==1,"r22 MoveFile");
+      CHECK(CALL1(ac4_k32_GetFileAttributesA,gstr("move_src.txt"))
+            ==0xffffffffu,"r22 MoveFile source gone");
+      CHECK(CALL2(ac4_k32_MoveFileA,gstr("move_dst.txt"),
+                  gstr("move_dst.txt"))==0,"r22 MoveFile dest exists");
+      h=CALL7(ac4_k32_CreateFileA,gstr("noextfile"),
+              0xc0000000u,0,0,2,0x80,0);
+      CALL1(ac4_k32_CloseHandle,h);
+      int saw_noext=0;
+      fh=CALL2(ac4_k32_FindFirstFileA,gstr("*.*"),fd);
+      CHECK(fh!=0xffffffffu&&mem_r64(&cpu,fd+20)>130000000000000000ull,
+            "r22 find timestamps real");
+      for(int guard=0;guard<32;guard++){
+          if(!strcmp((char*)cpu.mem+fd+44,"noextfile")) saw_noext=1;
+          if(CALL2(ac4_k32_FindNextFileA,fh,fd)!=1) break; }
+      CHECK(saw_noext,"r22 DOS *.* matches extensionless");
+      CALL1(ac4_k32_FindClose,fh);
+      uint32_t fp=gbuf(260),fpart=gbuf(4);
+      uint32_t fl=CALL4(ac4_k32_GetFullPathNameA,
+                        gstr("subdir\\..\\DataPC_Test.forge"),260,fp,fpart);
+      CHECK(fl>0&&strstr((char*)cpu.mem+fp,"DataPC_Test.forge")
+            &&!strstr((char*)cpu.mem+fp,".."),"r22 fullpath dotdot");
+      uint32_t tp=gbuf(64);
+      CHECK(CALL2(ac4_k32_GetTempPathA,4,tp)==13,
+            "r22 temp path required size");
+      /* USER32 */
+      static const Ac4FnEntry wf[]={{0x403000u,ac4_test_wndproc}};
+      ac4_register_fns(wf,1);
+      uint32_t wc=gbuf(48); memset(cpu.mem+wc,0,48);
+      mem_w32(&cpu,wc,48); mem_w32(&cpu,wc+8,0x403000);
+      mem_w32(&cpu,wc+40,gstr("AC4Main22"));
+      CHECK(CALL1(ac4_boot_RegisterClassExA,wc)!=0,"r22 RegisterClassEx");
+      CHECK(CALL1(ac4_boot_RegisterClassExA,wc)==0,
+            "r22 duplicate class fails");
+      uint32_t hwnd=CALL12(ac4_boot_CreateWindowExA,0,gstr("AC4Main22"),
+          gstr("t"),0x10cf0000u,0,0,1280,720,0,0,0x400000,0);
+      CHECK(hwnd==0x10001u,"r22 main hwnd");
+      uint32_t hwnd2=CALL12(ac4_boot_CreateWindowExA,0,gstr("STATIC"),
+          gstr("s"),0x50000000u,0,0,10,10,hwnd,0,0,0);
+      CHECK(hwnd2&&hwnd2!=hwnd,"r22 second window distinct");
+      CHECK(CALL1(ac4_boot_IsWindow,0x10002)==1,"r22 desktop IsWindow");
+      CHECK(CALL3(ac4_boot_SetWindowLongW,hwnd,-21,0xbeef)==0
+            &&CALL2(ac4_boot_GetWindowLongW,hwnd,-21)==0xbeef,
+            "r22 userdata roundtrip");
+      CHECK(CALL2(ac4_boot_GetWindowLongW,hwnd,-16)==0x10cf0000u,
+            "r22 style stored");
+      uint32_t msgb=gbuf(28);
+      CHECK(CALL4(ac4_boot_PostMessageA,hwnd,0x400,11,22)==1,
+            "r22 PostMessage");
+      CHECK(CALL4(ac4_boot_PostMessageA,0x99999,0x400,0,0)==0,
+            "r22 PostMessage bad hwnd");
+      CHECK(CALL5(ac4_boot_PeekMessageA,msgb,0,0x400,0x400,1)==1
+            &&mem_r32(&cpu,msgb+8)==11,
+            "r22 Peek filtered finds later msg");
+      int before=wndproc_calls;
+      mem_w32(&cpu,msgb,0); mem_w32(&cpu,msgb+4,0x12);
+      CHECK(CALL1(ac4_boot_DispatchMessageA,msgb)==0
+            &&wndproc_calls==before,"r22 WM_QUIT not dispatched");
+      mem_w32(&cpu,msgb,hwnd); mem_w32(&cpu,msgb+4,0x100);
+      mem_w32(&cpu,msgb+8,'A'); mem_w32(&cpu,msgb+12,0);
+      CHECK(CALL1(ac4_boot_TranslateMessage,msgb)==1,"r22 Translate");
+      CHECK(CALL5(ac4_boot_PeekMessageA,msgb,0,0x102,0x102,1)==1
+            &&mem_r32(&cpu,msgb+8)=='a',"r22 WM_CHAR queued");
+      mem_w32(&cpu,msgb,hwnd); mem_w32(&cpu,msgb+4,0x400);
+      CHECK(CALL1(ac4_boot_DispatchMessageA,msgb)==0x1234
+            &&wndproc_last_msg==0x400,"r22 Dispatch to class proc");
+      uint32_t rect=gbuf(16);
+      mem_w32(&cpu,rect,0); mem_w32(&cpu,rect+4,0);
+      mem_w32(&cpu,rect+8,1280); mem_w32(&cpu,rect+12,720);
+      CHECK(CALL3(ac4_boot_AdjustWindowRect,rect,0x00cf0000u,0)==1
+            &&(int32_t)mem_r32(&cpu,rect)==-8
+            &&(int32_t)mem_r32(&cpu,rect+4)==-31,
+            "r22 AdjustWindowRect frame+caption");
+      uint32_t wa=gbuf(16);
+      CHECK(CALL4(ac4_boot_SystemParametersInfoA,0x30,0,wa,0)==1
+            &&mem_r32(&cpu,wa+8)>0,"r22 SPI workarea");
+      CHECK(CALL4(ac4_boot_SystemParametersInfoA,0x7776,0,wa,0)==0,
+            "r22 SPI unknown fails");
+      CHECK(CALL1(ac4_boot_GetSystemMetrics,4)==23
+            &&CALL1(ac4_boot_GetSystemMetrics,32)==8,
+            "r22 metrics caption/frame");
+      CHECK(CALL4(ac4_boot_MessageBoxA,0,gstr("q"),gstr("c"),4)==6,
+            "r22 MessageBox YESNO IDYES");
+      uint32_t dc=CALL1(ac4_boot_GetDC,hwnd);
+      CHECK(dc&&CALL1(ac4_boot_DeleteDC,dc)==0,"r22 DeleteDC GetDC fails");
+      CHECK(CALL2(ac4_boot_ReleaseDC,hwnd,dc)==1,"r22 ReleaseDC");
+      uint32_t dc2=CALL4(ac4_boot_CreateDCA,gstr("DISPLAY"),0,0,0);
+      uint32_t pfd=gbuf(40); memset(cpu.mem+pfd,0,40);
+      mem_w16(&cpu,pfd,40); mem_w16(&cpu,pfd+2,1);
+      CHECK(dc2&&CALL2(ac4_boot_ChoosePixelFormat,dc2,pfd)==1
+            &&CALL3(ac4_boot_SetPixelFormat,dc2,1,pfd)==1
+            &&CALL3(ac4_boot_SetPixelFormat,dc2,1,pfd)==0,
+            "r22 pixel format once");
+      CHECK(CALL1(ac4_boot_DeleteDC,dc2)==1,"r22 DeleteDC created");
+      CHECK(CALL1(ac4_boot_DestroyWindow,hwnd2)==1
+            &&CALL1(ac4_boot_IsWindow,hwnd2)==0,"r22 Destroy invalidates");
+      /* registry */
+      uint32_t hk=gbuf(4),disp=gbuf(4),rtype=gbuf(4),rlen=gbuf(4);
+      uint32_t rbuf2=gbuf(64);
+      CHECK(CALL5(ac4_boot_RegOpenKeyExA,0x80000002u,
+                  gstr("Software\\AC4Test22"),0,0x20019,hk)==0
+            &&mem_r32(&cpu,hk)!=0,"r22 RegOpen");
+      mem_w32(&cpu,rlen,64);
+      CHECK(CALL6(ac4_boot_RegQueryValueExA,mem_r32(&cpu,hk),
+                  gstr("Missing"),0,rtype,rbuf2,rlen)==2
+            &&mem_r32(&cpu,rlen)==0,"r22 RegQuery missing");
+      uint32_t hk2=gbuf(4);
+      CHECK(CALL9(ac4_boot_RegCreateKeyExA,0x80000001u,
+                  gstr("Software\\AC4Test22"),0,0,0,0x20006,0,hk2,disp)==0
+            &&mem_r32(&cpu,disp)==1,"r22 RegCreate new");
+      uint32_t hk3=gbuf(4);
+      CHECK(CALL9(ac4_boot_RegCreateKeyExA,0x80000001u,
+                  gstr("software\\ac4test22"),0,0,0,0x20006,0,hk3,disp)==0
+            &&mem_r32(&cpu,disp)==2,"r22 RegCreate existing ci");
+      uint32_t sval=gstr("hello22");
+      CHECK(CALL6(ac4_boot_RegSetValueExA,mem_r32(&cpu,hk2),
+                  gstr("Greeting"),0,1,sval,8)==0,"r22 RegSet");
+      mem_w32(&cpu,rlen,64);
+      CHECK(CALL6(ac4_boot_RegQueryValueExA,mem_r32(&cpu,hk3),
+                  gstr("greeting"),0,rtype,rbuf2,rlen)==0
+            &&mem_r32(&cpu,rtype)==1&&mem_r32(&cpu,rlen)==8
+            &&!strcmp((char*)cpu.mem+rbuf2,"hello22"),
+            "r22 RegQuery roundtrip ci");
+      mem_w32(&cpu,rlen,4);
+      CHECK(CALL6(ac4_boot_RegQueryValueExA,mem_r32(&cpu,hk2),
+                  gstr("Greeting"),0,rtype,rbuf2,rlen)==234
+            &&mem_r32(&cpu,rlen)==8,"r22 RegQuery MORE_DATA");
+      CHECK(CALL1(ac4_boot_RegCloseKey,mem_r32(&cpu,hk2))==0
+            &&CALL1(ac4_boot_RegCloseKey,mem_r32(&cpu,hk2))==6,
+            "r22 RegClose double fails");
+      Ac4Win22Stats w22; ac4_win22_stats(&w22);
+      CHECK(w22.peek>0&&w22.reg_query_hit>=1&&w22.va_new_pages>0
+            &&w22.locale_info>0&&w22.class_dup>=1,
+            "r22 census populated");
+    }
     ac4_kernel32_shutdown(&cpu);
     printf("kernel32_test: %d checks, %d failures (root %s)\n",checks,failures,root);
     return failures?1:0;

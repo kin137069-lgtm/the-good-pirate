@@ -126,6 +126,7 @@ static NSString *AC4BuildVer(void){
         Ac4MetalStats st; ac4_metal_stats(&st);
         Ac4AudioStats au; ac4_audio_backend_stats(&au);
         Ac4IoStats io; ac4_k32_io_stats(&io); /* round6 */
+        Ac4Win22Stats w22; ac4_win22_stats(&w22); /* round22 */
         Ac4ArenaStats ar; ac4_arena_stats(&ar); /* round7 */
         Ac4BinkStats bk; ac4_bink_stats(&bk);
         int64_t au_queue_ms = (int64_t)((int64_t)au.frames_submitted -
@@ -302,7 +303,24 @@ static NSString *AC4BuildVer(void){
                "containing%llu modes%llu/%llu closest%llu "
                "assoc%llu/%llu iscurrent%llu latency%llu/%llu/%llu "
                "offer%llu/%llu drawfmtmis%llu drawcrop%llu "
-               "singleton%llu dxgiother%llu",
+               "singleton%llu dxgiother%llu"
+               " win22=peek%llu/peek_hit%llu/peek_skip%llu/dispatch%llu "
+               "/dispatch_skip%llu/translate_char%llu/post%llu/post_bad%llu "
+               "/queue_full%llu/class_reg%llu/class_dup%llu/win_create%llu "
+               "/win_destroy%llu/defproc%llu/adjust%llu/spi%llu/metrics%llu "
+               "/msgbox%llu/gdi_dc%llu/gdi_bad%llu/async_key%llu/reg_open%llu "
+               "/reg_create%llu/reg_query%llu/reg_query_hit%llu/reg_set%llu "
+               "/reg_close%llu/reg_bad%llu/tick%llu/qpc%llu/qpf%llu "
+               "/timeconv_ok%llu/timeconv_bad%llu/va_alloc%llu "
+               "/va_new_pages%llu/va_recommit_pages%llu/va_reserve%llu "
+               "/va_fail%llu/va_bad%llu/va_free%llu/decommit_pages%llu "
+               "/vprotect%llu/vquery_commit%llu/vquery_reserve%llu "
+               "/vquery_free%llu/memstatus%llu/path_ci%llu/path_ambig%llu "
+               "/path_basename%llu/path_trunc%llu/path_device%llu/attrs%llu "
+               "/attrs_pathnf%llu/find_dos%llu/trunc_nowrite%llu/copy_move%llu "
+               "/copy_exists%llu/filetime_fill%llu/locale_info%llu "
+               "/locale_bad_lcid%llu/locale_unknown%llu/cp_conv%llu "
+               "/cp_invalid%llu/lcmap_compare%llu",
                AC4BuildVer(),red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -904,7 +922,71 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.drawable_fmt_mismatch,
                (unsigned long long)st.drawable_crop,
                (unsigned long long)st.dxgi_singleton_reuse,
-               (unsigned long long)st.dxgi_other);
+               (unsigned long long)st.dxgi_other,
+               (unsigned long long)w22.peek,
+               (unsigned long long)w22.peek_hit,
+               (unsigned long long)w22.peek_skip,
+               (unsigned long long)w22.dispatch,
+               (unsigned long long)w22.dispatch_skip,
+               (unsigned long long)w22.translate_char,
+               (unsigned long long)w22.post,
+               (unsigned long long)w22.post_bad,
+               (unsigned long long)w22.queue_full,
+               (unsigned long long)w22.class_reg,
+               (unsigned long long)w22.class_dup,
+               (unsigned long long)w22.win_create,
+               (unsigned long long)w22.win_destroy,
+               (unsigned long long)w22.defproc,
+               (unsigned long long)w22.adjust,
+               (unsigned long long)w22.spi,
+               (unsigned long long)w22.metrics,
+               (unsigned long long)w22.msgbox,
+               (unsigned long long)w22.gdi_dc,
+               (unsigned long long)w22.gdi_bad,
+               (unsigned long long)w22.async_key,
+               (unsigned long long)w22.reg_open,
+               (unsigned long long)w22.reg_create,
+               (unsigned long long)w22.reg_query,
+               (unsigned long long)w22.reg_query_hit,
+               (unsigned long long)w22.reg_set,
+               (unsigned long long)w22.reg_close,
+               (unsigned long long)w22.reg_bad,
+               (unsigned long long)w22.tick,
+               (unsigned long long)w22.qpc,
+               (unsigned long long)w22.qpf,
+               (unsigned long long)w22.timeconv_ok,
+               (unsigned long long)w22.timeconv_bad,
+               (unsigned long long)w22.va_alloc,
+               (unsigned long long)w22.va_new_pages,
+               (unsigned long long)w22.va_recommit_pages,
+               (unsigned long long)w22.va_reserve,
+               (unsigned long long)w22.va_fail,
+               (unsigned long long)w22.va_bad,
+               (unsigned long long)w22.va_free,
+               (unsigned long long)w22.decommit_pages,
+               (unsigned long long)w22.vprotect,
+               (unsigned long long)w22.vquery_commit,
+               (unsigned long long)w22.vquery_reserve,
+               (unsigned long long)w22.vquery_free,
+               (unsigned long long)w22.memstatus,
+               (unsigned long long)w22.path_ci,
+               (unsigned long long)w22.path_ambig,
+               (unsigned long long)w22.path_basename,
+               (unsigned long long)w22.path_trunc,
+               (unsigned long long)w22.path_device,
+               (unsigned long long)w22.attrs,
+               (unsigned long long)w22.attrs_pathnf,
+               (unsigned long long)w22.find_dos,
+               (unsigned long long)w22.trunc_nowrite,
+               (unsigned long long)w22.copy_move,
+               (unsigned long long)w22.copy_exists,
+               (unsigned long long)w22.filetime_fill,
+               (unsigned long long)w22.locale_info,
+               (unsigned long long)w22.locale_bad_lcid,
+               (unsigned long long)w22.locale_unknown,
+               (unsigned long long)w22.cp_conv,
+               (unsigned long long)w22.cp_invalid,
+               (unsigned long long)w22.lcmap_compare);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

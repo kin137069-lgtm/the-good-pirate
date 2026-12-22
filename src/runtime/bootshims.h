@@ -6,6 +6,8 @@
 #ifndef AC4_BOOTSHIMS_H
 #define AC4_BOOTSHIMS_H
 #include "cpu.h"
+#include "kernel32.h" /* round22 Ac4Win22Stats */
+void ac4_boot_win22_stats(Ac4Win22Stats*out);
 void ac4_boot_GFSDK_Generic(Cpu*c);
 /* Phase85: preset render scale -> reported display size.
  * AC4_RENDER_SCALE_PCT (Low=60) scales 1920x1080 down (even,

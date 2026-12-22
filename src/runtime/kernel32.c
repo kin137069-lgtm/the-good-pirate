@@ -39,6 +39,7 @@ DIR*opendir(const char*); struct dirent*readdir(DIR*); int closedir(DIR*);
 int clock_gettime(int,struct timespec*); int nanosleep(const struct timespec*,struct timespec*);
 int sched_yield(void); int getpid(void); void exit(int);
 void*malloc(size_t); void*calloc(size_t,size_t); void*realloc(void*,size_t); void free(void*);
+long strtol(const char*,char**,int);
 size_t strlen(const char*); char*strcpy(char*,const char*); char*strncpy(char*,const char*,size_t);
 int strcmp(const char*,const char*); int strncmp(const char*,const char*,size_t);
 char*strchr(const char*,int); char*strrchr(const char*,int);
@@ -67,6 +68,9 @@ int *__error(void);
 #define SEEK_END 2
 #endif
 extern FILE*stdout; /* stderr comes from shim stdio.h */
+struct stat { long st_ino; unsigned int st_nlink; long st_atime;
+              long st_mtime; long st_ctime; long st_size; };
+int stat(const char*,struct stat*); int fstat(int,struct stat*);
 #else
 #include <dirent.h>
 #include <errno.h>
@@ -122,7 +126,12 @@ typedef struct {
     Ac4Thread*thread;
 } Handle;
 typedef struct { uint32_t base, size; int kind; /*0 heap 1 virtual*/
-                 uint32_t protect; int committed, used; } Alloc;
+                 uint32_t protect; int committed, used;
+                 /* Round22 per-page commit bitmap (VA only): the old
+                  * alloc-wide flag meant committing page range B
+                  * after range A left B's stale bytes unzeroed and
+                  * VirtualQuery reported the whole reservation. */
+                 uint8_t*commit_map; uint32_t commit_pages; } Alloc;
 typedef struct { uint32_t guest_addr; pthread_mutex_t mtx; pthread_cond_t cond;
                  pthread_t owner; int owner_valid, recursion, used;
                  int refs, deleted;
@@ -178,6 +187,25 @@ void ac4_k32_io_stats(Ac4IoStats*out){
     uint64_t*dst=(uint64_t*)out; const uint64_t*src=(const uint64_t*)&io_stats;
     for(unsigned i=0;i<sizeof(Ac4IoStats)/sizeof(uint64_t);i++)
         dst[i]=__atomic_load_n(&src[i],__ATOMIC_RELAXED); }
+/* Round22 census: kernel32 half here, USER32/GDI/registry half in
+ * bootshims (ac4_boot_win22_stats adds into the same struct). */
+static Ac4Win22Stats win22;
+#define W22(f) io_add(&win22.f,1)
+#define W22N(f,n) io_add(&win22.f,(uint64_t)(n))
+void ac4_boot_win22_stats(Ac4Win22Stats*out);
+void ac4_win22_stats(Ac4Win22Stats*out){
+    if(!out) return; memset(out,0,sizeof*out);
+    uint64_t*dst=(uint64_t*)out; const uint64_t*src=(const uint64_t*)&win22;
+    for(unsigned i=0;i<sizeof(Ac4Win22Stats)/sizeof(uint64_t);i++)
+        dst[i]=__atomic_load_n(&src[i],__ATOMIC_RELAXED);
+    ac4_boot_win22_stats(out); }
+/* Round22: one epoch for GetTickCount/QPC/timeGetTime/MSG.time.
+ * Before, tick was start-relative while QPC/timeGetTime/MSG used
+ * absolute host monotonic: guest cross-clock deltas were garbage. */
+uint64_t ac4_k32_qpc_us(void){
+    uint64_t now=mono_us();
+    return now>G.start_mono_us?now-G.start_mono_us:0; }
+uint64_t ac4_k32_tick_ms(void){ return ac4_k32_qpc_us()/1000; }
 static void sleep_ms(uint32_t ms){
     struct timespec ts; ts.tv_sec=ms/1000; ts.tv_nsec=(long)(ms%1000)*1000000l;
     nanosleep(&ts,NULL);
@@ -317,7 +345,8 @@ static void alloc_hash_put(uint32_t base,int kind,int idx){
         if(a->base==base&&a->kind==kind){ alloc_hash[i]=idx+1; return; } }
 }
 static void alloc_release(Alloc*a){
-    a->used=0;
+    a->used=0; a->committed=0;
+    free(a->commit_map); a->commit_map=NULL; a->commit_pages=0;
     /* Round11: freed blocks never coalesced, so adjacent frees
      * stayed split forever -- fragmentation grew the bump and
      * large allocs failed/reused worse despite total free bytes.
@@ -362,7 +391,7 @@ static uint32_t arena_alloc(Cpu*c,int kind,uint32_t size,uint32_t align,
         if(!a->used && a->size>=size && a->base>=lo && a->base+size<=hi){
             uint32_t base=a->base, rest=a->size-size;
             free_idx_remove_at(kind,fi);
-            a->used=1; a->size=size;
+            a->used=1; a->size=size; a->committed=0; a->protect=0;
             if(rest>=align){ Alloc*b=alloc_new(); b->base=base+size; b->size=rest;
                              b->kind=kind; b->used=0;
                              free_idx_add(kind,G.nallocs-1);
@@ -431,36 +460,49 @@ int ac4_heap_free(Cpu*c,uint32_t p){
 static void normalize_rel(const char*guest,char*out,int cap){
     char tmp[1024]; int ti=0;
     const char*p=guest;
-    if(p[0] && p[1]==':') p+=2;                 /* drive letter */
-    int absolute = (*p=='\\' || *p=='/');
-    if(!absolute && G.cwd_rel[0]){               /* relative to guest cwd */
+    /* Round22: \\?\C:\... and \\.\ prefixes, UNC \\srv\share\...
+     * (share becomes root), drive-relative C:file (relative to
+     * cwd, old code treated as drive-root absolute). */
+    int unc=0;
+    if(p[0]=='\\'&&p[1]=='\\'&&(p[2]=='?'||p[2]=='.')&&p[3]=='\\') p+=4;
+    else if(p[0]=='\\'&&p[1]=='\\') unc=1;
+    int drive_rel=0;
+    if(p[0]&&p[1]==':'){ drive_rel=!(p[2]=='\\'||p[2]=='/'); p+=2; }
+    int absolute=(*p=='\\'||*p=='/');
+    int install_root=absolute&&!unc;
+    if((!absolute||drive_rel)&&G.cwd_rel[0]){
         snprintf(tmp,sizeof tmp,"%s/%s",G.cwd_rel,p);
     } else snprintf(tmp,sizeof tmp,"%s",p);
-    /* split into components, resolving . and .. */
+    if(strlen(tmp)>=sizeof tmp-1) W22(path_trunc);
     char comps[64][128]; int nc=0;
     char work[1024]; snprintf(work,sizeof work,"%s",tmp);
     char*s=work;
-    while(*s && nc<64){
+    while(*s){
         while(*s=='\\'||*s=='/') s++;
         if(!*s) break;
-        char*e=s; while(*e && *e!='\\' && *e!='/') e++;
-        int len=(int)(e-s); if(len>127) len=127;
-        if(len==1 && s[0]=='.'){ }
-        else if(len==2 && s[0]=='.' && s[1]=='.'){ if(nc>0) nc--; }
-        else { memcpy(comps[nc],s,(size_t)len); comps[nc][len]=0; nc++; }
+        char*e=s; while(*e&&*e!='\\'&&*e!='/') e++;
+        int len=(int)(e-s);
+        /* Win32 strips trailing dots/spaces per component
+         * ("file.forge." == "file.forge"), except . and .. */
+        while(len>2&&(s[len-1]=='.'||s[len-1]==' ')) len--;
+        if(len>127){ W22(path_trunc); len=127; }
+        if(nc>=64){ W22(path_trunc); break; }
+        if(len==1&&s[0]=='.'){ }
+        else if(len==2&&s[0]=='.'&&s[1]=='.'){ if(nc>0) nc--; }
+        else if(len>0){ memcpy(comps[nc],s,(size_t)len);
+            comps[nc][len]=0; nc++; }
         s=e;
     }
-    /* Guest install root is C:\AC4 (module path C:\AC4\AC4BFSP.exe);
-     * it maps to the bundle root, so drop a leading AC4 component.
-     * Phase 11: without this, C:\AC4\sounddata/pc_dx11 failed
-     * GetFileAttributes, no .pck packages registered, LoadBank
-     * Init.bnk returned 42, the game tore Wwise down, and the next
-     * sound-event post dereferenced the null queue singleton. */
-    int start=(nc>0&&ci_eq(comps[0],"AC4"))?1:0;
+    /* UNC: drop server+share. Install root C:\AC4 maps to bundle
+     * root (phase11) -- only for absolute paths; a relative
+     * AC4\file under cwd is a real subdir (old code dropped it). */
+    int start=0;
+    if(unc) start=nc>=2?2:nc;
+    else if(install_root&&nc>0&&ci_eq(comps[0],"AC4")) start=1;
     out[0]=0; ti=0;
     for(int i=start;i<nc;i++){
         int l=(int)strlen(comps[i]);
-        if(ti+l+2>=cap) break;
+        if(ti+l+2>=cap){ W22(path_trunc); break; }
         if(i>start) out[ti++]='/';
         memcpy(out+ti,comps[i],(size_t)l); ti+=l; out[ti]=0;
     }
@@ -475,10 +517,20 @@ static int resolve_ci(const char*root,const char*rel,char*out,int cap){
         char*e=s; while(*e && *e!='/') e++;
         int last=(*e==0); *e=0;
         DIR*d=opendir(cur); if(!d) return 0;
-        struct dirent*de; char found[256]; int ok=0;
-        while((de=readdir(d))){ if(ci_eq(de->d_name,s)){
-            snprintf(found,sizeof found,"%s",de->d_name); ok=1; break; } }
+        struct dirent*de; char found[256]; int ok=0,exact=0,ci_n=0;
+        /* Round22: exact-case match wins; old code took first
+         * readdir hit, nondeterministic when two entries differ
+         * only by case. Ambiguity + ci-only hits censused. */
+        while((de=readdir(d))){
+            if(!strcmp(de->d_name,s)){
+                snprintf(found,sizeof found,"%s",de->d_name);
+                ok=1; exact=1; break; }
+            if(ci_eq(de->d_name,s)){ ci_n++;
+                if(!ok){ snprintf(found,sizeof found,"%s",de->d_name);
+                    ok=1; } } }
         closedir(d);
+        if(ok&&!exact) W22(path_ci);
+        if(ci_n>1) W22(path_ambig);
         if(!ok) return 0;
         char next[1024]; snprintf(next,sizeof next,"%s/%s",cur,found);
         snprintf(cur,sizeof cur,"%s",next);
@@ -492,7 +544,7 @@ static int resolve_read(const char*rel,char*out,int cap){
     if(resolve_ci(G.save_root,rel,out,cap)) return 1;
     if(resolve_ci(G.game_root,rel,out,cap)) return 1;
     const char*base=strrchr(rel,'/'); base=base?base+1:rel;
-    if(base!=rel){
+    if(base!=rel){ W22(path_basename); /* fallback exposure */
         if(resolve_ci(G.save_root,base,out,cap)) return 1;
         if(resolve_ci(G.game_root,base,out,cap)) return 1;
     }
@@ -519,6 +571,17 @@ static int copy_file(const char*src,const char*dst){
     fclose(in); fclose(out); return 1;
 }
 
+/* Round22 host stat -> FILETIME (100ns since 1601). FindFirst/
+ * GetFileTime/GetFileInformationByHandle reported zero times
+ * (1601) for every file. */
+static uint64_t filetime_of(time_t t){
+    return t>0?((uint64_t)t+11644473600ull)*10000000ull:0; }
+static int stat_times(const char*path,uint64_t*cr,uint64_t*ac,uint64_t*wr){
+    struct stat st; if(stat(path,&st)!=0) return 0;
+    if(cr)*cr=filetime_of(st.st_ctime);
+    if(ac)*ac=filetime_of(st.st_atime);
+    if(wr)*wr=filetime_of(st.st_mtime);
+    W22(filetime_fill); return 1; }
 /* ---- handle table ---- */
 static uint32_t handle_new(int type){
     for(int i=0;i<MAX_HANDLES;i++) if(G.handles[i].type==H_FREE
@@ -549,6 +612,7 @@ int ac4_kernel32_init(Cpu*c,const char*game_root,const char*save_root){
     free(G.css); G.css=NULL; G.ncss=G.capcss=0;
     cs_hash_clear(); /* round11: hash was dangling after re-init */
     memset(G.handles,0,sizeof G.handles);
+    for(int i=0;i<G.nallocs;i++) free(G.allocs[i].commit_map);
     free(G.allocs); G.allocs=NULL; G.nallocs=G.capallocs=0;
     free(free_idx[0]); free(free_idx[1]);
     free_idx[0]=free_idx[1]=NULL; nfree_idx[0]=nfree_idx[1]=capfree_idx[0]=capfree_idx[1]=0;
@@ -683,104 +747,183 @@ void ac4_k32_LocalFree(Cpu*c){ /* returns NULL on success */
 }
 
 /* ---- VirtualAlloc family ----
- * Reservations live in AC4_VA_BASE..AC4_VA_END. Commit semantics are
- * simplified: reserve and commit both make the range usable and zeroed
- * (guest memory is one flat host allocation; protection is recorded and
- * reported but not enforced). MEM_DECOMMIT keeps the reservation and
- * zeroes it. A requested address inside an existing reservation commits
- * that page range; a requested free address is honoured if it fits. */
+ * Reservations live in AC4_VA_BASE..AC4_VA_END. Round22 per-page
+ * commit bitmap: first commit of a page zeroes it, recommit
+ * preserves, decommit clears+zeroes only its range, VirtualQuery
+ * reports the contiguous same-state region. Protection recorded,
+ * not enforced (flat guest memory). Invalid type/protect and
+ * commit ranges escaping the reservation fail (old code memset
+ * past the reservation end into neighbouring allocations). */
+static int va_protect_ok(uint32_t p){
+    uint32_t base=p&0xffu;
+    if(p&~0x7ffu) return 0; /* GUARD|NOCACHE|WRITECOMBINE ok */
+    return base==0x01||base==0x02||base==0x04||base==0x08||
+           base==0x10||base==0x20||base==0x40||base==0x80; }
+/* caller holds glock; ensure bitmap covers alloc size */
+static int va_map_ensure(Alloc*a){
+    uint32_t pages=(a->size+0xfffu)>>12;
+    if(a->commit_map&&a->commit_pages>=pages) return 1;
+    uint8_t*m=calloc((pages+7)/8,1); if(!m) return 0;
+    if(a->commit_map){ memcpy(m,a->commit_map,(a->commit_pages+7)/8);
+        free(a->commit_map); }
+    a->commit_map=m; a->commit_pages=pages; return 1; }
+static int va_page_committed(Alloc*a,uint32_t page){
+    if(!a->commit_map) return a->committed;
+    if(page>=a->commit_pages) return 0;
+    return (a->commit_map[page>>3]>>(page&7))&1; }
+static void va_page_set(Alloc*a,uint32_t page,int v){
+    if(page>=a->commit_pages) return;
+    if(v) a->commit_map[page>>3]|=(uint8_t)(1u<<(page&7));
+    else a->commit_map[page>>3]&=(uint8_t)~(1u<<(page&7)); }
 void ac4_k32_VirtualAlloc(Cpu*c){
     uint32_t addr=arg(c,0), size=arg(c,1), type=arg(c,2), protect=arg(c,3);
-    uint32_t result=0;
-    if(!size){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,4); return; }
+    uint32_t result=0; W22(va_alloc);
+    if(!size||size>0x7ff00000u){ W22(va_bad);
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,4); return; }
+    if(!(type&(0x1000u|0x2000u|0x80000u))){ W22(va_bad); /* COMMIT|RESERVE|RESET */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,4); return; }
+    if(protect&&!va_protect_ok(protect)){ W22(va_bad);
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,4); return; }
     uint32_t psize=(size+0xfffu)&~0xfffu;
-    uint32_t zero_base=0, zero_size=0;
+    /* zero ranges collected under lock, memset after unlock */
+    uint32_t zbase[8]={0}, zsize[8]={0}; int nz=0;
     glock();
     Alloc*in = addr? alloc_containing(addr,1) : NULL;
-    if(in){ /* commit inside a reservation */
-        /* Round11: first commit of a reserve-only range must
-         * read zero (Win32) -- reserve no longer pre-zeroes
-         * (below), so zero here; recommit of a live range
-         * preserves contents exactly as before. */
-        if(!in->committed&&(type&0x1000u)){
-            zero_base=addr&~0xfffu; zero_size=psize; }
+    if(in){
+        uint32_t base=addr&~0xfffu;
+        if((uint64_t)base+psize>(uint64_t)in->base+in->size){
+            W22(va_bad); gunlock();
+            set_err(c,487); /* ERROR_INVALID_ADDRESS */
+            ret_stdcall(c,0,4); return; }
+        if(!va_map_ensure(in)){ gunlock();
+            set_err(c,ERR_NOT_ENOUGH_MEMORY); ret_stdcall(c,0,4); return; }
+        uint32_t p0=(base-in->base)>>12, np=psize>>12;
+        if(type&0x80000u){ /* MEM_RESET: contents discarded, stays committed */
+            zbase[0]=base; zsize[0]=psize; nz=1; W22N(va_recommit_pages,np);
+        } else if(type&0x1000u){
+            uint32_t run=0;
+            for(uint32_t i=0;i<=np;i++){
+                int isnew=i<np&&!va_page_committed(in,p0+i);
+                if(isnew){ va_page_set(in,p0+i,1); W22(va_new_pages); run++; }
+                else { if(i<np) W22(va_recommit_pages);
+                    if(run){ if(nz<8){ zbase[nz]=base+(i-run)*0x1000u;
+                                zsize[nz]=run*0x1000u; nz++; }
+                             else W22(va_bad); /* >8 runs: counted */
+                             run=0; } } }
+        }
         in->committed=1; if(protect) in->protect=protect;
-        result=addr&~0xfffu;
-        if(guest_ok(c,result,psize) && (type&0x1000u)){
-            static unsigned n; uint32_t nz=0;
-            for(uint32_t i=0;i<psize;i+=4) if(mem_r32(c,result+i)) nz++;
-            if(nz&&++n<=20) fprintf(stderr,
-                "AC4 VirtualAlloc commit-over-live addr=0x%x size=0x%x nonzero_dwords=%u (old shim zeroed this)\n",
-                result,psize,nz); }
+        result=base;
     } else if(addr){
-        uint32_t base=addr&~0xffffu; /* 64K allocation granularity */
+        uint32_t base=addr&~0xffffu;
         uint32_t total=(addr-base+psize+0xffffu)&~0xffffu;
-        if(base>=AC4_VA_BASE && base+total<=AC4_VA_END && base+total<=c->mem_size
-           && range_free(base,total,1)){
+        if(base>=AC4_VA_BASE&&(uint64_t)base+total<=AC4_VA_END
+           &&(uint64_t)base+total<=c->mem_size&&range_free(base,total,1)){
             Alloc*a=alloc_new(); a->base=base; a->size=total; a->kind=1;
-            a->used=1; a->protect=protect; a->committed=!!(type&0x1000u);
+            a->used=1; a->protect=protect;
+            a->committed=!!(type&0x1000u);
             alloc_hash_put(base,1,G.nallocs-1);
-            if(type&0x1000u){ zero_base=base; zero_size=total; }
+            if(type&0x1000u){ va_map_ensure(a);
+                for(uint32_t i=0;i<total>>12;i++) va_page_set(a,i,1);
+                W22N(va_new_pages,total>>12);
+                zbase[0]=base; zsize[0]=total; nz=1; }
+            else W22(va_reserve);
             result=base; }
     } else {
         uint32_t total=(psize+0xffffu)&~0xffffu;
         uint32_t base=arena_alloc(c,1,total,0x10000,AC4_VA_BASE,AC4_VA_END);
         if(base){ Alloc*a=alloc_find(base,1);
-            if(a){ a->protect=protect; a->committed=!!(type&0x1000u); }
-            if(type&0x1000u){ zero_base=base; zero_size=total; }
+            if(a){ a->protect=protect; a->committed=!!(type&0x1000u);
+                if(type&0x1000u){ va_map_ensure(a);
+                    for(uint32_t i=0;i<total>>12;i++) va_page_set(a,i,1);
+                    W22N(va_new_pages,total>>12); } }
+            if(type&0x1000u){ zbase[0]=base; zsize[0]=total; nz=1; }
+            else W22(va_reserve);
             result=base; }
     }
-    if(!result){ static unsigned nf; if(++nf<=20)
+    if(!result){ W22(va_fail); static unsigned nf; if(++nf<=20)
         fprintf(stderr,"AC4 VirtualAlloc FAIL addr=0x%x size=0x%x type=0x%x va_bump=0x%x nallocs=%d\n",
                 addr,size,type,G.va_bump,G.nallocs); }
     gunlock();
-    /* Round11: zeroing after unlock, and reserve-only ranges
-     * are not touched at all (old code memset the whole
-     * reservation under glock: stall + every page resident). */
-    if(zero_size&&guest_ok(c,zero_base,zero_size))
-        memset(c->mem+zero_base,0,zero_size);
+    for(int i=0;i<nz;i++)
+        if(zsize[i]&&guest_ok(c,zbase[i],zsize[i]))
+            memset(c->mem+zbase[i],0,zsize[i]);
     if(!result) set_err(c,ERR_NOT_ENOUGH_MEMORY);
     ret_stdcall(c,result,4);
 }
 void ac4_k32_VirtualFree(Cpu*c){
-    uint32_t addr=arg(c,0), size=arg(c,1), type=arg(c,2); uint32_t ok=0, zero_n=0;
-    glock(); Alloc*a=alloc_containing(addr,1);
-    if(a && (type&0x8000u)){ /* MEM_RELEASE: whole reservation */
-        if(addr==a->base && size==0){ alloc_release(a); ok=1; } }
-    else if(a && (type&0x4000u)){ /* MEM_DECOMMIT */
-        a->committed=0; ok=1; zero_n=size?size:a->size; }
+    uint32_t addr=arg(c,0), size=arg(c,1), type=arg(c,2);
+    uint32_t ok=0, zero_base=0, zero_n=0; W22(va_free);
+    glock(); Alloc*a=addr?alloc_containing(addr,1):NULL;
+    if(a&&(type&0x8000u)){ /* MEM_RELEASE: whole reservation */
+        if(addr==a->base&&size==0){ alloc_release(a); ok=1; }
+        else W22(va_bad); }
+    else if(a&&(type&0x4000u)){ /* MEM_DECOMMIT */
+        uint32_t base=addr&~0xfffu;
+        uint32_t end=size?((addr+size+0xfffu)&~0xfffu):a->base+a->size;
+        if(end>a->base+a->size){ W22(va_bad); }
+        else { va_map_ensure(a);
+            for(uint32_t p=(base-a->base)>>12;p<(end-a->base)>>12;p++){
+                if(va_page_committed(a,p)) W22(decommit_pages);
+                va_page_set(a,p,0); }
+            zero_base=base; zero_n=end-base; ok=1; } }
+    else W22(va_bad);
     gunlock();
-    if(zero_n&&guest_ok(c,addr,zero_n)) memset(c->mem+addr,0,zero_n);
+    if(zero_n&&guest_ok(c,zero_base,zero_n))
+        memset(c->mem+zero_base,0,zero_n);
     if(!ok) set_err(c,ERR_INVALID_PARAMETER);
     ret_stdcall(c,ok,3);
 }
 void ac4_k32_VirtualProtect(Cpu*c){
     uint32_t addr=arg(c,0), size=arg(c,1), prot=arg(c,2), oldp=arg(c,3);
-    (void)size; uint32_t ok=0, old=0x04; /* PAGE_READWRITE default */
-    glock(); Alloc*a=alloc_containing(addr,1);
-    if(a){ old=a->protect?a->protect:0x04; a->protect=prot; ok=1; }
-    else if(addr>=AC4_IMAGE_BASE && addr<AC4_HEAP_BASE){ ok=1; } /* image: recorded only */
+    uint32_t ok=0, old=0x04; W22(vprotect);
+    if(!size||!va_protect_ok(prot)){ W22(va_bad);
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,4); return; }
+    if(!oldp) W22(va_bad); /* Win32 requires it; counted, kept working */
+    glock(); Alloc*a=addr?alloc_containing(addr,1):NULL;
+    if(a){ if((uint64_t)addr+size>(uint64_t)a->base+a->size) W22(va_bad);
+        old=a->protect?a->protect:0x04; a->protect=prot; ok=1; }
+    else if(addr>=AC4_IMAGE_BASE&&addr<AC4_HEAP_BASE){ ok=1; }
     gunlock();
-    if(ok && guest_ok(c,oldp,4)) mem_w32(c,oldp,old);
+    if(ok&&guest_ok(c,oldp,4)) mem_w32(c,oldp,old);
     if(!ok) set_err(c,ERR_INVALID_PARAMETER);
     ret_stdcall(c,ok,4);
 }
 void ac4_k32_VirtualQuery(Cpu*c){
     uint32_t addr=arg(c,0), buf=arg(c,1), len=arg(c,2);
-    if(!guest_ok(c,buf,28) || len<28){ set_err(c,ERR_INVALID_PARAMETER);
+    if(!guest_ok(c,buf,28)||len<28){ set_err(c,ERR_INVALID_PARAMETER);
         ret_stdcall(c,0,3); return; }
-    uint32_t base=addr&~0xfffu, alloc_base=base, region=0x1000;
-    uint32_t state=0x10000, prot=0x01, alloc_prot=0; /* MEM_FREE/PAGE_NOACCESS */
+    uint32_t page=addr&~0xfffu, base=page, alloc_base=page, region=0x1000;
+    uint32_t state=0x10000, prot=0x01, alloc_prot=0, type=0;
     glock(); Alloc*a=alloc_containing(addr,1);
     if(!a) a=alloc_containing(addr,0);
-    if(a){ base=a->base; alloc_base=a->base; region=a->size;
-        state=a->committed?0x1000:0x2000; /* MEM_COMMIT / MEM_RESERVE */
-        prot=a->protect?a->protect:0x04; alloc_prot=prot; }
+    if(a){ alloc_base=a->base; alloc_prot=a->protect?a->protect:0x04;
+        type=0x20000; /* MEM_PRIVATE */
+        if(a->kind==1&&a->commit_map){
+            uint32_t p=(page-a->base)>>12;
+            int com=va_page_committed(a,p);
+            uint32_t lo=p,hi=p;
+            while(lo>0&&va_page_committed(a,lo-1)==com) lo--;
+            while(hi+1<a->commit_pages&&va_page_committed(a,hi+1)==com) hi++;
+            base=a->base+lo*0x1000u; region=(hi-lo+1)*0x1000u;
+            if(region>a->base+a->size-base) region=a->base+a->size-base;
+            state=com?0x1000:0x2000;
+            prot=com?alloc_prot:0x01; /* reserved = PAGE_NOACCESS */
+            io_add(com?&win22.vquery_commit:&win22.vquery_reserve,1);
+        } else { base=a->base; region=a->size;
+            state=a->committed?0x1000:0x2000; prot=alloc_prot;
+            io_add(a->committed?&win22.vquery_commit:&win22.vquery_reserve,1); }
+    } else { W22(vquery_free);
+        /* free region extends to next used alloc / arena end */
+        uint32_t hi=AC4_VA_END;
+        if(addr<AC4_VA_BASE) hi=AC4_VA_BASE;
+        for(int i=0;i<G.nallocs;i++){ Alloc*b=&G.allocs[i];
+            if(b->used&&b->base>page&&b->base<hi) hi=b->base; }
+        if(hi>page) region=hi-page; }
     gunlock();
     mem_w32(c,buf+0,base); mem_w32(c,buf+4,alloc_base);
     mem_w32(c,buf+8,alloc_prot); mem_w32(c,buf+12,region);
     mem_w32(c,buf+16,state); mem_w32(c,buf+20,prot);
-    mem_w32(c,buf+24,a?0x20000:0); /* MEM_PRIVATE */
+    mem_w32(c,buf+24,type);
     ret_stdcall(c,28,3);
 }
 
@@ -865,6 +1008,27 @@ static uint32_t create_file_inner(Cpu*c,const char*guest,uint32_t access,
     char rel[1024], host[1024];
     normalize_rel(guest,rel,sizeof rel);
     int want_write=!!(access&0x40000000u);
+    /* Round22 reserved device names: NUL/CON/AUX/PRN/COMn/LPTn
+     * (any extension) are devices on Win32, not bundle files. */
+    { char stem[16]; int si=0;
+      while(rel[si]&&rel[si]!='.'&&rel[si]!='/'&&si<15){ stem[si]=rel[si]; si++; }
+      stem[si]=0;
+      if(!strchr(rel,'/')&&(ci_eq(stem,"NUL")||ci_eq(stem,"CON")
+         ||ci_eq(stem,"AUX")||ci_eq(stem,"PRN")
+         ||(si==4&&(ci_eq(stem,"COM1")||ci_eq(stem,"LPT1"))))){
+        W22(path_device);
+        FILE*df=fopen("/dev/null","r+b");
+        if(df){ pthread_mutex_t*fl=malloc(sizeof*fl);
+            if(fl) pthread_mutex_init(fl,NULL);
+            glock(); uint32_t hh=fl?handle_new(H_FILE):0;
+            if(hh){ Handle*hd=handle_get(hh); hd->f=df; hd->flock=fl;
+                    hd->refs=1; snprintf(hd->dirpath,sizeof hd->dirpath,"NUL"); }
+            gunlock();
+            if(hh) return hh;
+            if(fl){ pthread_mutex_destroy(fl); free(fl); } fclose(df); }
+        set_err(c,ERR_ACCESS_DENIED); return INVALID_HANDLE_VALUE; } }
+    if((disposition==2||disposition==5)&&!want_write&&access)
+        W22(trunc_nowrite); /* exposure: kept truncating, see note */
     int exists_read=resolve_read(rel,host,sizeof host);
     char save[1024]; save_path_for(rel,save,sizeof save);
     int exists_save=resolve_ci(G.save_root,rel,host,sizeof host);
@@ -1346,8 +1510,18 @@ static void probe_log(Cpu*c,const char*what,const char*path,uint32_t ret){
 }
 static uint32_t file_attrs_common(Cpu*c,const char*guest){
     char rel[1024], host[1024]; normalize_rel(guest,rel,sizeof rel);
+    W22(attrs);
     if(!rel[0]) return 0x10; /* root directory */
-    if(!resolve_read(rel,host,sizeof host)){ set_err(c,ERR_FILE_NOT_FOUND);
+    if(!resolve_read(rel,host,sizeof host)){
+        /* Win32: missing parent component = PATH_NOT_FOUND (3),
+         * missing final component = FILE_NOT_FOUND (2). */
+        char parent[1024]; snprintf(parent,sizeof parent,"%s",rel);
+        char*slash=strrchr(parent,'/');
+        int pathnf=0;
+        if(slash){ *slash=0;
+            pathnf=!resolve_read(parent,host,sizeof host); }
+        if(pathnf) W22(attrs_pathnf);
+        set_err(c,pathnf?ERR_PATH_NOT_FOUND:ERR_FILE_NOT_FOUND);
         return 0xffffffffu; }
     return is_dir_path(host)?0x10u:0x80u; /* DIRECTORY / NORMAL */
 }
@@ -1375,6 +1549,10 @@ void ac4_k32_GetFileAttributesW(Cpu*c){ char p[1024];
  * shadowed the whole game subdir. Timestamps zero (documented;
  * sizes/attrs real, from the entry's own directory). */
 static int wild_match(const char*pat,const char*name){
+    /* Round22 DOS semantics: *.* matches extensionless names,
+     * *. matches only extensionless (plain glob gets both wrong). */
+    if(!strcmp(pat,"*.*")){ W22(find_dos); return 1; }
+    if(!strcmp(pat,"*.")){ W22(find_dos); return !strchr(name,'.'); }
     while(*pat){ char pc=*pat++;
         if(pc=='*'){ if(!*pat) return 1;
             for(const char*n=name;;n++){ if(wild_match(pat,n)) return 1; if(!*n) return 0; } }
@@ -1392,6 +1570,9 @@ static void fill_find_data(Cpu*c,uint32_t buf,const char*dirpath,const char*name
     if(!dir){ FILE*f=fopen(full,"rb");
         if(f){ int64_t s=file_size_of(f); if(s>0) sz=(uint64_t)s; fclose(f); } }
     mem_w32(c,buf+0,dir?0x10u:0x80u);
+    { uint64_t cr=0,ac=0,wr=0;
+      if(stat_times(full,&cr,&ac,&wr)){
+        mem_w64(c,buf+4,cr); mem_w64(c,buf+12,ac); mem_w64(c,buf+20,wr); } }
     mem_w32(c,buf+28,(uint32_t)(sz>>32));
     mem_w32(c,buf+32,(uint32_t)sz);
     guest_put_str(c,buf+44,name,260);
@@ -2188,7 +2369,8 @@ void ac4_k32_GetCurrentThread(Cpu*c){ ret_stdcall(c,0xfffffffeu,0); }
 
 /* ---- timing ---- */
 void ac4_k32_GetTickCount(Cpu*c){
-    uint32_t v=(uint32_t)((mono_us()-G.start_mono_us)/1000);
+    W22(tick);
+    uint32_t v=(uint32_t)ac4_k32_tick_ms();
     { static int mt=-1; static unsigned n; if(mt<0) mt=getenv("AC4_TRACE_MOVIE")?1:0;
       if(mt){ n++; if(n<=3||n%1000==0) fprintf(stderr,
         "[mv16] GetTickCount #%u -> %u ret=%x\n",n,v,mem_r32(c,c->esp)); } }
@@ -2197,7 +2379,8 @@ void ac4_k32_QueryPerformanceCounter(Cpu*c){
     uint32_t outp=arg(c,0);
     if(!guest_ok(c,outp,8)){ set_err(c,ERR_INVALID_PARAMETER);
         ret_stdcall(c,0,1); return; }
-    uint64_t v=mono_us(); mem_w64(c,outp,v);
+    W22(qpc);
+    uint64_t v=ac4_k32_qpc_us(); mem_w64(c,outp,v);
     { static int mt=-1; static unsigned n; if(mt<0) mt=getenv("AC4_TRACE_MOVIE")?1:0;
       if(mt){ n++; if(n<=3||n%1000==0) fprintf(stderr,
         "[mv16] QPC #%u -> %llu ret=%x\n",n,(unsigned long long)v,mem_r32(c,c->esp)); } }
@@ -2206,7 +2389,7 @@ void ac4_k32_QueryPerformanceFrequency(Cpu*c){
     uint32_t outp=arg(c,0);
     if(!guest_ok(c,outp,8)){ set_err(c,ERR_INVALID_PARAMETER);
         ret_stdcall(c,0,1); return; }
-    mem_w64(c,outp,1000000ull); ret_stdcall(c,1,1); }
+    W22(qpf); mem_w64(c,outp,1000000ull); ret_stdcall(c,1,1); }
 void ac4_k32_GetSystemTimeAsFileTime(Cpu*c){
     uint32_t outp=arg(c,0); if(!guest_ok(c,outp,8)){ ret_stdcall(c,0,1); return; }
     struct timespec ts; clock_gettime(AC4_CLOCK_REALTIME,&ts);
@@ -2397,32 +2580,64 @@ void ac4_k32_SetUnhandledExceptionFilter(Cpu*c){
     ret_stdcall(c,prev,1); }
 /* ---- string conversion (UTF-8/ASCII subset; other code pages are
  * treated as Latin-1, which covers the game's English data) ---- */
+/* Round22 codepage-aware conversion: old code ignored cp and
+ * always UTF-8, so cp1252 byte 0xE9 decoded via Latin-1 fallback
+ * by luck but 0x93/0x94 quotes and WC encode (2 bytes for é
+ * instead of 1) were wrong; MB/WC_ERR_INVALID_CHARS ignored. */
+static const uint16_t cp1252_hi[32]={
+ 0x20ac,0x0081,0x201a,0x0192,0x201e,0x2026,0x2020,0x2021,
+ 0x02c6,0x2030,0x0160,0x2039,0x0152,0x008d,0x017d,0x008f,
+ 0x0090,0x2018,0x2019,0x201c,0x201d,0x2022,0x2013,0x2014,
+ 0x02dc,0x2122,0x0161,0x203a,0x0153,0x009d,0x017e,0x0178};
+static int cp_is_utf8(uint32_t cp){ return cp==65001||cp==0; }
 void ac4_k32_MultiByteToWideChar(Cpu*c){
-    uint32_t cp=arg(c,0), src=arg(c,2); int32_t srclen=(int32_t)arg(c,3);
+    uint32_t cp=arg(c,0), flags=arg(c,1), src=arg(c,2);
+    int32_t srclen=(int32_t)arg(c,3);
     uint32_t dst=arg(c,4); int32_t dstcap=(int32_t)arg(c,5);
-    (void)cp;
-    if(!src || src>=c->mem_size){ set_err(c,ERR_INVALID_PARAMETER);
-        ret_stdcall(c,0,6); return; }
+    W22(cp_conv);
+    if(!src||src>=c->mem_size||srclen==0||dstcap<0){
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,6); return; }
     int32_t inlen=srclen;
     if(inlen<0){ inlen=0; while(src+(uint32_t)inlen<c->mem_size
-                              && c->mem[src+inlen]){ inlen++; } inlen++; }
-    /* decode UTF-8 (invalid bytes pass through as Latin-1) */
+                              &&c->mem[src+inlen]) inlen++; inlen++; }
+    if(!guest_ok(c,src,(uint32_t)inlen)){
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,6); return; }
+    int utf8=cp_is_utf8(cp);
     uint32_t need=0; int32_t i=0;
-    while(i<inlen){ uint8_t b=c->mem[src+i]; uint32_t cpv; int adv;
-        if(b<0x80){ cpv=b; adv=1; }
-        else if((b&0xe0)==0xc0 && i+1<inlen){ cpv=((b&0x1f)<<6)|(c->mem[src+i+1]&0x3f); adv=2; }
-        else if((b&0xf0)==0xe0 && i+2<inlen){
-            cpv=((b&0x0f)<<12)|((c->mem[src+i+1]&0x3f)<<6)|(c->mem[src+i+2]&0x3f); adv=3; }
-        else if((b&0xf8)==0xf0 && i+3<inlen){
+    while(i<inlen){ uint8_t b=c->mem[src+i]; uint32_t cpv; int adv=1,valid=1;
+        if(!utf8){ cpv=(cp==1252&&b>=0x80&&b<0xa0)?cp1252_hi[b-0x80]:b; }
+        else if(b<0x80) cpv=b;
+        else if((b&0xe0)==0xc0&&i+1<inlen
+                &&(c->mem[src+i+1]&0xc0)==0x80){
+            cpv=((b&0x1f)<<6)|(c->mem[src+i+1]&0x3f); adv=2;
+            if(cpv<0x80) valid=0; }
+        else if((b&0xf0)==0xe0&&i+2<inlen
+                &&(c->mem[src+i+1]&0xc0)==0x80
+                &&(c->mem[src+i+2]&0xc0)==0x80){
+            cpv=((b&0x0f)<<12)|((c->mem[src+i+1]&0x3f)<<6)
+               |(c->mem[src+i+2]&0x3f); adv=3;
+            if(cpv<0x800||(cpv>=0xd800&&cpv<0xe000)) valid=0; }
+        else if((b&0xf8)==0xf0&&i+3<inlen
+                &&(c->mem[src+i+1]&0xc0)==0x80
+                &&(c->mem[src+i+2]&0xc0)==0x80
+                &&(c->mem[src+i+3]&0xc0)==0x80){
             cpv=((b&0x07)<<18)|((c->mem[src+i+1]&0x3f)<<12)
-               |((c->mem[src+i+2]&0x3f)<<6)|(c->mem[src+i+3]&0x3f); adv=4; }
-        else { cpv=b; adv=1; }
+               |((c->mem[src+i+2]&0x3f)<<6)|(c->mem[src+i+3]&0x3f);
+            adv=4; if(cpv<0x10000||cpv>0x10ffff) valid=0; }
+        else { cpv=0xfffd; valid=0; }
+        if(!valid){ W22(cp_invalid);
+            if(flags&8){ /* MB_ERR_INVALID_CHARS */
+                set_err(c,1113); ret_stdcall(c,0,6); return; }
+            if(utf8&&b>=0x80&&!(flags&8)) cpv=b; /* legacy Latin-1 */
+        }
         i+=adv;
         uint32_t units=cpv>=0x10000?2:1;
-        if(dst && dstcap>0){
-            if(need+units>(uint32_t)dstcap){ set_err(c,ERR_INSUFFICIENT_BUFFER);
+        if(dst&&dstcap>0){
+            if(need+units>(uint32_t)dstcap){
+                set_err(c,ERR_INSUFFICIENT_BUFFER);
                 ret_stdcall(c,0,6); return; }
-            if(!guest_ok(c,dst+2*need,2*units)){ set_err(c,ERR_INVALID_PARAMETER);
+            if(!guest_ok(c,dst+2*need,2*units)){
+                set_err(c,ERR_INVALID_PARAMETER);
                 ret_stdcall(c,0,6); return; }
             if(units==2){ uint32_t v=cpv-0x10000;
                 mem_w16(c,dst+2*need,(uint16_t)(0xd800+(v>>10)));
@@ -2433,33 +2648,66 @@ void ac4_k32_MultiByteToWideChar(Cpu*c){
     ret_stdcall(c,need,6);
 }
 void ac4_k32_WideCharToMultiByte(Cpu*c){
-    uint32_t src=arg(c,2); int32_t srclen=(int32_t)arg(c,3);
+    uint32_t cp=arg(c,0), flags=arg(c,1), src=arg(c,2);
+    int32_t srclen=(int32_t)arg(c,3);
     uint32_t dst=arg(c,4); int32_t dstcap=(int32_t)arg(c,5);
-    if(!src || src+1>=c->mem_size){ set_err(c,ERR_INVALID_PARAMETER);
-        ret_stdcall(c,0,8); return; }
+    uint32_t defch=arg(c,6), useddef=arg(c,7);
+    W22(cp_conv);
+    if(!src||src+1>=c->mem_size||srclen==0||dstcap<0){
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,8); return; }
     int32_t inlen=srclen;
     if(inlen<0){ inlen=0; while(src+2*(uint32_t)inlen+1<c->mem_size
-                              && mem_r16(c,src+2*inlen)){ inlen++; } inlen++; }
+                              &&mem_r16(c,src+2*inlen)) inlen++; inlen++; }
+    if(!guest_ok(c,src,2*(uint32_t)inlen)){
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,8); return; }
+    int utf8=cp_is_utf8(cp), any_default=0;
     uint32_t need=0; int32_t i=0;
     while(i<inlen){ uint16_t w=mem_r16(c,src+2*i); i++; uint32_t cpv=w;
-        if(w>=0xd800 && w<0xdc00 && i<inlen){ uint16_t w2=mem_r16(c,src+2*i);
-            if(w2>=0xdc00 && w2<0xe000){ i++;
-                cpv=0x10000+(((uint32_t)w-0xd800)<<10)+(w2-0xdc00); } }
+        int lone=0;
+        if(w>=0xd800&&w<0xdc00){
+            if(i<inlen){ uint16_t w2=mem_r16(c,src+2*i);
+                if(w2>=0xdc00&&w2<0xe000){ i++;
+                    cpv=0x10000+(((uint32_t)w-0xd800)<<10)+(w2-0xdc00); }
+                else lone=1; }
+            else lone=1; }
+        else if(w>=0xdc00&&w<0xe000) lone=1;
+        if(lone){ W22(cp_invalid);
+            if(flags&0x80){ /* WC_ERR_INVALID_CHARS */
+                set_err(c,1113); ret_stdcall(c,0,8); return; }
+            cpv=0xfffd; }
         char enc[4]; int elen;
-        if(cpv<0x80){ enc[0]=(char)cpv; elen=1; }
+        if(!utf8){
+            int mapped=-1;
+            if(cpv<0x80) mapped=(int)cpv;
+            else if(cp==1252){ for(int k=0;k<32;k++)
+                    if(cp1252_hi[k]==cpv){ mapped=0x80+k; break; }
+                if(mapped<0&&cpv>=0xa0&&cpv<0x100) mapped=(int)cpv; }
+            else if(cpv<0x100) mapped=(int)cpv;
+            if(mapped<0){ any_default=1;
+                enc[0]=defch&&guest_ok(c,defch,1)?(char)c->mem[defch]:'?';
+            } else enc[0]=(char)mapped;
+            elen=1;
+        }
+        else if(cpv<0x80){ enc[0]=(char)cpv; elen=1; }
         else if(cpv<0x800){ enc[0]=(char)(0xc0|(cpv>>6));
             enc[1]=(char)(0x80|(cpv&0x3f)); elen=2; }
         else if(cpv<0x10000){ enc[0]=(char)(0xe0|(cpv>>12));
-            enc[1]=(char)(0x80|((cpv>>6)&0x3f)); enc[2]=(char)(0x80|(cpv&0x3f)); elen=3; }
-        else { enc[0]=(char)(0xf0|(cpv>>18)); enc[1]=(char)(0x80|((cpv>>12)&0x3f));
-            enc[2]=(char)(0x80|((cpv>>6)&0x3f)); enc[3]=(char)(0x80|(cpv&0x3f)); elen=4; }
-        if(dst && dstcap>0){
+            enc[1]=(char)(0x80|((cpv>>6)&0x3f));
+            enc[2]=(char)(0x80|(cpv&0x3f)); elen=3; }
+        else { enc[0]=(char)(0xf0|(cpv>>18));
+            enc[1]=(char)(0x80|((cpv>>12)&0x3f));
+            enc[2]=(char)(0x80|((cpv>>6)&0x3f));
+            enc[3]=(char)(0x80|(cpv&0x3f)); elen=4; }
+        if(dst&&dstcap>0){
             if(need+(uint32_t)elen>(uint32_t)dstcap){
-                set_err(c,ERR_INSUFFICIENT_BUFFER); ret_stdcall(c,0,8); return; }
+                set_err(c,ERR_INSUFFICIENT_BUFFER);
+                ret_stdcall(c,0,8); return; }
             if(!guest_ok(c,dst+need,(uint32_t)elen)){
-                set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,8); return; }
+                set_err(c,ERR_INVALID_PARAMETER);
+                ret_stdcall(c,0,8); return; }
             memcpy(c->mem+dst+need,enc,(size_t)elen); }
         need+=(uint32_t)elen; }
+    if(guest_ok(c,useddef,4)) mem_w32(c,useddef,any_default?1:0);
     ret_stdcall(c,need,8);
 }
 void ac4_k32_lstrlenA(Cpu*c){
@@ -2523,36 +2771,110 @@ void ac4_k32_IsProcessorFeaturePresent(Cpu*c){
     /* SSE/SSE2/SSE3/SSSE3/SSE4.1/4.2, MMX, CMPXCHG8B/16B, RDTSC, PAE, NX:
      * guest code was compiled for them; lifter implements the semantics. */
     ret_stdcall(c,(f==0||f==1||f==21)?0:1,1); }
-void ac4_k32_GetCPInfo(Cpu*c){ uint32_t buf=arg(c,1);
+void ac4_k32_GetCPInfo(Cpu*c){ uint32_t cp=arg(c,0), buf=arg(c,1);
     if(!guest_ok(c,buf,20)){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
-    memset(c->mem+buf,0,20); mem_w32(c,buf,1); c->mem[buf+4]='?';
+    uint32_t eff=cp==0?65001:cp==1?437:cp==2?1252:cp;
+    if(eff!=65001&&eff!=437&&eff!=1252){ W22(cp_invalid);
+        set_err(c,87); ret_stdcall(c,0,2); return; }
+    memset(c->mem+buf,0,20);
+    mem_w32(c,buf,eff==65001?4:1); /* MaxCharSize: UTF-8 is 4 */
+    c->mem[buf+4]='?';
     ret_stdcall(c,1,2); }
+/* Round22 locale table (en-US, winnls.h values verified): old
+ * table had SCURRENCY="1", S1159 at wrong ids, SDAYNAME1=Sunday
+ * (it is Monday), SISO639="en-US", and every unknown type
+ * silently returned "en-US". Unknown types now fail. */
 static const char*locale_str(uint32_t type){
-    switch(type&0xfff){
-    case 0x0e: return ".";  case 0x0f: return ",";  case 0x0c: return ";";
-    case 0x10: return "3";  case 0x11: return "2";  case 0x12: return "0";
-    case 0x13: return "0";  case 0x14: return "1";  case 0x15: return "0";
-    case 0x1d: return "M/d/yyyy"; case 0x1e: return "dddd, MMMM d, yyyy";
-    case 0x1f: return "h:mm:ss tt"; case 0x23: return "AM"; case 0x24: return "PM";
-    case 0x25: return "MM/dd/yy"; case 0x2a: return "Sunday";
-    case 0x59: return "en-US"; case 0x5a: return "English (United States)";
-    case 0x1001: return "0"; case 0x1002: return "0";
-    default: return "en-US"; }
+    static const char*days[7]={"Monday","Tuesday","Wednesday",
+        "Thursday","Friday","Saturday","Sunday"};
+    static const char*adays[7]={"Mon","Tue","Wed","Thu","Fri","Sat","Sun"};
+    static const char*mons[12]={"January","February","March","April",
+        "May","June","July","August","September","October",
+        "November","December"};
+    static const char*amons[12]={"Jan","Feb","Mar","Apr","May","Jun",
+        "Jul","Aug","Sep","Oct","Nov","Dec"};
+    uint32_t t=type&0x1fffffffu; /* strip NOUSEROVERRIDE etc */
+    if(t>=0x2a&&t<=0x30) return days[t-0x2a];
+    if(t>=0x31&&t<=0x37) return adays[t-0x31];
+    if(t>=0x38&&t<=0x43) return mons[t-0x38];
+    if(t>=0x44&&t<=0x4f) return amons[t-0x44];
+    switch(t){
+    case 0x01: case 0x09: return "0409";      /* ILANGUAGE/IDEFAULT */
+    case 0x02: case 0x04: case 0x1001: return "English";
+    case 0x03: return "ENU";
+    case 0x05: case 0x0a: return "1";         /* ICOUNTRY */
+    case 0x06: case 0x08: case 0x1002: return "United States";
+    case 0x07: return "USA";
+    case 0x0b: return "437";                  /* IDEFAULTCODEPAGE OEM */
+    case 0x0c: return ",";                    /* SLIST */
+    case 0x0d: return "1";                    /* IMEASURE US */
+    case 0x0e: return "."; case 0x0f: return ",";
+    case 0x10: return "3;0";                  /* SGROUPING */
+    case 0x11: return "2";                    /* IDIGITS */
+    case 0x12: return "1";                    /* ILZERO */
+    case 0x13: return "0123456789";           /* SNATIVEDIGITS */
+    case 0x14: return "$";                    /* SCURRENCY */
+    case 0x15: return "USD";                  /* SINTLSYMBOL */
+    case 0x16: return "."; case 0x17: return ",";
+    case 0x18: return "3;0";                  /* SMONGROUPING */
+    case 0x19: case 0x1a: return "2";         /* ICURRDIGITS */
+    case 0x1b: return "0"; case 0x1c: return "0";
+    case 0x1d: return "/";                    /* SDATE sep */
+    case 0x1e: return ":";                    /* STIME sep */
+    case 0x1f: return "M/d/yyyy";             /* SSHORTDATE */
+    case 0x20: return "dddd, MMMM d, yyyy";   /* SLONGDATE */
+    case 0x21: return "0";                    /* ITIME 12h */
+    case 0x22: return "0";                    /* ITLZERO */
+    case 0x23: return "0";                    /* IDATE MDY */
+    case 0x25: return "0";                    /* ILDATE */
+    case 0x28: return "AM"; case 0x29: return "PM";
+    case 0x51: return "0";                    /* IFIRSTDAYOFWEEK Sun */
+    case 0x52: return "0";                    /* IFIRSTWEEKOFYEAR */
+    case 0x59: return "en";                   /* SISO639LANGNAME */
+    case 0x5a: return "US";                   /* SISO3166CTRYNAME */
+    case 0x5c: return "en-US";                /* SNAME */
+    case 0x1003: return "h:mm:ss tt";         /* STIMEFORMAT */
+    case 0x1004: return "1252";               /* IDEFAULTANSICODEPAGE */
+    case 0x1005: return "437";                /* IDEFAULTMACCODEPAGE */
+    case 0x1009: return "1";                  /* ICALENDARTYPE */
+    case 0x1010: return "1";                  /* INEGNUMBER */
+    case 0x1011: return "M/d/yyyy";           /* SSHORTDATE alt */
+    default: return NULL; }
 }
-static uint32_t locale_common(Cpu*c,uint32_t type,uint32_t buf,uint32_t cap,int wide){
-    const char*s=locale_str(type); uint32_t need=(uint32_t)strlen(s)+1;
+static int locale_lcid_ok(uint32_t lcid){
+    lcid&=0xffffu;
+    return lcid==0x0409||lcid==0x0400||lcid==0x0800||lcid==0x0009
+        ||lcid==0x7f||lcid==0; /* en-US/user/system/neutral/invariant */ }
+static uint32_t locale_common(Cpu*c,uint32_t lcid,uint32_t type,
+                              uint32_t buf,uint32_t cap,int wide){
+    W22(locale_info);
+    if(!locale_lcid_ok(lcid)){ W22(locale_bad_lcid);
+        set_err(c,ERR_INVALID_PARAMETER); return 0; }
+    const char*s=locale_str(type);
+    if(!s){ W22(locale_unknown);
+        set_err(c,ERR_INVALID_PARAMETER); return 0; }
+    if(type&0x20000000u){ /* LOCALE_RETURN_NUMBER: DWORD out */
+        if(!buf||!cap) return wide?2:4;
+        if(cap<(wide?2u:4u)||!guest_ok(c,buf,4)){
+            set_err(c,ERR_INSUFFICIENT_BUFFER); return 0; }
+        mem_w32(c,buf,(uint32_t)strtol(s,NULL,10));
+        return wide?2:4; }
+    uint32_t need=(uint32_t)strlen(s)+1;
     if(!buf||!cap) return need;
     if(cap<need){ set_err(c,ERR_INSUFFICIENT_BUFFER); return 0; }
     if(wide) guest_put_wstr(c,buf,s,cap); else guest_put_str(c,buf,s,cap);
     return need;
 }
-void ac4_k32_GetLocaleInfoA(Cpu*c){ ret_stdcall(c,locale_common(c,arg(c,1),arg(c,2),arg(c,3),0),4); }
-void ac4_k32_GetLocaleInfoW(Cpu*c){ ret_stdcall(c,locale_common(c,arg(c,1),arg(c,2),arg(c,3),1),4); }
-void ac4_k32_LCMapStringW(Cpu*c){
+void ac4_k32_GetLocaleInfoA(Cpu*c){
+    ret_stdcall(c,locale_common(c,arg(c,0),arg(c,1),arg(c,2),arg(c,3),0),4); }
+void ac4_k32_GetLocaleInfoW(Cpu*c){
+    ret_stdcall(c,locale_common(c,arg(c,0),arg(c,1),arg(c,2),arg(c,3),1),4); }
+void ac4_k32_LCMapStringW(Cpu*c){ W22(lcmap_compare);
     uint32_t flags=arg(c,1),src=arg(c,2); int32_t slen=(int32_t)arg(c,3);
     uint32_t dst=arg(c,4); int32_t dcap=(int32_t)arg(c,5);
     if(!src){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,6); return; }
     if(slen<0){ slen=0; while(guest_ok(c,src+2*(uint32_t)slen,2)&&mem_r16(c,src+2*(uint32_t)slen)) slen++; slen++; }
+    if(!guest_ok(c,src,2*(uint32_t)slen)){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,6); return; }
     if(!dst||!dcap){ ret_stdcall(c,(uint32_t)slen,6); return; }
     if(dcap<slen){ set_err(c,ERR_INSUFFICIENT_BUFFER); ret_stdcall(c,0,6); return; }
     for(int32_t i=0;i<slen;i++){ uint16_t w=mem_r16(c,src+2*(uint32_t)i);
@@ -2560,11 +2882,14 @@ void ac4_k32_LCMapStringW(Cpu*c){
         if((flags&0x200)&&w>='a'&&w<='z') w-=32;
         mem_w16(c,dst+2*(uint32_t)i,w); }
     ret_stdcall(c,(uint32_t)slen,6); }
-void ac4_k32_CompareStringW(Cpu*c){
+void ac4_k32_CompareStringW(Cpu*c){ W22(lcmap_compare);
     uint32_t flags=arg(c,1),a=arg(c,2); int32_t alen=(int32_t)arg(c,3);
     uint32_t b=arg(c,4); int32_t blen=(int32_t)arg(c,5);
-    if(alen<0){ alen=0; while(mem_r16(c,a+2*(uint32_t)alen)) alen++; }
-    if(blen<0){ blen=0; while(mem_r16(c,b+2*(uint32_t)blen)) blen++; }
+    if(!a||!b){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,6); return; }
+    if(alen<0){ alen=0; while(guest_ok(c,a+2*(uint32_t)alen,2)&&mem_r16(c,a+2*(uint32_t)alen)) alen++; }
+    if(blen<0){ blen=0; while(guest_ok(c,b+2*(uint32_t)blen,2)&&mem_r16(c,b+2*(uint32_t)blen)) blen++; }
+    if(!guest_ok(c,a,2*(uint32_t)alen)||!guest_ok(c,b,2*(uint32_t)blen)){
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,6); return; }
     int32_t n=alen<blen?alen:blen; uint32_t r=2;
     for(int32_t i=0;i<n;i++){ uint16_t x=mem_r16(c,a+2*(uint32_t)i),y=mem_r16(c,b+2*(uint32_t)i);
         if(flags&1){ if(x>='A'&&x<='Z')x+=32; if(y>='A'&&y<='Z')y+=32; }
@@ -2631,13 +2956,29 @@ static void fill_systemtime(Cpu*c,uint32_t buf,int local){
 void ac4_k32_GetLocalTime(Cpu*c){ if(guest_ok(c,arg(c,0),16)) fill_systemtime(c,arg(c,0),1); ret_stdcall(c,0,1); }
 void ac4_k32_GetSystemTime(Cpu*c){ if(guest_ok(c,arg(c,0),16)) fill_systemtime(c,arg(c,0),0); ret_stdcall(c,0,1); }
 void ac4_k32_FileTimeToLocalFileTime(Cpu*c){
-    if(guest_ok(c,arg(c,0),8)&&guest_ok(c,arg(c,1),8)) mem_w64(c,arg(c,1),mem_r64(c,arg(c,0)));
+    /* bias 0 (UTC zone reported): identity, but bad pointers fail
+     * (old code returned success writing nothing). */
+    if(!guest_ok(c,arg(c,0),8)||!guest_ok(c,arg(c,1),8)){
+        W22(timeconv_bad); set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
+    mem_w64(c,arg(c,1),mem_r64(c,arg(c,0))); W22(timeconv_ok);
     ret_stdcall(c,1,2); }
 void ac4_k32_LocalFileTimeToFileTime(Cpu*c){ ac4_k32_FileTimeToLocalFileTime(c); }
 void ac4_k32_FileTimeToSystemTime(Cpu*c){
-    uint64_t ft=guest_ok(c,arg(c,0),8)?mem_r64(c,arg(c,0)):0;
-    time_t t=(time_t)(ft/10000000ull-11644473600ull); struct tm tmv;
-    gmtime_r(&t,&tmv);
+    if(!guest_ok(c,arg(c,0),8)||!guest_ok(c,arg(c,1),16)){
+        W22(timeconv_bad); set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
+    uint64_t ft=mem_r64(c,arg(c,0));
+    /* ft is 100ns since 1601; reject values gmtime cannot hold
+     * (old code underflowed to a huge time_t and returned 1). */
+    if(ft/10000000ull>253402300799ull+11644473600ull){
+        W22(timeconv_bad); set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
+    time_t t=(time_t)((int64_t)(ft/10000000ull)-11644473600ll);
+    struct tm tmv;
+    if(!gmtime_r(&t,&tmv)){ W22(timeconv_bad);
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
+    W22(timeconv_ok);
     uint32_t buf=arg(c,1);
     if(guest_ok(c,buf,16)){ uint16_t v[8]={(uint16_t)(tmv.tm_year+1900),(uint16_t)(tmv.tm_mon+1),
         (uint16_t)tmv.tm_wday,(uint16_t)tmv.tm_mday,(uint16_t)tmv.tm_hour,
@@ -2645,22 +2986,41 @@ void ac4_k32_FileTimeToSystemTime(Cpu*c){
         for(int i=0;i<8;i++) mem_w16(c,buf+2*(uint32_t)i,v[i]); }
     ret_stdcall(c,1,2); }
 void ac4_k32_SystemTimeToFileTime(Cpu*c){
-    uint32_t buf=arg(c,0); struct tm tmv; memset(&tmv,0,sizeof tmv);
-    if(guest_ok(c,buf,16)){ tmv.tm_year=mem_r16(c,buf)-1900; tmv.tm_mon=mem_r16(c,buf+2)-1;
-        tmv.tm_mday=mem_r16(c,buf+6); tmv.tm_hour=mem_r16(c,buf+8);
-        tmv.tm_min=mem_r16(c,buf+10); tmv.tm_sec=mem_r16(c,buf+12); }
-    uint64_t ft=((uint64_t)timegm(&tmv)+11644473600ull)*10000000ull;
-    if(guest_ok(c,arg(c,1),8)) mem_w64(c,arg(c,1),ft);
+    uint32_t buf=arg(c,0);
+    if(!guest_ok(c,buf,16)||!guest_ok(c,arg(c,1),8)){
+        W22(timeconv_bad); set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
+    uint32_t yr=mem_r16(c,buf),mo=mem_r16(c,buf+2),dy=mem_r16(c,buf+6),
+             hh=mem_r16(c,buf+8),mi=mem_r16(c,buf+10),ss=mem_r16(c,buf+12),
+             ms=mem_r16(c,buf+14); /* old code dropped milliseconds */
+    static const uint8_t mdays[12]={31,29,31,30,31,30,31,31,30,31,30,31};
+    if(yr<1601||yr>30827||mo<1||mo>12||dy<1||dy>mdays[mo-1]
+       ||hh>23||mi>59||ss>60||ms>999){
+        W22(timeconv_bad); set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
+    struct tm tmv; memset(&tmv,0,sizeof tmv);
+    tmv.tm_year=(int)yr-1900; tmv.tm_mon=(int)mo-1; tmv.tm_mday=(int)dy;
+    tmv.tm_hour=(int)hh; tmv.tm_min=(int)mi; tmv.tm_sec=(int)ss;
+    int64_t t=(int64_t)timegm(&tmv);
+    uint64_t ft=(uint64_t)(t+11644473600ll)*10000000ull+(uint64_t)ms*10000ull;
+    mem_w64(c,arg(c,1),ft); W22(timeconv_ok);
     ret_stdcall(c,1,2); }
 void ac4_k32_GlobalMemoryStatus(Cpu*c){ uint32_t buf=arg(c,0);
-    if(guest_ok(c,buf,32)){ memset(c->mem+buf,0,32);
+    W22(memstatus);
+    if(guest_ok(c,buf,32)&&mem_r32(c,buf)>=32){ memset(c->mem+buf,0,32);
         mem_w32(c,buf,32); mem_w32(c,buf+4,50);
         mem_w32(c,buf+8,0x80000000u); mem_w32(c,buf+12,0x60000000u);
         mem_w32(c,buf+16,0x80000000u); mem_w32(c,buf+20,0x60000000u);
         mem_w32(c,buf+24,0x80000000u); mem_w32(c,buf+28,0x60000000u); }
     ret_stdcall(c,0,1); }
 void ac4_k32_GlobalMemoryStatusEx(Cpu*c){ uint32_t buf=arg(c,0);
-    if(guest_ok(c,buf,64)){ memset(c->mem+buf,0,64);
+    W22(memstatus);
+    /* dwLength must be set by caller (64); old code wrote 64B and
+     * returned success even for a short/uninitialised struct. */
+    if(!guest_ok(c,buf,64)||mem_r32(c,buf)<64){
+        W22(va_bad); set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,1); return; }
+    if(1){ memset(c->mem+buf,0,64);
         mem_w32(c,buf,64); mem_w32(c,buf+4,50);
         mem_w64(c,buf+8,0x80000000ull);   /* 2GB total: default preset */
         mem_w64(c,buf+16,0x60000000ull);
@@ -2669,20 +3029,27 @@ void ac4_k32_GlobalMemoryStatusEx(Cpu*c){ uint32_t buf=arg(c,0);
     ret_stdcall(c,1,1); }
 void ac4_k32_IsWow64Process(Cpu*c){
     if(guest_ok(c,arg(c,1),4)) mem_w32(c,arg(c,1),0); ret_stdcall(c,1,2); }
-void ac4_k32_IsValidLocale(Cpu*c){ ret_stdcall(c,1,2); }
+void ac4_k32_IsValidLocale(Cpu*c){
+    uint32_t ok=locale_lcid_ok(arg(c,0))?1:0;
+    if(!ok) W22(locale_bad_lcid);
+    ret_stdcall(c,ok,2); }
 void ac4_k32_GetUserDefaultLCID(Cpu*c){ ret_stdcall(c,0x409,0); }
 static uint32_t fullpath_common(Cpu*c,const char*name,uint32_t cap,uint32_t buf,uint32_t filepart,int wide){
-    char out[1024];
-    if(name[1]==':') snprintf(out,sizeof out,"%s",name);
-    else if(name[0]=='\\'||name[0]=='/') snprintf(out,sizeof out,"C:%s",name);
-    else snprintf(out,sizeof out,"C:\\AC4\\%s",name);
+    char out[1024], rel[1024];
+    /* Round22: resolve . / .. and guest cwd (old code prefixed
+     * C:\\AC4 blindly, keeping dot components verbatim). */
+    normalize_rel(name,rel,sizeof rel);
+    if(rel[0]) snprintf(out,sizeof out,"C:\\AC4\\%s",rel);
+    else snprintf(out,sizeof out,"C:\\AC4");
     for(char*p=out;*p;p++) if(*p=='/') *p='\\';
     uint32_t len=(uint32_t)strlen(out);
     if(!buf||cap<=len) return len+1;
     if(wide) guest_put_wstr(c,buf,out,cap); else guest_put_str(c,buf,out,cap);
     if(filepart&&guest_ok(c,filepart,4)){
         const char*base=strrchr(out,'\\');
-        mem_w32(c,filepart,buf+(uint32_t)(base?base-out+1:0)*(wide?2:1)); }
+        int trail=out[0]&&out[strlen(out)-1]=='\\';
+        mem_w32(c,filepart,trail?0:
+            buf+(uint32_t)(base?base-out+1:0)*(wide?2:1)); }
     return len;
 }
 void ac4_k32_GetFullPathNameA(Cpu*c){ char name[512];
@@ -2692,10 +3059,15 @@ void ac4_k32_GetFullPathNameW(Cpu*c){ char name[512];
     if(guest_wstr(c,arg(c,0),name,sizeof name)<0){ ret_stdcall(c,0,4); return; }
     ret_stdcall(c,fullpath_common(c,name,arg(c,1),arg(c,2),arg(c,3),1),4); }
 void ac4_k32_GetTempPathA(Cpu*c){ const char*s="C:\\AC4\\save\\";
-    if(arg(c,1)&&arg(c,0)>strlen(s)) guest_put_str(c,arg(c,1),s,arg(c,0));
+    /* too-small buffer: return required incl. NUL (was strlen) */
+    if(!arg(c,1)||arg(c,0)<=strlen(s)){
+        ret_stdcall(c,(uint32_t)strlen(s)+1,2); return; }
+    guest_put_str(c,arg(c,1),s,arg(c,0));
     ret_stdcall(c,(uint32_t)strlen(s),2); }
 void ac4_k32_GetTempPathW(Cpu*c){ const char*s="C:\\AC4\\save\\";
-    if(arg(c,1)&&arg(c,0)>strlen(s)) guest_put_wstr(c,arg(c,1),s,arg(c,0));
+    if(!arg(c,1)||arg(c,0)<=strlen(s)){
+        ret_stdcall(c,(uint32_t)strlen(s)+1,2); return; }
+    guest_put_wstr(c,arg(c,1),s,arg(c,0));
     ret_stdcall(c,(uint32_t)strlen(s),2); }
 static void diskfree_common(Cpu*c,int base){
     if(guest_ok(c,arg(c,base),4)) mem_w32(c,arg(c,base),8);
@@ -2782,19 +3154,34 @@ void ac4_k32_MoveFileA(Cpu*c){ char a[512],b[512],ra[1024],rb[1024],src[1024],ds
     if(guest_str(c,arg(c,0),a,sizeof a)<0||guest_str(c,arg(c,1),b,sizeof b)<0){
         ret_stdcall(c,0,2); return; }
     normalize_rel(a,ra,sizeof ra); normalize_rel(b,rb,sizeof rb);
-    w36_event("move",ra,rb);
+    w36_event("move",ra,rb); W22(copy_move);
     if(!resolve_read(ra,src,sizeof src)){ set_err(c,ERR_FILE_NOT_FOUND); ret_stdcall(c,0,2); return; }
+    /* MoveFileA has no replace flag: existing dest fails (old
+     * code overwrote) and source was never deleted. */
+    char ex[1024];
+    if(resolve_read(rb,ex,sizeof ex)){ W22(copy_exists);
+        set_err(c,ERR_ALREADY_EXISTS); ret_stdcall(c,0,2); return; }
     save_path_for(rb,dst,sizeof dst);
     int ok=copy_file(src,dst);
+    if(ok){ char sv[1024];
+        if(resolve_ci(G.save_root,ra,sv,sizeof sv)&&!is_dir_path(sv))
+            remove(sv); /* bundle source stays (never modified) */ }
+    if(!ok) set_err(c,ERR_ACCESS_DENIED);
     ret_stdcall(c,ok?1:0,2); }
 void ac4_k32_CopyFileA(Cpu*c){ char a[512],b[512],ra[1024],rb[1024],src[1024],dst[1024];
     if(guest_str(c,arg(c,0),a,sizeof a)<0||guest_str(c,arg(c,1),b,sizeof b)<0){
         ret_stdcall(c,0,3); return; }
     normalize_rel(a,ra,sizeof ra); normalize_rel(b,rb,sizeof rb);
-    w36_event("copy",ra,rb);
+    w36_event("copy",ra,rb); W22(copy_move);
     if(!resolve_read(ra,src,sizeof src)){ set_err(c,ERR_FILE_NOT_FOUND); ret_stdcall(c,0,3); return; }
+    /* bFailIfExists (arg2) was ignored: always overwrote. */
+    char ex[1024];
+    if(arg(c,2)&&resolve_read(rb,ex,sizeof ex)){ W22(copy_exists);
+        set_err(c,ERR_FILE_EXISTS); ret_stdcall(c,0,3); return; }
     save_path_for(rb,dst,sizeof dst);
-    ret_stdcall(c,copy_file(src,dst)?1:0,3); }
+    int ok=copy_file(src,dst);
+    if(!ok) set_err(c,ERR_ACCESS_DENIED);
+    ret_stdcall(c,ok?1:0,3); }
 void ac4_k32_RemoveDirectoryA(Cpu*c){ char a[512],ra[1024],p[1024];
     if(guest_str(c,arg(c,0),a,sizeof a)<0){ ret_stdcall(c,0,1); return; }
     normalize_rel(a,ra,sizeof ra);
@@ -2802,7 +3189,15 @@ void ac4_k32_RemoveDirectoryA(Cpu*c){ char a[512],ra[1024],p[1024];
     set_err(c,ERR_PATH_NOT_FOUND); ret_stdcall(c,0,1); }
 void ac4_k32_SetFileAttributesA(Cpu*c){ ret_stdcall(c,1,2); }
 void ac4_k32_GetFileTime(Cpu*c){
-    for(int i=1;i<4;i++) if(guest_ok(c,arg(c,i),8)) mem_w64(c,arg(c,i),0);
+    Handle*hd=file_pin(arg(c,0),NULL,0);
+    if(!hd){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,4); return; }
+    struct stat st; int ok=fstat(fileno(hd->f),&st)==0;
+    file_unpin(hd);
+    if(!ok){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,4); return; }
+    W22(filetime_fill);
+    if(guest_ok(c,arg(c,1),8)) mem_w64(c,arg(c,1),filetime_of(st.st_ctime));
+    if(guest_ok(c,arg(c,2),8)) mem_w64(c,arg(c,2),filetime_of(st.st_atime));
+    if(guest_ok(c,arg(c,3),8)) mem_w64(c,arg(c,3),filetime_of(st.st_mtime));
     ret_stdcall(c,1,4); }
 void ac4_k32_SetFileTime(Cpu*c){ ret_stdcall(c,1,4); }
 void ac4_k32_GetFileInformationByHandle(Cpu*c){
@@ -2817,8 +3212,16 @@ void ac4_k32_GetFileInformationByHandle(Cpu*c){
     { long cur=ftell(hd->f); fseek(hd->f,0,SEEK_END);
         long sz=ftell(hd->f); fseek(hd->f,cur,SEEK_SET);
         mem_w32(c,buf+28,(uint32_t)(sz>>32)); mem_w32(c,buf+32,(uint32_t)sz); }
+    { struct stat st;
+      if(fstat(fileno(hd->f),&st)==0){ W22(filetime_fill);
+        mem_w64(c,buf+4,filetime_of(st.st_ctime));
+        mem_w64(c,buf+12,filetime_of(st.st_atime));
+        mem_w64(c,buf+20,filetime_of(st.st_mtime));
+        mem_w32(c,buf+40,st.st_nlink?(uint32_t)st.st_nlink:1);
+        mem_w32(c,buf+44,(uint32_t)st.st_ino);
+        mem_w32(c,buf+48,(uint32_t)((uint64_t)st.st_ino>>32)); }
+      else mem_w32(c,buf+40,1); }
     pthread_mutex_unlock(hd->flock); file_unpin(hd);
-    mem_w32(c,buf+40,1); /* nNumberOfLinks */
     ret_stdcall(c,1,2); }
 void ac4_k32_FindFirstFileExA(Cpu*c){
     uint32_t saved_esp=c->esp;
@@ -2859,10 +3262,13 @@ static uint32_t call_guest_stdcall(Cpu*c,uint32_t va,const uint32_t*args,int nar
     return r;
 }
 void ac4_k32_EnumSystemLocalesA(Cpu*c){
-    uint32_t cb=arg(c,0);
-    if(cb){ uint32_t s=heap_alloc_raw(c,16,0);
-        if(s){ guest_put_str(c,s,"en_US",16);
-            uint32_t a[1]={s}; call_guest_stdcall(c,cb,a,1); } }
+    uint32_t cb=arg(c,0); W22(locale_info);
+    if(!cb){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
+    /* callback receives LCID as 8-digit hex string (old code
+     * passed "en_US", which no LCID parser accepts) */
+    uint32_t s=heap_alloc_raw(c,16,0);
+    if(s){ guest_put_str(c,s,"00000409",16);
+        uint32_t a[1]={s}; call_guest_stdcall(c,cb,a,1); }
     ret_stdcall(c,1,2); }
 void ac4_k32_SetEnvironmentVariableA(Cpu*c){ ret_stdcall(c,1,2); }
 /* ---- phase 37 private-profile (ini) persistence ----

@@ -1106,15 +1106,7 @@ static void fill_frame_stats(Cpu*c,uint32_t d,uint32_t presents){
     if(!gok(c,d,32)) return; memset(c->mem+d,0,32);
     mem_w32(c,d,presents); mem_w32(c,d+4,presents);
     mem_w32(c,d+8,presents);
-    struct timespec ts;
-    clock_gettime(
-#ifdef AC4_IOS_SHIM
-      6,
-#else
-      CLOCK_MONOTONIC,
-#endif
-      &ts);
-    uint64_t us=(uint64_t)ts.tv_sec*1000000ull+ts.tv_nsec/1000;
+    uint64_t us=ac4_k32_qpc_us(); /* round22 QPC epoch */
     mem_w32(c,d+16,(uint32_t)us); mem_w32(c,d+20,(uint32_t)(us>>32));
     mem_w32(c,d+24,(uint32_t)us); mem_w32(c,d+28,(uint32_t)(us>>32)); }
 static int metal_on(void);

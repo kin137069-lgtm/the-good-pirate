@@ -114,6 +114,29 @@ typedef struct { uint64_t heap_used, va_used;
                  uint64_t heap_free, va_free, heap_largest_free;
                  uint32_t heap_n, va_n, nallocs; } Ac4ArenaStats;
 void ac4_arena_stats(Ac4ArenaStats*out);
+/* Round22 Win32 census (USER32/GDI/registry in bootshims +
+ * time/QPC/VirtualAlloc/file-path-case/locale here). Cumulative
+ * counters only; verdict win22= in AC4Perf. */
+typedef struct {
+    uint64_t peek,peek_hit,peek_skip,dispatch,dispatch_skip,
+             translate_char,post,post_bad,queue_full,
+             class_reg,class_dup,win_create,win_destroy,
+             defproc,adjust,spi,metrics,msgbox,gdi_dc,gdi_bad,async_key;
+    uint64_t reg_open,reg_create,reg_query,reg_query_hit,
+             reg_set,reg_close,reg_bad;
+    uint64_t tick,qpc,qpf,timeconv_ok,timeconv_bad;
+    uint64_t va_alloc,va_new_pages,va_recommit_pages,va_reserve,
+             va_fail,va_bad,va_free,decommit_pages,vprotect,
+             vquery_commit,vquery_reserve,vquery_free,memstatus;
+    uint64_t path_ci,path_ambig,path_basename,path_trunc,path_device,
+             attrs,attrs_pathnf,find_dos,trunc_nowrite,
+             copy_move,copy_exists,filetime_fill;
+    uint64_t locale_info,locale_bad_lcid,locale_unknown,
+             cp_conv,cp_invalid,lcmap_compare;
+} Ac4Win22Stats;
+void ac4_win22_stats(Ac4Win22Stats*out);
+uint64_t ac4_k32_tick_ms(void); /* shared tick/QPC/timeGetTime epoch */
+uint64_t ac4_k32_qpc_us(void);
 
 /* Implemented shims (one per imported name; see kernel32.c for semantics
  * and documented simplifications). */
