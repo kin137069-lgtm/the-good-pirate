@@ -392,5 +392,97 @@ int main(void){
      swap_content=3; assert(inflight<2); screen=swap_content;
      assert(screen==3); }
  }
+ /* Round13 pass-census helpers + model. */
+ assert(ac4_metal_rt_size_bucket(0,0)==0);
+ assert(ac4_metal_rt_size_bucket(256,256)==0);
+ assert(ac4_metal_rt_size_bucket(257,256)==1);
+ assert(ac4_metal_rt_size_bucket(512,512)==1);
+ assert(ac4_metal_rt_size_bucket(1152,648)==2);
+ assert(ac4_metal_rt_size_bucket(2048,2048)==3);
+ assert(ac4_metal_rt_size_bucket(4096,2048)==4);
+ assert(ac4_metal_pass_draw_bucket(0)==0);
+ assert(ac4_metal_pass_draw_bucket(1)==1);
+ assert(ac4_metal_pass_draw_bucket(8)==2);
+ assert(ac4_metal_pass_draw_bucket(9)==3);
+ assert(ac4_metal_pass_draw_bucket(64)==3);
+ assert(ac4_metal_pass_draw_bucket(65)==4);
+ assert(ac4_metal_is_ds_atlas(2048,2048));
+ assert(ac4_metal_is_ds_atlas(4096,1024));
+ assert(!ac4_metal_is_ds_atlas(1152,648));
+ assert(!ac4_metal_is_ds_atlas(2048,1024));
+ assert(ac4_metal_is_post_quad(1,1,6,1));
+ assert(ac4_metal_is_post_quad(1,1,3,1));
+ assert(!ac4_metal_is_post_quad(2,1,6,1)); /* MRT */
+ assert(!ac4_metal_is_post_quad(1,2,6,1)); /* 2 draws */
+ assert(!ac4_metal_is_post_quad(1,1,7,1));
+ assert(!ac4_metal_is_post_quad(1,1,6,2)); /* instanced */
+ assert(!ac4_metal_is_post_quad(0,1,6,1)); /* DS-only */
+ assert(!ac4_metal_is_post_quad(1,0,0,0)); /* empty */
+ assert(ac4_metal_dontcare_candidate(1,6,1,1));
+ assert(ac4_metal_dontcare_candidate(1,3,1,1));
+ assert(!ac4_metal_dontcare_candidate(0,6,1,1)); /* clear */
+ assert(!ac4_metal_dontcare_candidate(1,7,1,1));
+ assert(!ac4_metal_dontcare_candidate(1,6,0,1)); /* vp sub */
+ assert(!ac4_metal_dontcare_candidate(1,6,1,0)); /* scissor */
+ assert(!ac4_metal_dontcare_candidate(1,0,1,1));
+ assert(ac4_metal_sample_mask_class(0xffffffffu)==0);
+ assert(ac4_metal_sample_mask_class(0)==1);
+ assert(ac4_metal_sample_mask_class(0x5)==2);
+ assert(ac4_metal_sample_mask_class(0xfffffffeu)==2);
+ assert(ac4_metal_ib_cache_hit(0x1234,0x1234));
+ assert(!ac4_metal_ib_cache_hit(0x1234,0x5678));
+ assert(!ac4_metal_ib_cache_hit(0,0));
+ assert(ac4_metal_ib_cache_stale(0x1234,0x9000,0x1234,0x9000));
+ assert(ac4_metal_ib_cache_stale(0x1234,0x9000,0x7777,0x9000));
+ assert(!ac4_metal_ib_cache_stale(0x1234,0x9000,0x7777,0x8888));
+ assert(!ac4_metal_ib_cache_stale(0,0,0x1234,0x9000));
+ { /* Pass census model: histogram + post-quad + dontcare
+    * over a synthetic frame (clear-only, post quad with
+    * Load, DS atlas geometry, MRT, big scene pass). */
+   struct { uint32_t ncolor,has_ds,any_load,any_clear,w,h;
+            uint64_t draws; uint32_t maxv,firstv,inst;
+            int vp_full,sc_full; } fr[5]={
+     {1,0,0,1,1152,648,0,0,0,0,1,1},       /* clear-only */
+     {1,0,1,0,1152,648,1,6,6,1,1,1},       /* post quad */
+     {0,1,0,1,4096,1024,40,900,900,1,1,1}, /* DS atlas */
+     {4,1,1,0,576,324,12,300,6,1,1,1},     /* MRT, quad 1st */
+     {1,1,1,0,1152,648,300,5000,5000,1,1,1}}; /* scene */
+   uint64_t hist[5]={0,0,0,0,0},post=0,dc=0,atlas=0,small=0;
+   for(int i=0;i<5;i++){
+     hist[ac4_metal_pass_draw_bucket(fr[i].draws)]++;
+     if(ac4_metal_is_post_quad(fr[i].ncolor,fr[i].draws,
+         fr[i].maxv,fr[i].inst)) post++;
+     if(ac4_metal_dontcare_candidate(fr[i].any_load,
+         fr[i].firstv,fr[i].vp_full,fr[i].sc_full)) dc++;
+     if(!fr[i].ncolor&&fr[i].has_ds){
+       if(ac4_metal_is_ds_atlas(fr[i].w,fr[i].h)) atlas++;
+       else small++; } }
+   assert(hist[0]==1&&hist[1]==1&&hist[2]==0&&hist[3]==2&&
+          hist[4]==1);
+   assert(post==1); /* only the single-RT quad pass */
+   assert(dc==2); /* post quad + MRT quad-first, not scene */
+   assert(atlas==1&&small==0); }
+ { /* Sample-mask cache model: per-encoder last-seen. */
+   uint32_t bc=0; int valid=0; uint64_t chg=0,red=0,nonfull=0;
+   uint32_t masks[5]={0xffffffffu,0xffffffffu,0x5,0x5,0};
+   for(int i=0;i<5;i++){
+     if(!valid||bc!=masks[i]){ bc=masks[i]; valid=1; chg++; }
+     else red++;
+     if(ac4_metal_sample_mask_class(masks[i])) nonfull++; }
+   assert(chg==3&&red==2&&nonfull==3);
+   valid=0; /* encoder end resets validity, not the value */
+   if(!valid||bc!=0){ bc=0; valid=1; chg++; }
+   assert(chg==4); }
+ { /* IB cache model: hit/miss/release invalidation. */
+   uint32_t ch=0,cr=0; uint64_t hit=0,miss=0;
+   uint32_t seq[4]={0x1000,0x1000,0x2000,0x1000};
+   for(int i=0;i<4;i++){
+     if(ac4_metal_ib_cache_hit(ch,seq[i])) hit++;
+     else { miss++; ch=seq[i]; cr=seq[i]+0x8000; } }
+   assert(hit==1&&miss==3);
+   if(ac4_metal_ib_cache_stale(ch,cr,0x9999,0x9000)){
+     ch=0; cr=0; }
+   assert(ch==0); /* resource release invalidates */
+   assert(!ac4_metal_ib_cache_hit(ch,0x1000)); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

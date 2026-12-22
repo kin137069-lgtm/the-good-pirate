@@ -228,7 +228,17 @@ static NSString *AC4BuildVer(void){
                "runtime=thr%llu prio%llu/%llu cs%llu cont%llu "
                "cs_wait_ms%llu coal%llu realloc_ip%llu wake%llu "
                "rdh%llu/%llu/%llu/%llu forge_rd%llu pck%lluMB/%llu "
-               "gfsdk%llu frag%llu/%lluMB",
+               "gfsdk%llu frag%llu/%lluMB "
+               "pass13=e%llu/1%llu/2_8%llu/9_64%llu/65p%llu "
+               "clear_only%llu cds%llu cnods%llu fb%llu msaa%llu "
+               "ds_atlas%llu/%llu/%llu ds_small%llu "
+               "quad%llu post_quad%llu "
+               "rtsz=%llu/%llu/%llu/%llu/%llu "
+               "dontcare_cand=%llu/%lluMB "
+               "red=pso%llu/depth%llu/raster%llu/bvs%llu "
+               "bind%llu/%llu/%llu "
+               "smask=chg%llu/red%llu/nonfull%llu/zero%llu "
+               "ibcache=%llu/%llu",
                AC4BuildVer(),red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -478,7 +488,44 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)io.pck_read_calls,
                (unsigned long long)bk.gfsdk_calls,
                (unsigned long long)(ar.heap_free>>20),
-               (unsigned long long)(ar.heap_largest_free>>20));
+               (unsigned long long)(ar.heap_largest_free>>20),
+               /* round13 pass census */
+               (unsigned long long)st.pass_empty,
+               (unsigned long long)st.pass_1draw,
+               (unsigned long long)st.pass_2_8,
+               (unsigned long long)st.pass_9_64,
+               (unsigned long long)st.pass_65p,
+               (unsigned long long)st.pass_clear_only,
+               (unsigned long long)st.pass_color_ds,
+               (unsigned long long)st.pass_color_nods,
+               (unsigned long long)st.pass_fallback,
+               (unsigned long long)st.pass_msaa,
+               (unsigned long long)st.ds_only_atlas,
+               (unsigned long long)st.ds_only_atlas_draws,
+               (unsigned long long)st.ds_only_atlas_indices,
+               (unsigned long long)st.ds_only_small,
+               (unsigned long long)st.quad_draws,
+               (unsigned long long)st.post_quad_passes,
+               (unsigned long long)st.rt_le256,
+               (unsigned long long)st.rt_le512,
+               (unsigned long long)st.rt_le1024,
+               (unsigned long long)st.rt_le2048,
+               (unsigned long long)st.rt_gt2048,
+               (unsigned long long)st.dontcare_cand_passes,
+               (unsigned long long)(st.dontcare_cand_bytes>>20),
+               (unsigned long long)st.red_pso,
+               (unsigned long long)st.red_depth,
+               (unsigned long long)st.red_raster,
+               (unsigned long long)st.red_blend_vp_sc,
+               (unsigned long long)st.red_bind_buf,
+               (unsigned long long)st.red_bind_tex,
+               (unsigned long long)st.red_bind_samp,
+               (unsigned long long)st.sample_mask_changes,
+               (unsigned long long)st.sample_mask_redundant,
+               (unsigned long long)st.sample_mask_nonfull,
+               (unsigned long long)st.sample_mask_zero,
+               (unsigned long long)st.ib_cache_hits,
+               (unsigned long long)st.ib_cache_misses);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

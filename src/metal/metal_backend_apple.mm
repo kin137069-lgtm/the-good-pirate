@@ -254,6 +254,24 @@ struct Global {
     std::unordered_map<uint32_t, bool> lens_by_fnv; /* phase77 */
     std::unordered_map<uint32_t, std::array<uint32_t,4>> slot_masks_by_fnv; /* phase93 buf/tex/samp/parsed */
     uint64_t pass_draws = 0; /* phase93 draws in live render pass */
+    /* Round13 live-pass census state (counters only): set at
+     * encoder creation, judged at end_encoders. */
+    uint32_t pass_ncolor = 0, pass_w = 0, pass_h = 0;
+    bool pass_has_ds = false, pass_any_load = false,
+         pass_any_clear = false, pass_ds_atlas = false,
+         pass_first_seen = false, pass_first_vp_full = false,
+         pass_first_sc_full = false;
+    uint32_t pass_first_verts = 0;
+    uint64_t pass_indices = 0, pass_load_bytes = 0;
+    uint32_t pass_max_verts = 0, pass_max_inst = 0;
+    uint32_t bc_sample_mask = 0xffffffffu; /* round13 census */
+    bool bc_sample_mask_valid = false;
+    /* Round13 index-buffer resolution cache: exact handle ->
+     * buffer; invalidated on release of handle/resource,
+     * alias repoint, shutdown. Same invalidation class as
+     * find_ctx cache; encoded draw identical either way. */
+    Ac4MetalHandle ib_cache_h = 0, ib_cache_res = 0;
+    id<MTLBuffer> ib_cache_buf = nil;
     bool present_dirty = false; /* phase93 swapchain awaits blit */
     /* Phase93 bound 1, round6 bound 2 (cadence model in
      * metal_backend_test): bound 1 caps screen updates at
@@ -598,6 +616,41 @@ id<MTLCommandBuffer> ensure_cb() {
     return G.cb;
 }
 void end_encoders() {
+    /* Round13 pass census at encoder end (counters only;
+     * judged here because draws-per-pass / post-quad /
+     * DontCare-candidate are only known once the pass ends).
+     * Clear-restart passes end empty with a consumed clear. */
+    if (G.renc) {
+        switch (ac4_metal_pass_draw_bucket(G.pass_draws)) {
+        case 0: G.stats.pass_empty++;
+            if (G.pass_any_clear) G.stats.pass_clear_only++;
+            break;
+        case 1: G.stats.pass_1draw++; break;
+        case 2: G.stats.pass_2_8++; break;
+        case 3: G.stats.pass_9_64++; break;
+        default: G.stats.pass_65p++; break;
+        }
+        if (ac4_metal_is_post_quad(G.pass_ncolor, G.pass_draws,
+                G.pass_max_verts, G.pass_max_inst))
+            G.stats.post_quad_passes++;
+        if (G.pass_ds_atlas) {
+            G.stats.ds_only_atlas_draws += G.pass_draws;
+            G.stats.ds_only_atlas_indices += G.pass_indices;
+        }
+        if (ac4_metal_dontcare_candidate(G.pass_any_load,
+                G.pass_first_verts, G.pass_first_vp_full,
+                G.pass_first_sc_full)) {
+            G.stats.dontcare_cand_passes++;
+            G.stats.dontcare_cand_bytes += G.pass_load_bytes;
+        }
+        G.pass_ncolor = 0; G.pass_w = G.pass_h = 0;
+        G.pass_has_ds = G.pass_any_load = G.pass_any_clear =
+            G.pass_ds_atlas = G.pass_first_seen =
+            G.pass_first_vp_full = G.pass_first_sc_full = false;
+        G.pass_first_verts = 0;
+        G.pass_indices = 0; G.pass_load_bytes = 0;
+        G.pass_max_verts = 0; G.pass_max_inst = 0;
+    }
     G.bc_valid = false; /* phase72: bindings die with the encoder */
     @try { if (G.renc) [G.renc endEncoding]; }
     @catch (NSException *e) { fprintf(stderr,"[metal] renc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
@@ -1772,6 +1825,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     MTLRenderPassDescriptor *pd = [MTLRenderPassDescriptor renderPassDescriptor];
     bool any = false; NSUInteger aw=0,ah=0,asc=0;
     uint32_t ncolor = 0; bool any_load = false; /* round4 */
+    bool any_clear = false, has_ds = false; /* round13 */
+    uint64_t load_bytes = 0;
     for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
         id<MTLTexture> t = tex_of(eff.rtv[i]); if (!t) continue;
         if (!is_color_rt_fmt((uint32_t)t.pixelFormat)) { logf_throttled("rtv non-renderable skipped",eff.rtv[i],(uint32_t)t.pixelFormat); continue; }
@@ -1791,10 +1846,13 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             att.loadAction = MTLLoadActionClear;
             att.clearColor = MTLClearColorMake(cl->second[0], cl->second[1],
                                                cl->second[2], cl->second[3]);
+            any_clear = true; /* round13 */
             G.clear_rtv.erase(cl);
             G.stats.attach_bytes -= (uint64_t)t.width * t.height *
                 bpp_for_mtl((uint32_t)t.pixelFormat);
         } else { att.loadAction = MTLLoadActionLoad; any_load = true;
+            load_bytes += (uint64_t)t.width * t.height *
+                bpp_for_mtl((uint32_t)t.pixelFormat); /* round13 */
             G.stats.attach_load_bytes += (uint64_t)t.width *
                 t.height * bpp_for_mtl((uint32_t)t.pixelFormat); }
     }
@@ -1803,6 +1861,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         if (t && !is_depth_fmt((uint32_t)t.pixelFormat)) { logf_throttled("dsv non-depth skipped",eff.dsv,(uint32_t)t.pixelFormat); t=nil; }
         if (t && aw && (t.width!=aw||t.height!=ah||t.sampleCount!=asc)) { logf_throttled("dsv size/sample mismatch skipped",eff.dsv); t=nil; }
         if (t) {
+            has_ds = true; /* round13 */
+            if (!aw) { aw = t.width; ah = t.height; asc = t.sampleCount; }
             pd.depthAttachment.texture = t;
             pd.depthAttachment.storeAction = MTLStoreActionStore; any = true;
             G.stats.attach_bytes += (uint64_t)t.width * t.height *
@@ -1823,6 +1883,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                  * depth-only clear must not clear stencil. */
                 uint32_t cflags = (uint32_t)cl->second[2];
                 if (cflags & 1) {
+                    any_clear = true; /* round13 */
                     pd.depthAttachment.loadAction = MTLLoadActionClear;
                     pd.depthAttachment.clearDepth = cl->second[0];
                     G.stats.attach_bytes -= (uint64_t)t.width *
@@ -1830,6 +1891,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                         bpp_for_mtl((uint32_t)t.pixelFormat);
                 } else { pd.depthAttachment.loadAction =
                         MTLLoadActionLoad; any_load = true;
+                    load_bytes += (uint64_t)t.width * t.height *
+                        bpp_for_mtl((uint32_t)t.pixelFormat);
                     G.stats.attach_load_bytes += (uint64_t)t.width *
                         t.height *
                         bpp_for_mtl((uint32_t)t.pixelFormat); }
@@ -1840,6 +1903,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 G.clear_dsv.erase(cl);
             } else { pd.depthAttachment.loadAction =
                     MTLLoadActionLoad; any_load = true;
+                load_bytes += (uint64_t)t.width * t.height *
+                    bpp_for_mtl((uint32_t)t.pixelFormat);
                 G.stats.attach_load_bytes += (uint64_t)t.width *
                     t.height * bpp_for_mtl((uint32_t)t.pixelFormat); }
         }
@@ -1850,6 +1915,31 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (any_load) G.stats.load_action_passes++; /* round4 */
     if (ncolor > 1) G.stats.mrt_passes++;
     if (!ncolor) G.stats.ds_only_passes++;
+    /* Round13 pass census (counters only). */
+    if (ncolor && has_ds) G.stats.pass_color_ds++;
+    else if (ncolor) G.stats.pass_color_nods++;
+    if (eff.fallback) G.stats.pass_fallback++;
+    if (asc > 1) G.stats.pass_msaa++;
+    switch (ac4_metal_rt_size_bucket((uint32_t)aw, (uint32_t)ah)) {
+    case 0: G.stats.rt_le256++; break;
+    case 1: G.stats.rt_le512++; break;
+    case 2: G.stats.rt_le1024++; break;
+    case 3: G.stats.rt_le2048++; break;
+    default: G.stats.rt_gt2048++; break;
+    }
+    G.pass_ncolor = ncolor; G.pass_w = (uint32_t)aw;
+    G.pass_h = (uint32_t)ah; G.pass_has_ds = has_ds;
+    G.pass_any_load = any_load; G.pass_any_clear = any_clear;
+    G.pass_load_bytes = load_bytes;
+    G.pass_indices = 0; G.pass_max_verts = 0; G.pass_max_inst = 0;
+    G.pass_first_seen = false; G.pass_first_verts = 0;
+    G.pass_first_vp_full = false; G.pass_first_sc_full = false;
+    G.pass_ds_atlas = !ncolor && has_ds &&
+        ac4_metal_is_ds_atlas((uint32_t)aw, (uint32_t)ah);
+    if (!ncolor && has_ds) {
+        if (G.pass_ds_atlas) G.stats.ds_only_atlas++;
+        else G.stats.ds_only_small++;
+    }
     G.pass_draws = 0; /* phase93 */
     G.pass_nrtv = eff.nrtv; G.pass_dsv = eff.dsv;
     for (int i = 0; i < 8; i++) G.pass_rtv[i] = eff.rtv[i];
@@ -1902,6 +1992,7 @@ void bc_reset_if_needed() {
     }
     for (int i = 0; i < 16; i++) G.bc_vsamp[i] = G.bc_fsamp[i] = nil;
     G.bc_pso = nil; G.bc_depth = nil; G.bc_stencil_ref = 0xffffffffu;
+    G.bc_sample_mask_valid = false; /* round13 */
     G.bc_cull = G.bc_winding = G.bc_fill = -1;
     G.bc_lens_valid[0] = G.bc_lens_valid[1] = false; /* round3 */
     G.bc_dbias = G.bc_slope = G.bc_dclamp = 1e30f;
@@ -1920,7 +2011,8 @@ void bc_set_buf(id<MTLRenderCommandEncoder> enc, bool vertex,
     bc_reset_if_needed();
     id<MTLBuffer> __strong *slot = vertex ? &G.bc_vbuf[idx] : &G.bc_fbuf[idx];
     NSUInteger *soff = vertex ? &G.bc_vbuf_off[idx] : &G.bc_fbuf_off[idx];
-    if (*slot == buf && *soff == off) return;
+    if (*slot == buf && *soff == off) {
+        G.stats.red_bind_buf++; return; } /* round13 */
     *slot = buf; *soff = off; G.stats.bind_api_calls++;
     if (vertex) [enc setVertexBuffer:buf offset:off atIndex:idx];
     else [enc setFragmentBuffer:buf offset:off atIndex:idx];
@@ -1929,7 +2021,7 @@ void bc_set_tex(id<MTLRenderCommandEncoder> enc, bool vertex,
                 id<MTLTexture> tex, NSUInteger idx) {
     bc_reset_if_needed();
     id<MTLTexture> __strong *slot = vertex ? &G.bc_vtex[idx] : &G.bc_ftex[idx];
-    if (*slot == tex) return;
+    if (*slot == tex) { G.stats.red_bind_tex++; return; }
     *slot = tex; G.stats.bind_api_calls++;
     if (vertex) [enc setVertexTexture:tex atIndex:idx];
     else [enc setFragmentTexture:tex atIndex:idx];
@@ -1938,7 +2030,7 @@ void bc_set_samp(id<MTLRenderCommandEncoder> enc, bool vertex,
                  id<MTLSamplerState> ss, NSUInteger idx) {
     bc_reset_if_needed();
     id<MTLSamplerState> __strong *slot = vertex ? &G.bc_vsamp[idx] : &G.bc_fsamp[idx];
-    if (*slot == ss) return;
+    if (*slot == ss) { G.stats.red_bind_samp++; return; }
     *slot = ss; G.stats.bind_api_calls++;
     if (vertex) [enc setVertexSamplerState:ss atIndex:idx];
     else [enc setFragmentSamplerState:ss atIndex:idx];
@@ -2111,6 +2203,21 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
     bc_reset_if_needed(); /* phase86 state cache */
     if (G.bc_pso != pso) { G.bc_pso = pso;
         [enc setRenderPipelineState:pso]; G.stats.bind_api_calls++; }
+    else G.stats.red_pso++; /* round13 redundant-state census */
+    /* Round13 sample-mask census/cache: guest mask was stored
+     * and never applied (Metal render encoders have no dynamic
+     * sample-mask state). Cache last-seen per encoder, count
+     * changes/redundant re-applies and non-full/zero draws =
+     * ignored-mask exposure. No behaviour change. */
+    if (!G.bc_sample_mask_valid ||
+        G.bc_sample_mask != c.sample_mask) {
+        G.bc_sample_mask = c.sample_mask;
+        G.bc_sample_mask_valid = true;
+        G.stats.sample_mask_changes++;
+    } else G.stats.sample_mask_redundant++;
+    { int smc = ac4_metal_sample_mask_class(c.sample_mask);
+      if (smc) { G.stats.sample_mask_nonfull++;
+          if (smc == 1) G.stats.sample_mask_zero++; } }
     /* Phase 59 GPU page-fault pre-fix (class, not proven slot):
      * one fault after Present#2 on 0.57. Encoded draws can leave
      * shader-read buffer/texture slots unbound (guest state-cache
@@ -2141,24 +2248,29 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
     { id<MTLDepthStencilState> ds = (depth && depth->depth_state)
           ? depth->depth_state : G.default_depth;
       if (G.bc_depth != ds) { G.bc_depth = ds;
-          [enc setDepthStencilState:ds]; G.stats.bind_api_calls++; } }
+          [enc setDepthStencilState:ds]; G.stats.bind_api_calls++; }
+      else G.stats.red_depth++; }
     if (G.bc_stencil_ref != c.stencil_ref) {
         G.bc_stencil_ref = c.stencil_ref;
         [enc setStencilReferenceValue:c.stencil_ref]; }
+    else G.stats.red_blend_vp_sc++; /* round13 */
     ResPtr raster = find_res(c.raster);
     RasterParsed rp = raster ? raster->raster : RasterParsed{};
     { int cull = rp.cull == 1 ? 0 : rp.cull == 2 ? 1 : 2;
       if (G.bc_cull != cull) { G.bc_cull = cull;
           [enc setCullMode:cull == 0 ? MTLCullModeNone
                            : cull == 1 ? MTLCullModeFront : MTLCullModeBack]; }
+      else G.stats.red_raster++;
       int wind = rp.front_ccw ? 1 : 0;
       if (G.bc_winding != wind) { G.bc_winding = wind;
           [enc setFrontFacingWinding:wind ? MTLWindingCounterClockwise
                                            : MTLWindingClockwise]; }
+      else G.stats.red_raster++;
       int fill = rp.fill == 2 ? 1 : 0;
       if (G.bc_fill != fill) { G.bc_fill = fill;
           [enc setTriangleFillMode:fill ? MTLTriangleFillModeLines
                                          : MTLTriangleFillModeFill]; }
+      else G.stats.red_raster++;
       float db = finite_or((float)rp.depth_bias,0),
             sl = finite_or(rp.slope_bias,0),
             dc = finite_or(rp.depth_bias_clamp,0);
@@ -2166,13 +2278,15 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
       if (db != G.bc_dbias || sl != G.bc_slope || dc != G.bc_dclamp) {
           G.bc_dbias = db; G.bc_slope = sl; G.bc_dclamp = dc;
           [enc setDepthBias:db slopeScale:sl clamp:dc]; }
+      else G.stats.red_raster++;
       float bf[4] = {finite_or(c.blend_factor[0],1),
                      finite_or(c.blend_factor[1],1),
                      finite_or(c.blend_factor[2],1),
                      finite_or(c.blend_factor[3],1)};
       if (memcmp(bf, G.bc_blend, sizeof bf)) {
           memcpy(G.bc_blend, bf, sizeof bf);
-          [enc setBlendColorRed:bf[0] green:bf[1] blue:bf[2] alpha:bf[3]]; } }
+          [enc setBlendColorRed:bf[0] green:bf[1] blue:bf[2] alpha:bf[3]]; }
+      else G.stats.red_blend_vp_sc++; }
     { /* Round8: stale viewport/scissor persisted in-encoder when
        * guest set none / disabled scissor (clipped-block class).
        * Absent/invalid viewport and scissor-off now reset to the
@@ -2192,12 +2306,14 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
       if (vp.width>0 && vp.height>0) {
         double vv[6] = {vp.originX,vp.originY,vp.width,vp.height,vp.znear,vp.zfar};
         if (memcmp(vv, G.bc_vp, sizeof vv)) {
-            memcpy(G.bc_vp, vv, sizeof vv); [enc setViewport:vp]; } }
+            memcpy(G.bc_vp, vv, sizeof vv); [enc setViewport:vp]; }
+        else G.stats.red_blend_vp_sc++; }
       if (!rp.scissor && att0) {
         int64_t sv[4] = {0,0,(int64_t)att0.width,(int64_t)att0.height};
         if (memcmp(sv, G.bc_sc, sizeof sv)) {
             memcpy(G.bc_sc, sv, sizeof sv);
-            [enc setScissorRect:MTLScissorRect{0,0,att0.width,att0.height}]; } }
+            [enc setScissorRect:MTLScissorRect{0,0,att0.width,att0.height}]; }
+        else G.stats.red_blend_vp_sc++; }
     }
     if (rp.scissor) {
         for (uint32_t i = 0; i < c.nsc && i < 16; i++) {
@@ -2216,7 +2332,8 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                                  (int64_t)sr.width,(int64_t)sr.height};
                 if (memcmp(sv, G.bc_sc, sizeof sv)) {
                     memcpy(G.bc_sc, sv, sizeof sv);
-                    [enc setScissorRect:sr]; } } break;
+                    [enc setScissorRect:sr]; }
+                else G.stats.red_blend_vp_sc++; } break;
         }
     }
     { const ResPtr &vsh = vsh_in; /* phase93, round3 hoist */
@@ -2449,6 +2566,34 @@ void record(Ctx &c, Cmd cmd) {
     G.stats.commands++;
 }
 void flush_pending_clears_for(const Ac4MetalHandle *hs, int n); /* round2 fwd */
+/* Round13 per-draw pass census note (counters only): quad
+ * shape, pass max verts/instances for post-quad judgement,
+ * and first-draw full-viewport/unscissored shape for the
+ * DontCare candidate. Raster lookup only on a pass's first
+ * encoded draw. */
+void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
+                    uint32_t instances) {
+    if (verts_or_indices > 0 && verts_or_indices <= 6 &&
+        instances <= 1)
+        G.stats.quad_draws++;
+    if (verts_or_indices > G.pass_max_verts)
+        G.pass_max_verts = verts_or_indices;
+    if (instances > G.pass_max_inst) G.pass_max_inst = instances;
+    G.pass_indices += (uint64_t)verts_or_indices * instances;
+    if (G.pass_first_seen) return;
+    G.pass_first_seen = true;
+    G.pass_first_verts = verts_or_indices;
+    G.pass_first_vp_full = !c.nvp ||
+        (c.vp[0][0] == 0 && c.vp[0][1] == 0 &&
+         c.vp[0][2] == (float)G.pass_w &&
+         c.vp[0][3] == (float)G.pass_h);
+    ResPtr raster = find_res(c.raster);
+    bool scissor = raster && raster->raster.scissor;
+    G.pass_first_sc_full = !scissor || !c.nsc ||
+        (c.sc[0][0] <= 0 && c.sc[0][1] <= 0 &&
+         c.sc[0][2] >= (int32_t)G.pass_w &&
+         c.sc[0][3] >= (int32_t)G.pass_h);
+}
 void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                uint32_t start_instance, bool indexed, uint32_t indices,
                uint32_t start_index, int32_t base_vertex) {
@@ -2567,7 +2712,18 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
       G.last_op_presents.store(G.stats.presents); }
     MTLPrimitiveType prim = primitive_type(c.topology);
     if (indexed) {
-        id<MTLBuffer> ib = buf_of(c.ib);
+        /* Round13 IB resolution cache (exact handle; release/
+         * alias/shutdown invalidate). Same buffer encoded. */
+        id<MTLBuffer> ib = nil;
+        if (ac4_metal_ib_cache_hit(G.ib_cache_h, c.ib) &&
+            G.ib_cache_buf) {
+            ib = G.ib_cache_buf; G.stats.ib_cache_hits++;
+        } else {
+            ib = buf_of(c.ib); G.stats.ib_cache_misses++;
+            G.ib_cache_h = ib ? c.ib : 0;
+            G.ib_cache_res = ib ? res_key(c.ib) : 0;
+            G.ib_cache_buf = ib;
+        }
         if (!ib) { G.stats.skipped_no_ib++;
             logf_throttled("drawIndexed skipped: no index buffer", c.ib);
             return; }
@@ -2579,6 +2735,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
             return; }
         indices = (uint32_t)std::min<NSUInteger>(indices,(ib.length-off)/isz);
         if (!indices) return;
+        note_pass_draw(c, indices, instances); /* round13 */
         if (!G.stats.draw_indexed) {
             AC4Marker("[ac4-metal] stage first indexed encode "
                     "indices=%u off=%lu ib_len=%lu presents=%llu\n",
@@ -2630,6 +2787,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         if (!G.stats.draw_indexed) { AC4Marker("[ac4-metal] stage first indexed draw presents=%llu\n", (unsigned long long)G.stats.presents); }
         G.stats.draw_indexed++; G.pass_draws++; /* phase93 */
     } else {
+        note_pass_draw(c, verts, instances); /* round13 */
         [enc drawPrimitives:prim vertexStart:start vertexCount:verts
               instanceCount:instances baseInstance:start_instance];
         G.stats.draws++; G.pass_draws++; /* phase93 */
@@ -3775,6 +3933,7 @@ void ac4_metal_shutdown(void) {
     commit_cb(true);
     archive_serialize();
     G.res.clear(); G.ctxs.clear(); G.lists.clear(); G.pipelines.clear();
+    G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;
     find_ctx_cache_clear();
     G.fn_by_fnv.clear(); G.archive = nil; G.layer = nil;
     for (int i = 0; i < 3; i++) G.ring[i] = nil;
@@ -3862,6 +4021,8 @@ void ac4_metal_alias_resource(Ac4MetalHandle alias, Ac4MetalHandle target) {
     r->kind = RK_VIEW; r->resource = target; r->view_kind = 4;
     r->mtl_format = t->mtl_format;
     G.res[alias] = r;
+    if (G.ib_cache_h == alias) { /* round13 repoint */
+        G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil; }
 }
 void ac4_metal_alias_context(Ac4MetalHandle alias, Ac4MetalHandle target) {
     AC4_LOCK(); if (!alias || alias == target) return;
@@ -4777,6 +4938,10 @@ void ac4_metal_release(Ac4MetalHandle h) {
      * by resource key, computed before G.res.erase(h) drops
      * the view->resource mapping res_key needs. */
     const Ac4MetalHandle clear_res = res_key(h);
+    if (ac4_metal_ib_cache_stale(G.ib_cache_h, G.ib_cache_res,
+                                 h, clear_res)) {
+        G.ib_cache_h = 0; G.ib_cache_res = 0;
+        G.ib_cache_buf = nil; } /* round13 */
     G.res.erase(h); G.pending_maps.erase(h);
     for (auto it = G.clear_rtv.begin(); it != G.clear_rtv.end();)
         if (ac4_metal_clear_key_for_res(it->first, clear_res))

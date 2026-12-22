@@ -649,6 +649,43 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           cmp_sampler_lodmax_gt0,
                           gs_fallback_draws, hs_ds_fallback_draws;
                  uint32_t first_gs_fnv, first_hs_ds_fnv;
+                 /* Round13 pass census (appended, counters
+                  * only): draws-per-pass histogram at encoder
+                  * end, pass kind split, DS-only atlas split
+                  * (>=4Mpix shadow-atlas shape vs small),
+                  * post-quad passes (1 color RT, exactly one
+                  * <=6-vert draw: post/composite shape), RT
+                  * size buckets by pixels, DontCare candidate
+                  * upper bound (Load pass whose first draw is
+                  * a full-viewport unscissored quad; blend/
+                  * discard/depth may still read, so candidate
+                  * only, load/store actions unchanged),
+                  * redundant encoder-state re-applies the bc
+                  * cache already absorbs, sample-mask census
+                  * (guest mask stored but Metal has no dynamic
+                  * sample-mask encoder state, so non-full
+                  * draws are the ignored-mask exposure), and
+                  * index-buffer resolution cache hits. */
+                 uint64_t pass_empty, pass_1draw, pass_2_8,
+                          pass_9_64, pass_65p, pass_clear_only,
+                          pass_color_ds, pass_color_nods,
+                          pass_fallback, pass_msaa,
+                          ds_only_atlas, ds_only_small,
+                          ds_only_atlas_draws,
+                          ds_only_atlas_indices,
+                          quad_draws, post_quad_passes,
+                          rt_le256, rt_le512, rt_le1024,
+                          rt_le2048, rt_gt2048,
+                          dontcare_cand_passes,
+                          dontcare_cand_bytes,
+                          red_pso, red_depth, red_raster,
+                          red_blend_vp_sc, red_bind_buf,
+                          red_bind_tex, red_bind_samp,
+                          sample_mask_changes,
+                          sample_mask_redundant,
+                          sample_mask_nonfull,
+                          sample_mask_zero,
+                          ib_cache_hits, ib_cache_misses;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -758,6 +795,61 @@ static inline int ac4_metal_ring_pick_seg(int cur, uint32_t inflight_mask){
  * (first 3 per reason, then every 1000th). */
 static inline int ac4_metal_log_gate(uint64_t n){
     return n<=3 || (n%1000)==0; }
+/* Round13 pure census helpers (host-tested). RT bucket by
+ * pixel count: 0 <=256^2, 1 <=512^2, 2 <=1024^2, 3 <=2048^2,
+ * 4 above. Zero size (no attachment) buckets 0. */
+static inline int ac4_metal_rt_size_bucket(uint32_t w,uint32_t h){
+    uint64_t px=(uint64_t)w*h;
+    if(px<=256ull*256) return 0;
+    if(px<=512ull*512) return 1;
+    if(px<=1024ull*1024) return 2;
+    if(px<=2048ull*2048) return 3;
+    return 4; }
+/* Draws-per-pass histogram bucket: 0 empty, 1 one, 2 2-8,
+ * 3 9-64, 4 65+. */
+static inline int ac4_metal_pass_draw_bucket(uint64_t draws){
+    if(!draws) return 0;
+    if(draws==1) return 1;
+    if(draws<=8) return 2;
+    if(draws<=64) return 3;
+    return 4; }
+/* Shadow-atlas shape: DS attachment at least 2048x2048 px
+ * (4096x1024 / 2048x2048 CSM atlas class). */
+static inline int ac4_metal_is_ds_atlas(uint32_t w,uint32_t h){
+    return (uint64_t)w*h>=2048ull*2048; }
+/* Post/composite quad pass: single color RT, exactly one
+ * draw, that draw <=6 verts/indices, single instance. */
+static inline int ac4_metal_is_post_quad(uint32_t ncolor,
+        uint64_t draws,uint32_t max_verts,uint32_t max_inst){
+    return ncolor==1&&draws==1&&max_verts>0&&max_verts<=6&&
+           max_inst<=1; }
+/* DontCare candidate (upper bound only): pass Loads at
+ * least one attachment and its first draw is a <=6-vert
+ * quad covering the full viewport unscissored, so the
+ * loaded contents are plausibly overwritten unread. Blend,
+ * discard and depth-test can still consume them; this never
+ * changes load/store actions by itself. */
+static inline int ac4_metal_dontcare_candidate(int any_load,
+        uint32_t first_verts,int vp_full,int scissor_full){
+    return any_load&&first_verts>0&&first_verts<=6&&vp_full&&
+           scissor_full; }
+/* Guest sample mask class: 0 full (0xffffffff, exact prior
+ * behaviour), 1 zero, 2 partial. Metal render encoders have
+ * no dynamic sample-mask state (fragment [[sample_mask]]
+ * only), so classes 1/2 are counted, not applied. */
+static inline int ac4_metal_sample_mask_class(uint32_t mask){
+    if(mask==0xffffffffu) return 0;
+    return mask?2:1; }
+/* Index-buffer cache: hit only on exact handle; stale when
+ * the released handle is the cached handle or its resource
+ * (view release / resource release both invalidate). */
+static inline int ac4_metal_ib_cache_hit(uint32_t cached_h,
+        uint32_t h){ return h&&cached_h==h; }
+static inline int ac4_metal_ib_cache_stale(uint32_t cached_h,
+        uint32_t cached_res,uint32_t released_h,
+        uint32_t released_res){
+    return cached_h&&(cached_h==released_h||
+        (cached_res&&cached_res==released_res)); }
 
 /* Round8 pure helpers (host-tested, used by Apple backend).
  * View subset: D3D11 view desc words a/b/c/d by dimension.
