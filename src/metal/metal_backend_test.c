@@ -373,6 +373,11 @@ int main(void){
    uint32_t idx[]={0,1,2,3,0xffff,4,5,6,0xffff,7,8};
    uint32_t rg[8];
    assert(ac4_metal_strip_ranges(idx,11,0xffff,3,rg,4)==2);
+   /* phase105 skip-on-discard: evidence+slow only */
+   assert(ac4_metal_skip_on_discard(1,201));
+   assert(!ac4_metal_skip_on_discard(0,5000));
+   assert(!ac4_metal_skip_on_discard(3,200));
+   assert(!ac4_metal_skip_on_discard(3,15));
    assert(rg[0]==0&&rg[1]==4&&rg[2]==5&&rg[3]==3);
    uint32_t idx2[]={0,1,2};
    assert(ac4_metal_strip_ranges(idx2,3,0xffff,3,rg,4)==1);

@@ -176,6 +176,7 @@ struct Res {
     id<MTLBuffer> ring_buf = nil; uint32_t ring_offset = 0; bool ring_valid = false;
     /* texture Map staging */
     std::vector<uint8_t> map_staging; uint32_t map_row_pitch = 0;
+    uint64_t content_gen = 1, uid = 0; /* phase105 IB span cache */
     uint64_t tex_bytes = 0;
     uint64_t alloc_bytes = 0; /* round7 buffer alloc incl 64KB pad */
 };
@@ -380,6 +381,18 @@ struct Global {
     uint32_t pass_first_ps = 0;
     std::unordered_map<uint32_t, uint64_t> ps_pixels;
     std::unordered_map<uint32_t, uint64_t> ps_indices; /* phase104 */
+    /* Phase105 IB span cache: exact key fields stored and
+     * compared (a hash collision must never serve a wrong
+     * span to the OOB guard). Owner identity + content
+     * generation (bumped on Map/Unmap write, unmap_data,
+     * UpdateSubresource, copy/copy-region dst, clearUAV)
+     * + guest offset/count/index size/strip. */
+    struct IbSpan { uint64_t uid=0, gen=0;
+        uint64_t guest_off=0; uint32_t indices=0, isz=0;
+        bool strip=false, any=false, has_cut=false;
+        uint32_t mn=0, mx=0; };
+    std::unordered_map<uint64_t, IbSpan> ib_span_cache;
+    uint64_t skip_timeout_seen = 0, next_res_uid = 0; /* phase105 */
     /* 1.00 learned store DontCare: per-texture pending-write
      * track (kind 0 color, 1 depth; stencil has its own sig
      * learning below because sampling depth must not mark
@@ -3843,23 +3856,77 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         indices = (uint32_t)std::min<NSUInteger>(indices,
             (guest_len - guest_off)/isz);
         if (!indices) return;
-        { /* phase103: scan IB span, guard vertex fetch */
-          bool strip_top = (c.topology == 5 || c.topology == 3);
+        bool strip_top = (c.topology == 5 || c.topology == 3);
+        bool ib_has_cut = false, ib_span_known = false;
+        { /* phase103 scan + phase105 cache: 1.03 rescanned
+           * 303M indices (65M in one 10s interval) plus a
+           * second strip-cut pass, every draw every frame.
+           * One merged pass, cached per IB content gen;
+           * exact same mn/mx/has_cut guard result. */
           if (ib.storageMode != MTLStorageModePrivate &&
               ib.contents) {
-              const uint8_t *src = (const uint8_t *)ib.contents + off;
-              uint32_t cut = isz == 2 ? 0xffffu : 0xffffffffu;
-              uint32_t mn = 0xffffffffu, mx = 0; bool any = false;
-              for (uint32_t i = 0; i < indices; i++) {
-                  uint32_t v = isz == 2
-                      ? ((const uint16_t *)src)[i]
-                      : ((const uint32_t *)src)[i];
-                  if (strip_top && v == cut) continue;
-                  any = true;
-                  if (v < mn) mn = v;
-                  if (v > mx) mx = v;
+              ResPtr ib_owner = ibr;
+              if (!ib_owner) buf_of(c.ib, &ib_owner);
+              uint64_t key = 0; bool use_cache = ib_owner && ib_owner->uid;
+              if (use_cache) {
+                  key = ib_owner->uid * 0x9e3779b97f4a7c15ull;
+                  key ^= ib_owner->content_gen * 0x9e3779b97f4a7c15ull;
+                  key ^= (guest_off + 0x9e3779b97f4a7c15ull) +
+                         (key << 6) + (key >> 2);
+                  key ^= ((uint64_t)indices << 8) | isz |
+                         (strip_top ? 1ull << 40 : 0);
               }
-              G.stats.ib_scan_indices += indices;
+              uint32_t mn = 0xffffffffu, mx = 0; bool any = false;
+              bool hit = false;
+              if (use_cache) {
+                  auto it = G.ib_span_cache.find(key);
+                  if (it != G.ib_span_cache.end() &&
+                      it->second.uid == ib_owner->uid &&
+                      it->second.gen == ib_owner->content_gen &&
+                      it->second.guest_off == guest_off &&
+                      it->second.indices == indices &&
+                      it->second.isz == isz &&
+                      it->second.strip == strip_top) {
+                      mn = it->second.mn; mx = it->second.mx;
+                      any = it->second.any;
+                      ib_has_cut = it->second.has_cut;
+                      hit = true;
+                  }
+              }
+              if (hit) {
+                  G.stats.ib_span_hit++;
+                  G.stats.ib_span_saved += indices;
+              } else {
+                  const uint8_t *src =
+                      (const uint8_t *)ib.contents + off;
+                  uint32_t cut = isz == 2 ? 0xffffu : 0xffffffffu;
+                  for (uint32_t i = 0; i < indices; i++) {
+                      uint32_t v = isz == 2
+                          ? ((const uint16_t *)src)[i]
+                          : ((const uint32_t *)src)[i];
+                      if (strip_top && v == cut) {
+                          ib_has_cut = true; continue; }
+                      any = true;
+                      if (v < mn) mn = v;
+                      if (v > mx) mx = v;
+                  }
+                  G.stats.ib_scan_indices += indices;
+                  if (use_cache) {
+                      G.stats.ib_span_miss++;
+                      if (G.ib_span_cache.size() > 16384)
+                          G.ib_span_cache.clear();
+                      Global::IbSpan e;
+                      e.uid = ib_owner->uid;
+                      e.gen = ib_owner->content_gen;
+                      e.guest_off = guest_off;
+                      e.indices = indices; e.isz = isz;
+                      e.strip = strip_top; e.any = any;
+                      e.has_cut = ib_has_cut;
+                      e.mn = mn; e.mx = mx;
+                      G.ib_span_cache[key] = e;
+                  }
+              }
+              ib_span_known = true;
               if (any && fetch_oob_guard(c,
                       (int64_t)base_vertex + mn,
                       (int64_t)base_vertex + mx + 1,
@@ -3893,13 +3960,20 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
              * builds ranges (same helper, same splits). */
             const uint8_t *src = (const uint8_t *)ib.contents + off;
             uint32_t cut = isz == 2 ? 0xffffu : 0xffffffffu;
-            bool has_cut = false;
-            for (uint32_t i = 0; i < indices; i++) {
-                uint32_t v = isz == 2 ? ((const uint16_t *)src)[i]
-                                      : ((const uint32_t *)src)[i];
-                if (v == cut) { has_cut = true; break; }
+            /* phase105: has_cut from the merged cached span
+             * pass above (strip_top == strip here); the old
+             * second full scan is gone. Fallback scan only
+             * if the span pass did not run. */
+            bool has_cut = ib_has_cut;
+            if (!ib_span_known) {
+                for (uint32_t i = 0; i < indices; i++) {
+                    uint32_t v = isz == 2
+                        ? ((const uint16_t *)src)[i]
+                        : ((const uint32_t *)src)[i];
+                    if (v == cut) { has_cut = true; break; }
+                }
+                G.stats.strip_scan_indices += indices;
             }
-            G.stats.strip_scan_indices += indices;
             if (!has_cut) G.stats.strip_scan_clean++;
             else {
                 std::vector<uint32_t> idx(indices);
@@ -4539,6 +4613,7 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
     }
 }
 void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
+    { ResPtr o; if (buf_of(dst_h, &o) && o) o->content_gen++; }
     id<MTLBuffer> db = buf_of(dst_h), sb = buf_of(src_h);
     id<MTLTexture> dt = tex_of(dst_h), st = tex_of(src_h);
     note_tex_read(st); /* 1.00 */
@@ -4654,6 +4729,7 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
                       uint32_t dx, uint32_t dy, uint32_t dz,
                       Ac4MetalHandle src_h, uint32_t src_sub,
                       const uint32_t box[6], bool has_box) {
+    { ResPtr o; if (buf_of(dst_h, &o) && o) o->content_gen++; }
     G.stats.copy_regions++;
     ResPtr downer, sowner;
     id<MTLTexture> dt = tex_of(dst_h, nullptr, &downer);
@@ -4832,6 +4908,7 @@ void impl_generate_mips_inner(Ac4MetalHandle srv) {
     G.stats.genmips_encoded++;
 }
 void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float) {
+    { ResPtr o; if (buf_of(uav, &o) && o) o->content_gen++; }
     id<MTLTexture> t = tex_of(uav);
     if (t && !is_depth_fmt((uint32_t)t.pixelFormat) &&
         !is_astc_fmt((uint32_t)t.pixelFormat) && t.sampleCount == 1) {
@@ -4954,6 +5031,7 @@ void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
     if (!data || !bytes) return;
     ResPtr owner; id<MTLBuffer> b = buf_of(dst_h, &owner);
     if (b) {
+        if (owner) owner->content_gen++; /* phase105 */
         G.stats.upd_buf++; G.stats.upd_buf_bytes += bytes;
         size_t n = std::min(bytes, (size_t)guest_buf_len(dst_h, b));
         /* Round14 rename: whole-buffer forwarded bytes, so a
@@ -5640,11 +5718,20 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
        * When GPU >500ms skip encoding until a slot frees
        * (no streak cap); 200-500ms keeps proven streak<3.
        * Menu gpu~15ms never skips. */
-      if (G.cb_inflight.load() >= 2 &&
-          G.gpu_ms_last.load() > 200 &&
-          (G.gpu_ms_last.load() > 500 || G.skip_streak < 3)) {
+      /* Phase105: 1.03 gate fired 21 vs 295 discards
+       * (cb_inflight>=2 rarely true at present check).
+       * Trigger on discard evidence instead; skipped
+       * frames make no new timeout so encode resumes and
+       * re-skips only if discarded again. The 1.03
+       * uncapped condition is undone, not stacked. */
+      uint64_t tout_now = G.cb_timeouts.load();
+      uint64_t tout_delta = tout_now - G.skip_timeout_seen;
+      G.skip_timeout_seen = tout_now;
+      if (ac4_metal_skip_on_discard(tout_delta,
+              G.gpu_ms_last.load())) {
           G.skip_encode = true; G.skip_streak++;
           G.stats.skip_frames++;
+          G.stats.skip_trig_disc++;
       } else {
           G.skip_encode = false; G.skip_streak = 0;
       }
@@ -5694,6 +5781,7 @@ void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
                              const void *init, size_t init_bytes) {
     AC4_LOCK(); if (!G.inited || !d) return;
     auto r = std::make_shared<Res>(); r->kind = RK_BUFFER; r->bdesc = *d;
+    r->uid = ++G.next_res_uid; /* phase105 */
     NSUInteger bytes = std::min<NSUInteger>(std::max(16u, d->byte_width),
                                             256u<<20);
     if (bytes < d->byte_width)
@@ -7044,7 +7132,22 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
         if (map_type == 4 && (bind & 0x3u) && !(bind & 0x4u) &&
             bytes > (2u << 20))
             G.stats.dyn_discard_big++;
-        if (ac4_metal_map_rename(bind, map_type, bytes)) {
+        /* Phase105 skip-frame Map bypass: 1.03 maps_pf
+         * stayed 1978 even when passes_pf fell to 8, guest
+         * Map/ring churn continued through skipped frames.
+         * While encoding is skipped, do not allocate ring
+         * slices; fall through to the backing path below,
+         * which first composes latest slice contents into
+         * backing (phase102) so partial updates stay exact
+         * and the next encoded frame binds latest bytes. */
+        bool skip_bypass = G.skip_encode &&
+            (ac4_metal_map_rename(bind, map_type, bytes) ||
+             ac4_metal_noov_rename_lag(bind, map_type, bytes,
+                 (uint64_t)G.cb_inflight.load(),
+                 G.gpu_ms_last.load()));
+        if (skip_bypass) G.stats.skip_map_bypass++;
+        if (!G.skip_encode &&
+            ac4_metal_map_rename(bind, map_type, bytes)) {
             id<MTLBuffer> sb = nil; uint32_t soff = 0, sseg = 0;
             bool is_seg = false;
             if (alloc_ring_slice(bytes, &sb, &soff, &sseg, &is_seg) &&
@@ -7067,7 +7170,8 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
          * caught-up GPU keeps the exact prior backing path.
          * Copy source is the latest slice when renamed before,
          * else backing, so repeated partial updates compose. */
-        if (ac4_metal_noov_rename_lag(bind, map_type, bytes,
+        if (!G.skip_encode &&
+            ac4_metal_noov_rename_lag(bind, map_type, bytes,
                 (uint64_t)G.cb_inflight.load(),
                 G.gpu_ms_last.load())) {
             id<MTLBuffer> sb = nil; uint32_t soff = 0, sseg = 0;
@@ -7162,6 +7266,7 @@ void ac4_metal_unmap(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub) {
     ResPtr owner; id<MTLBuffer> b = buf_of(res, &owner);
     if (b && owner) {
         if (pm.preserve) return; /* round14 READ map */
+        owner->content_gen++; /* phase105 write map */
         if (pm.ring) {
             owner->ring_buf = G.ring[pm.seg];
             owner->ring_offset = pm.offset;
@@ -7191,6 +7296,7 @@ void ac4_metal_unmap_data(Ac4MetalHandle ctx, Ac4MetalHandle res,
         Global::PendingMap pm = it->second;
         ResPtr owner; id<MTLBuffer> b = buf_of(res, &owner);
         if (b && owner && !pm.preserve) {
+            owner->content_gen++; /* phase105 */
             size_t n = std::min(bytes, (size_t)pm.bytes);
             if (pm.ovf)
                 memcpy((uint8_t *)pm.ovf.contents + pm.offset, data, n);

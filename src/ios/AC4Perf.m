@@ -384,7 +384,7 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.fn_kept_after_bake,
                (unsigned long long)st.seg_commits,
                (unsigned long long)st.seg_discards);
-        AC4Log(@"AC4CENSUS92 part=2c/9 /faultops%llu/isolate%llu/qkeys%llu/qskip%llu/stale%llu/perr%llu/csbind%llu/csph%llu/copybrk%llu v99=skip%llu/%llu dc%llu/%llumb/learn%llu/unlearn%llu passpix%llu quadpix%llu topps=%08llx:%llu,%08llx:%llu,%08llx:%llu,%08llx:%llu v100=storedc%llu/%llumb/learn%llu/unlearn%llu/waste%llu/%llumb stencildc%llu/%llumb/learn%llu/unlearn%llu bindplan%llu/%llu phhit%llu faultdist%llu/top%llu/%016llx v101=ringbind%llu/segnew%llu noovren%llu/%llumb noovbacklag%llu v103=toppsidx%08llx:%lluk,%08llx:%lluk,%08llx:%lluk,%08llx:%lluk ",
+        AC4Log(@"AC4CENSUS92 part=2c/9 /faultops%llu/isolate%llu/qkeys%llu/qskip%llu/stale%llu/perr%llu/csbind%llu/csph%llu/copybrk%llu v99=skip%llu/%llu dc%llu/%llumb/learn%llu/unlearn%llu passpix%llu quadpix%llu topps=%08llx:%llu,%08llx:%llu,%08llx:%llu,%08llx:%llu v100=storedc%llu/%llumb/learn%llu/unlearn%llu/waste%llu/%llumb stencildc%llu/%llumb/learn%llu/unlearn%llu bindplan%llu/%llu phhit%llu faultdist%llu/top%llu/%016llx v101=ringbind%llu/segnew%llu noovren%llu/%llumb noovbacklag%llu v103=toppsidx%08llx:%lluk,%08llx:%lluk,%08llx:%lluk,%08llx:%lluk v104=ibhit%llu/ibmiss%llu/ibsaved%llu/skiptrig%llu/skipmap%llu ",
                (unsigned long long)st.fault_cb_ops,
                (unsigned long long)st.fault_isolate_level,
                (unsigned long long)st.quarantine_keys,
@@ -438,7 +438,12 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.ps_idx_top_fnv[2],
                (unsigned long long)st.ps_idx_top_k[2],
                (unsigned long long)st.ps_idx_top_fnv[3],
-               (unsigned long long)st.ps_idx_top_k[3]);
+               (unsigned long long)st.ps_idx_top_k[3],
+               (unsigned long long)st.ib_span_hit,
+               (unsigned long long)st.ib_span_miss,
+               (unsigned long long)st.ib_span_saved,
+               (unsigned long long)st.skip_trig_disc,
+               (unsigned long long)st.skip_map_bypass);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
@@ -1199,7 +1204,8 @@ static NSString *AC4BuildVer(void){
                "recipes_seed=%llu/%llu swap=%llux%llu "
                "frame_p95=%llums gpu_ms_max=%llu "
                "v101=ringbind%llu/segnew%llu/noovren%llu/noovback%llu "
-               "v102=vboob%llu/excess%llu/ibscan%llu/ibunscan%llu/instoob%llu",
+               "v102=vboob%llu/excess%llu/ibscan%llu/ibunscan%llu/instoob%llu "
+               "v104=ibhit%llu/ibmiss%llu/ibsaved%llu/skiptrig%llu/skipmap%llu/skipfr%llu",
               AC4BuildVer(),(unsigned long long)st.presents,
               (unsigned long long)_maxPresents,_fps,_maxFps,
               ramMB,_maxRamMB,watch,blocks,fpsv,ramv,sound,
@@ -1224,7 +1230,13 @@ static NSString *AC4BuildVer(void){
               (unsigned long long)st.vb_oob_excess,
               (unsigned long long)st.ib_scan_indices,
               (unsigned long long)st.ib_unscanned,
-              (unsigned long long)st.inst_oob_skip];
+              (unsigned long long)st.inst_oob_skip,
+              (unsigned long long)st.ib_span_hit,
+              (unsigned long long)st.ib_span_miss,
+              (unsigned long long)st.ib_span_saved,
+              (unsigned long long)st.skip_trig_disc,
+              (unsigned long long)st.skip_map_bypass,
+              (unsigned long long)st.skip_frames];
           AC4SessionAppend(sess); AC4Log(@"%@",sess); }
         _vErr = st.cb_errors; _vDisc = st.discarded_frames;
         _vGpuSum = st.gpu_ms_sum; _vGpuN = st.gpu_cb_n;

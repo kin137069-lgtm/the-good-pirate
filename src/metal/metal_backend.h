@@ -1128,6 +1128,13 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase104 (appended): top PS by drawn
                   * indices (snapshot-filled, k indices). */
                  uint64_t ps_idx_top_fnv[4], ps_idx_top_k[4];
+                 /* phase105 1.04 (appended): IB span cache
+                  * hits/misses/indices not rescanned, skip
+                  * triggered by discard evidence, skip-frame
+                  * Map ring bypasses. */
+                 uint64_t ib_span_hit, ib_span_miss,
+                          ib_span_saved, skip_trig_disc,
+                          skip_map_bypass;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -1437,6 +1444,17 @@ static inline int ac4_metal_noov_rename_lag(
  * max index+baseVertex (or start+count, or instance span)
  * reaches capacity is skipped+counted, losing that object
  * instead of the whole CB to fault recovery. */
+/* Phase105 1.04: 1.03 uncapped saturation skip fired only
+ * 21 frames vs 295 discards: its gate (cb_inflight>=2 at
+ * present) is rarely true when checked. Trigger instead on
+ * discard evidence: a commit-bound timeout since the last
+ * present plus a slow last GPU CB. Skipped frames produce
+ * no new timeout, so encode resumes next present and only
+ * re-skips if that frame is discarded too (adaptive half
+ * rate under saturation). Menu gpu~15ms never triggers. */
+static inline int ac4_metal_skip_on_discard(
+        uint64_t timeout_delta,uint64_t gpu_ms_last){
+    return timeout_delta>0&&gpu_ms_last>200; }
 static inline uint64_t ac4_metal_vb_capacity(
         uint64_t guest_len,uint32_t vb_offset,
         uint32_t stride,uint32_t need){
