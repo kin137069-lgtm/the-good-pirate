@@ -20,7 +20,8 @@
 @end
 @implementation AC4ViewController{
     UIProgressView *_bakeBar; UILabel *_bakeLabel,*_perfLabel;
-    UIView *_touchLayer; NSTimer *_perfTimer; CGPoint _lookLast; BOOL _looking;
+    UIView *_touchLayer,*_stickView; UIButton *_gear;
+    NSTimer *_perfTimer; CGPoint _lookLast; BOOL _looking;
     dispatch_source_t _pressureSource;
     int _lifecycleEvents,_thermalEvents,_memWarnings; /* round9 */
 }
@@ -63,13 +64,21 @@
              * progress never goes backwards (worker callbacks race
              * into the main queue). */
             static NSString *lastStage=nil; static float lastF=0;
+            static int lastPct=-1; /* round27 coalesce */
             if(f<0){self->_bakeLabel.text=stage;
                 self->_bakeBar.alpha=0;self->_bakeLabel.alpha=1;
-                lastStage=stage;lastF=0;return;}
+                lastStage=stage;lastF=0;lastPct=-1;return;}
             float ff=f; /* round11 CI fix: f is block-captured */
             if([stage isEqualToString:lastStage]&&ff<lastF&&ff<1.0f)
                 ff=lastF;
-            lastStage=stage;lastF=ff;
+            /* Round27: shader build fires progress every 16 of
+             * 14194 (~887 main-queue blocks); the label only shows
+             * whole percent, so same stage+percent is a no-op UI
+             * update. Stage change / 100% always go through. */
+            int pct=(int)(ff*100.0f);
+            if(ff<1.0f&&pct==lastPct&&[stage isEqualToString:lastStage])
+                return;
+            lastStage=stage;lastF=ff;lastPct=(ff>=1.0f)?-1:pct;
             self->_bakeBar.progress=ff;
             self->_bakeLabel.text=[NSString stringWithFormat:@"%@ %.0f%%",stage,ff*100];
             if(ff>=1.0f){self->_bakeBar.progress=1.0f;lastF=0;
@@ -93,6 +102,7 @@
     [AC4Game.shared start];
     _perfTimer=[NSTimer scheduledTimerWithTimeInterval:1.0 target:self
         selector:@selector(perfTick) userInfo:nil repeats:YES];
+    _perfTimer.tolerance=0.25; /* round27: coalesce wakeups */
 }
 - (void)appResignActive{ac4_metal_set_background(1);
     /* Round9 (bazomba resume lesson): Control Center / call /
@@ -124,9 +134,16 @@
     CGFloat scale=UIScreen.mainScreen.nativeScale;
     CGSize s=self.view.bounds.size;
     CGFloat rs=AC4Settings.shared.renderScalePct/100.0;
-    self.metalLayer.contentsScale=scale;
-    self.metalLayer.drawableSize=CGSizeMake(MAX(320,s.width*scale*rs),
-                                            MAX(240,s.height*scale*rs));}
+    /* Round27: viewDidLayoutSubviews fires for alert/safe-area
+     * changes too; re-setting an unchanged drawableSize makes
+     * CAMetalLayer drop its drawable pool. Present already guards
+     * its re-assert the same way (metal_backend_apple). */
+    CGSize want=CGSizeMake(MAX(320,s.width*scale*rs),
+                           MAX(240,s.height*scale*rs));
+    if(self.metalLayer.contentsScale!=scale)
+        self.metalLayer.contentsScale=scale;
+    if(!CGSizeEqualToSize(self.metalLayer.drawableSize,want))
+        self.metalLayer.drawableSize=want;}
 - (void)viewDidLayoutSubviews{[super viewDidLayoutSubviews];
     [self applyDrawableSize];[self layoutTouch];}
 - (void)didReceiveMemoryWarning{[super didReceiveMemoryWarning];
@@ -136,8 +153,12 @@
 - (BOOL)prefersStatusBarHidden{return YES;}
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations{
     return UIInterfaceOrientationMaskLandscape;}
-- (void)perfTick{_perfLabel.hidden=!AC4Settings.shared.showPerfOverlay;
-    _perfLabel.text=AC4Perf.shared.line;
+- (void)perfTick{BOOL showPerf=AC4Settings.shared.showPerfOverlay;
+    _perfLabel.hidden=!showPerf;
+    /* Round27: building the perf line (stats+footprint+avail+
+     * pipelines, ~40 fields) every second even when hidden was
+     * pure main-thread waste; heartbeat below still runs. */
+    if(showPerf)_perfLabel.text=AC4Perf.shared.line;
     Ac4MetalStats st;ac4_metal_stats(&st);
     /* Phase 60 heartbeat: last-known state survives a kill with
      * no signal (0.58 stopped after Present #329, no crash
@@ -159,16 +180,14 @@
         (unsigned long long)(AC4Perf.physFootprintBytes>>20),
         (unsigned long long)(AC4Perf.availableMemoryBytes>>20),
         ac4_metal_live_pipelines());
-      AC4StageSet(hb); }
+      AC4StageHeartbeat(hb); }
     /* Phase 62: real pixels (Bink Draw(6), indexed still 0) hide
      * the line; it only shows while building (progress<1). */
     if((st.draws>0||_bakeBar.progress>=1.0f)&&_bakeLabel.alpha>0)
         [UIView animateWithDuration:0.4 animations:^{
             self->_bakeBar.alpha=0;self->_bakeLabel.alpha=0;}];
-    else if(_bakeLabel.alpha>0){
-        [self.view bringSubviewToFront:_bakeLabel];
-        [self.view bringSubviewToFront:_bakeBar];
-        [self.view bringSubviewToFront:_perfLabel];}}
+    /* Round27: z-order is fixed once in buildChrome; the old
+     * per-second bringSubviewToFront x3 only invalidated layout. */}
 /* ---- bake overlay ---- */
 - (void)buildBakeOverlay{
     _bakeLabel=[UILabel new];_bakeLabel.textColor=UIColor.whiteColor;
@@ -181,6 +200,8 @@
         [_bakeBar.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor],
         [_bakeBar.widthAnchor constraintEqualToAnchor:self.view.widthAnchor multiplier:0.6],
         [_bakeLabel.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+        [_bakeLabel.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.view.leadingAnchor constant:16],
+        [_bakeLabel.trailingAnchor constraintLessThanOrEqualToAnchor:self.view.trailingAnchor constant:-16],
         [_bakeLabel.bottomAnchor constraintEqualToAnchor:_bakeBar.topAnchor constant:-12]]];
 }
 /* ---- chrome: perf + settings button ---- */
@@ -189,7 +210,7 @@
     _perfLabel.font=[UIFont monospacedSystemFontOfSize:11 weight:UIFontWeightRegular];
     _perfLabel.translatesAutoresizingMaskIntoConstraints=NO;
     [self.view addSubview:_perfLabel];
-    UIButton *gear=[UIButton buttonWithType:UIButtonTypeSystem];
+    UIButton *gear=_gear=[UIButton buttonWithType:UIButtonTypeSystem];
     [gear setTitle:@"⚙" forState:UIControlStateNormal];
     gear.titleLabel.font=[UIFont systemFontOfSize:24];
     gear.translatesAutoresizingMaskIntoConstraints=NO;
@@ -202,6 +223,12 @@
         [_perfLabel.leadingAnchor constraintEqualToAnchor:g.leadingAnchor constant:8],
         [gear.topAnchor constraintEqualToAnchor:g.topAnchor constant:2],
         [gear.trailingAnchor constraintEqualToAnchor:g.trailingAnchor constant:-8]]];
+    /* Round27: bake overlay above touch layer, perf above bake,
+     * fixed once (labels/progress are non-interactive, gear stays
+     * tappable underneath at its corner). */
+    [self.view bringSubviewToFront:_bakeBar];
+    [self.view bringSubviewToFront:_bakeLabel];
+    [self.view bringSubviewToFront:_perfLabel];
 }
 - (void)showSettings{
     AC4Settings *s=AC4Settings.shared;
@@ -238,9 +265,20 @@
         /* Round9: hiding mid-hold never fires btnUp. */
         if(!s.touchControlsVisible)[AC4Input.shared clearTransient];
         self->_touchLayer.hidden=!s.touchControlsVisible;}]];
+    /* Round27: showPerfOverlay was persisted/defaulted but had no
+     * UI anywhere, so the perf line could never be turned off.
+     * Live toggle: perfTick re-reads it every second. */
+    [a addAction:[UIAlertAction actionWithTitle:
+        s.showPerfOverlay?@"Hide perf overlay":@"Show perf overlay"
+        style:UIAlertActionStyleDefault handler:^(UIAlertAction *x){
+        s.showPerfOverlay=!s.showPerfOverlay;[s save];
+        self->_perfLabel.hidden=!s.showPerfOverlay;}]];
     [a addAction:[UIAlertAction actionWithTitle:@"Cancel"
         style:UIAlertActionStyleCancel handler:nil]];
     a.popoverPresentationController.sourceView=self.view;
+    /* Round27: iPad action-sheet popover needs a real anchor rect,
+     * not the zero rect at the origin. */
+    a.popoverPresentationController.sourceRect=_gear.frame;
     [self presentViewController:a animated:YES completion:nil];
 }
 /* ---- touch layout skeleton ---- */
@@ -322,9 +360,9 @@ static const TouchBtn kTouchBtns[] = {
         CGFloat d=t->d;
         v.frame=CGRectMake(b.size.width*t->fx-d/2,b.size.height*t->fy-d/2,d,d);
         ((UIButton *)v).layer.cornerRadius=d/2;}
-    /* left stick zone drawn as a ring view tag 999 */
-    UIView *stick=[_touchLayer viewWithTag:999];
-    if(!stick){stick=[UIView new];stick.tag=999;
+    /* left stick zone ring (round27: cached, was viewWithTag search per layout) */
+    UIView *stick=_stickView;
+    if(!stick){stick=_stickView=[UIView new];stick.tag=999;
         stick.backgroundColor=[UIColor colorWithWhite:1 alpha:0.10];
         stick.layer.borderColor=[UIColor colorWithWhite:1 alpha:0.35].CGColor;
         stick.layer.borderWidth=2;[_touchLayer insertSubview:stick atIndex:0];

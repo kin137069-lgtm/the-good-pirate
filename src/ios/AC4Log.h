@@ -15,6 +15,14 @@ void AC4LogStart(void);
 void AC4Log(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
 void AC4LogBake(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
 void AC4StageSet(const char *stage);
+/* Round27: 1 Hz perf heartbeat variant. The synchronous stage write
+ * (open+write+fsync+close, plus AC4Log fsync) ran on the MAIN thread
+ * every second from perfTick. Heartbeat coalesces onto a serial
+ * utility queue instead (drop if one is already pending) and is
+ * dropped entirely if a real AC4StageSet superseded it while queued,
+ * so a stale heartbeat can never overwrite a newer boot stage.
+ * Evidence freshness stays ~1 s; only main-thread cost goes away. */
+void AC4StageHeartbeat(const char *stage);
 void AC4CrashInstall(void);
 /* Phase 68: direct-write stage marker (ac4-marker.log). stderr now
  * goes through a pipe drained by a writer thread, so a kill can

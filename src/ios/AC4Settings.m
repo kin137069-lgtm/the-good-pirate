@@ -71,6 +71,9 @@ static NSString *const kPreset=@"ac4.preset",*kTex=@"ac4.tex",*kScale=@"ac4.scal
     case AC4PresetMedium:_textureQuality=2;_renderScalePct=75;_effectsQuality=1;_fpsCap=0;break;
     default:_textureQuality=1;_renderScalePct=60;_effectsQuality=0;_fpsCap=0;break;}} /* phase89 Low restored proven 0.83: 1152x648 tex1 */
 - (void)applyPreset:(AC4Preset)p{
+    /* Round27: out-of-range preset persisted verbatim and only
+     * self-healed next launch; clamp like the init path does. */
+    if(p<AC4PresetAuto||p>AC4PresetCustom)p=AC4PresetAuto;
     /* Phase 78: same <5GB clamp for overlay picks. */
     if(AC4Settings.physicalMemoryBytes<(5ULL<<30)&&
        (p==AC4PresetMedium||p==AC4PresetHigh)) p=AC4PresetLow;

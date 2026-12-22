@@ -248,6 +248,20 @@ void AC4Log(NSString *format, ...) {
  * ac4-crash.log written by signal/exception handler with last stage.
  * Next launch reports a previous crash/stage in ac4.log. Logging only. */
 static char g_stage[256]="boot";
+/* Round27: g_stage + g_stamp were raced (perfTick heartbeat on main
+ * vs boot-thread AC4StageSet; NSDateFormatter is not thread-safe and
+ * AC4LogBake/AC4SessionAppend formatted outside g_mutex). Stage
+ * writes serialize on g_stage_mutex (held across file write + AC4Log,
+ * lock order stage->g only; AC4Log never takes the stage mutex);
+ * stamp formatting serializes on g_mutex like AC4Log already did. */
+static pthread_mutex_t g_stage_mutex = PTHREAD_MUTEX_INITIALIZER;
+static uint64_t g_stage_gen = 0;
+static int g_hb_pending = 0;
+static NSString *ac4_stamp_now(void){
+    pthread_mutex_lock(&g_mutex);
+    NSString *s=g_stamp?[g_stamp stringFromDate:[NSDate date]]:@"";
+    pthread_mutex_unlock(&g_mutex);
+    return s;}
 static int g_crash_fd=-1;
 static void ac4_write_file_sync(NSString *name, NSString *text, BOOL append){
     NSString *p=ac4_log_path(name); if(!p)return;
@@ -262,20 +276,46 @@ static void ac4_write_file_sync(NSString *name, NSString *text, BOOL append){
             ac4_trim_fd_tail(fd,(unsigned long long)sz,
                              kAC4LogRuntimeKeep); }
     fsync(fd); close(fd);}
-void AC4StageSet(const char *stage){
-    if(!stage)return; strncpy(g_stage,stage,sizeof(g_stage)-1);
+/* Caller holds g_stage_mutex. */
+static void ac4_stage_write_locked(const char *stage){
+    strncpy(g_stage,stage,sizeof(g_stage)-1);
+    g_stage[sizeof(g_stage)-1]='\0';
     if(!g_started)AC4LogStart();
     ac4_write_file_sync(@"ac4-stage.txt",
         [NSString stringWithFormat:@"%@ stage=%s\n",
-         [g_stamp stringFromDate:[NSDate date]],g_stage],NO);
+         ac4_stamp_now(),g_stage],NO);
     AC4Log(@"AC4 stage: %s",g_stage);}
+void AC4StageSet(const char *stage){
+    if(!stage)return;
+    pthread_mutex_lock(&g_stage_mutex);
+    g_stage_gen++; /* supersedes any queued heartbeat */
+    ac4_stage_write_locked(stage);
+    pthread_mutex_unlock(&g_stage_mutex);}
+void AC4StageHeartbeat(const char *stage){
+    if(!stage)return;
+    NSString *copy=[NSString stringWithUTF8String:stage];
+    if(!copy)return;
+    pthread_mutex_lock(&g_stage_mutex);
+    if(g_hb_pending){pthread_mutex_unlock(&g_stage_mutex);return;}
+    g_hb_pending=1;
+    uint64_t gen=g_stage_gen;
+    pthread_mutex_unlock(&g_stage_mutex);
+    static dispatch_queue_t q; static dispatch_once_t once;
+    dispatch_once(&once,^{q=dispatch_queue_create(
+        "ac4.stage-heartbeat",DISPATCH_QUEUE_SERIAL);});
+    dispatch_async(q,^{
+        pthread_mutex_lock(&g_stage_mutex);
+        g_hb_pending=0;
+        if(gen==g_stage_gen){g_stage_gen++;
+            ac4_stage_write_locked(copy.UTF8String);}
+        pthread_mutex_unlock(&g_stage_mutex);});}
 void AC4LogBake(NSString *format,...){
     va_list ap;va_start(ap,format);
     NSString *line=[[NSString alloc]initWithFormat:format arguments:ap];va_end(ap);
     if(!g_started)AC4LogStart();
     ac4_write_file_sync(@"ac4-bake.log",
         [NSString stringWithFormat:@"%@ %@\n",
-         [g_stamp stringFromDate:[NSDate date]],line],YES);
+         ac4_stamp_now(),line],YES);
     AC4Log(@"%@",line);}
 static void ac4_signal_handler(int sig){
     if(g_crash_fd>=0){
@@ -320,7 +360,7 @@ void AC4CrashInstall(void){
 void AC4SessionAppend(NSString *line){
     if(!g_started)AC4LogStart();
     NSString *stamped=[NSString stringWithFormat:@"%@ %@\n",
-        [g_stamp stringFromDate:[NSDate date]],line];
+        ac4_stamp_now(),line];
     ac4_write_file_sync(@"ac4-session.log",stamped,YES);
     /* ac4_write_file_sync caps at runtime 240KB; session file is
      * one short line per verdict, trim harder to 32KB tail. */
