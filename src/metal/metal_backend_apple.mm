@@ -245,6 +245,7 @@ struct Global {
     id<MTLComputeCommandEncoder> cenc = nil;
     id<MTLBlitCommandEncoder> benc = nil;
     Ac4MetalHandle pass_rtv[8] = {}; uint32_t pass_nrtv = 0; Ac4MetalHandle pass_dsv = 0;
+    id<MTLTexture> pass_tex[8] = {}; id<MTLTexture> pass_ds_tex = nil; /* 0.96 */
     Ac4MetalHandle swapchain_h = 0; /* phase59 fallback attachment */
     id<MTLBuffer> placeholder_buf = nil; /* phase59 unbound-slot guard */
     id<MTLTexture> placeholder_tex = nil;
@@ -2099,9 +2100,17 @@ bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
 }
 bool pass_matches(const EffRT &e) { /* round3 hoist */
     if (!G.renc) return false;
-    if (G.pass_nrtv != e.nrtv || G.pass_dsv != e.dsv) return false;
-    for (uint32_t i = 0; i < e.nrtv; i++) if (G.pass_rtv[i] != e.rtv[i]) return false;
-    return true;
+    /* 0.96: identity = resolved attachment texture, not RTV
+     * handle. Different views of one resource (or trailing
+     * null slots) reopened the identical descriptor with
+     * Load+Store + full rebind. Any texture difference still
+     * breaks, so semantics are identical by construction. */
+    for (uint32_t i = 0; i < 8; i++) {
+        id<MTLTexture> t = (i < e.nrtv && e.rtv[i]) ? tex_of(e.rtv[i]) : nil;
+        if (t != G.pass_tex[i]) return false;
+    }
+    id<MTLTexture> ds = e.dsv ? tex_of(e.dsv) : nil;
+    return ds == G.pass_ds_tex;
 }
 id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         const EffRT &eff) { /* round3 hoist */
@@ -2116,6 +2125,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     id<MTLCommandBuffer> cb = ensure_cb(); if (!cb) return nil;
     MTLRenderPassDescriptor *pd = pass_desc_template(); /* 0.93 reuse */
     bool any = false; NSUInteger aw=0,ah=0,asc=0;
+    id<MTLTexture> attached[8] = {}; id<MTLTexture> attached_ds = nil; /* 0.96 */
     uint32_t ncolor = 0; bool any_load = false; /* round4 */
     bool any_clear = false, has_ds = false; /* round13 */
     uint64_t load_bytes = 0;
@@ -2126,6 +2136,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         else if (t.width!=aw||t.height!=ah||t.sampleCount!=asc) { logf_throttled("rtv size/sample mismatch skipped",eff.rtv[i]); continue; }
         auto *att = pd.colorAttachments[i];
         att.texture = t; att.storeAction = MTLStoreActionStore; any = true;
+        attached[i] = t; /* 0.96 */
         ncolor++;
         G.stats.attach_store_bytes += (uint64_t)t.width * t.height *
             bpp_for_mtl((uint32_t)t.pixelFormat); /* round4 */
@@ -2155,7 +2166,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         if (t) {
             has_ds = true; /* round13 */
             if (!aw) { aw = t.width; ah = t.height; asc = t.sampleCount; }
-            pd.depthAttachment.texture = t;
+            pd.depthAttachment.texture = t; attached_ds = t; /* 0.96 */
             pd.depthAttachment.storeAction = MTLStoreActionStore; any = true;
             G.stats.attach_bytes += (uint64_t)t.width * t.height *
                 bpp_for_mtl((uint32_t)t.pixelFormat) * 2; /* phase93 */
@@ -2234,7 +2245,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     }
     G.pass_draws = 0; /* phase93 */
     G.pass_nrtv = eff.nrtv; G.pass_dsv = eff.dsv;
-    for (int i = 0; i < 8; i++) G.pass_rtv[i] = eff.rtv[i];
+    for (int i = 0; i < 8; i++) { G.pass_rtv[i] = eff.rtv[i];
+        G.pass_tex[i] = attached[i]; } /* 0.96 */
+    G.pass_ds_tex = attached_ds;
     return G.renc;
 }
 /* Phase 71: resolve a CB's ring slice at draw/dispatch encode
@@ -2348,7 +2361,11 @@ void bind_cb(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex,
             continue; }
         NSUInteger off = 0;
         id<MTLBuffer> buf = cb_latest(b, &off);
-        if (!buf) continue;
+        if (!buf) { /* 0.96: nil-fetch fault class, placeholder */
+            if (G.placeholder_buf)
+                bc_set_buf(enc, vertex, G.placeholder_buf, 0,
+                           (NSUInteger)slot);
+            continue; }
         if (off + 16 > buf.length) { logf_throttled("cb offset oob placeholder",slot,(uint32_t)off);
             if (G.placeholder_buf) bc_set_buf(enc, vertex, G.placeholder_buf, 0, (NSUInteger)slot);
             continue; }
@@ -2373,6 +2390,29 @@ NSUInteger buf_view_offset(Ac4MetalHandle h, id<MTLBuffer> b) {
         return 0;
     }
     return (NSUInteger)off;
+}
+/* 0.96: class-owned slot gets its class placeholder from the
+ * class loops in apply_render_state; binding the generic
+ * placeholder first only churned the bc-cache (2 encodes/draw/
+ * slot, never cache-stable). Skip generic there; final bound
+ * state identical, fault guard intact. */
+bool slot_in(const std::vector<int> &v, int slot) {
+    for (int x : v) if (x == slot) return true;
+    return false;
+}
+bool class_tex_owned(const ResPtr &sh, int slot) {
+    if (!sh || sh->placeholder) return false;
+    if (slot_in(sh->depth_tex_slots, slot) && G.placeholder_depth_tex)
+        return true;
+    if (slot_in(sh->tex3d_tex_slots, slot) && G.placeholder_tex3d)
+        return true;
+    if (slot_in(sh->ms_tex_slots, slot) && G.placeholder_ms_tex)
+        return true;
+    if (slot_in(sh->cube_tex_slots, slot) && G.placeholder_cube_tex)
+        return true;
+    if (slot_in(sh->array_tex_slots, slot) && G.placeholder_array_tex)
+        return true;
+    return false;
 }
 void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex,
                       const ResPtr &sh) {
@@ -2404,7 +2444,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
         id<MTLBuffer> b = (!t && h) ? buf_of(h) : nil;
         if (want_tex) {
             if (t) bc_set_tex(enc, vertex, t, (NSUInteger)slot);
-            else if (G.placeholder_tex) {
+            else if (G.placeholder_tex && !class_tex_owned(sh, slot)) {
                 G.stats.placeholder_srv_binds++; /* round2 */
                 bc_set_tex(enc, vertex, G.placeholder_tex, (NSUInteger)slot); }
         }
@@ -2422,6 +2462,11 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
         int slot = __builtin_ctz(samp_mask);
         samp_mask &= samp_mask - 1;
         ResPtr s = find_res(c.sampler[stage][slot]);
+        bool cmp_owned = sh && !sh->placeholder &&
+            slot_in(sh->cmp_sampler_slots, slot) &&
+            G.placeholder_cmp_sampler &&
+            !(s && s->sampler_state && s->sampler_comparison);
+        if (cmp_owned) continue; /* 0.96 class loop binds it */
         id<MTLSamplerState> ss = (s && s->sampler_state) ? s->sampler_state : G.default_sampler;
         if (!ss) continue;
         bc_set_samp(enc, vertex, ss, (NSUInteger)slot);
@@ -2768,7 +2813,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
          * placeholder (was stale encoder binding). Class
          * placeholders below overwrite typed classes. */
         bool parsed = psh && psh->slots_parsed;
-        if (!t && G.placeholder_tex &&
+        if (!t && G.placeholder_tex && !class_tex_owned(psh, 16 + slot) &&
             (!parsed || (psh->slot_tex_mask & (1u << (16 + slot)))))
             bc_set_tex(enc, false, G.placeholder_tex,
                        (NSUInteger)(16 + slot));
@@ -3430,7 +3475,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         const CbBind &b = c.cb[AC4_STAGE_CS][slot]; if (!b.h) continue;
         NSUInteger off = 0;
         id<MTLBuffer> buf = cb_latest(b, &off); /* phase71: latest */
-        if (buf && off < buf.length) [enc setBuffer:buf offset:off
+        if (buf && off + 16 <= buf.length) [enc setBuffer:buf offset:off /* 0.96 */
                         atIndex:(NSUInteger)slot];
     }
     for (int slot = 0; slot < 31; slot++) {
@@ -4208,7 +4253,7 @@ bool alloc_ring_slice(uint32_t bytes, id<MTLBuffer> *out_buf,
                       bool *out_is_seg) {
     if (!G.ring[G.ring_seg]) return false;
     uint32_t aligned = ac4_metal_ring_align(bytes);
-    if (G.ring_cursor + aligned > G.ring_seg_bytes) {
+    if (G.ring_cursor + aligned + 65536 > G.ring_seg_bytes) { /* 0.96 end guard */
         uint32_t mask = 0;
         for (int i = 0; i < 3; i++)
             if (G.ring_inflight[i].load() > 0) mask |= (1u << i);
@@ -4218,7 +4263,7 @@ bool alloc_ring_slice(uint32_t bytes, id<MTLBuffer> *out_buf,
             G.stats.ring_seg_switches++;
         }
     }
-    if (G.ring_cursor + aligned <= G.ring_seg_bytes) {
+    if (G.ring_cursor + aligned + 65536 <= G.ring_seg_bytes) { /* 0.96: shader struct/VB fetch may read past guest size (D3D OOB=0); backing stores have +64KB pad, ring slices had none -> segment-end page fault */
         *out_off = G.ring_cursor; G.ring_cursor += aligned;
         G.ring_touched_mask |= (1u << G.ring_seg);
         *out_buf = G.ring[G.ring_seg];
@@ -4231,12 +4276,12 @@ bool alloc_ring_slice(uint32_t bytes, id<MTLBuffer> *out_buf,
     Global::OvfChunk *chunk = nullptr;
     for (auto &ch : G.ovf_chunks) {
         if (ch.gen == G.commit_seq_next &&
-            ch.cursor + aligned <= ch.cap) { chunk = &ch; break; }
+            ch.cursor + aligned + 65536 <= ch.cap) { chunk = &ch; break; } /* 0.96 */
     }
     if (!chunk) for (auto &ch : G.ovf_chunks) {
         if (ch.gen < G.commit_seq_next && ch.gen <= done &&
             G.stats.presents >= ch.last_present + 3 &&
-            aligned <= ch.cap) {
+            aligned + 65536 <= ch.cap) { /* 0.96 */
             ch.cursor = 0; ch.gen = G.commit_seq_next;
             chunk = &ch; break;
         }
@@ -4244,7 +4289,7 @@ bool alloc_ring_slice(uint32_t bytes, id<MTLBuffer> *out_buf,
     /* 0.92: overflow cap 32->64MB (0.91 ring-full x620000
      * backing maps; see AC4Settings cbRingMB). */
     if (!chunk && G.ovf_live_bytes < (64ull << 20)) {
-        uint32_t cap = std::max(2u << 20, aligned);
+        uint32_t cap = std::max(2u << 20, aligned + 65536); /* 0.96 */
         id<MTLBuffer> nb = [G.device newBufferWithLength:cap
             options:MTLResourceStorageModeShared];
         if (nb) {
@@ -4255,7 +4300,7 @@ bool alloc_ring_slice(uint32_t bytes, id<MTLBuffer> *out_buf,
             chunk = &G.ovf_chunks.back();
         }
     }
-    if (chunk && chunk->cursor + aligned <= chunk->cap) {
+    if (chunk && chunk->cursor + aligned + 65536 <= chunk->cap) { /* 0.96 */
         *out_off = chunk->cursor;
         chunk->cursor += aligned;
         chunk->last_present = G.stats.presents;
