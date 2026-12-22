@@ -1089,6 +1089,14 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           present_cb_errors, cs_bind_calls,
                           cs_ph_binds, copy_break_skipped,
                           attach_stencil_bytes;
+                 /* 0.99 (appended): GPU-saturation frame skip,
+                  * learned DontCare load, fragment-pixel census,
+                  * top-PS by RT pixels (snapshot-filled). */
+                 uint64_t skip_frames, skip_draws,
+                          dc_load_passes, dc_load_bytes,
+                          dc_learned, dc_unlearned,
+                          pass_pixels, quad_pixels;
+                 uint64_t ps_top_fnv[4], ps_top_mpix[4];
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting

@@ -370,7 +370,15 @@ struct Global {
     std::atomic<uint32_t> seg_limit{16};
     std::atomic<uint64_t> seg_limit_until{0};
     struct OpEnt { uint32_t kind=0,a=0,b=0; };
-    OpEnt op_ring[128]; uint32_t op_n = 0;
+    OpEnt op_ring[1024]; uint32_t op_n = 0; /* 0.99: whole scene frame (~950 draws); 128 truncated every fault */
+    /* 0.99 frame-skip + DontCare-learn + PS pixel census */
+    bool skip_encode = false; uint32_t skip_streak = 0;
+    std::atomic<uint64_t> gpu_ms_last{0};
+    std::unordered_set<uint64_t> dc_sigs;
+    uint64_t pass_sig = 0; bool pass_dc_applied = false;
+    bool pass_first_blend_off = false, pass_first_depth_off = false;
+    uint32_t pass_first_ps = 0;
+    std::unordered_map<uint32_t, uint64_t> ps_pixels;
     std::atomic<uint64_t> q_keys[8]{};
     std::atomic<uint64_t> q_fault_keys[8]{};
     std::atomic<uint32_t> q_fault_n[8]{};
@@ -672,9 +680,9 @@ bool quarantined(uint64_t key) {
     return false;
 }
 void note_op(uint32_t kind, uint32_t a, uint32_t b) {
-    if (G.op_n < 128) G.op_ring[G.op_n++] = {kind,a,b};
-    else { memmove(&G.op_ring[0], &G.op_ring[1], 127*sizeof(G.op_ring[0]));
-           G.op_ring[127] = {kind,a,b}; }
+    if (G.op_n < 1024) G.op_ring[G.op_n++] = {kind,a,b};
+    else { memmove(&G.op_ring[0], &G.op_ring[1], 1023*sizeof(G.op_ring[0]));
+           G.op_ring[1023] = {kind,a,b}; }
 }
 void maybe_commit_segment() {
     /* 0.98 UNDO 0.97 segment commits exactly (Hamza red line: fix
@@ -753,6 +761,31 @@ void end_encoders() {
             G.stats.dontcare_cand_passes++;
             G.stats.dontcare_cand_bytes += G.pass_load_bytes;
         }
+        /* 0.99 learned DontCare load: 0.98 dontcare_cand
+         * 71328 passes/97455MB upper bound, attach_ld
+         * 161MB/pf. A pass signature (attachment tex set)
+         * whose first draw is a fullscreen quad, blend off,
+         * full write mask, depth/stencil cannot reject, PS
+         * has no discard: loaded color is overwritten unread
+         * on every pixel, so next identical pass loads
+         * DontCare. Any shape change unlearns. DS load kept. */
+        if (G.pass_sig && G.pass_ncolor) {
+            bool ok = G.pass_first_seen &&
+                G.pass_first_verts > 0 && G.pass_first_verts <= 6 &&
+                G.pass_first_vp_full && G.pass_first_sc_full &&
+                G.pass_first_blend_off && G.pass_first_depth_off;
+            if (ok && !G.dc_sigs.count(G.pass_sig)) {
+                if (G.dc_sigs.size() > 4096) G.dc_sigs.clear();
+                G.dc_sigs.insert(G.pass_sig);
+                G.stats.dc_learned++;
+            } else if (!ok && G.pass_first_seen &&
+                       G.dc_sigs.erase(G.pass_sig)) {
+                G.stats.dc_unlearned++;
+            }
+        }
+        G.pass_sig = 0; G.pass_dc_applied = false;
+        G.pass_first_blend_off = G.pass_first_depth_off = false;
+        G.pass_first_ps = 0;
         G.pass_ncolor = 0; G.pass_w = G.pass_h = 0;
         G.pass_has_ds = G.pass_any_load = G.pass_any_clear =
             G.pass_ds_atlas = G.pass_first_seen =
@@ -869,7 +902,7 @@ void commit_cb(bool wait) {
         uint64_t cb_gen = G.queue_gen.load(); /* 0.97 */
         uint32_t seg_passes_done = G.seg_passes; G.seg_passes = 0;
         (void)seg_passes_done;
-        struct OpsCap { Global::OpEnt v[128]; } ops_cap;
+        struct OpsCap { Global::OpEnt v[1024]; } ops_cap;
         uint32_t ops_n = G.op_n;
         memcpy(ops_cap.v, G.op_ring, ops_n * sizeof(ops_cap.v[0]));
         G.op_n = 0;
@@ -884,7 +917,7 @@ void commit_cb(bool wait) {
                  * the verdict; reject implausible spans. */
                 uint64_t gms = (uint64_t)((buf.GPUEndTime -
                     buf.GPUStartTime) * 1000.0);
-                G.gpu_ms_sum.fetch_add(gms); G.gpu_cb_n.fetch_add(1);
+                G.gpu_ms_sum.fetch_add(gms); G.gpu_cb_n.fetch_add(1); G.gpu_ms_last.store(gms);
                 uint64_t cur = G.gpu_ms_max.load();
                 while (gms > cur && !G.gpu_ms_max.compare_exchange_weak(cur, gms)) {}
                 if (gms > 100) { /* phase93 slow-CB composition */
@@ -929,6 +962,11 @@ void commit_cb(bool wait) {
                     uint64_t k0 = key_of(ops_cap.v[0]); bool same = k0 != 0;
                     for (uint32_t i=1;i<ops_n;i++)
                         if (key_of(ops_cap.v[i]) != k0) same = false;
+                    { uint32_t dk=0; for (uint32_t i=0;i<ops_n;i++){ bool seen=false;
+                        for (uint32_t j=0;j<i;j++) if (key_of(ops_cap.v[j])==key_of(ops_cap.v[i])) {seen=true;break;}
+                        if (!seen) dk++; }
+                      fprintf(stderr, "[ac4-metal] fault cb distinct=%u mid=%u/%08x/%08x\n",
+                        dk, ops_cap.v[ops_n/2].kind, ops_cap.v[ops_n/2].a, ops_cap.v[ops_n/2].b); }
                     fprintf(stderr, "[ac4-metal] fault cb ops=%u "
                         "first=%u/%08x/%08x last=%u/%08x/%08x "
                         "same_key=%d isolate=%u\n", ops_n,
@@ -1324,6 +1362,8 @@ bool load_shader_function(ResPtr r) {
                 &r->slot_samp_mask) != 0; /* phase93 */
             r->class_flags =
                 ac4_metal_shader_class_flags(src.c_str());
+            if (src.find("discard_fragment") != std::string::npos)
+                r->class_flags |= 0x10000u; /* 0.99 DontCare guard */
             r->color_outputs =
                 ac4_metal_color_outputs(src.c_str()); /* round16 */
             { size_t cp = src.find("_count [[buffer(30)]]");
@@ -1462,7 +1502,7 @@ void restore_shader_meta(ResPtr r) {
           r->slots_parsed = sm->second[3] != 0; } }
     { auto cf = G.class_by_fnv.find(r->fnv); /* round16 */
       if (cf != G.class_by_fnv.end()) {
-          r->class_flags = cf->second & 0xffu;
+          r->class_flags = cf->second & 0x100ffu; /* 0.99 +discard bit */
           r->color_outputs = (cf->second >> 8) & 0xffu; } }
     auto tg = G.tg_by_fnv.find(r->fnv);
     if (tg != G.tg_by_fnv.end()) {
@@ -2217,6 +2257,13 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     id<MTLCommandBuffer> cb = ensure_cb(); if (!cb) return nil;
     MTLRenderPassDescriptor *pd = pass_desc_template(); /* 0.93 reuse */
     bool any = false; NSUInteger aw=0,ah=0,asc=0;
+    uint64_t dc_sig = 1469598103934665603ull; /* 0.99 */
+    for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
+        dc_sig ^= (uint64_t)(uintptr_t)tex_of(eff.rtv[i]);
+        dc_sig *= 1099511628211ull; }
+    dc_sig ^= (uint64_t)(uintptr_t)(eff.dsv ? tex_of(eff.dsv) : nil)
+              + eff.nrtv;
+    bool dc_apply = G.dc_sigs.count(dc_sig) != 0;
     id<MTLTexture> attached[8] = {}; id<MTLTexture> attached_ds = nil; /* 0.96 */
     uint32_t ncolor = 0; bool any_load = false; /* round4 */
     bool any_clear = false, has_ds = false; /* round13 */
@@ -2243,6 +2290,13 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                                                cl->second[2], cl->second[3]);
             any_clear = true; /* round13 */
             G.clear_rtv.erase(cl);
+            G.stats.attach_bytes -= (uint64_t)t.width * t.height *
+                bpp_for_mtl((uint32_t)t.pixelFormat);
+        } else if (dc_apply) { /* 0.99 learned DontCare */
+            att.loadAction = MTLLoadActionDontCare;
+            G.stats.dc_load_passes++;
+            G.stats.dc_load_bytes += (uint64_t)t.width * t.height *
+                bpp_for_mtl((uint32_t)t.pixelFormat);
             G.stats.attach_bytes -= (uint64_t)t.width * t.height *
                 bpp_for_mtl((uint32_t)t.pixelFormat);
         } else { att.loadAction = MTLLoadActionLoad; any_load = true;
@@ -2336,6 +2390,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         else G.stats.ds_only_small++;
     }
     G.pass_draws = 0; /* phase93 */
+    G.pass_sig = dc_sig; G.pass_dc_applied = dc_apply; /* 0.99 */
+    G.stats.pass_pixels += (uint64_t)aw * ah; /* 0.99 */
     G.pass_nrtv = eff.nrtv; G.pass_dsv = eff.dsv;
     for (int i = 0; i < 8; i++) { G.pass_rtv[i] = eff.rtv[i];
         /* 0.97: snapshot eff-resolved tex, not attached[] (nil
@@ -3139,6 +3195,30 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
          c.vp[0][3] == (float)G.pass_h);
     ResPtr raster = find_res(c.raster);
     bool scissor = raster && raster->raster.scissor;
+    { /* 0.99 DontCare learn inputs (first draw only) */
+      ResPtr bl = (c.blend_res_h == c.blend) ? c.blend_res
+                  : find_res(c.blend);
+      bool boff = !c.blend || (bl && !bl->blend.alpha_to_coverage);
+      if (boff && bl) for (uint32_t i = 0; i < G.pass_ncolor && i < 8; i++)
+          if (bl->blend.rt[i].enable || bl->blend.rt[i].mask != 0xf)
+              boff = false;
+      ResPtr psh99 = (c.shader_res_h[AC4_STAGE_PS] ==
+                      c.shader[AC4_STAGE_PS])
+          ? c.shader_res[AC4_STAGE_PS]
+          : find_res(c.shader[AC4_STAGE_PS]);
+      if (psh99 && (psh99->class_flags & 0x10000u)) boff = false;
+      G.pass_first_ps = psh99 ? psh99->fnv : 0;
+      G.pass_first_blend_off = boff;
+      bool doff = !G.pass_has_ds;
+      if (!doff) {
+          ResPtr dp = (c.depth_res_h == c.depth) ? c.depth_res
+                      : find_res(c.depth);
+          if (dp && dp->words.size() > 3)
+              doff = (!dp->words[0] || dp->words[2] == 8) &&
+                     !dp->words[3];
+      }
+      G.pass_first_depth_off = doff;
+    }
     G.pass_first_sc_full = !scissor || !c.nsc ||
         (c.sc[0][0] <= 0 && c.sc[0][1] <= 0 &&
          c.sc[0][2] >= (int32_t)G.pass_w &&
@@ -3213,10 +3293,24 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
         ? c.blend_res : find_res(c.blend);
     if (blend && blend->blend.rt[0].enable)
         G.stats.blend_on_draws++;
+    if (verts_or_indices > 0 && verts_or_indices <= 6 &&
+        instances <= 1) { /* 0.99 quad fragment census */
+        id<MTLTexture> qt = eff.nrtv ? tex_of(eff.rtv[0])
+            : (eff.dsv ? tex_of(eff.dsv) : nil);
+        if (qt) {
+            uint64_t pix = (uint64_t)qt.width * qt.height;
+            G.stats.quad_pixels += pix;
+            if (psh) {
+                if (G.ps_pixels.size() > 8192) G.ps_pixels.clear();
+                G.ps_pixels[psh->fnv] += pix;
+            }
+        }
+    }
 }
 void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                uint32_t start_instance, bool indexed, uint32_t indices,
                uint32_t start_index, int32_t base_vertex) {
+    if (G.skip_encode) { G.stats.skip_draws++; return; } /* 0.99 */
     if (instances > (1u<<20)) { /* phase74 garbage-count guard */
         logf_throttled("draw instances clamped", instances, verts);
         instances = 1u<<20;
@@ -3498,6 +3592,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
     }
 }
 void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
+    if (G.skip_encode) { G.stats.skip_draws++; return; } /* 0.99 */
     ResPtr cs = cached_res(c.shader_res[AC4_STAGE_CS],
         c.shader_res_h[AC4_STAGE_CS], c.shader[AC4_STAGE_CS]);
     /* Round17: zero-dimension Dispatch is a D3D11 no-op
@@ -5155,6 +5250,27 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
         }
     } else if (G.present_dirty) G.stats.present_blit_retries++;
     G.stats.presents++;
+    { /* 0.99 GPU-saturation frame skip: 0.98 scene CB
+       * gpu 3.5-7.3s, sem2 full, 200ms commit wait then
+       * whole frame discarded (disc322 tout230), ring
+       * segments all inflight (ring_full526670, backing
+       * maps227158), RAM1863. Encoding frames the GPU
+       * cannot run only wastes CPU/ring/RAM and presents
+       * torn RTs. When both CB slots are inflight and the
+       * last completed CB took >200ms GPU, skip encoding
+       * up to 3 frames (guest logic/sound/control run,
+       * present blits the last completed swapchain), then
+       * encode one. Menu gpu~20ms/inflight<2: never skips. */
+      bool was_skip = G.skip_encode;
+      if (was_skip) usleep(16000); /* pace, no spin */
+      if (G.cb_inflight.load() >= 2 &&
+          G.gpu_ms_last.load() > 200 && G.skip_streak < 3) {
+          G.skip_encode = true; G.skip_streak++;
+          G.stats.skip_frames++;
+      } else {
+          G.skip_encode = false; G.skip_streak = 0;
+      }
+    }
     /* Phase 74: runtime-created pipelines were added to the
      * binary archive in memory but never serialized (only bake
      * did), so every launch recompiled scene pipelines mid-load.
@@ -7344,6 +7460,19 @@ void ac4_metal_stats(Ac4MetalStats *out) {
       last.discarded_frames = G.cb_timeouts.load() +
           last.background_discards +
           last.present_drawable_skipped_inflight; }
+    { /* 0.99 top quad PS by RT pixels */
+      uint64_t bf[4] = {}, bp[4] = {};
+      for (auto &kv : G.ps_pixels) {
+          uint64_t p = kv.second;
+          for (int i = 0; i < 4; i++) if (p > bp[i]) {
+              for (int j = 3; j > i; j--) { bp[j]=bp[j-1]; bf[j]=bf[j-1]; }
+              bp[i] = p; bf[i] = kv.first; break; }
+      }
+      for (int i = 0; i < 4; i++) {
+          last.ps_top_fnv[i] = bf[i];
+          last.ps_top_mpix[i] = bp[i] >> 20;
+      }
+    }
     *out = last;
     out->cb_inflight = G.cb_inflight.load();
     out->cb_completed = G.cb_completed.load();

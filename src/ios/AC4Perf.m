@@ -316,7 +316,8 @@ static NSString *AC4BuildVer(void){
                "pipe_fail_distinct=%llu pipe_fail_first=%08x/%08x "
                "pressure_freed_mb=%llu drawable_wait_max_ms=%llu "
                "prebuild93=cap%llu/passdesc%llu/%llu/vtxdesc%llu/%llu/fnkept%llu "
-               "seg97=commits%llu/disc%llu/faultops%llu/isolate%llu/qkeys%llu/qskip%llu/stale%llu/perr%llu/csbind%llu/csph%llu/copybrk%llu ",
+               "seg97=commits%llu/disc%llu/faultops%llu/isolate%llu/qkeys%llu/qskip%llu/stale%llu/perr%llu/csbind%llu/csph%llu/copybrk%llu "
+               "v99=skip%llu/%llu dc%llu/%llumb/learn%llu/unlearn%llu passpix%llu quadpix%llu topps=%08llx:%llu,%08llx:%llu,%08llx:%llu,%08llx:%llu ",
                blocks,
                (unsigned long long)(st.present_blits - _vBlits),
                (unsigned long long)(st.skipped_no_pipeline - _vSkipPipe),
@@ -421,7 +422,23 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.present_cb_errors,
                (unsigned long long)st.cs_bind_calls,
                (unsigned long long)st.cs_ph_binds,
-               (unsigned long long)st.copy_break_skipped);
+               (unsigned long long)st.copy_break_skipped,
+               (unsigned long long)st.skip_frames,
+               (unsigned long long)st.skip_draws,
+               (unsigned long long)st.dc_load_passes,
+               (unsigned long long)(st.dc_load_bytes >> 20),
+               (unsigned long long)st.dc_learned,
+               (unsigned long long)st.dc_unlearned,
+               (unsigned long long)(st.pass_pixels >> 20),
+               (unsigned long long)(st.quad_pixels >> 20),
+               (unsigned long long)st.ps_top_fnv[0],
+               (unsigned long long)st.ps_top_mpix[0],
+               (unsigned long long)st.ps_top_fnv[1],
+               (unsigned long long)st.ps_top_mpix[1],
+               (unsigned long long)st.ps_top_fnv[2],
+               (unsigned long long)st.ps_top_mpix[2],
+               (unsigned long long)st.ps_top_fnv[3],
+               (unsigned long long)st.ps_top_mpix[3]);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
