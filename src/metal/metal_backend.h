@@ -1097,6 +1097,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           dc_learned, dc_unlearned,
                           pass_pixels, quad_pixels;
                  uint64_t ps_top_fnv[4], ps_top_mpix[4];
+                 /* 1.00 phase101 (appended): learned store
+                  * DontCare (overwrite-unread x2), stencil-unused
+                  * sig DontCare, bind-plan skip, fault top key. */
+                 uint64_t store_dc_passes, store_dc_bytes,
+                          store_learned, store_unlearned,
+                          store_waste_passes, store_waste_bytes,
+                          stencil_dc_passes, stencil_dc_bytes,
+                          stencil_learned, stencil_unlearned,
+                          bind_plan_skip, bind_plan_miss,
+                          ph_srv_cache_hits,
+                          fault_distinct, fault_top_repeat,
+                          fault_top_key;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -1306,6 +1318,23 @@ static inline int ac4_metal_dontcare_candidate(int any_load,
  * behaviour), 1 zero, 2 partial. Metal render encoders have
  * no dynamic sample-mask state (fragment [[sample_mask]]
  * only), so classes 1/2 are counted, not applied. */
+/* 1.00 store-DontCare learning (host-tested): a pending
+ * attachment write is wasted iff nothing read it (SRV/UAV/
+ * copy/resolve/present) before the next attach of the same
+ * texture AND that attach does not Load it (clear/DontCare
+ * load overwrites unread). Two consecutive wasted cycles
+ * learn; any read/Load cycle unlearns. Swapchain/MSAA are
+ * excluded by the caller, never by this helper. */
+static inline int ac4_metal_store_wasted(int pending,int read,
+        int next_load_is_load){
+    return pending&&!read&&!next_load_is_load; }
+static inline int ac4_metal_store_learned(uint32_t waste_streak){
+    return waste_streak>=2; }
+/* Stencil-unused sig learning: same x2 rule; a pass whose
+ * draws never enable stencil (and no stencil clear) does
+ * not consume loaded stencil, so load+store DontCare. */
+static inline int ac4_metal_stencil_dc_learned(uint32_t unused_streak){
+    return unused_streak>=2; }
 static inline int ac4_metal_sample_mask_class(uint32_t mask){
     if(mask==0xffffffffu) return 0;
     return mask?2:1; }

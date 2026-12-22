@@ -426,6 +426,16 @@ int main(void){
  assert(!ac4_metal_dontcare_candidate(1,6,0,1)); /* vp sub */
  assert(!ac4_metal_dontcare_candidate(1,6,1,0)); /* scissor */
  assert(!ac4_metal_dontcare_candidate(1,0,1,1));
+ assert(ac4_metal_store_wasted(1,0,0));
+ assert(!ac4_metal_store_wasted(0,0,0)); /* no pending write */
+ assert(!ac4_metal_store_wasted(1,1,0)); /* sampled/copied */
+ assert(!ac4_metal_store_wasted(1,0,1)); /* next pass Loads */
+ assert(!ac4_metal_store_learned(0));
+ assert(!ac4_metal_store_learned(1));
+ assert(ac4_metal_store_learned(2));
+ assert(ac4_metal_store_learned(5));
+ assert(!ac4_metal_stencil_dc_learned(1));
+ assert(ac4_metal_stencil_dc_learned(2));
  assert(ac4_metal_sample_mask_class(0xffffffffu)==0);
  assert(ac4_metal_sample_mask_class(0)==1);
  assert(ac4_metal_sample_mask_class(0x5)==2);

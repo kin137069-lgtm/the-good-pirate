@@ -379,6 +379,25 @@ struct Global {
     bool pass_first_blend_off = false, pass_first_depth_off = false;
     uint32_t pass_first_ps = 0;
     std::unordered_map<uint32_t, uint64_t> ps_pixels;
+    /* 1.00 learned store DontCare: per-texture pending-write
+     * track (kind 0 color, 1 depth; stencil has its own sig
+     * learning below because sampling depth must not mark
+     * stencil read and our stencil Load is unconditional).
+     * Key = tex ptr mixed with kind; w/h/fmt validate against
+     * pointer reuse, release erases. */
+    struct StoreTrack { uint32_t w=0,h=0,fmt=0,streak=0;
+        bool pending=false, read=false, learned=false,
+             applied=false; uint64_t bytes=0; };
+    std::unordered_map<uint64_t, StoreTrack> store_track;
+    std::unordered_map<uint64_t, uint32_t> stencil_unused_streak;
+    std::unordered_set<uint64_t> stencil_dc_sigs;
+    bool pass_stencil_used=false, pass_stencil_dc=false,
+         pass_has_stencil=false;
+    /* 1.00 bind-plan skip: last identical declared-bind hash
+     * in the live encoder (cleared in end_encoders) + res
+     * generation bumped on release (handle-reuse guard). */
+    uint64_t bind_plan_hash=0, res_gen=1, bind_plan_gen=0;
+    bool bind_plan_valid=false;
     std::atomic<uint64_t> q_keys[8]{};
     std::atomic<uint64_t> q_fault_keys[8]{};
     std::atomic<uint32_t> q_fault_n[8]{};
@@ -783,6 +802,27 @@ void end_encoders() {
                 G.stats.dc_unlearned++;
             }
         }
+        /* 1.00 stencil-unused sig learning (x2, see header). */
+        if (G.pass_sig && G.pass_has_stencil) {
+            if (G.pass_stencil_used) {
+                if (G.stencil_dc_sigs.erase(G.pass_sig))
+                    G.stats.stencil_unlearned++;
+                G.stencil_unused_streak[G.pass_sig] = 0;
+            } else {
+                if (G.stencil_unused_streak.size() > 4096) {
+                    G.stencil_unused_streak.clear();
+                    G.stencil_dc_sigs.clear();
+                }
+                uint32_t st = ++G.stencil_unused_streak[G.pass_sig];
+                if (ac4_metal_stencil_dc_learned(st) &&
+                    !G.stencil_dc_sigs.count(G.pass_sig)) {
+                    G.stencil_dc_sigs.insert(G.pass_sig);
+                    G.stats.stencil_learned++;
+                }
+            }
+        }
+        G.pass_has_stencil = G.pass_stencil_used =
+            G.pass_stencil_dc = false;
         G.pass_sig = 0; G.pass_dc_applied = false;
         G.pass_first_blend_off = G.pass_first_depth_off = false;
         G.pass_first_ps = 0;
@@ -795,6 +835,7 @@ void end_encoders() {
         G.pass_max_verts = 0; G.pass_max_inst = 0;
     }
     G.bc_valid = false; /* phase72: bindings die with the encoder */
+    G.bind_plan_valid = false; /* 1.00 */
     @try { if (G.renc) [G.renc endEncoding]; }
     @catch (NSException *e) { fprintf(stderr,"[metal] renc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
     G.renc = nil; G.pass_nrtv = 0; G.pass_dsv = 0;
@@ -962,11 +1003,25 @@ void commit_cb(bool wait) {
                     uint64_t k0 = key_of(ops_cap.v[0]); bool same = k0 != 0;
                     for (uint32_t i=1;i<ops_n;i++)
                         if (key_of(ops_cap.v[i]) != k0) same = false;
-                    { uint32_t dk=0; for (uint32_t i=0;i<ops_n;i++){ bool seen=false;
-                        for (uint32_t j=0;j<i;j++) if (key_of(ops_cap.v[j])==key_of(ops_cap.v[i])) {seen=true;break;}
-                        if (!seen) dk++; }
-                      fprintf(stderr, "[ac4-metal] fault cb distinct=%u mid=%u/%08x/%08x\n",
-                        dk, ops_cap.v[ops_n/2].kind, ops_cap.v[ops_n/2].a, ops_cap.v[ops_n/2].b); }
+                    { /* 1.00 sorted distinct/top (was O(n^2)
+                         * in completion handler); distinct-many
+                         * + low top repeat = no quarantine, the
+                         * terminal op alone is not the culprit. */
+                      uint64_t keys[1024];
+                      for (uint32_t i=0;i<ops_n;i++)
+                          keys[i]=key_of(ops_cap.v[i]);
+                      std::sort(keys, keys+ops_n);
+                      uint32_t dk=0, top=0, run=0; uint64_t topk=0;
+                      for (uint32_t i=0;i<ops_n;i++) {
+                          run = (i && keys[i]==keys[i-1]) ? run+1 : 1;
+                          if (run==1) dk++;
+                          if (run>top) { top=run; topk=keys[i]; } }
+                      G.stats.fault_distinct = dk;
+                      G.stats.fault_top_repeat = top;
+                      G.stats.fault_top_key = topk;
+                      fprintf(stderr, "[ac4-metal] fault cb distinct=%u top=%u/%016llx mid=%u/%08x/%08x\n",
+                        dk, top, (unsigned long long)topk,
+                        ops_cap.v[ops_n/2].kind, ops_cap.v[ops_n/2].a, ops_cap.v[ops_n/2].b); }
                     fprintf(stderr, "[ac4-metal] fault cb ops=%u "
                         "first=%u/%08x/%08x last=%u/%08x/%08x "
                         "same_key=%d isolate=%u\n", ops_n,
@@ -2228,6 +2283,64 @@ bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
             return true;
     return e.dsv && G.clear_dsv.count(clear_key_of(e.dsv));
 }
+/* 1.00: mark a texture read (SRV/UAV/copy/resolve/present/
+ * mips). A read of a DontCare-stored pending write unlearns
+ * immediately (pattern changed; that frame may be wrong,
+ * same contract as 0.99 dc load). Cheap: map empty/small,
+ * only called for declared guest binds + copy sources. */
+void note_tex_read(id<MTLTexture> t) {
+    if (!t || G.store_track.empty()) return;
+    for (uint64_t kind = 0; kind < 2; kind++) {
+        auto it = G.store_track.find(
+            (uint64_t)(uintptr_t)t ^ (kind * 0x9e3779b97f4a7c15ull));
+        if (it == G.store_track.end() || !it->second.pending)
+            continue;
+        if (it->second.applied && it->second.learned) {
+            it->second.learned = false; it->second.streak = 0;
+            G.stats.store_unlearned++;
+        }
+        it->second.read = true;
+    }
+}
+/* 1.00: evaluate previous pending write at re-attach, learn
+ * after 2 wasted cycles, return apply-DontCare for THIS
+ * write. Caller excludes swapchain + MSAA. next_load_is_load
+ * = this attach Loads prior contents (consumes the store). */
+bool store_dc_attach(id<MTLTexture> t, uint64_t kind,
+                     bool next_load_is_load, uint64_t bytes,
+                     bool eligible) {
+    if (!t) return false;
+    if (G.store_track.size() > 4096) G.store_track.clear();
+    uint64_t key = (uint64_t)(uintptr_t)t ^
+                   (kind * 0x9e3779b97f4a7c15ull);
+    Global::StoreTrack &tr = G.store_track[key];
+    if (tr.w != (uint32_t)t.width || tr.h != (uint32_t)t.height ||
+        tr.fmt != (uint32_t)t.pixelFormat) {
+        tr = Global::StoreTrack{}; /* pointer reuse / shape change */
+        tr.w = (uint32_t)t.width; tr.h = (uint32_t)t.height;
+        tr.fmt = (uint32_t)t.pixelFormat;
+    }
+    if (ac4_metal_store_wasted(tr.pending, tr.read,
+                               next_load_is_load)) {
+        tr.streak++;
+        G.stats.store_waste_passes++;
+        G.stats.store_waste_bytes += tr.bytes;
+        if (!tr.learned && ac4_metal_store_learned(tr.streak)) {
+            tr.learned = true; G.stats.store_learned++;
+        }
+    } else if (tr.pending) {
+        if (tr.learned) G.stats.store_unlearned++;
+        tr.learned = false; tr.streak = 0;
+    }
+    bool apply = tr.learned && eligible;
+    tr.pending = true; tr.read = false; tr.applied = apply;
+    tr.bytes = bytes;
+    if (apply) {
+        G.stats.store_dc_passes++;
+        G.stats.store_dc_bytes += bytes;
+    }
+    return apply;
+}
 bool pass_matches(const EffRT &e) { /* round3 hoist */
     if (!G.renc) return false;
     /* 0.96: identity = resolved attachment texture, not RTV
@@ -2264,6 +2377,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     dc_sig ^= (uint64_t)(uintptr_t)(eff.dsv ? tex_of(eff.dsv) : nil)
               + eff.nrtv;
     bool dc_apply = G.dc_sigs.count(dc_sig) != 0;
+    G.pass_has_stencil = G.pass_stencil_used =
+        G.pass_stencil_dc = false; /* 1.00 */
     id<MTLTexture> attached[8] = {}; id<MTLTexture> attached_ds = nil; /* 0.96 */
     uint32_t ncolor = 0; bool any_load = false; /* round4 */
     bool any_clear = false, has_ds = false; /* round13 */
@@ -2304,6 +2419,17 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 bpp_for_mtl((uint32_t)t.pixelFormat); /* round13 */
             G.stats.attach_load_bytes += (uint64_t)t.width *
                 t.height * bpp_for_mtl((uint32_t)t.pixelFormat); }
+        { /* 1.00 learned store DontCare (never swapchain/MSAA) */
+          uint64_t sb = (uint64_t)t.width * t.height *
+              bpp_for_mtl((uint32_t)t.pixelFormat);
+          bool elig = !eff.fallback &&
+              eff.rtv[i] != G.swapchain_h && t.sampleCount == 1;
+          if (store_dc_attach(t, 0,
+                  att.loadAction == MTLLoadActionLoad, sb, elig)) {
+              att.storeAction = MTLStoreActionDontCare;
+              G.stats.attach_store_bytes -= sb;
+              G.stats.attach_bytes -= sb;
+          } }
     }
     if (eff.dsv) {
         id<MTLTexture> t = tex_of(eff.dsv);
@@ -2321,10 +2447,37 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             /* Phase 69: pipeline declares stencil format whenever
              * ds is D32F_S8, so the pass must attach stencil every
              * time, not only on a pending clear (mismatch class). */
-            if (is_stencil_fmt((uint32_t)t.pixelFormat)) {
+            G.pass_has_stencil = is_stencil_fmt(
+                (uint32_t)t.pixelFormat);
+            G.pass_stencil_used = false;
+            G.pass_stencil_dc = false;
+            if (G.pass_has_stencil) {
                 pd.stencilAttachment.texture = t;
                 pd.stencilAttachment.storeAction = MTLStoreActionStore;
                 pd.stencilAttachment.loadAction = MTLLoadActionLoad;
+                /* 1.00 stencil-unused sig: prior identical
+                 * passes never enabled stencil, so load+store
+                 * of the stencil plane is pure traffic. A
+                 * pending stencil clear vetoes (it writes). */
+                auto clp = G.clear_dsv.find(clear_key_of(eff.dsv));
+                bool st_clear = clp != G.clear_dsv.end() &&
+                    ((uint32_t)clp->second[2] & 2);
+                if (st_clear) G.pass_stencil_used = true;
+                if (!st_clear && t.sampleCount == 1 &&
+                    G.stencil_dc_sigs.count(dc_sig)) {
+                    pd.stencilAttachment.loadAction =
+                        MTLLoadActionDontCare;
+                    pd.stencilAttachment.storeAction =
+                        MTLStoreActionDontCare;
+                    G.pass_stencil_dc = true;
+                    uint64_t sb = (uint64_t)t.width * t.height;
+                    G.stats.stencil_dc_passes++;
+                    G.stats.stencil_dc_bytes += sb;
+                    G.stats.attach_store_bytes -=
+                        std::min(G.stats.attach_store_bytes, sb);
+                    G.stats.attach_bytes -=
+                        std::min(G.stats.attach_bytes, sb * 2);
+                }
             }
             auto cl = G.clear_dsv.find(clear_key_of(eff.dsv)); /* round8 */
             if (cl != G.clear_dsv.end()) {
@@ -2356,6 +2509,20 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     bpp_for_mtl((uint32_t)t.pixelFormat);
                 G.stats.attach_load_bytes += (uint64_t)t.width *
                     t.height * bpp_for_mtl((uint32_t)t.pixelFormat); }
+            { /* 1.00 learned depth store DontCare */
+              uint64_t sb = (uint64_t)t.width * t.height *
+                  bpp_for_mtl((uint32_t)t.pixelFormat);
+              if (store_dc_attach(t, 1,
+                      pd.depthAttachment.loadAction ==
+                          MTLLoadActionLoad,
+                      sb, t.sampleCount == 1)) {
+                  pd.depthAttachment.storeAction =
+                      MTLStoreActionDontCare;
+                  G.stats.attach_store_bytes -=
+                      std::min(G.stats.attach_store_bytes, sb);
+                  G.stats.attach_bytes -=
+                      std::min(G.stats.attach_bytes, sb);
+              } }
         }
     }
     if (!any) return nil;
@@ -2476,14 +2643,15 @@ void bc_set_buf(id<MTLRenderCommandEncoder> enc, bool vertex,
     if (vertex) [enc setVertexBuffer:buf offset:off atIndex:idx];
     else [enc setFragmentBuffer:buf offset:off atIndex:idx];
 }
-void bc_set_tex(id<MTLRenderCommandEncoder> enc, bool vertex,
+bool bc_set_tex(id<MTLRenderCommandEncoder> enc, bool vertex,
                 id<MTLTexture> tex, NSUInteger idx) {
     bc_reset_if_needed();
     id<MTLTexture> __strong *slot = vertex ? &G.bc_vtex[idx] : &G.bc_ftex[idx];
-    if (*slot == tex) { G.stats.red_bind_tex++; return; }
+    if (*slot == tex) { G.stats.red_bind_tex++; return false; }
     *slot = tex; G.stats.bind_api_calls++;
     if (vertex) [enc setVertexTexture:tex atIndex:idx];
     else [enc setFragmentTexture:tex atIndex:idx];
+    return true; /* 1.00: actual encode, for ph verdict */
 }
 void bc_set_samp(id<MTLRenderCommandEncoder> enc, bool vertex,
                  id<MTLSamplerState> ss, NSUInteger idx) {
@@ -2614,10 +2782,18 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
                     t.textureType != MTLTextureType2DArray &&
                     t.textureType != MTLTextureType2DMultisampleArray) wrong_class = true;
             }
-            if (t && !wrong_class) bc_set_tex(enc, vertex, t, (NSUInteger)slot);
-            else if (G.placeholder_tex && !class_tex_owned(sh, slot)) {
-                G.stats.placeholder_srv_binds++; /* round2 */
-                bc_set_tex(enc, vertex, G.placeholder_tex, (NSUInteger)slot); }
+            if (t && !wrong_class) {
+                note_tex_read(t); /* 1.00 store-dc */
+                bc_set_tex(enc, vertex, t, (NSUInteger)slot);
+            } else if (G.placeholder_tex && !class_tex_owned(sh, slot)) {
+                /* 1.00: ph_srv was counted per draw even on
+                 * bc-cache hits (3.28M); count actual encodes,
+                 * hits separately. Final state identical. */
+                if (bc_set_tex(enc, vertex, G.placeholder_tex,
+                               (NSUInteger)slot))
+                    G.stats.placeholder_srv_binds++;
+                else G.stats.ph_srv_cache_hits++;
+            }
         }
         if (want_buf) {
             if (b) bc_set_buf(enc, vertex, b, buf_view_offset(h, b),
@@ -2781,6 +2957,8 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         }
     }
     ResPtr depth = cached_res(c.depth_res, c.depth_res_h, c.depth);
+    if (depth && depth->words.size() > 3 && depth->words[3])
+        G.pass_stencil_used = true; /* 1.00 stencil sig learn */
     { id<MTLDepthStencilState> ds = (depth && depth->depth_state)
           ? depth->depth_state : G.default_depth;
       if (G.bc_depth != ds) { G.bc_depth = ds;
@@ -2885,6 +3063,56 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             }
         }
     }
+    /* 1.00 bind-plan skip: consecutive draws in one encoder
+     * with identical declared CB/SRV/sampler/UAV/VB/layout
+     * inputs (incl. CB ring slice + res generation) produce
+     * identical final binding state, so the per-slot
+     * tex_of/find_res/class scans + placeholder desired-state
+     * encodes are skipped whole. UAV/VB loops below still run
+     * (bc-cache hits), preserving overwrite order/final state.
+     * Unparsed shaders never skip. Verdict bind_plan_skip. */
+    uint64_t bp_hash = 0; bool bp_ok = false, bp_hit = false;
+    if (vsh_in && psh_in && vsh_in->slots_parsed &&
+        psh_in->slots_parsed && !vsh_in->placeholder &&
+        !psh_in->placeholder) {
+        uint64_t h = 1469598103934665603ull;
+        auto mix = [&](uint64_t v) {
+            h ^= v + 0x9e3779b97f4a7c15ull; h *= 1099511628211ull; };
+        mix((uint64_t)(uintptr_t)vsh_in.get());
+        mix((uint64_t)(uintptr_t)psh_in.get());
+        mix(c.layout);
+        const ResPtr *shs[2] = {&vsh_in, &psh_in};
+        int stages[2] = {AC4_STAGE_VS, AC4_STAGE_PS};
+        for (int si = 0; si < 2; si++) {
+            const ResPtr &sh = *shs[si]; int stage = stages[si];
+            uint32_t cbm = sh->slot_buf_mask & 0x3fffu;
+            while (cbm) { int s = __builtin_ctz(cbm); cbm &= cbm - 1;
+                const CbBind &b = c.cb[stage][s]; mix(b.h);
+                mix(b.res && b.res->ring_valid
+                    ? ((uint64_t)(uintptr_t)b.res->ring_buf ^
+                       b.res->ring_offset)
+                    : b.ring_off); }
+            uint32_t txm = sh->slot_tex_mask & 0xffffu;
+            while (txm) { int s = __builtin_ctz(txm); txm &= txm - 1;
+                mix(c.srv[stage][s]); }
+            uint32_t bfm = (sh->slot_buf_mask >> 16) & 0x7fffu;
+            while (bfm) { int s = __builtin_ctz(bfm); bfm &= bfm - 1;
+                if (s < 15) mix(c.srv[stage][s]); }
+            uint32_t smm = sh->slot_samp_mask & 0xffffu;
+            while (smm) { int s = __builtin_ctz(smm); smm &= smm - 1;
+                mix(c.sampler[stage][s]); }
+        }
+        for (int s = 0; s < 15; s++) mix(c.om_uav[s]);
+        for (int s = 0; s < 16; s++) {
+            mix(c.vb[s].h); mix(c.vb[s].offset); mix(c.vb[s].stride);
+        }
+        bp_hash = h; bp_ok = true;
+        bp_hit = G.bind_plan_valid && G.bind_plan_hash == h &&
+                 G.bind_plan_gen == G.res_gen;
+        if (bp_hit) G.stats.bind_plan_skip++;
+        else G.stats.bind_plan_miss++;
+    }
+    if (!bp_hit) {
     { const ResPtr &vsh = vsh_in; /* phase93, round3 hoist */
       const ResPtr &psh = psh_in;
       bind_cb(enc, c, AC4_STAGE_VS, true, vsh);
@@ -2968,6 +3196,9 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             }
         }
     }
+    if (bp_ok) { G.bind_plan_hash = bp_hash;
+        G.bind_plan_gen = G.res_gen; G.bind_plan_valid = true; }
+    } /* !bp_hit */
     { const ResPtr &psh = psh_in; /* phase93, round3 hoist */
     for (int slot = 0; slot < 15; slot++) { /* PS UAVs: tex idx<31 */
         if (psh && psh->slots_parsed &&
@@ -2977,7 +3208,8 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         Ac4MetalHandle h = c.om_uav[slot];
         id<MTLTexture> t = h ? tex_of(h) : nil;
         id<MTLBuffer> b = h ? buf_of(h) : nil;
-        if (t) bc_set_tex(enc, false, t, (NSUInteger)(16 + slot));
+        if (t) { note_tex_read(t);
+            bc_set_tex(enc, false, t, (NSUInteger)(16 + slot)); }
         if (b && 24+slot<31) bc_set_buf(enc, false, b,
             buf_view_offset(h, b), (NSUInteger)(24 + slot));
         /* Round2: declared-but-unbound/wrong-kind PS UAV gets
@@ -3689,7 +3921,8 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     }
     for (int slot = 0; slot < 31; slot++) {
         Ac4MetalHandle h = c.srv[AC4_STAGE_CS][slot]; if (!h) continue;
-        if (id<MTLTexture> t = tex_of(h)) [enc setTexture:t atIndex:(NSUInteger)slot];
+        if (id<MTLTexture> t = tex_of(h)) { note_tex_read(t);
+            [enc setTexture:t atIndex:(NSUInteger)slot]; }
         else if (id<MTLBuffer> b = buf_of(h)) { if (16+slot<31) { G.stats.cs_srv_buf_binds++; [enc setBuffer:b offset:buf_view_offset(h,b) atIndex:(NSUInteger)(16 + slot)]; } }
     }
     for (int slot = 0; slot < 16; slot++) {
@@ -3699,7 +3932,8 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     }
     for (int slot = 0; slot < 15; slot++) {
         Ac4MetalHandle h = c.cs_uav[slot]; if (!h) continue;
-        if (id<MTLTexture> t = tex_of(h)) { G.stats.cs_uav_tex_binds++; [enc setTexture:t atIndex:(NSUInteger)(16 + slot)]; }
+        if (id<MTLTexture> t = tex_of(h)) { note_tex_read(t);
+            G.stats.cs_uav_tex_binds++; [enc setTexture:t atIndex:(NSUInteger)(16 + slot)]; }
         else if (id<MTLBuffer> b = buf_of(h))
             if (24+slot<31) { G.stats.cs_uav_buf_binds++; [enc setBuffer:b offset:buf_view_offset(h,b) atIndex:(NSUInteger)(24 + slot)]; }
     }
@@ -4176,6 +4410,7 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
 void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
     id<MTLBuffer> db = buf_of(dst_h), sb = buf_of(src_h);
     id<MTLTexture> dt = tex_of(dst_h), st = tex_of(src_h);
+    note_tex_read(st); /* 1.00 */
     /* 0.97 validate before ensure_blit: skipped copy must not
      * break render pass (Store+Load+rebind). */
     id<MTLTexture> sv = nil;
@@ -4291,6 +4526,7 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
     ResPtr downer, sowner;
     id<MTLTexture> dt = tex_of(dst_h, nullptr, &downer);
     id<MTLTexture> st = tex_of(src_h, nullptr, &sowner);
+    note_tex_read(st); /* 1.00 copy/resolve source */
     id<MTLBuffer> db = buf_of(dst_h), sb = buf_of(src_h);
     if (dt && st) {
         uint32_t dmip, dslice, smip, sslice;
@@ -4443,6 +4679,7 @@ void impl_generate_mips_inner(Ac4MetalHandle srv) {
      * validation exception that discarded the whole CB). */
     G.stats.genmips_calls++;
     ResPtr owner; id<MTLTexture> t = tex_of(srv, nullptr, &owner);
+    note_tex_read(t); /* 1.00 */
     ResPtr vr = find_res(srv);
     if (vr && vr->kind == RK_VIEW && vr->tex && owner && owner->tex &&
         (vr->tex.mipmapLevelCount < owner->tex.mipmapLevelCount ||
@@ -5160,6 +5397,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
      * 2 inflight (round6 cadence model), no cb_sem slot,
      * never blocks the guest; dirty flag retries next
      * present until a blit encodes. */
+    note_tex_read(swap_tex); /* 1.00 present reads swapchain */
     flush_pending_clears_for(&h, 1); /* round2 clear+present */
     G.present_dirty = true;
     commit_cb();
@@ -6182,6 +6420,12 @@ void ac4_metal_release(Ac4MetalHandle h) {
                                  h, clear_res)) {
         G.ib_cache_h = 0; G.ib_cache_res = 0;
         G.ib_cache_buf = nil; } /* round13 */
+    if (r && r->tex) { /* 1.00 pointer-reuse guard */
+        for (uint64_t kind = 0; kind < 2; kind++)
+            G.store_track.erase((uint64_t)(uintptr_t)r->tex ^
+                (kind * 0x9e3779b97f4a7c15ull));
+    }
+    G.res_gen++; /* 1.00 bind-plan handle-reuse guard */
     G.res.erase(h); G.pending_maps.erase(h);
     for (auto it = G.clear_rtv.begin(); it != G.clear_rtv.end();)
         if (ac4_metal_clear_key_for_res(it->first, clear_res))

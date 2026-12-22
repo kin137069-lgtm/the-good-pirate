@@ -317,7 +317,8 @@ static NSString *AC4BuildVer(void){
                "pressure_freed_mb=%llu drawable_wait_max_ms=%llu "
                "prebuild93=cap%llu/passdesc%llu/%llu/vtxdesc%llu/%llu/fnkept%llu "
                "seg97=commits%llu/disc%llu/faultops%llu/isolate%llu/qkeys%llu/qskip%llu/stale%llu/perr%llu/csbind%llu/csph%llu/copybrk%llu "
-               "v99=skip%llu/%llu dc%llu/%llumb/learn%llu/unlearn%llu passpix%llu quadpix%llu topps=%08llx:%llu,%08llx:%llu,%08llx:%llu,%08llx:%llu ",
+               "v99=skip%llu/%llu dc%llu/%llumb/learn%llu/unlearn%llu passpix%llu quadpix%llu topps=%08llx:%llu,%08llx:%llu,%08llx:%llu,%08llx:%llu "
+               "v100=storedc%llu/%llumb/learn%llu/unlearn%llu/waste%llu/%llumb stencildc%llu/%llumb/learn%llu/unlearn%llu bindplan%llu/%llu phhit%llu faultdist%llu/top%llu/%016llx ",
                blocks,
                (unsigned long long)(st.present_blits - _vBlits),
                (unsigned long long)(st.skipped_no_pipeline - _vSkipPipe),
@@ -438,7 +439,23 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.ps_top_fnv[2],
                (unsigned long long)st.ps_top_mpix[2],
                (unsigned long long)st.ps_top_fnv[3],
-               (unsigned long long)st.ps_top_mpix[3]);
+               (unsigned long long)st.ps_top_mpix[3],
+               (unsigned long long)st.store_dc_passes,
+               (unsigned long long)(st.store_dc_bytes >> 20),
+               (unsigned long long)st.store_learned,
+               (unsigned long long)st.store_unlearned,
+               (unsigned long long)st.store_waste_passes,
+               (unsigned long long)(st.store_waste_bytes >> 20),
+               (unsigned long long)st.stencil_dc_passes,
+               (unsigned long long)(st.stencil_dc_bytes >> 20),
+               (unsigned long long)st.stencil_learned,
+               (unsigned long long)st.stencil_unlearned,
+               (unsigned long long)st.bind_plan_skip,
+               (unsigned long long)st.bind_plan_miss,
+               (unsigned long long)st.ph_srv_cache_hits,
+               (unsigned long long)st.fault_distinct,
+               (unsigned long long)st.fault_top_repeat,
+               (unsigned long long)st.fault_top_key);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
