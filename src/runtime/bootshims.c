@@ -745,7 +745,15 @@ void ac4_boot_GetWindowRect(Cpu*c){
         ret_s(c,1,2); return; }
     WinState*ws=win_find(arg(c,0));
     if(!ws){ set_last_err(c,1400); ret_s(c,0,2); return; }
-    fill_rect(c,r,ws->w,ws->h); ret_s(c,1,2); }
+    /* 0.92 UNDO round22 main-window rect: 0.91 video/log proof
+     * settings scale60% yet swap=1920x1080 (0.90: 1152x648),
+     * attach_mb=1087/frame, fps1-4.5, ram_max1959. Round22 made
+     * the main rect the guest CreateWindow size (ini 1920);
+     * pre-round22 it was the scaled display size. Restore that
+     * for the main window only; extra windows keep round22. */
+    if(ws->is_main) fill_rect(c,r,ac4_display_w(),ac4_display_h());
+    else fill_rect(c,r,ws->w,ws->h);
+    ret_s(c,1,2); }
 void ac4_boot_GetClientRect(Cpu*c){ ac4_boot_GetWindowRect(c); }
 void ac4_boot_GetWindowPlacement(Cpu*c){
     uint32_t r=arg(c,1); WinState*ws=win_find(arg(c,0));
@@ -754,7 +762,9 @@ void ac4_boot_GetWindowPlacement(Cpu*c){
     memset(c->mem+r,0,44); mem_w32(c,r,44);
     mem_w32(c,r+8,ws->iconic?2:1); /* showCmd */
     mem_w32(c,r+12,0xffffffffu); mem_w32(c,r+16,0xffffffffu);
-    mem_w32(c,r+28,ws->w); mem_w32(c,r+32,ws->h);
+    /* 0.92: main placement = scaled display, as rect above. */
+    mem_w32(c,r+28,ws->is_main?ac4_display_w():ws->w);
+    mem_w32(c,r+32,ws->is_main?ac4_display_h():ws->h);
     ret_s(c,1,2); }
 void ac4_boot_EnumDisplayDevicesA(Cpu*c){
     uint32_t dev=arg(c,2);

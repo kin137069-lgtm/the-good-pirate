@@ -382,6 +382,14 @@ struct Global {
     uint32_t ring_touched_mask = 0; /* round2 segs mapped since commit */
     uint64_t commit_seq_next = 1; /* round2 overflow gen */
     std::atomic<uint64_t> cb_done_upto{0};
+    /* 0.92: cb_done_upto was a max, so an out-of-order CB
+     * completion let alloc_ring_slice recycle an overflow
+     * chunk whose own CB was still in flight (guest then
+     * overwrites CB data the GPU is reading). Watermark is
+     * now contiguous: completions park in this set until
+     * every earlier seq is done. */
+    std::mutex cb_done_mu;
+    std::unordered_set<uint64_t> cb_done_ahead;
     struct OvfChunk { id<MTLBuffer> buf=nil; uint32_t cursor=0, cap=0;
                       uint64_t gen=0, last_present=0; };
     std::vector<OvfChunk> ovf_chunks; uint64_t ovf_live_bytes = 0;
@@ -720,6 +728,20 @@ void discard_cb_after_exception(const char *where, NSException *e) {
     end_encoders();
     if (G.cb) { G.cb = nil; G.stats.background_discards++; }
 }
+/* 0.92 contiguous CB-done watermark (see Global). Called
+ * from completion handlers and from the commit-exception
+ * path (handler never fires there; without this the
+ * watermark would stall and overflow recycling stop). */
+void mark_cb_done(uint64_t commit_seq) {
+    std::lock_guard<std::mutex> lk(G.cb_done_mu);
+    uint64_t done = G.cb_done_upto.load();
+    if (commit_seq <= done) return;
+    if (commit_seq > done + 1) {
+        G.cb_done_ahead.insert(commit_seq); return; }
+    done = commit_seq;
+    while (G.cb_done_ahead.erase(done + 1)) done++;
+    G.cb_done_upto.store(done);
+}
 void commit_cb(bool wait = false) {
     end_encoders();
     if (G.cb && G.background.load()) {
@@ -845,9 +867,7 @@ void commit_cb(bool wait = false) {
             G.cb_inflight.fetch_sub(1);
             for (int i = 0; i < 3; i++)
                 if (seg_mask & (1u << i)) G.ring_inflight[i].fetch_sub(1);
-            { uint64_t cur = G.cb_done_upto.load();
-              while (commit_seq > cur &&
-                     !G.cb_done_upto.compare_exchange_weak(cur, commit_seq)) {} }
+            mark_cb_done(commit_seq); /* 0.92 contiguous */
             dispatch_semaphore_signal(G.cb_sem);
         }];
         @try {
@@ -865,6 +885,7 @@ void commit_cb(bool wait = false) {
             G.cb_inflight.fetch_sub(1);
             for (int i = 0; i < 3; i++)
                 if (seg_mask & (1u << i)) G.ring_inflight[i].fetch_sub(1);
+            mark_cb_done(commit_seq); /* 0.92: no handler fires */
             dispatch_semaphore_signal(G.cb_sem);
         }
         G.cb = nil;
@@ -4092,7 +4113,9 @@ bool alloc_ring_slice(uint32_t bytes, id<MTLBuffer> *out_buf,
             chunk = &ch; break;
         }
     }
-    if (!chunk && G.ovf_live_bytes < (32ull << 20)) {
+    /* 0.92: overflow cap 32->64MB (0.91 ring-full x620000
+     * backing maps; see AC4Settings cbRingMB). */
+    if (!chunk && G.ovf_live_bytes < (64ull << 20)) {
         uint32_t cap = std::max(2u << 20, aligned);
         id<MTLBuffer> nb = [G.device newBufferWithLength:cap
             options:MTLResourceStorageModeShared];

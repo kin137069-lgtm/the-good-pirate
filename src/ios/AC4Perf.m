@@ -171,6 +171,11 @@ static NSString *AC4BuildVer(void){
         const char *fpsv = !st.dispatches ? "WAIT" :
             (_fps >= 15.0 ? "OK" : "LOW");
         const char *ramv = ramMB > capMB ? "OVER" : "OK";
+        /* 0.92: verdict was ONE NSString format with 788 args;
+         * 0.91 device log: NSCocoaErrorDomain 2048 Overflow
+         * + (null) every verdict tick, all census fields lost.
+         * Same fields/args/order (arg comments dropped), split
+         * into 9 AC4Log lines: AC4VERDICT head + AC4CENSUS92. */
         AC4Log(@"AC4VERDICT ver=%@ red=%s err=%llu dispatch=%llu presents=%llu "
                "ram=%.0fMB cap=%uMB fps=%.1f gpu=%lluMB pipes=%u evict=%llu "
                "ph=depth%llu/cmp%llu/tex3d%llu/ms%llu/cube%llu/array%llu "
@@ -190,179 +195,15 @@ static NSString *AC4BuildVer(void){
                "au_rendered=%llu au_consumed=%llu au_drift_ms=%lld watch=%s "
                "gpu_ms_avg=%llu gpu_ms_max=%llu binds_per_frame=%llu "
                "passes=%llu indices=%llu recipes=%llu/%llu msaa_fx=%llu "
-               "pace_waits=%llu pace_wait_ms=%llu err_new=%llu disc_new=%llu "
-               "blocks=%s blits_new=%llu skip_new=%llu "
-               "recipes_seed=%llu/%llu rain_skip=%llu rain_loop=%lld "
-               "passes_pf=%llu attach_mb_pf=%llu copy_mb_pf=%llu "
-               "maps_pf=%llu ring_full=%llu clear_pass=%llu "
-               "clear_coal=%llu blit_retry=%llu "
-               "clear_pend=%llu clear_drop=%llu brk_copy=%llu "
-               "brk_disp=%llu brk_rt=%llu ring_ovf=%llu "
-               "ring_back=%llu ph_srv=%llu pipe_fail_vs=%08x "
-               "pipe_fail_ps=%08x om_dedup=%llu cb_stale=%llu "
-               "big_ps=%llu/%llu lens_skip=%llu "
-               "big_ps_quad=%llu big_ps_geo=%llu "
-               "attach_ld_mb_pf=%llu attach_st_mb_pf=%llu "
-               "load_pass=%llu mrt_pass=%llu ds_only=%llu "
-               "shadow_ps_create=%llu "
-               "load_rd_ms=%llu load_forge_ms=%llu load_wr_ms=%llu "
-               "load_open_ms=%llu load_flush_ms=%llu load_wait_ms=%llu "
-               "load_pipe_ms=%llu load_texup_ms=%llu "
-               "load_commit_ms=%llu load_lock_ms=%llu "
-               "io_rd_mb=%llu io_forge_mb=%llu io_wr_mb=%llu "
-               "save_wr_kb=%llu io_lock_ms=%llu wait_max_ms=%llu "
-               "guest_low=%llu/%llu bink=%llu/%llu/%llu/%llu/%llu "
-               "bink_decode_ms=%llu uplay_save_wr=%llu "
-               "au_queue_ms=%lld au_underrun_new=%llu "
-               "ram_split=gpu%llu tex%llu rt%llu samp%llu buf%llu "
-               "pad%llu fixed%llu ovf%llu guest_heap%llu guest_va%llu "
-               "live=b%llu/t%llu/v%llu/s%llu/sh%llu destroys=%llu "
-               "astc_ph_live=%llu arch_add_fail=%llu "
-               "pipe_fail_distinct=%llu pipe_fail_first=%08x/%08x "
-               "pressure_freed_mb=%llu drawable_wait_max_ms=%llu "
-               "content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
-               "adj_skip%llu depth_copy%llu srgb_bc%llu "
-               "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
-               "conf%d clears%llu/%d clamp%llu gc%d thermal%ld "
-               "fpscap%ld "
-               "build=arch_mb%llu add_ok%llu ser_ms%llu ser_skip%llu "
-               "fncomp%llu/%llums build_ms%llu prebuild_ms%llu "
-               "recipes_exact_total%llu dupes%llu cmp_lod%llu "
-               "gs_fb%llu/%08x hsds_fb%llu/%08x "
-               "runtime=thr%llu prio%llu/%llu cs%llu cont%llu "
-               "cs_wait_ms%llu coal%llu realloc_ip%llu wake%llu "
-               "rdh%llu/%llu/%llu/%llu forge_rd%llu pck%lluMB/%llu "
-               "gfsdk%llu frag%llu/%lluMB "
-               "pass13=e%llu/1%llu/2_8%llu/9_64%llu/65p%llu "
-               "clear_only%llu cds%llu cnods%llu fb%llu msaa%llu "
-               "ds_atlas%llu/%llu/%llu ds_small%llu "
-               "quad%llu post_quad%llu "
-               "rtsz=%llu/%llu/%llu/%llu/%llu "
-               "dontcare_cand=%llu/%lluMB "
-               "red=pso%llu/depth%llu/raster%llu/bvs%llu "
-               "bind%llu/%llu/%llu "
-               "smask=chg%llu/red%llu/nonfull%llu/zero%llu "
-               "ibcache=%llu/%llu "
-               "geo14=verts%llu inst%llu/%llu zero%llu "
-               "topo%llu/%llu/%llu/%llu/%llu "
-               "strip_clean%llu/%llu huge%llu "
-               "dyn_vb%llu dyn_ib%llu dyn_big%llu "
-               "map_rd%llu map_noov%llu map_wr%llu "
-               "ring_mb%llu segsw%llu "
-               "upd_buf%llu/%lluMB ren%llu back%llu "
-               "upd_tex%llu/%lluMB texmap%llu/%lluMB direct%llu "
-               "texcr=s%llu/%lluMB rt%llu/%lluMB dyn%llu "
-               "mipchain%llu/%llu samp=bias%llu aniso%llu cmp%llu "
-               "rescache%llu "
-               "audio15=pck%llu/%llu/%lluMB bnk%llu/%lluMB "
-               "dlc%llu/%llu/%lluMB snd%llu/%llu "
-               "find%llu/%llu/%llu wildrej%llu dedup%llu "
-               "binkau_trk%llu setvol%llu sndtrk%llu sndsys%llu "
-               "xau%llu spk%llu volm%llu "
-               "uplay=save%llu/%llu/%llu/%llu/%llu/%llu/%llu "
-               "ach%llu/%llu owned%llu persist%llu loaded%llu "
-               "au_voice%llu/%llu/%llu chanvol%llu matrix%llu "
-               "stored%llu live_src%u live_mast%u "
-               "scene16=water%llu/%llu clutter%llu/%llu "
-               "particle%llu/%llu reflect%llu/%llu "
-               "gbuffer%llu/%llu terrain%llu/%llu "
-               "psout%llu/%llu/%llu mrtmis%llu/%llu "
-               "sz%llu/%llu/%llu/%llu inst%llu/%llu/%llu "
-               "cull%llu/%llu/%llu depthnw%llu depthoff%llu "
-               "blend%llu minlod%llu/%llu/%llu "
-               "unfwd%llu/%llu/%llu/%llu/%llu/%llu "
-               "glow_env%llu tex%llu shadow%llu refl%llu apex%llu "
-               "cs17=fog%llu/%lluk rain%llu/%lluk ssr%llu blur%llu "
-               "dd%llu shadow%llu other%llu/%lluk grp%llu thr%lluk "
-               "tg%llu/%llu/%llu/%llu zero%llu clamp%llu shrink%llu "
-               "barrier%llu/%llu uavt%llu uavb%llu srvb%llu "
-               "lensclamp%llu bufinfo%llu initcnt%llu "
-               "tex18=bc%llu/%llu/%llu/%llu/%llu/%llu/%llu "
-               "bctypeless%llu srgbview%llu blk%llu/%llu unk%llu "
-               "genmips%llu/%llu/%llu srgb%llu subset%llu "
-               "aniso%llu supp%llu minmax%llu bias%llu/%llu "
-               "cube%llu 1d%llu 3d%llu misc%llu/%llu "
-               "geo19=layout%llu/%llu append%llu inst%llu/%llu "
-               "approx%llu unk%llu slot16%llu gt31%llu mixed%llu "
-               "raster%llu/%llu/%llu/%llu/%llu blend%llu/%llu/%llu "
-               "stencil%llu vp%llu/%llu/%llu sc%llu/%llu/%llu "
-               "clipoff%llu ib%llu/%llu/%llu base%llu sinst%llu "
-               "gs%llu/%llu/%llu adj%llu patch%llu/%llu vbmiss%llu "
-               "stride%llu/%llu/%llu zero%llu "
-               "def20=fin%llu/%llu imm%llu replay%llu unk%llu "
-               "ondef%llu restore%llu trunc%llu maxcmd%llu "
-               "statecache%llu/%llu/%llu/%llu com%llu/%llu "
-               "query%llu/%llu/%llu/%llu/%llu/%llu/%llu "
-               "begin%llu end%llu getdata%llu/%llu/%llu size%llu "
-               "fence%llu/%llu/%llu flush%llu vblank%llu "
-               "mapflag%llu/%llu/%llu defmap%llu/%llu "
-               "texslice%llu bufsub%llu "
-               "swap21=create%llu zero%llu msaa%llu flip%llu "
-               "tearflag%llu modeswitch%llu fmt%llu/%llu/%llu/%llu "
-               "sync%llu/%llu/%llu/%llu pflag%llu/%llu/%llu/%llu "
-               "testocc%llu wouldstill%llu tearinval%llu "
-               "resize%llu/%llu/%llu/%llu/%llu target%llu "
-               "fs%llu/%llu getbuf%llu/%llu framestats%llu "
-               "containing%llu modes%llu/%llu closest%llu "
-               "assoc%llu/%llu iscurrent%llu latency%llu/%llu/%llu "
-               "offer%llu/%llu drawfmtmis%llu drawcrop%llu "
-               "singleton%llu dxgiother%llu"
-               " win22=peek%llu/peek_hit%llu/peek_skip%llu/dispatch%llu "
-               "/dispatch_skip%llu/translate_char%llu/post%llu/post_bad%llu "
-               "/queue_full%llu/class_reg%llu/class_dup%llu/win_create%llu "
-               "/win_destroy%llu/defproc%llu/adjust%llu/spi%llu/metrics%llu "
-               "/msgbox%llu/gdi_dc%llu/gdi_bad%llu/async_key%llu/reg_open%llu "
-               "/reg_create%llu/reg_query%llu/reg_query_hit%llu/reg_set%llu "
-               "/reg_close%llu/reg_bad%llu/tick%llu/qpc%llu/qpf%llu "
-               "/timeconv_ok%llu/timeconv_bad%llu/va_alloc%llu "
-               "/va_new_pages%llu/va_recommit_pages%llu/va_reserve%llu "
-               "/va_fail%llu/va_bad%llu/va_free%llu/decommit_pages%llu "
-               "/vprotect%llu/vquery_commit%llu/vquery_reserve%llu "
-               "/vquery_free%llu/memstatus%llu/path_ci%llu/path_ambig%llu "
-               "/path_basename%llu/path_trunc%llu/path_device%llu/attrs%llu "
-               "/attrs_pathnf%llu/find_dos%llu/trunc_nowrite%llu/copy_move%llu "
-               "/copy_exists%llu/filetime_fill%llu/locale_info%llu "
-               "/locale_bad_lcid%llu/locale_unknown%llu/cp_conv%llu "
-               "/cp_invalid%llu/lcmap_compare%llu"
-               " crt23=f80ld%llu/sub%llu/unnorm%llu/nan%llu/inf%llu"
-               "/ovf%llu/udf%llu/f80st%llu/stnan%llu/cvtindef%llu"
-               "/fistindef%llu/f32rc%llu/movs%llu/stos%llu/scan%llu"
-               "/strbytes%llu/overlap%llu/df%llu/mxcsr%llu/mxrc%llu"
-               "/mxftz%llu/seh%llu/handler%llu/cont_exec%llu/cont_search%llu"
-               "/unhandled%llu/nested%llu/noncont%llu/unwind%llu"
-               "/unwind_frames%llu/synthrec%llu/tls_alloc%llu/tls_free%llu"
-               "/tls_get%llu/tls_set%llu/tls_bad%llu/tls_clear%llu"
-               "/tls_tmpl_blocked%llu"
-               " net24=ws_startup%llu/ws_cleanup%llu/ws_notinit%llu/ws_socket_fail%llu/ws_close_bad%llu"
-               "/ws_select%llu/ws_select_timeout%llu/ws_event%llu/ws_event_bad%llu/ws_overlapped%llu"
-               "/ws_addr_ok%llu/ws_addr_bad%llu/ws_host_local%llu/ws_host_remote%llu/ws_gai_local%llu"
-               "/ws_gai_remote%llu/ws_gni%llu/ws_iphlp%llu/ws_cookie%llu/steam_init%llu/steam_shutdown%llu"
-               "/steam_iface%llu/steam_method%llu/steam_cb_reg%llu/steam_cb_unreg%llu/steam_restart%llu"
-               "/uplay_startup24%llu/uplay_quit%llu/uplay_update%llu/uplay_event%llu/uplay_singleton%llu"
-               "/uplay_bad_out%llu/gfsdk_ssao%llu/gfsdk_shadow%llu/gfsdk_godrays%llu/gfsdk_gsa%llu"
-               "/gfsdk_out_write%llu/gfsdk_unsupported%llu/load_physx%llu/load_apex%llu/load_cuda%llu"
-               "/load_other_fail%llu/proc_ok%llu/proc_miss%llu/proc_wrong_module%llu/di_create%llu"
-               "/di_device%llu/di_device_unknown%llu/di_caps%llu/di_prop%llu/di_acquire%llu/di_state%llu"
-               "/di_state_unacquired%llu/di_enum%llu/di_ref%llu/xi_state%llu/xi_caps%llu/xi_rumble%llu"
-               "/xi_bad_user%llu/xi_bad_arg%llu/xi_notconn%llu/bink_open24%llu/bink_open_bad%llu"
-               "/bink_close_bad%llu/bink_loop%llu/bink_goto_clamp%llu/bink_pause%llu/bink_bad_handle%llu"
-               "/bink_no_planes%llu/bink_bad_pitch%llu"
-               " io28=resolve_exact%llu/resolve_scan%llu/resolve_miss%llu"
-               "/ov_read%llu/ov_write%llu/ov_partial_eof%llu/ov_eof%llu"
-               "/ov_bad%llu/ov_pos_restored%llu/ov_no_ov%llu"
-               "/read_denied%llu/write_denied%llu/append_write%llu"
-               "/trunc_denied%llu/dir_handle%llu/delete_on_close%llu"
-               "/write_through%llu/share_would_block%llu/lock_ok%llu"
-               "/lock_conflict%llu/unlock_ok%llu/unlock_bad%llu"
-               "/cancel_ok%llu/cancel_bad%llu/getov_ok%llu/getov_eof%llu"
-               "/getov_incomplete%llu/getov_bad%llu/copy_atomic%llu"
-               "/copy_direct%llu/copy_same%llu/copy_fail%llu"
-               "/save_rotate%llu/find_hash_dedup%llu/neg_seek%llu",
-               AC4BuildVer(),red,(unsigned long long)st.cb_errors,
+               "pace_waits=%llu pace_wait_ms=%llu err_new=%llu disc_new=%llu ",
+               AC4BuildVer(),
+               red,
+               (unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
                self.footprintBytes/1048576.0,
-               AC4Settings.shared.appBudgetMB,_fps,
+               AC4Settings.shared.appBudgetMB,
+               _fps,
                (unsigned long long)st.gpu_alloc_mb,
                ac4_metal_live_pipelines(),
                (unsigned long long)ac4_metal_pipeline_evictions(),
@@ -375,11 +216,16 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.wrong_class_binds,
                (unsigned long long)st.lens_binds,
                (unsigned long long)st.uav_missing_dispatch,
-               sound,(unsigned long long)au.submits,au.peak,
+               sound,
+               (unsigned long long)au.submits,
+               au.peak,
                (unsigned long long)au.underrun_frames,
-               control,(unsigned long long)kb,
-               (unsigned long long)mouse,(unsigned long long)nonzero,
-               blue,(unsigned long long)st.write_mask_remaps,
+               control,
+               (unsigned long long)kb,
+               (unsigned long long)mouse,
+               (unsigned long long)nonzero,
+               blue,
+               (unsigned long long)st.write_mask_remaps,
                (unsigned long long)st.astc_placeholders,
                (unsigned long long)st.astc_ph_filled,
                (unsigned long long)st.meta_restored,
@@ -391,7 +237,9 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.placeholder_pipelines,
                (unsigned long long)st.shaders_built,
                (unsigned long long)st.cs_pipelines_built,
-               fpsv,ramv,(long)AC4Settings.shared.resolvedPreset,
+               fpsv,
+               ramv,
+               (long)AC4Settings.shared.resolvedPreset,
                (unsigned long long)st.pipe_cache_hits,
                (unsigned long long)st.tex_resident_mb,
                (unsigned long long)st.tex_rt_mb,
@@ -424,20 +272,11 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.rt_private,
                (unsigned long long)au.frames_rendered,
                (unsigned long long)au.frames_consumed,
-               (long long)au_queue_ms, /* round6: was rendered-
-                * consumed-underrun, identically ~0 (1 voice) */
-               /* Phase86 truthful watch: recent window since
-                * last verdict, not cumulative err (one early
-                * hang must not fail forever, and discarded
-                * frames must fail even at high present fps:
-                * 0.83 presents ran 5fps with blits frozen). */
+               (long long)au_queue_ms,
                watch,
-               (unsigned long long)((st.gpu_cb_n > _vGpuN)
-                   ? (st.gpu_ms_sum - _vGpuSum) / (st.gpu_cb_n - _vGpuN) : 0),
+               (unsigned long long)((st.gpu_cb_n > _vGpuN) ? (st.gpu_ms_sum - _vGpuSum) / (st.gpu_cb_n - _vGpuN) : 0),
                (unsigned long long)st.gpu_ms_max,
-               (unsigned long long)((st.presents > _vPresents)
-                   ? (st.bind_api_calls - _vBinds) /
-                     (st.presents - _vPresents) : 0),
+               (unsigned long long)((st.presents > _vPresents) ? (st.bind_api_calls - _vBinds) / (st.presents - _vPresents) : 0),
                (unsigned long long)st.render_passes,
                (unsigned long long)st.indices_total,
                (unsigned long long)st.recipes_prebuilt,
@@ -446,34 +285,47 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.pace_waits,
                (unsigned long long)st.pace_wait_ms,
                (unsigned long long)(st.cb_errors - _vErr),
-               (unsigned long long)(st.discarded_frames - _vDisc),
-               /* Phase87 blocks verdict (0.83 black/blue/white
-                * blocks, 0.84 unproven): CHECK iff this window
-                * had new GPU errors, discarded frames, new
-                * skipped-pipeline draws, or presents advanced
-                * while blits froze (stale screen); OK_CANDIDATE
-                * only when none of those moved in scene. */
+               (unsigned long long)(st.discarded_frames - _vDisc));
+        AC4Log(@"AC4CENSUS92 part=2/9 blocks=%s blits_new=%llu skip_new=%llu "
+               "recipes_seed=%llu/%llu rain_skip=%llu rain_loop=%lld "
+               "passes_pf=%llu attach_mb_pf=%llu copy_mb_pf=%llu "
+               "maps_pf=%llu ring_full=%llu clear_pass=%llu "
+               "clear_coal=%llu blit_retry=%llu "
+               "clear_pend=%llu clear_drop=%llu brk_copy=%llu "
+               "brk_disp=%llu brk_rt=%llu ring_ovf=%llu "
+               "ring_back=%llu ph_srv=%llu pipe_fail_vs=%08x "
+               "pipe_fail_ps=%08x om_dedup=%llu cb_stale=%llu "
+               "big_ps=%llu/%llu lens_skip=%llu "
+               "big_ps_quad=%llu big_ps_geo=%llu "
+               "attach_ld_mb_pf=%llu attach_st_mb_pf=%llu "
+               "load_pass=%llu mrt_pass=%llu ds_only=%llu "
+               "shadow_ps_create=%llu "
+               "load_rd_ms=%llu load_forge_ms=%llu load_wr_ms=%llu "
+               "load_open_ms=%llu load_flush_ms=%llu load_wait_ms=%llu "
+               "load_pipe_ms=%llu load_texup_ms=%llu "
+               "load_commit_ms=%llu load_lock_ms=%llu "
+               "io_rd_mb=%llu io_forge_mb=%llu io_wr_mb=%llu "
+               "save_wr_kb=%llu io_lock_ms=%llu wait_max_ms=%llu "
+               "guest_low=%llu/%llu bink=%llu/%llu/%llu/%llu/%llu "
+               "bink_decode_ms=%llu uplay_save_wr=%llu "
+               "au_queue_ms=%lld au_underrun_new=%llu "
+               "ram_split=gpu%llu tex%llu rt%llu samp%llu buf%llu "
+               "pad%llu fixed%llu ovf%llu guest_heap%llu guest_va%llu "
+               "live=b%llu/t%llu/v%llu/s%llu/sh%llu destroys=%llu "
+               "astc_ph_live=%llu arch_add_fail=%llu "
+               "pipe_fail_distinct=%llu pipe_fail_first=%08x/%08x "
+               "pressure_freed_mb=%llu drawable_wait_max_ms=%llu ",
                blocks,
                (unsigned long long)(st.present_blits - _vBlits),
-               (unsigned long long)(st.skipped_no_pipeline -
-                                    _vSkipPipe),
+               (unsigned long long)(st.skipped_no_pipeline - _vSkipPipe),
                (unsigned long long)st.recipes_seeded,
                (unsigned long long)st.recipes_seed_total,
                (unsigned long long)st.rain_skipped_fx,
                (long long)st.last_rain_cb2_loop,
-               /* Phase93 windowed per-present rates. */
-               (unsigned long long)((st.presents > _vPresents)
-                   ? (st.render_passes - _vPasses) /
-                     (st.presents - _vPresents) : 0),
-               (unsigned long long)((st.presents > _vPresents)
-                   ? ((st.attach_bytes - _vAttach) >> 20) /
-                     (st.presents - _vPresents) : 0),
-               (unsigned long long)((st.presents > _vPresents)
-                   ? ((st.copy_bytes - _vCopy) >> 20) /
-                     (st.presents - _vPresents) : 0),
-               (unsigned long long)((st.presents > _vPresents)
-                   ? (st.maps - _vMaps) /
-                     (st.presents - _vPresents) : 0),
+               (unsigned long long)((st.presents > _vPresents) ? (st.render_passes - _vPasses) / (st.presents - _vPresents) : 0),
+               (unsigned long long)((st.presents > _vPresents) ? ((st.attach_bytes - _vAttach) >> 20) / (st.presents - _vPresents) : 0),
+               (unsigned long long)((st.presents > _vPresents) ? ((st.copy_bytes - _vCopy) >> 20) / (st.presents - _vPresents) : 0),
+               (unsigned long long)((st.presents > _vPresents) ? (st.maps - _vMaps) / (st.presents - _vPresents) : 0),
                (unsigned long long)st.ring_full_maps,
                (unsigned long long)st.clear_passes,
                (unsigned long long)st.clear_coalesced,
@@ -486,7 +338,8 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.ring_overflow_maps,
                (unsigned long long)st.ring_backing_maps,
                (unsigned long long)st.placeholder_srv_binds,
-               st.last_pipe_fail_vs, st.last_pipe_fail_ps,
+               st.last_pipe_fail_vs,
+               st.last_pipe_fail_ps,
                (unsigned long long)st.om_dedup,
                (unsigned long long)st.cb_stale_resolves,
                (unsigned long long)st.big_ps_draws,
@@ -494,12 +347,8 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.lens_setbytes_skipped,
                (unsigned long long)st.big_ps_quad_draws,
                (unsigned long long)st.big_ps_geo_draws,
-               (unsigned long long)((st.presents > _vPresents)
-                   ? ((st.attach_load_bytes - _vAttachLd) >> 20) /
-                     (st.presents - _vPresents) : 0),
-               (unsigned long long)((st.presents > _vPresents)
-                   ? ((st.attach_store_bytes - _vAttachSt) >> 20) /
-                     (st.presents - _vPresents) : 0),
+               (unsigned long long)((st.presents > _vPresents) ? ((st.attach_load_bytes - _vAttachLd) >> 20) / (st.presents - _vPresents) : 0),
+               (unsigned long long)((st.presents > _vPresents) ? ((st.attach_store_bytes - _vAttachSt) >> 20) / (st.presents - _vPresents) : 0),
                (unsigned long long)st.load_action_passes,
                (unsigned long long)st.mrt_passes,
                (unsigned long long)st.ds_only_passes,
@@ -550,9 +399,31 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.astc_ph_live,
                (unsigned long long)st.arch_add_fail,
                (unsigned long long)st.pipe_fail_distinct,
-               st.first_pipe_fail_vs, st.first_pipe_fail_ps,
+               st.first_pipe_fail_vs,
+               st.first_pipe_fail_ps,
                (unsigned long long)st.pressure_freed_mb,
-               (unsigned long long)(st.drawable_wait_max_us/1000),
+               (unsigned long long)(st.drawable_wait_max_us/1000));
+        AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
+               "adj_skip%llu depth_copy%llu srgb_bc%llu "
+               "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
+               "conf%d clears%llu/%d clamp%llu gc%d thermal%ld "
+               "fpscap%ld "
+               "build=arch_mb%llu add_ok%llu ser_ms%llu ser_skip%llu "
+               "fncomp%llu/%llums build_ms%llu prebuild_ms%llu "
+               "recipes_exact_total%llu dupes%llu cmp_lod%llu "
+               "gs_fb%llu/%08x hsds_fb%llu/%08x "
+               "runtime=thr%llu prio%llu/%llu cs%llu cont%llu "
+               "cs_wait_ms%llu coal%llu realloc_ip%llu wake%llu "
+               "rdh%llu/%llu/%llu/%llu forge_rd%llu pck%lluMB/%llu "
+               "gfsdk%llu frag%llu/%lluMB "
+               "pass13=e%llu/1%llu/2_8%llu/9_64%llu/65p%llu "
+               "clear_only%llu cds%llu cnods%llu fb%llu msaa%llu "
+               "ds_atlas%llu/%llu/%llu ds_small%llu "
+               "quad%llu post_quad%llu "
+               "rtsz=%llu/%llu/%llu/%llu/%llu "
+               "dontcare_cand=%llu/%lluMB "
+               "red=pso%llu/depth%llu/raster%llu/bvs%llu "
+               "bind%llu/%llu/%llu ",
                (unsigned long long)st.clear_white,
                (unsigned long long)st.clear_blue,
                (unsigned long long)st.clear_black,
@@ -564,8 +435,10 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.srgb_bc_creates,
                (unsigned long long)inp.pad_fills,
                (unsigned long long)inp.pad_nonzero,
-               inp.pad_connected,(unsigned)inp.pad_buttons,
-               (unsigned)inp.pad_lt,(unsigned)inp.pad_rt,
+               inp.pad_connected,
+               (unsigned)inp.pad_buttons,
+               (unsigned)inp.pad_lt,
+               (unsigned)inp.pad_rt,
                AC4Input.shared.suppressedCount,
                AC4Input.shared.confirmCount,
                (unsigned long long)inp.clears,
@@ -608,7 +481,6 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)bk.gfsdk_calls,
                (unsigned long long)(ar.heap_free>>20),
                (unsigned long long)(ar.heap_largest_free>>20),
-               /* round13 pass census */
                (unsigned long long)st.pass_empty,
                (unsigned long long)st.pass_1draw,
                (unsigned long long)st.pass_2_8,
@@ -638,14 +510,35 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.red_blend_vp_sc,
                (unsigned long long)st.red_bind_buf,
                (unsigned long long)st.red_bind_tex,
-               (unsigned long long)st.red_bind_samp,
+               (unsigned long long)st.red_bind_samp);
+        AC4Log(@"AC4CENSUS92 part=4/9 smask=chg%llu/red%llu/nonfull%llu/zero%llu "
+               "ibcache=%llu/%llu "
+               "geo14=verts%llu inst%llu/%llu zero%llu "
+               "topo%llu/%llu/%llu/%llu/%llu "
+               "strip_clean%llu/%llu huge%llu "
+               "dyn_vb%llu dyn_ib%llu dyn_big%llu "
+               "map_rd%llu map_noov%llu map_wr%llu "
+               "ring_mb%llu segsw%llu "
+               "upd_buf%llu/%lluMB ren%llu back%llu "
+               "upd_tex%llu/%lluMB texmap%llu/%lluMB direct%llu "
+               "texcr=s%llu/%lluMB rt%llu/%lluMB dyn%llu "
+               "mipchain%llu/%llu samp=bias%llu aniso%llu cmp%llu "
+               "rescache%llu "
+               "audio15=pck%llu/%llu/%lluMB bnk%llu/%lluMB "
+               "dlc%llu/%llu/%lluMB snd%llu/%llu "
+               "find%llu/%llu/%llu wildrej%llu dedup%llu "
+               "binkau_trk%llu setvol%llu sndtrk%llu sndsys%llu "
+               "xau%llu spk%llu volm%llu "
+               "uplay=save%llu/%llu/%llu/%llu/%llu/%llu/%llu "
+               "ach%llu/%llu owned%llu persist%llu loaded%llu "
+               "au_voice%llu/%llu/%llu chanvol%llu matrix%llu "
+               "stored%llu live_src%u live_mast%u ",
                (unsigned long long)st.sample_mask_changes,
                (unsigned long long)st.sample_mask_redundant,
                (unsigned long long)st.sample_mask_nonfull,
                (unsigned long long)st.sample_mask_zero,
                (unsigned long long)st.ib_cache_hits,
                (unsigned long long)st.ib_cache_misses,
-               /* round14 geometry/streaming */
                (unsigned long long)st.geo_verts,
                (unsigned long long)st.geo_instances,
                (unsigned long long)st.geo_instanced,
@@ -686,7 +579,6 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.sampler_aniso,
                (unsigned long long)st.sampler_cmp_create,
                (unsigned long long)st.res_cache_hits,
-               /* round15 audio/DLC/save census */
                (unsigned long long)io.pck_opens,
                (unsigned long long)io.pck_open_fails,
                (unsigned long long)(io.pck_read_bytes>>20),
@@ -727,8 +619,25 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)au.channel_vol_calls,
                (unsigned long long)au.matrix_calls,
                (unsigned long long)au.stored_not_applied_calls,
-               au.live_source_voices, au.live_mastering_voices,
-               /* round16 scene census (indices in k) */
+               au.live_source_voices,
+               au.live_mastering_voices);
+        AC4Log(@"AC4CENSUS92 part=5/9 scene16=water%llu/%llu clutter%llu/%llu "
+               "particle%llu/%llu reflect%llu/%llu "
+               "gbuffer%llu/%llu terrain%llu/%llu "
+               "psout%llu/%llu/%llu mrtmis%llu/%llu "
+               "sz%llu/%llu/%llu/%llu inst%llu/%llu/%llu "
+               "cull%llu/%llu/%llu depthnw%llu depthoff%llu "
+               "blend%llu minlod%llu/%llu/%llu "
+               "unfwd%llu/%llu/%llu/%llu/%llu/%llu "
+               "glow_env%llu tex%llu shadow%llu refl%llu apex%llu "
+               "cs17=fog%llu/%lluk rain%llu/%lluk ssr%llu blur%llu "
+               "dd%llu shadow%llu other%llu/%lluk grp%llu thr%lluk "
+               "tg%llu/%llu/%llu/%llu zero%llu clamp%llu shrink%llu "
+               "barrier%llu/%llu uavt%llu uavb%llu srvb%llu "
+               "lensclamp%llu bufinfo%llu initcnt%llu "
+               "tex18=bc%llu/%llu/%llu/%llu/%llu/%llu/%llu "
+               "bctypeless%llu srgbview%llu blk%llu/%llu unk%llu "
+               "genmips%llu/%llu/%llu srgb%llu subset%llu ",
                (unsigned long long)st.cls_water_draws,
                (unsigned long long)(st.cls_water_indices>>10),
                (unsigned long long)st.cls_clutter_draws,
@@ -773,7 +682,6 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)io.guest_low_key_reads[3],
                (unsigned long long)io.guest_low_key_reads[4],
                (unsigned long long)io.guest_low_key_reads[9],
-               /* round17 compute census (threads in k) */
                (unsigned long long)st.cs_fog_disp,
                (unsigned long long)(st.cs_fog_threads>>10),
                (unsigned long long)st.cs_rain_disp,
@@ -817,7 +725,23 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.genmips_encoded,
                (unsigned long long)st.genmips_skip,
                (unsigned long long)st.genmips_srgb,
-               (unsigned long long)st.genmips_view_subset,
+               (unsigned long long)st.genmips_view_subset);
+        AC4Log(@"AC4CENSUS92 part=6/9 aniso%llu supp%llu minmax%llu bias%llu/%llu "
+               "cube%llu 1d%llu 3d%llu misc%llu/%llu "
+               "geo19=layout%llu/%llu append%llu inst%llu/%llu "
+               "approx%llu unk%llu slot16%llu gt31%llu mixed%llu "
+               "raster%llu/%llu/%llu/%llu/%llu blend%llu/%llu/%llu "
+               "stencil%llu vp%llu/%llu/%llu sc%llu/%llu/%llu "
+               "clipoff%llu ib%llu/%llu/%llu base%llu sinst%llu "
+               "gs%llu/%llu/%llu adj%llu patch%llu/%llu vbmiss%llu "
+               "stride%llu/%llu/%llu zero%llu "
+               "def20=fin%llu/%llu imm%llu replay%llu unk%llu "
+               "ondef%llu restore%llu trunc%llu maxcmd%llu "
+               "statecache%llu/%llu/%llu/%llu com%llu/%llu "
+               "query%llu/%llu/%llu/%llu/%llu/%llu/%llu "
+               "begin%llu end%llu getdata%llu/%llu/%llu size%llu "
+               "fence%llu/%llu/%llu flush%llu vblank%llu "
+               "mapflag%llu/%llu/%llu defmap%llu/%llu ",
                (unsigned long long)st.sampler_aniso_true,
                (unsigned long long)st.sampler_aniso_suppressed,
                (unsigned long long)st.sampler_minmax,
@@ -828,7 +752,6 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.tex3d_creates,
                (unsigned long long)st.tex_genmips_misc,
                (unsigned long long)st.tex_res_clamp_misc,
-               /* round19 geo census */
                (unsigned long long)st.layout_creates,
                (unsigned long long)st.layout_elems,
                (unsigned long long)st.layout_append,
@@ -908,10 +831,29 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.map_invalid_type,
                (unsigned long long)st.map_unknown_flags,
                (unsigned long long)st.map_deferred,
-               (unsigned long long)st.map_deferred_badtype,
+               (unsigned long long)st.map_deferred_badtype);
+        AC4Log(@"AC4CENSUS92 part=7/9 texslice%llu bufsub%llu "
+               "swap21=create%llu zero%llu msaa%llu flip%llu "
+               "tearflag%llu modeswitch%llu fmt%llu/%llu/%llu/%llu "
+               "sync%llu/%llu/%llu/%llu pflag%llu/%llu/%llu/%llu "
+               "testocc%llu wouldstill%llu tearinval%llu "
+               "resize%llu/%llu/%llu/%llu/%llu target%llu "
+               "fs%llu/%llu getbuf%llu/%llu framestats%llu "
+               "containing%llu modes%llu/%llu closest%llu "
+               "assoc%llu/%llu iscurrent%llu latency%llu/%llu/%llu "
+               "offer%llu/%llu drawfmtmis%llu drawcrop%llu "
+               "singleton%llu dxgiother%llu"
+               " win22=peek%llu/peek_hit%llu/peek_skip%llu/dispatch%llu "
+               "/dispatch_skip%llu/translate_char%llu/post%llu/post_bad%llu "
+               "/queue_full%llu/class_reg%llu/class_dup%llu/win_create%llu "
+               "/win_destroy%llu/defproc%llu/adjust%llu/spi%llu/metrics%llu "
+               "/msgbox%llu/gdi_dc%llu/gdi_bad%llu/async_key%llu/reg_open%llu "
+               "/reg_create%llu/reg_query%llu/reg_query_hit%llu/reg_set%llu "
+               "/reg_close%llu/reg_bad%llu/tick%llu/qpc%llu/qpf%llu "
+               "/timeconv_ok%llu/timeconv_bad%llu/va_alloc%llu "
+               "/va_new_pages%llu/va_recommit_pages%llu/va_reserve%llu ",
                (unsigned long long)st.map_tex_slice,
                (unsigned long long)st.map_buf_sub,
-               /* round21 swapchain/present/output census */
                (unsigned long long)st.swap_create,
                (unsigned long long)st.swap_create_zero,
                (unsigned long long)st.swap_create_msaa,
@@ -996,7 +938,28 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)w22.va_alloc,
                (unsigned long long)w22.va_new_pages,
                (unsigned long long)w22.va_recommit_pages,
-               (unsigned long long)w22.va_reserve,
+               (unsigned long long)w22.va_reserve);
+        AC4Log(@"AC4CENSUS92 part=8/9 /va_fail%llu/va_bad%llu/va_free%llu/decommit_pages%llu "
+               "/vprotect%llu/vquery_commit%llu/vquery_reserve%llu "
+               "/vquery_free%llu/memstatus%llu/path_ci%llu/path_ambig%llu "
+               "/path_basename%llu/path_trunc%llu/path_device%llu/attrs%llu "
+               "/attrs_pathnf%llu/find_dos%llu/trunc_nowrite%llu/copy_move%llu "
+               "/copy_exists%llu/filetime_fill%llu/locale_info%llu "
+               "/locale_bad_lcid%llu/locale_unknown%llu/cp_conv%llu "
+               "/cp_invalid%llu/lcmap_compare%llu"
+               " crt23=f80ld%llu/sub%llu/unnorm%llu/nan%llu/inf%llu"
+               "/ovf%llu/udf%llu/f80st%llu/stnan%llu/cvtindef%llu"
+               "/fistindef%llu/f32rc%llu/movs%llu/stos%llu/scan%llu"
+               "/strbytes%llu/overlap%llu/df%llu/mxcsr%llu/mxrc%llu"
+               "/mxftz%llu/seh%llu/handler%llu/cont_exec%llu/cont_search%llu"
+               "/unhandled%llu/nested%llu/noncont%llu/unwind%llu"
+               "/unwind_frames%llu/synthrec%llu/tls_alloc%llu/tls_free%llu"
+               "/tls_get%llu/tls_set%llu/tls_bad%llu/tls_clear%llu"
+               "/tls_tmpl_blocked%llu"
+               " net24=ws_startup%llu/ws_cleanup%llu/ws_notinit%llu/ws_socket_fail%llu/ws_close_bad%llu"
+               "/ws_select%llu/ws_select_timeout%llu/ws_event%llu/ws_event_bad%llu/ws_overlapped%llu"
+               "/ws_addr_ok%llu/ws_addr_bad%llu/ws_host_local%llu/ws_host_remote%llu/ws_gai_local%llu"
+               "/ws_gai_remote%llu/ws_gni%llu/ws_iphlp%llu/ws_cookie%llu/steam_init%llu/steam_shutdown%llu",
                (unsigned long long)w22.va_fail,
                (unsigned long long)w22.va_bad,
                (unsigned long long)w22.va_free,
@@ -1082,7 +1045,28 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)n24.ws_iphlp,
                (unsigned long long)n24.ws_cookie,
                (unsigned long long)n24.steam_init,
-               (unsigned long long)n24.steam_shutdown,
+               (unsigned long long)n24.steam_shutdown);
+        AC4Log(@"AC4CENSUS92 part=9/9 /steam_iface%llu/steam_method%llu/steam_cb_reg%llu/steam_cb_unreg%llu/steam_restart%llu"
+               "/uplay_startup24%llu/uplay_quit%llu/uplay_update%llu/uplay_event%llu/uplay_singleton%llu"
+               "/uplay_bad_out%llu/gfsdk_ssao%llu/gfsdk_shadow%llu/gfsdk_godrays%llu/gfsdk_gsa%llu"
+               "/gfsdk_out_write%llu/gfsdk_unsupported%llu/load_physx%llu/load_apex%llu/load_cuda%llu"
+               "/load_other_fail%llu/proc_ok%llu/proc_miss%llu/proc_wrong_module%llu/di_create%llu"
+               "/di_device%llu/di_device_unknown%llu/di_caps%llu/di_prop%llu/di_acquire%llu/di_state%llu"
+               "/di_state_unacquired%llu/di_enum%llu/di_ref%llu/xi_state%llu/xi_caps%llu/xi_rumble%llu"
+               "/xi_bad_user%llu/xi_bad_arg%llu/xi_notconn%llu/bink_open24%llu/bink_open_bad%llu"
+               "/bink_close_bad%llu/bink_loop%llu/bink_goto_clamp%llu/bink_pause%llu/bink_bad_handle%llu"
+               "/bink_no_planes%llu/bink_bad_pitch%llu"
+               " io28=resolve_exact%llu/resolve_scan%llu/resolve_miss%llu"
+               "/ov_read%llu/ov_write%llu/ov_partial_eof%llu/ov_eof%llu"
+               "/ov_bad%llu/ov_pos_restored%llu/ov_no_ov%llu"
+               "/read_denied%llu/write_denied%llu/append_write%llu"
+               "/trunc_denied%llu/dir_handle%llu/delete_on_close%llu"
+               "/write_through%llu/share_would_block%llu/lock_ok%llu"
+               "/lock_conflict%llu/unlock_ok%llu/unlock_bad%llu"
+               "/cancel_ok%llu/cancel_bad%llu/getov_ok%llu/getov_eof%llu"
+               "/getov_incomplete%llu/getov_bad%llu/copy_atomic%llu"
+               "/copy_direct%llu/copy_same%llu/copy_fail%llu"
+               "/save_rotate%llu/find_hash_dedup%llu/neg_seek%llu",
                (unsigned long long)n24.steam_iface,
                (unsigned long long)n24.steam_method,
                (unsigned long long)n24.steam_cb_reg,

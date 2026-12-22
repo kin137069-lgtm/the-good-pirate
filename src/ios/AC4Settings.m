@@ -89,7 +89,12 @@ static NSString *const kPreset=@"ac4.preset",*kTex=@"ac4.tex",*kScale=@"ac4.scal
 - (uint32_t)textureBudgetMB{switch(self.resolvedPreset){
     case AC4PresetHigh:return 1536;case AC4PresetMedium:return 1024;default:return 640;}}
 - (uint32_t)maxLivePipelines{return self.resolvedPreset==AC4PresetLow?384:512;}
-- (uint32_t)cbRingMB{return self.resolvedPreset==AC4PresetLow?16:32;}
+- (uint32_t)cbRingMB{return self.resolvedPreset==AC4PresetLow?48:32;}
+/* 0.92: Low ring 16MB (5MB/seg) exhausted every cutscene
+ * frame in 0.91 (CB ring full x620000 backing-store maps:
+ * guest overwrites shared CBs the GPU has not read yet ->
+ * glyph-atlas/triangle/blown-light frames in Video_39).
+ * 48MB = 16MB/seg; +32MB shared, avail was 392MB. */
 - (void)exportEnvironment{
     setenv("AC4_METAL_BACKEND","1",1);
     char b[32];
