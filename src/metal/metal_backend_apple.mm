@@ -76,7 +76,7 @@ static_assert(AC4_MTL_ASTC_5x5_SRGB == MTLPixelFormatASTC_5x5_sRGB, "id drift");
 static_assert(AC4_MTL_ASTC_6x6_SRGB == MTLPixelFormatASTC_6x6_sRGB, "id drift");
 static_assert(AC4_MTL_ASTC_8x8_SRGB == MTLPixelFormatASTC_8x8_sRGB, "id drift");
 static_assert(AC4_MTL_B5G6R5_UNORM == MTLPixelFormatB5G6R5Unorm, "id drift");
-static_assert(AC4_MTL_B5G5R5A1_UNORM == MTLPixelFormatB5G5R5A1Unorm, "id drift");
+static_assert(AC4_MTL_B5G5R5A1_UNORM == MTLPixelFormatBGR5A1Unorm, "id drift");
 
 extern "C" void AC4Marker(const char *format, ...); /* AC4Log.m */
 namespace {

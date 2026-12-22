@@ -93,3 +93,10 @@ parent.
    order assumed = VS signature order; semantics not
    forwarded), stride-0 constant vertex, slot>=16
    streams, sample-mask application, MipLODBias.
+
+## CI fix (round18 assert name)
+CI 50937735251 failed Build: round18 static_assert used
+MTLPixelFormatB5G5R5A1Unorm, SDK name is
+MTLPixelFormatBGR5A1Unorm (shim had invented the wrong
+name, round10 class). Renamed in apple backend + shim,
+re-pushed, CI re-dispatched. No artifact downloaded.
