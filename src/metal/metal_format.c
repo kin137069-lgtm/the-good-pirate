@@ -77,9 +77,12 @@ uint32_t ac4_metal_format_map(uint32_t f, int *astc){
      * conversion and real sRGB BGRA fell to placeholder. */
     case AC4_FMT_BGRA8_UNORM_SRGB: case AC4_FMT_BGRX8_UNORM_SRGB:
         return AC4_MTL_BGRA8_UNORM_SRGB;
+    case AC4_FMT_B5G6R5_UNORM: return AC4_MTL_B5G6R5_UNORM;
+    case AC4_FMT_B5G5R5A1_UNORM: return AC4_MTL_B5G5R5A1_UNORM;
     case AC4_FMT_BC1_TYPELESS: case AC4_FMT_BC1_UNORM:
     case AC4_FMT_BC1_UNORM_SRGB: case AC4_FMT_BC2_TYPELESS:
-    case AC4_FMT_BC2_UNORM: case AC4_FMT_BC3_TYPELESS:
+    case AC4_FMT_BC2_UNORM: case AC4_FMT_BC2_UNORM_SRGB:
+    case AC4_FMT_BC3_TYPELESS:
     case AC4_FMT_BC3_UNORM: case AC4_FMT_BC3_UNORM_SRGB:
     case AC4_FMT_BC4_TYPELESS: case AC4_FMT_BC4_UNORM:
     case AC4_FMT_BC4_SNORM: case AC4_FMT_BC5_TYPELESS:
@@ -87,11 +90,16 @@ uint32_t ac4_metal_format_map(uint32_t f, int *astc){
     case AC4_FMT_BC6H_TYPELESS: case AC4_FMT_BC6H_UF16:
     case AC4_FMT_BC6H_SF16: case AC4_FMT_BC7_TYPELESS:
     case AC4_FMT_BC7_UNORM: case AC4_FMT_BC7_UNORM_SRGB:
-        /* Pre-converted data ships ASTC; live BC upload = placeholder. */
+        /* Pre-converted data ships ASTC; live BC upload =
+         * placeholder. Round18: sRGB BC placeholder is the
+         * ASTC sRGB format (was linear LDR: sampled values
+         * missed the sRGB decode); BC2 sRGB (75) was
+         * unmapped entirely. BC7 4x4, others 6x6. */
         if(astc) *astc=1;
-        return (f==AC4_FMT_BC7_TYPELESS||f==AC4_FMT_BC7_UNORM||
-                f==AC4_FMT_BC7_UNORM_SRGB)
-               ? AC4_MTL_ASTC_4x4 : AC4_MTL_ASTC_6x6;
+        { uint32_t base=(ac4_metal_bc_family(f)==7)
+                        ? AC4_MTL_ASTC_4x4 : AC4_MTL_ASTC_6x6;
+          return ac4_metal_dxgi_is_srgb(f)
+                 ? ac4_metal_astc_srgb_of(base) : base; }
     default: return AC4_MTL_INVALID;
     }
 }
@@ -109,10 +117,10 @@ int ac4_metal_astc_block_for_format(uint32_t fmt,
                                     uint32_t *bw, uint32_t *bh){
     uint32_t b=0;
     switch(fmt){
-    case AC4_MTL_ASTC_4x4: b=4; break;
-    case AC4_MTL_ASTC_5x5: b=5; break;
-    case AC4_MTL_ASTC_6x6: b=6; break;
-    case AC4_MTL_ASTC_8x8: b=8; break;
+    case AC4_MTL_ASTC_4x4: case AC4_MTL_ASTC_4x4_SRGB: b=4; break;
+    case AC4_MTL_ASTC_5x5: case AC4_MTL_ASTC_5x5_SRGB: b=5; break;
+    case AC4_MTL_ASTC_6x6: case AC4_MTL_ASTC_6x6_SRGB: b=6; break;
+    case AC4_MTL_ASTC_8x8: case AC4_MTL_ASTC_8x8_SRGB: b=8; break;
     default: return 0;
     }
     if(bw) *bw=b;
@@ -156,16 +164,28 @@ int ac4_metal_astc_resolve_view_format(uint32_t view_dxgi,
                                      :AC4_VIEW_FMT_PRIOR;
     /* Override supplied: only a real phase-39 upload may carry it.
      * A BC placeholder texture also has an ASTC MTL id (6x6), so
-     * the uploaded flag -- never the format alone -- is the gate,
-     * and the override must be that texture's exact format and
-     * DXGI family (71/74/77, or 0 = inherit desc). sRGB/typeless
-     * view formats reject: payloads are linear LDR for UNORM. */
-    if(view_kind<0||view_kind>3||!resource_astc_uploaded||
-       !ac4_metal_astc_block_for_format(override_mtl,NULL,NULL)||
-       override_mtl!=resource_mtl||
-       !(resource_dxgi==71||resource_dxgi==74||resource_dxgi==77)||
-       !(view_dxgi==0||view_dxgi==resource_dxgi))
+     * the uploaded flag -- never the format alone -- is the gate.
+     * Round18: resource/view may be any BC1/2/3 variant of one
+     * family (typeless/UNORM/sRGB); the override must be the
+     * resource MTL format or its linear/sRGB counterpart, and
+     * the resolved format carries the view's colour space
+     * (sRGB SRV of a linear BC resource resolves to the ASTC
+     * sRGB view of the same blocks: hardware sRGB decode,
+     * encoding was linear-weighted but values are the BC
+     * values). sRGB is SRV-only (BC RTV/UAV/DSV illegal). */
+    { int rfam=ac4_metal_bc_family(resource_dxgi);
+      int vfam=view_dxgi?ac4_metal_bc_family(view_dxgi):rfam;
+      int want_srgb=view_dxgi?ac4_metal_dxgi_is_srgb(view_dxgi)
+                             :ac4_metal_dxgi_is_srgb(resource_dxgi);
+      uint32_t lin=ac4_metal_astc_linear_of(override_mtl);
+      if(view_kind<0||view_kind>3||!resource_astc_uploaded||
+         !ac4_metal_astc_is_any(override_mtl)||
+         rfam<1||rfam>3||vfam!=rfam||
+         (override_mtl!=resource_mtl&&
+          lin!=ac4_metal_astc_linear_of(resource_mtl))||
+         (want_srgb&&view_kind!=0))
         return AC4_VIEW_FMT_REJECT;
-    if(resolved_out) *resolved_out=override_mtl;
-    return AC4_VIEW_FMT_OVERRIDE;
+      if(resolved_out) *resolved_out=want_srgb
+          ?ac4_metal_astc_srgb_of(lin):lin;
+      return AC4_VIEW_FMT_OVERRIDE; }
 }

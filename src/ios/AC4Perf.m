@@ -272,7 +272,12 @@ static NSString *AC4BuildVer(void){
                "dd%llu shadow%llu other%llu/%lluk grp%llu thr%lluk "
                "tg%llu/%llu/%llu/%llu zero%llu clamp%llu shrink%llu "
                "barrier%llu/%llu uavt%llu uavb%llu srvb%llu "
-               "lensclamp%llu bufinfo%llu initcnt%llu",
+               "lensclamp%llu bufinfo%llu initcnt%llu "
+               "tex18=bc%llu/%llu/%llu/%llu/%llu/%llu/%llu "
+               "bctypeless%llu srgbview%llu blk%llu/%llu unk%llu "
+               "genmips%llu/%llu/%llu srgb%llu subset%llu "
+               "aniso%llu supp%llu minmax%llu bias%llu/%llu "
+               "cube%llu 1d%llu 3d%llu misc%llu/%llu",
                AC4BuildVer(),red,(unsigned long long)st.cb_errors,
                (unsigned long long)st.dispatches,
                (unsigned long long)st.presents,
@@ -715,7 +720,34 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.cs_srv_buf_binds,
                (unsigned long long)st.cs_lens_view_clamp,
                (unsigned long long)st.cs_bufinfo_real,
-               (unsigned long long)st.cs_uav_init_counts);
+               (unsigned long long)st.cs_uav_init_counts,
+               (unsigned long long)st.bc1_creates,
+               (unsigned long long)st.bc2_creates,
+               (unsigned long long)st.bc3_creates,
+               (unsigned long long)st.bc4_creates,
+               (unsigned long long)st.bc5_creates,
+               (unsigned long long)st.bc6_creates,
+               (unsigned long long)st.bc7_creates,
+               (unsigned long long)st.bc_typeless_creates,
+               (unsigned long long)st.astc_srgb_views,
+               (unsigned long long)st.astc_block4_creates,
+               (unsigned long long)st.astc_block6_creates,
+               (unsigned long long)st.unknown_fmt_creates,
+               (unsigned long long)st.genmips_calls,
+               (unsigned long long)st.genmips_encoded,
+               (unsigned long long)st.genmips_skip,
+               (unsigned long long)st.genmips_srgb,
+               (unsigned long long)st.genmips_view_subset,
+               (unsigned long long)st.sampler_aniso_true,
+               (unsigned long long)st.sampler_aniso_suppressed,
+               (unsigned long long)st.sampler_minmax,
+               (unsigned long long)st.sampler_bias_neg,
+               (unsigned long long)st.sampler_bias_pos,
+               (unsigned long long)st.tex_cube_creates,
+               (unsigned long long)st.tex1d_creates,
+               (unsigned long long)st.tex3d_creates,
+               (unsigned long long)st.tex_genmips_misc,
+               (unsigned long long)st.tex_res_clamp_misc);
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */

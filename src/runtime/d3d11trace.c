@@ -1103,28 +1103,9 @@ static void metal_handles(Cpu*c,uint32_t a,uint32_t n,Ac4MetalHandle*out){
  * Returns 0 when format geometry unknown. */
 static int tex_mip_geom(uint32_t fmt,uint32_t mw,uint32_t mh,
                         uint32_t*row,uint32_t*rows){
-    uint32_t block=(fmt==71||fmt==72||fmt==80||fmt==81)?8:
-        (fmt==74||fmt==75||fmt==77||fmt==78||fmt==83||fmt==84||
-         fmt==95||fmt==96||fmt==98||fmt==99)?16:0;
-    if(block){ *row=((mw+3)/4)*block; *rows=(mh+3)/4; return 1; }
-    uint32_t bpp=0;
-    switch(fmt){ case 60: case 61: case 62: case 63: case 64:
-        case 65: bpp=1; break; /* R8 family + A8 (font atlas) */
-        case 48: case 49: case 50: case 51: case 52:
-        case 53: case 54: case 55: case 56: case 57: case 58:
-        case 59: case 85: case 86: bpp=2; break;
-        case 19: case 20: case 21: case 22: case 23: case 24:
-        case 25: case 26: case 27: case 28: case 29: case 30:
-        case 31: case 32: case 33: case 34: case 35: case 36:
-        case 37: case 38: case 39: case 40: case 41: case 42:
-        case 43: case 44: case 45: case 46: case 47: case 67:
-        case 87: case 88: bpp=4; break;
-        case 9: case 10: case 11: case 12: case 13: case 14:
-        case 15: case 16: case 17: case 18: bpp=8; break;
-        case 1: case 2: case 3: case 4: bpp=16; break;
-        default: break; }
-    if(!bpp) return 0;
-    *row=mw*bpp; *rows=mh; return 1; }
+    /* Round18: shared table (BC typeless + BGRA sRGB family
+     * were missing: those initial subs were dropped). */
+    return ac4_metal_dxgi_mip_geom(fmt,mw,mh,row,rows); }
 /* Phase 60: Map/Unmap geometry for a resource subresource.
  * RowPitch must be the tight format row (R8 plane = width, not
  * width*4): guest video upload copies plane rows at the Map
@@ -1269,15 +1250,23 @@ static void metal_forward_create(Cpu*c,int iface,int method,uint32_t nv){
          * placeholder counted by the backend. */
         Ac4AstcUpload up; memset(&up,0,sizeof up);
         int up_rc=AC4_ASTC_DECIDE_DISABLED;
-        if(td.format==71||td.format==74||td.format==77)
-            up_rc=ac4_astc_sidecar_prepare_create(td.format,td.width,
-                td.height,mips,arr,subs,nsubs,&up);
+        /* Round18: typeless/sRGB BC resources carry the same
+         * BC payload; manifest is keyed by the linear format,
+         * override carries the resource colour space. */
+        { uint32_t lin=ac4_metal_bc_linear_of(td.format);
+          if(lin==71||lin==74||lin==77)
+            up_rc=ac4_astc_sidecar_prepare_create(lin,td.width,
+                td.height,mips,arr,subs,nsubs,&up); }
         if(up_rc==AC4_ASTC_DECIDE_HIT_UPLOAD){
-            td.astc_mtl_format_override=up.mtl_format;
+            td.astc_mtl_format_override=
+                ac4_metal_dxgi_is_srgb(td.format)
+                ?ac4_metal_astc_srgb_of(up.mtl_format)
+                :up.mtl_format;
             ac4_metal_create_texture2d_subs(nv,&td,up.subs,up.nsubs);
             /* Phase 40: record for view-format override. Only
              * reachable under the phase 39 upload gate. */
-            astc_view_track_set(nv,up.mtl_format,td.format);
+            astc_view_track_set(nv,td.astc_mtl_format_override,
+                                td.format);
             ac4_astc_sidecar_free_upload(&up);
         } else
             ac4_metal_create_texture2d_subs(nv,&td,subs,nsubs);
@@ -1307,8 +1296,15 @@ static void metal_forward_create(Cpu*c,int iface,int method,uint32_t nv){
          * keeps the exact prior path; the backend counts it as
          * fallback. Dry-run/default: table empty, never set. */
         { uint32_t mtl=0,dxgi=0;
+          /* Round18: any BC1/2/3 family variant view
+           * (typeless/UNORM/sRGB) carries the override;
+           * backend resolves the view colour space. */
           if(astc_view_track_get(arg(c,1),&mtl,&dxgi)&&
-             (vd.format==0||vd.format==dxgi))
+             (vd.format==0||
+              (ac4_metal_bc_family(vd.format)>=1&&
+               ac4_metal_bc_family(vd.format)<=3&&
+               ac4_metal_bc_family(vd.format)==
+                   ac4_metal_bc_family(dxgi))))
               vd.astc_mtl_format_override=mtl; }
         ac4_metal_create_view(nv,arg(c,1),&vd,method-7);
     } else if(method>=12&&method<=18){
@@ -2378,7 +2374,11 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
     } else if(iface==AC4_IF_SWAPCHAIN&&method==17){ /* GetLastPresentCount */
         if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),o?o->aux:0);
     } else if(iface==AC4_IF_DEVICE&&method==29){ /* CheckFormatSupport */
-        if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),0x000fffffu);
+        /* Round18 truthful class table (was all-bits for
+         * every format incl BC RT/blend/depth/autogen). */
+        if(gok(c,arg(c,2),4))
+            mem_w32(c,arg(c,2),
+                    ac4_metal_dxgi_format_support(arg(c,1)));
     } else if(iface==AC4_IF_DEVICE&&method==30){ /* CheckMultisampleQualityLevels */
         if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),arg(c,2)<=1?1:0);
     } else if(iface==AC4_IF_DEVICE&&method==33){ /* CheckFeatureSupport */

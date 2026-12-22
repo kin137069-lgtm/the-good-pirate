@@ -63,7 +63,11 @@ enum {
     AC4_FMT_BC3_TYPELESS=76, AC4_FMT_BC4_TYPELESS=79,
     AC4_FMT_BC4_SNORM=81, AC4_FMT_BC5_TYPELESS=82,
     AC4_FMT_BC5_SNORM=84, AC4_FMT_BC6H_TYPELESS=94,
-    AC4_FMT_BC6H_SF16=96, AC4_FMT_BC7_TYPELESS=97
+    AC4_FMT_BC6H_SF16=96, AC4_FMT_BC7_TYPELESS=97,
+    /* Round18: BC2 sRGB was unmapped (BGRA placeholder);
+     * B5G6R5/B5G5R5A1 have exact Metal formats. */
+    AC4_FMT_BC2_UNORM_SRGB=75, AC4_FMT_B5G6R5_UNORM=85,
+    AC4_FMT_B5G5R5A1_UNORM=86, AC4_FMT_B4G4R4A4_UNORM=100
 };
 /* Metal pixel-format ids (mirror MTLPixelFormat values used by .mm;
  * kept numeric so portable code/tests need no Apple headers). */
@@ -106,7 +110,12 @@ enum {
      * placeholder and are counted, never sampled as BC (A13 has
      * no BC). */
     AC4_MTL_ASTC_4x4=204, AC4_MTL_ASTC_5x5=206,
-    AC4_MTL_ASTC_6x6=208, AC4_MTL_ASTC_8x8=212
+    AC4_MTL_ASTC_6x6=208, AC4_MTL_ASTC_8x8=212,
+    /* Round18 ASTC sRGB ids (phase39 verified table:
+     * 186/188/190/194); Apple TU static_asserts vs SDK. */
+    AC4_MTL_ASTC_4x4_SRGB=186, AC4_MTL_ASTC_5x5_SRGB=188,
+    AC4_MTL_ASTC_6x6_SRGB=190, AC4_MTL_ASTC_8x8_SRGB=194,
+    AC4_MTL_B5G6R5_UNORM=40, AC4_MTL_B5G5R5A1_UNORM=41
 };
 uint32_t ac4_metal_format_map(uint32_t dxgi_format, int *is_astc_placeholder);
 /* MTL ASTC LDR format id for a block size (4x4/5x5/6x6/8x8 wired,
@@ -813,6 +822,35 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           cs_uav_tex_binds, cs_uav_buf_binds,
                           cs_srv_buf_binds, cs_lens_view_clamp,
                           cs_bufinfo_real, cs_uav_init_counts;
+                 /* Round18 texture formats/ASTC/sampler/mips/
+                  * residency: BC family create census (BC5 =
+                  * normal-map class; enumeration proved game
+                  * normals are BC1, so BC5>0 is new data),
+                  * typeless BC, ASTC sRGB views actually
+                  * bound, ASTC block census, unknown DXGI
+                  * creates (BGRA placeholder), GenerateMips
+                  * outcome split, sampler aniso truth
+                  * (filter-aniso vs MaxAnisotropy field on a
+                  * non-aniso filter, which D3D ignores and
+                  * Metal was honouring at up to 16x),
+                  * min/max reduction filters + LOD-bias sign
+                  * (no Metal equivalent: exposure), cube/
+                  * 1D/3D creates, GENERATE_MIPS and
+                  * RESOURCE_CLAMP misc census. */
+                 uint64_t bc1_creates, bc2_creates, bc3_creates,
+                          bc4_creates, bc5_creates, bc6_creates,
+                          bc7_creates, bc_typeless_creates,
+                          astc_srgb_views, astc_block4_creates,
+                          astc_block6_creates, unknown_fmt_creates,
+                          genmips_calls, genmips_encoded,
+                          genmips_skip, genmips_srgb,
+                          genmips_view_subset,
+                          sampler_aniso_true,
+                          sampler_aniso_suppressed,
+                          sampler_minmax, sampler_bias_neg,
+                          sampler_bias_pos, tex_cube_creates,
+                          tex1d_creates, tex3d_creates,
+                          tex_genmips_misc, tex_res_clamp_misc;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -1067,6 +1105,193 @@ static inline int ac4_metal_update_rename(uint32_t bind_flags,
 static inline int ac4_metal_topo_bucket(uint32_t topo){
     switch(topo){ case 1: return 0; case 2: case 3: return 1;
         case 5: return 2; case 4: return 3; default: return 4; } }
+
+/* Round18 pure helpers (host-tested). BC family by DXGI:
+ * 1 BC1 2 BC2 3 BC3 4 BC4 5 BC5 (normal-map class)
+ * 6 BC6H 7 BC7, typeless/sRGB/SNORM variants included. */
+static inline int ac4_metal_bc_family(uint32_t f){
+    switch(f){
+    case 70: case 71: case 72: return 1;
+    case 73: case 74: case 75: return 2;
+    case 76: case 77: case 78: return 3;
+    case 79: case 80: case 81: return 4;
+    case 82: case 83: case 84: return 5;
+    case 94: case 95: case 96: return 6;
+    case 97: case 98: case 99: return 7;
+    default: return 0; } }
+static inline int ac4_metal_dxgi_is_bc_typeless(uint32_t f){
+    return f==70||f==73||f==76||f==79||f==82||f==94||f==97; }
+static inline int ac4_metal_dxgi_is_srgb(uint32_t f){
+    return f==29||f==72||f==75||f==78||f==91||f==93||f==99; }
+/* Linear UNORM counterpart of a BC typeless/sRGB/SNORM
+ * format (BC payload bytes are identical; the sidecar
+ * manifest is keyed by the linear format). Non-BC: itself. */
+static inline uint32_t ac4_metal_bc_linear_of(uint32_t f){
+    switch(f){
+    case 70: case 72: return 71;
+    case 73: case 75: return 74;
+    case 76: case 78: return 77;
+    case 79: case 81: return 80;
+    case 82: case 84: return 83;
+    case 94: return 95;
+    case 97: case 99: return 98;
+    default: return f; } }
+static inline uint32_t ac4_metal_astc_srgb_of(uint32_t mtl){
+    switch(mtl){
+    case AC4_MTL_ASTC_4x4: return AC4_MTL_ASTC_4x4_SRGB;
+    case AC4_MTL_ASTC_5x5: return AC4_MTL_ASTC_5x5_SRGB;
+    case AC4_MTL_ASTC_6x6: return AC4_MTL_ASTC_6x6_SRGB;
+    case AC4_MTL_ASTC_8x8: return AC4_MTL_ASTC_8x8_SRGB;
+    default: return mtl; } }
+static inline uint32_t ac4_metal_astc_linear_of(uint32_t mtl){
+    switch(mtl){
+    case AC4_MTL_ASTC_4x4_SRGB: return AC4_MTL_ASTC_4x4;
+    case AC4_MTL_ASTC_5x5_SRGB: return AC4_MTL_ASTC_5x5;
+    case AC4_MTL_ASTC_6x6_SRGB: return AC4_MTL_ASTC_6x6;
+    case AC4_MTL_ASTC_8x8_SRGB: return AC4_MTL_ASTC_8x8;
+    default: return mtl; } }
+static inline int ac4_metal_astc_is_srgb(uint32_t mtl){
+    return mtl==AC4_MTL_ASTC_4x4_SRGB||mtl==AC4_MTL_ASTC_5x5_SRGB||
+           mtl==AC4_MTL_ASTC_6x6_SRGB||mtl==AC4_MTL_ASTC_8x8_SRGB; }
+static inline int ac4_metal_astc_is_any(uint32_t mtl){
+    return mtl==AC4_MTL_ASTC_4x4||mtl==AC4_MTL_ASTC_5x5||
+           mtl==AC4_MTL_ASTC_6x6||mtl==AC4_MTL_ASTC_8x8||
+           ac4_metal_astc_is_srgb(mtl); }
+/* D3D11 MaxAnisotropy is honoured ONLY for anisotropic
+ * filters (bit 0x40: 0x55/0xd5/0x155/0x1d5); the default
+ * sampler desc carries MaxAnisotropy=16 with a linear
+ * filter. Metal maxAnisotropy>1 enables anisotropic
+ * filtering, so passing the field through made every
+ * linear sampler up to 16x aniso (bandwidth + wrong
+ * min/mag). Non-aniso filter: exactly 1. */
+static inline uint32_t ac4_metal_sampler_anisotropy(
+        uint32_t filter,uint32_t max_aniso){
+    if(!(filter&0x40u)) return 1;
+    if(max_aniso<1) return 1;
+    return max_aniso>16?16:max_aniso; }
+/* Minimum/maximum reduction filters (0x100/0x180 in bits
+ * 7-8 with comparison clear/set patterns): Metal has no
+ * reduction sampler; counted, linear/point bits still map. */
+static inline int ac4_metal_sampler_is_minmax(uint32_t filter){
+    return (filter&0x180u)==0x100u||(filter&0x180u)==0x180u; }
+/* Tight mip geometry for a DXGI format: row bytes + rows
+ * at mw x mh. Shared by trace sub gathering (was a local
+ * table missing BC typeless + BGRA sRGB family, so those
+ * initial subs were silently dropped) and host tests.
+ * 0 = unknown geometry (caller drops + counts). */
+static inline int ac4_metal_dxgi_mip_geom(uint32_t fmt,
+        uint32_t mw,uint32_t mh,uint32_t*row,uint32_t*rows){
+    uint32_t block=0;
+    switch(ac4_metal_bc_family(fmt)){
+    case 1: case 4: block=8; break;
+    case 2: case 3: case 5: case 6: case 7: block=16; break;
+    default: break; }
+    if(block){ *row=((mw+3)/4)*block; *rows=(mh+3)/4; return 1; }
+    uint32_t bpp=0;
+    switch(fmt){
+    case 60: case 61: case 62: case 63: case 64: case 65:
+        bpp=1; break;
+    case 48: case 49: case 50: case 51: case 52: case 53:
+    case 54: case 55: case 56: case 57: case 58: case 59:
+    case 85: case 86: case 100: bpp=2; break;
+    case 68: case 69: *row=mw*2; *rows=mh; return 1;
+    case 19: case 20: case 21: case 22: case 23: case 24:
+    case 25: case 26: case 27: case 28: case 29: case 30:
+    case 31: case 32: case 33: case 34: case 35: case 36:
+    case 37: case 38: case 39: case 40: case 41: case 42:
+    case 43: case 44: case 45: case 46: case 47: case 67:
+    case 87: case 88: case 89: case 90: case 91: case 92:
+    case 93: bpp=4; break;
+    case 9: case 10: case 11: case 12: case 13: case 14:
+    case 15: case 16: case 17: case 18: bpp=8; break;
+    case 1: case 2: case 3: case 4: bpp=16; break;
+    default: break; }
+    if(!bpp) return 0;
+    *row=mw*bpp; *rows=mh; return 1; }
+/* D3D11_FORMAT_SUPPORT class table for CheckFormatSupport
+ * (was 0x000fffff for every format incl. BC render-target/
+ * blend/depth/autogen and unknown formats). Bits: BUFFER1
+ * IA_VB2 IA_IB4 SO8 TEX1D10 TEX2D20 TEX3D40 CUBE80
+ * LOAD100 SAMPLE200 SAMPLE_CMP400 MONO800 MIP1000
+ * AUTOGEN2000 RT4000 BLEND8000 DEPTH10000 CPU_LOCK20000
+ * MS_RESOLVE40000 DISPLAY80000 CAST100000 MS_RT200000
+ * MS_LOAD400000 GATHER800000. Class-accurate for FL11_0 +
+ * this backend (BC sampled via ASTC: no RT/autogen). */
+static inline uint32_t ac4_metal_dxgi_format_support(uint32_t f){
+    const uint32_t TEX=0x10u|0x20u|0x40u|0x80u|0x100u|0x200u|
+                       0x1000u|0x100000u;
+    const uint32_t RTB=0x4000u|0x8000u|0x40000u|0x200000u|
+                       0x400000u|0x800000u;
+    if(ac4_metal_bc_family(f))
+        return 0x20u|0x80u|0x100u|0x200u|0x1000u|0x800000u;
+    switch(f){
+    case 0: case 66: case 68: case 69: case 89: case 100:
+        return 0;
+    case 19: case 39: case 44: case 53: /* depth typeless */
+        return 0x20u|0x80u|0x100u|0x400u|0x1000u|0x10000u|
+               0x100000u|0x200000u;
+    case 20: case 40: case 45: case 55: /* depth */
+        return 0x20u|0x80u|0x400u|0x1000u|0x10000u|0x200000u;
+    case 21: case 22: case 46: case 47: /* depth SRV halves */
+        return 0x20u|0x80u|0x100u|0x200u|0x400u|0x1000u|
+               0x100000u;
+    case 67: /* RGB9E5: sampled HDR, no RT/blend/autogen */
+        return TEX|0x800000u|0x20000u;
+    case 65: /* A8: sample/autogen only, no RT */
+        return TEX|0x2000u|0x800000u|0x20000u;
+    case 3: case 4: case 12: case 14: case 17: case 18:
+    case 25: case 30: case 32: case 36: case 38: case 42:
+    case 43: case 50: case 52: case 57: case 58: case 62:
+    case 64: /* integer: load + RT, no sample/blend/autogen */
+        return 0x1u|0x2u|(f==42||f==57?0x4u:0u)|
+               0x10u|0x20u|0x40u|0x80u|0x100u|0x1000u|
+               0x4000u|0x20000u|0x100000u|0x200000u|0x400000u;
+    case 1: case 9: case 15: case 23: case 27: case 33:
+    case 48: case 60: case 90: case 92: /* typeless color */
+        return TEX|0x20000u;
+    case 2: case 16: /* 32F RGBA/RG: RT, no blend/autogen */
+        return 0x1u|0x2u|0x8u|TEX|0x4000u|0x20000u|
+               0x200000u|0x400000u|0x800000u;
+    case 41: /* R32F */
+        return 0x1u|0x2u|0x8u|TEX|RTB|0x2000u|0x20000u;
+    case 29: case 91: case 93: /* sRGB 8: no vertex buffer */
+        return TEX|RTB|0x2000u|0x20000u|0x80000u;
+    case 85: case 86: /* 16-bit packed color */
+        return 0x20u|0x80u|0x100u|0x200u|0x1000u|0x2000u|
+               RTB|0x20000u|0x80000u;
+    default: break; }
+    if(f>=5&&f<=67) /* remaining float/unorm/snorm color */
+        return 0x1u|0x2u|0x8u|TEX|RTB|0x2000u|0x20000u|
+               (f==28||f==87||f==88?0x80000u:0u);
+    if(f==87||f==88)
+        return 0x1u|0x2u|TEX|RTB|0x2000u|0x20000u|0x80000u;
+    return 0; }
+/* Metal integer pixel formats: GenerateMips/blit mip
+ * generation is invalid for these (validation exception
+ * discarded the whole command buffer). */
+static inline int ac4_metal_mtl_is_integer(uint32_t mtl){
+    switch(mtl){
+    case AC4_MTL_R8_UINT: case AC4_MTL_R8_SINT:
+    case AC4_MTL_R16_UINT: case AC4_MTL_R16_SINT:
+    case AC4_MTL_RG8_UINT: case AC4_MTL_RG8_SINT:
+    case AC4_MTL_R32_UINT: case AC4_MTL_R32_SINT:
+    case AC4_MTL_RGBA8_UINT: case AC4_MTL_RGBA8_SINT:
+    case AC4_MTL_RGB10A2_UINT: case AC4_MTL_RG16_UINT:
+    case AC4_MTL_RG16_SINT: case AC4_MTL_RG32_UINT:
+    case AC4_MTL_RG32_SINT: case AC4_MTL_RGBA16_UINT:
+    case AC4_MTL_RGBA16_SINT: case AC4_MTL_RGBA32_UINT:
+    case AC4_MTL_RGBA32_SINT: return 1;
+    default: return 0; } }
+static inline uint64_t ac4_metal_tex3d_chain_bytes(
+        uint32_t w,uint32_t h,uint32_t depth,uint32_t mips,
+        uint32_t bpp){
+    uint64_t total=0; if(!mips)mips=1;
+    for(uint32_t m=0;m<mips;m++){
+        uint32_t mw=w>>m?w>>m:1, mh=h>>m?h>>m:1,
+                 md=depth>>m?depth>>m:1;
+        total+=(uint64_t)mw*mh*md*bpp; }
+    return total; }
+
 /* Texture create class: 0 sampled 1 RT/DS 2 dynamic/staging
  * (usage DYNAMIC=2/STAGING=3 or CPU access). RT/DS wins:
  * pass geometry residency is judged apart from streaming. */

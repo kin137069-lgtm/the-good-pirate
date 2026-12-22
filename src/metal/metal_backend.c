@@ -121,6 +121,28 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,const Ac4Tex2DDesc*d,
     const Ac4TexSubInit*subs,uint32_t nsubs){
     pthread_mutex_lock(&lock); if(!inited)ac4_metal_init(NULL);
     Res*r=new_res(h,1); int astc=0;
+    if(d){ /* round18 BC/format census parity */
+        switch(ac4_metal_bc_family(d->format)){
+        case 1: st.bc1_creates++; break;
+        case 2: st.bc2_creates++; break;
+        case 3: st.bc3_creates++; break;
+        case 4: st.bc4_creates++; break;
+        case 5: st.bc5_creates++; break;
+        case 6: st.bc6_creates++; break;
+        case 7: st.bc7_creates++; break;
+        default: break; }
+        if(ac4_metal_dxgi_is_bc_typeless(d->format))
+            st.bc_typeless_creates++;
+        if(d->format==72||d->format==75||d->format==78||
+           d->format==99) st.srgb_bc_creates++;
+        if(d->misc&0x1) st.tex_genmips_misc++;
+        if(d->misc&0x80) st.tex_res_clamp_misc++;
+        if((d->misc&0x4)&&d->array_size>=6) st.tex_cube_creates++;
+        { uint32_t m=ac4_metal_format_map(d->format,NULL),blk=0;
+          if(!m) st.unknown_fmt_creates++;
+          if(ac4_metal_astc_block_for_format(m,&blk,NULL)){
+              if(blk==4) st.astc_block4_creates++;
+              else if(blk==6) st.astc_block6_creates++; } } }
     if(r&&d){ r->format=ac4_metal_format_map(d->format,&astc);
         r->dxgi_format=d->format; r->astc_uploaded=0;
         r->bytes=d->width*d->height*4;
@@ -191,6 +213,8 @@ void ac4_metal_create_view(Ac4MetalHandle h,Ac4MetalHandle resource,
                 d?d->format:0,d?d->astc_mtl_format_override:0,
                 uploaded,o?o->format:0,o?o->dxgi_format:0); }
     else if(outcome==AC4_VIEW_FMT_FALLBACK) st.astc_view_fallback++;
+    if(outcome==AC4_VIEW_FMT_OVERRIDE&&
+       ac4_metal_astc_is_srgb(resolved)) st.astc_srgb_views++;
     Res*r=new_res(h,2); if(r){ r->resource=resource;
         r->view_kind=kind; r->format=resolved; }
     st.views++; st.commands++; pthread_mutex_unlock(&lock); }
@@ -212,8 +236,12 @@ void ac4_metal_create_input_layout_elems(Ac4MetalHandle h,
     const Ac4InputElem*elems,uint32_t n,uint32_t fnv){
     (void)elems; ac4_metal_create_input_layout(h,n,fnv); }
 void ac4_metal_create_texture1d(Ac4MetalHandle h,const Ac4Tex2DDesc*d){
+    pthread_mutex_lock(&lock); st.tex1d_creates++;
+    pthread_mutex_unlock(&lock);
     if(d) ac4_metal_create_texture2d_subs(h,d,NULL,0); }
 void ac4_metal_create_texture3d(Ac4MetalHandle h,const Ac4Tex2DDesc*d){
+    pthread_mutex_lock(&lock); st.tex3d_creates++;
+    pthread_mutex_unlock(&lock);
     if(d) ac4_metal_create_texture2d_subs(h,d,NULL,0); }
 void ac4_metal_create_state(Ac4MetalHandle h,int kind,const uint32_t*w,uint32_t n){
     pthread_mutex_lock(&lock);
@@ -221,6 +249,20 @@ void ac4_metal_create_state(Ac4MetalHandle h,int kind,const uint32_t*w,uint32_t 
     for(uint32_t i=0;i<n;i++){fnv^=w?w[i]:0;fnv*=16777619u;}
     if(r){ r->fnv=fnv; r->state_kind=kind; r->nwords=n<18?n:18;
         for(uint32_t i=0;i<r->nwords;i++) r->words[i]=w?w[i]:0; }
+    if(kind==3&&w&&n>=6){ /* round18 sampler census parity */
+        uint32_t filter=w[0]; float bias; uint32_t bu=w[4];
+        memcpy(&bias,&bu,4);
+        if(ac4_metal_lod_bias_nonzero(bias)){
+            st.sampler_lod_bias++;
+            if(bias<0) st.sampler_bias_neg++;
+            else st.sampler_bias_pos++; }
+        if(w[5]>1) st.sampler_aniso++;
+        if(ac4_metal_sampler_is_comparison(filter))
+            st.sampler_cmp_create++;
+        if(filter&0x40u) st.sampler_aniso_true++;
+        else if(w[5]>1) st.sampler_aniso_suppressed++;
+        if(ac4_metal_sampler_is_minmax(filter))
+            st.sampler_minmax++; }
     st.states++; st.commands++; pthread_mutex_unlock(&lock); }
 void ac4_metal_release(Ac4MetalHandle h){ pthread_mutex_lock(&lock);
     Res*r=find_res(h); if(r){ free(r->backing); r->backing=NULL; r->h=0;
@@ -398,8 +440,20 @@ void ac4_metal_ctx_resolve_subresource(Ac4MetalHandle ctx,Ac4MetalHandle d,
     pthread_mutex_lock(&lock); st.resolves++; st.commands++;
     pthread_mutex_unlock(&lock); }
 void ac4_metal_ctx_generate_mips(Ac4MetalHandle ctx,Ac4MetalHandle srv){
-    (void)ctx;(void)srv; pthread_mutex_lock(&lock); st.commands++;
-    pthread_mutex_unlock(&lock); }
+    (void)ctx; pthread_mutex_lock(&lock); st.genmips_calls++;
+    { Res*r=find_res(srv); uint32_t fmt=0;
+      if(r){ fmt=r->format;
+          if(r->kind==2){ Res*o=find_res(r->resource);
+              if(o&&!fmt) fmt=o->format; } }
+      if(!r||ac4_metal_astc_is_any(fmt)||
+         ac4_metal_mtl_is_integer(fmt)||
+         fmt==AC4_MTL_DEPTH32_FLOAT||
+         fmt==AC4_MTL_DEPTH24_STENCIL8||
+         fmt==AC4_MTL_DEPTH16_UNORM) st.genmips_skip++;
+      else { st.genmips_encoded++;
+          if(fmt==AC4_MTL_RGBA8_UNORM_SRGB||
+             fmt==AC4_MTL_BGRA8_UNORM_SRGB) st.genmips_srgb++; } }
+    st.commands++; pthread_mutex_unlock(&lock); }
 /* Round16: MinLOD stored per resource, read back truthfully;
  * unforwarded draw/dispatch classes counted only. */
 void ac4_metal_ctx_set_resource_min_lod(Ac4MetalHandle ctx,

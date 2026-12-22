@@ -70,6 +70,13 @@ static_assert(AC4_MTL_RGBA16_SINT == MTLPixelFormatRGBA16Sint, "id drift");
 static_assert(AC4_MTL_RGBA32_UINT == MTLPixelFormatRGBA32Uint, "id drift");
 static_assert(AC4_MTL_RGBA32_SINT == MTLPixelFormatRGBA32Sint, "id drift");
 static_assert(AC4_MTL_DEPTH16_UNORM == MTLPixelFormatDepth16Unorm, "id drift");
+/* Round18: ASTC sRGB + packed colour ids vs SDK. */
+static_assert(AC4_MTL_ASTC_4x4_SRGB == MTLPixelFormatASTC_4x4_sRGB, "id drift");
+static_assert(AC4_MTL_ASTC_5x5_SRGB == MTLPixelFormatASTC_5x5_sRGB, "id drift");
+static_assert(AC4_MTL_ASTC_6x6_SRGB == MTLPixelFormatASTC_6x6_sRGB, "id drift");
+static_assert(AC4_MTL_ASTC_8x8_SRGB == MTLPixelFormatASTC_8x8_sRGB, "id drift");
+static_assert(AC4_MTL_B5G6R5_UNORM == MTLPixelFormatB5G6R5Unorm, "id drift");
+static_assert(AC4_MTL_B5G5R5A1_UNORM == MTLPixelFormatB5G5R5A1Unorm, "id drift");
 
 extern "C" void AC4Marker(const char *format, ...); /* AC4Log.m */
 namespace {
@@ -526,7 +533,8 @@ uint32_t bpp_for_mtl(uint32_t fmt) {
     case AC4_MTL_R16_FLOAT: case AC4_MTL_R16_UNORM: case AC4_MTL_RG8_UNORM:
     case AC4_MTL_R16_SNORM: case AC4_MTL_R16_UINT: case AC4_MTL_R16_SINT:
     case AC4_MTL_RG8_SNORM: case AC4_MTL_RG8_UINT: case AC4_MTL_RG8_SINT:
-    case AC4_MTL_DEPTH16_UNORM: return 2;
+    case AC4_MTL_DEPTH16_UNORM: case AC4_MTL_B5G6R5_UNORM:
+    case AC4_MTL_B5G5R5A1_UNORM: return 2;
     case AC4_MTL_R32_FLOAT: case AC4_MTL_R32_UINT: case AC4_MTL_R32_SINT:
     case AC4_MTL_BGRA8_UNORM: case AC4_MTL_BGRA8_UNORM_SRGB:
     case AC4_MTL_RGBA8_UNORM: case AC4_MTL_RGBA8_UNORM_SRGB:
@@ -584,7 +592,7 @@ bool is_color_rt_fmt(uint32_t fmt) {
 }
 uint32_t normalize_ds_fmt(uint32_t fmt);
 bool is_stencil_fmt(uint32_t fmt){return normalize_ds_fmt(fmt)==AC4_MTL_DEPTH32_FLOAT_STENCIL8;}
-bool is_astc_fmt(uint32_t fmt){return fmt==AC4_MTL_ASTC_4x4||fmt==AC4_MTL_ASTC_5x5||fmt==AC4_MTL_ASTC_6x6||fmt==AC4_MTL_ASTC_8x8;}
+bool is_astc_fmt(uint32_t fmt){return ac4_metal_astc_is_any(fmt);} /* round18 incl sRGB */
 /* Phase57 pre-fix audit: only formats Metal accepts as color RT on iOS.
  * ASTC/depth/unknown in an RT slot (BC placeholder views, typeless
  * reinterpretation) is a validation-abort class -> BGRA8. */
@@ -999,11 +1007,24 @@ id<MTLSamplerState> make_sampler_state(const std::vector<uint32_t> &w) {
     d.rAddressMode = address_mode(word_at(w,3,1));
     /* MipLODBias w[4]: MTLSamplerDescriptor has no lodBias;
      * dropped, counted (round14; clamp-shift is not exact). */
-    if (ac4_metal_lod_bias_nonzero(finite_or(fword_at(w,4,0),0)))
-        G.stats.sampler_lod_bias++;
+    { float bias = finite_or(fword_at(w,4,0),0);
+      if (ac4_metal_lod_bias_nonzero(bias)) {
+          G.stats.sampler_lod_bias++;
+          if (bias < 0) G.stats.sampler_bias_neg++;
+          else G.stats.sampler_bias_pos++; } }
     if (word_at(w,5,1) > 1) G.stats.sampler_aniso++;
     if (comparison) G.stats.sampler_cmp_create++;
-    d.maxAnisotropy = std::max(1u, std::min(16u, word_at(w,5,1)));
+    /* Round18 aniso truth: MaxAnisotropy honoured only for
+     * anisotropic filters in D3D11 (default desc field=16
+     * with linear filter); passing it through made every
+     * linear sampler up to 16x aniso in Metal. */
+    if (filter & 0x40u) G.stats.sampler_aniso_true++;
+    else if (word_at(w,5,1) > 1)
+        G.stats.sampler_aniso_suppressed++;
+    if (ac4_metal_sampler_is_minmax(filter))
+        G.stats.sampler_minmax++;
+    d.maxAnisotropy = ac4_metal_sampler_anisotropy(
+        filter, word_at(w,5,1));
     if (comparison) d.compareFunction = compare_fn(word_at(w,6,2));
     float minlod = finite_or(fword_at(w,11,0),0);
     float maxlod = finite_or(fword_at(w,12,1000.0f),1000.0f);
@@ -3783,12 +3804,28 @@ void impl_resolve(Ac4MetalHandle dst_h, uint32_t dst_sub,
                      nullptr, false);
 }
 void impl_generate_mips_inner(Ac4MetalHandle srv) {
-    id<MTLTexture> t = tex_of(srv);
+    /* Round18: outcome census (was silent) + integer-format
+     * guard (blit mip generation on UINT/SINT is a Metal
+     * validation exception that discarded the whole CB). */
+    G.stats.genmips_calls++;
+    ResPtr owner; id<MTLTexture> t = tex_of(srv, nullptr, &owner);
+    ResPtr vr = find_res(srv);
+    if (vr && vr->kind == RK_VIEW && vr->tex && owner && owner->tex &&
+        (vr->tex.mipmapLevelCount < owner->tex.mipmapLevelCount ||
+         vr->tex.width < owner->tex.width))
+        G.stats.genmips_view_subset++;
     if (!t || t.mipmapLevelCount <= 1 || t.sampleCount > 1 ||
         is_depth_fmt((uint32_t)t.pixelFormat) ||
-        is_astc_fmt((uint32_t)t.pixelFormat)) return;
-    id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
+        is_astc_fmt((uint32_t)t.pixelFormat) ||
+        ac4_metal_mtl_is_integer((uint32_t)t.pixelFormat)) {
+        G.stats.genmips_skip++; return; }
+    if ((uint32_t)t.pixelFormat == AC4_MTL_RGBA8_UNORM_SRGB ||
+        (uint32_t)t.pixelFormat == AC4_MTL_BGRA8_UNORM_SRGB)
+        G.stats.genmips_srgb++;
+    id<MTLBlitCommandEncoder> enc = ensure_blit();
+    if (!enc) { G.stats.genmips_skip++; return; }
     [enc generateMipmapsForTexture:t];
+    G.stats.genmips_encoded++;
 }
 void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float) {
     id<MTLTexture> t = tex_of(uav);
@@ -4596,6 +4633,28 @@ void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
     r->alloc_bytes = alloc; /* round7 */
     G.res[h] = r; G.stats.buffers++;
 }
+/* Round18 BC/format/misc create census (2D/1D/3D shared). */
+static void count_tex_format18(const Ac4Tex2DDesc *d,
+                               uint32_t mtl_format) {
+    switch (ac4_metal_bc_family(d->format)) {
+    case 1: G.stats.bc1_creates++; break;
+    case 2: G.stats.bc2_creates++; break;
+    case 3: G.stats.bc3_creates++; break;
+    case 4: G.stats.bc4_creates++; break;
+    case 5: G.stats.bc5_creates++; break;
+    case 6: G.stats.bc6_creates++; break;
+    case 7: G.stats.bc7_creates++; break;
+    default: break; }
+    if (ac4_metal_dxgi_is_bc_typeless(d->format))
+        G.stats.bc_typeless_creates++;
+    if (!mtl_format) G.stats.unknown_fmt_creates++;
+    { uint32_t blk = 0;
+      if (ac4_metal_astc_block_for_format(mtl_format, &blk, nullptr)) {
+          if (blk == 4) G.stats.astc_block4_creates++;
+          else if (blk == 6) G.stats.astc_block6_creates++; } }
+    if (d->misc & 0x1) G.stats.tex_genmips_misc++;
+    if (d->misc & 0x80) G.stats.tex_res_clamp_misc++;
+}
 void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                                      const Ac4Tex2DDesc *d,
                                      const Ac4TexSubInit *subs,
@@ -4637,8 +4696,11 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     }
     r->astc_placeholder = astc != 0;
     if (r->astc_placeholder) G.stats.astc_placeholders++;
-    if (d->format==72||d->format==78||d->format==99)
-        G.stats.srgb_bc_creates++; /* round8 linear ASTC vs sRGB SRV */
+    if (d->format==72||d->format==75||d->format==78||d->format==99)
+        G.stats.srgb_bc_creates++; /* round18: ASTC sRGB now */
+    count_tex_format18(d, r->mtl_format);
+    if ((d->misc & 0x4) && d->array_size >= 6)
+        G.stats.tex_cube_creates++;
     if (!r->mtl_format) {
         logf_throttled("unknown DXGI format -> BGRA8", d->format, h);
         r->mtl_format = AC4_MTL_BGRA8_UNORM;
@@ -4693,7 +4755,12 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
         (w > 256 || ht > 256)) {
         uint64_t budget = G.cfg.texture_budget_mb
             ? (uint64_t)G.cfg.texture_budget_mb << 20 : 0;
-        uint64_t est = (uint64_t)w * ht * bpp_for_mtl(r->mtl_format);
+        /* Round18: full mip-chain x array estimate (was
+         * mip0 only: array/mip textures streamed past). */
+        uint64_t est = ac4_metal_tex_chain_bytes(w, ht,
+            d->mip_levels ? d->mip_levels : 1,
+            d->array_size ? d->array_size : 1, 1,
+            bpp_for_mtl(r->mtl_format));
         /* Phase83: 0.80 tex_mb=922 vs budget640, pressure did
          * nothing (pipelines 183->183) and this gate only fired
          * at pressure>=2 or resident>2x budget, so sampled
@@ -4764,8 +4831,10 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     /* Round8: typeless-family views + copy reinterpret need
      * PixelFormatView usage or newTextureView fails and the
      * whole wrong-format texture binds. */
-    if (!is_depth_fmt(r->mtl_format) && samples==1 &&
-        !astc && !astc_upload_valid)
+    if (!is_depth_fmt(r->mtl_format) && samples==1)
+        /* Round18: ASTC included -- an sRGB SRV view of a
+         * linear ASTC texture needs PixelFormatView usage;
+         * create-exception retry strips it (below). */
         usage |= MTLTextureUsagePixelFormatView;
     td.usage = usage ? usage : MTLTextureUsageShaderRead;
     /* Depth/stencil and MSAA must be private on iOS; everything else
@@ -4791,6 +4860,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                 e.reason ? e.reason.UTF8String : "?");
         td.textureType = d->array_size > 1 ? MTLTextureType2DArray
                                            : MTLTextureType2D;
+        td.usage &= ~MTLTextureUsagePixelFormatView; /* round18 */
         td.sampleCount = 1; td.mipmapLevelCount = mips;
         td.arrayLength = td.textureType == MTLTextureType2DArray
                        ? std::min(2048u,std::max(1u, d->array_size)) : 1;
@@ -4806,15 +4876,22 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     /* Round7 exact resident estimate (see header helper):
      * ASTC placeholder at block bytes, others mip-chain x
      * array x samples. Upload-valid keeps validated bytes. */
-    if (astc_upload_valid) r->tex_bytes = astc_upload_bytes;
-    else if (is_astc_fmt(r->mtl_format)) {
-        uint32_t blk = 0;
-        ac4_metal_astc_block_for_format(r->mtl_format, &blk, nullptr);
-        r->tex_bytes = ac4_metal_astc_tex_bytes(w, ht, mips,
-            (uint32_t)td.arrayLength, blk);
-    } else r->tex_bytes = ac4_metal_tex_chain_bytes(w, ht,
-            samples > 1 ? 1 : mips, (uint32_t)td.arrayLength,
-            samples, bpp_for_mtl(r->mtl_format));
+    /* Round18: cube arrayLength is 1 (cubearray = cubes);
+     * resident bytes must count 6 faces per cube (was 6x
+     * undercounted, budget gate fired late on sky/env). */
+    { uint32_t slices18 = td.textureType == MTLTextureTypeCube ? 6
+          : td.textureType == MTLTextureTypeCubeArray
+          ? (uint32_t)td.arrayLength * 6
+          : (uint32_t)td.arrayLength;
+      if (astc_upload_valid) r->tex_bytes = astc_upload_bytes;
+      else if (is_astc_fmt(r->mtl_format)) {
+          uint32_t blk = 0;
+          ac4_metal_astc_block_for_format(r->mtl_format, &blk, nullptr);
+          r->tex_bytes = ac4_metal_astc_tex_bytes(w, ht, mips,
+              slices18, blk);
+      } else r->tex_bytes = ac4_metal_tex_chain_bytes(w, ht,
+              samples > 1 ? 1 : mips, slices18,
+              samples, bpp_for_mtl(r->mtl_format)); }
     if (astc_upload_valid && !r->tex) {
         G.stats.astc_upload_rejects++;
         G.stats.astc_placeholders++;
@@ -4898,7 +4975,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
             else G.stats.tex_single_mip_sampled++;
             break; }
     }
-    G.tex_resident_bytes += r->tex_bytes;
+    if (r->tex) G.tex_resident_bytes += r->tex_bytes; /* round18 */
     if (G.cfg.texture_budget_mb &&
         G.tex_resident_bytes > (uint64_t)G.cfg.texture_budget_mb << 20)
         logf_throttled("texture budget exceeded (MB)",
@@ -5115,7 +5192,11 @@ void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
              bpp_for_mtl(vfmt) ==
                  bpp_for_mtl((uint32_t)o->tex.pixelFormat)) &&
             (!is_astc_fmt(vfmt) ||
-             vfmt == (uint32_t)o->tex.pixelFormat)) {
+             vfmt == (uint32_t)o->tex.pixelFormat ||
+             /* round18 sRGB<->linear ASTC counterpart view */
+             ac4_metal_astc_linear_of(vfmt) ==
+                 ac4_metal_astc_linear_of(
+                     (uint32_t)o->tex.pixelFormat))) {
             levels = std::min(levels, total_mips - mip0);
             slices = std::min(slices, total_slices - slice0);
             id<MTLTexture> vt = nil;
@@ -5181,6 +5262,8 @@ void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
             r->tex=nil;
         }
     }
+    if (r->tex && ac4_metal_astc_is_srgb((uint32_t)r->tex.pixelFormat))
+        G.stats.astc_srgb_views++; /* round18 actually bound */
     /* Wrapper object holding texture/buffer + desc; resolution follows
      * the resource handle, so swapchain resize is picked up live.
      * (ASTC-override views hold their MTL view in r->tex instead.) */
@@ -5230,6 +5313,8 @@ void ac4_metal_create_texture1d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
     int astc = 0;
     r->mtl_format = ac4_metal_format_map(d->format, &astc);
     r->astc_placeholder = astc != 0;
+    count_tex_format18(d, r->mtl_format);
+    G.stats.tex1d_creates++;
     if (!r->mtl_format) r->mtl_format = AC4_MTL_BGRA8_UNORM;
     MTLTextureDescriptor *td = [[MTLTextureDescriptor alloc] init];
     td.textureType = d->array_size > 1 ? MTLTextureType1DArray
@@ -5252,6 +5337,15 @@ void ac4_metal_create_texture1d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
                 e.reason ? e.reason.UTF8String : "?");
         r->tex = nil;
     }
+    /* Round18: 1D resident bytes were never counted. */
+    r->tex_bytes = ac4_metal_tex_chain_bytes((uint32_t)td.width, 1,
+        (uint32_t)td.mipmapLevelCount, (uint32_t)td.arrayLength, 1,
+        bpp_for_mtl(r->mtl_format));
+    { ResPtr old = find_res(h);
+      if (old && old->kind == RK_TEXTURE)
+          G.tex_resident_bytes -= std::min(G.tex_resident_bytes,
+                                           old->tex_bytes); }
+    if (r->tex) G.tex_resident_bytes += r->tex_bytes;
     G.res[h] = r; G.stats.textures++;
 }
 void ac4_metal_create_texture3d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
@@ -5260,6 +5354,8 @@ void ac4_metal_create_texture3d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
     int astc = 0;
     r->mtl_format = ac4_metal_format_map(d->format, &astc);
     r->astc_placeholder = astc != 0;
+    count_tex_format18(d, r->mtl_format);
+    G.stats.tex3d_creates++;
     if (!r->mtl_format) r->mtl_format = AC4_MTL_BGRA8_UNORM;
     MTLTextureDescriptor *td = [[MTLTextureDescriptor alloc] init];
     td.textureType = MTLTextureType3D;
@@ -5282,9 +5378,17 @@ void ac4_metal_create_texture3d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
                 e.reason ? e.reason.UTF8String : "?");
         r->tex = nil;
     }
-    r->tex_bytes = (uint64_t)td.width * td.height * td.depth *
-                   bpp_for_mtl(r->mtl_format);
-    G.tex_resident_bytes += r->tex_bytes;
+    /* Round18: full 3D mip chain (was mip0 only), handle
+     * reuse subtract, failed create adds nothing. */
+    r->tex_bytes = ac4_metal_tex3d_chain_bytes(
+        (uint32_t)td.width, (uint32_t)td.height,
+        (uint32_t)td.depth, (uint32_t)td.mipmapLevelCount,
+        bpp_for_mtl(r->mtl_format));
+    { ResPtr old = find_res(h);
+      if (old && old->kind == RK_TEXTURE)
+          G.tex_resident_bytes -= std::min(G.tex_resident_bytes,
+                                           old->tex_bytes); }
+    if (r->tex) G.tex_resident_bytes += r->tex_bytes;
     G.res[h] = r; G.stats.textures++;
 }
 void ac4_metal_create_state(Ac4MetalHandle h, int kind,

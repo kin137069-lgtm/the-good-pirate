@@ -214,10 +214,11 @@ int main(void){
    vd.format=77; vd.astc_mtl_format_override=AC4_MTL_ASTC_4x4;
    ac4_metal_create_view(0x810e,0x8000,&vd,0);
    assert(ac4_metal_view_mtl_format(0x810e)==AC4_MTL_ASTC_6x6);
-   /* shared resolver units (sRGB view format rejects) */
+   /* shared resolver units (round18: sRGB SRV resolves to
+    * the ASTC sRGB view, was reject-to-linear) */
    uint32_t rf=0;
    assert(ac4_metal_astc_resolve_view_format(78,204,0,1,204,77,&rf)
-          ==AC4_VIEW_FMT_REJECT&&rf==AC4_MTL_ASTC_6x6);
+          ==AC4_VIEW_FMT_OVERRIDE&&rf==AC4_MTL_ASTC_4x4_SRGB);
    assert(ac4_metal_astc_resolve_view_format(77,0,0,0,208,77,&rf)
           ==AC4_VIEW_FMT_PRIOR&&rf==AC4_MTL_ASTC_6x6);
    assert(ac4_metal_astc_resolve_view_format(0,0,0,1,204,77,&rf)
@@ -675,5 +676,108 @@ int main(void){
    ac4_metal_stats(&after);
    assert(after.cs_uav_init_counts-
           before.cs_uav_init_counts==3); }
+
+ /* Round18 texture formats/ASTC/sampler/mips/residency. */
+ { int a=0;
+   /* BC census classes + linear counterparts */
+   assert(ac4_metal_bc_family(71)==1&&ac4_metal_bc_family(72)==1);
+   assert(ac4_metal_bc_family(75)==2&&ac4_metal_bc_family(83)==5);
+   assert(ac4_metal_bc_family(95)==6&&ac4_metal_bc_family(99)==7);
+   assert(ac4_metal_bc_family(28)==0);
+   assert(ac4_metal_bc_linear_of(72)==71);
+   assert(ac4_metal_bc_linear_of(75)==74);
+   assert(ac4_metal_bc_linear_of(76)==77);
+   assert(ac4_metal_bc_linear_of(28)==28);
+   /* sRGB BC placeholder = ASTC sRGB; BC2 sRGB mapped */
+   assert(ac4_metal_format_map(72,&a)==AC4_MTL_ASTC_6x6_SRGB&&a);
+   assert(ac4_metal_format_map(75,&a)==AC4_MTL_ASTC_6x6_SRGB&&a);
+   assert(ac4_metal_format_map(78,&a)==AC4_MTL_ASTC_6x6_SRGB&&a);
+   assert(ac4_metal_format_map(99,&a)==AC4_MTL_ASTC_4x4_SRGB&&a);
+   assert(ac4_metal_format_map(71,&a)==AC4_MTL_ASTC_6x6&&a);
+   assert(ac4_metal_format_map(85,NULL)==AC4_MTL_B5G6R5_UNORM);
+   assert(ac4_metal_format_map(86,NULL)==AC4_MTL_B5G5R5A1_UNORM);
+   assert(ac4_metal_astc_srgb_of(208)==190);
+   assert(ac4_metal_astc_linear_of(190)==208);
+   assert(ac4_metal_astc_is_srgb(186)&&!ac4_metal_astc_is_srgb(204));
+   { uint32_t bw=0,bh=0;
+     assert(ac4_metal_astc_block_for_format(190,&bw,&bh)&&bw==6); }
+   /* sRGB SRV of linear ASTC resource resolves sRGB view */
+   { uint32_t res=0;
+     assert(ac4_metal_astc_resolve_view_format(72,208,0,1,208,71,
+            &res)==AC4_VIEW_FMT_OVERRIDE&&res==190);
+     assert(ac4_metal_astc_resolve_view_format(71,208,0,1,208,71,
+            &res)==AC4_VIEW_FMT_OVERRIDE&&res==208);
+     assert(ac4_metal_astc_resolve_view_format(0,190,0,1,190,72,
+            &res)==AC4_VIEW_FMT_OVERRIDE&&res==190);
+     assert(ac4_metal_astc_resolve_view_format(78,204,0,1,204,76,
+            &res)==AC4_VIEW_FMT_OVERRIDE&&res==186);
+     /* wrong family / non-SRV sRGB / placeholder gate reject */
+     assert(ac4_metal_astc_resolve_view_format(78,208,0,1,208,71,
+            &res)==AC4_VIEW_FMT_REJECT);
+     assert(ac4_metal_astc_resolve_view_format(72,208,2,1,208,71,
+            &res)==AC4_VIEW_FMT_REJECT);
+     assert(ac4_metal_astc_resolve_view_format(72,208,0,0,208,71,
+            &res)==AC4_VIEW_FMT_REJECT); }
+   /* anisotropy: field honoured only for aniso filters */
+   assert(ac4_metal_sampler_anisotropy(0x15,16)==1);
+   assert(ac4_metal_sampler_anisotropy(0x55,16)==16);
+   assert(ac4_metal_sampler_anisotropy(0xd5,8)==8);
+   assert(ac4_metal_sampler_anisotropy(0x55,0)==1);
+   assert(ac4_metal_sampler_anisotropy(0x55,99)==16);
+   assert(ac4_metal_sampler_is_minmax(0x115));
+   assert(ac4_metal_sampler_is_minmax(0x195));
+   assert(!ac4_metal_sampler_is_minmax(0x95));
+   /* mip geometry: BC typeless + BGRA sRGB no longer dropped */
+   { uint32_t row=0,rows=0;
+     assert(ac4_metal_dxgi_mip_geom(70,64,64,&row,&rows)&&
+            row==128&&rows==16);
+     assert(ac4_metal_dxgi_mip_geom(91,64,32,&row,&rows)&&
+            row==256&&rows==32);
+     assert(ac4_metal_dxgi_mip_geom(75,64,64,&row,&rows)&&
+            row==256&&rows==16);
+     assert(!ac4_metal_dxgi_mip_geom(0,64,64,&row,&rows)); }
+   /* CheckFormatSupport truth */
+   { uint32_t bc=ac4_metal_dxgi_format_support(71);
+     assert(bc&0x200u);            /* shader sample */
+     assert(!(bc&0x4000u));        /* no render target */
+     assert(!(bc&0x8000u));        /* no blend */
+     assert(!(bc&0x2000u));        /* no mip autogen */
+     assert(!(bc&0x10000u));       /* no depth stencil */
+     uint32_t rgba=ac4_metal_dxgi_format_support(28);
+     assert((rgba&0x4000u)&&(rgba&0x2000u)&&(rgba&0x200u));
+     uint32_t dep=ac4_metal_dxgi_format_support(45);
+     assert((dep&0x10000u)&&!(dep&0x4000u));
+     uint32_t iu=ac4_metal_dxgi_format_support(30);
+     assert((iu&0x100u)&&!(iu&0x200u)&&!(iu&0x8000u));
+     assert(ac4_metal_dxgi_format_support(0)==0);
+     assert(ac4_metal_dxgi_format_support(999)==0); }
+   assert(ac4_metal_mtl_is_integer(AC4_MTL_RGBA8_UINT));
+   assert(!ac4_metal_mtl_is_integer(AC4_MTL_RGBA8_UNORM));
+   /* 3D chain: 4x4x4 + 2x2x2 + 1x1x1 at 4B */
+   assert(ac4_metal_tex3d_chain_bytes(4,4,4,3,4)==(64+8+1)*4); }
+ { /* portable census parity: BC5 normal class, sampler
+    * aniso suppression, genmips integer skip */
+   Ac4MetalStats before,after; ac4_metal_stats(&before);
+   Ac4Tex2DDesc bc5={64,64,1,1,83,1,0,0,8,0,0x81,0};
+   ac4_metal_create_texture2d(0x18000,&bc5,NULL,0,0);
+   uint32_t sw[13]={0x15,1,1,1,0xbf800000u,16,2,0,0,0,0,0,
+                    0x7f7fffffu}; /* linear, bias-1, aniso16 */
+   ac4_metal_create_state(0x18001,3,sw,13);
+   sw[0]=0x55; sw[4]=0x3f800000u; /* aniso, bias+1 */
+   ac4_metal_create_state(0x18002,3,sw,13);
+   Ac4Tex2DDesc iu={64,64,3,1,30,1,0,0,8,0,0,0};
+   ac4_metal_create_texture2d(0x18003,&iu,NULL,0,0);
+   ac4_metal_ctx_generate_mips(0xC0,0x18003);
+   ac4_metal_stats(&after);
+   assert(after.bc5_creates-before.bc5_creates==1);
+   assert(after.tex_genmips_misc-before.tex_genmips_misc==1);
+   assert(after.tex_res_clamp_misc-before.tex_res_clamp_misc==1);
+   assert(after.sampler_aniso_suppressed-
+          before.sampler_aniso_suppressed==1);
+   assert(after.sampler_aniso_true-before.sampler_aniso_true==1);
+   assert(after.sampler_bias_neg-before.sampler_bias_neg==1);
+   assert(after.sampler_bias_pos-before.sampler_bias_pos==1);
+   assert(after.genmips_calls-before.genmips_calls==1);
+   assert(after.genmips_skip-before.genmips_skip==1); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

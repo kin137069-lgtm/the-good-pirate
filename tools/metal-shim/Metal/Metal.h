@@ -13,7 +13,12 @@ enum { MTLPixelFormatInvalid=0, MTLPixelFormatBGRA8Unorm=80,
         * the AC4_MTL_ASTC_* constants against these names so the
         * real SDK build checks them, shim check checks the wiring. */
        MTLPixelFormatASTC_4x4_LDR=204, MTLPixelFormatASTC_5x5_LDR=206,
-       MTLPixelFormatASTC_6x6_LDR=208, MTLPixelFormatASTC_8x8_LDR=212 };
+       MTLPixelFormatASTC_6x6_LDR=208, MTLPixelFormatASTC_8x8_LDR=212,
+       MTLPixelFormatASTC_4x4_sRGB=186, MTLPixelFormatASTC_5x5_sRGB=188,
+       MTLPixelFormatASTC_6x6_sRGB=190, MTLPixelFormatASTC_8x8_sRGB=194,
+       MTLPixelFormatB5G6R5Unorm=40, MTLPixelFormatB5G5R5A1Unorm=41,
+       /* round18: asserted names so shim syntax check is clean */
+       MTLPixelFormatA8Unorm=1, MTLPixelFormatR8Snorm=12, MTLPixelFormatR8Uint=13, MTLPixelFormatR8Sint=14, MTLPixelFormatR16Snorm=22, MTLPixelFormatR16Uint=23, MTLPixelFormatR16Sint=24, MTLPixelFormatRG8Snorm=32, MTLPixelFormatRG8Uint=33, MTLPixelFormatRG8Sint=34, MTLPixelFormatRG16Unorm=60, MTLPixelFormatRG16Snorm=62, MTLPixelFormatRG16Uint=63, MTLPixelFormatRG16Sint=64, MTLPixelFormatRGBA8Snorm=72, MTLPixelFormatRGBA8Uint=73, MTLPixelFormatRGBA8Sint=74, MTLPixelFormatRGB10A2Unorm=90, MTLPixelFormatRGB10A2Uint=91, MTLPixelFormatRG11B10Float=92, MTLPixelFormatRGB9E5Float=93, MTLPixelFormatRG32Uint=103, MTLPixelFormatRG32Sint=104, MTLPixelFormatRG32Float=105, MTLPixelFormatRGBA16Unorm=110, MTLPixelFormatRGBA16Snorm=112, MTLPixelFormatRGBA16Uint=113, MTLPixelFormatRGBA16Sint=114, MTLPixelFormatRGBA32Uint=123, MTLPixelFormatRGBA32Sint=124, MTLPixelFormatDepth16Unorm=250 };
 typedef NSUInteger MTLResourceOptions;
 enum { MTLResourceStorageModeShared=0, MTLResourceStorageModePrivate=32 };
 typedef NSUInteger MTLStorageMode;
