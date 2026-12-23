@@ -379,10 +379,13 @@ int main(void){
    assert(!ac4_metal_skip_on_discard(3,200));
    assert(!ac4_metal_skip_on_discard(3,15));
    assert(ac4_metal_fault_q_candidate(1,1));
-   assert(ac4_metal_fault_q_candidate(0,124));
+   assert(!ac4_metal_fault_q_candidate(0,124)); /* 1.06 undo */
    assert(!ac4_metal_fault_q_candidate(0,31));
    assert(ac4_metal_fault_q_threshold(1)==2);
    assert(ac4_metal_fault_q_threshold(0)==3);
+   assert(ac4_metal_skip_budget(200)==0);
+   assert(ac4_metal_skip_budget(350)==3);
+   assert(ac4_metal_skip_budget(9000)==20);
    assert(rg[0]==0&&rg[1]==4&&rg[2]==5&&rg[3]==3);
    uint32_t idx2[]={0,1,2};
    assert(ac4_metal_strip_ranges(idx2,3,0xffff,3,rg,4)==1);

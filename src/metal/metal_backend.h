@@ -1139,6 +1139,7 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * quarantine candidate hits/adds, circular
                   * op-ring overwrites (no memmove). */
                  uint64_t qtop_hits, qtop_added, op_ring_wraps;
+                 uint64_t skip_budget_frames, skip_budget_set;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -1472,7 +1473,15 @@ static inline int ac4_metal_skip_on_discard(
  * recovery per frame. */
 static inline int ac4_metal_fault_q_candidate(
         int same_key,uint32_t top_repeat){
-    return same_key||top_repeat>=32; }
+    /* phase107 1.06 UNDO top-key: 1.05 qkeys8 qskip114628
+     * err74 (vs 1.04 err15) fps still 1.5-5: top-key
+     * quarantine did not fix FPS, undo exactly, same-key
+     * old rule only. */
+    (void)top_repeat; return same_key; }
+static inline uint32_t ac4_metal_skip_budget(uint64_t gpu_ms){
+    if(gpu_ms<=200) return 0;
+    uint64_t b=gpu_ms/100; if(b<2)b=2; if(b>20)b=20;
+    return (uint32_t)b; }
 static inline uint32_t ac4_metal_fault_q_threshold(int same_key){
     return same_key?2u:3u; }
 static inline uint64_t ac4_metal_vb_capacity(

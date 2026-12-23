@@ -373,7 +373,7 @@ struct Global {
     struct OpEnt { uint32_t kind=0,a=0,b=0; };
     OpEnt op_ring[1024]; uint32_t op_n = 0, op_head = 0; /* 0.99 whole frame; phase106 circular, no memmove per op */
     /* 0.99 frame-skip + DontCare-learn + PS pixel census */
-    bool skip_encode = false; uint32_t skip_streak = 0;
+    bool skip_encode = false; uint32_t skip_streak = 0, skip_budget = 0;
     std::atomic<uint64_t> gpu_ms_last{0};
     std::unordered_set<uint64_t> dc_sigs;
     uint64_t pass_sig = 0; bool pass_dc_applied = false;
@@ -5744,11 +5744,24 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
       uint64_t tout_now = G.cb_timeouts.load();
       uint64_t tout_delta = tout_now - G.skip_timeout_seen;
       G.skip_timeout_seen = tout_now;
+      /* phase107 1.06: 1.05 disc_new~19/10s of ~25 presents,
+       * one skip frame per discard left most encoded frames
+       * discarded at commit bound (disc806 tout372 gpu avg
+       * seconds). Budget skip frames proportional to last
+       * GPU ms (2..20) so queue drains; menu gpu low and
+       * no discard evidence: never triggers. */
       if (ac4_metal_skip_on_discard(tout_delta,
               G.gpu_ms_last.load())) {
+          uint32_t b = ac4_metal_skip_budget(G.gpu_ms_last.load());
+          if (b > G.skip_budget) G.skip_budget = b;
+          G.stats.skip_trig_disc++;
+          G.stats.skip_budget_set++;
+      }
+      if (G.skip_budget > 0) {
+          G.skip_budget--;
           G.skip_encode = true; G.skip_streak++;
           G.stats.skip_frames++;
-          G.stats.skip_trig_disc++;
+          G.stats.skip_budget_frames++;
       } else {
           G.skip_encode = false; G.skip_streak = 0;
       }

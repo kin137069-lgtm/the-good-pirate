@@ -5,8 +5,8 @@
 <key>CFBundleName</key><string>The Good Pirate</string>
 <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
-<key>CFBundleVersion</key><string>105</string>
-<key>CFBundleShortVersionString</key><string>1.05</string>
+<key>CFBundleVersion</key><string>106</string>
+<key>CFBundleShortVersionString</key><string>1.06</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconName</key><string>AppIcon</string>
 <key>LSRequiresIPhoneOS</key><true/>
