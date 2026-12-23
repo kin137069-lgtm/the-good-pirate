@@ -374,6 +374,7 @@ struct Global {
     OpEnt op_ring[1024]; uint32_t op_n = 0, op_head = 0; /* 0.99 whole frame; phase106 circular, no memmove per op */
     /* 0.99 frame-skip + DontCare-learn + PS pixel census */
     bool skip_encode = false; uint32_t skip_streak = 0;
+    bool skip_hold = false; uint32_t skip_held = 0; /* phase109 */
     std::atomic<uint64_t> gpu_ms_last{0};
     std::unordered_set<uint64_t> dc_sigs;
     uint64_t pass_sig = 0; bool pass_dc_applied = false;
@@ -5749,12 +5750,29 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
        * disc516, budget did not fix FPS/blocks/RAM, undo
        * exactly to 1.04 one skip frame per discard. */
       if (ac4_metal_skip_on_discard(tout_delta,
-              G.gpu_ms_last.load())) {
+              G.gpu_ms_last.load()) &&
+              G.gpu_ms_last.load() > 500) {
           G.skip_encode = true; G.skip_streak++;
+          G.skip_hold = true; G.skip_held = 0;
           G.stats.skip_frames++;
           G.stats.skip_trig_disc++;
+      } else if (ac4_metal_skip_hold(G.skip_hold,
+              G.cb_inflight.load(), G.skip_held)) {
+          G.skip_encode = true; G.skip_held++;
+          G.stats.skip_frames++;
+          G.stats.skip_hold_frames++;
       } else {
-          G.skip_encode = false; G.skip_streak = 0;
+          if (G.skip_hold) G.stats.skip_hold_release++;
+          G.skip_hold = false; G.skip_held = 0;
+          /* 200-500ms keeps proven 1.04 one-skip shape. */
+          if (ac4_metal_skip_on_discard(tout_delta,
+                  G.gpu_ms_last.load())) {
+              G.skip_encode = true; G.skip_streak++;
+              G.stats.skip_frames++;
+              G.stats.skip_trig_disc++;
+          } else {
+              G.skip_encode = false; G.skip_streak = 0;
+          }
       }
     }
     /* Phase 74: runtime-created pipelines were added to the

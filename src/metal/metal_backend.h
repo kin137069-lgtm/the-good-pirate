@@ -1141,6 +1141,7 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t qtop_hits, qtop_added, op_ring_wraps;
                  uint64_t skip_budget_frames, skip_budget_set;
                  uint64_t pad_trim_buffers, pad_trim_saved_kb;
+                 uint64_t skip_hold_frames, skip_hold_release;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -1461,6 +1462,21 @@ static inline int ac4_metal_noov_rename_lag(
 static inline int ac4_metal_skip_on_discard(
         uint64_t timeout_delta,uint64_t gpu_ms_last){
     return timeout_delta>0&&gpu_ms_last>200; }
+/* Phase109 1.08: 1.07 pic grey staircase Ubisoft Presents
+ * ram1371 fps3 (pad trim worked: 2059->1371, padsaved483MB,
+ * kept). Scene disc588 tout102 err5, disc_new24/10s vs
+ * ~25 presents/10s: one skip frame per discard (1.04 shape)
+ * still encodes into a GPU whose CBs take 2-5s (110 passes
+ * 660 draws 2.9M indices attach260-342MB), so almost every
+ * encoded scene frame is discarded at the 200ms bound and
+ * the present blit shows the torn/stale swapchain (grey
+ * staircase). Hold the skip until a CB slot actually frees
+ * (inflight<2), cap 90 presents so logic/cutscene always
+ * advances; menu gpu~15ms never triggers (needs discard
+ * evidence + gpu>500 to enter). */
+static inline int ac4_metal_skip_hold(
+        int holding,uint64_t inflight,uint32_t held){
+    return holding&&inflight>=2&&held<90; }
 /* Phase106 1.05: Video_50/1.04 logs: IB cache worked
  * (ibsaved 1.20B, ibscan 38M) and skiptrig fired, but scene
  * fps stayed 1.5-3.5 and page faults returned (err15) in the

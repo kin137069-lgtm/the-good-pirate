@@ -378,6 +378,11 @@ int main(void){
    assert(!ac4_metal_skip_on_discard(0,5000));
    assert(!ac4_metal_skip_on_discard(3,200));
    assert(!ac4_metal_skip_on_discard(3,15));
+   assert(ac4_metal_skip_hold(1,2,0));
+   assert(ac4_metal_skip_hold(1,2,89));
+   assert(!ac4_metal_skip_hold(1,1,0));
+   assert(!ac4_metal_skip_hold(1,2,90));
+   assert(!ac4_metal_skip_hold(0,2,0));
    assert(ac4_metal_fault_q_candidate(1,1));
    assert(!ac4_metal_fault_q_candidate(0,124)); /* 1.06 undo */
    assert(!ac4_metal_fault_q_candidate(0,31));
