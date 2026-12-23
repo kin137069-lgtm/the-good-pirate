@@ -93,7 +93,7 @@ static NSString *const kPreset=@"ac4.preset",*kTex=@"ac4.tex",*kScale=@"ac4.scal
  * prebuilt recipes (0.92 prebuilt 1293, pipes345 cap384) and
  * forced recreation. Keep every prebuilt pipeline resident. */
 - (uint32_t)maxLivePipelines{return 4096;}
-- (uint32_t)cbRingMB{return self.resolvedPreset==AC4PresetLow?48:32;}
+- (uint32_t)cbRingMB{return self.resolvedPreset==AC4PresetLow?96:32;} /* phase110: 1.08 ring_full132007 ring_ovf61189 ram1205, +48MB inside cap */
 /* 0.92: Low ring 16MB (5MB/seg) exhausted every cutscene
  * frame in 0.91 (CB ring full x620000 backing-store maps:
  * guest overwrites shared CBs the GPU has not read yet ->

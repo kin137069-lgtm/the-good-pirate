@@ -133,15 +133,16 @@ static float dz(float v){ float a=fabsf(v);
      * confirm (pad A + Space + Return) Hamza presses through
      * title press-any-key -> Animus menu -> start/continue ->
      * dialogs (host phase39/40 d-pad/A menu, device every
-     * test). Pulse confirm every 4s from guest+6s, max 14
-     * pulses / 62s window, then stop so scene/cutscene input
+     * test). Pulse confirm every 3s from guest+18s, max 14
+     * pulses / 60s window (phase110: Video53 pulses1-5
+     * wasted on disclaimer/logo, manual cancel at +32s), then stop so scene/cutscene input
      * is never auto-pressed. Any manual input cancels at once
      * and the normal menu works exactly as before (fallback).
      * Not a video skip: guest logic runs the real scene. */
     _autoActive=YES;_autoPulses=0;
     for(int i=0;i<14;i++){
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
-            (int64_t)((6.0+i*4.0)*NSEC_PER_SEC)),
+            (int64_t)((18.0+i*3.0)*NSEC_PER_SEC)),
             dispatch_get_main_queue(),^{
             if(!self->_autoActive)return;
             self->_autoPulse=YES;self->_autoPulses++;
