@@ -19,3 +19,7 @@ sound/control advance, present blits last completed frame;
 v108=hold/rel counters prove it. Guard sound/menu/control/
 disclaimer/all-14194/OOB/IB cache/census/pad trim.
 Private test only, device unproven until Hamza test.
+Test-fast autostart (Hamza): confirm pulse (A+Space+Return,
+proven title/menu/start route) every 4s from guest+6s, max
+14/62s, direct to game cutscene scene not video; any manual
+input cancels, normal menu fallback exact prior.

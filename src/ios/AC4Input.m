@@ -28,7 +28,8 @@ static float dz(float v){ float a=fabsf(v);
     float _glx,_gly,_grx,_gry,_gLastRx,_gLastRy;
     uint16_t _gButtons; uint8_t _glt,_grt;
     int _confirmCount; NSTimeInterval _cancelSuppressUntil,_lastConfirm;
-    NSTimeInterval _bootTime; int _suppressLogCount; int _clearCount; }
+    NSTimeInterval _bootTime; int _suppressLogCount; int _clearCount;
+    BOOL _autoActive,_autoPulse; int _autoPulses; }
 + (instancetype)shared{static AC4Input*s;static dispatch_once_t o;
     dispatch_once(&o,^{s=[AC4Input new];});return s;}
 - (BOOL)controllerConnected{return _controllerConnected;}
@@ -77,7 +78,11 @@ static float dz(float v){ float a=fabsf(v);
                _confirmCount);}}
 - (void)setKey:(uint8_t)dik down:(BOOL)down{
     [self setKey:dik down:down source:AC4_PAD_SRC_TOUCH];}
+- (void)noteManualInput{
+    if(_autoActive&&!_autoPulse){_autoActive=NO;
+        AC4Log(@"AC4 autostart: manual input, cancelled after %d pulses (normal menu fallback)",_autoPulses);}}
 - (void)setKey:(uint8_t)dik down:(BOOL)down source:(int)source{
+    if(down)[self noteManualInput];
     if(down&&(dik==AC4_DIK_SPACE||dik==AC4_DIK_RETURN))[self noteConfirm];
     if(down&&(dik==AC4_DIK_ESC||dik==AC4_DIK_BACK)&&[self cancelSuppressed]){
         [self noteSuppressed:[NSString stringWithFormat:
@@ -98,6 +103,7 @@ static float dz(float v){ float a=fabsf(v);
     _gButtons,_glt,_grt,axis16(_glx),axis16(_gly),
     axis16(_grx),axis16(_gry));}
 - (void)setPadButton:(uint16_t)bit down:(BOOL)down{
+    if(down)[self noteManualInput];
     if(down&&bit==AC4_PAD_A&&!(_padButtons&AC4_PAD_A))[self noteConfirm];
     if(down&&bit==AC4_PAD_B&&[self cancelSuppressed]){
         [self noteSuppressed:@"pad B"];return;}
@@ -121,7 +127,40 @@ static float dz(float v){ float a=fabsf(v);
     [self clearTransient];
     _bootTime=[NSDate date].timeIntervalSince1970;
     AC4Log(@"AC4 input: guest entry, transient cleared, "
-           @"cancel suppressed 30s");}
+           @"cancel suppressed 30s");
+    /* Phase109 test-fast (Hamza): direct to the game cutscene
+     * scene, skip menu time. Proven route only: the same
+     * confirm (pad A + Space + Return) Hamza presses through
+     * title press-any-key -> Animus menu -> start/continue ->
+     * dialogs (host phase39/40 d-pad/A menu, device every
+     * test). Pulse confirm every 4s from guest+6s, max 14
+     * pulses / 62s window, then stop so scene/cutscene input
+     * is never auto-pressed. Any manual input cancels at once
+     * and the normal menu works exactly as before (fallback).
+     * Not a video skip: guest logic runs the real scene. */
+    _autoActive=YES;_autoPulses=0;
+    for(int i=0;i<14;i++){
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
+            (int64_t)((6.0+i*4.0)*NSEC_PER_SEC)),
+            dispatch_get_main_queue(),^{
+            if(!self->_autoActive)return;
+            self->_autoPulse=YES;self->_autoPulses++;
+            [self setPadButton:AC4_PAD_A down:YES];
+            [self setKey:AC4_DIK_SPACE down:YES];
+            [self setKey:AC4_DIK_RETURN down:YES];
+            AC4Log(@"AC4 autostart: confirm pulse %d/14",self->_autoPulses);
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
+                (int64_t)(0.3*NSEC_PER_SEC)),
+                dispatch_get_main_queue(),^{
+                self->_autoPulse=YES;
+                [self setPadButton:AC4_PAD_A down:NO];
+                [self setKey:AC4_DIK_SPACE down:NO];
+                [self setKey:AC4_DIK_RETURN down:NO];
+                self->_autoPulse=NO;
+                if(self->_autoPulses>=14&&self->_autoActive){
+                    self->_autoActive=NO;
+                    AC4Log(@"AC4 autostart: window done, manual control");}});
+        });}}
 - (void)setLeftStickX:(float)x y:(float)y{
     x=dz(x);y=dz(y);_lx=x;_ly=y;[self pushPad];
     /* Stick also drives WASD so menus/game respond before pad wiring. */
