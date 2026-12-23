@@ -371,7 +371,7 @@ struct Global {
     std::atomic<uint32_t> seg_limit{16};
     std::atomic<uint64_t> seg_limit_until{0};
     struct OpEnt { uint32_t kind=0,a=0,b=0; };
-    OpEnt op_ring[1024]; uint32_t op_n = 0; /* 0.99: whole scene frame (~950 draws); 128 truncated every fault */
+    OpEnt op_ring[1024]; uint32_t op_n = 0, op_head = 0; /* 0.99 whole frame; phase106 circular, no memmove per op */
     /* 0.99 frame-skip + DontCare-learn + PS pixel census */
     bool skip_encode = false; uint32_t skip_streak = 0;
     std::atomic<uint64_t> gpu_ms_last{0};
@@ -713,9 +713,16 @@ bool quarantined(uint64_t key) {
     return false;
 }
 void note_op(uint32_t kind, uint32_t a, uint32_t b) {
-    if (G.op_n < 1024) G.op_ring[G.op_n++] = {kind,a,b};
-    else { memmove(&G.op_ring[0], &G.op_ring[1], 1023*sizeof(G.op_ring[0]));
-           G.op_ring[1023] = {kind,a,b}; }
+    /* phase106: was memmove of 1023 entries on every op once
+     * full (~1000 draws/frame); circular overwrite instead. */
+    if (G.op_n < 1024) {
+        G.op_ring[(G.op_head + G.op_n) & 1023] = {kind,a,b};
+        G.op_n++;
+    } else {
+        G.op_ring[G.op_head] = {kind,a,b};
+        G.op_head = (G.op_head + 1) & 1023;
+        G.stats.op_ring_wraps++;
+    }
 }
 void maybe_commit_segment() {
     /* 0.98 UNDO 0.97 segment commits exactly (Hamza red line: fix
@@ -959,8 +966,9 @@ void commit_cb(bool wait) {
         (void)seg_passes_done;
         struct OpsCap { Global::OpEnt v[1024]; } ops_cap;
         uint32_t ops_n = G.op_n;
-        memcpy(ops_cap.v, G.op_ring, ops_n * sizeof(ops_cap.v[0]));
-        G.op_n = 0;
+        for (uint32_t i=0;i<ops_n;i++)
+            ops_cap.v[i] = G.op_ring[(G.op_head + i) & 1023];
+        G.op_n = 0; G.op_head = 0;
         uint32_t lop_kind = G.last_op_kind.load();
         uint32_t lop_a = G.last_op_a.load(), lop_b = G.last_op_b.load();
         uint64_t lop_pres = G.last_op_presents.load();
@@ -1017,6 +1025,7 @@ void commit_cb(bool wait) {
                     uint64_t k0 = key_of(ops_cap.v[0]); bool same = k0 != 0;
                     for (uint32_t i=1;i<ops_n;i++)
                         if (key_of(ops_cap.v[i]) != k0) same = false;
+                    uint32_t top=0; uint64_t topk=0;
                     { /* 1.00 sorted distinct/top (was O(n^2)
                          * in completion handler); distinct-many
                          * + low top repeat = no quarantine, the
@@ -1025,7 +1034,7 @@ void commit_cb(bool wait) {
                       for (uint32_t i=0;i<ops_n;i++)
                           keys[i]=key_of(ops_cap.v[i]);
                       std::sort(keys, keys+ops_n);
-                      uint32_t dk=0, top=0, run=0; uint64_t topk=0;
+                      uint32_t dk=0, run=0;
                       for (uint32_t i=0;i<ops_n;i++) {
                           run = (i && keys[i]==keys[i-1]) ? run+1 : 1;
                           if (run==1) dk++;
@@ -1042,17 +1051,25 @@ void commit_cb(bool wait) {
                         ops_cap.v[0].kind, ops_cap.v[0].a, ops_cap.v[0].b,
                         ops_cap.v[ops_n-1].kind, ops_cap.v[ops_n-1].a,
                         ops_cap.v[ops_n-1].b, (int)same, nl);
-                    if (same) {
+                    /* phase106: candidate is the same-key key
+                     * (old rule) or the faulting CB's top key
+                     * when it repeats >=32 (Video_50: same top
+                     * ~124/1024 in 16 faults, qkeys stayed 0). */
+                    uint64_t cand = same ? k0 : topk;
+                    if (cand && ac4_metal_fault_q_candidate((int)same, top)) {
+                        G.stats.qtop_hits++;
                         for (int i=0;i<8;i++) {
                             uint64_t cur = G.q_fault_keys[i].load();
-                            if (cur == k0 || (!cur &&
-                                G.q_fault_keys[i].compare_exchange_strong(cur,k0))) {
-                                if (G.q_fault_n[i].fetch_add(1)+1 >= 2) {
+                            if (cur == cand || (!cur &&
+                                G.q_fault_keys[i].compare_exchange_strong(cur,cand))) {
+                                if (G.q_fault_n[i].fetch_add(1)+1 >=
+                                    ac4_metal_fault_q_threshold((int)same)) {
                                     bool added=false;
                                     for (int j=0;j<8;j++) {
                                         uint64_t q=G.q_keys[j].load();
-                                        if (q==k0) { added=true; break; }
-                                        if (!q && G.q_keys[j].compare_exchange_strong(q,k0)) { added=true; break; } }
+                                        if (q==cand) { added=true; break; }
+                                        if (!q && G.q_keys[j].compare_exchange_strong(q,cand)) {
+                                            added=true; G.stats.qtop_added++; break; } }
                                     if (added) {
                                         uint32_t nq=0;
                                         for (int j=0;j<8;j++) if (G.q_keys[j].load()) nq++;

@@ -1135,6 +1135,10 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t ib_span_hit, ib_span_miss,
                           ib_span_saved, skip_trig_disc,
                           skip_map_bypass;
+                 /* phase106 1.05 (appended): fault top-key
+                  * quarantine candidate hits/adds, circular
+                  * op-ring overwrites (no memmove). */
+                 uint64_t qtop_hits, qtop_added, op_ring_wraps;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -1455,6 +1459,22 @@ static inline int ac4_metal_noov_rename_lag(
 static inline int ac4_metal_skip_on_discard(
         uint64_t timeout_delta,uint64_t gpu_ms_last){
     return timeout_delta>0&&gpu_ms_last>200; }
+/* Phase106 1.05: Video_50/1.04 logs: IB cache worked
+ * (ibsaved 1.20B, ibscan 38M) and skiptrig fired, but scene
+ * fps stayed 1.5-3.5 and page faults returned (err15) in the
+ * longer session; every faulting CB's most-repeated op key
+ * was the same VS/PS pair (028ab900/24cb6659, ~124 of 1024
+ * ops, 16 faults). Quarantine only ever fired when ALL ops
+ * shared one key, impossible in a whole frame. Candidate:
+ * same-key CB twice (old rule) OR top key repeated >=32 in
+ * one faulting CB and top of 3 faulting CBs. Skipping that
+ * draw class loses those objects, not seconds of fault
+ * recovery per frame. */
+static inline int ac4_metal_fault_q_candidate(
+        int same_key,uint32_t top_repeat){
+    return same_key||top_repeat>=32; }
+static inline uint32_t ac4_metal_fault_q_threshold(int same_key){
+    return same_key?2u:3u; }
 static inline uint64_t ac4_metal_vb_capacity(
         uint64_t guest_len,uint32_t vb_offset,
         uint32_t stride,uint32_t need){
