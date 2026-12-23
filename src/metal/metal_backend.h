@@ -1140,6 +1140,7 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * op-ring overwrites (no memmove). */
                  uint64_t qtop_hits, qtop_added, op_ring_wraps;
                  uint64_t skip_budget_frames, skip_budget_set;
+                 uint64_t pad_trim_buffers, pad_trim_saved_kb;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -1478,10 +1479,13 @@ static inline int ac4_metal_fault_q_candidate(
      * quarantine did not fix FPS, undo exactly, same-key
      * old rule only. */
     (void)top_repeat; return same_key; }
-static inline uint32_t ac4_metal_skip_budget(uint64_t gpu_ms){
-    if(gpu_ms<=200) return 0;
-    uint64_t b=gpu_ms/100; if(b<2)b=2; if(b>20)b=20;
-    return (uint32_t)b; }
+/* phase108 1.07: buffer OOB pad. 1.06 census pad475MB
+ * (7608 live buffers x 64KB phase81 pad, memset-touched
+ * resident) ram2059 over 2048 cap. Vertex-fetch OOB guard
+ * (phase103) now skips far-OOB draws, pad only needs to
+ * cover small overfetch (CB tail, few verts): 4KB. */
+static inline uint32_t ac4_metal_buf_pad(uint32_t bind){
+    return (bind&0x8fu)?4096u:0u; }
 static inline uint32_t ac4_metal_fault_q_threshold(int same_key){
     return same_key?2u:3u; }
 static inline uint64_t ac4_metal_vb_capacity(
