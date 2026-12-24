@@ -383,6 +383,13 @@ int main(void){
    assert(!ac4_metal_skip_hold(1,1,0));
    assert(!ac4_metal_skip_hold(1,2,90));
    assert(!ac4_metal_skip_hold(0,2,0));
+   /* phase111 frame-CB gate: tiny CBs never set it */
+   assert(ac4_metal_frame_cb(110)); assert(ac4_metal_frame_cb(16));
+   assert(!ac4_metal_frame_cb(2)); assert(!ac4_metal_frame_cb(15));
+   assert(ac4_metal_skip_hold_entry(1,3000));
+   assert(!ac4_metal_skip_hold_entry(0,3000));
+   assert(!ac4_metal_skip_hold_entry(1,500));
+   assert(!ac4_metal_skip_hold_entry(1,15)); /* menu */
    assert(ac4_metal_fault_q_candidate(1,1));
    assert(!ac4_metal_fault_q_candidate(0,124)); /* 1.06 undo */
    assert(!ac4_metal_fault_q_candidate(0,31));

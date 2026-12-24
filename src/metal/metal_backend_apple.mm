@@ -376,6 +376,7 @@ struct Global {
     bool skip_encode = false; uint32_t skip_streak = 0;
     bool skip_hold = false; uint32_t skip_held = 0; /* phase109 */
     std::atomic<uint64_t> gpu_ms_last{0};
+    std::atomic<uint64_t> gpu_ms_frame_last{0}; /* phase111 */
     std::unordered_set<uint64_t> dc_sigs;
     uint64_t pass_sig = 0; bool pass_dc_applied = false;
     bool pass_first_blend_off = false, pass_first_depth_off = false;
@@ -982,6 +983,10 @@ void commit_cb(bool wait) {
                 uint64_t gms = (uint64_t)((buf.GPUEndTime -
                     buf.GPUStartTime) * 1000.0);
                 G.gpu_ms_sum.fetch_add(gms); G.gpu_cb_n.fetch_add(1); G.gpu_ms_last.store(gms);
+                if (ac4_metal_frame_cb(c_passes)) { /* phase111 */
+                    G.gpu_ms_frame_last.store(gms);
+                    G.stats.frame_gpu_ms_last = gms;
+                } else G.stats.tiny_cb_completions++;
                 uint64_t cur = G.gpu_ms_max.load();
                 while (gms > cur && !G.gpu_ms_max.compare_exchange_weak(cur, gms)) {}
                 if (gms > 100) { /* phase93 slow-CB composition */
@@ -5749,11 +5754,11 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
        * 1.06 pics grey staircase fps3 ram2004-2059 err12
        * disc516, budget did not fix FPS/blocks/RAM, undo
        * exactly to 1.04 one skip frame per discard. */
-      if (ac4_metal_skip_on_discard(tout_delta,
-              G.gpu_ms_last.load()) &&
-              G.gpu_ms_last.load() > 500) {
+      if (ac4_metal_skip_hold_entry(tout_delta,
+              G.gpu_ms_frame_last.load())) { /* phase111 */
           G.skip_encode = true; G.skip_streak++;
           G.skip_hold = true; G.skip_held = 0;
+          G.stats.skip_hold_entries++;
           G.stats.skip_frames++;
           G.stats.skip_trig_disc++;
       } else if (ac4_metal_skip_hold(G.skip_hold,

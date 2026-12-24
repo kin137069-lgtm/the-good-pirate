@@ -1142,6 +1142,11 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t skip_budget_frames, skip_budget_set;
                  uint64_t pad_trim_buffers, pad_trim_saved_kb;
                  uint64_t skip_hold_frames, skip_hold_release;
+                 /* phase111 1.10: skip-hold entries + last
+                  * big-frame CB gpu ms (passes>=16) + tiny-CB
+                  * completions that used to reset the gate. */
+                 uint64_t skip_hold_entries, frame_gpu_ms_last,
+                          tiny_cb_completions;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -1477,6 +1482,19 @@ static inline int ac4_metal_skip_on_discard(
 static inline int ac4_metal_skip_hold(
         int holding,uint64_t inflight,uint32_t held){
     return holding&&inflight>=2&&held<90; }
+/* Phase111 1.10: Video54/1.09 scene CBs 3-8.8s GPU
+ * (110 passes/850 draws/3.1M idx/259MB attach) yet
+ * skip-hold entered only ~11x (hold97 rel11) vs
+ * disc309 tout180: interleaved tiny 2-pass CBs
+ * (gpu316-689ms, slow-cb seq2726/2735/2740) overwrote
+ * gpu_ms_last, defeating the >500 entry gate. Gate on
+ * the last big-frame CB (passes>=16; scene 97-127,
+ * menu ~12) instead. Menu/small CBs never set it. */
+static inline int ac4_metal_frame_cb(uint64_t passes){
+    return passes>=16; }
+static inline int ac4_metal_skip_hold_entry(
+        uint64_t timeout_delta,uint64_t frame_gpu_ms){
+    return timeout_delta>0&&frame_gpu_ms>500; }
 /* Phase106 1.05: Video_50/1.04 logs: IB cache worked
  * (ibsaved 1.20B, ibscan 38M) and skiptrig fired, but scene
  * fps stayed 1.5-3.5 and page faults returned (err15) in the
