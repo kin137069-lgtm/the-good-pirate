@@ -33,3 +33,11 @@ commits, top-key quarantine, proportional skip budget,
 phase86 Low/pacing, 2s wait. Host metal_backend_test
 PASS, package dry-run PASS (14194 msl, 14204 entries,
 game0). Private test only, not proven working.
+CI run 51516118788 success headSha fae666d verified.
+IPA TheGoodPirateFull-1.11.ipa bytes110436639
+md5 a0299329721540f32af34edce181fe4f entries14204
+msl14194 game0 plist1.11/111 no $( placeholders,
+signature VERIFY OK page hashes14026/14026,
+increased-memory entitlements slot match. Drive same
+private file replaced, shared=false, remote size/MD5
+equal local. Private test 1.11 ready, not proven.
