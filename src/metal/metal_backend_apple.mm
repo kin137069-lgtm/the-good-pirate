@@ -907,6 +907,18 @@ void commit_cb(bool wait) {
         G.stats.background_discards++;
         return;
     }
+    if (G.cb && !wait && ac4_metal_skip_cb_drop(G.skip_encode,
+            G.stats.draws + G.stats.draw_indexed - G.cb_snap_draws,
+            G.stats.dispatches - G.cb_snap_dispatch)) {
+        /* phase112: inert skip frame, see header. No sem
+         * wait (no tout), no GPU queue slot, no stale clear
+         * executing after the real frame. Copies in it were
+         * already timeout-discarded in 1.10 (tout138). */
+        G.cb = nil; G.ring_touched_mask = 0;
+        G.seg_passes = 0; G.op_n = 0;
+        G.stats.skip_cb_dropped++;
+        return;
+    }
     if (G.cb) {
         /* Phase 61: bound in-flight command buffers (max 3).
          * 0.58/0.59 both died silently at the logo->TitleScreen
@@ -4492,6 +4504,8 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
      * guest clears the NEXT RT while the live pass (other RT,
      * draws>0) is still drawing: pend without ending the
      * encoder, next binding loadClears, alias readers flush. */
+    if (G.skip_encode) { /* phase112: pend, next real pass loadClears */
+        G.stats.clear_pended++; G.stats.skip_clear_pended++; return; }
     switch (ac4_metal_clear_action(in_pass && G.renc, G.pass_draws)) {
     case 0: G.stats.clear_pended++; break;
     case 1: end_encoders(); G.stats.clear_coalesced++; break;
@@ -4507,6 +4521,8 @@ void impl_clear_dsv(Ctx &c, Ac4MetalHandle dsv, uint32_t flags, float depth, uin
                         (float)(flags ? flags : 3u)};
     bool in_pass = G.renc && G.pass_dsv &&
                    clear_key_of(G.pass_dsv) == key;
+    if (G.skip_encode) { /* phase112 */
+        G.stats.clear_pended++; G.stats.skip_clear_pended++; return; }
     switch (ac4_metal_clear_action(in_pass, G.pass_draws)) {
     case 0: G.stats.clear_pended++; break;
     case 1: end_encoders(); G.stats.clear_coalesced++; break;
@@ -4558,6 +4574,11 @@ id<MTLTexture> tex_reinterpret(id<MTLTexture> t, uint32_t fmt) {
  * otherwise wait for the next render pass). No-op when empty,
  * which is the common case after guest draws. */
 void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
+    if (G.skip_encode) { /* phase112: draws skipped, no reader;
+        * pending clear applies on next real pass/present */
+        if (!G.clear_rtv.empty() || !G.clear_dsv.empty())
+            G.stats.skip_clear_pended++;
+        return; }
     if (G.clear_rtv.empty() && G.clear_dsv.empty()) return;
     /* Round2: flush only resources the caller touches. Round8:
      * entries keyed resource+mip+slice; flush every pending
@@ -4943,6 +4964,8 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
             else f[i] = (double)v[i];
         Ctx saved; saved.rtv[0] = uav; saved.nrtv = 1;
         G.clear_rtv[clear_key_of(uav)] = {f[0], f[1], f[2], f[3]};
+        if (G.skip_encode) { /* phase112 */
+            G.stats.skip_clear_pended++; return; }
         end_encoders(); ensure_render_encoder(saved, effective_rt(saved)); end_encoders();
         return;
     }
@@ -5757,13 +5780,22 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
       if (ac4_metal_skip_hold_entry(tout_delta,
               G.gpu_ms_frame_last.load())) { /* phase111 */
           G.skip_encode = true; G.skip_streak++;
-          G.skip_hold = true; G.skip_held = 0;
+          if (G.skip_hold) { /* phase112: re-entry is a held
+              * frame, never reset (1.10 holdin136 hold9) */
+              G.skip_held++; G.stats.skip_hold_reentry++;
+              G.stats.skip_hold_frames++;
+          } else G.skip_held = 0;
+          G.skip_hold = true;
+          if (G.skip_held > G.stats.skip_hold_max)
+              G.stats.skip_hold_max = G.skip_held;
           G.stats.skip_hold_entries++;
           G.stats.skip_frames++;
           G.stats.skip_trig_disc++;
       } else if (ac4_metal_skip_hold(G.skip_hold,
               G.cb_inflight.load(), G.skip_held)) {
           G.skip_encode = true; G.skip_held++;
+          if (G.skip_held > G.stats.skip_hold_max)
+              G.stats.skip_hold_max = G.skip_held;
           G.stats.skip_frames++;
           G.stats.skip_hold_frames++;
       } else {

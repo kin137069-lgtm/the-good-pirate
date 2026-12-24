@@ -1147,6 +1147,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * completions that used to reset the gate. */
                  uint64_t skip_hold_entries, frame_gpu_ms_last,
                           tiny_cb_completions;
+                 /* phase112 1.11: inert skip frame counters. */
+                 uint64_t skip_clear_pended, skip_cb_dropped,
+                          skip_hold_reentry, skip_hold_max;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -1495,6 +1498,21 @@ static inline int ac4_metal_frame_cb(uint64_t passes){
 static inline int ac4_metal_skip_hold_entry(
         uint64_t timeout_delta,uint64_t frame_gpu_ms){
     return timeout_delta>0&&frame_gpu_ms>500; }
+/* Phase112 1.11: 1.10 logs holdin136 but hold9/rel9,
+ * disc246 tout138 still rising: a skipped frame still
+ * encoded clear-only passes + copies into a 2-pass/0-draw
+ * CB (slow cb seq2353/2357/2361 gpu3-8.9s queued behind
+ * the big frame), which timed out at the 200ms commit
+ * bound, re-fired hold entry and reset skip_held, so the
+ * hold never progressed and stale clears wiped RTs after
+ * the real frame (blocks). Skipped frame must be inert:
+ * clears pend (next real pass loadClears), its 0-draw/
+ * 0-dispatch CB drops uncommitted, re-entry counts as a
+ * held frame instead of resetting. Real frames (draws or
+ * dispatch >0) and menu (never skip) are untouched. */
+static inline int ac4_metal_skip_cb_drop(
+        int skip_encode,uint64_t draws,uint64_t dispatches){
+    return skip_encode&&draws==0&&dispatches==0; }
 /* Phase106 1.05: Video_50/1.04 logs: IB cache worked
  * (ibsaved 1.20B, ibscan 38M) and skiptrig fired, but scene
  * fps stayed 1.5-3.5 and page faults returned (err15) in the

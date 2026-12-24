@@ -390,6 +390,12 @@ int main(void){
    assert(!ac4_metal_skip_hold_entry(0,3000));
    assert(!ac4_metal_skip_hold_entry(1,500));
    assert(!ac4_metal_skip_hold_entry(1,15)); /* menu */
+   /* phase112 inert skip frame: only 0-draw/0-dispatch
+    * skip CBs drop; real/menu frames never do */
+   assert(ac4_metal_skip_cb_drop(1,0,0));
+   assert(!ac4_metal_skip_cb_drop(1,735,0));
+   assert(!ac4_metal_skip_cb_drop(1,0,3));
+   assert(!ac4_metal_skip_cb_drop(0,0,0));
    assert(ac4_metal_fault_q_candidate(1,1));
    assert(!ac4_metal_fault_q_candidate(0,124)); /* 1.06 undo */
    assert(!ac4_metal_fault_q_candidate(0,31));
