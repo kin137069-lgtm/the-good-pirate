@@ -392,6 +392,7 @@ static void shader_cb(float f, void *ctx){
               AC4Log(@"AC4 shader build: skipped, %lu already built",
                   (unsigned long)count);
               shaderOk=(int)count; shaderN=count;
+              ac4_metal_note_shaders_built((uint32_t)count); /* phase114 */
               if(self.bakeProgress)self.bakeProgress(1.0,@"Building done");
           }else if(count){
               AC4StageSet("shader-build");

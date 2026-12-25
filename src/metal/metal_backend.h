@@ -506,6 +506,10 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
 /* Phase 62: compile every MSL shader in cfg.msl_dir before guest
  * entry (Hamza: wait till building is done). Returns ok count. */
 int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx);
+/* phase114: marker-skip launch never ran build_all, so
+ * shaders_built stayed 0 in AC4LOG113/verdict (1.12 logs
+ * built0 despite 14194 built). Shell notes the count. */
+void ac4_metal_note_shaders_built(uint32_t n);
 /* Phase86: prebuild exact runtime pipeline recipes recorded by
  * prior sessions (<archive>.recipes) into the live cache before
  * guest entry, so scene pipelines are not compiled mid-cutscene.

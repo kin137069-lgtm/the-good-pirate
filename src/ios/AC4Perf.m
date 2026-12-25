@@ -1212,8 +1212,10 @@ static NSString *AC4BuildVer(void){
          * subsystem (Hamza 100000% log, one run tells all).
          * Deltas per present; counters only, ~10s cadence. */
         { uint64_t dp = st.presents>_v113.presents ? st.presents-_v113.presents : 1;
-          #define D113(f) ((unsigned long long)((st.f-_v113.f)/dp))
-          #define N113(f) ((unsigned long long)(st.f-_v113.f))
+          /* phase114: 1.12 sync_new underflowed to 2^64-960
+           * when a counter reset between intervals. Clamp. */
+          #define D113(f) ((unsigned long long)((st.f>_v113.f?st.f-_v113.f:0)/dp))
+          #define N113(f) ((unsigned long long)(st.f>_v113.f?st.f-_v113.f:0))
           AC4Log(@"AC4LOG113 ver=%@ fps=%.1f frame=p50_%llums/p95_%llums/max_%llums/n%llu "
                  "cpu=encode_us_pf%llu/encode_calls_pf%llu/commit_wait_ms%llu/lock_wait_ms%llu "
                  "gpu=avg%llums/max%llums/frame_last%llums/cb_done%llu/inflight%llu "
@@ -1231,9 +1233,9 @@ static NSString *AC4BuildVer(void){
                  (unsigned long long)st.frame_p50_ms,(unsigned long long)st.frame_p95_ms,
                  (unsigned long long)st.frame_max_ms,(unsigned long long)st.frame_samples,
                  D113(log113_encode_us),D113(log113_encode_calls),
-                 (unsigned long long)((st.commit_wait_us-_v113.commit_wait_us)/1000),
-                 (unsigned long long)((st.lock_wait_us-_v113.lock_wait_us)/1000),
-                 (unsigned long long)(st.gpu_cb_n?(st.gpu_ms_sum-_v113.gpu_ms_sum)/((st.gpu_cb_n-_v113.gpu_cb_n)?(st.gpu_cb_n-_v113.gpu_cb_n):1):0),
+                 (unsigned long long)((st.commit_wait_us>_v113.commit_wait_us?st.commit_wait_us-_v113.commit_wait_us:0)/1000),
+                 (unsigned long long)((st.lock_wait_us>_v113.lock_wait_us?st.lock_wait_us-_v113.lock_wait_us:0)/1000),
+                 (unsigned long long)(st.gpu_cb_n?(st.gpu_ms_sum>_v113.gpu_ms_sum?st.gpu_ms_sum-_v113.gpu_ms_sum:0)/((st.gpu_cb_n-_v113.gpu_cb_n)?(st.gpu_cb_n-_v113.gpu_cb_n):1):0),
                  (unsigned long long)st.gpu_ms_max,(unsigned long long)st.frame_gpu_ms_last,
                  N113(cb_completed),(unsigned long long)st.cb_inflight,
                  (unsigned long long)st.log113_worst_seq,(unsigned long long)st.log113_worst_present,
@@ -1242,8 +1244,8 @@ static NSString *AC4BuildVer(void){
                  (unsigned long long)st.log113_worst_binds,
                  D113(render_passes),D113(draws),D113(draw_indexed),D113(dispatches),
                  D113(indices_total),D113(bind_api_calls),D113(maps),
-                 (unsigned long long)(((st.attach_bytes-_v113.attach_bytes)>>20)/dp),
-                 (unsigned long long)(((st.copy_bytes-_v113.copy_bytes)>>20)/dp),
+                 (unsigned long long)(((st.attach_bytes>_v113.attach_bytes?st.attach_bytes-_v113.attach_bytes:0)>>20)/dp),
+                 (unsigned long long)(((st.copy_bytes>_v113.copy_bytes?st.copy_bytes-_v113.copy_bytes:0)>>20)/dp),
                  N113(cb_errors),N113(discarded_frames),N113(cb_timeouts),
                  N113(skip_frames),N113(skip_hold_frames),N113(skip_hold_release),
                  N113(log113_torn_blit_skipped),
@@ -1271,7 +1273,7 @@ static NSString *AC4BuildVer(void){
                  (unsigned long long)st.shaders_built,(unsigned long long)st.cs_pipelines_built,
                  (unsigned long long)st.skipped_no_pipeline,
                  (unsigned long long)st.swap_w,(unsigned long long)st.swap_h,
-                 sound,(unsigned long long)(au.underrun_frames-_v113Underrun),au_queue_ms,
+                 sound,(unsigned long long)(au.underrun_frames>_v113Underrun?au.underrun_frames-_v113Underrun:0),au_queue_ms,
                  control,(long)NSProcessInfo.processInfo.thermalState,
                  (int)NSProcessInfo.processInfo.lowPowerModeEnabled,
                  N113(present_blits),(unsigned long long)st.present_blit_retries,
@@ -1294,7 +1296,7 @@ static NSString *AC4BuildVer(void){
                "v101=ringbind%llu/segnew%llu/noovren%llu/noovback%llu "
                "v102=vboob%llu/excess%llu/ibscan%llu/ibunscan%llu/instoob%llu "
                "v104=ibhit%llu/ibmiss%llu/ibsaved%llu/skiptrig%llu/skipmap%llu/skipfr%llu "
-               "v105=qtop%llu/qadd%llu/opwrap%llu v107=padbuf%llu/padsavedkb%llu v108=hold%llu/rel%llu v110=holdin%llu/framegpu%llu/tinycb%llu v111=clearpend%llu/skipcb%llu/reentry%llu/holdmax%llu v113=worstgpu%llu/worstpres%llu/firsterr%llu/tornskip%llu/encodeus%llu/stale%llu",
+               "v105=qtop%llu/qadd%llu/opwrap%llu v107=padbuf%llu/padsavedkb%llu v108=hold%llu/rel%llu v110=holdin%llu/framegpu%llu/tinycb%llu v111=clearpend%llu/skipcb%llu/reentry%llu/holdmax%llu v113=worstgpu%llu/worstpres%llu/firsterr%llu/tornskip%llu/encodeus%llu/stale%llu v114=hazard_untracked_ring1/enc_sample32/built%llu/firsterr_topkey%016llx",
               AC4BuildVer(),(unsigned long long)st.presents,
               (unsigned long long)_maxPresents,_fps,_maxFps,
               ramMB,_maxRamMB,watch,blocks,fpsv,ramv,sound,
@@ -1345,7 +1347,9 @@ static NSString *AC4BuildVer(void){
               (unsigned long long)st.log113_first_err_present,
               (unsigned long long)st.log113_torn_blit_skipped,
               (unsigned long long)st.log113_encode_us,
-              (unsigned long long)(st.presents>st.log113_last_blit_present?st.presents-st.log113_last_blit_present:0)];
+              (unsigned long long)(st.presents>st.log113_last_blit_present?st.presents-st.log113_last_blit_present:0),
+              (unsigned long long)st.shaders_built,
+              (unsigned long long)st.log113_first_err_topkey];
           AC4SessionAppend(sess); AC4Log(@"%@",sess); }
         _vErr = st.cb_errors; _vDisc = st.discarded_frames;
         _vGpuSum = st.gpu_ms_sum; _vGpuN = st.gpu_cb_n;

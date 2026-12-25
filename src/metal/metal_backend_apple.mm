@@ -1043,14 +1043,19 @@ void commit_cb(bool wait) {
                     G.queue_poisoned.store(1); /* phase74 recovery */
                 else G.stats.poison_stale_ignored++; /* 0.97 */
                 G.stats.fault_cb_ops = ops_n;
-                if (buf.error.code == 3 && ops_n) {
+                if (ops_n) { /* phase114: 1.12 err code1 innocent-
+                     * victim left first_err topkey0/faultdist0
+                     * (faultops735). Name distinct/top for every
+                     * code; isolation/quarantine below stay
+                     * code3-only exact prior. */
                     /* 0.97 adaptive isolation + quarantine only
                      * when every op shares one key, twice. */
                     uint32_t lim = G.seg_limit.load();
                     uint32_t nl = lim > 4 ? 4 : (lim > 1 ? 1 : 1);
-                    G.seg_limit.store(nl);
-                    G.seg_limit_until.store(pres + 60);
-                    G.stats.fault_isolate_level = nl;
+                    if (buf.error.code == 3) { /* phase114 */
+                        G.seg_limit.store(nl);
+                        G.seg_limit_until.store(pres + 60);
+                        G.stats.fault_isolate_level = nl; }
                     auto key_of = [](const Global::OpEnt &o)->uint64_t{
                         return o.kind == 2
                             ? (0x8000000000000000ull | o.a)
@@ -1090,7 +1095,7 @@ void commit_cb(bool wait) {
                      * when it repeats >=32 (Video_50: same top
                      * ~124/1024 in 16 faults, qkeys stayed 0). */
                     uint64_t cand = same ? k0 : topk;
-                    if (cand && ac4_metal_fault_q_candidate((int)same, top)) {
+                    if (buf.error.code == 3 && cand && ac4_metal_fault_q_candidate((int)same, top)) {
                         G.stats.qtop_hits++;
                         for (int i=0;i<8;i++) {
                             uint64_t cur = G.q_fault_keys[i].load();
@@ -3705,9 +3710,17 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
     }
     return false;
 }
-struct EncodeTimer113 { uint64_t t0 = mono_us_now();
-    ~EncodeTimer113() { G.stats.log113_encode_us += mono_us_now() - t0;
-                         G.stats.log113_encode_calls++; } };
+struct EncodeTimer113 { /* phase114: 1.12 encode_calls_pf874
+     * with 2 clock reads/draw = logging itself in encode_us.
+     * Sample 1/32 draws, scale x32: same estimate, ~32x
+     * cheaper. Counter name kept; v114 tells sampling. */
+    uint64_t t0 = 0; bool on = false;
+    EncodeTimer113() { static std::atomic<uint64_t> seq{0};
+        on = (seq.fetch_add(1) & 31) == 0;
+        if (on) t0 = mono_us_now(); }
+    ~EncodeTimer113() { if (on) {
+        G.stats.log113_encode_us += (mono_us_now() - t0) * 32;
+        G.stats.log113_encode_calls += 32; } } };
 void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                uint32_t start_instance, bool indexed, uint32_t indices,
                uint32_t start_index, int32_t base_vertex) {
@@ -5072,7 +5085,8 @@ bool alloc_ring_slice(uint32_t bytes, id<MTLBuffer> *out_buf,
     if (!chunk && G.ovf_live_bytes < (64ull << 20)) {
         uint32_t cap = std::max(2u << 20, aligned + 65536); /* 0.96 */
         id<MTLBuffer> nb = [G.device newBufferWithLength:cap
-            options:MTLResourceStorageModeShared];
+            options:MTLResourceStorageModeShared |
+                    MTLResourceHazardTrackingModeUntracked]; /* phase114 */
         if (nb) {
             Global::OvfChunk ch; ch.buf = nb; ch.cap = cap;
             ch.gen = G.commit_seq_next;
@@ -5369,8 +5383,16 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
     for (int i = 0; i < 3; i++) G.ring_inflight[i].store(0);
     G.ring_seg_bytes = std::max(1u, G.cfg.cb_ring_mb / 3) * 1024u * 1024u;
     for (int i = 0; i < 3; i++)
+        /* phase114: ring slices are manually lifetime-tracked
+         * (segment rotation + ring_inflight + completion
+         * watermark; overflow recycle after done+3 presents).
+         * Hazard tracking on top serializes every CB that
+         * touches a segment behind prior CBs (1.12 scene CB
+         * gpu 3.8-7.1s, binds~10k, maps_pf3102). Untracked:
+         * manual tracking is the guard, exact prior slices. */
         G.ring[i] = [G.device newBufferWithLength:G.ring_seg_bytes
-                                          options:MTLResourceStorageModeShared];
+            options:MTLResourceStorageModeShared |
+                    MTLResourceHazardTrackingModeUntracked];
     /* Phase 74: 64KB placeholder = 4096 float4. CS rain/fog
      * shaders write u*_buf[thread/cb index]; an unbound or
      * mis-slotted UAV landing on the placeholder writes past
@@ -7788,6 +7810,10 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
      * every pipeline really built; any skip re-bakes next launch
      * instead of claiming building done (Hamza 0.77). */
     return (int)(n - skipped);
+}
+void ac4_metal_note_shaders_built(uint32_t n) { /* phase114 */
+    std::lock_guard<std::recursive_mutex> _l(g_mu);
+    if (n > G.stats.shaders_built) G.stats.shaders_built = n;
 }
 int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     /* Phase82 (Hamza 0.79 stuck 0%, pipelines=13, ram=40MB,

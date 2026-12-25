@@ -720,6 +720,7 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey*keys,uint32_t n,
     return 0; }
 int ac4_metal_build_all_shaders(void(*progress)(float,void*),void*ctx){
     if(progress)progress(1.0f,ctx); return 0; }
+void ac4_metal_note_shaders_built(uint32_t n){(void)n;}
 uint32_t ac4_metal_recorded_pipeline_keys(Ac4PipelineKey*out,uint32_t max){
     pthread_mutex_lock(&lock);
     uint32_t n=nrec_keys<max?nrec_keys:max;
