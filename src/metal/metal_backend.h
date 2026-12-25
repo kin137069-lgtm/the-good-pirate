@@ -523,6 +523,14 @@ int ac4_metal_prebuild_recipes(void); /* phase88: bundled seed + recorded keys m
  * the configured cap (binary archive keeps them warm) so building
  * ALL shaders does not hold every library resident in gameplay. */
 void ac4_metal_trim_after_bake(void);
+/* Phase115 whole-game first-launch build (after all shaders +
+ * recipes, before guest): every ASTC texture entry validated/
+ * paged, depth+sampler state grid, pass-descriptor template.
+ * Progress 0..1, resumable texture index persisted beside
+ * archive. Returns 1 only when textures all validated
+ * (bad=0) and states built; 0 otherwise (marker not written,
+ * next launch resumes). */
+int ac4_metal_build_whole_game(void (*progress)(float, void *), void *ctx);
 uint32_t ac4_metal_live_pipelines(void);
 /* Phase 58 crash guard: iOS memory warning / dispatch-source pressure.
  * level 1 = warning, 2 = critical. Evicts pipeline/function caches and

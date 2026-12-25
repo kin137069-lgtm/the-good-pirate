@@ -29,6 +29,9 @@ static void bake_cb(float f, void *ctx){
 static void shader_cb(float f, void *ctx){
     AC4Game *g=(__bridge AC4Game *)ctx;
     if(g.bakeProgress) g.bakeProgress(f, @"Building shaders");}
+static void wholegame_cb(float f, void *ctx){
+    AC4Game *g=(__bridge AC4Game *)ctx;
+    if(g.bakeProgress) g.bakeProgress(f, @"Building whole game");}
 @implementation AC4Game{ BOOL _running; }
 - (void)bootThreadMain{ [self bootThread]; }
 + (instancetype)shared{static AC4Game*s;static dispatch_once_t o;
@@ -74,6 +77,20 @@ static void shader_cb(float f, void *ctx){
     for(NSString *d in @[self.saveRoot,self.supportRoot])
         [fm createDirectoryAtPath:d withIntermediateDirectories:YES
                        attributes:nil error:nil];
+    /* Phase115 story save merged in IPA: copy bundled
+     * save_story/{1,2}.save into Documents/save only if
+     * absent — never overwrite Hamza's existing save. Guest
+     * reads them via UPLAY_SAVE_* shim (bootshims phase115),
+     * starting from playing/story, not cutscenes. */
+    { NSString *bundledSave=[NSBundle.mainBundle.bundlePath
+          stringByAppendingPathComponent:@"save_story"];
+      for(NSString *name in @[@"1.save",@"2.save"]){
+          NSString *src=[bundledSave stringByAppendingPathComponent:name];
+          NSString *dst=[self.saveRoot stringByAppendingPathComponent:name];
+          if([fm fileExistsAtPath:src]&&![fm fileExistsAtPath:dst]){
+              [fm copyItemAtPath:src toPath:dst error:nil];
+              AC4Log(@"AC4 save115: story save %@ installed",name);
+          } } }
     NSString *exe=[self.gameRoot stringByAppendingPathComponent:@"AC4BFSP.exe"];
     if(![fm fileExistsAtPath:exe]){
         AC4Log(@"AC4 shell: game data missing at %@ (shell-only build)",exe);
@@ -449,6 +466,42 @@ static void shader_cb(float f, void *ctx){
           ac4_metal_trim_after_bake();
           if(self.bakeProgress)self.bakeProgress(1.0,@"Building done");
           AC4StageSet("bake-recipes-done"); }
+        /* Phase115 whole-game first-launch build (Hamza
+         * 2026-12-25): after all 14194 shaders + CS pipelines
+         * + recorded/seeded render pipelines, build EVERY
+         * texture (sidecar census) + Metal states + pass
+         * template before guest/menu. Real time, progress
+         * shown, resumable; marker only on 100% (bad=0).
+         * Identity = MSL ident + sidecar bytes + v115, so an
+         * upgrade or data change rebuilds truthfully. */
+        { AC4StageSet("build-whole-game");
+          unsigned long long scBytes=sidecar?
+              [NSFileManager.defaultManager
+                  attributesOfItemAtPath:sidecar error:nil].fileSize:0;
+          NSString *wgMarker=[archive stringByAppendingString:
+              @".wholegame-done"];
+          NSString *wgWant=[NSString stringWithFormat:
+              @"v115 %@sidecar=%llu\n",mslIdent?:@"",scBytes];
+          NSString *wgHave=[NSString stringWithContentsOfFile:wgMarker
+              encoding:NSUTF8StringEncoding error:nil];
+          if(scBytes&&[wgHave isEqualToString:wgWant]){
+              AC4Log(@"AC4 wholegame115: skipped, already built");
+              if(self.bakeProgress)
+                  self.bakeProgress(1.0,@"Building done");
+          }else{
+              if(self.bakeProgress)
+                  self.bakeProgress(0.0,@"Building whole game");
+              int wg=ac4_metal_build_whole_game(
+                  wholegame_cb,(__bridge void *)self);
+              AC4LogBake(@"AC4 wholegame115: rc=%d",wg);
+              if(wg==1)
+                  [wgWant writeToFile:wgMarker atomically:YES
+                      encoding:NSUTF8StringEncoding error:nil];
+              ac4_metal_trim_after_bake();
+              if(self.bakeProgress)
+                  self.bakeProgress(1.0,@"Building done");
+          }
+          AC4StageSet("build-whole-game-done"); }
         /* Phase 79 census (Hamza: log must tell if all files and
          * shaders are there): one capped line, expected/found/
          * missing for game key files, bundled msl, sidecar,

@@ -20,12 +20,15 @@ int nanosleep(const struct timespec*,struct timespec*);
 #include <time.h>
 #endif
 
+/* Phase115: floor 960x540 -> 480x270 so Low scale33 really
+ * renders 640x360 (Hamza fucked-resolution order); pct clamp
+ * 50 -> 25. Resolution alone, tex/fx/pacing untouched. */
 uint32_t ac4_display_w(void){static uint32_t v;if(!v){const char*e=getenv("AC4_RENDER_SCALE_PCT");
-    int pct=e?atoi(e):100;if(pct<50)pct=50;if(pct>100)pct=100;
-    v=(1920u*(uint32_t)pct/100u)&~1u;if(v<960)v=960;}return v;}
+    int pct=e?atoi(e):100;if(pct<25)pct=25;if(pct>100)pct=100;
+    v=pct==33?640u:(1920u*(uint32_t)pct/100u)&~1u;if(v<480)v=480;}return v;} /* phase115 pct33 = exact 640x360 */
 uint32_t ac4_display_h(void){static uint32_t v;if(!v){const char*e=getenv("AC4_RENDER_SCALE_PCT");
-    int pct=e?atoi(e):100;if(pct<50)pct=50;if(pct>100)pct=100;
-    v=(1080u*(uint32_t)pct/100u)&~1u;if(v<540)v=540;}return v;}
+    int pct=e?atoi(e):100;if(pct<25)pct=25;if(pct>100)pct=100;
+    v=pct==33?360u:(1080u*(uint32_t)pct/100u)&~1u;if(v<270)v=270;}return v;}
 static uint32_t arg(Cpu*c,int n){ return mem_r32(c,c->esp+4+4*(uint32_t)n); }
 static void ret_s(Cpu*c,uint32_t v,int nargs){ /* stdcall */
     c->eax=v; c->eip=mem_r32(c,c->esp); c->esp+=4+4*(uint32_t)nargs; }
@@ -3518,41 +3521,188 @@ void ac4_boot_UPLAY_ACH_GetAchievements(Cpu*c){
 void ac4_boot_UPLAY_ACH_EarnAchievement(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_ach_earn,1); uplay_persist(c,"ACH_EARN"); uplay_log(c,"UPLAY_ACH_EarnAchievement",1); ret_c(c,1); }
 void ac4_boot_UPLAY_OVERLAY_Show(Cpu*c){ uplay_log(c,"UPLAY_OVERLAY_Show",0); ret_c(c,0); }
 void ac4_boot_UPLAY_OVERLAY_SetShopUrl(Cpu*c){ uplay_log(c,"UPLAY_OVERLAY_SetShopUrl",0); ret_c(c,0); }
-void ac4_boot_UPLAY_SAVE_Open(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_save_open,1); uplay_log(c,"UPLAY_SAVE_Open",0); ret_c(c,0); }
-void ac4_boot_UPLAY_SAVE_Close(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_save_close,1); uplay_log(c,"UPLAY_SAVE_Close",1); ret_c(c,1); }
-void ac4_boot_UPLAY_SAVE_Read(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_save_reads,1); uplay_log(c,"UPLAY_SAVE_Read",0); ret_c(c,0); }
+/* Phase115 Uplay save API implemented from exe call sites
+ * (disasm 2026-12-25): Open(slot,mode,out_handle,overlapped)
+ * 0x518196 write-mode1 / 0x51840e read-mode0, nonzero=success;
+ * Read(handle,nbytes,offset,buf{ptr,cap},out_bytes,overlapped)
+ * 0x5184b9; Write(handle,size,buf{ptr,size},overlapped)
+ * 0x518299; SetName(handle,name) 0x51838f; Close(handle)
+ * 0x51839f/0x51855d; Remove(slot,overlapped) 0x50f321;
+ * GetSavegames(out_list{count,items},overlapped) 0x525d0a,
+ * item{slot,name_utf8}. Guest XORs payload itself (16B key
+ * this+0x24, 0x518270/0x518541); Uplay file = 0x228 header
+ * (u32 0x224, UTF-16LE name at +0x28) + payload. Read serves
+ * payload only; Write buffers payload, SetName names it,
+ * Close finalizes header+payload to save_root/<slot>.save.
+ * Bundled story save copied by shell if absent, never
+ * overwritten. Overlapped zeroed (0x1c), result 0. */
+#define AC4_SAVE_HDR 0x228
+static struct { uint32_t slot; int mode; int woff; char name[128]; }
+    g_save_open[8];
+static void save_zero_overlapped(Cpu*c,uint32_t a){
+    if(gok(c,a,0x1c)) for(int i=0;i<0x1c;i++) c->mem[a+i]=0; }
+static int save_slot_ok(uint32_t slot){ return slot>=1&&slot<=64; }
+static void save_rel(char*out,int cap,uint32_t slot){
+    snprintf(out,(size_t)cap,"%u.save",slot); }
+static int save_handle_idx(uint32_t h){
+    if((h&0xffff0000u)!=0xac4e0000u) return -1;
+    uint32_t i=h&0xffffu; return i<8?(int)i:-1; }
+void ac4_boot_UPLAY_SAVE_Open(Cpu*c){
+    __sync_fetch_and_add(&bink_stats.uplay_save_open,1);
+    uint32_t slot=arg(c,0),mode=arg(c,1);
+    save_zero_overlapped(c,arg(c,3));
+    int ok=0;
+    if(save_slot_ok(slot)&&(mode==0||mode==1)){
+        char rel[32]; save_rel(rel,sizeof rel,slot);
+        int exists=ac4_k32_save_file_size(rel)>=AC4_SAVE_HDR;
+        if(mode==1||exists){
+            for(int i=0;i<8;i++) if(!g_save_open[i].slot){
+                g_save_open[i].slot=slot; g_save_open[i].mode=(int)mode;
+                g_save_open[i].woff=0; g_save_open[i].name[0]=0;
+                if(gok(c,arg(c,2),4))
+                    mem_w32(c,arg(c,2),0xac4e0000u|(uint32_t)i);
+                ok=1; break; }
+        }
+    }
+    fprintf(stderr,"AC4 UPLAY_SAVE_Open115 slot=%u mode=%u ok=%d\n",
+            slot,mode,ok);
+    uplay_log(c,"UPLAY_SAVE_Open",ok); ret_c(c,ok?1:0); }
+void ac4_boot_UPLAY_SAVE_Close(Cpu*c){
+    __sync_fetch_and_add(&bink_stats.uplay_save_close,1);
+    int idx=save_handle_idx(arg(c,0)); int ok=0;
+    if(idx>=0&&g_save_open[idx].slot){
+        uint32_t slot=g_save_open[idx].slot;
+        if(g_save_open[idx].mode==1){
+            /* finalize: header + buffered payload */
+            char rel[32],tmp[40];
+            save_rel(rel,sizeof rel,slot);
+            snprintf(tmp,sizeof tmp,"%u.save.payload",slot);
+            int psz=ac4_k32_save_file_size(tmp);
+            if(psz>=0){
+                unsigned char hdr[AC4_SAVE_HDR]; memset(hdr,0,sizeof hdr);
+                hdr[0]=0x24; hdr[1]=0x02; /* u32 0x224 LE */
+                const char*nm=g_save_open[idx].name[0]
+                    ?g_save_open[idx].name:"AC4BF[0]-tm_save";
+                for(int i=0;nm[i]&&0x28+2*i+1<AC4_SAVE_HDR;i++){
+                    hdr[0x28+2*i]=(unsigned char)nm[i]; hdr[0x28+2*i+1]=0; }
+                ok=ac4_k32_save_write_bin(rel,hdr,AC4_SAVE_HDR,0,1);
+                int off=0;
+                while(ok&&off<psz){
+                    unsigned char buf[8192];
+                    int want=psz-off>8192?8192:psz-off;
+                    int got=ac4_k32_save_read_bin(tmp,buf,want,off);
+                    if(got<=0){ ok=0; break; }
+                    ok=ac4_k32_save_write_bin(rel,buf,got,
+                                              AC4_SAVE_HDR+off,0);
+                    off+=got;
+                }
+                ac4_k32_save_remove_file(tmp);
+            }
+        } else ok=1;
+        fprintf(stderr,"AC4 UPLAY_SAVE_Close115 slot=%u mode=%d ok=%d\n",
+                slot,g_save_open[idx].mode,ok);
+        g_save_open[idx].slot=0;
+    }
+    uplay_persist(c,"SAVE_CLOSE");
+    uplay_log(c,"UPLAY_SAVE_Close",ok); ret_c(c,ok?1:0); }
+void ac4_boot_UPLAY_SAVE_Read(Cpu*c){
+    __sync_fetch_and_add(&bink_stats.uplay_save_reads,1);
+    int idx=save_handle_idx(arg(c,0)); int ok=0; uint32_t got=0;
+    save_zero_overlapped(c,arg(c,5));
+    if(idx>=0&&g_save_open[idx].slot&&g_save_open[idx].mode==0){
+        char rel[32]; save_rel(rel,sizeof rel,g_save_open[idx].slot);
+        uint32_t want=arg(c,1),off=arg(c,2);
+        uint32_t bufp=gok(c,arg(c,3),8)?mem_r32(c,arg(c,3)):0;
+        uint32_t cap=gok(c,arg(c,3),8)?mem_r32(c,arg(c,3)+4):0;
+        if(want>cap) want=cap;
+        if(bufp&&gok(c,bufp,want)){
+            int n=ac4_k32_save_read_bin(rel,c->mem+bufp,(int)want,
+                                        AC4_SAVE_HDR+(int)off);
+            if(n>=0){ got=(uint32_t)n; ok=1; }
+        }
+    }
+    if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),got);
+    fprintf(stderr,"AC4 UPLAY_SAVE_Read115 want=%u off=%u got=%u ok=%d\n",
+            arg(c,1),arg(c,2),got,ok);
+    uplay_log(c,"UPLAY_SAVE_Read",ok); ret_c(c,ok?1:0); }
 void ac4_boot_UPLAY_SAVE_Write(Cpu*c){
-    /* Round6: this stub persists NOTHING. Count + log loudly
-     * (first 4) so a save attempt is verdict-visible; real
-     * persistence needs the guest save format/args proven,
-     * not guessed. Guest file writes (.sav) are the other
-     * path and are timed/counted in kernel32 io stats. */
     uint64_t n=__sync_fetch_and_add(&bink_stats.uplay_save_writes,1)+1;
-    if(n<=4){ fprintf(stderr,"AC4 UPLAY_SAVE_Write #%llu args=%08x %08x %08x %08x "
-        "(buffer NOT persisted: format unproven)\n",(unsigned long long)n,
-        arg(c,0),arg(c,1),arg(c,2),arg(c,3));
-        /* Round15 spec capture: first dwords at each readable
-         * pointer arg, so the first real Write names its own
-         * layout (handle/size/buffer) for the persistence shim. */
-        for(int a=0;a<4;a++) if(gok(c,arg(c,a),32)){
-            fprintf(stderr,"AC4 UPLAY_SAVE_Write arg%d dwords:",a);
-            for(int i=0;i<8;i++) fprintf(stderr," %08x",mem_r32(c,arg(c,a)+4*i));
-            fprintf(stderr,"\n"); } }
+    int idx=save_handle_idx(arg(c,0)); int ok=0;
+    save_zero_overlapped(c,arg(c,3));
+    if(idx>=0&&g_save_open[idx].slot&&g_save_open[idx].mode==1){
+        char tmp[40];
+        snprintf(tmp,sizeof tmp,"%u.save.payload",g_save_open[idx].slot);
+        uint32_t size=arg(c,1);
+        uint32_t bufp=gok(c,arg(c,2),8)?mem_r32(c,arg(c,2)):0;
+        if(bufp&&gok(c,bufp,size)&&
+           ac4_k32_save_write_bin(tmp,c->mem+bufp,(int)size,
+                                  g_save_open[idx].woff,
+                                  g_save_open[idx].woff==0)){
+            g_save_open[idx].woff+=(int)size; ok=1; }
+    }
+    fprintf(stderr,"AC4 UPLAY_SAVE_Write115 #%llu size=%u ok=%d\n",
+            (unsigned long long)n,arg(c,1),ok);
     uplay_persist(c,"SAVE_WRITE");
-    uplay_log(c,"UPLAY_SAVE_Write",1); ret_c(c,1); }
-void ac4_boot_UPLAY_SAVE_SetName(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_save_setname,1); uplay_persist(c,"SAVE_SETNAME"); uplay_log(c,"UPLAY_SAVE_SetName",1); ret_c(c,1); }
-void ac4_boot_UPLAY_SAVE_Remove(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_save_remove,1); uplay_persist(c,"SAVE_REMOVE"); uplay_log(c,"UPLAY_SAVE_Remove",1); ret_c(c,1); }
+    uplay_log(c,"UPLAY_SAVE_Write",ok); ret_c(c,ok?1:0); }
+void ac4_boot_UPLAY_SAVE_SetName(Cpu*c){
+    __sync_fetch_and_add(&bink_stats.uplay_save_setname,1);
+    int idx=save_handle_idx(arg(c,0)); int ok=0;
+    if(idx>=0&&g_save_open[idx].slot){
+        char nm[128];
+        if(gstr(c,arg(c,1),nm,sizeof nm)>0){
+            snprintf(g_save_open[idx].name,
+                     sizeof g_save_open[idx].name,"%s",nm); ok=1; }
+        fprintf(stderr,"AC4 UPLAY_SAVE_SetName115 slot=%u name=%s ok=%d\n",
+                g_save_open[idx].slot,g_save_open[idx].name,ok);
+    }
+    uplay_persist(c,"SAVE_SETNAME");
+    uplay_log(c,"UPLAY_SAVE_SetName",ok); ret_c(c,ok?1:0); }
+void ac4_boot_UPLAY_SAVE_Remove(Cpu*c){
+    __sync_fetch_and_add(&bink_stats.uplay_save_remove,1);
+    save_zero_overlapped(c,arg(c,1));
+    int ok=0;
+    if(save_slot_ok(arg(c,0))){
+        char rel[32]; save_rel(rel,sizeof rel,arg(c,0));
+        ok=ac4_k32_save_remove_file(rel);
+    }
+    fprintf(stderr,"AC4 UPLAY_SAVE_Remove115 slot=%u ok=%d\n",arg(c,0),ok);
+    uplay_persist(c,"SAVE_REMOVE");
+    uplay_log(c,"UPLAY_SAVE_Remove",ok); ret_c(c,ok?1:0); }
 void ac4_boot_UPLAY_SAVE_GetSavegames(Cpu*c){
     __sync_fetch_and_add(&bink_stats.uplay_save_getsavegames,1);
-    uplay_log(c,"UPLAY_SAVE_GetSavegames",1);
-    /* out param receives pointer to {count, items} list struct;
-     * caller dereferences it (0x51ddd1), so NULL was a latent crash.
-     * Offline: empty list. */
+    save_zero_overlapped(c,arg(c,1));
+    /* scan slots 1..8 for <slot>.save, name from header */
+    uint32_t slots[8]; char names[8][128]; uint32_t count=0;
+    for(uint32_t slot=1;slot<=8&&count<8;slot++){
+        char rel[32]; save_rel(rel,sizeof rel,slot);
+        if(ac4_k32_save_file_size(rel)<AC4_SAVE_HDR) continue;
+        unsigned char hdr[AC4_SAVE_HDR];
+        if(ac4_k32_save_read_bin(rel,hdr,AC4_SAVE_HDR,0)!=AC4_SAVE_HDR)
+            continue;
+        char nm[128]; int j=0;
+        for(int i=0x28;i+1<AC4_SAVE_HDR&&j<127;i+=2){
+            if(!hdr[i]&&!hdr[i+1]) break;
+            nm[j++]=(char)(hdr[i]<128?hdr[i]:'?'); }
+        nm[j]=0;
+        slots[count]=slot;
+        snprintf(names[count],128,"%s",nm[0]?nm:"AC4BF[0]-tm_save");
+        count++;
+    }
+    uint32_t items=ac4_heap_alloc(c,(count?count:1)*4,1);
+    for(uint32_t i=0;i<count;i++){
+        uint32_t item=ac4_heap_alloc(c,8,1);
+        if(item){ mem_w32(c,item,slots[i]);
+                  mem_w32(c,item+4,guest_dup(c,names[i])); }
+        if(items) mem_w32(c,items+i*4,item);
+    }
     if(!uplay_save_list) uplay_save_list=ac4_heap_alloc(c,8,1);
-    else N24(uplay_singleton);
+    if(uplay_save_list){
+        mem_w32(c,uplay_save_list,count);
+        mem_w32(c,uplay_save_list+4,items);
+    }
     if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),uplay_save_list);
-    else N24(uplay_bad_out);
-    ret_c(c,1); }
+    fprintf(stderr,"AC4 UPLAY_SAVE_GetSavegames115 count=%u\n",count);
+    uplay_log(c,"UPLAY_SAVE_GetSavegames",1); ret_c(c,1); }
 
 /* ---- Steam offline (delay-load, cdecl) ---- */
 static int steam_inited;

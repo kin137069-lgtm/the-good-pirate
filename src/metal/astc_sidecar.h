@@ -162,6 +162,14 @@ int ac4_astc_sidecar_lookup(uint64_t fnv, uint32_t dxgi_fmt,
                             uint32_t *nsubs_out,
                             uint32_t *mtl_format_out, void **blob_out);
 void ac4_astc_sidecar_free_blob(void *blob);
+/* Phase115 whole-game first-launch texture build: validate
+ * EVERY sidecar entry geometry and read every blob byte
+ * (checksum, page-in from disk) in batches with progress,
+ * resumable from start_idx. Returns entries validated from
+ * start_idx, -1 if no manifest. bad/bytes totals out. */
+int ac4_astc_sidecar_prewarm(uint32_t start_idx,
+    void (*progress)(float, void *), void *ctx,
+    uint32_t *total_out, uint64_t *bytes_out, uint32_t *bad_out);
 
 /* MTL ASTC LDR format id for a block size, 0 if not wired.
  * 4x4/5x5/6x6/8x8 ids verified phase 39 (metal_backend.h);

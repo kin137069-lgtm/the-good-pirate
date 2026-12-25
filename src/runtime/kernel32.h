@@ -105,6 +105,12 @@ typedef struct {
  * (no drive/..); returns 1/bytes or 0/-1. Guest bundle untouched. */
 int ac4_k32_save_append(const char*rel,const char*text);
 int ac4_k32_save_read(const char*rel,char*buf,int cap);
+/* Phase115 Uplay save files under save_root: binary read/write/
+ * remove/exists for "<slot>.save" (rel validated same way). */
+int ac4_k32_save_read_bin(const char*rel,void*buf,int cap,int off);
+int ac4_k32_save_write_bin(const char*rel,const void*buf,int n,int off,int trunc);
+int ac4_k32_save_remove_file(const char*rel);
+int ac4_k32_save_file_size(const char*rel);
 void ac4_k32_notify_waiters(void); /* thread-exit wake for condvar waits */
 void ac4_k32_io_stats(Ac4IoStats*out);
 /* Round7 RAM split: guest heap/VA arena live bytes (the

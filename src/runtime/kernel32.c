@@ -1306,6 +1306,39 @@ int ac4_k32_save_read(const char*rel,char*buf,int cap){
     size_t n=fread(buf,1,(size_t)cap-1,f); fclose(f);
     buf[n]=0; return (int)n;
 }
+
+/* Phase115 binary save helpers (Uplay SAVE_* shim). */
+int ac4_k32_save_file_size(const char*rel){
+    if(!save_rel_ok(rel)||!G.save_root[0]) return -1;
+    char host[1024];
+    if(!resolve_ci(G.save_root,rel,host,sizeof host)) return -1;
+    struct stat st; if(stat(host,&st)!=0) return -1;
+    return (int)st.st_size; }
+int ac4_k32_save_read_bin(const char*rel,void*buf,int cap,int off){
+    if(!save_rel_ok(rel)||!buf||cap<0||off<0||!G.save_root[0]) return -1;
+    char host[1024];
+    if(!resolve_ci(G.save_root,rel,host,sizeof host)) return -1;
+    FILE*f=fopen(host,"rb"); if(!f) return -1;
+    if(fseek(f,off,SEEK_SET)!=0){ fclose(f); return -1; }
+    size_t n=fread(buf,1,(size_t)cap,f); fclose(f);
+    return (int)n; }
+int ac4_k32_save_write_bin(const char*rel,const void*buf,int n,int off,int trunc){
+    if(!save_rel_ok(rel)||!buf||n<0||off<0||!G.save_root[0]) return 0;
+    char host[1024]; snprintf(host,sizeof host,"%s/%s",G.save_root,rel);
+    char tmp[1024]; snprintf(tmp,sizeof tmp,"%s",host); make_parents(tmp);
+    FILE*f=fopen(host,trunc?"wb":"r+b");
+    if(!f) f=fopen(host,"wb");
+    if(!f) return 0;
+    int ok=fseek(f,off,SEEK_SET)==0&&fwrite(buf,1,(size_t)n,f)==(size_t)n;
+    if(fflush(f)!=0) ok=0;
+    if(fsync(fileno(f))!=0) ok=0;
+    if(fclose(f)!=0) ok=0;
+    return ok; }
+int ac4_k32_save_remove_file(const char*rel){
+    if(!save_rel_ok(rel)||!G.save_root[0]) return 0;
+    char host[1024];
+    if(!resolve_ci(G.save_root,rel,host,sizeof host)) return 0;
+    return remove(host)==0; }
 void ac4_k32_CreateFileA(Cpu*c){
     char path[1024];
     if(guest_str(c,arg(c,0),path,sizeof path)<0){ set_err(c,ERR_INVALID_PARAMETER);

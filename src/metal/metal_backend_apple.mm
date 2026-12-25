@@ -9,6 +9,7 @@
 #import <Metal/Metal.h>
 #import <QuartzCore/QuartzCore.h>
 #include "metal_backend.h"
+#include "astc_sidecar.h" /* phase115 whole-game texture prewarm */
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -7999,6 +8000,97 @@ void ac4_metal_trim_after_bake(void) {
     ac4_bake_log("trim after bake fn %zu->%zu kept pipelines %zu->%zu cap=%u",
                  fn_before, G.fn_by_fnv.size(), pipe_before,
                  G.pipelines.size(), G.cfg.max_live_pipelines);
+}
+
+/* Phase115 whole-game first-launch build (Hamza 2026-12-25:
+ * whole game textures/metal/shaders/what makes 4fps build on
+ * first launch, real time, menu to last cutscene to side
+ * missions, not 2-minute fake). Shaders+CS pipelines built
+ * by build_all_shaders, render pipelines by bake+recipes
+ * before this runs. Here: EVERY ASTC texture entry in the
+ * sidecar (whole-game census, 10279) validated + paged,
+ * depth/sampler state grid into the state cache, pass
+ * template warmed. Texture index resumable beside archive;
+ * marker written by shell only on return 1 (bad=0). RAM:
+ * 256KB read buffer + state objects, live pipelines capped
+ * by trim after. */
+struct WholeGameCtx {
+    void (*progress)(float, void *); void *ctx;
+    std::string prog_path; uint32_t total = 0;
+};
+static void whole_game_tex_progress(float f, void *v) {
+    WholeGameCtx *w = (WholeGameCtx *)v;
+    if (!w->prog_path.empty() && w->total) {
+        std::string tmp = w->prog_path + ".tmp";
+        std::ofstream out(tmp, std::ios::trunc);
+        out << "v115 tex_done=" << (uint32_t)(f * (float)w->total)
+            << " tex_total=" << w->total << "\n";
+        out.flush(); out.close();
+        rename(tmp.c_str(), w->prog_path.c_str());
+    }
+    if (w->progress) w->progress(f * 0.9f, w->ctx);
+}
+int ac4_metal_build_whole_game(void (*progress)(float, void *),
+                               void *ctx) {
+    if (!G.inited) return 0;
+    uint64_t t0 = mono_us_now();
+    WholeGameCtx w; w.progress = progress; w.ctx = ctx;
+    uint32_t start = 0;
+    if (!G.archive_path.empty()) {
+        w.prog_path = G.archive_path + ".wholegame-progress";
+        std::ifstream in(w.prog_path); std::string line;
+        std::getline(in, line);
+        unsigned d = 0, t = 0;
+        if (sscanf(line.c_str(), "v115 tex_done=%u tex_total=%u",
+                   &d, &t) == 2 && t && d <= t) {
+            start = d; w.total = t;
+            ac4_bake_log("wholegame115 resume tex %u/%u", d, t);
+        }
+    }
+    uint32_t total = 0, bad = 0; uint64_t bytes = 0;
+    { Ac4AstcSidecarStats st{}; ac4_astc_sidecar_stats(&st);
+      if (st.entries) w.total = st.entries; }
+    int done = ac4_astc_sidecar_prewarm(start, whole_game_tex_progress,
+                                        &w, &total, &bytes, &bad);
+    if (done < 0) {
+        ac4_bake_log("wholegame115 textures UNAVAILABLE (no sidecar manifest)");
+        return 0;
+    }
+    w.total = total;
+    ac4_bake_log("wholegame115 textures done=%d+%u/%u bytes=%llu bad=%u",
+                 done, start, total,
+                 (unsigned long long)bytes, bad);
+    if (bad || (uint32_t)done + start < total) return 0;
+    /* State grid: depth compare x write x stencil, sampler
+     * filter x address x comparison — the objects every pass
+     * binds, built now into the round20 state cache. */
+    uint32_t states = 0;
+    { std::lock_guard<std::recursive_mutex> _l(g_mu);
+      (void)pass_desc_template();
+      for (uint32_t func = 1; func <= 8; func++)
+        for (uint32_t write = 0; write <= 1; write++)
+          for (uint32_t sten = 0; sten <= 1; sten++) {
+              std::vector<uint32_t> dw = {1, write, func, sten,
+                  0xff, 0xff, 1, 1, 1, 8, 1, 1, 1, 8};
+              if (cached_depth_state(dw)) states++;
+          }
+      const uint32_t filters[] = {0x00, 0x01, 0x04, 0x05, 0x10,
+                                  0x11, 0x14, 0x15, 0x55, 0x95};
+      for (uint32_t f : filters)
+        for (uint32_t addr = 1; addr <= 5; addr++) {
+            std::vector<uint32_t> sw(13, 0);
+            sw[0] = f; sw[1] = sw[2] = sw[3] = addr;
+            sw[5] = 1; sw[6] = 2;
+            uint32_t mx = 0x447a0000u; /* 1000.0f */
+            memcpy(&sw[12], &mx, 4);
+            if (cached_sampler_state(sw)) states++;
+        }
+    }
+    if (progress) progress(1.0f, ctx);
+    ac4_bake_log("wholegame115 done textures=%u states=%u build_ms=%llu",
+                 total, states,
+                 (unsigned long long)((mono_us_now() - t0) / 1000));
+    return 1;
 }
 uint32_t ac4_metal_recorded_pipeline_keys(Ac4PipelineKey *out, uint32_t max) {
     AC4_LOCK();

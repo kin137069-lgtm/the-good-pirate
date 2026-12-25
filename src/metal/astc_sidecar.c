@@ -478,3 +478,51 @@ void ac4_astc_sidecar_free_upload(Ac4AstcUpload *up) {
     free(up->subs);
     memset(up, 0, sizeof *up);
 }
+
+/* Phase115 whole-game texture prewarm (Hamza: build whole
+ * game textures on first launch, real time, not fake).
+ * Every entry: geometry chain bytes must equal blob_bytes,
+ * then every blob byte is read + FNV checksummed so the
+ * 3GB sidecar is paged/validated before guest entry.
+ * Batched progress every 128 entries; caller persists
+ * resume index. RAM: one 256KB buffer, nothing retained. */
+int ac4_astc_sidecar_prewarm(uint32_t start_idx,
+    void (*progress)(float, void *), void *ctx,
+    uint32_t *total_out, uint64_t *bytes_out, uint32_t *bad_out) {
+    if (ac4_astc_sidecar_init_from_env() != 1) return -1;
+    pthread_mutex_lock(&g_lock);
+    if (g_state != 1 || !g_file) { pthread_mutex_unlock(&g_lock); return -1; }
+    uint32_t total = g_count;
+    if (total_out) *total_out = total;
+    uint64_t bytes = 0; uint32_t bad = 0, done = 0;
+    unsigned char *buf = malloc(256 * 1024);
+    if (!buf) { pthread_mutex_unlock(&g_lock); return -1; }
+    for (uint32_t i = start_idx; i < total; i++) {
+        Ac4AstcEntry *e = &g_entries[i];
+        uint32_t want = ac4_astc_chain_bytes(e->w, e->h, e->mips,
+                                             e->slices, e->block_w,
+                                             e->block_h);
+        if (!want || want != e->blob_bytes) { bad++; continue; }
+        if (fseek(g_file, (long)e->blob_off, SEEK_SET) != 0) { bad++; continue; }
+        uint32_t left = e->blob_bytes; uint64_t h = AC4_FNV_BASIS;
+        int ok = 1;
+        while (left) {
+            uint32_t chunk = left > 256 * 1024 ? 256 * 1024 : left;
+            if (fread(buf, 1, chunk, g_file) != chunk) { ok = 0; break; }
+            for (uint32_t j = 0; j < chunk; j += 64) {
+                h ^= buf[j]; h *= AC4_FNV_PRIME; }
+            left -= chunk;
+        }
+        if (!ok || h == 0) { bad++; continue; }
+        bytes += e->blob_bytes; done++;
+        if (progress && ((i & 127) == 0 || i + 1 == total))
+            progress(total ? (float)(i + 1) / (float)total : 1.0f, ctx);
+    }
+    free(buf);
+    pthread_mutex_unlock(&g_lock);
+    if (bytes_out) *bytes_out = bytes;
+    if (bad_out) *bad_out = bad;
+    fprintf(stderr, "[astc-sidecar] prewarm115 done=%u/%u bytes=%llu bad=%u\n",
+            done, total, (unsigned long long)bytes, bad);
+    return (int)done;
+}

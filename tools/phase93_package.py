@@ -39,10 +39,11 @@ import argparse, hashlib, json, os, pathlib, shutil, subprocess, sys, tempfile, 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LINK = ROOT / "build/boot/phase82_link"
 APP = "Payload/TheGoodPirateFull.app/"
-VERSION, BUILD = "1.13", "113"
-MSL_N, ENTRIES = 14194, 14204
+VERSION, BUILD = "1.14", "114"
+MSL_N, ENTRIES = 14194, 14206  # phase115 +2 story save
 BINK = ["TWIMTBP.mp4", "abstergo_logo.mp4", "ac4bf_logo.mp4",
         "warning_disclaimer.mp4"]
+SAVE = ["1.save", "2.save"]  # phase115 story save merged in IPA
 
 def die(msg):
     print(f"phase93_package: ERROR: {msg}", file=sys.stderr); sys.exit(1)
@@ -83,6 +84,10 @@ def check_inputs(dry):
         bp = ROOT / "build/data/bink_pre" / name
         if not bp.is_file() or bp.stat().st_size == 0:
             problems.append(f"bink_pre/{name} missing/empty")
+    for name in SAVE:
+        sp = ROOT / "build/data/save_story" / name
+        if not sp.is_file() or sp.stat().st_size <= 0x228:
+            problems.append(f"save_story/{name} missing/small")
     for extra in sorted((ROOT / "build/data/bink_pre").glob("*.mp4")):
         if extra.name not in BINK:
             problems.append(f"unexpected bink_pre/{extra.name}")
@@ -107,7 +112,7 @@ def check_inputs(dry):
     ent = ROOT / "src/ios/TheGoodPirate.entitlements"
     if ent.is_file() and "increased-memory-limit" not in ent.read_text():
         problems.append("entitlements do not claim increased-memory-limit")
-    entries = 1 + 1 + 1 + 1 + len(BINK) + len(msl) + 1 + 1
+    entries = 1 + 1 + 1 + 1 + len(BINK) + len(SAVE) + len(msl) + 1 + 1
     if entries != ENTRIES:
         problems.append(f"entry arithmetic {entries} != {ENTRIES}")
     print(f"msl={len(msl)} bytes={total} manifest_sha256={h.hexdigest()}")
@@ -159,6 +164,7 @@ def expected_entry_names(msl):
              APP + "msl/shader_census.txt",
              APP + "msl/shader_manifest.txt"}
     names.update(APP + "bink_pre/" + n for n in BINK)
+    names.update(APP + "save_story/" + n for n in SAVE)
     names.update(APP + "msl/" + f.name for f in msl)
     return names
 
@@ -243,6 +249,7 @@ def self_test():
                     put(APP + "pipeline_keys.bin", b"k" * 6048)
                     put(APP + "pipeline_recipes_seed.bin", b"s")
                     for n in BINK: put(APP + "bink_pre/" + n, b"v")
+                    for n in SAVE: put(APP + "save_story/" + n, b"s" * 600)
                     for f in msl: put(APP + "msl/" + f.name, b"x")
                     put(APP + "msl/shader_census.txt", b"c")
                     if drop != "manifest":
@@ -356,6 +363,9 @@ def main():
             for name in BINK:
                 z.write(ROOT / "build/data/bink_pre" / name,
                         APP + "bink_pre/" + name)
+            for name in SAVE:
+                z.write(ROOT / "build/data/save_story" / name,
+                        APP + "save_story/" + name)
             for f in msl: z.write(f, APP + "msl/" + f.name)
             z.write(ROOT / "build/data/msl_all/shader_census.txt",
                     APP + "msl/shader_census.txt")

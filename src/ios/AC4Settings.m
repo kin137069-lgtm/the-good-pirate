@@ -25,7 +25,7 @@ static NSString *const kPreset=@"ac4.preset",*kTex=@"ac4.tex",*kScale=@"ac4.scal
         if(_textureQuality>2)_textureQuality=2;
         if(_effectsQuality<0)_effectsQuality=0;
         if(_effectsQuality>2)_effectsQuality=2;
-        if(_renderScalePct<50)_renderScalePct=50;
+        if(_renderScalePct<25)_renderScalePct=25; /* phase115 low res floor */
         if(_renderScalePct>100)_renderScalePct=100;
         /* Round9 fpsCap fiction removed: AC4_FPS_CAP had no
          * consumer anywhere (round7 audit); Low claimed 30 but
@@ -57,10 +57,18 @@ static NSString *const kPreset=@"ac4.preset",*kTex=@"ac4.tex",*kScale=@"ac4.scal
          * binds/pacing/recipes finally get judged in scene.
          * Lower quality another way later, one piece at a
          * time, never guest display size first. */
+        /* Phase115 (Hamza 2026-12-25: resolution still same,
+         * make it low like early BO2 fucked resolution):
+         * Low scale 60 -> 33 (640x360 guest display/swap,
+         * upscaled present), resolution ALONE: tex1/fx0 and
+         * pacing exact proven states, no phase86 combo
+         * (960+tex0+MSAA-off+pacing crash). Attachment
+         * traffic scales with pixels: ~300MB/pf at 1152x648
+         * -> ~93MB/pf at 640x360 by area. */
         if(AC4Settings.physicalMemoryBytes<(5ULL<<30)&&
            self.resolvedPreset==AC4PresetLow&&
-           (_renderScalePct!=60||_textureQuality!=1||_effectsQuality!=0)){
-            _renderScalePct=60;_textureQuality=1;_effectsQuality=0;[self save]; }
+           (_renderScalePct!=33||_textureQuality!=1||_effectsQuality!=0)){
+            _renderScalePct=33;_textureQuality=1;_effectsQuality=0;[self save]; }
     }else{ _preset=AC4PresetAuto;_showPerfOverlay=YES;_touchControlsVisible=YES;
         [self applyPresetValues:self.resolvedPreset]; }
 }return self;}
@@ -69,7 +77,7 @@ static NSString *const kPreset=@"ac4.preset",*kTex=@"ac4.tex",*kScale=@"ac4.scal
 - (void)applyPresetValues:(AC4Preset)p{switch(p){
     case AC4PresetHigh:_textureQuality=2;_renderScalePct=100;_effectsQuality=2;_fpsCap=0;break;
     case AC4PresetMedium:_textureQuality=2;_renderScalePct=75;_effectsQuality=1;_fpsCap=0;break;
-    default:_textureQuality=1;_renderScalePct=60;_effectsQuality=0;_fpsCap=0;break;}} /* phase89 Low restored proven 0.83: 1152x648 tex1 */
+    default:_textureQuality=1;_renderScalePct=33;_effectsQuality=0;_fpsCap=0;break;}} /* phase115 Low fucked res 640x360 tex1 fx0 */
 - (void)applyPreset:(AC4Preset)p{
     /* Round27: out-of-range preset persisted verbatim and only
      * self-healed next launch; clamp like the init path does. */
