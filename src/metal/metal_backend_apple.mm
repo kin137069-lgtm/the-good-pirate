@@ -374,6 +374,7 @@ struct Global {
     OpEnt op_ring[1024]; uint32_t op_n = 0, op_head = 0; /* 0.99 whole frame; phase106 circular, no memmove per op */
     /* 0.99 frame-skip + DontCare-learn + PS pixel census */
     bool skip_encode = false; uint32_t skip_streak = 0;
+    int frame_commit_state = 0; /* phase113 0 skip/none 1 committed 2 discarded */
     bool skip_hold = false; uint32_t skip_held = 0; /* phase109 */
     std::atomic<uint64_t> gpu_ms_last{0};
     std::atomic<uint64_t> gpu_ms_frame_last{0}; /* phase111 */
@@ -905,6 +906,7 @@ void commit_cb(bool wait) {
         G.cb = nil; G.ring_touched_mask = 0; /* round2 */
         G.seg_passes = 0; G.op_n = 0;
         G.stats.background_discards++;
+        G.frame_commit_state = 2; G.stats.log113_frame_discarded++;
         return;
     }
     if (G.cb && !wait && ac4_metal_skip_cb_drop(G.skip_encode,
@@ -917,6 +919,7 @@ void commit_cb(bool wait) {
         G.cb = nil; G.ring_touched_mask = 0;
         G.seg_passes = 0; G.op_n = 0;
         G.stats.skip_cb_dropped++;
+        G.frame_commit_state = 0; /* last good frame may blit */
         return;
     }
     if (G.cb) {
@@ -944,6 +947,7 @@ void commit_cb(bool wait) {
             G.cb = nil; G.ring_touched_mask = 0; /* round2 */
             G.seg_passes = 0; G.op_n = 0;
             G.stats.seg_discards++; /* 0.97 tail segment only */
+            G.frame_commit_state = 2; G.stats.log113_frame_discarded++;
             return;
         }
         /* Phase93 round2: tag every seg mapped into this CB
@@ -1001,6 +1005,14 @@ void commit_cb(bool wait) {
                 } else G.stats.tiny_cb_completions++;
                 uint64_t cur = G.gpu_ms_max.load();
                 while (gms > cur && !G.gpu_ms_max.compare_exchange_weak(cur, gms)) {}
+                if (gms > G.stats.log113_worst_gpu_ms) {
+                    G.stats.log113_worst_gpu_ms = gms;
+                    G.stats.log113_worst_seq = seq;
+                    G.stats.log113_worst_present = pres;
+                    G.stats.log113_worst_passes = c_passes;
+                    G.stats.log113_worst_draws = c_draws;
+                    G.stats.log113_worst_attach_mb = c_attach_mb;
+                    G.stats.log113_worst_binds = c_binds; }
                 if (gms > 100) { /* phase93 slow-CB composition */
                     static std::atomic<uint64_t> slow_n{0};
                     uint64_t sn = slow_n.fetch_add(1) + 1;
@@ -1024,6 +1036,9 @@ void commit_cb(bool wait) {
                 }
             }
             if (buf.error) {
+                if (!G.stats.log113_first_err_present) {
+                    G.stats.log113_first_err_present = pres;
+                    G.stats.log113_first_err_code = (uint64_t)buf.error.code; }
                 if (cb_gen == G.queue_gen.load())
                     G.queue_poisoned.store(1); /* phase74 recovery */
                 else G.stats.poison_stale_ignored++; /* 0.97 */
@@ -1060,6 +1075,7 @@ void commit_cb(bool wait) {
                       G.stats.fault_distinct = dk;
                       G.stats.fault_top_repeat = top;
                       G.stats.fault_top_key = topk;
+                      if (!G.stats.log113_first_err_topkey) G.stats.log113_first_err_topkey = topk;
                       fprintf(stderr, "[ac4-metal] fault cb distinct=%u top=%u/%016llx mid=%u/%08x/%08x\n",
                         dk, top, (unsigned long long)topk,
                         ops_cap.v[ops_n/2].kind, ops_cap.v[ops_n/2].a, ops_cap.v[ops_n/2].b); }
@@ -1119,7 +1135,7 @@ void commit_cb(bool wait) {
             dispatch_semaphore_signal(G.cb_sem);
         }];
         @try {
-            [G.cb commit];
+            [G.cb commit]; G.frame_commit_state = 1; G.stats.log113_frame_committed++;
             if (wait) [G.cb waitUntilCompleted];
         } @catch (NSException *e) {
             /* Commit never happened: completion handler will not
@@ -3689,9 +3705,13 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
     }
     return false;
 }
+struct EncodeTimer113 { uint64_t t0 = mono_us_now();
+    ~EncodeTimer113() { G.stats.log113_encode_us += mono_us_now() - t0;
+                         G.stats.log113_encode_calls++; } };
 void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                uint32_t start_instance, bool indexed, uint32_t indices,
                uint32_t start_index, int32_t base_vertex) {
+    EncodeTimer113 enc113; (void)enc113;
     if (G.skip_encode) { G.stats.skip_draws++; return; } /* 0.99 */
     if (instances > (1u<<20)) { /* phase74 garbage-count guard */
         logf_throttled("draw instances clamped", instances, verts);
@@ -5657,7 +5677,16 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
     note_tex_read(swap_tex); /* 1.00 present reads swapchain */
     flush_pending_clears_for(&h, 1); /* round2 clear+present */
     G.present_dirty = true;
+    G.frame_commit_state = 0;
     commit_cb();
+    if (G.frame_commit_state == 2) {
+        /* phase113: frame CB timeout-discarded/faulted path;
+         * blitting now reads a partially written swapchain
+         * (Video_70 magenta/grey staircase). Freeze last
+         * good frame; next committed frame blits. Skip
+         * frames (state 0) still blit last good. */
+        G.present_dirty = false;
+        G.stats.log113_torn_blit_skipped++; }
     if (G.present_dirty && G.layer && swap_tex &&
         G.present_cb_inflight.load() < 2) {
         if (G.layer.drawableSize.width != swap_tex.width ||
@@ -5711,6 +5740,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
                 [enc endEncoding];
                 [pcb presentDrawable:drawable];
                 G.stats.present_blits++;
+                G.stats.log113_last_blit_present = G.stats.presents;
                 G.present_dirty = false;
                 G.present_cb_inflight.fetch_add(1);
                 pcb_counted = true;

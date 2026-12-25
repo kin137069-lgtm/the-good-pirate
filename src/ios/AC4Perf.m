@@ -30,6 +30,7 @@ static NSString *AC4BuildVer(void){
     uint64_t _vPasses,_vAttach,_vCopy,_vMaps; /* phase93 */
     uint64_t _vAttachLd,_vAttachSt; /* round4 */
     Ac4IoStats _vIo; uint64_t _vSyncPipeUs,_vTexUpUs;
+    Ac4MetalStats _v113; uint64_t _v113Underrun; /* phase113 */
     uint64_t _vCommitWaitUs,_vLockWaitUs,_vUnderrun; /* round6 */
     /* Phase88 session maxima for persistent summary. */
     double _maxFps,_maxRamMB; uint64_t _maxPresents; }
@@ -1206,6 +1207,79 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)i28.save_rotate,
                (unsigned long long)i28.find_hash_dedup,
                (unsigned long long)i28.neg_seek);
+
+        /* phase113 AC4LOG113: one interval line naming every
+         * subsystem (Hamza 100000% log, one run tells all).
+         * Deltas per present; counters only, ~10s cadence. */
+        { uint64_t dp = st.presents>_v113.presents ? st.presents-_v113.presents : 1;
+          #define D113(f) ((unsigned long long)((st.f-_v113.f)/dp))
+          #define N113(f) ((unsigned long long)(st.f-_v113.f))
+          AC4Log(@"AC4LOG113 ver=%@ fps=%.1f frame=p50_%llums/p95_%llums/max_%llums/n%llu "
+                 "cpu=encode_us_pf%llu/encode_calls_pf%llu/commit_wait_ms%llu/lock_wait_ms%llu "
+                 "gpu=avg%llums/max%llums/frame_last%llums/cb_done%llu/inflight%llu "
+                 "worst=seq%llu/pres%llu/gpu%llums/passes%llu/draws%llu/attach%llumb/binds%llu "
+                 "pf=passes%llu/draws%llu/indexed%llu/dispatch%llu/indices%llu/binds%llu/maps%llu/attachmb%llu/copymb%llu "
+                 "bad=err_new%llu/disc_new%llu/tout_new%llu/skipfr_new%llu/hold_new%llu/rel_new%llu/tornskip%llu/stale_age%llu "
+                 "first_err=pres%llu/code%llu/topkey%016llx fault=dist%llu/top%llu/%016llx/qkeys%llu/qskip%llu/perr%llu "
+                 "pipe=hits_new%llu/sync_new%llu/fail%llu/fail_vs%08x/fail_ps%08x/evict%llu/live%u "
+                 "mem=ram%.0fmb/avail%.0fmb/cap%umb/tex%llumb/rt%llumb/samp%llumb/buf%llumb/gpu%llumb/budget_down%llu/pressure%llu "
+                 "ring=full%llu/ovf%llu/back%llu ib=hit%llu/miss%llu/saved%llu/unscan%llu oob=vb%llu/excess%llu/inst%llu "
+                 "shader=built%llu/cs%llu/skip_pipe%llu census_swap=%llux%llu "
+                 "sound=%s/underrun_new%llu/drift_ms%lld control=%s thermal=%ld lowpower=%d "
+                 "present=blits_new%llu/retry%llu/drawable_skip%llu/committed%llu/discarded%llu",
+                 AC4BuildVer(),_fps,
+                 (unsigned long long)st.frame_p50_ms,(unsigned long long)st.frame_p95_ms,
+                 (unsigned long long)st.frame_max_ms,(unsigned long long)st.frame_samples,
+                 D113(log113_encode_us),D113(log113_encode_calls),
+                 (unsigned long long)((st.commit_wait_us-_v113.commit_wait_us)/1000),
+                 (unsigned long long)((st.lock_wait_us-_v113.lock_wait_us)/1000),
+                 (unsigned long long)(st.gpu_cb_n?(st.gpu_ms_sum-_v113.gpu_ms_sum)/((st.gpu_cb_n-_v113.gpu_cb_n)?(st.gpu_cb_n-_v113.gpu_cb_n):1):0),
+                 (unsigned long long)st.gpu_ms_max,(unsigned long long)st.frame_gpu_ms_last,
+                 N113(cb_completed),(unsigned long long)st.cb_inflight,
+                 (unsigned long long)st.log113_worst_seq,(unsigned long long)st.log113_worst_present,
+                 (unsigned long long)st.log113_worst_gpu_ms,(unsigned long long)st.log113_worst_passes,
+                 (unsigned long long)st.log113_worst_draws,(unsigned long long)st.log113_worst_attach_mb,
+                 (unsigned long long)st.log113_worst_binds,
+                 D113(render_passes),D113(draws),D113(draw_indexed),D113(dispatches),
+                 D113(indices_total),D113(bind_api_calls),D113(maps),
+                 (unsigned long long)(((st.attach_bytes-_v113.attach_bytes)>>20)/dp),
+                 (unsigned long long)(((st.copy_bytes-_v113.copy_bytes)>>20)/dp),
+                 N113(cb_errors),N113(discarded_frames),N113(cb_timeouts),
+                 N113(skip_frames),N113(skip_hold_frames),N113(skip_hold_release),
+                 N113(log113_torn_blit_skipped),
+                 (unsigned long long)(st.presents>st.log113_last_blit_present?st.presents-st.log113_last_blit_present:0),
+                 (unsigned long long)st.log113_first_err_present,
+                 (unsigned long long)st.log113_first_err_code,
+                 (unsigned long long)st.log113_first_err_topkey,
+                 (unsigned long long)st.fault_distinct,(unsigned long long)st.fault_top_repeat,
+                 (unsigned long long)st.fault_top_key,(unsigned long long)st.quarantine_keys,
+                 (unsigned long long)st.quarantine_skips,(unsigned long long)st.present_cb_errors,
+                 N113(pipe_cache_hits),N113(sync_pipe_compiles),
+                 (unsigned long long)st.pipe_failures,st.last_pipe_fail_vs,st.last_pipe_fail_ps,
+                 (unsigned long long)ac4_metal_pipeline_evictions(),ac4_metal_live_pipelines(),
+                 ramMB,self.availableBytes/1048576.0,capMB,
+                 (unsigned long long)st.tex_resident_mb,(unsigned long long)st.tex_rt_mb,
+                 (unsigned long long)st.tex_sampled_mb,(unsigned long long)st.buf_resident_mb,
+                 (unsigned long long)st.gpu_alloc_mb,
+                 (unsigned long long)st.tex_budget_downgrades,(unsigned long long)st.pressure_events,
+                 (unsigned long long)st.ring_full_maps,(unsigned long long)st.ring_overflow_maps,
+                 (unsigned long long)st.ring_backing_maps,
+                 (unsigned long long)st.ib_span_hit,(unsigned long long)st.ib_span_miss,
+                 (unsigned long long)st.ib_span_saved,(unsigned long long)st.ib_unscanned,
+                 (unsigned long long)st.vb_oob_skip,(unsigned long long)st.vb_oob_excess,
+                 (unsigned long long)st.inst_oob_skip,
+                 (unsigned long long)st.shaders_built,(unsigned long long)st.cs_pipelines_built,
+                 (unsigned long long)st.skipped_no_pipeline,
+                 (unsigned long long)st.swap_w,(unsigned long long)st.swap_h,
+                 sound,(unsigned long long)(au.underrun_frames-_v113Underrun),au_queue_ms,
+                 control,(long)NSProcessInfo.processInfo.thermalState,
+                 (int)NSProcessInfo.processInfo.lowPowerModeEnabled,
+                 N113(present_blits),(unsigned long long)st.present_blit_retries,
+                 (unsigned long long)st.drawable_skips,
+                 N113(log113_frame_committed),N113(log113_frame_discarded));
+          #undef D113
+          #undef N113
+          _v113 = st; _v113Underrun = au.underrun_frames; }
         /* Phase88 verdict persistence: one compact fsynced
          * session line per verdict (ac4-session.log + ac4.log),
          * maxima included, so an early grab still judges play. */
@@ -1220,7 +1294,7 @@ static NSString *AC4BuildVer(void){
                "v101=ringbind%llu/segnew%llu/noovren%llu/noovback%llu "
                "v102=vboob%llu/excess%llu/ibscan%llu/ibunscan%llu/instoob%llu "
                "v104=ibhit%llu/ibmiss%llu/ibsaved%llu/skiptrig%llu/skipmap%llu/skipfr%llu "
-               "v105=qtop%llu/qadd%llu/opwrap%llu v107=padbuf%llu/padsavedkb%llu v108=hold%llu/rel%llu v110=holdin%llu/framegpu%llu/tinycb%llu v111=clearpend%llu/skipcb%llu/reentry%llu/holdmax%llu",
+               "v105=qtop%llu/qadd%llu/opwrap%llu v107=padbuf%llu/padsavedkb%llu v108=hold%llu/rel%llu v110=holdin%llu/framegpu%llu/tinycb%llu v111=clearpend%llu/skipcb%llu/reentry%llu/holdmax%llu v113=worstgpu%llu/worstpres%llu/firsterr%llu/tornskip%llu/encodeus%llu/stale%llu",
               AC4BuildVer(),(unsigned long long)st.presents,
               (unsigned long long)_maxPresents,_fps,_maxFps,
               ramMB,_maxRamMB,watch,blocks,fpsv,ramv,sound,
@@ -1265,7 +1339,13 @@ static NSString *AC4BuildVer(void){
               (unsigned long long)st.skip_clear_pended,
               (unsigned long long)st.skip_cb_dropped,
               (unsigned long long)st.skip_hold_reentry,
-              (unsigned long long)st.skip_hold_max];
+              (unsigned long long)st.skip_hold_max,
+              (unsigned long long)st.log113_worst_gpu_ms,
+              (unsigned long long)st.log113_worst_present,
+              (unsigned long long)st.log113_first_err_present,
+              (unsigned long long)st.log113_torn_blit_skipped,
+              (unsigned long long)st.log113_encode_us,
+              (unsigned long long)(st.presents>st.log113_last_blit_present?st.presents-st.log113_last_blit_present:0)];
           AC4SessionAppend(sess); AC4Log(@"%@",sess); }
         _vErr = st.cb_errors; _vDisc = st.discarded_frames;
         _vGpuSum = st.gpu_ms_sum; _vGpuN = st.gpu_cb_n;

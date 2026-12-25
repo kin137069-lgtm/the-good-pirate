@@ -1150,6 +1150,19 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase112 1.11: inert skip frame counters. */
                  uint64_t skip_clear_pended, skip_cb_dropped,
                           skip_hold_reentry, skip_hold_max;
+                 /* phase113 1.12 log100k: worst big CB named,
+                  * first error cause, encode CPU, torn-blit
+                  * guard, stale present age. Counters only. */
+                 uint64_t log113_worst_gpu_ms, log113_worst_seq,
+                          log113_worst_present, log113_worst_passes,
+                          log113_worst_draws, log113_worst_attach_mb,
+                          log113_worst_binds, log113_first_err_present,
+                          log113_first_err_code, log113_first_err_topkey,
+                          log113_encode_us, log113_encode_calls,
+                          log113_torn_blit_skipped,
+                          log113_last_blit_present,
+                          log113_frame_committed,
+                          log113_frame_discarded;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
