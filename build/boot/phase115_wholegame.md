@@ -32,3 +32,7 @@ Loadability on phone unproven until Hamza test/logs.
 Host: metal_backend_test PASS, runtime syntax OK, package
 self-test+dry-run PASS entries14206 msl14194 save2 game0.
 Workspace 82.18GB/100GB. Private test only.
+CI 51841721756 success head 3c5760f. IPA 110521489 entries14206
+msl14194 save2 game0 plist1.14/114 expanded signature14027/14027
+increased-memory md5 6888e2b31ef7d943d7bf912df573b424.
+Drive private replaced shared=false MD5 verified equal local.
