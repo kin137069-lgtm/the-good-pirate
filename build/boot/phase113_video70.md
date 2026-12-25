@@ -34,3 +34,5 @@ staircase). Now discarded frame does not blit; freeze last
 good; skip frames still blit last good; next committed blits.
 Counter log113_torn_blit_skipped. Guard all already fixes.
 Host metal_backend_test PASS, package dry-run PASS.
+
+CI 51801912782 success head 90f742c. IPA 110441355 md5 fb6bd607ca8c7a9ee734d4c772791f4f entries14204 msl14194 game0 plist1.12/112 expanded signature14027/14027 increased-memory. Drive private replaced.
