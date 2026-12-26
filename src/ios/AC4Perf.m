@@ -1299,7 +1299,7 @@ static NSString *AC4BuildVer(void){
                "v105=qtop%llu/qadd%llu/opwrap%llu v107=padbuf%llu/padsavedkb%llu v108=hold%llu/rel%llu v110=holdin%llu/framegpu%llu/tinycb%llu v111=clearpend%llu/skipcb%llu/reentry%llu/holdmax%llu v113=worstgpu%llu/worstpres%llu/firsterr%llu/tornskip%llu/encodeus%llu/stale%llu v114=hazard_untracked_ring1/enc_sample32/built%llu/firsterr_topkey%016llx v116=wgcache%llu/wgmb%llu/wgadopt%llu/wgevict%llu "
                "v118save=open%llu/close%llu/read%llu/write%llu/setname%llu/remove%llu/getsg%llu lastgetsg%llu lastopen%llu/%llu/%llu lastread%llu/%llu/%llu "
                "v118wg=missmips%llu/missfmt%llu/missdims%llu/missnoentry%llu/adoptmb%llu/reloaded%llu/pressevict%llu "
-               "v118traffic=bp_skip%llu/bp_miss%llu/bp_cbbinds%llu/mapcoal_opp%llu/mapcoal_kb%llu",
+               "v118traffic=bp_skip%llu/bp_miss%llu/bp_cbbinds%llu/mapcoal_opp%llu/mapcoal_kb%llu v120=csenc%llu/csred%llu",
               AC4BuildVer(),(unsigned long long)st.presents,
               (unsigned long long)_maxPresents,_fps,_maxFps,
               ramMB,_maxRamMB,watch,blocks,fpsv,ramv,sound,
@@ -1382,7 +1382,9 @@ static NSString *AC4BuildVer(void){
               (unsigned long long)st.bind_plan_miss,
               (unsigned long long)st.bind_plan_cb_binds,
               (unsigned long long)st.map_coalesce_opp,
-              (unsigned long long)(st.map_coalesce_bytes>>10)];
+              (unsigned long long)(st.map_coalesce_bytes>>10),
+              (unsigned long long)st.cs_enc_binds,
+              (unsigned long long)st.cs_red_binds];
           AC4SessionAppend(sess); AC4Log(@"%@",sess); }
         _vErr = st.cb_errors; _vDisc = st.discarded_frames;
         _vGpuSum = st.gpu_ms_sum; _vGpuN = st.gpu_cb_n;

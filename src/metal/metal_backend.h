@@ -1199,11 +1199,20 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           wg_resident_reloaded, wg_pressure_evicted,
                           map_coalesce_opp, map_coalesce_bytes,
                           bind_plan_cb_binds;
+                 /* phase120 local: compute bind cache actual
+                  * encodes vs redundant hits (no IPA). */
+                 uint64_t cs_enc_binds, cs_red_binds;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
  * D3D 0x7 (RGB) straight to Metal gave G+B+A: red never written
  * (0.76 teal scene; magenta ASTC placeholder -> blue tiles). */
+/* phase120 compute bind cache decision: hit only when the
+ * live compute encoder cache is valid and identity+offset
+ * both match; any mismatch re-encodes exact prior state. */
+static inline int ac4_metal_cbc_hit(int valid,int same_id,
+                                    int same_off){
+    return valid && same_id && same_off; }
 static inline uint32_t ac4_metal_color_write_mask(uint32_t d3d){
     return ((d3d&1)?8u:0u)|((d3d&2)?4u:0u)|
            ((d3d&4)?2u:0u)|((d3d&8)?1u:0u); }

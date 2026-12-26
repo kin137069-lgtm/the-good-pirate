@@ -1146,4 +1146,18 @@ int main(void){
    assert(ac4_metal_wg_tex_type(12,512,512)==1);
    assert(ac4_metal_wg_tex_type(1,512,512)==0); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
+ /* phase120 compute bind cache decision + encode model:
+  * 10 identical dispatches, 40 binds each (pso+cb+srv+
+  * sampler+uav+placeholder+bytes): before 400 encodes,
+  * after first dispatch 40 encodes + 360 redundant hits. */
+ assert(ac4_metal_cbc_hit(1,1,1)==1);
+ assert(ac4_metal_cbc_hit(0,1,1)==0);
+ assert(ac4_metal_cbc_hit(1,0,1)==0);
+ assert(ac4_metal_cbc_hit(1,1,0)==0);
+ { int enc=0,red=0,valid=0;
+   for(int d=0;d<10;d++){ for(int b=0;b<40;b++){
+     if(ac4_metal_cbc_hit(valid,1,1)) red++; else enc++; }
+     /* valid set after first dispatch fills cache */
+     if(d==0) valid=1; }
+   assert(enc==40&&red==360); }
  printf("metal_backend_test PASS\n"); return 0; }
