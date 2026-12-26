@@ -4871,6 +4871,12 @@ bool impl_resolve_tex(id<MTLTexture> dt, uint32_t dmip, uint32_t dslice,
                       id<MTLTexture> st) {
     if (!dt || !st || st.sampleCount <= 1 || dt.sampleCount > 1)
         return false;
+    if (!ac4_metal_resolve_range_ok(dmip,
+            (uint32_t)dt.mipmapLevelCount, dslice,
+            (uint32_t)tex_slice_count(dt))) {
+        logf_throttled("resolve mip/slice oob skipped",
+                       dmip, dslice); /* phase131 */
+        return false; }
     if (dt.pixelFormat != st.pixelFormat) {
         logf_throttled("resolve format skipped",
                        (uint32_t)st.pixelFormat, (uint32_t)dt.pixelFormat);

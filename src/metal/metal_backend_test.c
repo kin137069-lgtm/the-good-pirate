@@ -157,6 +157,13 @@ int main(void){
  assert(ac4_metal_copy_extent(1,10,10,640)==0);
  assert(ac4_metal_copy_extent(1,110,10,640)==0);
  assert(ac4_metal_copy_extent(0,0,0,640)==640);
+ /* phase131 resolve dst mip/slice range: in-range
+  * exact prior; mip/slice at/past count skipped. */
+ assert(ac4_metal_resolve_range_ok(0,1,0,1));
+ assert(ac4_metal_resolve_range_ok(2,4,5,6));
+ assert(!ac4_metal_resolve_range_ok(4,4,0,1));
+ assert(!ac4_metal_resolve_range_ok(0,4,6,6));
+ assert(!ac4_metal_resolve_range_ok(0,0,0,1));
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

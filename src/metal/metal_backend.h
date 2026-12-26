@@ -1300,6 +1300,17 @@ static inline uint32_t ac4_metal_copy_extent(
         int has_box,uint32_t lo,uint32_t hi,uint32_t full){
     if(!has_box) return full;
     return hi>lo?hi-lo:0; }
+/* Phase131: MSAA resolve destination mip/slice must be
+ * in range before encoding. impl_resolve_tex set
+ * resolveLevel/resolveSlice unchecked, and the tex->tex
+ * copy path called it BEFORE its phase130 range check:
+ * an out-of-range guest subresource encoded a resolve
+ * Metal validation discards (whole command buffer).
+ * In-range exact prior. */
+static inline int ac4_metal_resolve_range_ok(
+        uint32_t mip,uint32_t mip_count,
+        uint32_t slice,uint32_t slice_count){
+    return mip<mip_count&&slice<slice_count; }
 static inline uint32_t ac4_metal_bufinfo_count(
         uint32_t num_elements,uint32_t view_len_bytes,
         uint32_t stride){
