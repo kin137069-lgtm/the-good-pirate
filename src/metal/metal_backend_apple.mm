@@ -3001,15 +3001,21 @@ void count_class_bind(int cls, bool guest_present) {
  * setBytes (no shared mutable buffer, no race between stages).
  * Length is guest-visible bytes minus view offset: D3D OOB loads
  * return 0 / stores drop, exactly what the MSL clamp implements. */
-uint32_t view_len_clamped(Ac4MetalHandle h, id<MTLBuffer> b) {
+void view_num_stride(Ac4MetalHandle h, uint32_t *num,
+                     uint32_t *stride,
+                     uint32_t *first = nullptr) {
     ResPtr r = find_res(h);
-    uint32_t num = 0, stride = 0;
+    *num = 0; *stride = 0; if (first) *first = 0;
     if (r && r->kind == RK_VIEW && r->vdesc.dimension == 1) {
-        num = r->vdesc.b;
+        *num = r->vdesc.b; if (first) *first = r->vdesc.a;
         ResPtr o = find_res(r->resource);
-        stride = (o && o->bdesc.stride) ? o->bdesc.stride
+        *stride = (o && o->bdesc.stride) ? o->bdesc.stride
             : bpp_for_mtl(r->mtl_format);
     }
+}
+uint32_t view_len_clamped(Ac4MetalHandle h, id<MTLBuffer> b) {
+    uint32_t num = 0, stride = 0;
+    view_num_stride(h, &num, &stride);
     uint64_t gl = guest_buf_len(h, b), off = buf_view_offset(h, b);
     uint32_t len = ac4_metal_view_len_bytes(gl, off, num, stride);
     if (num && stride && (uint64_t)len < (gl > off ? gl - off : 0))
@@ -5118,11 +5124,18 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
     if (id<MTLBuffer> b = buf_of(uav)) {
         /* Round8: byte-fill wrote v[0]&0xff everywhere (float
          * 1.0 clear became 0). Pattern-fill via staging chunks;
-         * view offset honoured, guest length only. */
+         * view offset honoured, guest length only.
+         * Phase128: clear length is the VIEW length
+         * (NumElements*stride), not guest-end: a subrange
+         * UAV clear overwrote everything past the view
+         * (and fill/copied the whole tail = traffic).
+         * Full view / NumElements 0 exact prior. */
         NSUInteger off = buf_view_offset(uav, b);
-        NSUInteger len = guest_buf_len(uav, b);
-        if (off >= len) return;
-        len -= off;
+        uint32_t num = 0, stride = 0, first = 0;
+        view_num_stride(uav, &num, &stride, &first);
+        NSUInteger len = ac4_metal_view_clear_len(
+            guest_buf_len(uav, b), first, num, stride);
+        if (!len) return;
         uint8_t pat[16]; memcpy(pat, v, 16);
         bool byte_pat = true;
         for (int i = 1; i < 16; i++) if (pat[i] != pat[0]) byte_pat = false;

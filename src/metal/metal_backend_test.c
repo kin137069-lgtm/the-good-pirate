@@ -132,6 +132,16 @@ int main(void){
  assert(ac4_metal_bufinfo_count(100,800,16)==50);
  assert(ac4_metal_bufinfo_count(0,800,16)==50);
  assert(ac4_metal_bufinfo_count(100,800,0)==100);
+ /* phase128 buffer UAV clear length = view length:
+  * guest64KB off160 num100 stride16 ->1600B cleared,
+  * not 65376B to guest end (old over-clear); full/
+  * zero-num view exact prior; num past end clamps;
+  * offset past guest clears nothing. */
+ assert(ac4_metal_view_clear_len(65536,10,100,16)==1600);
+ assert(ac4_metal_view_clear_len(65536,10,0,16)==65376);
+ assert(ac4_metal_view_clear_len(65536,10,100000,16)==65376);
+ assert(ac4_metal_view_clear_len(1600,100,100,16)==0);
+ assert(ac4_metal_view_clear_len(1600,0,0,0)==1600);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

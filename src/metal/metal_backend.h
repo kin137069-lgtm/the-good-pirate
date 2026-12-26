@@ -1262,6 +1262,21 @@ static inline uint32_t ac4_metal_view_len_bytes(
         uint64_t want=(uint64_t)num_elements*stride;
         if(want<avail) avail=want; }
     return avail>0xffffffffull?0xffffffffu:(uint32_t)avail; }
+/* Phase128: buffer UAV clear length is the view length
+ * (NumElements*stride from FirstElement), not guest-end:
+ * impl_clear_uav honoured the view offset but cleared to
+ * the end of the buffer, overwriting everything past a
+ * subrange view (plus fill/copy traffic for the tail).
+ * FirstElement at/past guest end clears nothing (the
+ * shader bind-0 fallback must not become a clear-from-0).
+ * Full view / NumElements 0 = exact prior guest-off. */
+static inline uint32_t ac4_metal_view_clear_len(
+        uint64_t guest_len,uint32_t first_element,
+        uint32_t num_elements,uint32_t stride){
+    uint64_t off=(uint64_t)first_element*stride;
+    if(first_element&&stride&&off>=guest_len) return 0;
+    return ac4_metal_view_len_bytes(
+        guest_len,off,num_elements,stride); }
 static inline uint32_t ac4_metal_bufinfo_count(
         uint32_t num_elements,uint32_t view_len_bytes,
         uint32_t stride){
