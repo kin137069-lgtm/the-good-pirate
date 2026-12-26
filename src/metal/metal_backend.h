@@ -1291,6 +1291,15 @@ static inline uint32_t ac4_metal_copy_depth(
     if(d>src_depth-z0) d=src_depth-z0;
     if(d>dst_depth-dz) d=dst_depth-dz;
     return d; }
+/* Phase130: copy box extent: an empty/inverted guest
+ * box copies nothing, not the full resource (buf->buf
+ * fell back to the whole tail, buf<->tex to full w/h:
+ * an empty box overwrote the destination and encoded
+ * full-size blit traffic). No box = full, exact prior. */
+static inline uint32_t ac4_metal_copy_extent(
+        int has_box,uint32_t lo,uint32_t hi,uint32_t full){
+    if(!has_box) return full;
+    return hi>lo?hi-lo:0; }
 static inline uint32_t ac4_metal_bufinfo_count(
         uint32_t num_elements,uint32_t view_len_bytes,
         uint32_t stride){

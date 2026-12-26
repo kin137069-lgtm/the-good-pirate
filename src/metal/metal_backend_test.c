@@ -151,6 +151,12 @@ int main(void){
  assert(ac4_metal_copy_depth(8,8,8,0,9)==0);
  assert(ac4_metal_copy_depth(8,8,0,8,1)==0);
  assert(ac4_metal_copy_depth(8,8,3,0,3)==0);
+ /* phase130 empty copy box = 0, not full resource;
+  * normal box / no box exact prior. */
+ assert(ac4_metal_copy_extent(1,10,110,640)==100);
+ assert(ac4_metal_copy_extent(1,10,10,640)==0);
+ assert(ac4_metal_copy_extent(1,110,10,640)==0);
+ assert(ac4_metal_copy_extent(0,0,0,640)==640);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

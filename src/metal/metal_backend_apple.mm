@@ -4997,9 +4997,10 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         uint32_t x0 = has_box ? box[0] : 0;
         NSUInteger sl = guest_buf_len(src_h, sb);
         NSUInteger dl = guest_buf_len(dst_h, db);
-        NSUInteger n = has_box && box[3] > x0 ? box[3] - x0
-                                              : sl - std::min<NSUInteger>(x0, sl);
-        if (x0 >= sl || dx >= dl) return;
+        NSUInteger n = ac4_metal_copy_extent(has_box, x0,
+            has_box ? box[3] : 0,
+            (uint32_t)(sl - std::min<NSUInteger>(x0, sl)));
+        if (!n || x0 >= sl || dx >= dl) return; /* phase130 */
         n = std::min(n, std::min(sl - x0, dl - dx));
         id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
         G.stats.copy_bytes += n; /* phase93 */
@@ -5012,15 +5013,22 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
                      * (was always full texture at origin) */
         uint32_t dmip, dslice; sub_mip_slice(downer, dt, dst_sub, &dmip, &dslice);
         if (dt.sampleCount > 1 || is_depth_fmt((uint32_t)dt.pixelFormat) ||
-            is_astc_fmt((uint32_t)dt.pixelFormat)) {
+            is_astc_fmt((uint32_t)dt.pixelFormat) ||
+            dmip >= dt.mipmapLevelCount ||
+            dslice >= tex_slice_count(dt)) { /* phase130 */
             logf_throttled("copyRegion buf->tex skipped", dst_h, src_h);
             return;
         }
         NSUInteger tw = std::max<NSUInteger>(1, dt.width >> dmip);
         NSUInteger th = std::max<NSUInteger>(1, dt.height >> dmip);
-        NSUInteger w = has_box && box[3] > box[0] ? box[3] - box[0] : tw;
-        NSUInteger h = has_box && box[4] > box[1] ? box[4] - box[1] : th;
-        if (dx >= tw || dy >= th) return;
+        NSUInteger w = ac4_metal_copy_extent(has_box,
+            has_box ? box[0] : 0, has_box ? box[3] : 0, (uint32_t)tw);
+        NSUInteger h = ac4_metal_copy_extent(has_box,
+            has_box ? box[1] : 0, has_box ? box[4] : 0, (uint32_t)th);
+        if (!w || !h || dx >= tw || dy >= th) return; /* phase130 */
+        if (dt.textureType != MTLTextureType3D) dz = 0; /* phase130 */
+        else if (dz >= std::max<NSUInteger>(1, dt.depth >> dmip))
+            return; /* phase130 */
         w = std::min(w, tw - dx); h = std::min(h, th - dy);
         NSUInteger bpp = bpp_for_mtl((uint32_t)dt.pixelFormat);
         NSUInteger pitch = w * bpp;
@@ -5042,16 +5050,23 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
     if (db && st) { /* texture -> buffer; round8 box/offset */
         uint32_t smip, sslice; sub_mip_slice(sowner, st, src_sub, &smip, &sslice);
         if (st.sampleCount > 1 || is_depth_fmt((uint32_t)st.pixelFormat) ||
-            is_astc_fmt((uint32_t)st.pixelFormat)) {
+            is_astc_fmt((uint32_t)st.pixelFormat) ||
+            smip >= st.mipmapLevelCount ||
+            sslice >= tex_slice_count(st)) { /* phase130 */
             logf_throttled("copyRegion tex->buf skipped", dst_h, src_h);
             return;
         }
         NSUInteger tw = std::max<NSUInteger>(1, st.width >> smip);
         NSUInteger th = std::max<NSUInteger>(1, st.height >> smip);
         uint32_t x0 = has_box ? box[0] : 0, y0 = has_box ? box[1] : 0;
-        NSUInteger w = has_box && box[3] > x0 ? box[3] - x0 : tw;
-        NSUInteger h = has_box && box[4] > y0 ? box[4] - y0 : th;
-        if (x0 >= tw || y0 >= th) return;
+        NSUInteger w = ac4_metal_copy_extent(has_box, x0,
+            has_box ? box[3] : 0, (uint32_t)tw);
+        NSUInteger h = ac4_metal_copy_extent(has_box, y0,
+            has_box ? box[4] : 0, (uint32_t)th);
+        if (!w || !h || x0 >= tw || y0 >= th) return; /* phase130 */
+        if (st.textureType == MTLTextureType3D && has_box &&
+            box[2] >= std::max<NSUInteger>(1, st.depth >> smip))
+            return; /* phase130 */
         w = std::min<NSUInteger>(w, tw - x0);
         h = std::min<NSUInteger>(h, th - y0);
         NSUInteger pitch = w * bpp_for_mtl((uint32_t)st.pixelFormat);
@@ -5062,7 +5077,9 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
         G.stats.copy_bytes += pitch * h;
         [enc copyFromTexture:st sourceSlice:sslice sourceLevel:smip
-                sourceOrigin:MTLOriginMake(x0, y0, has_box ? box[2] : 0)
+                sourceOrigin:MTLOriginMake(x0, y0,
+                    st.textureType == MTLTextureType3D && has_box
+                        ? box[2] : 0) /* phase130 */
                   sourceSize:MTLSizeMake(w, h, 1)
                     toBuffer:db destinationOffset:dx
         destinationBytesPerRow:pitch
