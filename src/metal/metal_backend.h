@@ -152,7 +152,11 @@ typedef struct { uint32_t width, height, mip_levels, array_size, format,
                   * ASTC data (tight ASTC row pitches) and are
                   * uploaded, not placeholder-skipped. Appended last
                   * so existing positional initializers zero-fill it. */
-                 uint32_t astc_mtl_format_override; } Ac4Tex2DDesc;
+                 uint32_t astc_mtl_format_override;
+                 /* Phase116 appended: sidecar fnv of the ASTC
+                  * payload, 0 = none; whole-game resident cache
+                  * adoption key. Positional inits zero-fill. */
+                 uint64_t astc_fnv; } Ac4Tex2DDesc;
 typedef struct { uint32_t width, height, format, refresh_num, refresh_den,
                  sample_count, buffer_count, windowed;
                  /* Round21 appended (positional initializers
@@ -1175,6 +1179,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           log113_last_blit_present,
                           log113_frame_committed,
                           log113_frame_discarded;
+                 /* phase116 whole-game resident cache. */
+                 uint64_t wg_cache_count, wg_cache_mb,
+                          wg_adopted, wg_evicted;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting

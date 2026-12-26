@@ -31,7 +31,7 @@ static void shader_cb(float f, void *ctx){
     if(g.bakeProgress) g.bakeProgress(f, @"Building shaders");}
 static void wholegame_cb(float f, void *ctx){
     AC4Game *g=(__bridge AC4Game *)ctx;
-    if(g.bakeProgress) g.bakeProgress(f, @"Building whole game");}
+    if(g.bakeProgress) g.bakeProgress(f, @"Building whole game textures");}
 @implementation AC4Game{ BOOL _running; }
 - (void)bootThreadMain{ [self bootThread]; }
 + (instancetype)shared{static AC4Game*s;static dispatch_once_t o;
@@ -481,19 +481,19 @@ static void wholegame_cb(float f, void *ctx){
           NSString *wgMarker=[archive stringByAppendingString:
               @".wholegame-done"];
           NSString *wgWant=[NSString stringWithFormat:
-              @"v115 %@sidecar=%llu\n",mslIdent?:@"",scBytes];
+              @"v116 %@sidecar=%llu\n",mslIdent?:@"",scBytes];
           NSString *wgHave=[NSString stringWithContentsOfFile:wgMarker
               encoding:NSUTF8StringEncoding error:nil];
           if(scBytes&&[wgHave isEqualToString:wgWant]){
-              AC4Log(@"AC4 wholegame115: skipped, already built");
+              AC4Log(@"AC4 wholegame116: skipped, already built");
               if(self.bakeProgress)
                   self.bakeProgress(1.0,@"Building done");
           }else{
               if(self.bakeProgress)
-                  self.bakeProgress(0.0,@"Building whole game");
+                  self.bakeProgress(0.0,@"Building whole game textures");
               int wg=ac4_metal_build_whole_game(
                   wholegame_cb,(__bridge void *)self);
-              AC4LogBake(@"AC4 wholegame115: rc=%d",wg);
+              AC4LogBake(@"AC4 wholegame116: rc=%d",wg);
               if(wg==1)
                   [wgWant writeToFile:wgMarker atomically:YES
                       encoding:NSUTF8StringEncoding error:nil];

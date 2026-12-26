@@ -170,6 +170,9 @@ void ac4_astc_sidecar_free_blob(void *blob);
 int ac4_astc_sidecar_prewarm(uint32_t start_idx,
     void (*progress)(float, void *), void *ctx,
     uint32_t *total_out, uint64_t *bytes_out, uint32_t *bad_out);
+/* Phase116: entry idx + full blob for real MTLTexture upload. */
+int ac4_astc_sidecar_entry(uint32_t idx, Ac4AstcEntry *out,
+                           void **blob_out, uint32_t *total_out);
 
 /* MTL ASTC LDR format id for a block size, 0 if not wired.
  * 4x4/5x5/6x6/8x8 ids verified phase 39 (metal_backend.h);

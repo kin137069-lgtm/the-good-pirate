@@ -526,3 +526,31 @@ int ac4_astc_sidecar_prewarm(uint32_t start_idx,
             done, total, (unsigned long long)bytes, bad);
     return (int)done;
 }
+
+/* Phase116 real whole-game build: hand out entry i + its full
+ * ASTC blob (caller frees blob) so the backend creates a real
+ * MTLTexture and uploads every mip/slice. Returns 1 ok,
+ * 0 out of range, -1 unavailable/bad geometry/read fail. */
+int ac4_astc_sidecar_entry(uint32_t idx, Ac4AstcEntry *out,
+                           void **blob_out, uint32_t *total_out) {
+    if (ac4_astc_sidecar_init_from_env() != 1) return -1;
+    pthread_mutex_lock(&g_lock);
+    if (g_state != 1 || !g_file) { pthread_mutex_unlock(&g_lock); return -1; }
+    if (total_out) *total_out = g_count;
+    if (idx >= g_count) { pthread_mutex_unlock(&g_lock); return 0; }
+    Ac4AstcEntry *e = &g_entries[idx];
+    uint32_t want = ac4_astc_chain_bytes(e->w, e->h, e->mips,
+                                         e->slices, e->block_w,
+                                         e->block_h);
+    if (!want || want != e->blob_bytes) {
+        pthread_mutex_unlock(&g_lock); return -1; }
+    void *blob = malloc(e->blob_bytes ? e->blob_bytes : 1);
+    if (!blob) { pthread_mutex_unlock(&g_lock); return -1; }
+    if (fseek(g_file, (long)e->blob_off, SEEK_SET) != 0 ||
+        fread(blob, 1, e->blob_bytes, g_file) != e->blob_bytes) {
+        free(blob); pthread_mutex_unlock(&g_lock); return -1; }
+    if (out) *out = *e;
+    if (blob_out) *blob_out = blob; else free(blob);
+    pthread_mutex_unlock(&g_lock);
+    return 1;
+}

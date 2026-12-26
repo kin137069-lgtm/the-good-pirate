@@ -1299,6 +1299,7 @@ static void metal_forward_create(Cpu*c,int iface,int method,uint32_t nv){
                 ac4_metal_dxgi_is_srgb(td.format)
                 ?ac4_metal_astc_srgb_of(up.mtl_format)
                 :up.mtl_format;
+            td.astc_fnv=up.fnv; /* phase116 cache adoption */
             ac4_metal_create_texture2d_subs(nv,&td,up.subs,up.nsubs);
             /* Phase 40: record for view-format override. Only
              * reachable under the phase 39 upload gate. */

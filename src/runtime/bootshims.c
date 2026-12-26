@@ -3535,12 +3535,17 @@ void ac4_boot_UPLAY_OVERLAY_SetShopUrl(Cpu*c){ uplay_log(c,"UPLAY_OVERLAY_SetSho
  * payload only; Write buffers payload, SetName names it,
  * Close finalizes header+payload to save_root/<slot>.save.
  * Bundled story save copied by shell if absent, never
- * overwritten. Overlapped zeroed (0x1c), result 0. */
+ * overwritten. Overlapped NEVER written (phase116: the
+ * phase115 0x1c zeroing overwrote caller stack locals --
+ * GetSavegames caller allocates <=16B, zeroed `this` at
+ * ebp-24, guest deref this+56 = addr 56, SIGBUS signal10
+ * on device 1.14; guest never reads overlapped fields,
+ * Has/GetResult ignore it, 1.13 stub never touched it). */
 #define AC4_SAVE_HDR 0x228
 static struct { uint32_t slot; int mode; int woff; char name[128]; }
     g_save_open[8];
 static void save_zero_overlapped(Cpu*c,uint32_t a){
-    if(gok(c,a,0x1c)) for(int i=0;i<0x1c;i++) c->mem[a+i]=0; }
+    (void)c; (void)a; /* phase116 undo: no-op, see above */ }
 static int save_slot_ok(uint32_t slot){ return slot>=1&&slot<=64; }
 static void save_rel(char*out,int cap,uint32_t slot){
     snprintf(out,(size_t)cap,"%u.save",slot); }

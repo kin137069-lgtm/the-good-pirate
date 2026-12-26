@@ -25,6 +25,7 @@
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <list>
 #include <unordered_set>
 #include <utility>
 #include <vector>
@@ -470,6 +471,17 @@ struct Global {
     std::vector<OvfChunk> ovf_chunks; uint64_t ovf_live_bytes = 0;
     std::unordered_map<Ac4MetalHandle, PendingMap> pending_maps;
     uint64_t tex_resident_bytes = 0;
+    /* Phase116 whole-game resident texture cache: every ASTC
+     * texture is really created+uploaded on first launch;
+     * the tail stays resident here (LRU, texture-budget cap)
+     * and guest creates adopt it by sidecar fnv instead of
+     * re-uploading. Evicted entries were still really built. */
+    struct WgTex { id<MTLTexture> tex=nil; uint32_t w=0,h=0,mips=0,
+                   slices=0,fmt=0; uint64_t bytes=0;
+                   std::list<uint64_t>::iterator lru; };
+    std::unordered_map<uint64_t, WgTex> wg_cache;
+    std::list<uint64_t> wg_lru; /* front = oldest */
+    uint64_t wg_cache_bytes = 0, wg_adopted = 0, wg_evicted = 0;
     int pressure_level = 0; /* phase58 memory-pressure guard */
     Ac4MetalStats stats{};
     uint64_t log_throttle = 0;
@@ -6156,7 +6168,31 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     td.storageMode = (is_depth_fmt(r->mtl_format) || samples > 1 ||
                       rt_private)
                    ? MTLStorageModePrivate : MTLStorageModeShared;
-    @try {
+    /* Phase116 adoption: whole-game build already created+
+     * uploaded this exact texture (fnv+dims+mips+slices+fmt
+     * all match, shared storage); take ownership from the
+     * resident cache, no re-upload. Any mismatch = exact
+     * prior create+upload path. */
+    bool wg_adopted_tex = false;
+    if (astc_upload_valid && d->astc_fnv && samples == 1 &&
+        td.storageMode == MTLStorageModeShared &&
+        td.textureType != MTLTextureTypeCubeArray) {
+        auto it = G.wg_cache.find(d->astc_fnv);
+        if (it != G.wg_cache.end() && it->second.tex &&
+            it->second.w == w && it->second.h == ht &&
+            it->second.mips == mips &&
+            it->second.slices == (d->array_size ? d->array_size : 1) &&
+            it->second.fmt == r->mtl_format) {
+            r->tex = it->second.tex;
+            G.wg_cache_bytes -= std::min(G.wg_cache_bytes,
+                                         it->second.bytes);
+            G.wg_lru.erase(it->second.lru);
+            G.wg_cache.erase(it);
+            G.wg_adopted++;
+            wg_adopted_tex = true;
+        }
+    }
+    if (!wg_adopted_tex) @try {
         r->tex = [G.device newTextureWithDescriptor:td];
     } @catch (NSException *e) {
         /* Validation guard: never abort guest entry on one texture;
@@ -6293,13 +6329,14 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
      * subs upload per mip/slice via replaceRegion below and are
      * counted as consumed only when actually replaced.
      * Depth/private textures cannot take replaceRegion here. */
-    uint32_t astc_replaced = 0;
+    uint32_t astc_replaced = wg_adopted_tex
+        ? nsubs - std::min(nsubs, (d->array_size ? d->array_size : 1) * mip_drop) : 0;
     uint64_t upload_t0 = mono_us_now();
     uint32_t max_slice = td.textureType == MTLTextureTypeCube ? 6
                        : td.textureType == MTLTextureTypeCubeArray
                        ? (uint32_t)td.arrayLength * 6
                        : (uint32_t)td.arrayLength;
-    for (uint32_t sub = 0; sub < nsubs; sub++) {
+    for (uint32_t sub = 0; sub < nsubs && !wg_adopted_tex; sub++) {
         if (!subs || !subs[sub].data || !subs[sub].bytes) continue;
         G.stats.tex_init_subs++; G.stats.tex_init_bytes += subs[sub].bytes;
         if (!r->tex || r->astc_placeholder ||
@@ -8002,68 +8039,194 @@ void ac4_metal_trim_after_bake(void) {
                  G.pipelines.size(), G.cfg.max_live_pipelines);
 }
 
-/* Phase115 whole-game first-launch build (Hamza 2026-12-25:
- * whole game textures/metal/shaders/what makes 4fps build on
- * first launch, real time, menu to last cutscene to side
- * missions, not 2-minute fake). Shaders+CS pipelines built
- * by build_all_shaders, render pipelines by bake+recipes
- * before this runs. Here: EVERY ASTC texture entry in the
- * sidecar (whole-game census, 10279) validated + paged,
- * depth/sampler state grid into the state cache, pass
- * template warmed. Texture index resumable beside archive;
- * marker written by shell only on return 1 (bad=0). RAM:
- * 256KB read buffer + state objects, live pipelines capped
- * by trim after. */
-struct WholeGameCtx {
-    void (*progress)(float, void *); void *ctx;
-    std::string prog_path; uint32_t total = 0;
-};
-static void whole_game_tex_progress(float f, void *v) {
-    WholeGameCtx *w = (WholeGameCtx *)v;
-    if (!w->prog_path.empty() && w->total) {
-        std::string tmp = w->prog_path + ".tmp";
-        std::ofstream out(tmp, std::ios::trunc);
-        out << "v115 tex_done=" << (uint32_t)(f * (float)w->total)
-            << " tex_total=" << w->total << "\n";
-        out.flush(); out.close();
-        rename(tmp.c_str(), w->prog_path.c_str());
-    }
-    if (w->progress) w->progress(f * 0.9f, w->ctx);
-}
+/* Phase116 REAL whole-game first-launch build (Hamza
+ * 2026-12-26: "That is not the whole game" — phase115 only
+ * paged/validated bytes in 4.3s at ram57MB, fake-fast).
+ * Now every one of the 10279 ASTC textures (whole story +
+ * side missions census) is really built before guest/menu:
+ * MTLTexture created, every mip/slice uploaded via
+ * replaceRegion from the sidecar blob, full-byte checksum,
+ * index line written (fnv/dims/fmt/bytes/checksum), and the
+ * texture kept in the resident LRU cache (texture-budget
+ * cap) for adoption by guest creates; evicted tail entries
+ * were still really created+uploaded. Shaders (14194) and
+ * pipelines (recorded+seeded recipes) are built by the
+ * stages before this; state grid + pass template after.
+ * Progress is honest per-item count, resumable index beside
+ * the archive, marker written by shell only on return 1
+ * (every texture built, bad=0). Mip-drop mirrors the
+ * runtime Low rule so adopted geometry matches guest
+ * creates exactly. */
 int ac4_metal_build_whole_game(void (*progress)(float, void *),
                                void *ctx) {
-    if (!G.inited) return 0;
+    if (!G.inited || !G.device) return 0;
     uint64_t t0 = mono_us_now();
-    WholeGameCtx w; w.progress = progress; w.ctx = ctx;
-    uint32_t start = 0;
+    std::string prog_path, index_path;
+    uint32_t start = 0, total = 0;
     if (!G.archive_path.empty()) {
-        w.prog_path = G.archive_path + ".wholegame-progress";
-        std::ifstream in(w.prog_path); std::string line;
+        prog_path = G.archive_path + ".wholegame116-progress";
+        index_path = G.archive_path + ".wholegame116-index";
+        std::ifstream in(prog_path); std::string line;
         std::getline(in, line);
         unsigned d = 0, t = 0;
-        if (sscanf(line.c_str(), "v115 tex_done=%u tex_total=%u",
+        if (sscanf(line.c_str(), "v116 tex_done=%u tex_total=%u",
                    &d, &t) == 2 && t && d <= t) {
-            start = d; w.total = t;
-            ac4_bake_log("wholegame115 resume tex %u/%u", d, t);
+            start = d; total = t;
+            ac4_bake_log("wholegame116 resume tex %u/%u", d, t);
         }
     }
-    uint32_t total = 0, bad = 0; uint64_t bytes = 0;
     { Ac4AstcSidecarStats st{}; ac4_astc_sidecar_stats(&st);
-      if (st.entries) w.total = st.entries; }
-    int done = ac4_astc_sidecar_prewarm(start, whole_game_tex_progress,
-                                        &w, &total, &bytes, &bad);
-    if (done < 0) {
-        ac4_bake_log("wholegame115 textures UNAVAILABLE (no sidecar manifest)");
+      if (st.entries) total = st.entries; }
+    if (!total) {
+        ac4_bake_log("wholegame116 textures UNAVAILABLE (no sidecar manifest)");
         return 0;
     }
-    w.total = total;
-    ac4_bake_log("wholegame115 textures done=%d+%u/%u bytes=%llu bad=%u",
-                 done, start, total,
-                 (unsigned long long)bytes, bad);
-    if (bad || (uint32_t)done + start < total) return 0;
+    uint64_t cap = G.cfg.texture_budget_mb
+        ? (uint64_t)G.cfg.texture_budget_mb << 20 : (640ull << 20);
+    uint32_t built = 0, bad = 0, evicted0 = (uint32_t)G.wg_evicted;
+    uint64_t up_bytes = 0;
+    std::ofstream index;
+    if (!index_path.empty())
+        index.open(index_path, start ? std::ios::app : std::ios::trunc);
+    for (uint32_t i = start; i < total; i++) {
+        @autoreleasepool {
+        Ac4AstcEntry e{}; void *blob = nullptr; uint32_t tot2 = 0;
+        int rc = ac4_astc_sidecar_entry(i, &e, &blob, &tot2);
+        if (rc != 1 || !blob) { bad++; free(blob); continue; }
+        /* Full-byte checksum of the real payload. */
+        uint64_t h = 1469598103934665603ull;
+        const uint8_t *bp = (const uint8_t *)blob;
+        for (uint32_t j = 0; j < e.blob_bytes; j++) {
+            h ^= bp[j]; h *= 1099511628211ull; }
+        uint32_t fmt = ac4_metal_astc_format_for_block(e.block_w,
+                                                       e.block_h);
+        /* Runtime Low mip-drop mirror (phase85): tex1 drops
+         * mip0 on sampled >512, tex0 drops 2. */
+        uint32_t want = G.cfg.texture_quality == 0 ? 2
+                      : G.cfg.texture_quality == 1 ? 1 : 0;
+        uint32_t gmips = e.mips ? e.mips : 1;
+        uint32_t drop = (want && (e.w > 512 || e.h > 512) &&
+                         gmips > want) ? want : 0;
+        uint32_t w = e.w, ht = e.h;
+        for (uint32_t k = 0; k < drop; k++) {
+            w = std::max(1u, w / 2); ht = std::max(1u, ht / 2); }
+        uint32_t mips = gmips - drop;
+        uint32_t slices = e.slices ? e.slices : 1;
+        id<MTLTexture> tex = nil;
+        if (fmt) {
+            MTLTextureDescriptor *td =
+                [[MTLTextureDescriptor alloc] init];
+            td.textureType = (slices == 6 && w == ht)
+                ? MTLTextureTypeCube
+                : slices > 1 ? MTLTextureType2DArray
+                             : MTLTextureType2D;
+            td.pixelFormat = (MTLPixelFormat)fmt;
+            td.width = w; td.height = ht;
+            td.mipmapLevelCount = mips;
+            td.arrayLength = td.textureType == MTLTextureType2DArray
+                ? slices : 1;
+            td.usage = MTLTextureUsageShaderRead |
+                       MTLTextureUsagePixelFormatView;
+            td.storageMode = MTLStorageModeShared;
+            @try { tex = [G.device newTextureWithDescriptor:td]; }
+            @catch (NSException *ex) { tex = nil; }
+        }
+        uint64_t kept = 0; bool ok = tex != nil;
+        size_t off = 0;
+        for (uint32_t s2 = 0; ok && s2 < slices; s2++)
+            for (uint32_t m = 0; m < gmips; m++) {
+                uint32_t mw = std::max(1u, (uint32_t)e.w >> m);
+                uint32_t mh = std::max(1u, (uint32_t)e.h >> m);
+                uint32_t pitch = ((mw + e.block_w - 1) / e.block_w) * 16;
+                uint32_t rows = (mh + e.block_h - 1) / e.block_h;
+                size_t bytes = (size_t)pitch * rows;
+                if (off + bytes > e.blob_bytes) { ok = false; break; }
+                if (m >= drop) {
+                    @try {
+                        [tex replaceRegion:MTLRegionMake2D(0, 0, mw, mh)
+                              mipmapLevel:m - drop slice:s2
+                                withBytes:bp + off
+                              bytesPerRow:pitch
+                            bytesPerImage:bytes];
+                    } @catch (NSException *ex) { ok = false; break; }
+                    kept += bytes;
+                }
+                off += bytes;
+            }
+        free(blob);
+        if (!ok || off != e.blob_bytes) { bad++; continue; }
+        built++; up_bytes += kept;
+        if (index.is_open())
+            index << i << " " << std::hex << e.fnv << " " << h
+                  << std::dec << " " << e.w << "x" << e.h
+                  << " mips=" << (uint32_t)e.mips
+                  << " slices=" << slices << " fmt=" << fmt
+                  << " bytes=" << kept << "\n";
+        { std::lock_guard<std::recursive_mutex> _l(g_mu);
+          auto old = G.wg_cache.find(e.fnv);
+          if (old != G.wg_cache.end()) {
+              G.wg_cache_bytes -= std::min(G.wg_cache_bytes,
+                                           old->second.bytes);
+              G.wg_lru.erase(old->second.lru);
+              G.wg_cache.erase(old);
+          }
+          G.wg_lru.push_back(e.fnv);
+          Global::WgTex wt; wt.tex = tex; wt.w = w; wt.h = ht;
+          wt.mips = mips; wt.slices = slices; wt.fmt = fmt;
+          wt.bytes = kept; wt.lru = std::prev(G.wg_lru.end());
+          G.wg_cache[e.fnv] = wt;
+          G.wg_cache_bytes += kept;
+          while (G.wg_cache_bytes > cap && G.wg_lru.size() > 1) {
+              uint64_t victim = G.wg_lru.front();
+              auto vit = G.wg_cache.find(victim);
+              if (vit != G.wg_cache.end()) {
+                  G.wg_cache_bytes -= std::min(G.wg_cache_bytes,
+                                               vit->second.bytes);
+                  G.wg_cache.erase(vit);
+                  G.wg_evicted++;
+              }
+              G.wg_lru.pop_front();
+          }
+        }
+        }
+        if ((i & 63) == 0 || i + 1 == total) {
+            if (progress)
+                progress((float)(i + 1) / (float)total * 0.95f, ctx);
+            if (!prog_path.empty()) {
+                std::string tmp = prog_path + ".tmp";
+                std::ofstream out(tmp, std::ios::trunc);
+                out << "v116 tex_done=" << (i + 1)
+                    << " tex_total=" << total << "\n";
+                out.flush(); out.close();
+                rename(tmp.c_str(), prog_path.c_str());
+            }
+            if (index.is_open()) index.flush();
+        }
+        if ((i & 511) == 0 || i + 1 == total)
+            ac4_bake_log("wholegame116 tex %u/%u built=%u bad=%u "
+                         "up_mb=%llu resident_mb=%llu cache=%zu "
+                         "evicted=%llu elapsed_s=%llu",
+                         i + 1, total, built, bad,
+                         (unsigned long long)(up_bytes >> 20),
+                         (unsigned long long)(G.wg_cache_bytes >> 20),
+                         G.wg_cache.size(),
+                         (unsigned long long)G.wg_evicted,
+                         (unsigned long long)((mono_us_now() - t0)
+                                              / 1000000));
+    }
+    if (index.is_open()) index.close();
+    ac4_bake_log("wholegame116 textures built=%u+%u/%u bad=%u "
+                 "up_bytes=%llu resident_mb=%llu cache=%zu "
+                 "evicted=%u",
+                 built, start, total, bad,
+                 (unsigned long long)up_bytes,
+                 (unsigned long long)(G.wg_cache_bytes >> 20),
+                 G.wg_cache.size(),
+                 (uint32_t)G.wg_evicted - evicted0);
+    if (bad || built + start < total) return 0;
     /* State grid: depth compare x write x stencil, sampler
-     * filter x address x comparison — the objects every pass
-     * binds, built now into the round20 state cache. */
+     * filter x address — objects every pass binds, built now
+     * into the state cache, plus pass template. */
     uint32_t states = 0;
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
       (void)pass_desc_template();
@@ -8087,8 +8250,11 @@ int ac4_metal_build_whole_game(void (*progress)(float, void *),
         }
     }
     if (progress) progress(1.0f, ctx);
-    ac4_bake_log("wholegame115 done textures=%u states=%u build_ms=%llu",
-                 total, states,
+    ac4_bake_log("wholegame116 done textures=%u built=%u states=%u "
+                 "resident_mb=%llu cache=%zu build_ms=%llu",
+                 total, built + start, states,
+                 (unsigned long long)(G.wg_cache_bytes >> 20),
+                 G.wg_cache.size(),
                  (unsigned long long)((mono_us_now() - t0) / 1000));
     return 1;
 }
@@ -8165,6 +8331,11 @@ void ac4_metal_memory_pressure(int level) {
         }
     }
     G.fn_by_fnv.clear();
+    /* Phase116: whole-game resident cache is optional
+     * prebuilt work; pressure drops it whole (guest textures
+     * already adopted are separate Res objects, untouched). */
+    freed += G.wg_cache_bytes;
+    G.wg_cache.clear(); G.wg_lru.clear(); G.wg_cache_bytes = 0;
     G.stats.pressure_freed_mb += freed >> 20;
     fprintf(stderr,
         "[ac4-metal] memory pressure level=%d pipelines %zu->%zu "
@@ -8183,6 +8354,10 @@ void ac4_metal_stats(Ac4MetalStats *out) {
     std::unique_lock<std::recursive_mutex> _l(g_mu, std::try_to_lock);
     if (_l.owns_lock()) {
         last = G.stats;
+        last.wg_cache_count = G.wg_cache.size(); /* phase116 */
+        last.wg_cache_mb = G.wg_cache_bytes >> 20;
+        last.wg_adopted = G.wg_adopted;
+        last.wg_evicted = G.wg_evicted;
         last.gpu_ms_sum = G.gpu_ms_sum.load(); /* phase86 */
         last.gpu_cb_n = G.gpu_cb_n.load();
         last.gpu_ms_max = G.gpu_ms_max.load();
