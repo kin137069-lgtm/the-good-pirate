@@ -176,6 +176,7 @@ struct Res {
     id<MTLSamplerState> sampler_state = nil;
     /* constant-buffer ring binding recorded at Unmap */
     id<MTLBuffer> ring_buf = nil; uint32_t ring_offset = 0; bool ring_valid = false;
+    uint64_t last_map_epoch = 0, last_map_commit = 0; /* phase118 */
     /* texture Map staging */
     std::vector<uint8_t> map_staging; uint32_t map_row_pitch = 0;
     uint64_t content_gen = 1, uid = 0; /* phase105 IB span cache */
@@ -482,6 +483,14 @@ struct Global {
     std::unordered_map<uint64_t, WgTex> wg_cache;
     std::list<uint64_t> wg_lru; /* front = oldest */
     uint64_t wg_cache_bytes = 0, wg_adopted = 0, wg_evicted = 0;
+    /* phase118 wg miss reasons/adopt bytes/resident reload/
+     * pressure evictions + map-coalesce opportunity counters
+     * + encode epoch (bumped per encoded draw/dispatch). */
+    uint64_t wg_miss_mips = 0, wg_miss_fmt = 0, wg_miss_dims = 0,
+             wg_miss_noentry = 0, wg_adopt_bytes = 0,
+             wg_resident_reloaded = 0, wg_pressure_evicted = 0;
+    uint64_t map_coalesce_opp = 0, map_coalesce_bytes = 0;
+    uint64_t encode_epoch = 1;
     int pressure_level = 0; /* phase58 memory-pressure guard */
     Ac4MetalStats stats{};
     uint64_t log_throttle = 0;
@@ -3174,13 +3183,16 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             }
         }
     }
-    /* 1.00 bind-plan skip: consecutive draws in one encoder
-     * with identical declared CB/SRV/sampler/UAV/VB/layout
-     * inputs (incl. CB ring slice + res generation) produce
-     * identical final binding state, so the per-slot
-     * tex_of/find_res/class scans + placeholder desired-state
-     * encodes are skipped whole. UAV/VB loops below still run
-     * (bc-cache hits), preserving overwrite order/final state.
+    /* 1.00 bind-plan skip, phase118 CB split: CB ring slice
+     * changes most draws, so including CB in the hash made
+     * the plan miss and redo SRV/sampler/class scans. CB is
+     * now OUT of the hash and bind_cb always runs below
+     * (bc-cache: unchanged slice encodes nothing, changed
+     * slice encodes exactly the desired state). Plan skips
+     * SRV/sampler (+ class placeholder/lens, whose inputs
+     * are the hashed SRV/sampler/shader set; placeholder
+     * split not isolated, kept inside the plan). UAV/VB
+     * loops below unchanged. No pass reordering.
      * Unparsed shaders never skip. Verdict bind_plan_skip. */
     uint64_t bp_hash = 0; bool bp_ok = false, bp_hit = false;
     if (vsh_in && psh_in && vsh_in->slots_parsed &&
@@ -3196,13 +3208,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         int stages[2] = {AC4_STAGE_VS, AC4_STAGE_PS};
         for (int si = 0; si < 2; si++) {
             const ResPtr &sh = *shs[si]; int stage = stages[si];
-            uint32_t cbm = sh->slot_buf_mask & 0x3fffu;
-            while (cbm) { int s = __builtin_ctz(cbm); cbm &= cbm - 1;
-                const CbBind &b = c.cb[stage][s]; mix(b.h);
-                mix(b.res && b.res->ring_valid
-                    ? ((uint64_t)(uintptr_t)b.res->ring_buf ^
-                       b.res->ring_offset)
-                    : b.ring_off); }
+            /* phase118: CB slots deliberately not hashed. */
             uint32_t txm = sh->slot_tex_mask & 0xffffu;
             while (txm) { int s = __builtin_ctz(txm); txm &= txm - 1;
                 mix(c.srv[stage][s]); }
@@ -3223,11 +3229,14 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         if (bp_hit) G.stats.bind_plan_skip++;
         else G.stats.bind_plan_miss++;
     }
+    /* Phase118 always bind CB (bc-cache desired state),
+     * plan hit or miss; only SRV/sampler skip on a hit. */
+    bind_cb(enc, c, AC4_STAGE_VS, true, vsh_in);
+    bind_cb(enc, c, AC4_STAGE_PS, false, psh_in);
+    if (bp_hit) G.stats.bind_plan_cb_binds += 2;
     if (!bp_hit) {
     { const ResPtr &vsh = vsh_in; /* phase93, round3 hoist */
       const ResPtr &psh = psh_in;
-      bind_cb(enc, c, AC4_STAGE_VS, true, vsh);
-      bind_cb(enc, c, AC4_STAGE_PS, false, psh);
       bind_srv_sampler(enc, c, AC4_STAGE_VS, true, vsh);
       bind_srv_sampler(enc, c, AC4_STAGE_PS, false, psh); }
     /* Phase 63: class-correct placeholders for shader-declared
@@ -4086,7 +4095,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                       baseInstance:start_instance];
         }
         if (!G.stats.draw_indexed) { AC4Marker("[ac4-metal] stage first indexed draw presents=%llu\n", (unsigned long long)G.stats.presents); }
-        G.stats.draw_indexed++; G.pass_draws++; /* phase93 */
+        G.stats.draw_indexed++; G.pass_draws++; G.encode_epoch++; /* phase93+118 */
     } else {
         if (fetch_oob_guard(c, start, (int64_t)start + verts,
                             instances, start_instance))
@@ -4096,6 +4105,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         [enc drawPrimitives:prim vertexStart:start vertexCount:verts
               instanceCount:instances baseInstance:start_instance];
         G.stats.draws++; G.pass_draws++; /* phase93 */
+        G.encode_epoch++; /* phase118 map-coalesce epoch */
     }
     } @catch (NSException *e) {
         fprintf(stderr, "[ac4-metal] draw encode exception skipped "
@@ -4502,7 +4512,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         AC4Marker("[ac4-metal] stage first dispatch encoded "
                 "cs=%08x presents=%llu\n", cs->fnv,
                 (unsigned long long)G.stats.presents); }
-    G.stats.dispatches++;
+    G.stats.dispatches++; G.encode_epoch++; /* phase118 */
     } @catch (NSException *e) {
         fprintf(stderr, "[ac4-metal] dispatch encode exception skipped "
                 "presents=%llu: %s\n",
@@ -6042,8 +6052,25 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
        * budget (menu) exact prior. */
       if (astc_upload_valid && !(d->bind_flags & 0x60) &&
           G.cfg.texture_budget_mb) {
+          /* Phase118: wg cache bytes count in the budget gate
+           * (were invisible, total residency streamed past).
+           * An entry already resident in wg is not double
+           * counted as add: adoption transfers wg->guest, net
+           * residency unchanged, and double counting would
+           * force an extra mip drop that breaks adoption
+           * geometry. Miss case: wg entry stays counted in
+           * resident, new texture is the add. */
+          uint64_t wg_have = 0;
+          if (d->astc_fnv) {
+              auto wit = G.wg_cache.find(d->astc_fnv);
+              if (wit != G.wg_cache.end()) wg_have = wit->second.bytes;
+          }
+          uint64_t add118 = astc_upload_bytes > wg_have
+              ? astc_upload_bytes - wg_have : 0;
           uint32_t bw = ac4_metal_budget_mip_want(want,
-              G.tex_resident_bytes, astc_upload_bytes,
+              ac4_metal_budget_resident(G.tex_resident_bytes,
+                                        G.wg_cache_bytes),
+              add118,
               (uint64_t)G.cfg.texture_budget_mb << 20);
           if (bw != want) { want = bw;
               G.stats.tex_budget_downgrades++; }
@@ -6087,7 +6114,9 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
          * the budget at creation: over-budget sampled textures
          * halve to <=256px. RT/DS (pass geometry) and validated
          * ASTC uploads (subs sized to the original) untouched. */
-        if (budget && G.tex_resident_bytes + est > budget) {
+        if (budget && ac4_metal_budget_resident(
+                G.tex_resident_bytes, G.wg_cache_bytes) + est
+                > budget) { /* phase118 wg counted */
             while (w > 256 || ht > 256) { w = std::max(1u, w/2);
                                           ht = std::max(1u, ht/2); }
             budget_downgrade = true;
@@ -6178,14 +6207,26 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
         td.storageMode == MTLStorageModeShared &&
         td.textureType != MTLTextureTypeCubeArray) {
         auto it = G.wg_cache.find(d->astc_fnv);
-        if (it != G.wg_cache.end() && it->second.tex &&
-            it->second.w == w && it->second.h == ht &&
-            it->second.mips == mips &&
-            it->second.slices == (d->array_size ? d->array_size : 1) &&
-            it->second.fmt == r->mtl_format) {
+        /* Phase118 miss-reason counters: one count per
+         * adoptable create, first mismatch wins. */
+        int miss = ac4_metal_wg_miss_reason(
+            it != G.wg_cache.end() && it->second.tex,
+            it != G.wg_cache.end() &&
+                it->second.fmt == r->mtl_format,
+            it != G.wg_cache.end() && it->second.w == w &&
+                it->second.h == ht &&
+                it->second.slices ==
+                    (d->array_size ? d->array_size : 1),
+            it != G.wg_cache.end() && it->second.mips == mips);
+        if (miss == 1) G.wg_miss_mips++;
+        else if (miss == 2) G.wg_miss_fmt++;
+        else if (miss == 3) G.wg_miss_dims++;
+        else if (miss == 4) G.wg_miss_noentry++;
+        if (!miss) {
             r->tex = it->second.tex;
             G.wg_cache_bytes -= std::min(G.wg_cache_bytes,
                                          it->second.bytes);
+            G.wg_adopt_bytes += it->second.bytes; /* phase118 */
             G.wg_lru.erase(it->second.lru);
             G.wg_cache.erase(it);
             G.wg_adopted++;
@@ -6320,9 +6361,12 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     }
     if (r->tex) G.tex_resident_bytes += r->tex_bytes; /* round18 */
     if (G.cfg.texture_budget_mb &&
-        G.tex_resident_bytes > (uint64_t)G.cfg.texture_budget_mb << 20)
+        ac4_metal_budget_resident(G.tex_resident_bytes,
+            G.wg_cache_bytes) > (uint64_t)G.cfg.texture_budget_mb << 20)
         logf_throttled("texture budget exceeded (MB)",
-                       (uint32_t)(G.tex_resident_bytes >> 20), G.cfg.texture_budget_mb);
+                       (uint32_t)(ac4_metal_budget_resident(
+                           G.tex_resident_bytes, G.wg_cache_bytes) >> 20),
+                       G.cfg.texture_budget_mb); /* phase118 */
     G.res[h] = r; G.stats.textures++;
     /* Phase 30/39: upload every D3D11 subresource to its mip/slice.
      * BC placeholders counted + skipped; validated ASTC override
@@ -7309,6 +7353,20 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
          * which first composes latest slice contents into
          * backing (phase102) so partial updates stay exact
          * and the next encoded frame binds latest bytes. */
+        /* Phase118 map-coalesce opportunity, counters only:
+         * rename Map whose previous slice was unmapped in
+         * this encode epoch with no CB commit since could
+         * reuse the slice. Reuse NOT implemented: reader set
+         * (copy/clear/UAV/deferred replay/committed CB) not
+         * provably closed host-side; count proves size. */
+        if (!G.skip_encode &&
+            ac4_metal_map_rename(bind, map_type, bytes) &&
+            ac4_metal_map_coalesce_opp(owner->ring_valid,
+                owner->last_map_epoch, G.encode_epoch,
+                owner->last_map_commit, G.commit_seq_next)) {
+            G.map_coalesce_opp++;
+            G.map_coalesce_bytes += bytes;
+        }
         bool skip_bypass = G.skip_encode &&
             (ac4_metal_map_rename(bind, map_type, bytes) ||
              ac4_metal_noov_rename_lag(bind, map_type, bytes,
@@ -7445,6 +7503,10 @@ void ac4_metal_unmap(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub) {
             owner->ring_offset = pm.offset;
             owner->ring_valid = true;
         } else owner->ring_valid = false;
+        if (owner->ring_valid) { /* phase118 coalesce epoch */
+            owner->last_map_epoch = G.encode_epoch;
+            owner->last_map_commit = G.commit_seq_next;
+        }
         return;
     }
     ResPtr tex_owner; id<MTLTexture> t = tex_of(res, nullptr, &tex_owner);
@@ -8057,13 +8119,18 @@ void ac4_metal_trim_after_bake(void) {
  * (every texture built, bad=0). Mip-drop mirrors the
  * runtime Low rule so adopted geometry matches guest
  * creates exactly. */
-int ac4_metal_build_whole_game(void (*progress)(float, void *),
-                               void *ctx) {
+/* Phase118: resident_only=1 is the per-launch resident
+ * reload (separate from validation marker): first sidecar
+ * entries until the texture-budget cap, no index/progress
+ * rewrite, no state grid. resident_only=0 is the exact
+ * phase116/117 validation build. */
+int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
+                               void *ctx, int resident_only) {
     if (!G.inited || !G.device) return 0;
     uint64_t t0 = mono_us_now();
     std::string prog_path, index_path;
     uint32_t start = 0, total = 0;
-    if (!G.archive_path.empty()) {
+    if (!resident_only && !G.archive_path.empty()) {
         prog_path = G.archive_path + ".wholegame116-progress";
         index_path = G.archive_path + ".wholegame116-index";
         std::ifstream in(prog_path); std::string line;
@@ -8092,13 +8159,20 @@ int ac4_metal_build_whole_game(void (*progress)(float, void *),
     uint32_t built = 0, bad = 0, evicted0 = (uint32_t)G.wg_evicted;
     uint64_t up_bytes = 0;
     std::ofstream index;
-    if (!index_path.empty())
+    if (!resident_only && !index_path.empty())
         index.open(index_path, start ? std::ios::app : std::ios::trunc);
-    for (uint32_t i = start; i < total; i++) {
+    /* Phase118 resident reload is budget-capped: stop adding
+     * first entries once resident bytes reach the cap. */
+    for (uint32_t i = start; i < total &&
+         !(resident_only && G.wg_cache_bytes >= cap); i++) {
         @autoreleasepool {
         Ac4AstcEntry e{}; void *blob = nullptr; uint32_t tot2 = 0;
         int rc = ac4_astc_sidecar_entry(i, &e, &blob, &tot2);
         if (rc != 1 || !blob) { bad++; free(blob); continue; }
+        if (resident_only) { /* already resident: skip reload */
+            std::lock_guard<std::recursive_mutex> _l(g_mu);
+            if (G.wg_cache.find(e.fnv) != G.wg_cache.end()) {
+                free(blob); continue; } }
         /* Full-byte checksum of the real payload. */
         uint64_t h = 1469598103934665603ull;
         const uint8_t *bp = (const uint8_t *)blob;
@@ -8106,17 +8180,16 @@ int ac4_metal_build_whole_game(void (*progress)(float, void *),
             h ^= bp[j]; h *= 1099511628211ull; }
         uint32_t fmt = ac4_metal_astc_format_for_block(e.block_w,
                                                        e.block_h);
-        /* Runtime Low mip-drop mirror (phase85): tex1 drops
-         * mip0 on sampled >512, tex0 drops 2. */
-        uint32_t want = G.cfg.texture_quality == 0 ? 2
-                      : G.cfg.texture_quality == 1 ? 1 : 0;
+        /* Phase118 cache-side geometry mirrors guest exactly
+         * (phase85 guest geometry guarded): wg_mips =
+         * min(e.mips, maxmips(halved)) - drop. Was e.mips-drop
+         * unclamped, so chains longer than the halved maxmips
+         * never adopted. Upload only wg_mips levels below. */
         uint32_t gmips = e.mips ? e.mips : 1;
-        uint32_t drop = (want && (e.w > 512 || e.h > 512) &&
-                         gmips > want) ? want : 0;
-        uint32_t w = e.w, ht = e.h;
-        for (uint32_t k = 0; k < drop; k++) {
-            w = std::max(1u, w / 2); ht = std::max(1u, ht / 2); }
-        uint32_t mips = gmips - drop;
+        uint32_t w = 0, ht = 0, mips = 0, drop = 0;
+        ac4_metal_wg_geometry(e.w, e.h, e.mips,
+                              G.cfg.texture_quality,
+                              &w, &ht, &mips, &drop);
         uint32_t slices = e.slices ? e.slices : 1;
         id<MTLTexture> tex = nil;
         if (fmt) {
@@ -8147,7 +8220,9 @@ int ac4_metal_build_whole_game(void (*progress)(float, void *),
                 uint32_t rows = (mh + e.block_h - 1) / e.block_h;
                 size_t bytes = (size_t)pitch * rows;
                 if (off + bytes > e.blob_bytes) { ok = false; break; }
-                if (m >= drop) {
+                /* Phase118 upload only wg_mips levels; tail
+                 * levels still walked for blob validation. */
+                if (m >= drop && m < drop + mips) {
                     @try {
                         [tex replaceRegion:MTLRegionMake2D(0, 0, mw, mh)
                               mipmapLevel:m - drop slice:s2
@@ -8197,8 +8272,11 @@ int ac4_metal_build_whole_game(void (*progress)(float, void *),
         }
         if ((i & 63) == 0 || i + 1 == total) {
             if (progress)
-                progress((float)(i + 1) / (float)total * 0.95f, ctx);
-            if (!prog_path.empty()) {
+                progress(resident_only
+                    ? std::min(0.95f, cap ? (float)G.wg_cache_bytes /
+                                            (float)cap * 0.95f : 0.95f)
+                    : (float)(i + 1) / (float)total * 0.95f, ctx);
+            if (!resident_only && !prog_path.empty()) {
                 std::string tmp = prog_path + ".tmp";
                 std::ofstream out(tmp, std::ios::trunc);
                 out << "v116 tex_done=" << (i + 1)
@@ -8229,6 +8307,24 @@ int ac4_metal_build_whole_game(void (*progress)(float, void *),
                  (unsigned long long)(G.wg_cache_bytes >> 20),
                  G.wg_cache.size(),
                  (uint32_t)G.wg_evicted - evicted0);
+    if (resident_only) {
+        /* Phase118 resident reload done: validation marker and
+         * index untouched; subset is budget-capped first
+         * entries. Bad entries are counted, not fatal here:
+         * validation already proved the full set. */
+        { std::lock_guard<std::recursive_mutex> _l(g_mu);
+          G.wg_resident_reloaded += built; }
+        if (progress) progress(1.0f, ctx);
+        ac4_bake_log("wholegame118 resident reload built=%u bad=%u "
+                     "resident_mb=%llu cache=%zu cap_mb=%llu "
+                     "build_ms=%llu",
+                     built, bad,
+                     (unsigned long long)(G.wg_cache_bytes >> 20),
+                     G.wg_cache.size(),
+                     (unsigned long long)(cap >> 20),
+                     (unsigned long long)((mono_us_now() - t0) / 1000));
+        return (built || !G.wg_cache.empty()) ? 1 : 0;
+    }
     if (bad || built + start < total) return 0;
     /* State grid: depth compare x write x stencil, sampler
      * filter x address — objects every pass binds, built now
@@ -8264,6 +8360,12 @@ int ac4_metal_build_whole_game(void (*progress)(float, void *),
                  (unsigned long long)((mono_us_now() - t0) / 1000));
     return 1;
 }
+int ac4_metal_build_whole_game(void (*progress)(float, void *),
+                               void *ctx) {
+    return ac4_metal_build_whole_game_impl(progress, ctx, 0); }
+int ac4_metal_reload_whole_game_resident(
+        void (*progress)(float, void *), void *ctx) {
+    return ac4_metal_build_whole_game_impl(progress, ctx, 1); }
 uint32_t ac4_metal_recorded_pipeline_keys(Ac4PipelineKey *out, uint32_t max) {
     AC4_LOCK();
     uint32_t n = (uint32_t)std::min<size_t>(G.rec_keys.size(), max);
@@ -8337,11 +8439,28 @@ void ac4_metal_memory_pressure(int level) {
         }
     }
     G.fn_by_fnv.clear();
-    /* Phase116: whole-game resident cache is optional
-     * prebuilt work; pressure drops it whole (guest textures
-     * already adopted are separate Res objects, untouched). */
-    freed += G.wg_cache_bytes;
-    G.wg_cache.clear(); G.wg_lru.clear(); G.wg_cache_bytes = 0;
+    /* Phase118 graded wg eviction (was phase116 whole clear
+     * on any pressure): warn evicts oldest 50% of bytes,
+     * critical evicts down to a 128MB floor, never whole
+     * clear unless still over the floor (single huge entry).
+     * Guest textures already adopted are separate Res
+     * objects, untouched; pipeline policy above unchanged. */
+    { uint64_t target = ac4_metal_wg_pressure_target(
+          level, G.wg_cache_bytes);
+      uint64_t wg_before = G.wg_cache_bytes;
+      while (G.wg_cache_bytes > target && !G.wg_lru.empty() &&
+             (level >= 2 || G.wg_lru.size() > 1)) {
+          uint64_t victim = G.wg_lru.front();
+          auto vit = G.wg_cache.find(victim);
+          if (vit != G.wg_cache.end()) {
+              G.wg_cache_bytes -= std::min(G.wg_cache_bytes,
+                                           vit->second.bytes);
+              G.wg_cache.erase(vit);
+              G.wg_evicted++; G.wg_pressure_evicted++;
+          }
+          G.wg_lru.pop_front();
+      }
+      freed += wg_before - G.wg_cache_bytes; }
     G.stats.pressure_freed_mb += freed >> 20;
     fprintf(stderr,
         "[ac4-metal] memory pressure level=%d pipelines %zu->%zu "
@@ -8364,6 +8483,16 @@ void ac4_metal_stats(Ac4MetalStats *out) {
         last.wg_cache_mb = G.wg_cache_bytes >> 20;
         last.wg_adopted = G.wg_adopted;
         last.wg_evicted = G.wg_evicted;
+        last.wg_miss_mips = G.wg_miss_mips; /* phase118 */
+        last.wg_miss_fmt = G.wg_miss_fmt;
+        last.wg_miss_dims = G.wg_miss_dims;
+        last.wg_miss_noentry = G.wg_miss_noentry;
+        last.wg_adopt_bytes = G.wg_adopt_bytes;
+        last.wg_resident_reloaded = G.wg_resident_reloaded;
+        last.wg_pressure_evicted = G.wg_pressure_evicted;
+        last.map_coalesce_opp = G.map_coalesce_opp;
+        last.map_coalesce_bytes = G.map_coalesce_bytes;
+        /* bind_plan_cb_binds lives in G.stats, copied above */
         last.gpu_ms_sum = G.gpu_ms_sum.load(); /* phase86 */
         last.gpu_cb_n = G.gpu_cb_n.load();
         last.gpu_ms_max = G.gpu_ms_max.load();

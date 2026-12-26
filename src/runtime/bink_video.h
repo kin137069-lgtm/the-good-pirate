@@ -89,6 +89,14 @@ typedef struct {
     uint64_t uplay_save_remove, uplay_save_getsavegames;
     uint64_t uplay_ach_get, uplay_ach_earn, uplay_isowned;
     uint64_t uplay_startup, uplay_persisted, uplay_loaded;
+    /* Phase118 save evidence that survives log trim: last
+     * GetSavegames count, last Open slot/mode/ok, last Read
+     * want/off/got. Session line carries them every verdict. */
+    uint64_t save_last_getsavegames_count;
+    uint64_t save_last_open_slot, save_last_open_mode,
+             save_last_open_ok;
+    uint64_t save_last_read_want, save_last_read_off,
+             save_last_read_got;
 } Ac4BinkStats;
 void ac4_bink_stats(Ac4BinkStats *out);
 #ifdef __cplusplus

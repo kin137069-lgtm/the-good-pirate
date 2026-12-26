@@ -32,6 +32,9 @@ static void shader_cb(float f, void *ctx){
 static void wholegame_cb(float f, void *ctx){
     AC4Game *g=(__bridge AC4Game *)ctx;
     if(g.bakeProgress) g.bakeProgress(f, @"Building whole game textures");}
+static void wholegame_resident_cb(float f, void *ctx){
+    AC4Game *g=(__bridge AC4Game *)ctx;
+    if(g.bakeProgress) g.bakeProgress(f, @"Loading whole game textures");}
 @implementation AC4Game{ BOOL _running; }
 - (void)bootThreadMain{ [self bootThread]; }
 + (instancetype)shared{static AC4Game*s;static dispatch_once_t o;
@@ -77,20 +80,92 @@ static void wholegame_cb(float f, void *ctx){
     for(NSString *d in @[self.saveRoot,self.supportRoot])
         [fm createDirectoryAtPath:d withIntermediateDirectories:YES
                        attributes:nil error:nil];
-    /* Phase115 story save merged in IPA: copy bundled
-     * save_story/{1,2}.save into Documents/save only if
-     * absent — never overwrite Hamza's existing save. Guest
-     * reads them via UPLAY_SAVE_* shim (bootshims phase115),
-     * starting from playing/story, not cutscenes. */
+    /* Phase118 story-seed force-restore, versioned. Proven:
+     * guest DID query the seed (save tuple 4/4/6/2/2/0/1 ->
+     * 9/9/6/7/7/0/1) but blind autostart took the new-game
+     * route and 7 guest writes overwrote the seed; phase115
+     * copy-if-absent then never restored it. Now: seed
+     * identity (hash+size of both files) in a versioned
+     * marker; current Documents/save/{1,2}.save backed up
+     * timestamped before any overwrite; overwrite from
+     * save_story when marker mismatches, and on EVERY launch
+     * until a continue-proven flag exists (guest writes may
+     * have replaced the seed again). Flag is only created
+     * after phone proof of Continue loading the story, never
+     * auto-set here. Identical dst = no backup, no write. */
     { NSString *bundledSave=[NSBundle.mainBundle.bundlePath
           stringByAppendingPathComponent:@"save_story"];
+      NSMutableString *seedIdent=[NSMutableString stringWithString:@"v118"];
+      BOOL seedPresent=YES;
       for(NSString *name in @[@"1.save",@"2.save"]){
-          NSString *src=[bundledSave stringByAppendingPathComponent:name];
-          NSString *dst=[self.saveRoot stringByAppendingPathComponent:name];
-          if([fm fileExistsAtPath:src]&&![fm fileExistsAtPath:dst]){
-              [fm copyItemAtPath:src toPath:dst error:nil];
-              AC4Log(@"AC4 save115: story save %@ installed",name);
-          } } }
+          NSData *d=[NSData dataWithContentsOfFile:
+              [bundledSave stringByAppendingPathComponent:name]];
+          if(!d.length) seedPresent=NO;
+          [seedIdent appendFormat:@" %@=%llu/%016llx",name,
+              (unsigned long long)d.length,
+              (unsigned long long)ac4_fnv1a(d)]; }
+      NSString *marker=[self.saveRoot
+          stringByAppendingPathComponent:@".save118-seed-marker"];
+      NSString *proven=[self.saveRoot
+          stringByAppendingPathComponent:@".save118-continue-proven"];
+      BOOL continueProven=[fm fileExistsAtPath:proven];
+      NSString *have=[NSString stringWithContentsOfFile:marker
+          encoding:NSUTF8StringEncoding error:nil];
+      BOOL markerMatch=[have isEqualToString:seedIdent];
+      BOOL restore=seedPresent&&(!markerMatch||!continueProven);
+      AC4Log(@"AC4 save118: seed_present=%d marker_match=%d "
+             "continue_proven=%d restore=%d ident=%@",
+             seedPresent,markerMatch,continueProven,restore,seedIdent);
+      if(seedPresent) setenv("AC4_STORY_SEED","1",1);
+      if(restore){
+          NSDateFormatter *df=[NSDateFormatter new];
+          df.dateFormat=@"yyyyMMdd-HHmmss";
+          NSString *stamp=[df stringFromDate:[NSDate date]];
+          NSString *backupDir=nil;
+          for(NSString *name in @[@"1.save",@"2.save"]){
+              NSString *src=[bundledSave
+                  stringByAppendingPathComponent:name];
+              NSString *dst=[self.saveRoot
+                  stringByAppendingPathComponent:name];
+              NSData *seed=[NSData dataWithContentsOfFile:src];
+              NSData *cur=[NSData dataWithContentsOfFile:dst];
+              AC4Log(@"AC4 save118: %@ seed=%llu/%016llx "
+                     "cur=%llu/%016llx",name,
+                     (unsigned long long)seed.length,
+                     (unsigned long long)ac4_fnv1a(seed),
+                     (unsigned long long)cur.length,
+                     (unsigned long long)ac4_fnv1a(cur));
+              if([seed isEqualToData:cur]) continue;
+              if(cur.length){
+                  if(!backupDir){
+                      backupDir=[self.saveRoot
+                          stringByAppendingPathComponent:
+                          [NSString stringWithFormat:
+                              @"backup118-%@",stamp]];
+                      int n=1;
+                      while([fm fileExistsAtPath:backupDir])
+                          backupDir=[self.saveRoot
+                              stringByAppendingPathComponent:
+                              [NSString stringWithFormat:
+                                  @"backup118-%@-%d",stamp,++n]];
+                      [fm createDirectoryAtPath:backupDir
+                          withIntermediateDirectories:YES
+                          attributes:nil error:nil]; }
+                  [fm copyItemAtPath:dst toPath:
+                      [backupDir stringByAppendingPathComponent:name]
+                      error:nil];
+                  AC4Log(@"AC4 save118: backed up %@ to %@",
+                         name,backupDir.lastPathComponent); }
+              [fm removeItemAtPath:dst error:nil];
+              BOOL ok=[fm copyItemAtPath:src toPath:dst error:nil];
+              NSData *now=[NSData dataWithContentsOfFile:dst];
+              AC4Log(@"AC4 save118: restored %@ ok=%d now=%llu/%016llx",
+                     name,ok,(unsigned long long)now.length,
+                     (unsigned long long)ac4_fnv1a(now));
+          }
+          [seedIdent writeToFile:marker atomically:YES
+              encoding:NSUTF8StringEncoding error:nil];
+      } }
     NSString *exe=[self.gameRoot stringByAppendingPathComponent:@"AC4BFSP.exe"];
     if(![fm fileExistsAtPath:exe]){
         AC4Log(@"AC4 shell: game data missing at %@ (shell-only build)",exe);
@@ -485,7 +560,19 @@ static void wholegame_cb(float f, void *ctx){
           NSString *wgHave=[NSString stringWithContentsOfFile:wgMarker
               encoding:NSUTF8StringEncoding error:nil];
           if(scBytes&&[wgHave isEqualToString:wgWant]){
-              AC4Log(@"AC4 wholegame116: skipped, already built");
+              /* Phase118: validation marker separate from
+               * residency. Marker-skip used to leave wg cache
+               * empty every later launch (adoption impossible).
+               * Reload budget-capped resident subset with its
+               * own progress stage; marker/index untouched. */
+              AC4Log(@"AC4 wholegame116: validation skipped, "
+                     @"already built; resident reload118");
+              AC4StageSet("wholegame-resident-reload");
+              if(self.bakeProgress)
+                  self.bakeProgress(0.0,@"Loading whole game textures");
+              int rr=ac4_metal_reload_whole_game_resident(
+                  wholegame_resident_cb,(__bridge void *)self);
+              AC4LogBake(@"AC4 wholegame118 resident reload rc=%d",rr);
               if(self.bakeProgress)
                   self.bakeProgress(1.0,@"Building done");
           }else{

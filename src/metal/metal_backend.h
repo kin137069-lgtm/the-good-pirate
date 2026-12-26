@@ -535,6 +535,15 @@ void ac4_metal_trim_after_bake(void);
  * (bad=0) and states built; 0 otherwise (marker not written,
  * next launch resumes). */
 int ac4_metal_build_whole_game(void (*progress)(float, void *), void *ctx);
+/* Phase118: per-launch resident reload, separate from the
+ * whole-game validation marker. Marker-skip launches used to
+ * leave the wg cache empty, so adoption could never happen
+ * after the first launch. Reloads first sidecar entries
+ * until the texture budget cap; never rewrites the index or
+ * validation progress. Returns 1 when resident cache loaded
+ * (or already resident), 0 when unavailable. */
+int ac4_metal_reload_whole_game_resident(
+    void (*progress)(float, void *), void *ctx);
 uint32_t ac4_metal_live_pipelines(void);
 /* Phase 58 crash guard: iOS memory warning / dispatch-source pressure.
  * level 1 = warning, 2 = critical. Evicts pipeline/function caches and
@@ -1182,6 +1191,14 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase116 whole-game resident cache. */
                  uint64_t wg_cache_count, wg_cache_mb,
                           wg_adopted, wg_evicted;
+                 /* phase118: wg adoption miss reasons + bytes,
+                  * resident reloads, map-coalesce opportunity
+                  * (counters only), bind-plan CB-always binds. */
+                 uint64_t wg_miss_mips, wg_miss_fmt, wg_miss_dims,
+                          wg_miss_noentry, wg_adopt_bytes,
+                          wg_resident_reloaded, wg_pressure_evicted,
+                          map_coalesce_opp, map_coalesce_bytes,
+                          bind_plan_cb_binds;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -1286,6 +1303,74 @@ static inline uint32_t ac4_metal_budget_mip_want(uint32_t want,
         uint64_t resident,uint64_t add,uint64_t budget){
     if(budget&&resident+add>budget&&want<2) return want+1;
     return want; }
+/* Phase118 pure helpers (host-tested).
+ * WG geometry must mirror the guest create exactly (phase85
+ * guest geometry guarded, cache side fixed): guest halved
+ * dims w/ht, maxmips=floor(log2(max(w,ht)))+1 on the HALVED
+ * dims, mips=min(guest_mip_levels or maxmips, maxmips), then
+ * mips-=drop. Cache side previously used e.mips-drop with no
+ * maxmips clamp, so entries whose chain exceeded the halved
+ * maxmips never adopted (mips mismatch). wg_mips here =
+ * min(e_mips, maxmips(halved)) - drop; e_mips=0 means full
+ * chain (guest mip_levels=0), i.e. maxmips+drop before drop.
+ * Drop rule unchanged: quality 0->2, 1->1, sampled >512. */
+static inline uint32_t ac4_metal_maxmips(uint32_t w,uint32_t h){
+    uint32_t m=w>h?w:h, n=1; if(!m)m=1;
+    while(m>1){ m>>=1; n++; } return n; }
+static inline void ac4_metal_wg_geometry(uint32_t ew,uint32_t eh,
+        uint32_t e_mips,uint32_t quality,
+        uint32_t *out_w,uint32_t *out_h,
+        uint32_t *out_mips,uint32_t *out_drop){
+    uint32_t want=quality==0?2u:quality==1?1u:0u;
+    uint32_t gm=e_mips?e_mips:1u;
+    uint32_t drop=(want&&(ew>512||eh>512)&&gm>want)?want:0u;
+    uint32_t w=ew?ew:1u, h=eh?eh:1u;
+    for(uint32_t i=0;i<drop;i++){ w=w/2?w/2:1u; h=h/2?h/2:1u; }
+    uint32_t mm=ac4_metal_maxmips(w,h);
+    uint32_t chain=e_mips?e_mips:mm+drop;
+    uint32_t mips=(chain<mm?chain:mm);
+    mips=mips>drop?mips-drop:1u;
+    if(out_w)*out_w=w;
+    if(out_h)*out_h=h;
+    if(out_mips)*out_mips=mips;
+    if(out_drop)*out_drop=drop; }
+/* Graded pressure target for wg cache bytes: warn (1) evict
+ * oldest 50%, critical (2) evict down to a 128MB floor,
+ * never a whole clear unless still over the floor. */
+static inline uint64_t ac4_metal_wg_pressure_target(int level,
+        uint64_t bytes){
+    if(level>=2){ uint64_t f=128ull<<20;
+        return bytes<f?bytes:f; }
+    if(level==1) return bytes/2;
+    return bytes; }
+/* Adoption miss reason: 0 adopt, 1 mips, 2 fmt, 3 dims
+ * (w/h/slices), 4 noentry. First mismatch in
+ * noentry>fmt>dims>mips order so one create counts once. */
+static inline int ac4_metal_wg_miss_reason(int has_entry,
+        int fmt_ok,int dims_ok,int mips_ok){
+    if(!has_entry) return 4;
+    if(!fmt_ok) return 2;
+    if(!dims_ok) return 3;
+    if(!mips_ok) return 1;
+    return 0; }
+/* Budget residency counts guest textures + wg cache (phase118:
+ * wg bytes were invisible to the gates, so total residency
+ * streamed past budget). Saturating add. */
+static inline uint64_t ac4_metal_budget_resident(
+        uint64_t tex_bytes,uint64_t wg_bytes){
+    uint64_t s=tex_bytes+wg_bytes;
+    return s<tex_bytes?~(uint64_t)0:s; }
+/* Map coalesce opportunity (counters only phase118): a rename
+ * Map of a resource whose previous rename slice was unmapped
+ * in the same encode epoch, with no CB commit since, could
+ * reuse that slice because no draw/dispatch encoded against
+ * it yet. Not implemented as reuse: the reader set (copy/
+ * clear/UAV/deferred replay/committed CB) is not provably
+ * closed host-side, so this only proves the opportunity. */
+static inline int ac4_metal_map_coalesce_opp(int ring_valid,
+        uint64_t prev_epoch,uint64_t epoch,
+        uint64_t prev_commit,uint64_t commit){
+    return ring_valid&&prev_epoch==epoch&&prev_commit==commit; }
 /* Round7 recipe blend: PipeRecipe blend_words stride 7/RT has
  * no slot for BlendOpAlpha (parse_blend word o+6), so exact
  * recipes prebuilt alpha blend op=Add always. Pack op_a into

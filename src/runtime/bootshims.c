@@ -3569,6 +3569,9 @@ void ac4_boot_UPLAY_SAVE_Open(Cpu*c){
                 ok=1; break; }
         }
     }
+    __sync_lock_test_and_set(&bink_stats.save_last_open_slot,slot);
+    __sync_lock_test_and_set(&bink_stats.save_last_open_mode,mode);
+    __sync_lock_test_and_set(&bink_stats.save_last_open_ok,(uint64_t)ok);
     fprintf(stderr,"AC4 UPLAY_SAVE_Open115 slot=%u mode=%u ok=%d\n",
             slot,mode,ok);
     uplay_log(c,"UPLAY_SAVE_Open",ok); ret_c(c,ok?1:0); }
@@ -3627,6 +3630,9 @@ void ac4_boot_UPLAY_SAVE_Read(Cpu*c){
         }
     }
     if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),got);
+    __sync_lock_test_and_set(&bink_stats.save_last_read_want,arg(c,1));
+    __sync_lock_test_and_set(&bink_stats.save_last_read_off,arg(c,2));
+    __sync_lock_test_and_set(&bink_stats.save_last_read_got,got);
     fprintf(stderr,"AC4 UPLAY_SAVE_Read115 want=%u off=%u got=%u ok=%d\n",
             arg(c,1),arg(c,2),got,ok);
     uplay_log(c,"UPLAY_SAVE_Read",ok); ret_c(c,ok?1:0); }
@@ -3706,6 +3712,8 @@ void ac4_boot_UPLAY_SAVE_GetSavegames(Cpu*c){
         mem_w32(c,uplay_save_list+4,items);
     }
     if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),uplay_save_list);
+    __sync_lock_test_and_set(
+        &bink_stats.save_last_getsavegames_count,count);
     fprintf(stderr,"AC4 UPLAY_SAVE_GetSavegames115 count=%u\n",count);
     uplay_log(c,"UPLAY_SAVE_GetSavegames",1); ret_c(c,1); }
 

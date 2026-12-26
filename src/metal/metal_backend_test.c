@@ -1077,5 +1077,51 @@ int main(void){
    assert(after.latency_value==1);
    assert(after.swap_getbuffer_bad-before.swap_getbuffer_bad==1);
    assert(ac4_metal_is_background()==0); }
+ { /* phase118 wg geometry mirrors guest: min(e.mips,
+    * maxmips(halved))-drop, upload only wg_mips */
+   uint32_t w=0,h=0,mips=0,drop=0;
+   /* 2048x2048 chain11 tex1: halved1024 maxmips11 ->10 */
+   ac4_metal_wg_geometry(2048,2048,11,1,&w,&h,&mips,&drop);
+   assert(w==1024&&h==1024&&drop==1&&mips==10);
+   /* 600x600 chain11 tex1: halved300 maxmips9 ->8 (old wg
+    * gave 10, never adopted) */
+   ac4_metal_wg_geometry(600,600,11,1,&w,&h,&mips,&drop);
+   assert(w==300&&h==300&&drop==1&&mips==8);
+   /* partial chain 5, tex1: min(5,11)-1=4 */
+   ac4_metal_wg_geometry(2048,1024,5,1,&w,&h,&mips,&drop);
+   assert(w==1024&&h==512&&mips==4);
+   /* tex0 drop2: 2048 chain11 halved512 maxmips10 ->8 */
+   ac4_metal_wg_geometry(2048,2048,11,0,&w,&h,&mips,&drop);
+   assert(w==512&&drop==2&&mips==8);
+   /* small <=512 no drop, chain clamped to maxmips */
+   ac4_metal_wg_geometry(512,512,11,1,&w,&h,&mips,&drop);
+   assert(w==512&&drop==0&&mips==10);
+   /* tex2 no drop; e_mips=0 full chain = maxmips(halved) */
+   ac4_metal_wg_geometry(1024,1024,0,2,&w,&h,&mips,&drop);
+   assert(drop==0&&mips==11);
+   /* e_mips=0: guest gm=1 so no drop, mips=maxmips */
+   ac4_metal_wg_geometry(1024,1024,0,1,&w,&h,&mips,&drop);
+   assert(w==1024&&drop==0&&mips==11);
+   assert(ac4_metal_maxmips(1,1)==1);
+   assert(ac4_metal_maxmips(300,300)==9);
+   /* graded pressure target */
+   assert(ac4_metal_wg_pressure_target(1,400ull<<20)==200ull<<20);
+   assert(ac4_metal_wg_pressure_target(2,400ull<<20)==128ull<<20);
+   assert(ac4_metal_wg_pressure_target(2,64ull<<20)==64ull<<20);
+   assert(ac4_metal_wg_pressure_target(0,400ull<<20)==400ull<<20);
+   /* miss reasons first-mismatch order */
+   assert(ac4_metal_wg_miss_reason(0,0,0,0)==4);
+   assert(ac4_metal_wg_miss_reason(1,0,0,0)==2);
+   assert(ac4_metal_wg_miss_reason(1,1,0,0)==3);
+   assert(ac4_metal_wg_miss_reason(1,1,1,0)==1);
+   assert(ac4_metal_wg_miss_reason(1,1,1,1)==0);
+   /* budget residency counts wg, saturates */
+   assert(ac4_metal_budget_resident(100,50)==150);
+   assert(ac4_metal_budget_resident(~0ull-10,50)==~0ull);
+   /* map coalesce opportunity predicate */
+   assert(ac4_metal_map_coalesce_opp(1,7,7,3,3)==1);
+   assert(ac4_metal_map_coalesce_opp(1,7,8,3,3)==0);
+   assert(ac4_metal_map_coalesce_opp(1,7,7,3,4)==0);
+   assert(ac4_metal_map_coalesce_opp(0,7,7,3,3)==0); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

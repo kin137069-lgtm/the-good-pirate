@@ -1296,7 +1296,10 @@ static NSString *AC4BuildVer(void){
                "v101=ringbind%llu/segnew%llu/noovren%llu/noovback%llu "
                "v102=vboob%llu/excess%llu/ibscan%llu/ibunscan%llu/instoob%llu "
                "v104=ibhit%llu/ibmiss%llu/ibsaved%llu/skiptrig%llu/skipmap%llu/skipfr%llu "
-               "v105=qtop%llu/qadd%llu/opwrap%llu v107=padbuf%llu/padsavedkb%llu v108=hold%llu/rel%llu v110=holdin%llu/framegpu%llu/tinycb%llu v111=clearpend%llu/skipcb%llu/reentry%llu/holdmax%llu v113=worstgpu%llu/worstpres%llu/firsterr%llu/tornskip%llu/encodeus%llu/stale%llu v114=hazard_untracked_ring1/enc_sample32/built%llu/firsterr_topkey%016llx v116=wgcache%llu/wgmb%llu/wgadopt%llu/wgevict%llu",
+               "v105=qtop%llu/qadd%llu/opwrap%llu v107=padbuf%llu/padsavedkb%llu v108=hold%llu/rel%llu v110=holdin%llu/framegpu%llu/tinycb%llu v111=clearpend%llu/skipcb%llu/reentry%llu/holdmax%llu v113=worstgpu%llu/worstpres%llu/firsterr%llu/tornskip%llu/encodeus%llu/stale%llu v114=hazard_untracked_ring1/enc_sample32/built%llu/firsterr_topkey%016llx v116=wgcache%llu/wgmb%llu/wgadopt%llu/wgevict%llu "
+               "v118save=open%llu/close%llu/read%llu/write%llu/setname%llu/remove%llu/getsg%llu lastgetsg%llu lastopen%llu/%llu/%llu lastread%llu/%llu/%llu "
+               "v118wg=missmips%llu/missfmt%llu/missdims%llu/missnoentry%llu/adoptmb%llu/reloaded%llu/pressevict%llu "
+               "v118traffic=bp_skip%llu/bp_miss%llu/bp_cbbinds%llu/mapcoal_opp%llu/mapcoal_kb%llu",
               AC4BuildVer(),(unsigned long long)st.presents,
               (unsigned long long)_maxPresents,_fps,_maxFps,
               ramMB,_maxRamMB,watch,blocks,fpsv,ramv,sound,
@@ -1353,7 +1356,33 @@ static NSString *AC4BuildVer(void){
               (unsigned long long)st.wg_cache_count,
               (unsigned long long)st.wg_cache_mb,
               (unsigned long long)st.wg_adopted,
-              (unsigned long long)st.wg_evicted];
+              (unsigned long long)st.wg_evicted,
+              (unsigned long long)bk.uplay_save_open,
+              (unsigned long long)bk.uplay_save_close,
+              (unsigned long long)bk.uplay_save_reads,
+              (unsigned long long)bk.uplay_save_writes,
+              (unsigned long long)bk.uplay_save_setname,
+              (unsigned long long)bk.uplay_save_remove,
+              (unsigned long long)bk.uplay_save_getsavegames,
+              (unsigned long long)bk.save_last_getsavegames_count,
+              (unsigned long long)bk.save_last_open_slot,
+              (unsigned long long)bk.save_last_open_mode,
+              (unsigned long long)bk.save_last_open_ok,
+              (unsigned long long)bk.save_last_read_want,
+              (unsigned long long)bk.save_last_read_off,
+              (unsigned long long)bk.save_last_read_got,
+              (unsigned long long)st.wg_miss_mips,
+              (unsigned long long)st.wg_miss_fmt,
+              (unsigned long long)st.wg_miss_dims,
+              (unsigned long long)st.wg_miss_noentry,
+              (unsigned long long)(st.wg_adopt_bytes>>20),
+              (unsigned long long)st.wg_resident_reloaded,
+              (unsigned long long)st.wg_pressure_evicted,
+              (unsigned long long)st.bind_plan_skip,
+              (unsigned long long)st.bind_plan_miss,
+              (unsigned long long)st.bind_plan_cb_binds,
+              (unsigned long long)st.map_coalesce_opp,
+              (unsigned long long)(st.map_coalesce_bytes>>10)];
           AC4SessionAppend(sess); AC4Log(@"%@",sess); }
         _vErr = st.cb_errors; _vDisc = st.discarded_frames;
         _vGpuSum = st.gpu_ms_sum; _vGpuN = st.gpu_cb_n;

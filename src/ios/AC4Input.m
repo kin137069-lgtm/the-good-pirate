@@ -3,6 +3,7 @@
 #import <GameController/GameController.h>
 #include "input_state.h"
 #include <string.h>
+#include <stdlib.h> /* phase118 getenv story seed */
 #include <math.h>
 /* Phase 29: all state lives in the portable input_state bridge that
  * bootshims GetDeviceState/XInputGetState read; this class is only the
@@ -139,8 +140,21 @@ static float dz(float v){ float a=fabsf(v);
      * is never auto-pressed. Any manual input cancels at once
      * and the normal menu works exactly as before (fallback).
      * Not a video skip: guest logic runs the real scene. */
+    /* Phase118: story seed present -> autostart stops at the
+     * Animus menu. Blind 14-pulse route proved new-game:
+     * pulses past title chose it and guest writes overwrote
+     * the seed. Cap pulses title-only (6: disclaimer/logo
+     * ate pulses 1-5 in Video53, first effective pulse is
+     * title press-any-key); Hamza then picks Continue
+     * manually. No seed = exact prior 14-pulse route.
+     * Manual cancel unchanged either way. */
+    BOOL storySeed=getenv("AC4_STORY_SEED")!=NULL;
+    int autoCap=storySeed?6:14;
+    AC4Log(@"AC4 autostart118: story_seed=%d pulse_cap=%d%@",
+           storySeed,autoCap,
+           storySeed?@" (title only, stop at Animus menu)":@"");
     _autoActive=YES;_autoPulses=0;
-    for(int i=0;i<14;i++){
+    for(int i=0;i<autoCap;i++){
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
             (int64_t)((18.0+i*3.0)*NSEC_PER_SEC)),
             dispatch_get_main_queue(),^{
@@ -149,7 +163,8 @@ static float dz(float v){ float a=fabsf(v);
             [self setPadButton:AC4_PAD_A down:YES];
             [self setKey:AC4_DIK_SPACE down:YES];
             [self setKey:AC4_DIK_RETURN down:YES];
-            AC4Log(@"AC4 autostart: confirm pulse %d/14",self->_autoPulses);
+            AC4Log(@"AC4 autostart: confirm pulse %d/%d",
+                   self->_autoPulses,autoCap);
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
                 (int64_t)(0.3*NSEC_PER_SEC)),
                 dispatch_get_main_queue(),^{
@@ -158,7 +173,7 @@ static float dz(float v){ float a=fabsf(v);
                 [self setKey:AC4_DIK_SPACE down:NO];
                 [self setKey:AC4_DIK_RETURN down:NO];
                 self->_autoPulse=NO;
-                if(self->_autoPulses>=14&&self->_autoActive){
+                if(self->_autoPulses>=autoCap&&self->_autoActive){
                     self->_autoActive=NO;
                     AC4Log(@"AC4 autostart: window done, manual control");}});
         });}}
