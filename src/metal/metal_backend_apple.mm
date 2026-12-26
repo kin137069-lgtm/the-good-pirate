@@ -3402,7 +3402,11 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
       ResPtr layout19 = (c.layout_res_h == c.layout)
           ? c.layout_res : find_res(c.layout); /* no cache-hit inflation */
       if (layout19) for (auto &e : layout19->elems)
-          if (e.slot < 16) used19 |= 1u << e.slot;
+          /* Phase122: descriptor clamps slot>=16 to 15, so
+           * buffer15 is used even if no slot15 elem exists;
+           * without this a missing VB15 left a stale buffer
+           * bound at 15 for the clamped attribute. */
+          used19 |= 1u << ac4_metal_guard_slot(e.slot);
       for (int slot = 0; slot < 16; slot++) {
         if (!(used19 & (1u << slot))) continue;
         if (c.vb[slot].h) continue;
@@ -3689,25 +3693,38 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
 }
 /* Phase103 vertex-fetch OOB guard (see metal_backend.h).
  * Returns true = skip this draw. lo/hi = vertex span the
- * draw will fetch (hi exclusive). Unbound slots (zero
- * placeholder) and layout-less draws stay unguarded exact
- * prior; only bound VB slots with layout elems cap it. */
+ * draw will fetch (hi exclusive). Layout-less draws stay
+ * unguarded exact prior; bound VB slots cap at guest
+ * size, unbound slots at the 16MB placeholder (phase121),
+ * elem geometry mirrors the descriptor (phase122). */
 bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
                      uint32_t instances, uint32_t start_instance) {
     ResPtr layout = (c.layout_res_h == c.layout)
         ? c.layout_res : find_res(c.layout);
     if (!layout || layout->elems.empty()) return false;
     uint32_t need_v[16] = {}, need_i[16] = {}, step_i[16] = {};
+    /* Phase122: mirror descriptor geometry (see header):
+     * slot clamped to 15, append offsets resolved in elem
+     * order with the same next[] tracking as
+     * ac4_metal_resolve_append (raw slot clamped to 31,
+     * DXGI bytes). Was: slot>=16 skipped, append = 0. */
+    uint32_t append_next[32] = {};
     for (auto &e : layout->elems) {
-        if (e.slot >= 16) continue;
         uint32_t bytes = vertex_format_bytes(vertex_format(e.format));
         if (!bytes) bytes = 16;
-        uint32_t end = (e.offset == 0xffffffffu ? 0 : e.offset) + bytes;
+        uint32_t raw = e.slot < 32u ? e.slot : 31u;
+        uint32_t end = ac4_metal_guard_elem_end(
+            e.offset, bytes, append_next[raw]);
+        uint32_t abytes = ac4_metal_dxgi_vertex_bytes(e.format);
+        if (!abytes) abytes = 16;
+        append_next[raw] = (e.offset == 0xffffffffu
+            ? append_next[raw] : e.offset) + abytes;
+        uint32_t slot = ac4_metal_guard_slot(e.slot);
         if (e.slot_class == 1) {
-            need_i[e.slot] = std::max(need_i[e.slot], end);
-            step_i[e.slot] = std::max(step_i[e.slot],
+            need_i[slot] = std::max(need_i[slot], end);
+            step_i[slot] = std::max(step_i[slot],
                                       std::max(1u, e.step_rate));
-        } else need_v[e.slot] = std::max(need_v[e.slot], end);
+        } else need_v[slot] = std::max(need_v[slot], end);
     }
     auto slot_cap = [&](int slot, uint32_t need) -> uint64_t {
         if (!need) return AC4_VB_UNGUARDED;

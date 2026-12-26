@@ -1718,6 +1718,23 @@ static inline uint64_t ac4_metal_placeholder_vb_capacity(
         uint32_t stride,uint32_t need){
     return ac4_metal_vb_capacity(
         AC4_PLACEHOLDER_BUF_BYTES,0,stride,need); }
+/* Phase122: fetch guard must mirror the vertex descriptor
+ * it guards. Descriptor (render_desc) clamps elem slot to
+ * 15 (buffer 30-15) and resolves append offsets
+ * (ac4_metal_resolve_append); the guard skipped slot>=16
+ * elems and treated append offset as 0, so need/stride
+ * were undercounted and a fetch past the bound VB15 (or
+ * past the append-resolved elem end) passed the guard =
+ * page-fault class (1.17 scene err48 code3; layout
+ * slot>=16/append occurrence in that run unproven, this
+ * closes the proven code mismatch, not a claimed slot).
+ * In-bounds draws exact prior. */
+static inline uint32_t ac4_metal_guard_slot(uint32_t slot){
+    return slot<15u?slot:15u; }
+static inline uint32_t ac4_metal_guard_elem_end(
+        uint32_t offset,uint32_t bytes,uint32_t append_next){
+    uint32_t off=offset==0xffffffffu?append_next:offset;
+    return off+bytes; }
 static inline int ac4_metal_fetch_oob(
         int64_t lo,int64_t hi,uint64_t capacity){
     /* hi exclusive */

@@ -87,6 +87,21 @@ int main(void){
  assert(ac4_metal_fetch_oob(0,(1u<<20)+1,
      ac4_metal_placeholder_vb_capacity(16,16)));
  assert(ac4_metal_placeholder_vb_capacity(0,16)==0);
+ /* phase122 guard mirrors descriptor: slot>=16 clamps to
+  * 15, append offset resolves instead of 0. Old guard on
+  * a 1600B VB15 stride16 with a clamped/append elem need
+  * 64: need16/stride16 cap100, draw hi50 passed and
+  * fetched past the allocation. New: need64 raises
+  * stride to 64, cap25, hi50 OOB, hi25 in bounds. */
+ assert(ac4_metal_guard_slot(0)==0&&ac4_metal_guard_slot(15)==15);
+ assert(ac4_metal_guard_slot(16)==15&&ac4_metal_guard_slot(31)==15);
+ assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
+ assert(ac4_metal_guard_elem_end(32,16,48)==48);
+ assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
+ assert(ac4_metal_vb_capacity(1600,0,64,64)==25);
+ assert(!ac4_metal_fetch_oob(0,50,100));
+ assert(ac4_metal_fetch_oob(0,50,25));
+ assert(!ac4_metal_fetch_oob(0,25,25));
  /* round3 log gate exactness */
  assert(ac4_metal_log_gate(1)&&ac4_metal_log_gate(3));
  assert(!ac4_metal_log_gate(4)&&!ac4_metal_log_gate(999));
