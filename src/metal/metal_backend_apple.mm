@@ -3426,10 +3426,14 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         NSUInteger guest_len = 0;
         if (vr && vr->ring_valid && vr->ring_buf) {
             b = vr->ring_buf; boff += vr->ring_offset;
-            guest_len = vr->bdesc.byte_width;
+            /* Phase125: cap at allocation/ring avail. */
+            guest_len = (NSUInteger)ac4_metal_guest_len(
+                vr->bdesc.byte_width,
+                ac4_metal_ring_avail(b.length, vr->ring_offset));
         } else {
             ResPtr owner; b = buf_of(c.vb[slot].h, &owner);
-            guest_len = b ? b.length : 0;
+            guest_len = b ? (NSUInteger)ac4_metal_guest_len(
+                owner ? owner->bdesc.byte_width : 0, b.length) : 0;
         }
         if (b && c.vb[slot].offset < guest_len && boff < b.length)
             bc_set_buf(enc, true, b, boff, (NSUInteger)ac4_metal_vb_buffer_index(slot));
@@ -3741,15 +3745,21 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
         ResPtr vr = c.vb[slot].res;
         uint64_t guest_len = 0;
         if (vr && vr->ring_valid && vr->ring_buf)
-            guest_len = vr->bdesc.byte_width;
+            /* Phase125: cap at ring avail (see header). */
+            guest_len = ac4_metal_guest_len(
+                vr->bdesc.byte_width,
+                ac4_metal_ring_avail(vr->ring_buf.length,
+                                     vr->ring_offset));
         else {
             ResPtr owner; id<MTLBuffer> b =
                 buf_of(c.vb[slot].h, &owner);
             if (!b)
                 return ac4_metal_placeholder_vb_capacity(
                     stride, need);
-            guest_len = (owner && owner->bdesc.byte_width)
-                ? owner->bdesc.byte_width : b.length;
+            /* Phase125: allocation clamped 256MB at create;
+             * raw byte_width overstates capacity past it. */
+            guest_len = ac4_metal_guest_len(
+                owner ? owner->bdesc.byte_width : 0, b.length);
         }
         return ac4_metal_vb_capacity(guest_len,
             c.vb[slot].offset, stride, need);
@@ -3984,7 +3994,10 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         ResPtr ibr = (c.ib_res_h == c.ib) ? c.ib_res : nullptr;
         if (ibr && ibr->ring_valid && ibr->ring_buf) {
             ib = ibr->ring_buf; slice_off = ibr->ring_offset;
-            guest_len = ibr->bdesc.byte_width;
+            /* Phase125: cap at ring avail (see header). */
+            guest_len = (NSUInteger)ac4_metal_guest_len(
+                ibr->bdesc.byte_width,
+                ac4_metal_ring_avail(ib.length, slice_off));
             G.stats.res_cache_hits++;
         } else if (ac4_metal_ib_cache_hit(G.ib_cache_h, c.ib) &&
             G.ib_cache_buf) {

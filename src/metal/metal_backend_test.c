@@ -103,6 +103,21 @@ int main(void){
  assert(ac4_metal_vb_buffer_index(31)==14);
  { int i; for(i=0;i<32;i++)
      assert(ac4_metal_vb_buffer_index(i)!=15); }
+ /* phase125 guest len capped at allocation: VB declared
+  * 512MB, allocation clamped 256MB+4KB pad: old guard
+  * cap used 512MB (fetch past allocation passed), new
+  * uses alloc. Normal/pad/zero-width exact prior. Ring
+  * avail = buf end - ring_offset, saturating at 0. */
+ assert(ac4_metal_guest_len(512ull<<20,(256ull<<20)+4096)
+     ==(256ull<<20)+4096);
+ assert(ac4_metal_guest_len(1600,1600+4096)==1600);
+ assert(ac4_metal_guest_len(0,1234)==1234);
+ assert(ac4_metal_ring_avail(10000,9000)==1000);
+ assert(ac4_metal_ring_avail(10000,10000)==0);
+ assert(ac4_metal_ring_avail(10000,11000)==0);
+ assert(ac4_metal_vb_capacity(
+     ac4_metal_guest_len(512ull<<20,(256ull<<20)+4096),
+     0,16,16)==((256ull<<20)+4096)/16);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

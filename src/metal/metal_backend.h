@@ -1749,6 +1749,26 @@ static inline uint32_t ac4_metal_guard_slot(uint32_t slot){
  * exact prior (30-slot = 30..16). */
 static inline uint32_t ac4_metal_vb_buffer_index(uint32_t slot){
     return slot>=15u?14u:30u-slot; }
+/* Phase125: guard/bind guest length must not exceed the
+ * actual allocation. create_buffer clamps allocation to
+ * 256MB (bytes=min(max(16,byte_width),256MB)+pad), but
+ * fetch_oob_guard used raw bdesc.byte_width, so a VB
+ * declared >256MB capped fetch past the clamped
+ * allocation = page-fault class (guest_buf_len already
+ * mins for lens; guard/bind did not). Ring slices: cap
+ * at bytes actually available from ring_offset to the
+ * ring buffer end. Normal buffers exact prior:
+ * byte_width <= allocation (pad only grows it), ring
+ * slice avail >= byte_width. Occurrence >256MB VB in
+ * 1.17 unproven; closes proven mismatch, not claimed
+ * as that fault. */
+static inline uint64_t ac4_metal_guest_len(
+        uint64_t byte_width,uint64_t alloc_len){
+    if(!byte_width) return alloc_len;
+    return byte_width<alloc_len?byte_width:alloc_len; }
+static inline uint64_t ac4_metal_ring_avail(
+        uint64_t buf_len,uint64_t ring_offset){
+    return buf_len>ring_offset?buf_len-ring_offset:0; }
 static inline uint32_t ac4_metal_guard_elem_end(
         uint32_t offset,uint32_t bytes,uint32_t append_next){
     uint32_t off=offset==0xffffffffu?append_next:offset;
