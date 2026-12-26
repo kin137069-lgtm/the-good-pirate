@@ -1131,6 +1131,15 @@ int main(void){
    assert(ac4_metal_wg_budget_add(100,100,0)==100);
    assert(ac4_metal_wg_budget_add(120,100,1)==20);
    assert(ac4_metal_wg_budget_add(80,100,1)==0);
+   /* phase119 bind-plan exact inputs: only PS UAV buffer
+    * slots buffer(24+slot) slot<7 feed the skipped lens;
+    * CB(0-13)/lens15/SRV buf(16-23)/UAV tex bits excluded */
+   assert(ac4_metal_bind_plan_uav_lens_mask(0)==0);
+   assert(ac4_metal_bind_plan_uav_lens_mask(1u<<24)==1u);
+   assert(ac4_metal_bind_plan_uav_lens_mask(1u<<30)==0x40u);
+   assert(ac4_metal_bind_plan_uav_lens_mask(
+       (1u<<0)|(1u<<15)|(1u<<19)|(1u<<26))==0x4u);
+   assert(ac4_metal_bind_plan_uav_lens_mask(0xffffffffu)==0x7fu);
    /* phase119 wg texture type vs guest type */
    assert(ac4_metal_wg_tex_type(6,512,512)==2);
    assert(ac4_metal_wg_tex_type(6,512,256)==1);

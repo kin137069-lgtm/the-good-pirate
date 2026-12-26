@@ -3193,6 +3193,18 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
      * are the hashed SRV/sampler/shader set; placeholder
      * split not isolated, kept inside the plan). UAV/VB
      * loops below unchanged. No pass reordering.
+     * Phase119 exact inputs: hash only what the skipped
+     * block reads. VB/layout/all-15-UAV were hashed but
+     * are applied outside the plan every draw (VB loop,
+     * pipeline, UAV loop + UAV class placeholders), so a
+     * mesh-only change missed the plan and redid the
+     * SRV/sampler/class scans for identical desired
+     * state (1.16 bindplan skip8954/miss214837). Only
+     * PS-declared UAV buffer slots feed the skipped lens
+     * (ac4_metal_bind_plan_uav_lens_mask). Final encoder
+     * state identical by construction; note_tex_read
+     * repeats within one encoder are idempotent (the
+     * store-track pending entry cannot change mid-pass).
      * Unparsed shaders never skip. Verdict bind_plan_skip. */
     uint64_t bp_hash = 0; bool bp_ok = false, bp_hit = false;
     if (vsh_in && psh_in && vsh_in->slots_parsed &&
@@ -3203,7 +3215,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             h ^= v + 0x9e3779b97f4a7c15ull; h *= 1099511628211ull; };
         mix((uint64_t)(uintptr_t)vsh_in.get());
         mix((uint64_t)(uintptr_t)psh_in.get());
-        mix(c.layout);
+        /* phase119: layout/VB not hashed (outside plan). */
         const ResPtr *shs[2] = {&vsh_in, &psh_in};
         int stages[2] = {AC4_STAGE_VS, AC4_STAGE_PS};
         for (int si = 0; si < 2; si++) {
@@ -3219,10 +3231,11 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             while (smm) { int s = __builtin_ctz(smm); smm &= smm - 1;
                 mix(c.sampler[stage][s]); }
         }
-        for (int s = 0; s < 15; s++) mix(c.om_uav[s]);
-        for (int s = 0; s < 16; s++) {
-            mix(c.vb[s].h); mix(c.vb[s].offset); mix(c.vb[s].stride);
-        }
+        /* phase119: only lens-feeding UAV buffer slots. */
+        { uint32_t um = ac4_metal_bind_plan_uav_lens_mask(
+              psh_in->slot_buf_mask);
+          while (um) { int s = __builtin_ctz(um); um &= um - 1;
+              mix(c.om_uav[s]); } }
         bp_hash = h; bp_ok = true;
         bp_hit = G.bind_plan_valid && G.bind_plan_hash == h &&
                  G.bind_plan_gen == G.res_gen;

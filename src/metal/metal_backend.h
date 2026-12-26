@@ -1395,6 +1395,20 @@ static inline int ac4_metal_map_coalesce_opp(int ring_valid,
         uint64_t prev_epoch,uint64_t epoch,
         uint64_t prev_commit,uint64_t commit){
     return ring_valid&&prev_epoch==epoch&&prev_commit==commit; }
+/* Phase119 bind-plan exact inputs: the plan skips only
+ * SRV/sampler binds, class placeholders and buffer lens.
+ * Of the OM UAVs, only PS-declared UAV *buffer* slots
+ * (buffer(24+slot), slot<7) feed the lens; UAV binds and
+ * UAV class placeholders run outside the plan every draw,
+ * as do the VB loop, layout/pipeline and CB binds
+ * (phase118). Hashing VB/layout/all-15-UAV therefore
+ * missed the plan on draws whose skipped state was
+ * identical (1.16: bindplan skip8954/miss214837,
+ * ph_srv cache hits1440776). Mask of om_uav slots whose
+ * handle must enter the plan hash. */
+static inline uint32_t ac4_metal_bind_plan_uav_lens_mask(
+        uint32_t ps_slot_buf_mask){
+    return (ps_slot_buf_mask>>24)&0x7fu; }
 /* Round7 recipe blend: PipeRecipe blend_words stride 7/RT has
  * no slot for BlendOpAlpha (parse_blend word o+6), so exact
  * recipes prebuilt alpha blend op=Add always. Pack op_a into
