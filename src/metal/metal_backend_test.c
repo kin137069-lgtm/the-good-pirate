@@ -124,6 +124,14 @@ int main(void){
  assert(ac4_metal_vb_capacity(
      ac4_metal_guest_len(512ull<<20,(256ull<<20)+4096),
      0,16,16)==((256ull<<20)+4096)/16);
+ /* phase127 bufinfo count clamped to real elements:
+  * num100 stride16 view1600B ->100 exact prior; view
+  * 800B (offset/clamp) ->50 not 100; no num ->50;
+  * stride unknown keeps num. */
+ assert(ac4_metal_bufinfo_count(100,1600,16)==100);
+ assert(ac4_metal_bufinfo_count(100,800,16)==50);
+ assert(ac4_metal_bufinfo_count(0,800,16)==50);
+ assert(ac4_metal_bufinfo_count(100,800,0)==100);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

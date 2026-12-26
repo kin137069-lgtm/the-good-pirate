@@ -2837,7 +2837,10 @@ NSUInteger buf_view_offset(Ac4MetalHandle h, id<MTLBuffer> b) {
     uint32_t stride = (o && o->bdesc.stride) ? o->bdesc.stride
         : bpp_for_mtl(r->mtl_format);
     uint64_t off = (uint64_t)r->vdesc.a * stride;
-    if (off >= b.length) {
+    /* phase127: bound by guest len, not pad-inclusive alloc:
+     * FirstElement into the 4KB/64KB pad bound pad bytes
+     * with lens 0. Normal off<guest exact prior. */
+    if (off >= guest_buf_len(h, b)) {
         logf_throttled("buffer view offset oob, bind 0",
                        r->vdesc.a, stride);
         return 0;

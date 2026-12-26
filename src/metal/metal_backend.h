@@ -1265,8 +1265,15 @@ static inline uint32_t ac4_metal_view_len_bytes(
 static inline uint32_t ac4_metal_bufinfo_count(
         uint32_t num_elements,uint32_t view_len_bytes,
         uint32_t stride){
-    if(num_elements) return num_elements;
-    return stride?view_len_bytes/stride:0; }
+    /* phase127: view NumElements can overstate the clamped
+     * guest allocation (256MB clamp / view offset); count
+     * loops must stop at real elements. Exact prior when
+     * num fits view bytes or stride unknown. */
+    if(stride){
+        uint32_t real=view_len_bytes/stride;
+        if(num_elements) return num_elements<real?num_elements:real;
+        return real; }
+    return num_elements; }
 static inline int ac4_metal_hazard_overlap(
         const uint32_t *prev_writes,unsigned nprev,
         const uint32_t *cur,unsigned ncur){
