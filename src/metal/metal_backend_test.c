@@ -164,6 +164,14 @@ int main(void){
  assert(!ac4_metal_resolve_range_ok(4,4,0,1));
  assert(!ac4_metal_resolve_range_ok(0,4,6,6));
  assert(!ac4_metal_resolve_range_ok(0,0,0,1));
+ /* phase132 update bytesPerImage guest-bound: full
+  * pitch*h data exact prior; tight last row
+  * (pitch*(h-1)+row) no longer overstates the image
+  * past the staging/guest allocation. */
+ assert(ac4_metal_update_image_bytes(2560,360,2560ull*360)==2560ull*360);
+ assert(ac4_metal_update_image_bytes(2560,360,2560ull*359+2560)==2560ull*360);
+ assert(ac4_metal_update_image_bytes(4096,360,4096ull*359+2560)==4096ull*359+2560);
+ assert(ac4_metal_update_image_bytes(4096,1,2560)==2560);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

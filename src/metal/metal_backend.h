@@ -1311,6 +1311,18 @@ static inline int ac4_metal_resolve_range_ok(
         uint32_t mip,uint32_t mip_count,
         uint32_t slice,uint32_t slice_count){
     return mip<mip_count&&slice<slice_count; }
+/* Phase132: UpdateSubresource bytesPerImage bound by the
+ * guest bytes actually supplied. The pitch/bytes check
+ * admits a tight last row (bytes = pitch*(h-1)+row), but
+ * impl_update passed bytesPerImage=pitch*h to both the
+ * private staging blit and replaceRegion: the driver was
+ * told the image extends past the staging buffer (length
+ * = guest bytes) / guest allocation. Full pitch*h guest
+ * data exact prior. */
+static inline uint64_t ac4_metal_update_image_bytes(
+        uint32_t pitch,uint32_t height,uint64_t guest_bytes){
+    uint64_t full=(uint64_t)pitch*height;
+    return full<guest_bytes?full:guest_bytes; }
 static inline uint32_t ac4_metal_bufinfo_count(
         uint32_t num_elements,uint32_t view_len_bytes,
         uint32_t stride){

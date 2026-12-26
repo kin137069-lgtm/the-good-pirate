@@ -5327,12 +5327,14 @@ void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
         id<MTLBlitCommandEncoder> enc = ensure_blit();
         if (enc && staging)
             [enc copyFromBuffer:staging sourceOffset:0 sourceBytesPerRow:pitch
-                sourceBytesPerImage:pitch * hgt sourceSize:MTLSizeMake(w, hgt, 1)
+                sourceBytesPerImage:(NSUInteger)ac4_metal_update_image_bytes(pitch, hgt, bytes) /* phase132 */
+                sourceSize:MTLSizeMake(w, hgt, 1)
                           toTexture:t destinationSlice:slice destinationLevel:mip
                   destinationOrigin:MTLOriginMake(0,0,0)];
     } else {
         [t replaceRegion:region mipmapLevel:mip slice:slice
-               withBytes:data bytesPerRow:pitch bytesPerImage:pitch * hgt];
+               withBytes:data bytesPerRow:pitch
+               bytesPerImage:(NSUInteger)ac4_metal_update_image_bytes(pitch, hgt, bytes)]; /* phase132 */
     }
 }
 void impl_copy(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
