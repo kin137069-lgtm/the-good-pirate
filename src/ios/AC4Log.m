@@ -320,10 +320,15 @@ void AC4LogBake(NSString *format,...){
         [NSString stringWithFormat:@"%@ %@\n",
          ac4_stamp_now(),line],YES);
     AC4Log(@"%@",line);}
-static void ac4_signal_handler(int sig){
+static void ac4_signal_handler(int sig,siginfo_t*si,void*uc){
+    (void)uc;
     if(g_crash_fd>=0){
+        /* Phase117: fault address + code, so the next crash
+         * log names the exact wild guest/host address instead
+         * of only a backtrace (1.15 SIGBUS had neither). */
         char buf[512]; int n=snprintf(buf,sizeof buf,
-          "CRASH signal=%d stage=%s\n",sig,g_stage);
+          "CRASH signal=%d code=%d fault=%p stage=%s\n",sig,
+          si?si->si_code:0,si?si->si_addr:NULL,g_stage);
         write(g_crash_fd,buf,n);
         void *bt[32]; int bn=backtrace(bt,32);
         backtrace_symbols_fd(bt,bn,g_crash_fd);
@@ -354,7 +359,8 @@ void AC4CrashInstall(void){
     stack_t ss; ss.ss_sp=alt_stack; ss.ss_size=sizeof alt_stack;
     ss.ss_flags=0; sigaltstack(&ss,NULL);
     struct sigaction sa; memset(&sa,0,sizeof sa);
-    sa.sa_handler=ac4_signal_handler; sa.sa_flags=SA_ONSTACK;
+    sa.sa_sigaction=ac4_signal_handler;
+    sa.sa_flags=SA_ONSTACK|SA_SIGINFO;
     sigemptyset(&sa.sa_mask);
     int sigs[]={SIGSEGV,SIGABRT,SIGBUS,SIGILL,SIGFPE,SIGTRAP};
     for(int i=0;i<6;i++) sigaction(sigs[i],&sa,NULL);

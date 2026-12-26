@@ -39,7 +39,7 @@ import argparse, hashlib, json, os, pathlib, shutil, subprocess, sys, tempfile, 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LINK = ROOT / "build/boot/phase82_link"
 APP = "Payload/TheGoodPirateFull.app/"
-VERSION, BUILD = "1.15", "115"
+VERSION, BUILD = "1.16", "116"
 MSL_N, ENTRIES = 14194, 14206  # phase115 +2 story save
 BINK = ["TWIMTBP.mp4", "abstergo_logo.mp4", "ac4bf_logo.mp4",
         "warning_disclaimer.mp4"]

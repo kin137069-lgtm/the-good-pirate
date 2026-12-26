@@ -542,7 +542,53 @@ static void i34_post(Cpu*c,uint32_t va){
     }
 }
 
+/* Phase117 display-mode table guard (1.15 crash exact):
+ * guest chain entry->406d10->82dc50->9467a0, SIGBUS signal10
+ * presents=0 ram154MB. 9467a0: ecx=[ecx+1920] tail 946330:
+ * table=[[ecx]+248], entry=table+index*28, outs w/h/refresh
+ * (index=[esp+4], outs [esp+8/12/16], stdcall ret20 incl ret
+ * addr). No bounds check in guest: a stale/invalid mode index
+ * or unbuilt table derefs wild guest memory. Validate the
+ * whole chain; on any invalid piece write the real display
+ * size + 60Hz and return stack-exact, logging the values so
+ * the next log names which piece was bad. Valid chain =
+ * exact prior guest path, untouched. */
+static int ac4_mode_table_guard117(Cpu*c,uint32_t va){
+    if(va!=0x009467a0u) return 0;
+    uint32_t esp=c->esp;
+    if(!esp||esp+20>c->mem_size) return 0;
+    uint32_t idx=mem_r32(c,esp+4),o1=mem_r32(c,esp+8),
+             o2=mem_r32(c,esp+12),o3=mem_r32(c,esp+16);
+    uint32_t ecx=c->ecx,sub=0,table=0,ew=0,eh=0; int ok=0;
+    if(ecx>=0x400000u&&ecx+1924<c->mem_size){
+        sub=mem_r32(c,ecx+1920);
+        if(sub>=0x400000u&&sub+252<c->mem_size){
+            table=mem_r32(c,sub+248);
+            if(table>=0x400000u&&idx<256u){
+                uint64_t ent=(uint64_t)table+(uint64_t)idx*28u;
+                if(ent+16<c->mem_size){
+                    ew=mem_r32(c,(uint32_t)ent);
+                    eh=mem_r32(c,(uint32_t)ent+4);
+                    ok=ew>=320&&ew<=7680&&eh>=200&&eh<=4320;
+                }
+            }
+        }
+    }
+    static unsigned n117;
+    unsigned n=__atomic_add_fetch(&n117,1,__ATOMIC_RELAXED);
+    if(!ok||n<=4)
+        fprintf(stderr,"AC4 mode117 %s idx=%u ecx=%x sub=%x "
+            "table=%x entry=%ux%u outs=%x/%x/%x #%u\n",
+            ok?"ok":"GUARD",idx,ecx,sub,table,ew,eh,o1,o2,o3,n);
+    if(ok) return 0;
+    extern uint32_t ac4_display_w(void),ac4_display_h(void);
+    if(o1>=0x400000u&&o1+4<=c->mem_size) mem_w32(c,o1,ac4_display_w());
+    if(o2>=0x400000u&&o2+4<=c->mem_size) mem_w32(c,o2,ac4_display_h());
+    if(o3>=0x400000u&&o3+4<=c->mem_size) mem_w32(c,o3,60);
+    c->eax=0; c->esp=esp+20; return 1;
+}
 void ac4_call(Cpu*c, uint32_t target_va){
+    if(ac4_mode_table_guard117(c,target_va)) return;
     { static long first_max=-1; static unsigned long first_seq;
       if(first_max<0){ const char*e=getenv("AC4_TRACE_FIRST_CALLS");
         first_max=e?atol(e):0; }

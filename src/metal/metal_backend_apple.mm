@@ -8075,6 +8075,12 @@ int ac4_metal_build_whole_game(void (*progress)(float, void *),
             ac4_bake_log("wholegame116 resume tex %u/%u", d, t);
         }
     }
+    /* Phase117 fix: stats() only copies g_stats, it does NOT
+     * init. Phase116 read stats before any sidecar init, so
+     * entries=0 and the real build returned UNAVAILABLE on
+     * device 1.15 (bake log exact) despite the 3GB sidecar
+     * being present. Init first (phase115 prewarm did). */
+    ac4_astc_sidecar_init_from_env();
     { Ac4AstcSidecarStats st{}; ac4_astc_sidecar_stats(&st);
       if (st.entries) total = st.entries; }
     if (!total) {
