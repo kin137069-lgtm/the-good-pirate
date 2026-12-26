@@ -3722,8 +3722,10 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
         uint32_t slot = ac4_metal_guard_slot(e.slot);
         if (e.slot_class == 1) {
             need_i[slot] = std::max(need_i[slot], end);
-            step_i[slot] = std::max(step_i[slot],
-                                      std::max(1u, e.step_rate));
+            /* Phase123: min rate = largest instance span
+             * (descriptor stepRate is last-wins per slot). */
+            step_i[slot] = ac4_metal_guard_step(step_i[slot],
+                                                e.step_rate);
         } else need_v[slot] = std::max(need_v[slot], end);
     }
     auto slot_cap = [&](int slot, uint32_t need) -> uint64_t {
@@ -3766,7 +3768,16 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
         return true;
     }
     for (int s = 0; s < 16; s++) {
-        uint64_t sc = slot_cap(s, need_i[s]);
+        /* Phase123: descriptor stepFunction is per-slot:
+         * any per-instance elem makes the whole slot fetch
+         * per instance, incl. its per-vertex elems, so
+         * the instance span caps by max(need_v, need_i).
+         * Pure per-instance slot: need_v 0, exact prior.
+         * Pure per-vertex slot: need_i 0, still skipped
+         * below via UNGUARDED... need_v alone must not
+         * cap the instance span (no instance fetch). */
+        if (!need_i[s]) continue;
+        uint64_t sc = slot_cap(s, std::max(need_v[s], need_i[s]));
         if (sc == AC4_VB_UNGUARDED) continue;
         uint32_t step = step_i[s] ? step_i[s] : 1;
         int64_t ihi = (int64_t)start_instance +

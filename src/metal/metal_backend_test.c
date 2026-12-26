@@ -102,6 +102,21 @@ int main(void){
  assert(!ac4_metal_fetch_oob(0,50,100));
  assert(ac4_metal_fetch_oob(0,50,25));
  assert(!ac4_metal_fetch_oob(0,25,25));
+ /* phase123 mixed-class slot: descriptor per-slot
+  * stepFunction fetches per-vertex elems per instance.
+  * 1600B VB stride16, need_i16 old instance cap100
+  * (hi50 passed, fetched past allocation via need_v64
+  * elem), new max-need64 stride64 cap25: hi50 OOB,
+  * hi25 in bounds. Pure per-instance exact prior.
+  * Step rate: min wins (largest span), 0 rate = 1. */
+ assert(ac4_metal_guard_step(0,4)==4);
+ assert(ac4_metal_guard_step(4,2)==2);
+ assert(ac4_metal_guard_step(2,4)==2);
+ assert(ac4_metal_guard_step(0,0)==1);
+ assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
+ assert(!ac4_metal_fetch_oob(0,50,100));
+ assert(ac4_metal_fetch_oob(0,50,25));
+ assert(!ac4_metal_fetch_oob(0,25,25));
  /* round3 log gate exactness */
  assert(ac4_metal_log_gate(1)&&ac4_metal_log_gate(3));
  assert(!ac4_metal_log_gate(4)&&!ac4_metal_log_gate(999));

@@ -1735,6 +1735,25 @@ static inline uint32_t ac4_metal_guard_elem_end(
         uint32_t offset,uint32_t bytes,uint32_t append_next){
     uint32_t off=offset==0xffffffffu?append_next:offset;
     return off+bytes; }
+/* Phase123: descriptor stepFunction is per-SLOT, not per
+ * elem: any per-instance elem makes the whole layout slot
+ * per-instance (stepRate last instance elem wins), so a
+ * mixed-class slot fetches its per-vertex elems per
+ * instance too. Guard capped the instance span by
+ * need_i only, with the MAX step rate (smallest
+ * instance span): a mixed slot whose per-vertex elem
+ * ends past need_i could fetch past the bound VB while
+ * the guard passed = page-fault class (1.17 err48;
+ * mixed occurrence unproven, closes the proven
+ * mismatch). Guard now caps the instance span by
+ * max(need_v, need_i) and uses the MIN step rate
+ * (largest instance span). Consistent layouts exact
+ * prior: pure per-instance need_v=0, pure per-vertex
+ * has no instance fetch, min rate = the one rate. */
+static inline uint32_t ac4_metal_guard_step(
+        uint32_t cur,uint32_t rate){
+    if(!rate) rate=1;
+    return (!cur||rate<cur)?rate:cur; }
 static inline int ac4_metal_fetch_oob(
         int64_t lo,int64_t hi,uint64_t capacity){
     /* hi exclusive */
