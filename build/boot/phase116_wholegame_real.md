@@ -32,3 +32,9 @@ hazard ring/OOB/IB cache/pad trim/autostart guarded.
 Host: metal_backend_test PASS; sidecar entry API vs real
 sidecar entries=10279 bytes=3008477872 bad=0; syntax OK.
 Workspace 90.0GB/100GB. Private test only, not proven.
+CI 51937209818 success head e244ad3. Link: one libc++
+ostream<<ushort symbol real in CI imports added to local
+tbd stub only. IPA 110527800 entries14206 msl14194 save2
+game0 plist1.15/115 expanded signature14028/14028
+increased-memory md5 c9185d94a64875451d310eb881a3e786.
+Drive private replaced shared=false MD5 verified equal.
