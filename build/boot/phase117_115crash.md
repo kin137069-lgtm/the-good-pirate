@@ -20,3 +20,4 @@ all-14194 building guarded unchanged. No dead route revived.
 Host: metal_backend_test PASS; package dry-run PASS
 msl14194 entries14206 game0; self-test PASS.
 Workspace 90.1GB/100GB. Private test only, not proven.
+CI 51942415122 success head d922848. IPA 110529625 entries14206 msl14194 save2 game0 plist1.16/116 expanded signature14028/14028 increased-memory md5 fa7fe312fb870756cdcf38494ffcb71d. Drive private replaced shared=false MD5 verified equal.
