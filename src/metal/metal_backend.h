@@ -1731,6 +1731,24 @@ static inline uint64_t ac4_metal_placeholder_vb_capacity(
  * In-bounds draws exact prior. */
 static inline uint32_t ac4_metal_guard_slot(uint32_t slot){
     return slot<15u?slot:15u; }
+/* Phase124: lens-vs-VB15 collision PROVEN in code order:
+ * ac4_buf_lens binds vertex buffer(15) (4 VS declare it,
+ * dxbc2msl buffer(15), setVertexBytes atIndex:15 inside
+ * the bind plan), then the VB loop bound stream slot15
+ * (and clamped slot>=16) at 30-15=15 AFTER it, so a
+ * lens VS with a slot15/clamped layout read VB bytes as
+ * lens (wrong structured bounds = page-fault class) and
+ * the descriptor fetched attributes from the lens bytes
+ * when VB15 was missing/placeholder. Terrain fault VS
+ * declares no lens (phase123), so this is NOT claimed
+ * as the 1.17 fault; occurrence unproven, closes the
+ * proven collision. Fix without touching guarded MSL:
+ * buffer(14) is declared by zero of 14194 MSL shaders
+ * (CB 0-13, lens 15, structured 16-30), so VB slot15
+ * moves 15->14 in descriptor + binds only. Slots 0-14
+ * exact prior (30-slot = 30..16). */
+static inline uint32_t ac4_metal_vb_buffer_index(uint32_t slot){
+    return slot>=15u?14u:30u-slot; }
 static inline uint32_t ac4_metal_guard_elem_end(
         uint32_t offset,uint32_t bytes,uint32_t append_next){
     uint32_t off=offset==0xffffffffu?append_next:offset;

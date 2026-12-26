@@ -95,6 +95,14 @@ int main(void){
   * stride to 64, cap25, hi50 OOB, hi25 in bounds. */
  assert(ac4_metal_guard_slot(0)==0&&ac4_metal_guard_slot(15)==15);
  assert(ac4_metal_guard_slot(16)==15&&ac4_metal_guard_slot(31)==15);
+ /* phase124 lens buffer(15) vs VB15: slot15/clamped move
+  * to free buffer14, slots0-14 exact prior, none hits15. */
+ assert(ac4_metal_vb_buffer_index(0)==30);
+ assert(ac4_metal_vb_buffer_index(14)==16);
+ assert(ac4_metal_vb_buffer_index(15)==14);
+ assert(ac4_metal_vb_buffer_index(31)==14);
+ { int i; for(i=0;i<32;i++)
+     assert(ac4_metal_vb_buffer_index(i)!=15); }
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

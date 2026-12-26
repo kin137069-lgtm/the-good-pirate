@@ -2075,7 +2075,7 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             MTLVertexFormat f = vertex_format(e.format);
             vd.attributes[i].format = f;
             vd.attributes[i].offset = std::min(e.offset, 2047u);
-            vd.attributes[i].bufferIndex = 30 - slot;
+            vd.attributes[i].bufferIndex = ac4_metal_vb_buffer_index(slot);
             need[slot] = std::max(need[slot],
                                   e.offset + vertex_format_bytes(f));
         }
@@ -2084,15 +2084,15 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             uint32_t stride = vl->strides[slot] ? vl->strides[slot]
                                                 : need[slot];
             stride = std::max(stride, need[slot]);
-            vd.layouts[30 - slot].stride = std::min(2048u, stride);
-            vd.layouts[30 - slot].stepFunction =
+            vd.layouts[ac4_metal_vb_buffer_index(slot)].stride = std::min(2048u, stride);
+            vd.layouts[ac4_metal_vb_buffer_index(slot)].stepFunction =
                 MTLVertexStepFunctionPerVertex;
             for (uint32_t i = 0; i < n; i++) {
                 const Ac4InputElem &e = elems19[i];
                 if (std::min(e.slot, 15u) == slot && e.slot_class == 1) {
-                    vd.layouts[30 - slot].stepFunction =
+                    vd.layouts[ac4_metal_vb_buffer_index(slot)].stepFunction =
                         MTLVertexStepFunctionPerInstance;
-                    vd.layouts[30 - slot].stepRate =
+                    vd.layouts[ac4_metal_vb_buffer_index(slot)].stepRate =
                         std::max(1u, e.step_rate);
                 }
             }
@@ -3413,7 +3413,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         if (G.placeholder_buf) {
             G.stats.vb_missing_bind++;
             bc_set_buf(enc, true, G.placeholder_buf, 0,
-                       (NSUInteger)(30 - slot)); }
+                       (NSUInteger)ac4_metal_vb_buffer_index(slot)); }
       } }
     for (int slot = 0; slot < 16; slot++) { /* VB stream i -> buffer 30-i */
         if (!c.vb[slot].h) continue;
@@ -3432,12 +3432,12 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             guest_len = b ? b.length : 0;
         }
         if (b && c.vb[slot].offset < guest_len && boff < b.length)
-            bc_set_buf(enc, true, b, boff, (NSUInteger)(30 - slot));
+            bc_set_buf(enc, true, b, boff, (NSUInteger)ac4_metal_vb_buffer_index(slot));
         else if (G.placeholder_buf &&
                  (used19 & (1u << slot))) { /* round19 */
             G.stats.vb_missing_bind++;
             bc_set_buf(enc, true, G.placeholder_buf, 0,
-                       (NSUInteger)(30 - slot));
+                       (NSUInteger)ac4_metal_vb_buffer_index(slot));
             logf_throttled("vb offset oob placeholder",slot,c.vb[slot].offset); }
     }
 }
