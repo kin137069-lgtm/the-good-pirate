@@ -4967,10 +4967,21 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
             std::min<uint32_t>(y1 > y0 ? y1 - y0 : 0, (uint32_t)sh - y0),
             dh - dy);
         if (is_depth_fmt((uint32_t)dt.pixelFormat)) G.stats.depth_copies++;
-        NSUInteger depth = std::max(1u, z1 > z0 ? z1 - z0 : 1);
-        if (!w || !h) return;
+        /* phase129: depth/origins clamped to mip depths;
+         * non-3D origins forced 0 (guest box z is 0 there,
+         * exact prior; nonzero was a validation discard). */
+        NSUInteger depth;
         if (dt.textureType != MTLTextureType3D &&
-            st.textureType != MTLTextureType3D) depth = 1;
+            st.textureType != MTLTextureType3D) {
+            depth = 1; z0 = 0; dz = 0;
+        } else {
+            uint32_t sd = (uint32_t)std::max<NSUInteger>(
+                1, st.depth >> smip);
+            uint32_t dd = (uint32_t)std::max<NSUInteger>(
+                1, dt.depth >> dmip);
+            depth = ac4_metal_copy_depth(sd, dd, z0, dz, z1);
+        }
+        if (!w || !h || !depth) return;
         id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
         G.stats.copy_bytes += (uint64_t)w * h * depth *
             bpp_for_mtl((uint32_t)dt.pixelFormat); /* phase93 */

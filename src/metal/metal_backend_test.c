@@ -142,6 +142,15 @@ int main(void){
  assert(ac4_metal_view_clear_len(65536,10,100000,16)==65376);
  assert(ac4_metal_view_clear_len(1600,100,100,16)==0);
  assert(ac4_metal_view_clear_len(1600,0,0,0)==1600);
+ /* phase129 copy depth clamp: in-range exact prior;
+  * box past src/dst mip depth clamps; origin past
+  * depth or empty box skips (0), was min-1 encode. */
+ assert(ac4_metal_copy_depth(8,8,2,1,6)==4);
+ assert(ac4_metal_copy_depth(8,16,6,0,20)==2);
+ assert(ac4_metal_copy_depth(16,8,0,6,20)==2);
+ assert(ac4_metal_copy_depth(8,8,8,0,9)==0);
+ assert(ac4_metal_copy_depth(8,8,0,8,1)==0);
+ assert(ac4_metal_copy_depth(8,8,3,0,3)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

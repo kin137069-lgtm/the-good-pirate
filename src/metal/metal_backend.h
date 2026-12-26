@@ -1277,6 +1277,20 @@ static inline uint32_t ac4_metal_view_clear_len(
     if(first_element&&stride&&off>=guest_len) return 0;
     return ac4_metal_view_len_bytes(
         guest_len,off,num_elements,stride); }
+/* Phase129: tex->tex copy depth clamped to both mip
+ * depths from the box/dst origins (was z1-z0 unclamped,
+ * min 1 even for empty box: a box past the mip depth
+ * encoded an out-of-range blit, Metal validation discards
+ * the whole command buffer). Origin at/past depth = 0
+ * (skip). Normal in-range box exact prior. */
+static inline uint32_t ac4_metal_copy_depth(
+        uint32_t src_depth,uint32_t dst_depth,
+        uint32_t z0,uint32_t dz,uint32_t z1){
+    if(z0>=src_depth||dz>=dst_depth||z1<=z0) return 0;
+    uint32_t d=z1-z0;
+    if(d>src_depth-z0) d=src_depth-z0;
+    if(d>dst_depth-dz) d=dst_depth-dz;
+    return d; }
 static inline uint32_t ac4_metal_bufinfo_count(
         uint32_t num_elements,uint32_t view_len_bytes,
         uint32_t stride){
