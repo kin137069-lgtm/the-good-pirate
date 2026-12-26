@@ -122,6 +122,13 @@ static void wholegame_resident_cb(float f, void *ctx){
           df.dateFormat=@"yyyyMMdd-HHmmss";
           NSString *stamp=[df stringFromDate:[NSDate date]];
           NSString *backupDir=nil;
+          /* Phase119: marker only after BOTH dst verified
+           * equal to seed; phase118 wrote it even when a
+           * copy failed, so with continue-proven set a
+           * failed restore was never retried. Backup copy
+           * failure must abort that file's overwrite, not
+           * remove the only current save. */
+          BOOL restoreVerified=YES;
           for(NSString *name in @[@"1.save",@"2.save"]){
               NSString *src=[bundledSave
                   stringByAppendingPathComponent:name];
@@ -151,20 +158,27 @@ static void wholegame_resident_cb(float f, void *ctx){
                       [fm createDirectoryAtPath:backupDir
                           withIntermediateDirectories:YES
                           attributes:nil error:nil]; }
-                  [fm copyItemAtPath:dst toPath:
+                  BOOL bok=[fm copyItemAtPath:dst toPath:
                       [backupDir stringByAppendingPathComponent:name]
                       error:nil];
-                  AC4Log(@"AC4 save118: backed up %@ to %@",
-                         name,backupDir.lastPathComponent); }
+                  AC4Log(@"AC4 save118: backed up %@ to %@ ok=%d",
+                         name,backupDir.lastPathComponent,bok);
+                  if(!bok){ restoreVerified=NO; continue; } }
               [fm removeItemAtPath:dst error:nil];
               BOOL ok=[fm copyItemAtPath:src toPath:dst error:nil];
               NSData *now=[NSData dataWithContentsOfFile:dst];
+              if(!ok||![seed isEqualToData:now])
+                  restoreVerified=NO;
               AC4Log(@"AC4 save118: restored %@ ok=%d now=%llu/%016llx",
                      name,ok,(unsigned long long)now.length,
                      (unsigned long long)ac4_fnv1a(now));
           }
-          [seedIdent writeToFile:marker atomically:YES
-              encoding:NSUTF8StringEncoding error:nil];
+          AC4Log(@"AC4 save119: restore_verified=%d marker=%@",
+                 restoreVerified,
+                 restoreVerified?@"written":@"kept-old-retry-next-launch");
+          if(restoreVerified)
+              [seedIdent writeToFile:marker atomically:YES
+                  encoding:NSUTF8StringEncoding error:nil];
       } }
     NSString *exe=[self.gameRoot stringByAppendingPathComponent:@"AC4BFSP.exe"];
     if(![fm fileExistsAtPath:exe]){

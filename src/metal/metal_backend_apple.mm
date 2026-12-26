@@ -6060,13 +6060,48 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
            * force an extra mip drop that breaks adoption
            * geometry. Miss case: wg entry stays counted in
            * resident, new texture is the add. */
-          uint64_t wg_have = 0;
+          /* Phase119: add is kept bytes at the BASE drop,
+           * not full-chain minus wg_have (phase118 math:
+           * >512 tex1 wg_have~kept 1/4, add~3/4 chain, gate
+           * crossed budget, extra drop broke adoption
+           * geometry). Subtract wg_have only if the wg
+           * entry matches the predicted base-drop guest
+           * geometry/fmt/type and will really adopt. */
+          uint32_t base_drop = (want && (w > 512 || ht > 512) &&
+              gm > want && nsubs >= gm) ? want : 0;
+          uint64_t kept_base = astc_upload_bytes;
+          if (base_drop && subs) { kept_base = 0;
+              for (uint32_t s2 = 0; s2 < nsubs; s2++)
+                  if ((s2 % gm) >= base_drop)
+                      kept_base += subs[s2].bytes; }
+          uint64_t wg_have = 0; int will_adopt = 0;
           if (d->astc_fnv) {
               auto wit = G.wg_cache.find(d->astc_fnv);
-              if (wit != G.wg_cache.end()) wg_have = wit->second.bytes;
+              if (wit != G.wg_cache.end() && wit->second.tex) {
+                  wg_have = wit->second.bytes;
+                  uint32_t pw = w, ph = ht;
+                  for (uint32_t i = 0; i < base_drop; i++) {
+                      pw = std::max(1u, pw / 2);
+                      ph = std::max(1u, ph / 2); }
+                  uint32_t pmm = ac4_metal_maxmips(pw, ph);
+                  uint32_t pmips = d->mip_levels
+                      ? std::min(d->mip_levels, pmm) : pmm;
+                  if (base_drop && pmips > base_drop)
+                      pmips -= base_drop;
+                  uint32_t slices = d->array_size
+                      ? d->array_size : 1;
+                  uint32_t gtype = ((d->misc & 0x4) && pw == ph &&
+                      slices == 6) ? 2 : slices > 1 ? 1 : 0;
+                  will_adopt = wit->second.fmt == r->mtl_format &&
+                      wit->second.w == pw && wit->second.h == ph &&
+                      wit->second.mips == pmips &&
+                      wit->second.slices == slices &&
+                      ac4_metal_wg_tex_type(wit->second.slices,
+                          wit->second.w, wit->second.h) == gtype;
+              }
           }
-          uint64_t add118 = astc_upload_bytes > wg_have
-              ? astc_upload_bytes - wg_have : 0;
+          uint64_t add118 = ac4_metal_wg_budget_add(
+              kept_base, wg_have, will_adopt);
           uint32_t bw = ac4_metal_budget_mip_want(want,
               ac4_metal_budget_resident(G.tex_resident_bytes,
                                         G.wg_cache_bytes),
@@ -6216,7 +6251,15 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
             it != G.wg_cache.end() && it->second.w == w &&
                 it->second.h == ht &&
                 it->second.slices ==
-                    (d->array_size ? d->array_size : 1),
+                    (d->array_size ? d->array_size : 1) &&
+                /* phase119: wg Cube (slices6 square) must not
+                 * adopt into a guest 2DArray, nor wg 2DArray
+                 * into a guest Cube; type mismatch = dims. */
+                ac4_metal_wg_tex_type(it->second.slices,
+                    it->second.w, it->second.h) ==
+                    (td.textureType == MTLTextureTypeCube ? 2u
+                     : td.textureType == MTLTextureType2DArray
+                         ? 1u : 0u),
             it != G.wg_cache.end() && it->second.mips == mips);
         if (miss == 1) G.wg_miss_mips++;
         else if (miss == 2) G.wg_miss_fmt++;

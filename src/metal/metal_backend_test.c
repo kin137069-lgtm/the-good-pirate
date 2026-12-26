@@ -1122,6 +1122,19 @@ int main(void){
    assert(ac4_metal_map_coalesce_opp(1,7,7,3,3)==1);
    assert(ac4_metal_map_coalesce_opp(1,7,8,3,3)==0);
    assert(ac4_metal_map_coalesce_opp(1,7,7,3,4)==0);
-   assert(ac4_metal_map_coalesce_opp(0,7,7,3,3)==0); }
+   assert(ac4_metal_map_coalesce_opp(0,7,7,3,3)==0);
+   /* phase119 budget add: kept_base (post base-drop), wg
+    * subtracted only on real adoption. 2048 tex1 chain:
+    * full~4 units, kept~1, wg_have=1 -> add 0 adopt,
+    * add 1 miss (phase118 gave 4-1=3, extra drop). */
+   assert(ac4_metal_wg_budget_add(100,100,1)==0);
+   assert(ac4_metal_wg_budget_add(100,100,0)==100);
+   assert(ac4_metal_wg_budget_add(120,100,1)==20);
+   assert(ac4_metal_wg_budget_add(80,100,1)==0);
+   /* phase119 wg texture type vs guest type */
+   assert(ac4_metal_wg_tex_type(6,512,512)==2);
+   assert(ac4_metal_wg_tex_type(6,512,256)==1);
+   assert(ac4_metal_wg_tex_type(12,512,512)==1);
+   assert(ac4_metal_wg_tex_type(1,512,512)==0); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

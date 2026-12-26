@@ -1360,6 +1360,30 @@ static inline uint64_t ac4_metal_budget_resident(
         uint64_t tex_bytes,uint64_t wg_bytes){
     uint64_t s=tex_bytes+wg_bytes;
     return s<tex_bytes?~(uint64_t)0:s; }
+/* Phase119 budget add for an ASTC create: kept_base is the
+ * guest bytes at the BASE preset drop (not the full chain).
+ * Phase118 used full_chain-wg_have; for >512 tex1 wg_have is
+ * the kept ~1/4, so add was ~3/4 of the chain, resident+add
+ * crossed budget, the gate added a second drop, and the
+ * resulting geometry could never adopt the wg entry it was
+ * meant to transfer. Subtract wg_have only when the wg
+ * entry will actually adopt (geometry/fmt/type match);
+ * on a miss the wg entry stays resident and the whole
+ * kept_base is the add. */
+static inline uint64_t ac4_metal_wg_budget_add(
+        uint64_t kept_base,uint64_t wg_have,int will_adopt){
+    if(!will_adopt) return kept_base;
+    return kept_base>wg_have?kept_base-wg_have:0; }
+/* Phase119 adoption texture type: wg build creates Cube for
+ * slices==6 square, 2DArray for slices>1, else 2D. Guest
+ * creates Cube only for misc-cube square array6. Adoption
+ * checked dims/slices/fmt/mips but not type, so a square
+ * 6-slice non-cube guest array adopted a Cube texture.
+ * Types: 0=2D, 1=2DArray, 2=Cube. */
+static inline uint32_t ac4_metal_wg_tex_type(uint32_t slices,
+        uint32_t w,uint32_t h){
+    if(slices==6&&w==h) return 2;
+    return slices>1?1u:0u; }
 /* Map coalesce opportunity (counters only phase118): a rename
  * Map of a resource whose previous rename slice was unmapped
  * in the same encode epoch, with no CB commit since, could
