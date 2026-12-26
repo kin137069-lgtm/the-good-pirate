@@ -115,6 +115,12 @@ int main(void){
  assert(ac4_metal_ring_avail(10000,9000)==1000);
  assert(ac4_metal_ring_avail(10000,10000)==0);
  assert(ac4_metal_ring_avail(10000,11000)==0);
+ /* phase126 Map/IB guest len same cap: declared 512MB
+  * clamped alloc -> Map bytes/IB indices stop at alloc,
+  * normal IB 1600 in 5696 alloc stops at 1600 not pad. */
+ assert(ac4_metal_guest_len(512ull<<20,(256ull<<20)+4096)
+     <(512ull<<20));
+ assert(ac4_metal_guest_len(1600,5696)/2==800);
  assert(ac4_metal_vb_capacity(
      ac4_metal_guest_len(512ull<<20,(256ull<<20)+4096),
      0,16,16)==((256ull<<20)+4096)/16);

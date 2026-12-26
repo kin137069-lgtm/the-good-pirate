@@ -313,6 +313,7 @@ struct Global {
      * find_ctx cache; encoded draw identical either way. */
     Ac4MetalHandle ib_cache_h = 0, ib_cache_res = 0;
     id<MTLBuffer> ib_cache_buf = nil;
+    NSUInteger ib_cache_guest_len = 0; /* phase126 */
     bool present_dirty = false; /* phase93 swapchain awaits blit */
     /* Phase93 bound 1, round6 bound 2 (cadence model in
      * metal_backend_test): bound 1 caps screen updates at
@@ -4002,13 +4003,18 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         } else if (ac4_metal_ib_cache_hit(G.ib_cache_h, c.ib) &&
             G.ib_cache_buf) {
             ib = G.ib_cache_buf; G.stats.ib_cache_hits++;
-            guest_len = ib.length;
+            /* Phase126: guest len, not pad-inclusive length. */
+            guest_len = G.ib_cache_guest_len;
         } else {
-            ib = buf_of(c.ib); G.stats.ib_cache_misses++;
+            ResPtr ib_owner; ib = buf_of(c.ib, &ib_owner);
+            G.stats.ib_cache_misses++;
             G.ib_cache_h = ib ? c.ib : 0;
             G.ib_cache_res = ib ? res_key(c.ib) : 0;
             G.ib_cache_buf = ib;
-            guest_len = ib ? ib.length : 0;
+            guest_len = ib ? (NSUInteger)ac4_metal_guest_len(
+                ib_owner ? ib_owner->bdesc.byte_width : 0,
+                ib.length) : 0;
+            G.ib_cache_guest_len = guest_len;
         }
         if (!ib) { G.stats.skipped_no_ib++;
             logf_throttled("drawIndexed skipped: no index buffer", c.ib);
@@ -5614,6 +5620,7 @@ void ac4_metal_shutdown(void) {
     G.res.clear(); G.ctxs.clear(); G.lists.clear(); G.pipelines.clear();
     G.state_cache.clear(); /* round20 */
     G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;
+    G.ib_cache_guest_len = 0; /* phase126 */
     find_ctx_cache_clear();
     G.fn_by_fnv.clear(); G.archive = nil; G.layer = nil;
     for (int i = 0; i < 3; i++) G.ring[i] = nil;
@@ -5719,7 +5726,8 @@ void ac4_metal_alias_resource(Ac4MetalHandle alias, Ac4MetalHandle target) {
     r->mtl_format = t->mtl_format;
     G.res[alias] = r;
     if (G.ib_cache_h == alias) { /* round13 repoint */
-        G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil; }
+        G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;
+    G.ib_cache_guest_len = 0; /* phase126 */ }
 }
 void ac4_metal_alias_context(Ac4MetalHandle alias, Ac4MetalHandle target) {
     AC4_LOCK(); if (!alias || alias == target) return;
@@ -6984,7 +6992,7 @@ void ac4_metal_release(Ac4MetalHandle h) {
     if (ac4_metal_ib_cache_stale(G.ib_cache_h, G.ib_cache_res,
                                  h, clear_res)) {
         G.ib_cache_h = 0; G.ib_cache_res = 0;
-        G.ib_cache_buf = nil; } /* round13 */
+        G.ib_cache_buf = nil; G.ib_cache_guest_len = 0; } /* round13 */
     if (r && r->tex) { /* 1.00 pointer-reuse guard */
         for (uint64_t kind = 0; kind < 2; kind++)
             G.store_track.erase((uint64_t)(uintptr_t)r->tex ^
@@ -7445,8 +7453,11 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
       if (b && sub) G.stats.map_buf_sub++; }
     if (b && owner) {
         uint32_t bind = owner->bdesc.bind_flags;
-        uint32_t bytes = owner->bdesc.byte_width ? owner->bdesc.byte_width
-                                                 : (uint32_t)b.length;
+        /* Phase126: cap at allocation (256MB clamp at create);
+         * raw byte_width let guest Map-write past backing.
+         * Normal exact prior: alloc = byte_width + pad. */
+        uint32_t bytes = (uint32_t)ac4_metal_guest_len(
+            owner->bdesc.byte_width, b.length);
         /* Round14 map-type census + semantics (was ignored):
          * READ preserves the latest slice (allocating a fresh
          * uninitialized ring slice and clearing ring_valid at
