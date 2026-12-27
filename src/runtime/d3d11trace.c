@@ -2685,7 +2685,11 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
                     r->map_cap=r->map_va?bytes:0; }
                 r->map_pitch=row; }
             uint32_t buf=r?r->map_va:ac4_heap_alloc(c,bytes,1);
-            mem_w32(c,m,buf); mem_w32(c,m+4,row); mem_w32(c,m+8,bytes); }
+            if(buf){ mem_w32(c,m,buf); mem_w32(c,m+4,row);
+                mem_w32(c,m+8,bytes); }
+            else { /* phase158: alloc fail was S_OK+pData=0 */
+                mem_w32(c,m,0); mem_w32(c,m+4,0); mem_w32(c,m+8,0);
+                ret=0x8007000eu; } /* E_OUTOFMEMORY */ }
     } else if(iface==AC4_IF_DEVICE&&method>=24&&method<=26){
         /* Round20 query/predicate/counter create census:
          * desc word0 = D3D11_QUERY enum (counter: other). */

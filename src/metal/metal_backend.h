@@ -1380,6 +1380,22 @@ static inline uint32_t ac4_metal_wchar_cap(
 static inline int ac4_metal_list_ok(
         uint32_t count,uint32_t list,uint32_t items){
     return list&&(!count||items); }
+/* Phase158: resolver/Map alloc-failure publish.
+ * gethostbyname cached/published a hostent even
+ * when its name/addr/list alloc failed (null fields
+ * the guest dereferences, cached forever);
+ * getaddrinfo returned success with ai_addr=0 and
+ * ai_addrlen=16 when the sockaddr alloc failed;
+ * D3D11 Map wrote pData=0 with pitches and S_OK
+ * when the backing alloc failed, so the guest
+ * wrote through null. Publish only complete
+ * structs; failure takes the existing error
+ * return (*res/hostent 0, E_OUTOFMEMORY for Map).
+ * ai_canonname may legitimately be null. Normal
+ * path exact prior. */
+static inline int ac4_metal_all_ok(
+        uint32_t a,uint32_t b,uint32_t cc,uint32_t d){
+    return a&&b&&cc&&d; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

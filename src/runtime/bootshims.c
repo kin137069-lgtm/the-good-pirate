@@ -4318,7 +4318,12 @@ void ac4_boot_WS2_32_Ordinal52(Cpu*c){ /* gethostbyname */
         if(he){ mem_w32(c,he,nm); mem_w32(c,he+4,0);
             mem_w16(c,he+8,2); mem_w16(c,he+10,4);
             mem_w32(c,he+12,list); }
-        hostent_local=he; }
+        /* phase158: cache/publish only a complete
+         * hostent; partial alloc failure returns 0
+         * (WSAENOBUFS) and a later call can retry. */
+        if(he&&nm&&addr&&list) /* ac4_metal_all_ok */
+            hostent_local=he;
+        else wsa_error=10055; }
     ret_s(c,hostent_local,1); }
 void ac4_boot_WS2_32_Ordinal151(Cpu*c){ /* __WSAFDIsSet(fd,fd_set*) */
     uint32_t set=arg(c,1);
@@ -4401,8 +4406,11 @@ void ac4_boot_getaddrinfo(Cpu*c){
         mem_w32(c,ai+20,canon);              /* ai_canonname */
         mem_w32(c,ai+24,sa);                 /* ai_addr */
         mem_w32(c,ai+28,0); }                /* ai_next */
-    if(gok(c,res,4)) mem_w32(c,res,ai);
-    ret_s(c,ai?0:11001,4); }
+    /* phase158: success needs ai_addr too (canonname
+     * may be null); sockaddr alloc failure keeps
+     * *res=0 and the existing 11001 error. */
+    if(ai&&sa&&gok(c,res,4)) mem_w32(c,res,ai);
+    ret_s(c,(ai&&sa)?0:11001,4); }
 void ac4_boot_freeaddrinfo(Cpu*c){ ret_s(c,0,1); }
 void ac4_boot_getnameinfo(Cpu*c){
     /* (sa, salen, host, hostlen, serv, servlen, flags): numeric
