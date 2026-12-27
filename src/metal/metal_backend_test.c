@@ -258,6 +258,18 @@ int main(void){
  assert(ac4_metal_bstr_len_ok(0x0ffe,0x2000)==0);
  assert(ac4_metal_bstr_len_ok(0x80000000u,0x80000000ull)==0);
  assert(ac4_metal_bstr_len_ok(0xffffffffu,0x80000000ull)==0);
+ /* phase141 DI capped span: normal exact, struct at
+  * guest end rejected, cap boundary exact both. */
+ assert(ac4_metal_capped_span_ok(0x1000,0x208,0x208,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1df8,0x208,0x208,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1df9,0x208,0x208,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1fe0,0x208,0x208,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1dbc,0x244,0x244,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1dbd,0x244,0x244,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1fd8,0x244,0x244,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1fe0,32,0x208,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1000,0xffffffffu,0x208,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0,0x208,0x208,0x2000)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

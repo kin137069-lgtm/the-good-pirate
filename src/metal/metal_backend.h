@@ -1364,6 +1364,21 @@ static inline int ac4_metal_guest_span_ok(
 static inline int ac4_metal_bstr_len_ok(
         uint32_t len,uint64_t mem_size){
     return (uint64_t)len*2+6<=mem_size; }
+/* Phase141: DirectInput struct write guest bound.
+ * GetObjectInfo checked gok(out,32) then memset
+ * min(sz,0x208) bytes; GetDeviceInfo checked
+ * gok(out,40) then memset min(sz,0x244). A struct
+ * ending exactly at guest end passed the small
+ * check and the memset ran 488B / 540B past guest
+ * memory (put_str was bounded, memset was not).
+ * The capped write span must fit guest; normal
+ * structs exact prior, truncated ones take the
+ * existing DIERR_INVALIDPARAM return. */
+static inline int ac4_metal_capped_span_ok(
+        uint32_t addr,uint32_t sz,uint32_t cap,
+        uint64_t mem_size){
+    uint32_t n=sz<cap?sz:cap;
+    return addr&&(uint64_t)addr+n<=mem_size; }
 /* Phase132: UpdateSubresource bytesPerImage bound by the
  * guest bytes actually supplied. The pitch/bytes check
  * admits a tight last row (bytes = pitch*(h-1)+row), but

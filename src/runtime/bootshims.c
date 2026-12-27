@@ -2493,8 +2493,11 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
     else if(iface==1&&method==14){ /* GetObjectInfo(inst,dwObj,dwHow) */
         uint32_t out=arg(c,1),kind=mem_r32(c,arg(c,0)+4);
         uint32_t sz=gok(c,out,4)?mem_r32(c,out):0;
-        if(!gok(c,out,32)||sz<32) ret=0x80070057u;
-        else { uint32_t n=sz<0x208?sz:0x208;
+        uint32_t n=sz<0x208?sz:0x208; /* phase141: capped
+         * memset span must fit guest, not just 32B head */
+        if(!gok(c,out,32)||sz<32||!gok(c,out,n))
+            ret=0x80070057u;
+        else {
             memset(c->mem+out,0,n); mem_w32(c,out,sz);
             mem_w32(c,out+20,arg(c,2)); /* dwOfs echo */
             put_str(c,out+32,kind==0x6f1d2b61u?"Key":"Button",
@@ -2503,9 +2506,10 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
     else if(iface==1&&method==15){ /* GetDeviceInfo(DIDEVICEINSTANCE*) */
         uint32_t out=arg(c,1),kind=mem_r32(c,arg(c,0)+4);
         uint32_t sz=gok(c,out,4)?mem_r32(c,out):0;
-        if(!gok(c,out,40)||sz<40) ret=0x80070057u;
+        uint32_t n=sz<0x244?sz:0x244; /* phase141 */
+        if(!gok(c,out,40)||sz<40||!gok(c,out,n))
+            ret=0x80070057u;
         else { int kb=kind==0x6f1d2b61u;
-            uint32_t n=sz<0x244?sz:0x244;
             memset(c->mem+out,0,n); mem_w32(c,out,sz);
             static const uint8_t tail[12]={0xa0,0xd5,0xcf,0x11,0xbf,
                 0xc7,0x44,0x45,0x53,0x54,0,0};
