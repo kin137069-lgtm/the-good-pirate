@@ -3625,7 +3625,17 @@ void ac4_k32_SetThreadPriority(Cpu*c){
     if(hd&&hd->type==H_THREAD&&hd->thread)
         ac4_thread_set_priority(hd->thread,(int32_t)arg(c,1));
     ret_stdcall(c,1,2); }
-void ac4_k32_SetThreadPriorityBoost(Cpu*c){ ret_stdcall(c,1,2); }
+void ac4_k32_SetThreadPriorityBoost(Cpu*c){
+    /* phase182: ac4_metal_thread_boost_ok inlined;
+     * was TRUE for any handle. Windows needs a
+     * thread handle (pseudo current counts), else
+     * FALSE/ERROR_INVALID_HANDLE. */
+    Handle*hd=handle_get(arg(c,0));
+    if(!(arg(c,0)==0xfffffffeu ||
+         (hd&&hd->type==H_THREAD))){
+        set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,2); return; }
+    ret_stdcall(c,1,2); }
 void ac4_k32_SetPriorityClass(Cpu*c){
     /* phase177: ac4_metal_priority_class_ok inlined;
      * was TRUE for any class value. */

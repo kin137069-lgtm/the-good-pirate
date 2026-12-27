@@ -595,6 +595,11 @@ int main(void){
  assert(ac4_metal_env_name_ok(1,0,0)==0);
  assert(ac4_metal_env_name_ok(1,3,1)==0);
  assert(ac4_metal_env_name_ok(0,0,1)==0);
+ /* phase182 thread boost: pseudo/thread only. */
+ assert(ac4_metal_thread_boost_ok(1,0)==1);
+ assert(ac4_metal_thread_boost_ok(0,1)==1);
+ assert(ac4_metal_thread_boost_ok(1,1)==1);
+ assert(ac4_metal_thread_boost_ok(0,0)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

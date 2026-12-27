@@ -1713,6 +1713,17 @@ static inline int ac4_metal_filetime_ptrs_ok(
 static inline int ac4_metal_env_name_ok(
         int readable,uint32_t len,int has_equals){
     return readable && len>0 && !has_equals; }
+/* Phase182: SetThreadPriorityBoost returned TRUE
+ * for every handle, including NULL, file/event
+ * handles and garbage, but Windows requires a
+ * thread handle (the GetCurrentThread pseudo
+ * handle counts) and fails ERROR_INVALID_HANDLE
+ * otherwise, so the guest believed boost was set
+ * on a thread that does not exist. Valid thread /
+ * pseudo handles exact prior. */
+static inline int ac4_metal_thread_boost_ok(
+        int is_pseudo_current,int is_thread_handle){
+    return is_pseudo_current || is_thread_handle; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
