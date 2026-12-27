@@ -1216,6 +1216,11 @@ void ac4_boot_SHGetSpecialFolderPathW(Cpu*c){
      * fit (ac4_metal_wstr_out_bytes), else FALSE */
     if(!gok(c,arg(c,1),24)){ set_last_err(c,87);
         ret_s(c,0,4); return; }
+    /* phase225: ac4_metal_special_folder_csidl_ok
+     * inlined; was TRUE+save path for any csidl.
+     * Valid CSIDL ids/flags exact prior. */
+    if((arg(c,2)&~0xd8ffu)||(arg(c,2)&0xffu)>0x3du){
+        set_last_err(c,87); ret_s(c,0,4); return; }
     put_wstr(c,arg(c,1),"C:\\AC4\\save",260); ret_s(c,1,4); }
 void ac4_boot_SHCreateDirectoryExW(Cpu*c){
     /* phase199: ac4_metal_create_dir_path_ok inlined;

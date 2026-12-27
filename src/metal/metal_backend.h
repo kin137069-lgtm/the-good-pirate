@@ -2080,6 +2080,17 @@ static inline int ac4_metal_report_event_type_ok(
         unsigned type){
     return type==0u||type==1u||type==2u||type==4u||
         type==8u||type==16u; }
+/* Phase225: SHGetSpecialFolderPathW ignored csidl,
+ * so any folder id still returned TRUE with the
+ * save path and the guest believed a special folder
+ * that does not exist had been resolved. Classic
+ * CSIDL ids end at COMPUTERSNEARME(0x3d); the only
+ * flag bits are PER_USER_INIT(0x0800), NO_ALIAS
+ * (0x1000), DONT_VERIFY(0x4000) and CREATE(0x8000).
+ * Valid ids/flags exact prior, anything else fails. */
+static inline int ac4_metal_special_folder_csidl_ok(
+        unsigned csidl){
+    return !(csidl&~0xd8ffu)&&(csidl&0xffu)<=0x3du; }
 /* Phase204: LoadIconA/LoadCursorA/LoadImageA returned
  * a handle for every resource name, including NULL
  * and guest-unreadable/unterminated strings, so the

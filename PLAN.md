@@ -2067,3 +2067,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 224 local (2026-12-27) — ReportEventA wType bound, NO IPA
 - Local only, no IPA/push. ReportEventA now rejects wType outside EVENTLOG 0/1/2/4/8/16 (was TRUE for any type); valid types + phase192 handle bound exact prior. Host metal_backend_test PASS incl 10 phase224 asserts, bootshims syntax rc0. Storage ~91.38GB/100GB. Phone unproven. Notes build/boot/phase224_local.md.
+
+## Phase 225 local (2026-12-27) — SHGetSpecialFolderPathW csidl bound, NO IPA
+- Local only, no IPA/push. SHGetSpecialFolderPathW now rejects csidl ids past 0x3d or unknown flag bits outside 0xd800 (was TRUE+save path for any csidl); valid ids/flags + phase163 buffer bound exact prior. Host metal_backend_test PASS incl 11 phase225 asserts, bootshims syntax rc0. Storage ~91.37GB/100GB. Phone unproven. Notes build/boot/phase225_local.md.

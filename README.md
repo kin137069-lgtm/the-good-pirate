@@ -703,3 +703,6 @@ Device retest pending. See PLAN.md phase 47 dyld fix.
 
 ## Phase 224 local status (2026-12-27)
 ReportEventA wType bound (EVENTLOG 0/1/2/4/8/16 only, was TRUE for any type), local only NO IPA/push. Host test PASS, bootshims syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven. See build/boot/phase224_local.md.
+
+## Phase 225 local status (2026-12-27)
+SHGetSpecialFolderPathW csidl bound (ids <=0x3d, flags subset of 0xd800 only, was TRUE+save path for any csidl), local only NO IPA/push. Host test PASS, bootshims syntax rc0, storage ~91.37GB/100GB. Phone FPS/frames unproven. See build/boot/phase225_local.md.
