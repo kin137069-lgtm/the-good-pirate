@@ -3180,8 +3180,20 @@ void ac4_k32_InterlockedExchangeAdd(Cpu*c){
 /* ---- phase 5 boot batch: heap info, console, locale, time, misc ---- */
 void ac4_k32_HeapSetInformation(Cpu*c){ ret_stdcall(c,1,4); } /* LFH request: accepted, arena unchanged */
 void ac4_k32_HeapQueryInformation(Cpu*c){
-    if(guest_ok(c,arg(c,2),4) && arg(c,3)>=4) mem_w32(c,arg(c,2),0);
-    ret_stdcall(c,1,5);
+    /* phase173: ac4_metal_heap_query_ok inlined via
+     * guest_ok; was TRUE for bad class/buffer. */
+    uint32_t cls=arg(c,1),buf=arg(c,2),len=arg(c,3),ret=arg(c,4);
+    if(cls==0 && guest_ok(c,buf,4) && len>=4 &&
+       (!ret || guest_ok(c,ret,4))){
+        mem_w32(c,buf,0);
+        if(ret) mem_w32(c,ret,4);
+        ret_stdcall(c,1,5); return; }
+    if(cls==0 && guest_ok(c,ret,4) && (!buf || len<4)){
+        mem_w32(c,ret,4);
+        set_err(c,ERR_INSUFFICIENT_BUFFER);
+        ret_stdcall(c,0,5); return; }
+    set_err(c,ERR_INVALID_PARAMETER);
+    ret_stdcall(c,0,5);
 }
 void ac4_k32_ExitThread(Cpu*c){ ac4_thread_exit_current(arg(c,0)); }
 void ac4_k32_ResumeThread(Cpu*c){ Handle*hd=handle_get(arg(c,0));

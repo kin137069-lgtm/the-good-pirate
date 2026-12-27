@@ -1584,6 +1584,29 @@ static inline int ac4_metal_find_data_ok(
 static inline int ac4_metal_wide_span_ok(
         uint32_t buf,uint32_t chars,uint64_t mem_size){
     return buf && (uint64_t)buf+2ull*chars<=mem_size; }
+/* Phase173: HeapQueryInformation required-out guest
+ * bound. It returned TRUE for every class/buffer,
+ * writing the compatibility ULONG only when the
+ * buffer happened to fit and ignoring ReturnLength,
+ * so a truncated/NULL/short buffer or bad class was
+ * reported as success with garbage left in place.
+ * Class 0 success needs the 4-byte buffer (declared
+ * length >= 4) and the optional ReturnLength, when
+ * present, to fit guest; a NULL/short buffer with a
+ * fitting ReturnLength is the insufficient-buffer
+ * case (required size 4), not success. Normal path
+ * exact prior. */
+static inline int ac4_metal_heap_query_ok(
+        uint32_t cls,uint32_t buf,uint32_t len,
+        uint32_t ret,uint64_t mem_size){
+    return cls==0 && buf && len>=4 &&
+           (uint64_t)buf+4<=mem_size &&
+           (!ret || (uint64_t)ret+4<=mem_size); }
+static inline int ac4_metal_heap_query_insufficient(
+        uint32_t cls,uint32_t buf,uint32_t len,
+        uint32_t ret,uint64_t mem_size){
+    return cls==0 && ret &&
+           (uint64_t)ret+4<=mem_size && (!buf || len<4); }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
