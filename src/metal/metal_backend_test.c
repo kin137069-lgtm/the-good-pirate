@@ -694,6 +694,16 @@ int main(void){
  assert(ac4_metal_device_notify_handle_ok(0x40009u,0x40009u)==0);
  assert(ac4_metal_device_notify_handle_ok(0,0x40009u)==0);
  assert(ac4_metal_device_notify_handle_ok(0xffffffffu,0x40009u)==0);
+ /* phase214 device notify register: real window +
+  * fitting filter + flags subset of 0/1/4 only. */
+ assert(ac4_metal_device_notify_register_ok(1,1,0)==1);
+ assert(ac4_metal_device_notify_register_ok(1,1,4)==1);
+ assert(ac4_metal_device_notify_register_ok(1,1,5)==1);
+ assert(ac4_metal_device_notify_register_ok(0,1,0)==0);
+ assert(ac4_metal_device_notify_register_ok(1,0,0)==0);
+ assert(ac4_metal_device_notify_register_ok(1,1,2)==0);
+ assert(ac4_metal_device_notify_register_ok(1,1,8)==0);
+ assert(ac4_metal_device_notify_register_ok(1,1,0xffffffffu)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

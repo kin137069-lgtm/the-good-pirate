@@ -1908,6 +1908,22 @@ static inline int ac4_metal_device_notify_handle_ok(
         unsigned handle,unsigned next){
     return handle>=0x40005u&&handle<next&&
            ((handle-0x40005u)&3u)==0; }
+/* Phase214: RegisterDeviceNotificationA/W issued a
+ * handle for a NULL recipient, a NULL/guest-
+ * truncated filter, and any Flags value, so the
+ * guest believed device notifications were armed
+ * on no window with no filter. Only
+ * DEVICE_NOTIFY_WINDOW_HANDLE(0)/SERVICE_HANDLE(1)/
+ * ALL_INTERFACE_CLASSES(4) exist, the recipient
+ * here must be a real window (service handles
+ * already failed), and the filter block must fit
+ * guest at its declared size. Valid calls exact
+ * prior. */
+static inline int ac4_metal_device_notify_register_ok(
+        int recipient_is_window,int filter_fits,
+        unsigned flags){
+    return recipient_is_window&&filter_fits&&
+           (flags&~5u)==0; }
 /* Phase199: SHCreateDirectoryExW returned
  * ERROR_SUCCESS for every path, including NULL,
  * empty and guest-unreadable/unterminated paths, so

@@ -788,7 +788,14 @@ void ac4_boot_GetAsyncKeyState(Cpu*c){
 static uint32_t dev_notify_handles[256];
 static uint32_t dev_notify_next=0x40001;
 void ac4_boot_RegisterDeviceNotificationA(Cpu*c){
-    if(arg(c,0)&&!win_find(arg(c,0))){ set_last_err(c,1400);
+    /* phase214: ac4_metal_device_notify_register_ok
+     * inlined; was a handle for a NULL recipient,
+     * NULL/truncated filter and any Flags too. */
+    uint32_t filt=arg(c,1);
+    int filter_fits=gok(c,filt,12)&&mem_r32(c,filt)>=12&&
+        gok(c,filt,mem_r32(c,filt));
+    if(!win_find(arg(c,0))||!filter_fits||(arg(c,2)&~5u)){
+        set_last_err(c,win_find(arg(c,0))?87:1400);
         ret_s(c,0,3); return; }
     for(int i=0;i<256;i++) if(!dev_notify_handles[i]){
         dev_notify_handles[i]=dev_notify_next+=4;
