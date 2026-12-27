@@ -1905,6 +1905,18 @@ static inline int ac4_metal_device_notify_handle_ok(
         unsigned handle,unsigned next){
     return handle>=0x40005u&&handle<next&&
            ((handle-0x40005u)&3u)==0; }
+/* Phase199: SHCreateDirectoryExW returned
+ * ERROR_SUCCESS for every path, including NULL,
+ * empty and guest-unreadable/unterminated paths, so
+ * the guest believed a directory was created at a
+ * path that does not exist. Success now needs a
+ * readable non-empty NUL-terminated wide path
+ * (a path longer than the local read cap still
+ * counts, exact prior); anything else fails
+ * ERROR_BAD_PATHNAME. Valid paths are exact prior. */
+static inline int ac4_metal_create_dir_path_ok(
+        int len,int terminated){
+    return len>0&&terminated; }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){

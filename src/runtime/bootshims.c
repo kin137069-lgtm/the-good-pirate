@@ -1072,7 +1072,16 @@ void ac4_boot_SHGetSpecialFolderPathW(Cpu*c){
     if(!gok(c,arg(c,1),24)){ set_last_err(c,87);
         ret_s(c,0,4); return; }
     put_wstr(c,arg(c,1),"C:\\AC4\\save",260); ret_s(c,1,4); }
-void ac4_boot_SHCreateDirectoryExW(Cpu*c){ ret_s(c,0,3); }
+void ac4_boot_SHCreateDirectoryExW(Cpu*c){
+    /* phase199: ac4_metal_create_dir_path_ok inlined;
+     * was ERROR_SUCCESS for NULL/empty/unreadable
+     * paths. Valid readable paths exact prior. */
+    char path[512]; uint32_t a=arg(c,1);
+    int n=gwstr(c,a,path,sizeof path);
+    int term=n>=511||(n>0&&gok(c,a+2*(uint32_t)n,2)&&
+                      mem_r16(c,a+2*(uint32_t)n)==0);
+    if(!(n>0&&term)){ ret_s(c,161,3); return; }
+    ret_s(c,0,3); }
 void ac4_boot_ShellExecuteA(Cpu*c){ char f[256]; gstr(c,arg(c,2),f,sizeof f);
     fprintf(stderr,"AC4 ShellExecuteA %s (ignored)\n",f); ret_s(c,33,6); }
 void ac4_boot_CreateDCA(Cpu*c){
