@@ -5312,10 +5312,11 @@ void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
     sub_mip_slice(owner, t, sub, &mip, &slice);
     if (slice >= tex_slice_count(t)) {
         logf_throttled("update slice oob skipped", dst_h, sub); return; }
-    uint32_t w = std::min<uint32_t>(std::max(1u, owner->tdesc.width >> mip),
-                                    (uint32_t)std::max<NSUInteger>(1, t.width >> mip));
-    uint32_t hgt = std::min<uint32_t>(std::max(1u, owner->tdesc.height >> mip),
-                                      (uint32_t)std::max<NSUInteger>(1, t.height >> mip));
+    /* phase135: mip_dim, guest mip_levels raw (shift UB) */
+    uint32_t w = std::min<uint32_t>(ac4_metal_mip_dim(owner->tdesc.width, mip),
+                                    ac4_metal_mip_dim((uint32_t)t.width, mip));
+    uint32_t hgt = std::min<uint32_t>(ac4_metal_mip_dim(owner->tdesc.height, mip),
+                                      ac4_metal_mip_dim((uint32_t)t.height, mip));
     if (t.sampleCount>1 || is_depth_fmt((uint32_t)t.pixelFormat) || mip>=t.mipmapLevelCount) { logf_throttled("update msaa/depth/mip skipped",dst_h,sub); return; }
     uint32_t pitch = row_pitch ? row_pitch : w * bpp_for_mtl(owner->mtl_format);
     if (pitch < w * bpp_for_mtl(owner->mtl_format) ||
@@ -7661,8 +7662,9 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
             owner->tdesc.mip_levels ? owner->tdesc.mip_levels : 1,
             &mip, &slice);
         if (slice) G.stats.map_tex_slice++;
-        uint32_t w = std::max(1u, owner->tdesc.width >> mip);
-        uint32_t hgt = std::max(1u, owner->tdesc.height >> mip);
+        /* phase135: mip_dim, guest mip_levels raw (shift UB) */
+        uint32_t w = ac4_metal_mip_dim(owner->tdesc.width, mip);
+        uint32_t hgt = ac4_metal_mip_dim(owner->tdesc.height, mip);
         owner->map_row_pitch = w * bpp_for_mtl(owner->mtl_format);
         if ((uint64_t)owner->map_row_pitch * hgt > (256ull<<20)) { logf_throttled("map texture too large",res); return nullptr; }
         owner->map_staging.assign((size_t)owner->map_row_pitch * hgt, 0);

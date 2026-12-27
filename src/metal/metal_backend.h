@@ -1311,6 +1311,19 @@ static inline int ac4_metal_resolve_range_ok(
         uint32_t mip,uint32_t mip_count,
         uint32_t slice,uint32_t slice_count){
     return mip<mip_count&&slice<slice_count; }
+/* Phase135: mip dimension without shift UB. Guest
+ * mip_levels is retained raw in tdesc (create clamps
+ * the MTL chain to maxmips), so subresource decode can
+ * yield mip>=32; impl_update and texture Map shifted
+ * uint32 guest width/height by it BEFORE any range
+ * check (UB, in practice a garbage huge staging size
+ * or wrong region). In-range exact prior max(1,dim>>mip);
+ * mip>=32 = 1, and the existing range checks then skip
+ * the upload. */
+static inline uint32_t ac4_metal_mip_dim(
+        uint32_t dim,uint32_t mip){
+    if(mip>=32) return 1;
+    dim>>=mip; return dim?dim:1; }
 /* Phase132: UpdateSubresource bytesPerImage bound by the
  * guest bytes actually supplied. The pitch/bytes check
  * admits a tight last row (bytes = pitch*(h-1)+row), but

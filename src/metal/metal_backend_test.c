@@ -189,6 +189,17 @@ int main(void){
  assert(ac4_metal_resolve_range_ok(6,7,5,6));
  assert(!ac4_metal_resolve_range_ok(0,7,6,6));
  assert(ac4_metal_resolve_range_ok(0,1,0,1));
+ /* phase135 mip dim: in-range exact prior; guest
+  * mip_levels raw can decode mip>=32 (uint32 shift UB
+  * in update/Map before range check) = 1. */
+ assert(ac4_metal_mip_dim(640,0)==640);
+ assert(ac4_metal_mip_dim(640,1)==320);
+ assert(ac4_metal_mip_dim(641,9)==1);
+ assert(ac4_metal_mip_dim(16384,14)==1);
+ assert(ac4_metal_mip_dim(640,31)==1);
+ assert(ac4_metal_mip_dim(640,32)==1);
+ assert(ac4_metal_mip_dim(0xffffffffu,100)==1);
+ assert(ac4_metal_mip_dim(0,0)==1);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
