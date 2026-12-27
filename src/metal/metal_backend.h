@@ -1782,6 +1782,20 @@ static inline int ac4_metal_drive_type(
 static inline int ac4_metal_console_flush_ok(
         int is_std_in){
     return is_std_in; }
+/* Phase188: WriteConsoleW returned TRUE for every
+ * handle and reported the full length even when the
+ * buffer was truncated at guest end (the bounded loop
+ * wrote only a prefix), so the guest believed text
+ * was written to a console that does not exist. The
+ * only console output handles here are std-out and
+ * std-err; success now also needs the whole buffer
+ * to fit guest memory and the reserved argument to
+ * be NULL as documented. Normal writes exact prior. */
+static inline int ac4_metal_write_console_ok(
+        int is_std_out_or_err,int buffer_fits,
+        int reserved_is_null){
+    return is_std_out_or_err&&buffer_fits
+        &&reserved_is_null; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

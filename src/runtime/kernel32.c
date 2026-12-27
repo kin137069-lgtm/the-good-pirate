@@ -3400,7 +3400,20 @@ void ac4_k32_SetConsoleMode(Cpu*c){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c
 void ac4_k32_GetConsoleCP(Cpu*c){ ret_stdcall(c,65001,0); }
 void ac4_k32_WriteConsoleW(Cpu*c){
     uint32_t buf=arg(c,1),len=arg(c,2);
-    for(uint32_t i=0;i<len&&guest_ok(c,buf,2ull*i+2);i++){ /* phase151 */
+    /* phase188: ac4_metal_write_console_ok inlined;
+     * was TRUE for any handle, full length reported
+     * even for a guest-truncated buffer. Only std-out
+     * and std-err are console output handles here. */
+    if(!((arg(c,0)==STD_OUT_HANDLE
+          ||arg(c,0)==STD_ERR_HANDLE)
+         &&(!len||guest_ok(c,buf,2ull*len))
+         &&!arg(c,4))){
+        set_err(c,arg(c,0)==STD_OUT_HANDLE
+                ||arg(c,0)==STD_ERR_HANDLE
+                ?ERR_INVALID_PARAMETER
+                :ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,5); return; }
+    for(uint32_t i=0;i<len;i++){
         uint16_t w=mem_r16(c,buf+2*i); fputc(w<128?(char)w:'?',stderr); }
     if(guest_ok(c,arg(c,3),4)) mem_w32(c,arg(c,3),len);
     ret_stdcall(c,1,5); }
