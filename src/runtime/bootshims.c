@@ -1067,7 +1067,21 @@ void ac4_boot_RegCloseKey(Cpu*c){
         &&reg_handles[i].h==arg(c,0)){
         reg_handles[i].used=0; ret_s(c,0,1); return; }
     B22(reg_bad); ret_s(c,6,1); }
-void ac4_boot_RegisterEventSourceA(Cpu*c){ ret_s(c,0x70002,2); }
+void ac4_boot_RegisterEventSourceA(Cpu*c){
+    /* phase205: ac4_metal_event_source_name_ok
+     * inlined; was the issued handle for NULL/empty/
+     * unreadable source names too. NULL server (local)
+     * and valid readable names exact prior. */
+    char buf[256]={0}; int srv_ok=1,src_ok=0;
+    if(arg(c,0)){ int n=gstr(c,arg(c,0),buf,sizeof buf);
+        srv_ok=n>=255||(n>0&&gok(c,arg(c,0)+(uint32_t)n,1)&&
+                        c->mem[arg(c,0)+(uint32_t)n]==0); }
+    { int n=gstr(c,arg(c,1),buf,sizeof buf);
+      src_ok=n>=255||(n>0&&gok(c,arg(c,1)+(uint32_t)n,1)&&
+                      c->mem[arg(c,1)+(uint32_t)n]==0); }
+    if(!srv_ok||!src_ok){ set_last_err(c,87);
+        ret_s(c,0,2); return; }
+    ret_s(c,0x70002,2); }
 void ac4_boot_DeregisterEventSource(Cpu*c){
     /* phase192: ac4_metal_event_source_ok inlined;
      * was TRUE for any handle. Only the issued

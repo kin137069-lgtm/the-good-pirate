@@ -1992,6 +1992,19 @@ static inline int ac4_metal_load_resource_name_ok(
     if(!name) return 0;
     if(name<=0xffffu) return 1;
     return str_readable; }
+/* Phase205: RegisterEventSourceA returned the issued
+ * handle for every server/source name, including a
+ * NULL, empty or guest-unreadable/unterminated source
+ * name, so the guest believed an event source existed
+ * that does not. The server name may be NULL (local
+ * computer) but must be readable when present; the
+ * source name must be readable and non-empty. Valid
+ * names exact prior. */
+static inline int ac4_metal_event_source_name_ok(
+        int server_present,int server_readable,
+        int source_readable){
+    return (!server_present||server_readable)&&
+           source_readable; }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){
