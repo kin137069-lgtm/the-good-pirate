@@ -1001,6 +1001,7 @@ uint32_t ac4_d3d_new(Cpu*c,int iface){
     if(iface<0||iface>=NIFACE) iface=NIFACE-1;
     if(!vtables[iface]){
         vtables[iface]=ac4_heap_alloc(c,128*4,1);
+        if(!vtables[iface]) return 0; /* phase155 */
         for(int m=0;m<ifaces[iface].n;m++){
             uint32_t va=D3D_VA_BASE+(uint32_t)iface*0x1000u+4u*(uint32_t)m;
             mem_w32(c,vtables[iface]+4u*(uint32_t)m,va);

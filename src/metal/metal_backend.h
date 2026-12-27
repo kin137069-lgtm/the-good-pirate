@@ -1367,6 +1367,14 @@ static inline int ac4_metal_guest_span_ok(
  * path exact prior, bad buf skips only that write
  * and alloc failure aborts loudly like the existing
  * unhandled-exception path. */
+/* Phase155: vtable alloc-failure writes. Steam/COM/
+ * audio/DirectInput/D3D9/blob (bootshims) and D3D
+ * (d3d11trace) filled a fresh vtable with mem_w32
+ * without checking ac4_heap_alloc: on alloc failure
+ * (returns 0, phase154 class) the fill wrote method
+ * VAs over low guest memory and the object was still
+ * handed out with a null vtable. Sites now return 0
+ * before the fill; normal path exact prior. */
 /* Phase149: guest string helpers (bootshims gstr/gwstr/
  * put_str/put_wstr, kernel32 guest_str/guest_wstr/
  * guest_put_str/guest_put_wstr) checked a+i / a+2*i+1

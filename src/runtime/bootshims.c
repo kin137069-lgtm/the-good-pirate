@@ -369,6 +369,7 @@ static uint32_t steam_iface_obj(Cpu*c,int iface){
     if(steam_objs[iface]) return steam_objs[iface];
     if(!steam_vtables[iface]){
         steam_vtables[iface]=ac4_heap_alloc(c,48*4,1);
+        if(!steam_vtables[iface]) return 0; /* phase155 */
         for(int m=0;m<48;m++){
             uint32_t va=0x7e180000u+(uint32_t)iface*0x1000u+4u*(uint32_t)m;
             mem_w32(c,steam_vtables[iface]+4u*(uint32_t)m,va);
@@ -383,6 +384,7 @@ uint32_t ac4_fake_com(Cpu*c,const char*name){
         return steam_iface_obj(c,i); /* round24 traced singleton */
     if(!com_vtable_va){
         com_vtable_va=ac4_heap_alloc(c,COM_METHODS*4,1);
+        if(!com_vtable_va) return 0; /* phase155 */
         for(int i=0;i<COM_METHODS;i++){
             uint32_t va=COM_VA_BASE+4*(uint32_t)i;
             mem_w32(c,com_vtable_va+4*(uint32_t)i,va);
@@ -2237,6 +2239,7 @@ static Ac4Fn audio_stubs[NAUDIO_IFACE][28]={
 static uint32_t audio_new(Cpu*c,int iface){
     if(!audio_vtables[iface]){
         audio_vtables[iface]=ac4_heap_alloc(c,28*4,1);
+        if(!audio_vtables[iface]) return 0; /* phase155 */
         for(int m=0;m<audio_ifaces[iface].n;m++){
             uint32_t va=0x7e200000u+(uint32_t)iface*0x1000u+4u*(uint32_t)m;
             mem_w32(c,audio_vtables[iface]+4u*(uint32_t)m,va);
@@ -2952,6 +2955,7 @@ static Ac4Fn dinput_stubs[2][32]={
 static uint32_t dinput_new_iface(Cpu*c,int iface){
     if(!dinput_vtables[iface]){
         dinput_vtables[iface]=ac4_heap_alloc(c,32*4,1);
+        if(!dinput_vtables[iface]) return 0; /* phase155 */
         for(int m=0;m<dinput_ifaces[iface].n;m++){
             uint32_t va=0x7e300000u+(uint32_t)iface*0x1000u+4u*(uint32_t)m;
             mem_w32(c,dinput_vtables[iface]+4u*(uint32_t)m,va);
@@ -3245,6 +3249,7 @@ static Ac4Fn d3d9_stubs[ND3D9_IFACE][128]={
 static uint32_t d3d9_new(Cpu*c,int iface){
     if(!d3d9_vtables[iface]){
         d3d9_vtables[iface]=ac4_heap_alloc(c,128*4,1);
+        if(!d3d9_vtables[iface]) return 0; /* phase155 */
         for(int m=0;m<d3d9_ifaces[iface].n;m++){
             uint32_t va=0x7e400000u+(uint32_t)iface*0x1000u+4u*(uint32_t)m;
             mem_w32(c,d3d9_vtables[iface]+4u*(uint32_t)m,va);
@@ -3302,6 +3307,7 @@ static uint32_t blob_new(Cpu*c,uint32_t src,uint32_t size){
         static Ac4Fn stubs[5]={blob_stub_0,blob_stub_1,blob_stub_2,
                                blob_stub_3,blob_stub_4};
         blob_vtable=ac4_heap_alloc(c,5*4,1);
+        if(!blob_vtable) return 0; /* phase155 */
         for(int m=0;m<5;m++){
             uint32_t va=0x7e500000u+4u*(uint32_t)m;
             mem_w32(c,blob_vtable+4u*(uint32_t)m,va);

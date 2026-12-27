@@ -385,6 +385,14 @@ int main(void){
  assert(ac4_metal_guest_span_ok(0,0x50,0x2000)==0);
  assert(ac4_metal_guest_span_ok(0,0x2cc,0x2000)==0);
  assert(ac4_metal_guest_span_ok(0,8,0x2000)==0);
+ /* phase155 vtable alloc-fail: null vtable rejected
+  * for every fill span; exact-fit spans ok. */
+ assert(ac4_metal_guest_span_ok(0,48*4,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0,128*4,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0,5*4,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x2000-48*4,48*4,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x2000-128*4,128*4,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x2000-128*4+4,128*4,0x2000)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
