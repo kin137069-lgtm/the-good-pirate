@@ -37,22 +37,22 @@ static void ret_c(Cpu*c,uint32_t v){ /* cdecl: caller cleans args */
 static int gok(Cpu*c,uint32_t a,uint64_t n){ return a&&(uint64_t)a+n<=c->mem_size; } /* phase139 */
 static int gstr(Cpu*c,uint32_t a,char*out,int cap){
     if(!a||a>=c->mem_size) return -1; int i=0;
-    while(i<cap-1&&a+(uint32_t)i<c->mem_size&&c->mem[a+i]){ out[i]=(char)c->mem[a+i]; i++; }
+    while(i<cap-1&&(uint64_t)a+(uint32_t)i<c->mem_size&&c->mem[a+i]) /* phase150 */{ out[i]=(char)c->mem[a+i]; i++; }
     out[i]=0; return i; }
 static int gwstr(Cpu*c,uint32_t a,char*out,int cap){
-    if(!a||a+1>=c->mem_size) return -1; int i=0;
-    while(i<cap-1&&a+2*(uint32_t)i+1<c->mem_size){
+    if(!gok(c,a,2)) return -1; int i=0; /* phase150 wrap */
+    while(i<cap-1&&(uint64_t)a+2*(uint32_t)i+1<c->mem_size){
         uint16_t w=mem_r16(c,a+2*(uint32_t)i); if(!w) break;
         out[i++]=(char)(w<128?w:'?'); }
     out[i]=0; return i; }
 static void put_str(Cpu*c,uint32_t a,const char*s,uint32_t cap){
     if(!a) return; uint32_t i=0;
-    while(s[i]&&i+1<cap&&a+i<c->mem_size){ c->mem[a+i]=(uint8_t)s[i]; i++; }
-    if(a+i<c->mem_size) c->mem[a+i]=0; }
+    while(s[i]&&i+1<cap&&(uint64_t)a+i<c->mem_size){ c->mem[a+i]=(uint8_t)s[i]; i++; } /* phase150 */
+    if((uint64_t)a+i<c->mem_size) c->mem[a+i]=0; }
 static void put_wstr(Cpu*c,uint32_t a,const char*s,uint32_t cap){
     if(!a) return; uint32_t i=0;
-    while(s[i]&&i+1<cap&&a+2*i+1<c->mem_size){ mem_w16(c,a+2*i,(uint8_t)s[i]); i++; }
-    if(a+2*i+1<c->mem_size) mem_w16(c,a+2*i,0); }
+    while(s[i]&&i+1<cap&&(uint64_t)a+2*(uint64_t)i+1<c->mem_size){ mem_w16(c,a+2*i,(uint8_t)s[i]); i++; } /* phase150 */
+    if((uint64_t)a+2*(uint64_t)i+1<c->mem_size) mem_w16(c,a+2*i,0); }
 static uint32_t guest_dup(Cpu*c,const char*s){
     uint32_t p=ac4_heap_alloc(c,(uint32_t)strlen(s)+1,0);
     if(p) put_str(c,p,s,(uint32_t)strlen(s)+1); return p; }

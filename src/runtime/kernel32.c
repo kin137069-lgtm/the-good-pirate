@@ -291,14 +291,14 @@ static uint32_t get_err(Cpu*c){ return ac4_teb_r32(c,0x34); }
 /* Bounded guest C string -> host buffer. Returns length or -1. */
 static int guest_str(Cpu*c,uint32_t a,char*out,int cap){
     if(!a || a>=c->mem_size) return -1;
-    int i=0; while(i<cap-1 && a+(uint32_t)i<c->mem_size && c->mem[a+i]){ out[i]=(char)c->mem[a+i]; i++; }
-    out[i]=0; return (a+(uint32_t)i<c->mem_size && c->mem[a+i]) ? -1 : i;
+    int i=0; while(i<cap-1 && (uint64_t)a+(uint32_t)i<c->mem_size && c->mem[a+i]) /* phase150 */{ out[i]=(char)c->mem[a+i]; i++; }
+    out[i]=0; return ((uint64_t)a+(uint32_t)i<c->mem_size && c->mem[a+i]) ? -1 : i;
 }
 static int guest_wstr(Cpu*c,uint32_t a,char*out,int cap){ /* UTF-16 -> UTF-8 (BMP) */
-    if(!a || a+1>=c->mem_size) return -1;
+    if(!a || (uint64_t)a+1>=c->mem_size) return -1; /* phase150 wrap */
     int i=0; uint32_t p=a;
-    while(p+1<c->mem_size){ uint16_t w=mem_r16(c,p); p+=2; if(!w) break;
-        if(w>=0xd800 && w<0xdc00 && p+1<c->mem_size){ uint16_t w2=mem_r16(c,p);
+    while((uint64_t)p+1<c->mem_size){ uint16_t w=mem_r16(c,p); p+=2; if(!w) break;
+        if(w>=0xd800 && w<0xdc00 && (uint64_t)p+1<c->mem_size){ uint16_t w2=mem_r16(c,p);
             if(w2>=0xdc00 && w2<0xe000){ p+=2;
                 uint32_t cp=0x10000+(((uint32_t)w-0xd800)<<10)+(w2-0xdc00);
                 if(i+4>=cap) return -1;
@@ -315,14 +315,14 @@ static int guest_wstr(Cpu*c,uint32_t a,char*out,int cap){ /* UTF-16 -> UTF-8 (BM
 }
 static void guest_put_str(Cpu*c,uint32_t a,const char*s,uint32_t cap){
     if(!a) return; uint32_t i=0;
-    while(s[i] && i+1<cap && a+i<c->mem_size){ c->mem[a+i]=(uint8_t)s[i]; i++; }
-    if(a+i<c->mem_size) c->mem[a+i]=0;
+    while(s[i] && i+1<cap && (uint64_t)a+i<c->mem_size){ c->mem[a+i]=(uint8_t)s[i]; i++; } /* phase150 */
+    if((uint64_t)a+i<c->mem_size) c->mem[a+i]=0;
 }
 static void guest_put_wstr(Cpu*c,uint32_t a,const char*s,uint32_t cap_chars){
     if(!a) return; uint32_t i=0;
-    while(s[i] && i+1<cap_chars && a+2*i+1<c->mem_size){
+    while(s[i] && i+1<cap_chars && (uint64_t)a+2*(uint64_t)i+1<c->mem_size){ /* phase150 */
         mem_w16(c,a+2*i,(uint8_t)s[i]); i++; }
-    if(a+2*i+1<c->mem_size) mem_w16(c,a+2*i,0);
+    if((uint64_t)a+2*(uint64_t)i+1<c->mem_size) mem_w16(c,a+2*i,0);
 }
 static int ci_eq(const char*a,const char*b){
     while(*a && *b){ char x=*a++,y=*b++;
