@@ -700,3 +700,6 @@ Audit zero weak imports remain (chained fixups weak ordinal 1->0).
 Rebuilt data-less IPA 73,159,083B sha256 d9672a56...605a0 in
 build/boot/phase47_link/, Drive file replaced same link.
 Device retest pending. See PLAN.md phase 47 dyld fix.
+
+## Phase 224 local status (2026-12-27)
+ReportEventA wType bound (EVENTLOG 0/1/2/4/8/16 only, was TRUE for any type), local only NO IPA/push. Host test PASS, bootshims syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven. See build/boot/phase224_local.md.

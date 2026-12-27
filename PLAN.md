@@ -2064,3 +2064,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
   CI set (no libc++abi). IPA phase48_link 73,158,523B sha256
   d18bfc4e...5868f, Drive same file replaced md5 verified.
   Device retest pending; signer/LiveContainer risk remains.
+
+## Phase 224 local (2026-12-27) — ReportEventA wType bound, NO IPA
+- Local only, no IPA/push. ReportEventA now rejects wType outside EVENTLOG 0/1/2/4/8/16 (was TRUE for any type); valid types + phase192 handle bound exact prior. Host metal_backend_test PASS incl 10 phase224 asserts, bootshims syntax rc0. Storage ~91.38GB/100GB. Phone unproven. Notes build/boot/phase224_local.md.

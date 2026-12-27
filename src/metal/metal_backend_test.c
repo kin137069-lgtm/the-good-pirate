@@ -756,6 +756,17 @@ int main(void){
  assert(ac4_metal_user_object_index_ok(7)==0);
  assert(ac4_metal_user_object_index_ok(999)==0);
  assert(ac4_metal_user_object_index_ok(0xffffffffu)==0);
+ /* phase224 ReportEventA: EVENTLOG types only. */
+ assert(ac4_metal_report_event_type_ok(0)==1);
+ assert(ac4_metal_report_event_type_ok(1)==1);
+ assert(ac4_metal_report_event_type_ok(2)==1);
+ assert(ac4_metal_report_event_type_ok(4)==1);
+ assert(ac4_metal_report_event_type_ok(8)==1);
+ assert(ac4_metal_report_event_type_ok(16)==1);
+ assert(ac4_metal_report_event_type_ok(3)==0);
+ assert(ac4_metal_report_event_type_ok(32)==0);
+ assert(ac4_metal_report_event_type_ok(999)==0);
+ assert(ac4_metal_report_event_type_ok(0xffffffffu)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

@@ -1202,6 +1202,12 @@ void ac4_boot_ReportEventA(Cpu*c){
     /* phase192: same issued-handle bound. */
     if(arg(c,0)!=0x70002u){ set_last_err(c,6);
         ret_s(c,0,9); return; }
+    /* phase224: ac4_metal_report_event_type_ok
+     * inlined; was TRUE for any wType. Valid
+     * EVENTLOG types 0/1/2/4/8/16 exact prior. */
+    if(!(arg(c,1)==0u||arg(c,1)==1u||arg(c,1)==2u||
+         arg(c,1)==4u||arg(c,1)==8u||arg(c,1)==16u)){
+        set_last_err(c,87); ret_s(c,0,9); return; }
     ret_s(c,1,9); }
 
 /* ---- SHELL32 / GDI32 / VERSION / misc stdcall ---- */

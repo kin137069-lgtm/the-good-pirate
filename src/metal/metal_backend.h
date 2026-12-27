@@ -2069,6 +2069,17 @@ static inline int ac4_metal_reg_value_type_ok(
 static inline int ac4_metal_user_object_index_ok(
         unsigned index){
     return index>=1u&&index<=6u; }
+/* Phase224: ReportEventA ignored wType, so any
+ * event type still returned TRUE and the guest
+ * believed an event of a kind that does not exist
+ * had been logged. Only EVENTLOG_SUCCESS(0),
+ * ERROR(1), WARNING(2), INFORMATION(4),
+ * AUDIT_SUCCESS(8) and AUDIT_FAILURE(16) exist;
+ * valid types exact prior, anything else fails. */
+static inline int ac4_metal_report_event_type_ok(
+        unsigned type){
+    return type==0u||type==1u||type==2u||type==4u||
+        type==8u||type==16u; }
 /* Phase204: LoadIconA/LoadCursorA/LoadImageA returned
  * a handle for every resource name, including NULL
  * and guest-unreadable/unterminated strings, so the
