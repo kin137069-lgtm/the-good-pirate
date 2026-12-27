@@ -3626,7 +3626,18 @@ void ac4_k32_SetThreadPriority(Cpu*c){
         ac4_thread_set_priority(hd->thread,(int32_t)arg(c,1));
     ret_stdcall(c,1,2); }
 void ac4_k32_SetThreadPriorityBoost(Cpu*c){ ret_stdcall(c,1,2); }
-void ac4_k32_SetPriorityClass(Cpu*c){ ret_stdcall(c,1,2); }
+void ac4_k32_SetPriorityClass(Cpu*c){
+    /* phase177: ac4_metal_priority_class_ok inlined;
+     * was TRUE for any class value. */
+    uint32_t cls=arg(c,1),bg=cls&0x300000u,
+             base=cls&~0x300000u;
+    if(bg==0x300000u || (!base && !bg) ||
+       (base && base!=0x40u && base!=0x4000u &&
+        base!=0x20u && base!=0x8000u &&
+        base!=0x80u && base!=0x100u)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
+    ret_stdcall(c,1,2); }
 void ac4_k32_WaitForMultipleObjectsEx(Cpu*c){
     /* Phase 17: alertable => deliver queued APCs, return 0xc0.
      * Consume semantics match WaitForMultipleObjects: peek all,

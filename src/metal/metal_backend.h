@@ -1648,6 +1648,24 @@ static inline int ac4_metal_thread_priority_ok(
         int32_t prio){
     return prio==-15 || (prio>=-2 && prio<=2) ||
            prio==15; }
+/* Phase177: SetPriorityClass returned TRUE for every
+ * class value, but Windows accepts only one priority
+ * class: IDLE(0x40), BELOW_NORMAL(0x4000),
+ * NORMAL(0x20), ABOVE_NORMAL(0x8000), HIGH(0x80) or
+ * REALTIME(0x100), optionally with a single
+ * PROCESS_MODE_BACKGROUND_BEGIN(0x100000) or
+ * _END(0x200000); anything else (0, combined
+ * classes, unknown bits) fails
+ * ERROR_INVALID_PARAMETER and leaves the class
+ * unchanged. Valid values exact prior (TRUE). */
+static inline int ac4_metal_priority_class_ok(
+        uint32_t cls){
+    uint32_t bg=cls&0x300000u, base=cls&~0x300000u;
+    if(bg==0x300000u) return 0;
+    if(!base) return bg!=0;
+    return base==0x40u || base==0x4000u ||
+           base==0x20u || base==0x8000u ||
+           base==0x80u || base==0x100u; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

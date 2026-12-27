@@ -552,6 +552,20 @@ int main(void){
  assert(ac4_metal_thread_priority_ok(3)==0);
  assert(ac4_metal_thread_priority_ok(14)==0);
  assert(ac4_metal_thread_priority_ok(16)==0);
+ /* phase177 priority class: one class, optional bg. */
+ assert(ac4_metal_priority_class_ok(0x40)==1);
+ assert(ac4_metal_priority_class_ok(0x4000)==1);
+ assert(ac4_metal_priority_class_ok(0x20)==1);
+ assert(ac4_metal_priority_class_ok(0x8000)==1);
+ assert(ac4_metal_priority_class_ok(0x80)==1);
+ assert(ac4_metal_priority_class_ok(0x100)==1);
+ assert(ac4_metal_priority_class_ok(0x100000)==1);
+ assert(ac4_metal_priority_class_ok(0x200000)==1);
+ assert(ac4_metal_priority_class_ok(0x100020)==1);
+ assert(ac4_metal_priority_class_ok(0)==0);
+ assert(ac4_metal_priority_class_ok(0x60)==0);
+ assert(ac4_metal_priority_class_ok(0x300000)==0);
+ assert(ac4_metal_priority_class_ok(0xffffffffu)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
