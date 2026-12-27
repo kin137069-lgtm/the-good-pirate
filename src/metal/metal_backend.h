@@ -2063,6 +2063,15 @@ static inline int ac4_metal_register_class_ok(
         int name_readable,int name_nonempty){
     return class_is_atom?atom!=0:
            name_readable&&name_nonempty; }
+/* phase211: UnregisterClassA. RegisterClass returns
+ * atoms 0xc001+i, but unregister formatted a passed
+ * atom as "#49153" and matched it against class
+ * names, so the atom it had just issued could never
+ * unregister its class. An atom must match the
+ * class atom it was issued for. */
+static inline int ac4_metal_unregister_atom_match(
+        unsigned class_atom,unsigned requested_atom){
+    return requested_atom!=0&&class_atom==requested_atom; }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){

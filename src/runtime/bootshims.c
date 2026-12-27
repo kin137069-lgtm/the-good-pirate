@@ -513,9 +513,22 @@ void ac4_boot_RegisterClassA(Cpu*c){
     ret_s(c,register_class(c,mem_r32(c,a+4),mem_r32(c,a),
                            name,class_ok),1); }
 void ac4_boot_UnregisterClassA(Cpu*c){
+    /* phase211: ac4_metal_unregister_atom_match inlined;
+     * was "#<atom>" matched against names, so an issued
+     * atom never unregistered. String path exact prior. */
     char name[64]={0};
-    if(arg(c,0)>0xffffu) gstr(c,arg(c,0),name,sizeof name);
-    else snprintf(name,sizeof name,"#%u",arg(c,0));
+    if(arg(c,0)<=0xffffu){
+        for(int i=0;i<16;i++) if(win_classes[i].used
+            &&arg(c,0)&&win_classes[i].atom==arg(c,0)){
+            char atom_name[64];
+            snprintf(atom_name,sizeof atom_name,"#%u",arg(c,0));
+            for(int j=0;j<8;j++) if(wins[j].used
+                &&(ci_eq_b(wins[j].cls,win_classes[i].name)
+                   ||ci_eq_b(wins[j].cls,atom_name))){
+                set_last_err(c,1412); ret_s(c,0,2); return; }
+            win_classes[i].used=0; ret_s(c,1,2); return; }
+        set_last_err(c,1411); ret_s(c,0,2); return; }
+    gstr(c,arg(c,0),name,sizeof name);
     for(int i=0;i<8;i++) if(wins[i].used&&ci_eq_b(wins[i].cls,name)){
         set_last_err(c,1412); ret_s(c,0,2); return; } /* HAS_WINDOWS */
     for(int i=0;i<16;i++) if(win_classes[i].used
