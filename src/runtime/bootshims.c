@@ -510,11 +510,25 @@ void ac4_boot_UnregisterClassA(Cpu*c){
         win_classes[i].used=0; ret_s(c,1,2); return; }
     set_last_err(c,1411); ret_s(c,0,2); } /* CLASS_DOES_NOT_EXIST */
 void ac4_boot_CreateWindowExA(Cpu*c){
-    char cls[128]={0},title[256]={0};
-    if(arg(c,1)>0xffffu) gstr(c,arg(c,1),cls,sizeof cls);
-    else snprintf(cls,sizeof cls,"#%u",arg(c,1));
-    gstr(c,arg(c,2),title,sizeof title);
+    /* phase209: ac4_metal_create_window_ok inlined;
+     * was a window for NULL/empty/unreadable class
+     * names and unreadable titles too. Atom/readable
+     * class and NULL/readable title exact prior
+     * (long strings truncated exact prior). */
+    char cls[128]={0},title[256]={0}; int class_ok,title_ok=1;
+    if(arg(c,1)>0xffffu){ int n=gstr(c,arg(c,1),cls,sizeof cls);
+        class_ok=n>=(int)sizeof cls-1||(n>0&&
+            gok(c,arg(c,1)+(uint32_t)n,1)&&
+            c->mem[arg(c,1)+(uint32_t)n]==0); }
+    else { snprintf(cls,sizeof cls,"#%u",arg(c,1));
+        class_ok=arg(c,1)!=0; }
+    if(arg(c,2)){ int n=gstr(c,arg(c,2),title,sizeof title);
+        title_ok=n>=(int)sizeof title-1||(n>=0&&
+            gok(c,arg(c,2)+(uint32_t)n,1)&&
+            c->mem[arg(c,2)+(uint32_t)n]==0); }
     B22(win_create);
+    if(!class_ok||!title_ok){ set_last_err(c,87);
+        ret_s(c,0,12); return; }
     fprintf(stderr,"AC4 CreateWindowExA class=%s title=%s %dx%d\n",cls,title,
             (int)arg(c,6),(int)arg(c,7));
     WinClass*wc=NULL;

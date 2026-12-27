@@ -2039,6 +2039,17 @@ static inline int ac4_metal_msgbox_ok(
     return (type&0xfu)<=6u&&
            (!text_present||text_readable)&&
            (!cap_present||cap_readable); }
+/* phase209: CreateWindowExA. A nonzero atom or a
+ * readable non-empty class name created the window
+ * exact prior, and a NULL title stays legal, but a
+ * NULL/empty/guest-unreadable class name (read as
+ * empty or "#0") and a present unreadable title also
+ * created it, so the guest believed a window of a
+ * class that does not exist was on screen. Class
+ * must name something, present title must read. */
+static inline int ac4_metal_create_window_ok(
+        int class_ok,int title_present,int title_readable){
+    return class_ok&&(!title_present||title_readable); }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){
