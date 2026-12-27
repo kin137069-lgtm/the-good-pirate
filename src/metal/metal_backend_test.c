@@ -181,6 +181,14 @@ int main(void){
  assert(ac4_metal_init_image_bytes(4096,4096)==4096);
  assert(ac4_metal_init_image_bytes(640ull*360*4,640ull*360*4)==640ull*360*4);
  assert(ac4_metal_init_image_bytes(100,1000)==100);
+ /* phase134 readback mip/slice range (reuses phase131
+  * helper): guest desc 10 mips but MTL holds 7 after
+  * mip-drop, sub mip9 rejected; cube slice5 ok, 6 no;
+  * in-range exact prior. */
+ assert(!ac4_metal_resolve_range_ok(9,7,0,1));
+ assert(ac4_metal_resolve_range_ok(6,7,5,6));
+ assert(!ac4_metal_resolve_range_ok(0,7,6,6));
+ assert(ac4_metal_resolve_range_ok(0,1,0,1));
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

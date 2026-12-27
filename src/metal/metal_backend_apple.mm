@@ -7815,6 +7815,21 @@ size_t ac4_metal_readback_data(Ac4MetalHandle res, uint32_t sub,
         !is_depth_fmt((uint32_t)t.pixelFormat) &&
         !is_astc_fmt((uint32_t)t.pixelFormat)) {
         uint32_t mip, slice; sub_mip_slice(owner, t, sub, &mip, &slice);
+        /* Phase134: readback was the last subresource path
+         * without a range check (update/copyRegion/resolve
+         * all guard): sub_mip_slice decodes against the
+         * guest desc mip count, but the MTL texture may
+         * hold fewer mips (mip-drop/maxmips/MSAA clamp)
+         * and slice is unbounded, so getBytes encoded an
+         * out-of-range mip/slice and threw. In-range exact
+         * prior; out-of-range returns 0 like the caught
+         * exception did, without the throw. */
+        if (!ac4_metal_resolve_range_ok(mip,
+                (uint32_t)t.mipmapLevelCount, slice,
+                (uint32_t)tex_slice_count(t))) {
+            logf_throttled("readback mip/slice oob skipped",
+                           mip, slice);
+            return 0; }
         NSUInteger w = std::max<NSUInteger>(1, t.width >> mip);
         NSUInteger h = std::max<NSUInteger>(1, t.height >> mip);
         NSUInteger pitch = w * bpp_for_mtl((uint32_t)t.pixelFormat);
