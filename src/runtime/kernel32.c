@@ -2975,6 +2975,8 @@ static uint32_t env_var_common(Cpu*c,const char*name,uint32_t buf,uint32_t cap,i
     if(!val){ set_err(c,ERR_ENVVAR_NOT_FOUND); return 0; }
     uint32_t need=(uint32_t)strlen(val)+1;
     if(!buf || cap<need) return need;
+    if(!guest_ok(c,buf,(uint64_t)need*(wide?2:1))){ /* phase168 */
+        set_err(c,ERR_INVALID_PARAMETER); return 0; }
     if(wide) guest_put_wstr(c,buf,val,cap); else guest_put_str(c,buf,val,cap);
     return need-1;
 }
@@ -3280,6 +3282,8 @@ static uint32_t locale_common(Cpu*c,uint32_t lcid,uint32_t type,
     uint32_t need=(uint32_t)strlen(s)+1;
     if(!buf||!cap) return need;
     if(cap<need){ set_err(c,ERR_INSUFFICIENT_BUFFER); return 0; }
+    if(!guest_ok(c,buf,(uint64_t)need*(wide?2:1))){ /* phase168 */
+        set_err(c,ERR_INVALID_PARAMETER); return 0; }
     if(wide) guest_put_wstr(c,buf,s,cap); else guest_put_str(c,buf,s,cap);
     return need;
 }
@@ -3344,6 +3348,8 @@ void ac4_k32_ExpandEnvironmentStringsA(Cpu*c){
             while(*v&&oi<1000) out[oi++]=*v++;
         } else out[oi++]=src[i]; }
     out[oi]=0; uint32_t need=(uint32_t)oi+1;
+    if(arg(c,1)&&arg(c,2)>=need&&!guest_ok(c,arg(c,1),need)){ /* phase168 */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,3); return; }
     if(arg(c,1)&&arg(c,2)>=need) guest_put_str(c,arg(c,1),out,arg(c,2));
     ret_stdcall(c,need,3); }
 void ac4_k32_SetHandleCount(Cpu*c){ ret_stdcall(c,arg(c,0),1); }
@@ -3532,6 +3538,8 @@ void ac4_k32_FormatMessageA(Cpu*c){
             ret_stdcall(c,0,7); return; }
         guest_put_str(c,p,msg,len+1); mem_w32(c,buf,p);
         ret_stdcall(c,len,7); return; }
+    if(buf&&size>len&&!guest_ok(c,buf,(uint64_t)len+1)){ /* phase168 */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,7); return; }
     if(buf&&size>len) guest_put_str(c,buf,msg,size);
     ret_stdcall(c,len,7); }
 void ac4_k32_AreFileApisANSI(Cpu*c){ ret_stdcall(c,1,0); }

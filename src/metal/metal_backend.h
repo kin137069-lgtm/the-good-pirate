@@ -1520,6 +1520,17 @@ static inline int ac4_metal_required_outs4_ok(
 static inline uint64_t ac4_metal_str_out_bytes(
         uint32_t chars,int wide){
     return (uint64_t)chars*(wide?2u:1u); }
+/* Phase168: remaining kernel32 string-out paths
+ * (GetEnvironmentVariable, GetLocaleInfo,
+ * ExpandEnvironmentStrings, FormatMessage non-alloc)
+ * returned the success length even when the declared
+ * buffer was truncated at guest end, so the bounded
+ * put left a partial string the guest used as whole.
+ * Success needs declared cap >= need chars AND the
+ * copied span (need chars, 2*need wide) in guest. */
+static inline int ac4_metal_str_out_ok(
+        uint32_t cap,uint32_t need,int wide,int guest_fits){
+    (void)wide; return cap>=need&&guest_fits; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
