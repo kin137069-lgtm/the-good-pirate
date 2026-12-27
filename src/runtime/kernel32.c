@@ -279,7 +279,7 @@ static void wait_cond_sleep(uint32_t timeout_ms,uint64_t deadline_mono){
 }
 
 /* ---- guest memory helpers ---- */
-static int guest_ok(Cpu*c,uint32_t a,uint32_t n){
+static int guest_ok(Cpu*c,uint32_t a,uint64_t n){ /* phase151 64-bit span */
     return a && (uint64_t)a+n <= c->mem_size;
 }
 static uint32_t arg(Cpu*c,int n){ return mem_r32(c,c->esp+4+4*(uint32_t)n); }
@@ -291,14 +291,14 @@ static uint32_t get_err(Cpu*c){ return ac4_teb_r32(c,0x34); }
 /* Bounded guest C string -> host buffer. Returns length or -1. */
 static int guest_str(Cpu*c,uint32_t a,char*out,int cap){
     if(!a || a>=c->mem_size) return -1;
-    int i=0; while(i<cap-1 && a+(uint32_t)i<c->mem_size && c->mem[a+i]){ out[i]=(char)c->mem[a+i]; i++; }
-    out[i]=0; return (a+(uint32_t)i<c->mem_size && c->mem[a+i]) ? -1 : i;
+    int i=0; while(i<cap-1 && (uint64_t)a+(uint32_t)i<c->mem_size && c->mem[a+i]) /* phase150 */{ out[i]=(char)c->mem[a+i]; i++; }
+    out[i]=0; return ((uint64_t)a+(uint32_t)i<c->mem_size && c->mem[a+i]) ? -1 : i;
 }
 static int guest_wstr(Cpu*c,uint32_t a,char*out,int cap){ /* UTF-16 -> UTF-8 (BMP) */
-    if(!a || a+1>=c->mem_size) return -1;
+    if(!a || (uint64_t)a+1>=c->mem_size) return -1; /* phase150 wrap */
     int i=0; uint32_t p=a;
-    while(p+1<c->mem_size){ uint16_t w=mem_r16(c,p); p+=2; if(!w) break;
-        if(w>=0xd800 && w<0xdc00 && p+1<c->mem_size){ uint16_t w2=mem_r16(c,p);
+    while((uint64_t)p+1<c->mem_size){ uint16_t w=mem_r16(c,p); p+=2; if(!w) break;
+        if(w>=0xd800 && w<0xdc00 && (uint64_t)p+1<c->mem_size){ uint16_t w2=mem_r16(c,p);
             if(w2>=0xdc00 && w2<0xe000){ p+=2;
                 uint32_t cp=0x10000+(((uint32_t)w-0xd800)<<10)+(w2-0xdc00);
                 if(i+4>=cap) return -1;
@@ -315,14 +315,14 @@ static int guest_wstr(Cpu*c,uint32_t a,char*out,int cap){ /* UTF-16 -> UTF-8 (BM
 }
 static void guest_put_str(Cpu*c,uint32_t a,const char*s,uint32_t cap){
     if(!a) return; uint32_t i=0;
-    while(s[i] && i+1<cap && a+i<c->mem_size){ c->mem[a+i]=(uint8_t)s[i]; i++; }
-    if(a+i<c->mem_size) c->mem[a+i]=0;
+    while(s[i] && i+1<cap && (uint64_t)a+i<c->mem_size){ c->mem[a+i]=(uint8_t)s[i]; i++; } /* phase150 */
+    if((uint64_t)a+i<c->mem_size) c->mem[a+i]=0;
 }
 static void guest_put_wstr(Cpu*c,uint32_t a,const char*s,uint32_t cap_chars){
     if(!a) return; uint32_t i=0;
-    while(s[i] && i+1<cap_chars && a+2*i+1<c->mem_size){
+    while(s[i] && i+1<cap_chars && (uint64_t)a+2*(uint64_t)i+1<c->mem_size){ /* phase150 */
         mem_w16(c,a+2*i,(uint8_t)s[i]); i++; }
-    if(a+2*i+1<c->mem_size) mem_w16(c,a+2*i,0);
+    if((uint64_t)a+2*(uint64_t)i+1<c->mem_size) mem_w16(c,a+2*i,0);
 }
 static int ci_eq(const char*a,const char*b){
     while(*a && *b){ char x=*a++,y=*b++;
@@ -1993,6 +1993,12 @@ static int find_collect(FindEntry**list,int*n,int*cap,const char*dirpath,
 }
 void ac4_k32_FindFirstFileA(Cpu*c){
     char guest[1024], rel[1024];
+    /* phase171: required WIN32_FIND_DATAA out must fit
+     * guest (ac4_metal_find_data_ok, inlined via
+     * guest_ok) or no handle is published. */
+    if(!guest_ok(c,arg(c,1),318)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,INVALID_HANDLE_VALUE,2); return; }
     if(guest_str(c,arg(c,0),guest,sizeof guest)<0){
         set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,INVALID_HANDLE_VALUE,2); return; }
     normalize_rel(guest,rel,sizeof rel);
@@ -2048,6 +2054,11 @@ void ac4_k32_FindNextFileA(Cpu*c){
     Handle*hd=handle_get(arg(c,0));
     if(!hd || hd->type!=H_FIND){ set_err(c,ERR_INVALID_HANDLE);
         ret_stdcall(c,0,2); return; }
+    /* phase171: truncated find-data out fails without
+     * consuming the next entry. */
+    if(!guest_ok(c,arg(c,1),318)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
     if(!find_next_entry(c,hd,arg(c,1))){ set_err(c,ERR_NO_MORE_FILES);
         ret_stdcall(c,0,2); return; }
     ret_stdcall(c,1,2);
@@ -2087,6 +2098,8 @@ void ac4_k32_GetCurrentDirectoryA(Cpu*c){
     guest_cwd_string(cwd,sizeof cwd);
     uint32_t need=(uint32_t)strlen(cwd)+1;
     if(!buf || cap<need){ ret_stdcall(c,need,2); return; }
+    if(!guest_ok(c,buf,need)){ /* phase167 str-out span */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
     guest_put_str(c,buf,cwd,cap);
     ret_stdcall(c,need-1,2);
 }
@@ -2095,6 +2108,8 @@ void ac4_k32_GetCurrentDirectoryW(Cpu*c){
     guest_cwd_string(cwd,sizeof cwd);
     uint32_t need=(uint32_t)strlen(cwd)+1;
     if(!buf || cap<need){ ret_stdcall(c,need,2); return; }
+    if(!guest_ok(c,buf,2ull*need)){ /* phase167 */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
     guest_put_wstr(c,buf,cwd,cap);
     ret_stdcall(c,need-1,2);
 }
@@ -2127,9 +2142,9 @@ static uint32_t tls_array(Cpu*c){ return c->tls_array_va?c->tls_array_va:AC4_TLS
 static void tls_clear_all(Cpu*c,uint32_t i){
     uint32_t arrays[256]; int n=ac4_tls_array_list(arrays,256);
     int cleared=0;
-    for(int k=0;k<n;k++) if(guest_ok(c,arrays[k]+4*i,4)){
+    for(int k=0;k<n;k++) if(guest_ok(c,arrays[k],4ull*i+4)){ /* phase151 */
         mem_w32(c,arrays[k]+4*i,0); cleared++; }
-    if(guest_ok(c,tls_array(c)+4*i,4)) mem_w32(c,tls_array(c)+4*i,0);
+    if(guest_ok(c,tls_array(c),4ull*i+4)) mem_w32(c,tls_array(c)+4*i,0); /* phase151 */
     __atomic_fetch_add(&ac4_crt23.tls_clear_threads,(uint64_t)cleared,__ATOMIC_RELAXED);
 }
 void ac4_k32_TlsAlloc(Cpu*c){
@@ -2886,6 +2901,9 @@ static uint32_t module_filename(Cpu*c,uint32_t mod,uint32_t buf,uint32_t cap,int
     char path[320]; snprintf(path,sizeof path,"C:\\AC4\\%s",name);
     uint32_t len=(uint32_t)strlen(path);
     if(!buf || !cap){ set_err(c,ERR_INSUFFICIENT_BUFFER); return 0; }
+    { uint32_t copied=cap<=len?cap:len+1; /* phase167 */
+      if(!guest_ok(c,buf,(uint64_t)copied*(wide?2:1))){
+        set_err(c,ERR_INVALID_PARAMETER); return 0; } }
     if(cap<=len){ /* truncated copy, return cap, as Win32 */
         if(wide) guest_put_wstr(c,buf,path,cap);
         else guest_put_str(c,buf,path,cap);
@@ -2968,6 +2986,8 @@ static uint32_t env_var_common(Cpu*c,const char*name,uint32_t buf,uint32_t cap,i
     if(!val){ set_err(c,ERR_ENVVAR_NOT_FOUND); return 0; }
     uint32_t need=(uint32_t)strlen(val)+1;
     if(!buf || cap<need) return need;
+    if(!guest_ok(c,buf,(uint64_t)need*(wide?2:1))){ /* phase168 */
+        set_err(c,ERR_INVALID_PARAMETER); return 0; }
     if(wide) guest_put_wstr(c,buf,val,cap); else guest_put_str(c,buf,val,cap);
     return need-1;
 }
@@ -3047,7 +3067,7 @@ void ac4_k32_MultiByteToWideChar(Cpu*c){
             if(need+units>(uint32_t)dstcap){
                 set_err(c,ERR_INSUFFICIENT_BUFFER);
                 ret_stdcall(c,0,6); return; }
-            if(!guest_ok(c,dst+2*need,2*units)){
+            if(!guest_ok(c,dst,2ull*need+2ull*units)){ /* phase151 */
                 set_err(c,ERR_INVALID_PARAMETER);
                 ret_stdcall(c,0,6); return; }
             if(units==2){ uint32_t v=cpv-0x10000;
@@ -3113,7 +3133,7 @@ void ac4_k32_WideCharToMultiByte(Cpu*c){
             if(need+(uint32_t)elen>(uint32_t)dstcap){
                 set_err(c,ERR_INSUFFICIENT_BUFFER);
                 ret_stdcall(c,0,8); return; }
-            if(!guest_ok(c,dst+need,(uint32_t)elen)){
+            if(!guest_ok(c,dst,(uint64_t)need+(uint32_t)elen)){ /* phase151 */
                 set_err(c,ERR_INVALID_PARAMETER);
                 ret_stdcall(c,0,8); return; }
             memcpy(c->mem+dst+need,enc,(size_t)elen); }
@@ -3158,10 +3178,33 @@ void ac4_k32_InterlockedExchangeAdd(Cpu*c){
     ret_stdcall(c,interlocked_op(c,arg(c,0),3,arg(c,1)),2); }
 
 /* ---- phase 5 boot batch: heap info, console, locale, time, misc ---- */
-void ac4_k32_HeapSetInformation(Cpu*c){ ret_stdcall(c,1,4); } /* LFH request: accepted, arena unchanged */
+void ac4_k32_HeapSetInformation(Cpu*c){
+    /* phase174: ac4_metal_heap_set_ok inlined via
+     * guest_ok; was TRUE for bad class/buffer/value.
+     * LFH request still accepted, arena unchanged. */
+    uint32_t cls=arg(c,1),buf=arg(c,2),len=arg(c,3);
+    int ok=(cls==1 && !buf && !len) ||
+           (cls==0 && len>=4 && guest_ok(c,buf,4) &&
+            mem_r32(c,buf)<=2);
+    if(!ok){ set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,4); return; }
+    ret_stdcall(c,1,4);
+}
 void ac4_k32_HeapQueryInformation(Cpu*c){
-    if(guest_ok(c,arg(c,2),4) && arg(c,3)>=4) mem_w32(c,arg(c,2),0);
-    ret_stdcall(c,1,5);
+    /* phase173: ac4_metal_heap_query_ok inlined via
+     * guest_ok; was TRUE for bad class/buffer. */
+    uint32_t cls=arg(c,1),buf=arg(c,2),len=arg(c,3),ret=arg(c,4);
+    if(cls==0 && guest_ok(c,buf,4) && len>=4 &&
+       (!ret || guest_ok(c,ret,4))){
+        mem_w32(c,buf,0);
+        if(ret) mem_w32(c,ret,4);
+        ret_stdcall(c,1,5); return; }
+    if(cls==0 && guest_ok(c,ret,4) && (!buf || len<4)){
+        mem_w32(c,ret,4);
+        set_err(c,ERR_INSUFFICIENT_BUFFER);
+        ret_stdcall(c,0,5); return; }
+    set_err(c,ERR_INVALID_PARAMETER);
+    ret_stdcall(c,0,5);
 }
 void ac4_k32_ExitThread(Cpu*c){ ac4_thread_exit_current(arg(c,0)); }
 void ac4_k32_ResumeThread(Cpu*c){ Handle*hd=handle_get(arg(c,0));
@@ -3179,9 +3222,14 @@ void ac4_k32_TerminateProcess(Cpu*c){
 void ac4_k32_SetErrorMode(Cpu*c){ static uint32_t mode; uint32_t p=mode; mode=arg(c,0); ret_stdcall(c,p,1); }
 void ac4_k32_IsProcessorFeaturePresent(Cpu*c){
     uint32_t f=arg(c,0);
-    /* SSE/SSE2/SSE3/SSSE3/SSE4.1/4.2, MMX, CMPXCHG8B/16B, RDTSC, PAE, NX:
-     * guest code was compiled for them; lifter implements the semantics. */
-    ret_stdcall(c,(f==0||f==1||f==21)?0:1,1); }
+    /* phase193: ac4_metal_processor_feature_ok inlined;
+     * was TRUE for every feature except 0/1/21, incl.
+     * AVX/3DNow/ARM/unknown, contradicting CPUID here
+     * (plain SSE2/SSE3/SSSE3/SSE4.1/SSE4.2, no VEX).
+     * Implemented set exact prior TRUE. */
+    ret_stdcall(c,(f==2||f==3||f==6||f==8||f==9||f==10||
+                   f==11||f==12||f==13||f==14||
+                   f==36||f==37||f==38)?1:0,1); }
 void ac4_k32_GetCPInfo(Cpu*c){ uint32_t cp=arg(c,0), buf=arg(c,1);
     if(!guest_ok(c,buf,20)){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
     uint32_t eff=cp==0?65001:cp==1?437:cp==2?1252:cp;
@@ -3273,6 +3321,8 @@ static uint32_t locale_common(Cpu*c,uint32_t lcid,uint32_t type,
     uint32_t need=(uint32_t)strlen(s)+1;
     if(!buf||!cap) return need;
     if(cap<need){ set_err(c,ERR_INSUFFICIENT_BUFFER); return 0; }
+    if(!guest_ok(c,buf,(uint64_t)need*(wide?2:1))){ /* phase168 */
+        set_err(c,ERR_INVALID_PARAMETER); return 0; }
     if(wide) guest_put_wstr(c,buf,s,cap); else guest_put_str(c,buf,s,cap);
     return need;
 }
@@ -3284,10 +3334,12 @@ void ac4_k32_LCMapStringW(Cpu*c){ W22(lcmap_compare);
     uint32_t flags=arg(c,1),src=arg(c,2); int32_t slen=(int32_t)arg(c,3);
     uint32_t dst=arg(c,4); int32_t dcap=(int32_t)arg(c,5);
     if(!src){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,6); return; }
-    if(slen<0){ slen=0; while(guest_ok(c,src+2*(uint32_t)slen,2)&&mem_r16(c,src+2*(uint32_t)slen)) slen++; slen++; }
+    if(slen<0){ slen=0; while(guest_ok(c,src,2ull*(uint32_t)slen+2)&&mem_r16(c,src+2*(uint32_t)slen)) slen++; slen++; } /* phase151 */
     if(!guest_ok(c,src,2*(uint32_t)slen)){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,6); return; }
     if(!dst||!dcap){ ret_stdcall(c,(uint32_t)slen,6); return; }
     if(dcap<slen){ set_err(c,ERR_INSUFFICIENT_BUFFER); ret_stdcall(c,0,6); return; }
+    if(!guest_ok(c,dst,2ull*(uint32_t)slen)){ /* phase172 ac4_metal_wide_span_ok */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,6); return; }
     for(int32_t i=0;i<slen;i++){ uint16_t w=mem_r16(c,src+2*(uint32_t)i);
         if((flags&0x100)&&w>='A'&&w<='Z') w+=32;
         if((flags&0x200)&&w>='a'&&w<='z') w-=32;
@@ -3297,8 +3349,8 @@ void ac4_k32_CompareStringW(Cpu*c){ W22(lcmap_compare);
     uint32_t flags=arg(c,1),a=arg(c,2); int32_t alen=(int32_t)arg(c,3);
     uint32_t b=arg(c,4); int32_t blen=(int32_t)arg(c,5);
     if(!a||!b){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,6); return; }
-    if(alen<0){ alen=0; while(guest_ok(c,a+2*(uint32_t)alen,2)&&mem_r16(c,a+2*(uint32_t)alen)) alen++; }
-    if(blen<0){ blen=0; while(guest_ok(c,b+2*(uint32_t)blen,2)&&mem_r16(c,b+2*(uint32_t)blen)) blen++; }
+    if(alen<0){ alen=0; while(guest_ok(c,a,2ull*(uint32_t)alen+2)&&mem_r16(c,a+2*(uint32_t)alen)) alen++; } /* phase151 */
+    if(blen<0){ blen=0; while(guest_ok(c,b,2ull*(uint32_t)blen+2)&&mem_r16(c,b+2*(uint32_t)blen)) blen++; } /* phase151 */
     if(!guest_ok(c,a,2*(uint32_t)alen)||!guest_ok(c,b,2*(uint32_t)blen)){
         set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,6); return; }
     int32_t n=alen<blen?alen:blen; uint32_t r=2;
@@ -3309,12 +3361,18 @@ void ac4_k32_CompareStringW(Cpu*c){ W22(lcmap_compare);
     ret_stdcall(c,r,6); }
 void ac4_k32_GetStringTypeW(Cpu*c){
     uint32_t src=arg(c,1); int32_t len=(int32_t)arg(c,2); uint32_t out=arg(c,3);
-    if(len<0){ len=0; while(mem_r16(c,src+2*(uint32_t)len)) len++; }
+    if(len<0){ len=0; /* phase172 bounded scan, ac4_metal_wide_span_ok */
+        while(guest_ok(c,src,2ull*(uint32_t)len+2)&&mem_r16(c,src+2*(uint32_t)len)) len++;
+        if(!guest_ok(c,src,2ull*(uint32_t)len+2)){
+            set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,4); return; } }
+    if(len>0&&(!guest_ok(c,src,2ull*(uint32_t)len)||
+               !guest_ok(c,out,2ull*(uint32_t)len))){
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,4); return; }
     for(int32_t i=0;i<len;i++){ uint16_t w=mem_r16(c,src+2*(uint32_t)i); uint16_t t=0;
         if(w>='A'&&w<='Z') t=0x1|0x10; else if(w>='a'&&w<='z') t=0x2|0x10;
         else if(w>='0'&&w<='9') t=0x4; else if(w==' '||w=='\t'||w=='\n'||w=='\r') t=0x8;
         else if(w<128) t=0x10;
-        if(guest_ok(c,out+2*(uint32_t)i,2)) mem_w16(c,out+2*(uint32_t)i,t); }
+        if(guest_ok(c,out,2ull*(uint32_t)i+2)) mem_w16(c,out+2*(uint32_t)i,t); } /* phase151 */
     ret_stdcall(c,1,4); }
 void ac4_k32_GetEnvironmentStringsW(Cpu*c){
     static const char*vars[]={"PATH=C:\\AC4","TEMP=C:\\AC4\\save","TMP=C:\\AC4\\save",
@@ -3325,7 +3383,12 @@ void ac4_k32_GetEnvironmentStringsW(Cpu*c){
         for(int i=0;vars[i];i++){ guest_put_wstr(c,p,vars[i],total);
             p+=2*((uint32_t)strlen(vars[i])+1); } }
     ret_stdcall(c,block,0); }
-void ac4_k32_FreeEnvironmentStringsW(Cpu*c){ ret_stdcall(c,1,1); }
+void ac4_k32_FreeEnvironmentStringsW(Cpu*c){
+    /* phase191: ac4_metal_free_env_strings_ok inlined;
+     * was TRUE for any pointer, block never freed. */
+    int ok=ac4_heap_free(c,arg(c,0));
+    if(!ok) set_err(c,ERR_INVALID_PARAMETER);
+    ret_stdcall(c,ok?1:0,1); }
 void ac4_k32_ExpandEnvironmentStringsA(Cpu*c){
     char src[1024],out[1024]; int oi=0;
     if(guest_str(c,arg(c,0),src,sizeof src)<0){ ret_stdcall(c,0,3); return; }
@@ -3337,6 +3400,8 @@ void ac4_k32_ExpandEnvironmentStringsA(Cpu*c){
             while(*v&&oi<1000) out[oi++]=*v++;
         } else out[oi++]=src[i]; }
     out[oi]=0; uint32_t need=(uint32_t)oi+1;
+    if(arg(c,1)&&arg(c,2)>=need&&!guest_ok(c,arg(c,1),need)){ /* phase168 */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,3); return; }
     if(arg(c,1)&&arg(c,2)>=need) guest_put_str(c,arg(c,1),out,arg(c,2));
     ret_stdcall(c,need,3); }
 void ac4_k32_SetHandleCount(Cpu*c){ ret_stdcall(c,arg(c,0),1); }
@@ -3345,7 +3410,20 @@ void ac4_k32_SetConsoleMode(Cpu*c){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c
 void ac4_k32_GetConsoleCP(Cpu*c){ ret_stdcall(c,65001,0); }
 void ac4_k32_WriteConsoleW(Cpu*c){
     uint32_t buf=arg(c,1),len=arg(c,2);
-    for(uint32_t i=0;i<len&&guest_ok(c,buf+2*i,2);i++){
+    /* phase188: ac4_metal_write_console_ok inlined;
+     * was TRUE for any handle, full length reported
+     * even for a guest-truncated buffer. Only std-out
+     * and std-err are console output handles here. */
+    if(!((arg(c,0)==STD_OUT_HANDLE
+          ||arg(c,0)==STD_ERR_HANDLE)
+         &&(!len||guest_ok(c,buf,2ull*len))
+         &&!arg(c,4))){
+        set_err(c,arg(c,0)==STD_OUT_HANDLE
+                ||arg(c,0)==STD_ERR_HANDLE
+                ?ERR_INVALID_PARAMETER
+                :ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,5); return; }
+    for(uint32_t i=0;i<len;i++){
         uint16_t w=mem_r16(c,buf+2*i); fputc(w<128?(char)w:'?',stderr); }
     if(guest_ok(c,arg(c,3),4)) mem_w32(c,arg(c,3),len);
     ret_stdcall(c,1,5); }
@@ -3418,12 +3496,17 @@ void ac4_k32_SystemTimeToFileTime(Cpu*c){
     ret_stdcall(c,1,2); }
 void ac4_k32_GlobalMemoryStatus(Cpu*c){ uint32_t buf=arg(c,0);
     W22(memstatus);
-    if(guest_ok(c,buf,32)&&mem_r32(c,buf)>=32){ memset(c->mem+buf,0,32);
-        mem_w32(c,buf,32); mem_w32(c,buf+4,50);
-        mem_w32(c,buf+8,0x80000000u); mem_w32(c,buf+12,0x60000000u);
-        mem_w32(c,buf+16,0x80000000u); mem_w32(c,buf+20,0x60000000u);
-        mem_w32(c,buf+24,0x80000000u); mem_w32(c,buf+28,0x60000000u); }
-    ret_stdcall(c,0,1); }
+    /* phase189: ac4_metal_memory_status_ok inlined;
+     * was FALSE even after filling a valid struct. */
+    if(!guest_ok(c,buf,32)||mem_r32(c,buf)<32){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,1); return; }
+    memset(c->mem+buf,0,32);
+    mem_w32(c,buf,32); mem_w32(c,buf+4,50);
+    mem_w32(c,buf+8,0x80000000u); mem_w32(c,buf+12,0x60000000u);
+    mem_w32(c,buf+16,0x80000000u); mem_w32(c,buf+20,0x60000000u);
+    mem_w32(c,buf+24,0x80000000u); mem_w32(c,buf+28,0x60000000u);
+    ret_stdcall(c,1,1); }
 void ac4_k32_GlobalMemoryStatusEx(Cpu*c){ uint32_t buf=arg(c,0);
     W22(memstatus);
     /* dwLength must be set by caller (64); old code wrote 64B and
@@ -3439,7 +3522,15 @@ void ac4_k32_GlobalMemoryStatusEx(Cpu*c){ uint32_t buf=arg(c,0);
         mem_w64(c,buf+40,0x80000000ull); mem_w64(c,buf+48,0x60000000ull); }
     ret_stdcall(c,1,1); }
 void ac4_k32_IsWow64Process(Cpu*c){
-    if(guest_ok(c,arg(c,1),4)) mem_w32(c,arg(c,1),0); ret_stdcall(c,1,2); }
+    /* phase183: ac4_metal_wow64_process_ok inlined;
+     * was TRUE for any handle. Only the
+     * GetCurrentProcess pseudo handle is a process
+     * handle here, else FALSE/ERROR_INVALID_HANDLE. */
+    if(arg(c,0)!=0xffffffffu){
+        set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,2); return; }
+    if(!guest_ok(c,arg(c,1),4)){ /* phase167 required out */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
+    mem_w32(c,arg(c,1),0); ret_stdcall(c,1,2); }
 void ac4_k32_IsValidLocale(Cpu*c){
     uint32_t ok=locale_lcid_ok(arg(c,0))?1:0;
     if(!ok) W22(locale_bad_lcid);
@@ -3455,6 +3546,9 @@ static uint32_t fullpath_common(Cpu*c,const char*name,uint32_t cap,uint32_t buf,
     for(char*p=out;*p;p++) if(*p=='/') *p='\\';
     uint32_t len=(uint32_t)strlen(out);
     if(!buf||cap<=len) return len+1;
+    if(!guest_ok(c,buf,(uint64_t)(len+1)*(wide?2:1)) /* phase167 */
+       ||(filepart&&!guest_ok(c,filepart,4))){
+        set_err(c,ERR_INVALID_PARAMETER); return 0; }
     if(wide) guest_put_wstr(c,buf,out,cap); else guest_put_str(c,buf,out,cap);
     if(filepart&&guest_ok(c,filepart,4)){
         const char*base=strrchr(out,'\\');
@@ -3473,60 +3567,158 @@ void ac4_k32_GetTempPathA(Cpu*c){ const char*s="C:\\AC4\\save\\";
     /* too-small buffer: return required incl. NUL (was strlen) */
     if(!arg(c,1)||arg(c,0)<=strlen(s)){
         ret_stdcall(c,(uint32_t)strlen(s)+1,2); return; }
+    if(!guest_ok(c,arg(c,1),strlen(s)+1)){ /* phase167 */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
     guest_put_str(c,arg(c,1),s,arg(c,0));
     ret_stdcall(c,(uint32_t)strlen(s),2); }
 void ac4_k32_GetTempPathW(Cpu*c){ const char*s="C:\\AC4\\save\\";
     if(!arg(c,1)||arg(c,0)<=strlen(s)){
         ret_stdcall(c,(uint32_t)strlen(s)+1,2); return; }
+    if(!guest_ok(c,arg(c,1),2ull*(strlen(s)+1))){ /* phase167 */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
     guest_put_wstr(c,arg(c,1),s,arg(c,0));
     ret_stdcall(c,(uint32_t)strlen(s),2); }
-static void diskfree_common(Cpu*c,int base){
-    if(guest_ok(c,arg(c,base),4)) mem_w32(c,arg(c,base),8);
-    if(guest_ok(c,arg(c,base+1),4)) mem_w32(c,arg(c,base+1),512);
-    if(guest_ok(c,arg(c,base+2),4)) mem_w32(c,arg(c,base+2),0x400000);
-    if(guest_ok(c,arg(c,base+3),4)) mem_w32(c,arg(c,base+3),0x800000);
-}
-void ac4_k32_GetDiskFreeSpaceA(Cpu*c){ diskfree_common(c,1); ret_stdcall(c,1,5); }
-void ac4_k32_GetDiskFreeSpaceW(Cpu*c){ diskfree_common(c,1); ret_stdcall(c,1,5); }
-void ac4_k32_GetDriveTypeA(Cpu*c){ ret_stdcall(c,3,1); }
-void ac4_k32_GetDriveTypeW(Cpu*c){ ret_stdcall(c,3,1); }
+static int diskfree_common(Cpu*c,int base){
+    /* phase166: ac4_metal_required_outs4_ok, inlined
+     * via guest_ok; all four outs are required, so a
+     * null/truncated out fails instead of TRUE+garbage. */
+    int a=guest_ok(c,arg(c,base),4),b=guest_ok(c,arg(c,base+1),4),
+        d=guest_ok(c,arg(c,base+2),4),e=guest_ok(c,arg(c,base+3),4);
+    if(a) mem_w32(c,arg(c,base),8);
+    if(b) mem_w32(c,arg(c,base+1),512);
+    if(d) mem_w32(c,arg(c,base+2),0x400000);
+    if(e) mem_w32(c,arg(c,base+3),0x800000);
+    return a&&b&&d&&e; }
+void ac4_k32_GetDiskFreeSpaceA(Cpu*c){ int ok=diskfree_common(c,1);
+    if(!ok) set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,ok?1:0,5); }
+void ac4_k32_GetDiskFreeSpaceW(Cpu*c){ int ok=diskfree_common(c,1);
+    if(!ok) set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,ok?1:0,5); }
+void ac4_k32_GetDriveTypeA(Cpu*c){ char root[512];
+    /* phase186: ac4_metal_drive_type inlined; was
+     * DRIVE_FIXED for an unreadable non-NULL root,
+     * Windows returns DRIVE_UNKNOWN. NULL (current
+     * directory root) and readable roots exact prior. */
+    int ok=!arg(c,0)||
+        guest_str(c,arg(c,0),root,sizeof root)>=0;
+    ret_stdcall(c,ok?3:0,1); }
+void ac4_k32_GetDriveTypeW(Cpu*c){ char root[512];
+    int ok=!arg(c,0)||
+        guest_wstr(c,arg(c,0),root,sizeof root)>=0;
+    ret_stdcall(c,ok?3:0,1); }
 void ac4_k32_GetLogicalDriveStringsA(Cpu*c){
-    if(arg(c,1)&&arg(c,0)>=5){ guest_put_str(c,arg(c,1),"C:\\",arg(c,0));
-        c->mem[arg(c,1)+4]=0; }
+    if(arg(c,0)<5){ ret_stdcall(c,5,2); return; } /* phase167 required */
+    if(!guest_ok(c,arg(c,1),5)){ /* phase154 +4 nul span */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
+    guest_put_str(c,arg(c,1),"C:\\",arg(c,0));
+    c->mem[arg(c,1)+4]=0;
     ret_stdcall(c,4,2); }
 void ac4_k32_FormatMessageA(Cpu*c){
     uint32_t flags=arg(c,0),buf=arg(c,4),size=arg(c,5);
     char msg[128]; snprintf(msg,sizeof msg,"AC4 error %u",arg(c,2));
     uint32_t len=(uint32_t)strlen(msg);
-    if(flags&0x100){ uint32_t p=heap_alloc_raw(c,len+1,0);
-        if(p){ guest_put_str(c,p,msg,len+1); mem_w32(c,buf,p); }
+    if(flags&0x100){ /* phase166: buf out + alloc gate */
+        if(!guest_ok(c,buf,4)){ set_err(c,ERR_INVALID_PARAMETER);
+            ret_stdcall(c,0,7); return; }
+        uint32_t p=heap_alloc_raw(c,len+1,0);
+        if(!p){ set_err(c,ERR_NOT_ENOUGH_MEMORY);
+            ret_stdcall(c,0,7); return; }
+        guest_put_str(c,p,msg,len+1); mem_w32(c,buf,p);
         ret_stdcall(c,len,7); return; }
+    if(buf&&size>len&&!guest_ok(c,buf,(uint64_t)len+1)){ /* phase168 */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,7); return; }
     if(buf&&size>len) guest_put_str(c,buf,msg,size);
     ret_stdcall(c,len,7); }
 void ac4_k32_AreFileApisANSI(Cpu*c){ ret_stdcall(c,1,0); }
 void ac4_k32_DebugBreak(Cpu*c){ fprintf(stderr,"AC4 DebugBreak (ignored)\n"); ret_stdcall(c,0,0); }
 void ac4_k32_GetProcessAffinityMask(Cpu*c){
-    if(guest_ok(c,arg(c,1),4)) mem_w32(c,arg(c,1),0x3f);
-    if(guest_ok(c,arg(c,2),4)) mem_w32(c,arg(c,2),0x3f);
-    ret_stdcall(c,1,3); }
-void ac4_k32_SetProcessAffinityMask(Cpu*c){ ret_stdcall(c,1,2); }
+    /* phase185: ac4_metal_process_handle_ok inlined;
+     * was success for any handle. Only the
+     * GetCurrentProcess pseudo handle counts. */
+    if(arg(c,0)!=0xffffffffu){
+        set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,3); return; }
+    /* phase166: both mask outs required (see above). */
+    int a=guest_ok(c,arg(c,1),4),b=guest_ok(c,arg(c,2),4);
+    if(a) mem_w32(c,arg(c,1),0x3f);
+    if(b) mem_w32(c,arg(c,2),0x3f);
+    if(!(a&&b)) set_err(c,ERR_INVALID_PARAMETER);
+    ret_stdcall(c,(a&&b)?1:0,3); }
+void ac4_k32_SetProcessAffinityMask(Cpu*c){
+    /* phase185: process handle bound, see above. */
+    if(arg(c,0)!=0xffffffffu){
+        set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,2); return; }
+    /* phase175: ac4_metal_affinity_mask_ok inlined;
+     * was TRUE for mask 0 / outside system 0x3f. */
+    if(!arg(c,1) || (arg(c,1)&~0x3fu)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
+    ret_stdcall(c,1,2); }
 void ac4_k32_SetThreadAffinityMask(Cpu*c){
     if(log_sample(1,7,70))
         fprintf(stderr,"AC4 SetThreadAffinityMask h=0x%x mask=0x%x tid=%u ret=0x%x\n",
         arg(c,0),arg(c,1),ac4_teb_r32(c,0x24),mem_r32(c,c->esp));
+    /* phase184: ac4_metal_thread_setter_ok inlined;
+     * was previous-mask success for any handle. */
+    { Handle*hd=handle_get(arg(c,0));
+      if(!(arg(c,0)==0xfffffffeu ||
+           (hd&&hd->type==H_THREAD))){
+        set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,2); return; } }
+    /* phase175: failure returns 0, not previous mask. */
+    if(!arg(c,1) || (arg(c,1)&~0x3fu)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
     ret_stdcall(c,0x3f,2); }
 void ac4_k32_SetThreadPriority(Cpu*c){
     Handle*hd=handle_get(arg(c,0));
     if(log_sample(2,10,50))
         fprintf(stderr,"AC4 SetThreadPriority h=0x%x prio=%d tid=%u ret=0x%x\n",
         arg(c,0),(int32_t)arg(c,1),ac4_teb_r32(c,0x24),mem_r32(c,c->esp));
+    /* phase184: ac4_metal_thread_setter_ok inlined;
+     * was TRUE for any handle. */
+    if(!(arg(c,0)==0xfffffffeu ||
+         (hd&&hd->type==H_THREAD))){
+        set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,2); return; }
+    /* phase176: ac4_metal_thread_priority_ok inlined;
+     * was TRUE + host apply for any priority value. */
+    { int32_t p=(int32_t)arg(c,1);
+      if(!(p==-15 || (p>=-2 && p<=2) || p==15)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; } }
     if((int32_t)arg(c,1)>0) io_add(&io_stats.thr_prio_hi,1);
     else if((int32_t)arg(c,1)<0) io_add(&io_stats.thr_prio_lo,1);
     if(hd&&hd->type==H_THREAD&&hd->thread)
         ac4_thread_set_priority(hd->thread,(int32_t)arg(c,1));
     ret_stdcall(c,1,2); }
-void ac4_k32_SetThreadPriorityBoost(Cpu*c){ ret_stdcall(c,1,2); }
-void ac4_k32_SetPriorityClass(Cpu*c){ ret_stdcall(c,1,2); }
+void ac4_k32_SetThreadPriorityBoost(Cpu*c){
+    /* phase182: ac4_metal_thread_boost_ok inlined;
+     * was TRUE for any handle. Windows needs a
+     * thread handle (pseudo current counts), else
+     * FALSE/ERROR_INVALID_HANDLE. */
+    Handle*hd=handle_get(arg(c,0));
+    if(!(arg(c,0)==0xfffffffeu ||
+         (hd&&hd->type==H_THREAD))){
+        set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,2); return; }
+    ret_stdcall(c,1,2); }
+void ac4_k32_SetPriorityClass(Cpu*c){
+    /* phase185: process handle bound, see above. */
+    if(arg(c,0)!=0xffffffffu){
+        set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,2); return; }
+    /* phase177: ac4_metal_priority_class_ok inlined;
+     * was TRUE for any class value. */
+    uint32_t cls=arg(c,1),bg=cls&0x300000u,
+             base=cls&~0x300000u;
+    if(bg==0x300000u || (!base && !bg) ||
+       (base && base!=0x40u && base!=0x4000u &&
+        base!=0x20u && base!=0x8000u &&
+        base!=0x80u && base!=0x100u)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
+    ret_stdcall(c,1,2); }
 void ac4_k32_WaitForMultipleObjectsEx(Cpu*c){
     /* Phase 17: alertable => deliver queued APCs, return 0xc0.
      * Consume semantics match WaitForMultipleObjects: peek all,
@@ -3598,10 +3790,30 @@ void ac4_k32_RemoveDirectoryA(Cpu*c){ char a[512],ra[1024],p[1024];
     normalize_rel(a,ra,sizeof ra);
     if(resolve_ci(G.save_root,ra,p,sizeof p)&&rmdir(p)==0){ ret_stdcall(c,1,1); return; }
     set_err(c,ERR_PATH_NOT_FOUND); ret_stdcall(c,0,1); }
-void ac4_k32_SetFileAttributesA(Cpu*c){ ret_stdcall(c,1,2); }
+void ac4_k32_SetFileAttributesA(Cpu*c){ char p[1024];
+    /* phase179: ac4_metal_file_attrs_ok inlined; was
+     * TRUE even for nonexistent paths. Error already
+     * set by file_attrs_common (FILE/PATH_NOT_FOUND),
+     * same as GetFileAttributesA. */
+    if(guest_str(c,arg(c,0),p,sizeof p)<0){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
+    if(file_attrs_common(c,p)==0xffffffffu){
+        ret_stdcall(c,0,2); return; }
+    ret_stdcall(c,1,2); }
 void ac4_k32_GetFileTime(Cpu*c){
     Handle*hd=file_pin(arg(c,0),NULL,0);
     if(!hd){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,4); return; }
+    /* phase180: ac4_metal_filetime_ptrs_ok inlined;
+     * NULL FILETIME outs are legal, a non-NULL out
+     * truncated at guest end was skipped with TRUE
+     * returned (guest reads garbage times). */
+    if((arg(c,1)&&!guest_ok(c,arg(c,1),8))||
+       (arg(c,2)&&!guest_ok(c,arg(c,2),8))||
+       (arg(c,3)&&!guest_ok(c,arg(c,3),8))){
+        file_unpin(hd);
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,4); return; }
     if(hd->f&&acc_can_write(hd->access)) fflush(hd->f);
     struct stat st;
     int ok=hd->is_dir?stat(hd->hostpath,&st)==0
@@ -3621,6 +3833,15 @@ void ac4_k32_SetFileTime(Cpu*c){
      * files are never touched. */
     Handle*hd=file_pin(arg(c,0),NULL,0);
     if(!hd){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,4); return; }
+    /* phase180: same optional-pointer bound as
+     * GetFileTime; a truncated non-NULL FILETIME
+     * was ignored with TRUE returned. */
+    if((arg(c,1)&&!guest_ok(c,arg(c,1),8))||
+       (arg(c,2)&&!guest_ok(c,arg(c,2),8))||
+       (arg(c,3)&&!guest_ok(c,arg(c,3),8))){
+        file_unpin(hd);
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,4); return; }
     char hostpath[1024];
     snprintf(hostpath,sizeof hostpath,"%s",hd->hostpath);
     if(hd->f&&acc_can_write(hd->access)) fflush(hd->f);
@@ -3755,8 +3976,22 @@ void ac4_k32_PeekNamedPipe(Cpu*c){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,
 void ac4_k32_ReadConsoleInputA(Cpu*c){
     if(guest_ok(c,arg(c,2),4)) mem_w32(c,arg(c,2),0);
     set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,4); }
-void ac4_k32_FlushConsoleInputBuffer(Cpu*c){ ret_stdcall(c,1,1); }
-void ac4_k32_SetStdHandle(Cpu*c){ ret_stdcall(c,1,2); }
+void ac4_k32_FlushConsoleInputBuffer(Cpu*c){
+    /* phase187: ac4_metal_console_flush_ok inlined;
+     * was TRUE for any handle. Only the std-in
+     * handle is a console input handle here. */
+    if(arg(c,0)!=STD_IN_HANDLE){
+        set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,1); return; }
+    ret_stdcall(c,1,1); }
+void ac4_k32_SetStdHandle(Cpu*c){
+    /* phase178: ac4_metal_std_handle_ok inlined;
+     * was TRUE for any selector. */
+    int32_t which=(int32_t)arg(c,0);
+    if(!(which==-10 || which==-11 || which==-12)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
+    ret_stdcall(c,1,2); }
 static uint32_t call_guest_stdcall(Cpu*c,uint32_t va,const uint32_t*args,int nargs){
     Ac4Fn fn=ac4_lookup_fn(va);
     if(!fn) ac4_unknown_va(c,va,"call_guest");
@@ -3769,14 +4004,31 @@ static uint32_t call_guest_stdcall(Cpu*c,uint32_t va,const uint32_t*args,int nar
 }
 void ac4_k32_EnumSystemLocalesA(Cpu*c){
     uint32_t cb=arg(c,0); W22(locale_info);
-    if(!cb){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
+    /* phase190: ac4_metal_enum_locales_ok inlined;
+     * was TRUE for dwFlags 0/unknown bits and when
+     * the string alloc failed (no callback ran). */
+    if(!cb||!arg(c,1)||(arg(c,1)&~7u)){
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
     /* callback receives LCID as 8-digit hex string (old code
      * passed "en_US", which no LCID parser accepts) */
     uint32_t s=heap_alloc_raw(c,16,0);
-    if(s){ guest_put_str(c,s,"00000409",16);
-        uint32_t a[1]={s}; call_guest_stdcall(c,cb,a,1); }
+    if(!s){ set_err(c,ERR_NOT_ENOUGH_MEMORY);
+        ret_stdcall(c,0,2); return; }
+    guest_put_str(c,s,"00000409",16);
+    { uint32_t a[1]={s}; call_guest_stdcall(c,cb,a,1); }
     ret_stdcall(c,1,2); }
-void ac4_k32_SetEnvironmentVariableA(Cpu*c){ ret_stdcall(c,1,2); }
+void ac4_k32_SetEnvironmentVariableA(Cpu*c){
+    /* phase181: ac4_metal_env_name_ok inlined; was
+     * unconditional TRUE, even for an unreadable or
+     * empty name or a name containing '=' (Windows
+     * fails ERROR_INVALID_PARAMETER). NULL value
+     * (delete) stays legal, valid names exact prior. */
+    char name[512];
+    int n=guest_str(c,arg(c,0),name,sizeof name);
+    if(n<=0 || strchr(name,'=')){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
+    ret_stdcall(c,1,2); }
 /* ---- phase 37 private-profile (ini) persistence ----
  * Phase 36 census: 34 WritePrivateProfileStringW/run (17 Graphics_DX11
  * keys x2) to C:\AC4\save\Assassin's Creed IV Black Flag\Assassin4.ini,
@@ -3957,7 +4209,13 @@ static int ini_flush(const IniDoc*d,const char*write_host){
  * chars copied excluding the final null; buffer too small -> size-2. */
 static uint32_t ini_put_names(Cpu*c,uint32_t buf,uint32_t cap,
                               char**names,int n){
-    if(!buf||cap<2) return 0;
+    /* phase156: cap was trusted with no guest check, so a
+     * buf near/past guest end wrote the name list past
+     * guest memory. Clamp cap (WCHARs) to what fits. */
+    if(!buf||buf>=c->mem_size) return 0;
+    { uint64_t fit=(c->mem_size-buf)/2;
+      if((uint64_t)cap>fit) cap=(uint32_t)fit; }
+    if(cap<2) return 0;
     uint32_t pos=0; int truncated=0;
     for(int i=0;i<n;i++){ uint32_t l=(uint32_t)strlen(names[i]);
         if(pos+l+2>cap){ truncated=1; break; }
@@ -3968,6 +4226,17 @@ static uint32_t ini_put_names(Cpu*c,uint32_t buf,uint32_t cap,
 static int guest_low_on(void);
 static int guest_low_key(const char*sec,const char*key);
 static void guest_low_note_read(int lk,uint32_t was);
+/* phase169: ac4_metal_profile_str_chars/_ok inlined
+ * via guest_ok; no-buffer/cap-0 return exact prior. */
+static uint32_t profile_put_wstr(Cpu*c,uint32_t buf,
+                                 uint32_t cap,const char*s,
+                                 int trunc_always){
+    uint32_t l=(uint32_t)strlen(s);
+    if(!cap||(!buf&&!trunc_always)) return l;
+    if(!buf) return l<cap?l:cap-1;
+    uint32_t chars=l<cap?l:cap-1;
+    if(!guest_ok(c,buf,2ull*((uint64_t)chars+1))) return 0;
+    guest_put_wstr(c,buf,s,cap); return chars; }
 void ac4_k32_GetPrivateProfileStringW(Cpu*c){
     char def[512]; uint32_t buf=arg(c,3),cap=arg(c,4);
     if(guest_wstr(c,arg(c,2),def,sizeof def)<0) def[0]=0;
@@ -3979,10 +4248,13 @@ void ac4_k32_GetPrivateProfileStringW(Cpu*c){
            &&guest_wstr(c,arg(c,1),key,sizeof key)>=0)
            ?guest_low_key(sec,key):-1;
           if(lk>=0){ guest_low_note_read(lk,0);
+            /* phase169: "0"+NUL must fit guest */
+            if(buf&&cap>1&&!guest_ok(c,buf,4)){
+                ret_stdcall(c,0,6); return; }
             if(buf&&cap) guest_put_wstr(c,buf,"0",cap);
             ret_stdcall(c,cap>1?1:0,6); return; } }
-        if(buf&&cap) guest_put_wstr(c,buf,def,cap);
-        ret_stdcall(c,(uint32_t)strlen(def),6); return; }
+        ret_stdcall(c,profile_put_wstr(c,buf,cap,def,0),6);
+        return; }
     char sec[256],key[256],file[512];
     int have_sec=arg(c,0)&&guest_wstr(c,arg(c,0),sec,sizeof sec)>=0;
     int have_key=arg(c,1)&&guest_wstr(c,arg(c,1),key,sizeof key)>=0;
@@ -3994,6 +4266,8 @@ void ac4_k32_GetPrivateProfileStringW(Cpu*c){
     { int lk=(have_sec&&have_key&&guest_low_on())
        ?guest_low_key(sec,key):-1;
       if(lk>=0){ guest_low_note_read(lk,0);
+        if(buf&&cap>1&&!guest_ok(c,buf,4)){ /* phase169 */
+            ret_stdcall(c,0,6); return; }
         if(buf&&cap) guest_put_wstr(c,buf,"0",cap);
         ret_stdcall(c,cap>1?1:0,6); return; } }
     char rel[1024],rh[1024],wh[1024];
@@ -4001,8 +4275,7 @@ void ac4_k32_GetPrivateProfileStringW(Cpu*c){
     pthread_mutex_lock(&ini_lock);
     IniDoc d; int loaded=ini_load(rh[0]?rh:NULL,&d);
     uint32_t ret;
-    if(!loaded){ if(buf&&cap) guest_put_wstr(c,buf,def,cap);
-        ret=(uint32_t)strlen(def); }
+    if(!loaded){ ret=profile_put_wstr(c,buf,cap,def,0); }
     else if(!have_sec||!have_key){ /* section names / key names */
         char**names=NULL;
         int n=ini_names(&d,have_sec?sec:NULL,&names);
@@ -4014,9 +4287,8 @@ void ac4_k32_GetPrivateProfileStringW(Cpu*c){
     } else {
         char*val=NULL; int found=ini_find(&d,sec,key,&val);
         const char*use=found?val:def;
-        if(buf&&cap) guest_put_wstr(c,buf,use,cap);
-        uint32_t l=(uint32_t)strlen(use);
-        ret=(cap&&l>=cap)?cap-1:l; /* Win32 truncation return */
+        /* phase169: Win32 truncation return, guest-fit */
+        ret=profile_put_wstr(c,buf,cap,use,1);
         if(ac4_watch36_on()) fprintf(stderr,
             "[ini37] read sec=%s key=%s default=%s -> %s (%s) file=%s\n",
             sec,key,def,use,found?"found":"default",file);
@@ -4302,11 +4574,15 @@ void ac4_k32_RaiseException(Cpu*c){
     AC23(seh_raise);
     if(nargs>15) nargs=15;
     uint32_t rec=heap_alloc_raw(c,0x50,1), ctx=heap_alloc_raw(c,0x2cc,1);
+    if(!rec||!ctx){ /* phase154: alloc fail wrote low guest */
+        fprintf(stderr,"AC4 RaiseException alloc fail rec=0x%x ctx=0x%x"
+                " code=0x%08x - aborting\n",rec,ctx,code);
+        abort(); }
     mem_w32(c,rec+0x00,code); mem_w32(c,rec+0x04,flags);
     mem_w32(c,rec+0x08,0); mem_w32(c,rec+0x0c,mem_r32(c,c->esp)); /* return VA */
     mem_w32(c,rec+0x10,nargs);
     for(uint32_t i=0;i<nargs;i++)
-        if(guest_ok(c,argp+4*i,4)) mem_w32(c,rec+0x14+4*i,mem_r32(c,argp+4*i));
+        if(guest_ok(c,argp,4ull*i+4)) mem_w32(c,rec+0x14+4*i,mem_r32(c,argp+4*i)); /* phase151 */
     fill_context(c,ctx);
     if(code!=0x406d1388u||log_sample(4,4,50))
         fprintf(stderr,"AC4 RaiseException code=0x%08x flags=0x%x nargs=%u\n",code,flags,nargs);
@@ -4322,11 +4598,12 @@ void ac4_k32_RaiseException(Cpu*c){
     AC23(seh_unhandled);
     if(G.unhandled_filter){
         uint32_t ptrs=heap_alloc_raw(c,8,1);
+        if(ptrs){ /* phase154: alloc fail wrote guest 0/4 */
         mem_w32(c,ptrs,rec); mem_w32(c,ptrs+4,ctx);
         uint32_t a[1]={ptrs};
         uint32_t r=call_guest_stdcall(c,G.unhandled_filter,a,1);
         if(code!=0x406d1388u) fprintf(stderr,"AC4 unhandled filter returned %u\n",r);
-        if(r==0xffffffffu){ ret_stdcall(c,0,4); return; } /* CONTINUE_EXECUTION */
+        if(r==0xffffffffu){ ret_stdcall(c,0,4); return; } } /* CONTINUE_EXECUTION */
     }
     if(code==0x406d1388u){
         /* MSVC thread-naming exception: debugger-only, swallow when
@@ -4351,11 +4628,16 @@ void ac4_k32_RtlUnwind(Cpu*c){
                * handlers dereference ExceptionFlags unconditionally */
         AC23(rtl_unwind_synth_rec);
         rec=heap_alloc_raw(c,0x50,1);
+        if(!rec){ fprintf(stderr,"AC4 RtlUnwind rec alloc fail"
+                " - aborting\n"); abort(); } /* phase154 */
         mem_w32(c,rec+0x00,0xc0000027u); /* STATUS_UNWIND */
         mem_w32(c,rec+0x0c,mem_r32(c,c->esp));
     }
     if(guest_ok(c,rec,8)) mem_w32(c,rec+4,mem_r32(c,rec+4)|EXC_FLAG_UNWINDING);
-    uint32_t ctx=heap_alloc_raw(c,0x2cc,1); fill_context(c,ctx);
+    uint32_t ctx=heap_alloc_raw(c,0x2cc,1);
+    if(!ctx){ fprintf(stderr,"AC4 RtlUnwind ctx alloc fail"
+            " - aborting\n"); abort(); } /* phase154 */
+    fill_context(c,ctx);
     while(frame!=0xffffffffu && frame && frame!=target && guest_ok(c,frame,8) && depth++<256){
         uint32_t next=mem_r32(c,frame), handler=mem_r32(c,frame+4);
         if(handler){ uint32_t a[4]={rec,frame,ctx,0};

@@ -185,26 +185,32 @@ int ac4_astc_hash_bc_subs(uint32_t dxgi_fmt, uint32_t w, uint32_t h,
                           const Ac4TexSubInit *subs, uint32_t nsubs,
                           uint64_t *fnv_out) {
     uint32_t bb = bc_block_bytes(dxgi_fmt);
+    /* Phase137: raw guest mips/slices/w/h (see validate):
+     * uint32 product wrap let the loop read subs OOB,
+     * w>>m shift UB at m>=32, row wrap at w near 2^32.
+     * The span check also only bound tight row*rows, but
+     * hashing strides by guest pitch: pitch*(rows-1)+row
+     * is the span actually read. In-range exact prior. */
     if (!bb || !w || !h || !mips || !slices || !subs || !fnv_out ||
-        nsubs != mips * slices)
+        (uint64_t)nsubs != (uint64_t)mips * slices)
         return -1;
     uint64_t hash = AC4_FNV_BASIS;
     STAT_INC(hash_calls);
     for (uint32_t s = 0; s < slices; s++)
         for (uint32_t m = 0; m < mips; m++) {
-            const Ac4TexSubInit *sub = &subs[s * mips + m];
-            uint32_t mw = w >> m ? w >> m : 1;
-            uint32_t mh = h >> m ? h >> m : 1;
-            uint32_t row = ((mw + 3) / 4) * bb;
-            uint32_t rows = (mh + 3) / 4;
-            uint32_t pitch = sub->row_pitch ? sub->row_pitch : row;
+            const Ac4TexSubInit *sub = &subs[(size_t)s * mips + m];
+            uint32_t mw = ac4_metal_mip_dim(w, m);
+            uint32_t mh = ac4_metal_mip_dim(h, m);
+            uint64_t row = ((uint64_t)mw + 3) / 4 * bb;
+            uint64_t rows = ((uint64_t)mh + 3) / 4;
+            uint64_t pitch = sub->row_pitch ? sub->row_pitch : row;
             if (!sub->data || pitch < row ||
-                sub->bytes < (size_t)row * rows)
+                (uint64_t)sub->bytes < pitch * (rows - 1) + row)
                 return -1;
             const unsigned char *p = sub->data;
-            for (uint32_t r = 0; r < rows; r++) {
-                const unsigned char *rp = p + (size_t)r * pitch;
-                for (uint32_t i = 0; i < row; i++) {
+            for (uint64_t r = 0; r < rows; r++) {
+                const unsigned char *rp = p + (size_t)(r * pitch);
+                for (uint64_t i = 0; i < row; i++) {
                     hash ^= rp[i];
                     hash *= AC4_FNV_PRIME;
                 }
@@ -219,12 +225,17 @@ uint32_t ac4_astc_chain_bytes(uint32_t w, uint32_t h, uint32_t mips,
                               uint32_t block_h) {
     if (!w || !h || !mips || !slices || !block_w || !block_h) return 0;
     uint64_t total = 0;
-    for (uint32_t m = 0; m < mips; m++) {
-        uint32_t mw = w >> m ? w >> m : 1;
-        uint32_t mh = h >> m ? h >> m : 1;
-        total += (uint64_t)((mw + block_w - 1) / block_w) *
-                 ((mh + block_h - 1) / block_h) * 16;
+    /* Phase137: mip_dim (shift UB at m>=32); past 32 every
+     * level is 1x1 = one 16B block, added as a tail so a
+     * huge guest mips cannot spin the loop. Exact sum. */
+    uint32_t head = mips < 32 ? mips : 32;
+    for (uint32_t m = 0; m < head; m++) {
+        uint32_t mw = ac4_metal_mip_dim(w, m);
+        uint32_t mh = ac4_metal_mip_dim(h, m);
+        total += ((uint64_t)mw + block_w - 1) / block_w *
+                 (((uint64_t)mh + block_h - 1) / block_h) * 16;
     }
+    if (mips > 32) total += (uint64_t)(mips - 32) * 16;
     total *= slices;
     return total > 0xFFFFFFFFull ? 0 : (uint32_t)total;
 }
@@ -266,7 +277,7 @@ int ac4_astc_sidecar_lookup(uint64_t fnv, uint32_t dxgi_fmt,
     uint32_t mtl = ac4_metal_astc_format_for_block(e->block_w,
                                                    e->block_h);
     if (!expect || expect != e->blob_bytes || !mtl || !subs_out ||
-        max_subs < mips * slices || !blob_out) {
+        (uint64_t)max_subs < (uint64_t)mips * slices || !blob_out) {
         STAT_INC(misses);
         return -1;
     }
@@ -285,8 +296,9 @@ int ac4_astc_sidecar_lookup(uint64_t fnv, uint32_t dxgi_fmt,
     uint32_t n = 0;
     for (uint32_t s = 0; s < slices; s++)
         for (uint32_t m = 0; m < mips; m++) {
-            uint32_t mw = w >> m ? w >> m : 1;
-            uint32_t mh = h >> m ? h >> m : 1;
+            /* Phase137: entry mips is uint8, can exceed 31. */
+            uint32_t mw = ac4_metal_mip_dim(w, m);
+            uint32_t mh = ac4_metal_mip_dim(h, m);
             uint32_t row = ((mw + e->block_w - 1) / e->block_w) * 16;
             uint32_t rows = (mh + e->block_h - 1) / e->block_h;
             subs_out[n].data = p;
@@ -342,7 +354,7 @@ static int decide_core(uint32_t dxgi_fmt, uint32_t w, uint32_t h,
     if (!nsubs || !subs) {
         STAT_INC(no_subs); why = "no-subs";
         rc = AC4_ASTC_DECIDE_NO_SUBS;
-    } else if (nsubs != mips * slices) {
+    } else if ((uint64_t)nsubs != (uint64_t)mips * slices) {
         STAT_INC(incomplete); why = "incomplete-subs";
         rc = AC4_ASTC_DECIDE_INCOMPLETE;
     } else if (ac4_astc_hash_bc_subs(dxgi_fmt, w, h, mips, slices,

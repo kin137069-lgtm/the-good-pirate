@@ -80,6 +80,790 @@ int main(void){
  assert(ac4_metal_fetch_oob(-1,50,100));
  assert(!ac4_metal_fetch_oob(0,999999,AC4_VB_UNGUARDED));
  assert(ac4_metal_fetch_oob(0,1,0)); /* bound, too small */
+ /* phase121 placeholder VB capacity: 16MB/16B stride */
+ assert(ac4_metal_placeholder_vb_capacity(16,16)==(1u<<20));
+ assert(!ac4_metal_fetch_oob(0,1u<<20,
+     ac4_metal_placeholder_vb_capacity(16,16)));
+ assert(ac4_metal_fetch_oob(0,(1u<<20)+1,
+     ac4_metal_placeholder_vb_capacity(16,16)));
+ assert(ac4_metal_placeholder_vb_capacity(0,16)==0);
+ /* phase122 guard mirrors descriptor: slot>=16 clamps to
+  * 15, append offset resolves instead of 0. Old guard on
+  * a 1600B VB15 stride16 with a clamped/append elem need
+  * 64: need16/stride16 cap100, draw hi50 passed and
+  * fetched past the allocation. New: need64 raises
+  * stride to 64, cap25, hi50 OOB, hi25 in bounds. */
+ assert(ac4_metal_guard_slot(0)==0&&ac4_metal_guard_slot(15)==15);
+ assert(ac4_metal_guard_slot(16)==15&&ac4_metal_guard_slot(31)==15);
+ /* phase124 lens buffer(15) vs VB15: slot15/clamped move
+  * to free buffer14, slots0-14 exact prior, none hits15. */
+ assert(ac4_metal_vb_buffer_index(0)==30);
+ assert(ac4_metal_vb_buffer_index(14)==16);
+ assert(ac4_metal_vb_buffer_index(15)==14);
+ assert(ac4_metal_vb_buffer_index(31)==14);
+ { int i; for(i=0;i<32;i++)
+     assert(ac4_metal_vb_buffer_index(i)!=15); }
+ /* phase125 guest len capped at allocation: VB declared
+  * 512MB, allocation clamped 256MB+4KB pad: old guard
+  * cap used 512MB (fetch past allocation passed), new
+  * uses alloc. Normal/pad/zero-width exact prior. Ring
+  * avail = buf end - ring_offset, saturating at 0. */
+ assert(ac4_metal_guest_len(512ull<<20,(256ull<<20)+4096)
+     ==(256ull<<20)+4096);
+ assert(ac4_metal_guest_len(1600,1600+4096)==1600);
+ assert(ac4_metal_guest_len(0,1234)==1234);
+ assert(ac4_metal_ring_avail(10000,9000)==1000);
+ assert(ac4_metal_ring_avail(10000,10000)==0);
+ assert(ac4_metal_ring_avail(10000,11000)==0);
+ /* phase126 Map/IB guest len same cap: declared 512MB
+  * clamped alloc -> Map bytes/IB indices stop at alloc,
+  * normal IB 1600 in 5696 alloc stops at 1600 not pad. */
+ assert(ac4_metal_guest_len(512ull<<20,(256ull<<20)+4096)
+     <(512ull<<20));
+ assert(ac4_metal_guest_len(1600,5696)/2==800);
+ assert(ac4_metal_vb_capacity(
+     ac4_metal_guest_len(512ull<<20,(256ull<<20)+4096),
+     0,16,16)==((256ull<<20)+4096)/16);
+ /* phase127 bufinfo count clamped to real elements:
+  * num100 stride16 view1600B ->100 exact prior; view
+  * 800B (offset/clamp) ->50 not 100; no num ->50;
+  * stride unknown keeps num. */
+ assert(ac4_metal_bufinfo_count(100,1600,16)==100);
+ assert(ac4_metal_bufinfo_count(100,800,16)==50);
+ assert(ac4_metal_bufinfo_count(0,800,16)==50);
+ assert(ac4_metal_bufinfo_count(100,800,0)==100);
+ /* phase128 buffer UAV clear length = view length:
+  * guest64KB off160 num100 stride16 ->1600B cleared,
+  * not 65376B to guest end (old over-clear); full/
+  * zero-num view exact prior; num past end clamps;
+  * offset past guest clears nothing. */
+ assert(ac4_metal_view_clear_len(65536,10,100,16)==1600);
+ assert(ac4_metal_view_clear_len(65536,10,0,16)==65376);
+ assert(ac4_metal_view_clear_len(65536,10,100000,16)==65376);
+ assert(ac4_metal_view_clear_len(1600,100,100,16)==0);
+ assert(ac4_metal_view_clear_len(1600,0,0,0)==1600);
+ /* phase129 copy depth clamp: in-range exact prior;
+  * box past src/dst mip depth clamps; origin past
+  * depth or empty box skips (0), was min-1 encode. */
+ assert(ac4_metal_copy_depth(8,8,2,1,6)==4);
+ assert(ac4_metal_copy_depth(8,16,6,0,20)==2);
+ assert(ac4_metal_copy_depth(16,8,0,6,20)==2);
+ assert(ac4_metal_copy_depth(8,8,8,0,9)==0);
+ assert(ac4_metal_copy_depth(8,8,0,8,1)==0);
+ assert(ac4_metal_copy_depth(8,8,3,0,3)==0);
+ /* phase130 empty copy box = 0, not full resource;
+  * normal box / no box exact prior. */
+ assert(ac4_metal_copy_extent(1,10,110,640)==100);
+ assert(ac4_metal_copy_extent(1,10,10,640)==0);
+ assert(ac4_metal_copy_extent(1,110,10,640)==0);
+ assert(ac4_metal_copy_extent(0,0,0,640)==640);
+ /* phase131 resolve dst mip/slice range: in-range
+  * exact prior; mip/slice at/past count skipped. */
+ assert(ac4_metal_resolve_range_ok(0,1,0,1));
+ assert(ac4_metal_resolve_range_ok(2,4,5,6));
+ assert(!ac4_metal_resolve_range_ok(4,4,0,1));
+ assert(!ac4_metal_resolve_range_ok(0,4,6,6));
+ assert(!ac4_metal_resolve_range_ok(0,0,0,1));
+ /* phase132 update bytesPerImage guest-bound: full
+  * pitch*h data exact prior; tight last row
+  * (pitch*(h-1)+row) no longer overstates the image
+  * past the staging/guest allocation. */
+ assert(ac4_metal_update_image_bytes(2560,360,2560ull*360)==2560ull*360);
+ assert(ac4_metal_update_image_bytes(2560,360,2560ull*359+2560)==2560ull*360);
+ assert(ac4_metal_update_image_bytes(4096,360,4096ull*359+2560)==4096ull*359+2560);
+ assert(ac4_metal_update_image_bytes(4096,1,2560)==2560);
+ /* phase133 tex-init bytesPerImage guest-bound: caller
+  * bytes = tight span pitch*(rows-1)+row; declared
+  * slice_pitch/pitch*mh clamped to it, declared <=
+  * guest (full/ASTC/downsample) exact prior. */
+ assert(ac4_metal_init_image_bytes(4096ull*360,4096ull*359+2560)==4096ull*359+2560);
+ assert(ac4_metal_init_image_bytes(4096ull*359+2560,4096ull*360)==4096ull*359+2560);
+ assert(ac4_metal_init_image_bytes(4096,4096)==4096);
+ assert(ac4_metal_init_image_bytes(640ull*360*4,640ull*360*4)==640ull*360*4);
+ assert(ac4_metal_init_image_bytes(100,1000)==100);
+ /* phase134 readback mip/slice range (reuses phase131
+  * helper): guest desc 10 mips but MTL holds 7 after
+  * mip-drop, sub mip9 rejected; cube slice5 ok, 6 no;
+  * in-range exact prior. */
+ assert(!ac4_metal_resolve_range_ok(9,7,0,1));
+ assert(ac4_metal_resolve_range_ok(6,7,5,6));
+ assert(!ac4_metal_resolve_range_ok(0,7,6,6));
+ assert(ac4_metal_resolve_range_ok(0,1,0,1));
+ /* phase135 mip dim: in-range exact prior; guest
+  * mip_levels raw can decode mip>=32 (uint32 shift UB
+  * in update/Map before range check) = 1. */
+ assert(ac4_metal_mip_dim(640,0)==640);
+ assert(ac4_metal_mip_dim(640,1)==320);
+ assert(ac4_metal_mip_dim(641,9)==1);
+ assert(ac4_metal_mip_dim(16384,14)==1);
+ assert(ac4_metal_mip_dim(640,31)==1);
+ assert(ac4_metal_mip_dim(640,32)==1);
+ assert(ac4_metal_mip_dim(0xffffffffu,100)==1);
+ assert(ac4_metal_mip_dim(0,0)==1);
+ /* phase136 chain bytes: raw guest mip_levels>32 was
+  * shift UB + near-unbounded loop in the create budget
+  * estimate; count clamps to 32, in-range exact prior
+  * (existing 1024/11 asserts below unchanged). */
+ assert(ac4_metal_tex_chain_bytes(640,360,33,1,1,4)==
+        ac4_metal_tex_chain_bytes(640,360,32,1,1,4));
+ assert(ac4_metal_tex_chain_bytes(640,360,0xffffffffu,1,1,4)==
+        ac4_metal_tex_chain_bytes(640,360,32,1,1,4));
+ assert(ac4_metal_astc_tex_bytes(640,360,0xffffffffu,1,6)==
+        ac4_metal_astc_tex_bytes(640,360,32,1,6));
+ assert(ac4_metal_tex3d_chain_bytes(64,64,64,0xffffffffu,4)==
+        ac4_metal_tex3d_chain_bytes(64,64,64,32,4));
+ /* phase137 ASTC validate raw guest geometry: in-range
+  * tight 64x64/6x6 chain exact (1936+576+144); product
+  * wrap (mips=2^31+1 x slices=2 == nsubs2 in uint32)
+  * rejected instead of reading subs OOB; w=2^32-1 row
+  * no longer wraps to a tiny valid sub. */
+ { static unsigned char a0[1936],a1[576],a2[144];
+   Ac4TexSubInit subs[3]={{a0,sizeof a0,176,1936},
+     {a1,sizeof a1,96,576},{a2,sizeof a2,48,144}};
+   uint64_t vb=0;
+   assert(ac4_metal_astc_validate_subs(AC4_MTL_ASTC_6x6,
+       64,64,3,1,subs,3,&vb)==1&&vb==2656);
+   assert(ac4_metal_astc_validate_subs(AC4_MTL_ASTC_6x6,
+       64,64,0x80000001u,2,subs,2,&vb)==0&&vb==0);
+   { Ac4TexSubInit tiny[1]={{a0,0,0,0}};
+     assert(ac4_metal_astc_validate_subs(AC4_MTL_ASTC_6x6,
+         0xffffffffu,64,1,1,tiny,1,&vb)==0); } }
+ /* phase138 bind count: in-range exact, tail past the
+  * slot table dropped at entry, slot at/past cap = 0
+  * (CB14/SRV64/sampler16/UAV64/VB16 as replay caps). */
+ assert(ac4_metal_bind_count(0,14,14)==14);
+ assert(ac4_metal_bind_count(10,4,14)==4);
+ assert(ac4_metal_bind_count(10,0xffffffffu,14)==4);
+ assert(ac4_metal_bind_count(14,4,14)==0);
+ assert(ac4_metal_bind_count(0xffffffffu,4,64)==0);
+ assert(ac4_metal_bind_count(60,64,64)==4);
+ assert(ac4_metal_bind_count(15,16,16)==1);
+ assert(ac4_metal_bind_count(0,0,16)==0);
+ /* phase139 span: wrap counts stay huge in 64-bit,
+  * in-range exact, end-of-guest boundary exact. */
+ assert(ac4_metal_span_bytes(16,24)==384);
+ assert(ac4_metal_span_bytes(0x20000000u,24)==12884901888ull);
+ assert(ac4_metal_span_bytes(0x10000000u,16)==4294967296ull);
+ assert(ac4_metal_span_bytes(0x40000000u,4)==4294967296ull);
+ assert(ac4_metal_guest_span_ok(0x1000,384,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1e80,384,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1e81,384,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0,0,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1000,
+     ac4_metal_span_bytes(0x20000000u,24),0x80000000ull)==0);
+ /* phase140 BSTR len: normal exact, wrap rejected. */
+ assert(ac4_metal_bstr_len_ok(0,0x2000)==1);
+ assert(ac4_metal_bstr_len_ok(100,0x2000)==1);
+ assert(ac4_metal_bstr_len_ok(0x0ffd,0x2000)==1);
+ assert(ac4_metal_bstr_len_ok(0x0ffe,0x2000)==0);
+ assert(ac4_metal_bstr_len_ok(0x80000000u,0x80000000ull)==0);
+ assert(ac4_metal_bstr_len_ok(0xffffffffu,0x80000000ull)==0);
+ /* phase141 DI capped span: normal exact, struct at
+  * guest end rejected, cap boundary exact both. */
+ assert(ac4_metal_capped_span_ok(0x1000,0x208,0x208,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1df8,0x208,0x208,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1df9,0x208,0x208,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1fe0,0x208,0x208,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1dbc,0x244,0x244,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1dbd,0x244,0x244,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1fd8,0x244,0x244,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1fe0,32,0x208,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1000,0xffffffffu,0x208,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0,0x208,0x208,0x2000)==0);
+ /* phase142 user32 field spans: SPI 20B, display
+  * dev+164 (168B), monitor 40B; guest-end heads
+  * that passed the old 4B check now rejected. */
+ assert(ac4_metal_capped_span_ok(0x1fec,340,20,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1fed,340,20,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1ffc,340,20,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1f58,424,168,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1f59,424,168,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1ffc,424,168,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1fd8,104,40,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1fd9,104,40,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1ffc,104,40,0x2000)==0);
+ /* phase143 Bink end-flag span204: exact fit ok,
+  * one past and 20B-head-at-guest-end rejected. */
+ assert(ac4_metal_capped_span_ok(0x1f34,256,204,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1f35,256,204,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1fec,256,204,0x2000)==0);
+ /* phase144 ID3DBlob this fields: +4 needs 8B span,
+  * +8 needs 12B; exact fit ok, guest-end rejected. */
+ assert(ac4_metal_capped_span_ok(0x1ff8,64,8,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1ff9,64,8,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1ff4,64,12,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1ff5,64,12,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1ffc,64,12,0x2000)==0);
+ /* phase145 DI this fields: +4/+8/+12/+20 need
+  * 8/12/16/24B spans; exact fit ok, past rejected. */
+ assert(ac4_metal_capped_span_ok(0x1ff8,64,8,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1ff9,64,8,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1ff4,64,12,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1ff0,64,16,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1fe8,64,24,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1fe9,64,24,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1ffc,64,24,0x2000)==0);
+ /* phase146 offset-wrap: gok(ptr+off,4) wraps for
+  * ptr near 2^32 (0xfffffffcu+16=12 passes head check,
+  * reads/writes low guest); span form gok(ptr,off+4)
+  * rejects. Audio mask +20/24, DI refcount +16/20,
+  * hints +8/12 +12/16, vm +0x40/0x44. */
+ assert(ac4_metal_guest_span_ok(0x1fe8,24,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1fe9,24,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1fec,20,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1fed,20,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0xfffffffcu,20,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0xfffffff0u,24,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1fbc,0x44,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1fbd,0x44,0x2000)==0);
+ /* phase147 indexed offset-wrap: remaining
+  * gok(base+idx*elem,elem) sites (vt/esp/info/fd_set,
+  * wstr/handles/uav-counts/name) now span form
+  * gok(base,idx*elem+elem); wrap base rejected,
+  * exact-fit last element ok. */
+ assert(ac4_metal_guest_span_ok(0x1fe0,32,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1fe1,32,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0xfffffff0u,32,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1f00,256,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0xffffff00u,256,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1fe2,30,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1fe3,30,0x2000)==0);
+ /* phase148 Bink plane span: pitch*(h-1)+w fits
+  * guest; near-end/huge-pitch/negative rejected. */
+ assert(ac4_metal_plane_span_ok(0x1000,640,640,4,0x2000)==1);
+ assert(ac4_metal_plane_span_ok(0x1f00,640,640,4,0x2000)==0);
+ assert(ac4_metal_plane_span_ok(0x100,0x7fffffff,640,720,0x20000000)==0);
+ assert(ac4_metal_plane_span_ok(0x100,-640,640,4,0x2000)==0);
+ assert(ac4_metal_plane_span_ok(0x100,320,640,4,0x2000)==0);
+ assert(ac4_metal_plane_span_ok(0,640,640,4,0x2000)==0);
+ assert(ac4_metal_plane_span_ok(0x1d80,640,640,1,0x2000)==1);
+ /* phase149 string-helper wrap: byte i fits iff span
+  * i+1 fits, wide char i iff span 2*i+2 fits; wrap
+  * base 0xfffffff0/0xffffffff rejected, exact-fit ok. */
+ assert(ac4_metal_guest_span_ok(0x1ff0,16,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1ff0,17,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0xfffffff0u,16,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0xffffffffu,2,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1ffe,2,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1fff,2,0x2000)==0);
+ /* phase149 tex-init pitch span: 64-bit, huge pitch no
+  * longer wraps small; pitch<row/empty invalid. */
+ assert(ac4_metal_pitch_span(640,640,4)==2560);
+ assert(ac4_metal_pitch_span(1024,640,4)==3712);
+ assert(ac4_metal_pitch_span(0x40000001u,16,5)>0xffffffffull);
+ assert(ac4_metal_pitch_span(320,640,4)==0);
+ assert(ac4_metal_pitch_span(640,0,4)==0);
+ assert(ac4_metal_pitch_span(640,640,0)==0);
+ assert(ac4_metal_pitch_span(640,640,1)==640);
+ /* phase151 remaining indexed guest_ok/gok sites now
+  * span form: elem i fits iff span elem*i+elem fits;
+  * wrap base rejected, exact-fit last elem ok. */
+ assert(ac4_metal_guest_span_ok(0x1ff0,4ull*3+4,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1ff0,4ull*4+4,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0xfffffffcU,4,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1fe8,24ull*0+24,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0xfffffff0U,24,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1ffe,2ull*0+2,0x2000)==1);
+ /* phase153 indexed arg-array gok sites (cam37/pix45
+  * ctx snapshot, VB strides, DXGI residency) span
+  * form: wrap base 0xfffffff8 elem1 (old check wrapped
+  * to 16/24) rejected, exact-fit last elem ok. */
+ assert(ac4_metal_guest_span_ok(0x1ff8,4ull*1+4,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1ff8,4ull*2+4,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0xfffffff8u,4ull*1+4,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1fe0,24ull*0+24,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0xfffffff8u,24ull*1+24,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1ff0,16ull*0+16,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0xfffffff0u,16ull*1+16,0x2000)==0);
+ /* phase154 kernel32 out/alloc writes: FormatMessage
+  * buf span 4, drive-strings span 5, alloc-fail 0
+  * rejected for rec 0x50 / ctx 0x2cc / ptrs 8. */
+ assert(ac4_metal_guest_span_ok(0x1ffc,4,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1ffd,4,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1ffb,5,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1ffc,5,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0,0x50,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0,0x2cc,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0,8,0x2000)==0);
+ /* phase155 vtable alloc-fail: null vtable rejected
+  * for every fill span; exact-fit spans ok. */
+ assert(ac4_metal_guest_span_ok(0,48*4,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0,128*4,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0,5*4,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x2000-48*4,48*4,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x2000-128*4,128*4,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x2000-128*4+4,128*4,0x2000)==0);
+ /* phase156 ini name-list cap clamp (WCHARs) */
+ assert(ac4_metal_wchar_cap(0x1000,100,0x2000)==100);
+ assert(ac4_metal_wchar_cap(0x1ff0,100,0x2000)==8);
+ assert(ac4_metal_wchar_cap(0x1ffe,100,0x2000)==1);
+ assert(ac4_metal_wchar_cap(0x2000,100,0x2000)==0);
+ assert(ac4_metal_wchar_cap(0,100,0x2000)==0);
+ assert(ac4_metal_wchar_cap(0x1000,0xffffffffu,0x2000)==0x800);
+ /* phase157 Uplay list publish gate: empty list needs
+  * only the struct, non-empty also needs items. */
+ assert(ac4_metal_list_ok(0,0x1000,0)==1);
+ assert(ac4_metal_list_ok(1,0x1000,0x1100)==1);
+ assert(ac4_metal_list_ok(2,0x1000,0x1100)==1);
+ assert(ac4_metal_list_ok(1,0x1000,0)==0);
+ assert(ac4_metal_list_ok(0,0,0x1100)==0);
+ assert(ac4_metal_list_ok(1,0,0)==0);
+ /* phase158 complete-struct publish gate. */
+ assert(ac4_metal_all_ok(1,2,3,4)==1);
+ assert(ac4_metal_all_ok(0,2,3,4)==0);
+ assert(ac4_metal_all_ok(1,0,3,4)==0);
+ assert(ac4_metal_all_ok(1,2,0,4)==0);
+ assert(ac4_metal_all_ok(1,2,3,0)==0);
+ /* phase159 blob publish gate. */
+ assert(ac4_metal_blob_ok(100,200,300)==1);
+ assert(ac4_metal_blob_ok(0,0,300)==1);
+ assert(ac4_metal_blob_ok(100,0,300)==0);
+ assert(ac4_metal_blob_ok(100,200,0)==0);
+ /* phase160 capped struct span gate (8KB guest). */
+ assert(ac4_metal_capped_struct_ok(0x1000,8192,424,424)==1);
+ assert(ac4_metal_capped_struct_ok(8192-424,8192,424,424)==1);
+ assert(ac4_metal_capped_struct_ok(8192-100,8192,424,424)==0);
+ assert(ac4_metal_capped_struct_ok(8192-100,8192,100,424)==1);
+ assert(ac4_metal_capped_struct_ok(8192-104,8192,9999,104)==1);
+ assert(ac4_metal_capped_struct_ok(0,8192,424,424)==0);
+ /* phase161 COM publish gate: out must fit and the
+  * object must exist; either failure is not S_OK. */
+ assert(ac4_metal_com_publish_ok(1,0x1000)==1);
+ assert(ac4_metal_com_publish_ok(0,0x1000)==0);
+ assert(ac4_metal_com_publish_ok(1,0)==0);
+ /* phase162 gfx publish: optional NULL ok, truncated
+  * non-NULL not ok, requested object must exist. */
+ assert(ac4_metal_optional_out_ok(0,0)==1);
+ assert(ac4_metal_optional_out_ok(0x1000,1)==1);
+ assert(ac4_metal_optional_out_ok(0x1000,0)==0);
+ assert(ac4_metal_optional_publish_ok(0,0,0)==1);
+ assert(ac4_metal_optional_publish_ok(0x1000,1,0x2000)==1);
+ assert(ac4_metal_optional_publish_ok(0x1000,1,0)==0);
+ assert(ac4_metal_optional_publish_ok(0x1000,0,0x2000)==0);
+ assert(ac4_metal_com_publish_ok(0,0)==0);
+ /* phase163 fixed-string/info out gate. */
+ assert(ac4_metal_wstr_out_bytes(11)==24);
+ assert(ac4_metal_wstr_out_bytes(0)==2);
+ assert(ac4_metal_wstr_out_bytes(0xffffffffu)==0x200000000ull);
+ assert(ac4_metal_info_out_ok(0x1000,16,1,0x2000,1)==1);
+ assert(ac4_metal_info_out_ok(0,0,0,0,0)==1);
+ assert(ac4_metal_info_out_ok(0,16,0,0,0)==0);
+ assert(ac4_metal_info_out_ok(0x1000,16,0,0,0)==0);
+ assert(ac4_metal_info_out_ok(0x1000,16,1,0x2000,0)==0);
+ /* phase164 required-out success gate. */
+ assert(ac4_metal_required_outs_ok(1,1)==1);
+ assert(ac4_metal_required_outs_ok(1,0)==0);
+ assert(ac4_metal_required_outs_ok(0,1)==0);
+ assert(ac4_metal_required_outs_ok(0,0)==0);
+ /* phase165 second-out gate (Steam/audio). */
+ assert(ac4_metal_second_out_ok(0,0)==1);
+ assert(ac4_metal_second_out_ok(0,1)==1);
+ assert(ac4_metal_second_out_ok(1,1)==1);
+ assert(ac4_metal_second_out_ok(1,0)==0);
+ /* phase166 kernel32 required-outs gate. */
+ assert(ac4_metal_required_outs4_ok(1,1,1,1)==1);
+ assert(ac4_metal_required_outs4_ok(0,1,1,1)==0);
+ assert(ac4_metal_required_outs4_ok(1,0,1,1)==0);
+ assert(ac4_metal_required_outs4_ok(1,1,0,1)==0);
+ assert(ac4_metal_required_outs4_ok(1,1,1,0)==0);
+ assert(ac4_metal_required_outs4_ok(0,0,0,0)==0);
+ /* phase167 kernel32 string-out span bytes. */
+ assert(ac4_metal_str_out_bytes(12,0)==12);
+ assert(ac4_metal_str_out_bytes(12,1)==24);
+ assert(ac4_metal_str_out_bytes(0,1)==0);
+ assert(ac4_metal_str_out_bytes(0xffffffffu,1)==0x1fffffffeull);
+ /* phase168 remaining string-out success gate. */
+ assert(ac4_metal_str_out_ok(12,12,0,1)==1);
+ assert(ac4_metal_str_out_ok(12,12,1,0)==0);
+ assert(ac4_metal_str_out_ok(11,12,0,1)==0);
+ assert(ac4_metal_str_out_ok(0,1,0,0)==0);
+ /* phase169 profile string copied chars / guest fit. */
+ assert(ac4_metal_profile_str_chars(16,5)==5);
+ assert(ac4_metal_profile_str_chars(4,5)==3);
+ assert(ac4_metal_profile_str_chars(1,5)==0);
+ assert(ac4_metal_profile_str_chars(0,5)==5);
+ assert(ac4_metal_profile_str_ok(0x1000,16,1)==1);
+ assert(ac4_metal_profile_str_ok(0x1000,16,0)==0);
+ assert(ac4_metal_profile_str_ok(0,16,0)==1);
+ assert(ac4_metal_profile_str_ok(0x1000,0,0)==1);
+ /* phase170 getnameinfo string-out cap/guest fit. */
+ assert(ac4_metal_nameinfo_str_ok(0x1000,16,7,8192)==1);
+ assert(ac4_metal_nameinfo_str_ok(0x1000,8,7,8192)==1);
+ assert(ac4_metal_nameinfo_str_ok(0x1000,7,7,8192)==0);
+ assert(ac4_metal_nameinfo_str_ok(8184,16,7,8192)==1);
+ assert(ac4_metal_nameinfo_str_ok(8185,16,7,8192)==0);
+ assert(ac4_metal_nameinfo_str_ok(0,0,7,8192)==1);
+ assert(ac4_metal_nameinfo_str_ok(0,16,7,8192)==0);
+ assert(ac4_metal_nameinfo_str_ok(0x1000,0,7,8192)==1);
+ /* phase171 find-data required-out fit (318B). */
+ assert(ac4_metal_find_data_ok(0x1000,8192)==1);
+ assert(ac4_metal_find_data_ok(8192-318,8192)==1);
+ assert(ac4_metal_find_data_ok(8192-317,8192)==0);
+ assert(ac4_metal_find_data_ok(0,8192)==0);
+ assert(ac4_metal_find_data_ok(0xffffff00u,8192)==0);
+ /* phase172 LCMapStringW/GetStringTypeW wide span. */
+ assert(ac4_metal_wide_span_ok(0x1000,16,8192)==1);
+ assert(ac4_metal_wide_span_ok(8192-32,16,8192)==1);
+ assert(ac4_metal_wide_span_ok(8192-31,16,8192)==0);
+ assert(ac4_metal_wide_span_ok(0,16,8192)==0);
+ assert(ac4_metal_wide_span_ok(0x1000,0xffffffffu,8192)==0);
+ assert(ac4_metal_wide_span_ok(0xfffffff0u,16,8192)==0);
+ /* phase173 HeapQueryInformation required out. */
+ assert(ac4_metal_heap_query_ok(0,0x1000,4,0,8192)==1);
+ assert(ac4_metal_heap_query_ok(0,8192-4,4,8192-4,8192)==1);
+ assert(ac4_metal_heap_query_ok(1,0x1000,4,0,8192)==0);
+ assert(ac4_metal_heap_query_ok(0,0,4,0x1000,8192)==0);
+ assert(ac4_metal_heap_query_ok(0,0x1000,3,0x1000,8192)==0);
+ assert(ac4_metal_heap_query_ok(0,8192-3,4,0,8192)==0);
+ assert(ac4_metal_heap_query_ok(0,0x1000,4,8192-3,8192)==0);
+ assert(ac4_metal_heap_query_insufficient(0,0,0,0x1000,8192)==1);
+ assert(ac4_metal_heap_query_insufficient(0,0x1000,3,0x1000,8192)==1);
+ assert(ac4_metal_heap_query_insufficient(0,8192-3,4,0x1000,8192)==0);
+ assert(ac4_metal_heap_query_insufficient(1,0,0,0x1000,8192)==0);
+ /* phase174 HeapSetInformation guest bound. */
+ assert(ac4_metal_heap_set_ok(0,0x1000,4,2,8192)==1);
+ assert(ac4_metal_heap_set_ok(0,8192-4,4,0,8192)==1);
+ assert(ac4_metal_heap_set_ok(1,0,0,0,8192)==1);
+ assert(ac4_metal_heap_set_ok(0,0,4,2,8192)==0);
+ assert(ac4_metal_heap_set_ok(0,0x1000,3,2,8192)==0);
+ assert(ac4_metal_heap_set_ok(0,8192-3,4,2,8192)==0);
+ assert(ac4_metal_heap_set_ok(0,0x1000,4,3,8192)==0);
+ assert(ac4_metal_heap_set_ok(1,0x1000,4,0,8192)==0);
+ assert(ac4_metal_heap_set_ok(2,0,0,0,8192)==0);
+ /* phase175 affinity mask vs system 0x3f. */
+ assert(ac4_metal_affinity_mask_ok(0x3f,0x3f)==1);
+ assert(ac4_metal_affinity_mask_ok(0x01,0x3f)==1);
+ assert(ac4_metal_affinity_mask_ok(0x20,0x3f)==1);
+ assert(ac4_metal_affinity_mask_ok(0,0x3f)==0);
+ assert(ac4_metal_affinity_mask_ok(0x40,0x3f)==0);
+ assert(ac4_metal_affinity_mask_ok(0x7f,0x3f)==0);
+ assert(ac4_metal_affinity_mask_ok(0xffffffffu,0x3f)==0);
+ /* phase176 thread priority: only -15,-2..2,15 valid. */
+ assert(ac4_metal_thread_priority_ok(-15)==1);
+ assert(ac4_metal_thread_priority_ok(-2)==1);
+ assert(ac4_metal_thread_priority_ok(-1)==1);
+ assert(ac4_metal_thread_priority_ok(0)==1);
+ assert(ac4_metal_thread_priority_ok(1)==1);
+ assert(ac4_metal_thread_priority_ok(2)==1);
+ assert(ac4_metal_thread_priority_ok(15)==1);
+ assert(ac4_metal_thread_priority_ok(-16)==0);
+ assert(ac4_metal_thread_priority_ok(-14)==0);
+ assert(ac4_metal_thread_priority_ok(-3)==0);
+ assert(ac4_metal_thread_priority_ok(3)==0);
+ assert(ac4_metal_thread_priority_ok(14)==0);
+ assert(ac4_metal_thread_priority_ok(16)==0);
+ /* phase177 priority class: one class, optional bg. */
+ assert(ac4_metal_priority_class_ok(0x40)==1);
+ assert(ac4_metal_priority_class_ok(0x4000)==1);
+ assert(ac4_metal_priority_class_ok(0x20)==1);
+ assert(ac4_metal_priority_class_ok(0x8000)==1);
+ assert(ac4_metal_priority_class_ok(0x80)==1);
+ assert(ac4_metal_priority_class_ok(0x100)==1);
+ assert(ac4_metal_priority_class_ok(0x100000)==1);
+ assert(ac4_metal_priority_class_ok(0x200000)==1);
+ assert(ac4_metal_priority_class_ok(0x100020)==1);
+ assert(ac4_metal_priority_class_ok(0)==0);
+ assert(ac4_metal_priority_class_ok(0x60)==0);
+ assert(ac4_metal_priority_class_ok(0x300000)==0);
+ assert(ac4_metal_priority_class_ok(0xffffffffu)==0);
+ /* phase178 std handle: only -10/-11/-12. */
+ assert(ac4_metal_std_handle_ok(-10)==1);
+ assert(ac4_metal_std_handle_ok(-11)==1);
+ assert(ac4_metal_std_handle_ok(-12)==1);
+ assert(ac4_metal_std_handle_ok(0)==0);
+ assert(ac4_metal_std_handle_ok(-9)==0);
+ assert(ac4_metal_std_handle_ok(-13)==0);
+ assert(ac4_metal_std_handle_ok(10)==0);
+ /* phase179 file attrs: INVALID_FILE_ATTRIBUTES fails. */
+ assert(ac4_metal_file_attrs_ok(0x80)==1);
+ assert(ac4_metal_file_attrs_ok(0x10)==1);
+ assert(ac4_metal_file_attrs_ok(0x01)==1);
+ assert(ac4_metal_file_attrs_ok(0xffffffffu)==0);
+ /* phase180 filetime ptrs: NULL legal, non-NULL
+  * must fit (fit_mask bit per pointer). */
+ assert(ac4_metal_filetime_ptrs_ok(0,0,0,0)==1);
+ assert(ac4_metal_filetime_ptrs_ok(0x1000,0,0,1)==1);
+ assert(ac4_metal_filetime_ptrs_ok(0x1000,0,0,0)==0);
+ assert(ac4_metal_filetime_ptrs_ok(0,0x1000,0x2000,6)==1);
+ assert(ac4_metal_filetime_ptrs_ok(0,0x1000,0x2000,2)==0);
+ assert(ac4_metal_filetime_ptrs_ok(0x1000,0x2000,0x3000,7)==1);
+ assert(ac4_metal_filetime_ptrs_ok(0x1000,0x2000,0x3000,5)==0);
+ /* phase181 env name: readable, non-empty, no '='. */
+ assert(ac4_metal_env_name_ok(1,4,0)==1);
+ assert(ac4_metal_env_name_ok(1,1,0)==1);
+ assert(ac4_metal_env_name_ok(0,4,0)==0);
+ assert(ac4_metal_env_name_ok(1,0,0)==0);
+ assert(ac4_metal_env_name_ok(1,3,1)==0);
+ assert(ac4_metal_env_name_ok(0,0,1)==0);
+ /* phase182 thread boost: pseudo/thread only. */
+ assert(ac4_metal_thread_boost_ok(1,0)==1);
+ assert(ac4_metal_thread_boost_ok(0,1)==1);
+ assert(ac4_metal_thread_boost_ok(1,1)==1);
+ assert(ac4_metal_thread_boost_ok(0,0)==0);
+ /* phase183 wow64: pseudo process + fitting out. */
+ assert(ac4_metal_wow64_process_ok(1,1)==1);
+ assert(ac4_metal_wow64_process_ok(1,0)==0);
+ assert(ac4_metal_wow64_process_ok(0,1)==0);
+ assert(ac4_metal_wow64_process_ok(0,0)==0);
+ /* phase184 thread setters: pseudo/thread only. */
+ assert(ac4_metal_thread_setter_ok(1,0)==1);
+ assert(ac4_metal_thread_setter_ok(0,1)==1);
+ assert(ac4_metal_thread_setter_ok(1,1)==1);
+ assert(ac4_metal_thread_setter_ok(0,0)==0);
+ /* phase185 process affinity/priority: pseudo only. */
+ assert(ac4_metal_process_handle_ok(1)==1);
+ assert(ac4_metal_process_handle_ok(0)==0);
+ /* phase186 drive type: null/readable fixed, else unknown. */
+ assert(ac4_metal_drive_type(1,0)==3);
+ assert(ac4_metal_drive_type(0,1)==3);
+ assert(ac4_metal_drive_type(1,1)==3);
+ assert(ac4_metal_drive_type(0,0)==0);
+ /* phase187 console flush: std-in only. */
+ assert(ac4_metal_console_flush_ok(1)==1);
+ assert(ac4_metal_console_flush_ok(0)==0);
+ /* phase188 write console: out/err + fits + reserved null. */
+ assert(ac4_metal_write_console_ok(1,1,1)==1);
+ assert(ac4_metal_write_console_ok(0,1,1)==0);
+ assert(ac4_metal_write_console_ok(1,0,1)==0);
+ assert(ac4_metal_write_console_ok(1,1,0)==0);
+ /* phase189 memory status: fits + dwLength>=32. */
+ assert(ac4_metal_memory_status_ok(1,32)==1);
+ assert(ac4_metal_memory_status_ok(1,64)==1);
+ assert(ac4_metal_memory_status_ok(1,31)==0);
+ assert(ac4_metal_memory_status_ok(0,32)==0);
+ /* phase190 enum locales: cb + valid flags + alloc. */
+ assert(ac4_metal_enum_locales_ok(1,1,1)==1);
+ assert(ac4_metal_enum_locales_ok(1,5,1)==1);
+ assert(ac4_metal_enum_locales_ok(0,1,1)==0);
+ assert(ac4_metal_enum_locales_ok(1,0,1)==0);
+ assert(ac4_metal_enum_locales_ok(1,8,1)==0);
+ assert(ac4_metal_enum_locales_ok(1,1,0)==0);
+ /* phase191 free env strings: valid block only. */
+ assert(ac4_metal_free_env_strings_ok(1)==1);
+ assert(ac4_metal_free_env_strings_ok(0)==0);
+ /* phase192 event source: issued handle only. */
+ assert(ac4_metal_event_source_ok(0x70002u)==1);
+ assert(ac4_metal_event_source_ok(0)==0);
+ assert(ac4_metal_event_source_ok(0x70003u)==0);
+ /* phase193 processor feature: implemented x86 only. */
+ assert(ac4_metal_processor_feature_ok(6)==1);
+ assert(ac4_metal_processor_feature_ok(10)==1);
+ assert(ac4_metal_processor_feature_ok(13)==1);
+ assert(ac4_metal_processor_feature_ok(36)==1);
+ assert(ac4_metal_processor_feature_ok(38)==1);
+ assert(ac4_metal_processor_feature_ok(0)==0);
+ assert(ac4_metal_processor_feature_ok(7)==0);
+ assert(ac4_metal_processor_feature_ok(17)==0);
+ assert(ac4_metal_processor_feature_ok(19)==0);
+ assert(ac4_metal_processor_feature_ok(39)==0);
+ assert(ac4_metal_processor_feature_ok(40)==0);
+ assert(ac4_metal_processor_feature_ok(999)==0);
+ /* phase194 realloc BSTR: out+src fit, size bounded. */
+ assert(ac4_metal_realloc_bstr_ok(1,1,1,10,8192)==1);
+ assert(ac4_metal_realloc_bstr_ok(1,0,0,10,8192)==1);
+ assert(ac4_metal_realloc_bstr_ok(1,1,0,0,8192)==1);
+ assert(ac4_metal_realloc_bstr_ok(0,1,1,10,8192)==0);
+ assert(ac4_metal_realloc_bstr_ok(1,1,0,10,8192)==0);
+ assert(ac4_metal_realloc_bstr_ok(1,0,0,4093,8192)==1);
+ assert(ac4_metal_realloc_bstr_ok(1,0,0,4094,8192)==0);
+ assert(ac4_metal_realloc_bstr_ok(1,0,0,0xffffffffu,8192)==0);
+ /* phase195 free BSTR: NULL/<4 no-op, else free bstr-4. */
+ assert(ac4_metal_free_bstr_ok(0)==0);
+ assert(ac4_metal_free_bstr_ok(3)==0);
+ assert(ac4_metal_free_bstr_ok(4)==1);
+ assert(ac4_metal_free_bstr_ok(0x10004)==1);
+ /* phase196 monitor: DEFAULTTONULL+non-window=NULL. */
+ assert(ac4_metal_monitor_from_window_ok(1,0)==1);
+ assert(ac4_metal_monitor_from_window_ok(0,0)==0);
+ assert(ac4_metal_monitor_from_window_ok(0,1)==1);
+ assert(ac4_metal_monitor_from_window_ok(0,2)==1);
+ /* phase213 monitor flags: past NEAREST(2) rejected
+  * even for a real window. */
+ assert(ac4_metal_monitor_from_window_ok(1,3)==0);
+ assert(ac4_metal_monitor_from_window_ok(0,99)==0);
+ assert(ac4_metal_monitor_from_window_ok(1,2)==1);
+ /* phase197 monitor info: only issued 0x50001 ok. */
+ assert(ac4_metal_monitor_info_ok(0x50001u)==1);
+ assert(ac4_metal_monitor_info_ok(0)==0);
+ assert(ac4_metal_monitor_info_ok(0x50002u)==0);
+ assert(ac4_metal_monitor_info_ok(0xffffffffu)==0);
+ /* phase198 device notify: issued 0x40005 step4 only. */
+ assert(ac4_metal_device_notify_handle_ok(0x40005u,0x40009u)==1);
+ assert(ac4_metal_device_notify_handle_ok(0x40001u,0x40009u)==0);
+ assert(ac4_metal_device_notify_handle_ok(0x40006u,0x40009u)==0);
+ assert(ac4_metal_device_notify_handle_ok(0x40009u,0x40009u)==0);
+ assert(ac4_metal_device_notify_handle_ok(0,0x40009u)==0);
+ assert(ac4_metal_device_notify_handle_ok(0xffffffffu,0x40009u)==0);
+ /* phase214 device notify register: real window +
+  * fitting filter + flags subset of 0/1/4 only. */
+ assert(ac4_metal_device_notify_register_ok(1,1,0)==1);
+ assert(ac4_metal_device_notify_register_ok(1,1,4)==1);
+ assert(ac4_metal_device_notify_register_ok(1,1,5)==1);
+ assert(ac4_metal_device_notify_register_ok(0,1,0)==0);
+ assert(ac4_metal_device_notify_register_ok(1,0,0)==0);
+ assert(ac4_metal_device_notify_register_ok(1,1,2)==0);
+ assert(ac4_metal_device_notify_register_ok(1,1,8)==0);
+ assert(ac4_metal_device_notify_register_ok(1,1,0xffffffffu)==0);
+ /* phase215 glGetString: documented string names only. */
+ assert(ac4_metal_gl_string_name_ok(0x1f00u)==1);
+ assert(ac4_metal_gl_string_name_ok(0x1f01u)==1);
+ assert(ac4_metal_gl_string_name_ok(0x1f02u)==1);
+ assert(ac4_metal_gl_string_name_ok(0x1f03u)==1);
+ assert(ac4_metal_gl_string_name_ok(0x8b8cu)==1);
+ assert(ac4_metal_gl_string_name_ok(0)==0);
+ assert(ac4_metal_gl_string_name_ok(0x1f04u)==0);
+ assert(ac4_metal_gl_string_name_ok(0xffffffffu)==0);
+ /* phase216 cookie: readable url/name/data only. */
+ assert(ac4_metal_cookie_ok(1,1,1)==1);
+ assert(ac4_metal_cookie_ok(0,1,1)==0);
+ assert(ac4_metal_cookie_ok(1,0,1)==0);
+ assert(ac4_metal_cookie_ok(1,1,0)==0);
+ assert(ac4_metal_cookie_ok(0,0,0)==0);
+ /* phase217 async key: VK codes 0..255 only. */
+ assert(ac4_metal_async_vk_ok(0)==1);
+ assert(ac4_metal_async_vk_ok(0x1bu)==1);
+ assert(ac4_metal_async_vk_ok(0xffu)==1);
+ assert(ac4_metal_async_vk_ok(0x100u)==0);
+ assert(ac4_metal_async_vk_ok(0x11bu)==0);
+ assert(ac4_metal_async_vk_ok(0xffffffffu)==0);
+ /* phase218 ShowWindow: SW_HIDE..FORCEMINIMIZE only. */
+ assert(ac4_metal_show_window_cmd_ok(0)==1);
+ assert(ac4_metal_show_window_cmd_ok(1)==1);
+ assert(ac4_metal_show_window_cmd_ok(5)==1);
+ assert(ac4_metal_show_window_cmd_ok(11)==1);
+ assert(ac4_metal_show_window_cmd_ok(12)==0);
+ assert(ac4_metal_show_window_cmd_ok(999)==0);
+ assert(ac4_metal_show_window_cmd_ok(0xffffffffu)==0);
+ /* phase199 create-dir: readable terminated path only. */
+ assert(ac4_metal_create_dir_path_ok(11,1)==1);
+ assert(ac4_metal_create_dir_path_ok(511,1)==1);
+ assert(ac4_metal_create_dir_path_ok(0,1)==0);
+ assert(ac4_metal_create_dir_path_ok(-1,0)==0);
+ assert(ac4_metal_create_dir_path_ok(11,0)==0);
+ /* phase200 shell-execute: readable terminated name only. */
+ assert(ac4_metal_shell_execute_file_ok(8,1)==1);
+ assert(ac4_metal_shell_execute_file_ok(255,1)==1);
+ assert(ac4_metal_shell_execute_file_ok(0,1)==0);
+ assert(ac4_metal_shell_execute_file_ok(-1,0)==0);
+ assert(ac4_metal_shell_execute_file_ok(8,0)==0);
+ /* phase201 co-init: NULL reserved, known COINIT bits only. */
+ assert(ac4_metal_co_init_ok(1,0)==1);
+ assert(ac4_metal_co_init_ok(1,2)==1);
+ assert(ac4_metal_co_init_ok(1,0xe)==1);
+ assert(ac4_metal_co_init_ok(0,2)==0);
+ assert(ac4_metal_co_init_ok(1,1)==0);
+ assert(ac4_metal_co_init_ok(1,0x10)==0);
+ assert(ac4_metal_co_init_ok(1,0xffffffffu)==0);
+ /* phase202 proxy blanket: proxy + documented auth
+  * services and levels only. */
+ assert(ac4_metal_proxy_blanket_ok(1,10,0,3,3)==1);
+ assert(ac4_metal_proxy_blanket_ok(1,0xffffffffu,
+        0xffffffffu,0,0)==1);
+ assert(ac4_metal_proxy_blanket_ok(1,0,2,6,4)==1);
+ assert(ac4_metal_proxy_blanket_ok(0,10,0,3,3)==0);
+ assert(ac4_metal_proxy_blanket_ok(1,3,0,3,3)==0);
+ assert(ac4_metal_proxy_blanket_ok(1,10,3,3,3)==0);
+ assert(ac4_metal_proxy_blanket_ok(1,10,0,7,3)==0);
+ assert(ac4_metal_proxy_blanket_ok(1,10,0,3,5)==0);
+ /* phase203 wgl: known DC + issued context only;
+  * NULL context deselect stays legal. */
+ assert(ac4_metal_wgl_ok(0,1,0,0x80001)==1);
+ assert(ac4_metal_wgl_ok(0,0,0,0x80001)==0);
+ assert(ac4_metal_wgl_ok(1,1,0x80001,0x80001)==1);
+ assert(ac4_metal_wgl_ok(1,0,0,0x80001)==1);
+ assert(ac4_metal_wgl_ok(1,0,0x80001,0x80001)==0);
+ assert(ac4_metal_wgl_ok(1,1,0x1234,0x80001)==0);
+ assert(ac4_metal_wgl_ok(2,0,0x80001,0x80001)==1);
+ assert(ac4_metal_wgl_ok(2,0,0,0x80001)==0);
+ assert(ac4_metal_wgl_ok(3,1,0x80001,0x80001)==0);
+ /* phase204 load resource name: integer id or
+  * readable string only; NULL never. */
+ assert(ac4_metal_load_resource_name_ok(32512,0)==1);
+ assert(ac4_metal_load_resource_name_ok(1,0)==1);
+ assert(ac4_metal_load_resource_name_ok(0,1)==0);
+ assert(ac4_metal_load_resource_name_ok(0x10000,1)==1);
+ assert(ac4_metal_load_resource_name_ok(0x10000,0)==0);
+ /* phase205 event source name: NULL server (local)
+  * legal, present server and source must read. */
+ assert(ac4_metal_event_source_name_ok(0,0,1)==1);
+ assert(ac4_metal_event_source_name_ok(1,1,1)==1);
+ assert(ac4_metal_event_source_name_ok(1,0,1)==0);
+ assert(ac4_metal_event_source_name_ok(0,0,0)==0);
+ assert(ac4_metal_event_source_name_ok(1,1,0)==0);
+ /* phase206 reg name: NULL/empty root/default legal,
+  * present unreadable name rejected. */
+ assert(ac4_metal_reg_name_ok(0,0)==1);
+ assert(ac4_metal_reg_name_ok(1,1)==1);
+ assert(ac4_metal_reg_name_ok(1,0)==0);
+ /* phase207 CreateDC driver: NULL/empty/DISPLAY
+  * legal, present unreadable or other name rejected. */
+ assert(ac4_metal_create_dc_driver_ok(0,0,0)==1);
+ assert(ac4_metal_create_dc_driver_ok(1,1,1)==1);
+ assert(ac4_metal_create_dc_driver_ok(1,0,1)==0);
+ assert(ac4_metal_create_dc_driver_ok(1,1,0)==0);
+ /* phase208 MessageBox: types 0..6 and NULL strings
+  * legal, type 7..15 or unreadable strings rejected. */
+ assert(ac4_metal_msgbox_ok(0,0,0,0,0)==1);
+ assert(ac4_metal_msgbox_ok(6,1,1,1,1)==1);
+ assert(ac4_metal_msgbox_ok(0x40,1,1,0,0)==1);
+ assert(ac4_metal_msgbox_ok(7,1,1,1,1)==0);
+ assert(ac4_metal_msgbox_ok(15,0,0,0,0)==0);
+ assert(ac4_metal_msgbox_ok(0,1,0,0,0)==0);
+ assert(ac4_metal_msgbox_ok(4,0,0,1,0)==0);
+ /* phase209 CreateWindow: atom/readable class and
+  * NULL/readable title legal, bogus class or present
+  * unreadable title rejected. */
+ assert(ac4_metal_create_window_ok(1,0,0)==1);
+ assert(ac4_metal_create_window_ok(1,1,1)==1);
+ assert(ac4_metal_create_window_ok(0,0,0)==0);
+ assert(ac4_metal_create_window_ok(0,1,1)==0);
+ assert(ac4_metal_create_window_ok(1,1,0)==0);
+ /* phase210 RegisterClass: nonzero atom or readable
+  * non-empty class name legal, atom 0 or unreadable/
+  * empty class name rejected. */
+ assert(ac4_metal_register_class_ok(1,0xc001,0,0)==1);
+ assert(ac4_metal_register_class_ok(0,0,1,1)==1);
+ assert(ac4_metal_register_class_ok(1,0,1,1)==0);
+ assert(ac4_metal_register_class_ok(0,0,0,1)==0);
+ assert(ac4_metal_register_class_ok(0,0,1,0)==0);
+ /* phase211 UnregisterClass: issued atom matches
+  * its class, atom 0 and other atoms do not. */
+ assert(ac4_metal_unregister_atom_match(0xc001,0xc001)==1);
+ assert(ac4_metal_unregister_atom_match(0xc001,0)==0);
+ assert(ac4_metal_unregister_atom_match(0xc001,0xc002)==0);
+ assert(ac4_metal_unregister_atom_match(0,0)==0);
+ /* phase212 GetWindowLong: documented negative
+  * indexes and stored slots 0..15 legal, other
+  * indexes rejected. */
+ assert(ac4_metal_window_long_index_ok(-21)==1);
+ assert(ac4_metal_window_long_index_ok(-4)==1);
+ assert(ac4_metal_window_long_index_ok(0)==1);
+ assert(ac4_metal_window_long_index_ok(15)==1);
+ assert(ac4_metal_window_long_index_ok(-1)==0);
+ assert(ac4_metal_window_long_index_ok(-8)==0);
+ assert(ac4_metal_window_long_index_ok(16)==0);
+ assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
+ assert(ac4_metal_guard_elem_end(32,16,48)==48);
+ assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
+ assert(ac4_metal_vb_capacity(1600,0,64,64)==25);
+ assert(!ac4_metal_fetch_oob(0,50,100));
+ assert(ac4_metal_fetch_oob(0,50,25));
+ assert(!ac4_metal_fetch_oob(0,25,25));
+ /* phase123 mixed-class slot: descriptor per-slot
+  * stepFunction fetches per-vertex elems per instance.
+  * 1600B VB stride16, need_i16 old instance cap100
+  * (hi50 passed, fetched past allocation via need_v64
+  * elem), new max-need64 stride64 cap25: hi50 OOB,
+  * hi25 in bounds. Pure per-instance exact prior.
+  * Step rate: min wins (largest span), 0 rate = 1. */
+ assert(ac4_metal_guard_step(0,4)==4);
+ assert(ac4_metal_guard_step(4,2)==2);
+ assert(ac4_metal_guard_step(2,4)==2);
+ assert(ac4_metal_guard_step(0,0)==1);
+ assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
+ assert(!ac4_metal_fetch_oob(0,50,100));
+ assert(ac4_metal_fetch_oob(0,50,25));
+ assert(!ac4_metal_fetch_oob(0,25,25));
  /* round3 log gate exactness */
  assert(ac4_metal_log_gate(1)&&ac4_metal_log_gate(3));
  assert(!ac4_metal_log_gate(4)&&!ac4_metal_log_gate(999));
