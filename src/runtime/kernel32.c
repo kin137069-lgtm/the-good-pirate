@@ -4016,6 +4016,17 @@ static uint32_t ini_put_names(Cpu*c,uint32_t buf,uint32_t cap,
 static int guest_low_on(void);
 static int guest_low_key(const char*sec,const char*key);
 static void guest_low_note_read(int lk,uint32_t was);
+/* phase169: ac4_metal_profile_str_chars/_ok inlined
+ * via guest_ok; no-buffer/cap-0 return exact prior. */
+static uint32_t profile_put_wstr(Cpu*c,uint32_t buf,
+                                 uint32_t cap,const char*s,
+                                 int trunc_always){
+    uint32_t l=(uint32_t)strlen(s);
+    if(!cap||(!buf&&!trunc_always)) return l;
+    if(!buf) return l<cap?l:cap-1;
+    uint32_t chars=l<cap?l:cap-1;
+    if(!guest_ok(c,buf,2ull*((uint64_t)chars+1))) return 0;
+    guest_put_wstr(c,buf,s,cap); return chars; }
 void ac4_k32_GetPrivateProfileStringW(Cpu*c){
     char def[512]; uint32_t buf=arg(c,3),cap=arg(c,4);
     if(guest_wstr(c,arg(c,2),def,sizeof def)<0) def[0]=0;
@@ -4027,10 +4038,13 @@ void ac4_k32_GetPrivateProfileStringW(Cpu*c){
            &&guest_wstr(c,arg(c,1),key,sizeof key)>=0)
            ?guest_low_key(sec,key):-1;
           if(lk>=0){ guest_low_note_read(lk,0);
+            /* phase169: "0"+NUL must fit guest */
+            if(buf&&cap>1&&!guest_ok(c,buf,4)){
+                ret_stdcall(c,0,6); return; }
             if(buf&&cap) guest_put_wstr(c,buf,"0",cap);
             ret_stdcall(c,cap>1?1:0,6); return; } }
-        if(buf&&cap) guest_put_wstr(c,buf,def,cap);
-        ret_stdcall(c,(uint32_t)strlen(def),6); return; }
+        ret_stdcall(c,profile_put_wstr(c,buf,cap,def,0),6);
+        return; }
     char sec[256],key[256],file[512];
     int have_sec=arg(c,0)&&guest_wstr(c,arg(c,0),sec,sizeof sec)>=0;
     int have_key=arg(c,1)&&guest_wstr(c,arg(c,1),key,sizeof key)>=0;
@@ -4042,6 +4056,8 @@ void ac4_k32_GetPrivateProfileStringW(Cpu*c){
     { int lk=(have_sec&&have_key&&guest_low_on())
        ?guest_low_key(sec,key):-1;
       if(lk>=0){ guest_low_note_read(lk,0);
+        if(buf&&cap>1&&!guest_ok(c,buf,4)){ /* phase169 */
+            ret_stdcall(c,0,6); return; }
         if(buf&&cap) guest_put_wstr(c,buf,"0",cap);
         ret_stdcall(c,cap>1?1:0,6); return; } }
     char rel[1024],rh[1024],wh[1024];
@@ -4049,8 +4065,7 @@ void ac4_k32_GetPrivateProfileStringW(Cpu*c){
     pthread_mutex_lock(&ini_lock);
     IniDoc d; int loaded=ini_load(rh[0]?rh:NULL,&d);
     uint32_t ret;
-    if(!loaded){ if(buf&&cap) guest_put_wstr(c,buf,def,cap);
-        ret=(uint32_t)strlen(def); }
+    if(!loaded){ ret=profile_put_wstr(c,buf,cap,def,0); }
     else if(!have_sec||!have_key){ /* section names / key names */
         char**names=NULL;
         int n=ini_names(&d,have_sec?sec:NULL,&names);
@@ -4062,9 +4077,8 @@ void ac4_k32_GetPrivateProfileStringW(Cpu*c){
     } else {
         char*val=NULL; int found=ini_find(&d,sec,key,&val);
         const char*use=found?val:def;
-        if(buf&&cap) guest_put_wstr(c,buf,use,cap);
-        uint32_t l=(uint32_t)strlen(use);
-        ret=(cap&&l>=cap)?cap-1:l; /* Win32 truncation return */
+        /* phase169: Win32 truncation return, guest-fit */
+        ret=profile_put_wstr(c,buf,cap,use,1);
         if(ac4_watch36_on()) fprintf(stderr,
             "[ini37] read sec=%s key=%s default=%s -> %s (%s) file=%s\n",
             sec,key,def,use,found?"found":"default",file);

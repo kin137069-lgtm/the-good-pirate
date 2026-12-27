@@ -477,6 +477,15 @@ int main(void){
  assert(ac4_metal_str_out_ok(12,12,1,0)==0);
  assert(ac4_metal_str_out_ok(11,12,0,1)==0);
  assert(ac4_metal_str_out_ok(0,1,0,0)==0);
+ /* phase169 profile string copied chars / guest fit. */
+ assert(ac4_metal_profile_str_chars(16,5)==5);
+ assert(ac4_metal_profile_str_chars(4,5)==3);
+ assert(ac4_metal_profile_str_chars(1,5)==0);
+ assert(ac4_metal_profile_str_chars(0,5)==5);
+ assert(ac4_metal_profile_str_ok(0x1000,16,1)==1);
+ assert(ac4_metal_profile_str_ok(0x1000,16,0)==0);
+ assert(ac4_metal_profile_str_ok(0,16,0)==1);
+ assert(ac4_metal_profile_str_ok(0x1000,0,0)==1);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

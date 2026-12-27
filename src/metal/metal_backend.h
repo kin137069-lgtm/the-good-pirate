@@ -1531,6 +1531,21 @@ static inline uint64_t ac4_metal_str_out_bytes(
 static inline int ac4_metal_str_out_ok(
         uint32_t cap,uint32_t need,int wide,int guest_fits){
     (void)wide; return cap>=need&&guest_fits; }
+/* Phase169: GetPrivateProfileStringW single-value
+ * paths returned strlen(default) even when cap
+ * truncated the copy or the buffer was truncated at
+ * guest end (bounded put left a partial ini value
+ * reported whole); only the found-value path used
+ * the Win32 cap-1 truncation return. Copied chars
+ * are min(len,cap-1) with cap, len without (exact
+ * prior no-buffer return), and a real buffer must
+ * fit copied chars + NUL in guest. */
+static inline uint32_t ac4_metal_profile_str_chars(
+        uint32_t cap,uint32_t len){
+    return !cap?len:(len<cap?len:cap-1); }
+static inline int ac4_metal_profile_str_ok(
+        uint32_t buf,uint32_t cap,int guest_fits){
+    return !buf||!cap||guest_fits; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
