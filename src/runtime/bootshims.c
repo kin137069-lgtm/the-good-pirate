@@ -3438,27 +3438,30 @@ void ac4_boot_GFSDK_Shadow_AddBuffer(Cpu*c){
      * guest garbage, later passed to Finalize/Remove. Write a
      * deterministic zeroed buffer-id block. */
     N24(gfsdk_shadow); gfsdk_log(c,"Shadow_AddBuffer");
-    if(gok(c,arg(c,2),4)){ uint32_t id=ac4_heap_alloc(c,64,1);
-        mem_w32(c,arg(c,2),id); N24(gfsdk_out_write); }
-    ret_c(c,0); }
+    uint32_t id=gok(c,arg(c,2),4)?ac4_heap_alloc(c,64,1):0;
+    if(id){ mem_w32(c,arg(c,2),id); N24(gfsdk_out_write); }
+    ret_c(c,id?0:1); } /* phase164 */
 void ac4_boot_GFSDK_Shadow_FinalizeBuffer(Cpu*c){
     /* (ctx, unsigned int* buffer, ID3D11ShaderResourceView** out):
      * no shadow map exists offline; *out=NULL deterministically
      * instead of garbage SRV the guest could bind. */
     N24(gfsdk_shadow); gfsdk_log(c,"Shadow_FinalizeBuffer");
-    if(gok(c,arg(c,2),4)){ mem_w32(c,arg(c,2),0); N24(gfsdk_out_write); }
-    ret_c(c,0); }
+    int ok=gok(c,arg(c,2),4);
+    if(ok){ mem_w32(c,arg(c,2),0); N24(gfsdk_out_write); }
+    ret_c(c,ok?0:1); } /* phase164 */
 void ac4_boot_GFSDK_Shadow_RemoveBuffer(Cpu*c){
     /* (ctx, unsigned int** buffer): null the guest handle. */
     N24(gfsdk_shadow); gfsdk_log(c,"Shadow_RemoveBuffer");
-    if(gok(c,arg(c,1),4)){ mem_w32(c,arg(c,1),0); N24(gfsdk_out_write); }
-    ret_c(c,0); }
+    int ok=gok(c,arg(c,1),4);
+    if(ok){ mem_w32(c,arg(c,1),0); N24(gfsdk_out_write); }
+    ret_c(c,ok?0:1); } /* phase164 */
 void ac4_boot_GFSDK_Godrays_GetVersion(Cpu*c){
     /* (float* version): was success with *version garbage. */
     N24(gfsdk_godrays); gfsdk_log(c,"Godrays_GetVersion");
-    if(gok(c,arg(c,0),4)){ float v=1.0f; uint32_t u;
+    int ok=gok(c,arg(c,0),4);
+    if(ok){ float v=1.0f; uint32_t u;
         memcpy(&u,&v,4); mem_w32(c,arg(c,0),u); N24(gfsdk_out_write); }
-    ret_c(c,0); }
+    ret_c(c,ok?0:1); } /* phase164 */
 void ac4_boot_GFSDK_GSA_InitializeSDK(Cpu*c){ N24(gfsdk_gsa); ret_c(c,1); }
 void ac4_boot_GFSDK_GSA_ReleaseSDK(Cpu*c){ N24(gfsdk_gsa); ret_c(c,0); }
 void ac4_boot_GFSDK_GSA_RegisterOption(Cpu*c){ N24(gfsdk_gsa); ret_c(c,0); }
@@ -3470,9 +3473,11 @@ void ac4_boot_GFSDK_GSA_GetOptionValue(Cpu*c){ N24(gfsdk_gsa); ret_c(c,0); }
 void ac4_boot_GFSDK_GSA_SetResolution(Cpu*c){ N24(gfsdk_gsa); ret_c(c,0); }
 void ac4_boot_GFSDK_GSA_GetResolution(Cpu*c){
     N24(gfsdk_gsa);
-    if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),ac4_display_w());
-    if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),ac4_display_h());
-    ret_c(c,0); }
+    int ok=gok(c,arg(c,0),4)&&gok(c,arg(c,1),4);
+    /* ac4_metal_required_outs_ok, inlined via gok */
+    if(ok){ mem_w32(c,arg(c,0),ac4_display_w());
+        mem_w32(c,arg(c,1),ac4_display_h()); }
+    ret_c(c,ok?0:1); } /* phase164 */
 void ac4_boot_GFSDK_MultiRes_CreateClassInterface(Cpu*c){
     /* Interface layout unknown: honest failure (feature off) beats
      * a fake COM object whose methods clean the wrong arg count.
@@ -3563,8 +3568,9 @@ void ac4_boot_UPLAY_GetOverlappedOperationResult(Cpu*c){
      * for success; not writing it left stack garbage and the whole
      * Uplay init chain (fn 0x525fd0) skipped creating [obj+0x34],
      * which later callers dereference (phase 12 SIGSEGV). */
-    if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),0);
-    ret_c(c,1); }
+    int ok=gok(c,arg(c,1),4);
+    if(ok) mem_w32(c,arg(c,1),0);
+    ret_c(c,ok?1:0); } /* phase164 */
 void ac4_boot_UPLAY_USER_IsOwned(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_isowned,1); uplay_log(c,"UPLAY_USER_IsOwned",1); ret_c(c,1); }
 void ac4_boot_UPLAY_USER_GetUsernameUtf8(Cpu*c){ uplay_log(c,"UPLAY_USER_GetUsernameUtf8",0x2a); ret_c(c,uplay_singleton_str(c,&uplay_str_user,"player")); }
 void ac4_boot_UPLAY_USER_GetEmailUtf8(Cpu*c){ uplay_log(c,"UPLAY_USER_GetEmailUtf8",0x2a); ret_c(c,uplay_singleton_str(c,&uplay_str_email,"player@example.com")); }
@@ -3593,9 +3599,10 @@ void ac4_boot_UPLAY_USER_GetCdKeys(Cpu*c){
             mem_w32(c,lst,1); mem_w32(c,lst+4,items);
             uplay_cdkey_list=lst; }
     } else N24(uplay_singleton);
-    if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),uplay_cdkey_list);
+    int out_ok=gok(c,arg(c,0),4);
+    if(out_ok) mem_w32(c,arg(c,0),uplay_cdkey_list);
     else N24(uplay_bad_out);
-    ret_c(c,uplay_cdkey_list?1:0); }
+    ret_c(c,(out_ok&&uplay_cdkey_list)?1:0); } /* phase164 */
 void ac4_boot_UPLAY_ACH_GetAchievements(Cpu*c){
     __sync_fetch_and_add(&bink_stats.uplay_ach_get,1);
     uplay_log(c,"UPLAY_ACH_GetAchievements",1);
@@ -3604,9 +3611,10 @@ void ac4_boot_UPLAY_ACH_GetAchievements(Cpu*c){
      * Offline: empty {count,items} list. */
     if(!uplay_ach_list) uplay_ach_list=ac4_heap_alloc(c,8,1);
     else N24(uplay_singleton);
-    if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),uplay_ach_list);
+    int out_ok=gok(c,arg(c,2),4);
+    if(out_ok) mem_w32(c,arg(c,2),uplay_ach_list);
     else N24(uplay_bad_out);
-    ret_c(c,uplay_ach_list?1:0); /* phase157: no success+null */ }
+    ret_c(c,(out_ok&&uplay_ach_list)?1:0); } /* phase157/164 */
 void ac4_boot_UPLAY_ACH_EarnAchievement(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_ach_earn,1); uplay_persist(c,"ACH_EARN"); uplay_log(c,"UPLAY_ACH_EarnAchievement",1); ret_c(c,1); }
 void ac4_boot_UPLAY_OVERLAY_Show(Cpu*c){ uplay_log(c,"UPLAY_OVERLAY_Show",0); ret_c(c,0); }
 void ac4_boot_UPLAY_OVERLAY_SetShopUrl(Cpu*c){ uplay_log(c,"UPLAY_OVERLAY_SetShopUrl",0); ret_c(c,0); }
@@ -3646,15 +3654,15 @@ void ac4_boot_UPLAY_SAVE_Open(Cpu*c){
     uint32_t slot=arg(c,0),mode=arg(c,1);
     save_zero_overlapped(c,arg(c,3));
     int ok=0;
-    if(save_slot_ok(slot)&&(mode==0||mode==1)){
+    if(save_slot_ok(slot)&&(mode==0||mode==1)&&
+       gok(c,arg(c,2),4)){ /* phase164 */
         char rel[32]; save_rel(rel,sizeof rel,slot);
         int exists=ac4_k32_save_file_size(rel)>=AC4_SAVE_HDR;
         if(mode==1||exists){
             for(int i=0;i<8;i++) if(!g_save_open[i].slot){
                 g_save_open[i].slot=slot; g_save_open[i].mode=(int)mode;
                 g_save_open[i].woff=0; g_save_open[i].name[0]=0;
-                if(gok(c,arg(c,2),4))
-                    mem_w32(c,arg(c,2),0xac4e0000u|(uint32_t)i);
+                mem_w32(c,arg(c,2),0xac4e0000u|(uint32_t)i);
                 ok=1; break; }
         }
     }
@@ -3808,12 +3816,14 @@ void ac4_boot_UPLAY_SAVE_GetSavegames(Cpu*c){
         mem_w32(c,uplay_save_list,pub);
         mem_w32(c,uplay_save_list+4,pub?items:0);
     }
-    if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),uplay_save_list);
+    int out_ok=gok(c,arg(c,0),4);
+    if(out_ok) mem_w32(c,arg(c,0),uplay_save_list);
     __sync_lock_test_and_set(
         &bink_stats.save_last_getsavegames_count,pub);
     fprintf(stderr,"AC4 UPLAY_SAVE_GetSavegames115 count=%u\n",pub);
-    uplay_log(c,"UPLAY_SAVE_GetSavegames",pub==count&&uplay_save_list);
-    ret_c(c,(pub==count&&uplay_save_list)?1:0); }
+    uplay_log(c,"UPLAY_SAVE_GetSavegames",
+              pub==count&&uplay_save_list&&out_ok);
+    ret_c(c,(pub==count&&uplay_save_list&&out_ok)?1:0); } /* phase164 */
 
 /* ---- Steam offline (delay-load, cdecl) ---- */
 static int steam_inited;
@@ -4477,8 +4487,9 @@ void ac4_boot_getaddrinfo(Cpu*c){
     /* phase158: success needs ai_addr too (canonname
      * may be null); sockaddr alloc failure keeps
      * *res=0 and the existing 11001 error. */
-    if(ai&&sa&&gok(c,res,4)) mem_w32(c,res,ai);
-    ret_s(c,(ai&&sa)?0:11001,4); }
+    int res_ok=gok(c,res,4);
+    if(ai&&sa&&res_ok) mem_w32(c,res,ai);
+    ret_s(c,(ai&&sa&&res_ok)?0:11001,4); } /* phase164 */
 void ac4_boot_freeaddrinfo(Cpu*c){ ret_s(c,0,1); }
 void ac4_boot_getnameinfo(Cpu*c){
     /* (sa, salen, host, hostlen, serv, servlen, flags): numeric

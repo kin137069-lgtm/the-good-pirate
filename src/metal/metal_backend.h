@@ -1462,6 +1462,20 @@ static inline int ac4_metal_info_out_ok(
         uint32_t needed,int needed_fits){
     return ((!pv&&!pv_len)||(pv&&pv_fits))&&
         ac4_metal_optional_out_ok(needed,needed_fits); }
+/* Phase164: required-out success gate, missed paths.
+ * GFSDK Shadow/Godrays/GSA, Uplay overlapped/list/
+ * save-open and getaddrinfo returned success even
+ * when a required out pointer ended before its
+ * 4-byte span fit guest memory (nothing written,
+ * guest dereferences garbage), and Shadow_AddBuffer
+ * also succeeded when its id alloc failed (*out=0).
+ * Success now needs every required out to fit (and
+ * a published object to exist, phase161 gate); the
+ * callers' existing failure values apply. Normal
+ * path exact prior. */
+static inline int ac4_metal_required_outs_ok(
+        int a_fits,int b_fits){
+    return a_fits&&b_fits; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
