@@ -964,8 +964,14 @@ void ac4_boot_SetWindowLongW(Cpu*c){
         else { set_last_err(c,87); ret_s(c,0,3); return; } }
     ret_s(c,prev,3); }
 void ac4_boot_GetWindowLongW(Cpu*c){
+    /* phase212: ac4_metal_window_long_index_ok inlined;
+     * was 0 with no error for indexes that do not
+     * exist too. Valid indexes exact prior. */
     WinState*ws=win_find(arg(c,0)); int idx=(int)arg(c,1);
     if(!ws){ set_last_err(c,1400); ret_s(c,0,2); return; }
+    if(!(idx==-21||idx==-20||idx==-16||idx==-12||
+         idx==-6||idx==-4||(idx>=0&&idx<16))){
+        set_last_err(c,87); ret_s(c,0,2); return; }
     uint32_t v=0;
     switch(idx){
     case -4: v=ws->proc; break; case -16: v=ws->style; break;

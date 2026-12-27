@@ -787,6 +787,16 @@ int main(void){
  assert(ac4_metal_unregister_atom_match(0xc001,0)==0);
  assert(ac4_metal_unregister_atom_match(0xc001,0xc002)==0);
  assert(ac4_metal_unregister_atom_match(0,0)==0);
+ /* phase212 GetWindowLong: documented negative
+  * indexes and stored slots 0..15 legal, other
+  * indexes rejected. */
+ assert(ac4_metal_window_long_index_ok(-21)==1);
+ assert(ac4_metal_window_long_index_ok(-4)==1);
+ assert(ac4_metal_window_long_index_ok(0)==1);
+ assert(ac4_metal_window_long_index_ok(15)==1);
+ assert(ac4_metal_window_long_index_ok(-1)==0);
+ assert(ac4_metal_window_long_index_ok(-8)==0);
+ assert(ac4_metal_window_long_index_ok(16)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

@@ -2072,6 +2072,17 @@ static inline int ac4_metal_register_class_ok(
 static inline int ac4_metal_unregister_atom_match(
         unsigned class_atom,unsigned requested_atom){
     return requested_atom!=0&&class_atom==requested_atom; }
+/* phase212: GetWindowLongW. The documented negative
+ * indexes (-21 userdata, -20 exstyle, -16 style,
+ * -12 id, -6 instance, -4 wndproc) and the stored
+ * 0..15 slots read exact prior, but every other
+ * index also returned 0 with no error set, so the
+ * guest could not tell a real stored 0 from an
+ * index that does not exist (SetWindowLongW already
+ * failed those). Index must exist. */
+static inline int ac4_metal_window_long_index_ok(int idx){
+    return idx==-21||idx==-20||idx==-16||idx==-12||
+           idx==-6||idx==-4||(idx>=0&&idx<16); }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){
