@@ -3486,12 +3486,17 @@ void ac4_k32_SystemTimeToFileTime(Cpu*c){
     ret_stdcall(c,1,2); }
 void ac4_k32_GlobalMemoryStatus(Cpu*c){ uint32_t buf=arg(c,0);
     W22(memstatus);
-    if(guest_ok(c,buf,32)&&mem_r32(c,buf)>=32){ memset(c->mem+buf,0,32);
-        mem_w32(c,buf,32); mem_w32(c,buf+4,50);
-        mem_w32(c,buf+8,0x80000000u); mem_w32(c,buf+12,0x60000000u);
-        mem_w32(c,buf+16,0x80000000u); mem_w32(c,buf+20,0x60000000u);
-        mem_w32(c,buf+24,0x80000000u); mem_w32(c,buf+28,0x60000000u); }
-    ret_stdcall(c,0,1); }
+    /* phase189: ac4_metal_memory_status_ok inlined;
+     * was FALSE even after filling a valid struct. */
+    if(!guest_ok(c,buf,32)||mem_r32(c,buf)<32){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,1); return; }
+    memset(c->mem+buf,0,32);
+    mem_w32(c,buf,32); mem_w32(c,buf+4,50);
+    mem_w32(c,buf+8,0x80000000u); mem_w32(c,buf+12,0x60000000u);
+    mem_w32(c,buf+16,0x80000000u); mem_w32(c,buf+20,0x60000000u);
+    mem_w32(c,buf+24,0x80000000u); mem_w32(c,buf+28,0x60000000u);
+    ret_stdcall(c,1,1); }
 void ac4_k32_GlobalMemoryStatusEx(Cpu*c){ uint32_t buf=arg(c,0);
     W22(memstatus);
     /* dwLength must be set by caller (64); old code wrote 64B and

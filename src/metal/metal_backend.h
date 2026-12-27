@@ -1796,6 +1796,18 @@ static inline int ac4_metal_write_console_ok(
         int reserved_is_null){
     return is_std_out_or_err&&buffer_fits
         &&reserved_is_null; }
+/* Phase189: GlobalMemoryStatus filled the 32-byte
+ * MEMORYSTATUS for a valid buffer but still returned
+ * FALSE (0) for every call, so the guest believed the
+ * query failed and discarded the values just written,
+ * unlike GlobalMemoryStatusEx here which returns TRUE
+ * on success. Success now needs the whole struct to
+ * fit guest memory with dwLength>=32 as documented;
+ * bad buffers fail FALSE/ERROR_INVALID_PARAMETER and
+ * valid calls return TRUE with exact prior contents. */
+static inline int ac4_metal_memory_status_ok(
+        int buffer_fits,unsigned dw_length){
+    return buffer_fits&&dw_length>=32u; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
