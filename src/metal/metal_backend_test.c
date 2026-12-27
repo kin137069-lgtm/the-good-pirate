@@ -605,6 +605,11 @@ int main(void){
  assert(ac4_metal_wow64_process_ok(1,0)==0);
  assert(ac4_metal_wow64_process_ok(0,1)==0);
  assert(ac4_metal_wow64_process_ok(0,0)==0);
+ /* phase184 thread setters: pseudo/thread only. */
+ assert(ac4_metal_thread_setter_ok(1,0)==1);
+ assert(ac4_metal_thread_setter_ok(0,1)==1);
+ assert(ac4_metal_thread_setter_ok(1,1)==1);
+ assert(ac4_metal_thread_setter_ok(0,0)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

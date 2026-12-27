@@ -1735,6 +1735,18 @@ static inline int ac4_metal_thread_boost_ok(
 static inline int ac4_metal_wow64_process_ok(
         int is_pseudo_current,int out_fits){
     return is_pseudo_current && out_fits; }
+/* Phase184: SetThreadAffinityMask/SetThreadPriority
+ * reported success for every handle, including NULL,
+ * file/event handles and garbage (phase182 fixed the
+ * boost twin only), but Windows requires a thread
+ * handle (the GetCurrentThread pseudo handle counts)
+ * and fails ERROR_INVALID_HANDLE otherwise, so the
+ * guest believed affinity/priority was set on a
+ * thread that does not exist. Valid thread / pseudo
+ * handles exact prior. */
+static inline int ac4_metal_thread_setter_ok(
+        int is_pseudo_current,int is_thread_handle){
+    return is_pseudo_current || is_thread_handle; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

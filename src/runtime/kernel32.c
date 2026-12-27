@@ -3610,6 +3610,13 @@ void ac4_k32_SetThreadAffinityMask(Cpu*c){
     if(log_sample(1,7,70))
         fprintf(stderr,"AC4 SetThreadAffinityMask h=0x%x mask=0x%x tid=%u ret=0x%x\n",
         arg(c,0),arg(c,1),ac4_teb_r32(c,0x24),mem_r32(c,c->esp));
+    /* phase184: ac4_metal_thread_setter_ok inlined;
+     * was previous-mask success for any handle. */
+    { Handle*hd=handle_get(arg(c,0));
+      if(!(arg(c,0)==0xfffffffeu ||
+           (hd&&hd->type==H_THREAD))){
+        set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,2); return; } }
     /* phase175: failure returns 0, not previous mask. */
     if(!arg(c,1) || (arg(c,1)&~0x3fu)){
         set_err(c,ERR_INVALID_PARAMETER);
@@ -3620,6 +3627,12 @@ void ac4_k32_SetThreadPriority(Cpu*c){
     if(log_sample(2,10,50))
         fprintf(stderr,"AC4 SetThreadPriority h=0x%x prio=%d tid=%u ret=0x%x\n",
         arg(c,0),(int32_t)arg(c,1),ac4_teb_r32(c,0x24),mem_r32(c,c->esp));
+    /* phase184: ac4_metal_thread_setter_ok inlined;
+     * was TRUE for any handle. */
+    if(!(arg(c,0)==0xfffffffeu ||
+         (hd&&hd->type==H_THREAD))){
+        set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,2); return; }
     /* phase176: ac4_metal_thread_priority_ok inlined;
      * was TRUE + host apply for any priority value. */
     { int32_t p=(int32_t)arg(c,1);
