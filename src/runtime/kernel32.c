@@ -3378,7 +3378,12 @@ void ac4_k32_GetEnvironmentStringsW(Cpu*c){
         for(int i=0;vars[i];i++){ guest_put_wstr(c,p,vars[i],total);
             p+=2*((uint32_t)strlen(vars[i])+1); } }
     ret_stdcall(c,block,0); }
-void ac4_k32_FreeEnvironmentStringsW(Cpu*c){ ret_stdcall(c,1,1); }
+void ac4_k32_FreeEnvironmentStringsW(Cpu*c){
+    /* phase191: ac4_metal_free_env_strings_ok inlined;
+     * was TRUE for any pointer, block never freed. */
+    int ok=ac4_heap_free(c,arg(c,0));
+    if(!ok) set_err(c,ERR_INVALID_PARAMETER);
+    ret_stdcall(c,ok?1:0,1); }
 void ac4_k32_ExpandEnvironmentStringsA(Cpu*c){
     char src[1024],out[1024]; int oi=0;
     if(guest_str(c,arg(c,0),src,sizeof src)<0){ ret_stdcall(c,0,3); return; }

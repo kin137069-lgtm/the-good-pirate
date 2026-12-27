@@ -1819,6 +1819,17 @@ static inline int ac4_metal_memory_status_ok(
 static inline int ac4_metal_enum_locales_ok(
         int has_callback,unsigned flags,int alloc_ok){
     return has_callback&&flags&&!(flags&~7u)&&alloc_ok; }
+/* Phase191: FreeEnvironmentStringsW returned TRUE
+ * for every pointer and never freed the block that
+ * GetEnvironmentStringsW allocated, so NULL/garbage
+ * was reported freed and real blocks leaked. Success
+ * now needs a valid heap block, which is actually
+ * freed; invalid pointers fail FALSE/
+ * ERROR_INVALID_PARAMETER like HeapFree here, and
+ * freeing a real block returns exact prior TRUE. */
+static inline int ac4_metal_free_env_strings_ok(
+        int block_valid){
+    return block_valid; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

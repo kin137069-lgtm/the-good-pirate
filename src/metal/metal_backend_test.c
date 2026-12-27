@@ -638,6 +638,9 @@ int main(void){
  assert(ac4_metal_enum_locales_ok(1,0,1)==0);
  assert(ac4_metal_enum_locales_ok(1,8,1)==0);
  assert(ac4_metal_enum_locales_ok(1,1,0)==0);
+ /* phase191 free env strings: valid block only. */
+ assert(ac4_metal_free_env_strings_ok(1)==1);
+ assert(ac4_metal_free_env_strings_ok(0)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
