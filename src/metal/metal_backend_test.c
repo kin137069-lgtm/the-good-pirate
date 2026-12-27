@@ -726,6 +726,14 @@ int main(void){
  assert(ac4_metal_async_vk_ok(0x100u)==0);
  assert(ac4_metal_async_vk_ok(0x11bu)==0);
  assert(ac4_metal_async_vk_ok(0xffffffffu)==0);
+ /* phase218 ShowWindow: SW_HIDE..FORCEMINIMIZE only. */
+ assert(ac4_metal_show_window_cmd_ok(0)==1);
+ assert(ac4_metal_show_window_cmd_ok(1)==1);
+ assert(ac4_metal_show_window_cmd_ok(5)==1);
+ assert(ac4_metal_show_window_cmd_ok(11)==1);
+ assert(ac4_metal_show_window_cmd_ok(12)==0);
+ assert(ac4_metal_show_window_cmd_ok(999)==0);
+ assert(ac4_metal_show_window_cmd_ok(0xffffffffu)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

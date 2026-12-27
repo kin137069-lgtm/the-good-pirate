@@ -2031,6 +2031,16 @@ static inline int ac4_metal_cookie_ok(
  * prior, anything else reads not pressed. */
 static inline int ac4_metal_async_vk_ok(unsigned vk){
     return vk<=0xffu; }
+/* Phase218: ShowWindow accepted every nCmdShow,
+ * so a command past SW_FORCEMINIMIZE(11) still
+ * showed the window, and the guest believed a
+ * show command that does not exist had run.
+ * SW_HIDE(0)..SW_FORCEMINIMIZE(11) only; valid
+ * commands exact prior, anything else changes
+ * no state. */
+static inline int ac4_metal_show_window_cmd_ok(
+        unsigned cmd){
+    return cmd<=11u; }
 /* Phase204: LoadIconA/LoadCursorA/LoadImageA returned
  * a handle for every resource name, including NULL
  * and guest-unreadable/unterminated strings, so the

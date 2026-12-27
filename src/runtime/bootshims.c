@@ -591,6 +591,10 @@ void ac4_boot_ShowWindow(Cpu*c){
     if(!ws){ set_last_err(c,1400); ret_s(c,0,2); return; }
     int was=ws->visible;
     uint32_t cmd=arg(c,1);
+    /* phase218: ac4_metal_show_window_cmd_ok inlined;
+     * was any cmd showing the window. Valid exact. */
+    if(cmd>11u){ set_last_err(c,87);
+        ret_s(c,was?1:0,2); return; }
     ws->visible=cmd!=0; ws->iconic=(cmd==6||cmd==2||cmd==7);
     if(ws->is_main) queue_activation();
     ret_s(c,was?1:0,2); }
