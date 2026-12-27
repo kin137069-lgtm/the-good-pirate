@@ -1893,6 +1893,18 @@ static inline int ac4_metal_monitor_from_window_ok(
 static inline int ac4_metal_monitor_info_ok(
         unsigned hmonitor){
     return hmonitor==0x50001u; }
+/* Phase198: UnregisterDeviceNotification returned
+ * TRUE for every handle >=0x40001, including
+ * 0x40001-0x40004 (never issued: first issued is
+ * 0x40005, stepping by 4), future/garbage handles,
+ * and repeats. Issued handles are now tracked and
+ * removed on unregister; anything else fails
+ * ERROR_INVALID_HANDLE. First unregister of an
+ * issued handle is exact prior. */
+static inline int ac4_metal_device_notify_handle_ok(
+        unsigned handle,unsigned next){
+    return handle>=0x40005u&&handle<next&&
+           ((handle-0x40005u)&3u)==0; }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){

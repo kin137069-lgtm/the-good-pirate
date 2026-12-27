@@ -729,15 +729,26 @@ void ac4_boot_GetAsyncKeyState(Cpu*c){
     if(r&&!prev_down[vk]) r|=1;
     prev_down[vk]=r?1:0;
     ret_s(c,r,1); }
+static uint32_t dev_notify_handles[256];
+static uint32_t dev_notify_next=0x40001;
 void ac4_boot_RegisterDeviceNotificationA(Cpu*c){
     if(arg(c,0)&&!win_find(arg(c,0))){ set_last_err(c,1400);
         ret_s(c,0,3); return; }
-    static uint32_t next=0x40001;
-    ret_s(c,next+=4,3); }
+    for(int i=0;i<256;i++) if(!dev_notify_handles[i]){
+        dev_notify_handles[i]=dev_notify_next+=4;
+        ret_s(c,dev_notify_handles[i],3); return; }
+    set_last_err(c,8); ret_s(c,0,3); }
 void ac4_boot_RegisterDeviceNotificationW(Cpu*c){
     ac4_boot_RegisterDeviceNotificationA(c); }
 void ac4_boot_UnregisterDeviceNotification(Cpu*c){
-    ret_s(c,arg(c,0)>=0x40001?1:0,1); }
+    /* phase198: ac4_metal_device_notify_handle_ok
+     * inlined + issued-handle table; was TRUE for
+     * any handle >=0x40001 incl. never-issued/repeat. */
+    uint32_t h=arg(c,0);
+    if(h>=0x40005u&&h<dev_notify_next&&((h-0x40005u)&3u)==0)
+        for(int i=0;i<256;i++) if(dev_notify_handles[i]==h){
+            dev_notify_handles[i]=0; ret_s(c,1,1); return; }
+    set_last_err(c,6); ret_s(c,0,1); }
 void ac4_boot_IsIconic(Cpu*c){
     WinState*ws=win_find(arg(c,0));
     ret_s(c,ws&&ws->iconic?1:0,1); }
