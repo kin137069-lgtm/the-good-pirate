@@ -1504,6 +1504,22 @@ static inline int ac4_metal_second_out_ok(
 static inline int ac4_metal_required_outs4_ok(
         int a_fits,int b_fits,int c_fits,int d_fits){
     return a_fits&&b_fits&&c_fits&&d_fits; }
+/* Phase167: kernel32 string/required-out success
+ * gate, missed paths. IsWow64Process returned TRUE
+ * with a null/truncated BOOL out, and the string
+ * getters (GetCurrentDirectory, GetModuleFileName,
+ * GetFullPathName, GetTempPath, GetLogicalDrive-
+ * Strings) returned the length even when the out
+ * buffer ended before the copied string + NUL fit
+ * guest memory, so the bounded put wrote a partial
+ * string the guest then used as a path. A copied
+ * string of N chars (incl. NUL where written) needs
+ * N guest bytes, 2N wide; success needs that span
+ * (and any non-NULL optional out) to fit. Normal
+ * path exact prior. */
+static inline uint64_t ac4_metal_str_out_bytes(
+        uint32_t chars,int wide){
+    return (uint64_t)chars*(wide?2u:1u); }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

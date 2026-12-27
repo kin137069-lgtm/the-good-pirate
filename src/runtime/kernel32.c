@@ -2087,6 +2087,8 @@ void ac4_k32_GetCurrentDirectoryA(Cpu*c){
     guest_cwd_string(cwd,sizeof cwd);
     uint32_t need=(uint32_t)strlen(cwd)+1;
     if(!buf || cap<need){ ret_stdcall(c,need,2); return; }
+    if(!guest_ok(c,buf,need)){ /* phase167 str-out span */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
     guest_put_str(c,buf,cwd,cap);
     ret_stdcall(c,need-1,2);
 }
@@ -2095,6 +2097,8 @@ void ac4_k32_GetCurrentDirectoryW(Cpu*c){
     guest_cwd_string(cwd,sizeof cwd);
     uint32_t need=(uint32_t)strlen(cwd)+1;
     if(!buf || cap<need){ ret_stdcall(c,need,2); return; }
+    if(!guest_ok(c,buf,2ull*need)){ /* phase167 */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
     guest_put_wstr(c,buf,cwd,cap);
     ret_stdcall(c,need-1,2);
 }
@@ -2886,6 +2890,9 @@ static uint32_t module_filename(Cpu*c,uint32_t mod,uint32_t buf,uint32_t cap,int
     char path[320]; snprintf(path,sizeof path,"C:\\AC4\\%s",name);
     uint32_t len=(uint32_t)strlen(path);
     if(!buf || !cap){ set_err(c,ERR_INSUFFICIENT_BUFFER); return 0; }
+    { uint32_t copied=cap<=len?cap:len+1; /* phase167 */
+      if(!guest_ok(c,buf,(uint64_t)copied*(wide?2:1))){
+        set_err(c,ERR_INVALID_PARAMETER); return 0; } }
     if(cap<=len){ /* truncated copy, return cap, as Win32 */
         if(wide) guest_put_wstr(c,buf,path,cap);
         else guest_put_str(c,buf,path,cap);
@@ -3439,7 +3446,9 @@ void ac4_k32_GlobalMemoryStatusEx(Cpu*c){ uint32_t buf=arg(c,0);
         mem_w64(c,buf+40,0x80000000ull); mem_w64(c,buf+48,0x60000000ull); }
     ret_stdcall(c,1,1); }
 void ac4_k32_IsWow64Process(Cpu*c){
-    if(guest_ok(c,arg(c,1),4)) mem_w32(c,arg(c,1),0); ret_stdcall(c,1,2); }
+    if(!guest_ok(c,arg(c,1),4)){ /* phase167 required out */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
+    mem_w32(c,arg(c,1),0); ret_stdcall(c,1,2); }
 void ac4_k32_IsValidLocale(Cpu*c){
     uint32_t ok=locale_lcid_ok(arg(c,0))?1:0;
     if(!ok) W22(locale_bad_lcid);
@@ -3455,6 +3464,9 @@ static uint32_t fullpath_common(Cpu*c,const char*name,uint32_t cap,uint32_t buf,
     for(char*p=out;*p;p++) if(*p=='/') *p='\\';
     uint32_t len=(uint32_t)strlen(out);
     if(!buf||cap<=len) return len+1;
+    if(!guest_ok(c,buf,(uint64_t)(len+1)*(wide?2:1)) /* phase167 */
+       ||(filepart&&!guest_ok(c,filepart,4))){
+        set_err(c,ERR_INVALID_PARAMETER); return 0; }
     if(wide) guest_put_wstr(c,buf,out,cap); else guest_put_str(c,buf,out,cap);
     if(filepart&&guest_ok(c,filepart,4)){
         const char*base=strrchr(out,'\\');
@@ -3473,11 +3485,15 @@ void ac4_k32_GetTempPathA(Cpu*c){ const char*s="C:\\AC4\\save\\";
     /* too-small buffer: return required incl. NUL (was strlen) */
     if(!arg(c,1)||arg(c,0)<=strlen(s)){
         ret_stdcall(c,(uint32_t)strlen(s)+1,2); return; }
+    if(!guest_ok(c,arg(c,1),strlen(s)+1)){ /* phase167 */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
     guest_put_str(c,arg(c,1),s,arg(c,0));
     ret_stdcall(c,(uint32_t)strlen(s),2); }
 void ac4_k32_GetTempPathW(Cpu*c){ const char*s="C:\\AC4\\save\\";
     if(!arg(c,1)||arg(c,0)<=strlen(s)){
         ret_stdcall(c,(uint32_t)strlen(s)+1,2); return; }
+    if(!guest_ok(c,arg(c,1),2ull*(strlen(s)+1))){ /* phase167 */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
     guest_put_wstr(c,arg(c,1),s,arg(c,0));
     ret_stdcall(c,(uint32_t)strlen(s),2); }
 static int diskfree_common(Cpu*c,int base){
@@ -3498,9 +3514,11 @@ void ac4_k32_GetDiskFreeSpaceW(Cpu*c){ int ok=diskfree_common(c,1);
 void ac4_k32_GetDriveTypeA(Cpu*c){ ret_stdcall(c,3,1); }
 void ac4_k32_GetDriveTypeW(Cpu*c){ ret_stdcall(c,3,1); }
 void ac4_k32_GetLogicalDriveStringsA(Cpu*c){
-    if(arg(c,0)>=5&&guest_ok(c,arg(c,1),5)){ /* phase154 +4 nul span */
-        guest_put_str(c,arg(c,1),"C:\\",arg(c,0));
-        c->mem[arg(c,1)+4]=0; }
+    if(arg(c,0)<5){ ret_stdcall(c,5,2); return; } /* phase167 required */
+    if(!guest_ok(c,arg(c,1),5)){ /* phase154 +4 nul span */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
+    guest_put_str(c,arg(c,1),"C:\\",arg(c,0));
+    c->mem[arg(c,1)+4]=0;
     ret_stdcall(c,4,2); }
 void ac4_k32_FormatMessageA(Cpu*c){
     uint32_t flags=arg(c,0),buf=arg(c,4),size=arg(c,5);
