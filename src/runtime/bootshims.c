@@ -3289,8 +3289,10 @@ static void blob_dispatch(Cpu*c,int method){
     uint32_t ret=0;
     if(method==0){ if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),arg(c,0)); }
     else if(method==1||method==2) ret=2;
-    else if(method==3) ret=mem_r32(c,arg(c,0)+4);
-    else if(method==4) ret=mem_r32(c,arg(c,0)+8);
+    /* phase144: this fields need their full span; real
+     * blob is a 64B heap alloc, truncated this returns 0 */
+    else if(method==3) ret=gok(c,arg(c,0),8)?mem_r32(c,arg(c,0)+4):0;
+    else if(method==4) ret=gok(c,arg(c,0),12)?mem_r32(c,arg(c,0)+8):0;
     ret_s(c,ret,method==0?3:1); /* this+args */
 }
 #define BLOB_STUB(m) static void blob_stub_##m(Cpu*c){ blob_dispatch(c,m); }

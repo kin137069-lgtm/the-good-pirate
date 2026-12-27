@@ -287,6 +287,13 @@ int main(void){
  assert(ac4_metal_capped_span_ok(0x1f34,256,204,0x2000)==1);
  assert(ac4_metal_capped_span_ok(0x1f35,256,204,0x2000)==0);
  assert(ac4_metal_capped_span_ok(0x1fec,256,204,0x2000)==0);
+ /* phase144 ID3DBlob this fields: +4 needs 8B span,
+  * +8 needs 12B; exact fit ok, guest-end rejected. */
+ assert(ac4_metal_capped_span_ok(0x1ff8,64,8,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1ff9,64,8,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1ff4,64,12,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1ff5,64,12,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1ffc,64,12,0x2000)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

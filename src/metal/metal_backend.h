@@ -1394,7 +1394,15 @@ static inline int ac4_metal_bstr_len_ok(
  * touched 184B past guest memory. The h+200
  * accesses now require gok(h,204); head frame
  * advance/seek exact prior, truncated handles
- * skip only that flag. */
+ * skip only that flag.
+ * Phase144 same class in bootshims ID3DBlob:
+ * GetBufferPointer/GetBufferSize read this+4 /
+ * this+8 with no guest check at all (real blob is
+ * a 64B heap alloc, so normal exact). A this
+ * ending at guest end read 4B / 8B past guest
+ * memory. Fields now require gok(this,8) /
+ * gok(this,12); truncated this returns the
+ * existing zero. */
 static inline int ac4_metal_capped_span_ok(
         uint32_t addr,uint32_t sz,uint32_t cap,
         uint64_t mem_size){
