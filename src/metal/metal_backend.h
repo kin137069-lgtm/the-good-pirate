@@ -1874,6 +1874,15 @@ static inline int ac4_metal_processor_feature_ok(
  * heap magic so garbage/double-free stay no-ops. */
 static inline int ac4_metal_free_bstr_ok(unsigned bstr){
     return bstr>=4; }
+/* Phase196: MonitorFromWindow returned the monitor
+ * for every hwnd, including NULL/garbage, even with
+ * MONITOR_DEFAULTTONULL (0), which documentedly
+ * returns NULL when no monitor intersects the
+ * window. A real window, or a default-to-primary/
+ * nearest flag, keeps the exact prior monitor. */
+static inline int ac4_metal_monitor_from_window_ok(
+        int is_window,unsigned flags){
+    return is_window||flags!=0; }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){

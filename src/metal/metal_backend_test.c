@@ -672,6 +672,11 @@ int main(void){
  assert(ac4_metal_free_bstr_ok(3)==0);
  assert(ac4_metal_free_bstr_ok(4)==1);
  assert(ac4_metal_free_bstr_ok(0x10004)==1);
+ /* phase196 monitor: DEFAULTTONULL+non-window=NULL. */
+ assert(ac4_metal_monitor_from_window_ok(1,0)==1);
+ assert(ac4_metal_monitor_from_window_ok(0,0)==0);
+ assert(ac4_metal_monitor_from_window_ok(0,1)==1);
+ assert(ac4_metal_monitor_from_window_ok(0,2)==1);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
