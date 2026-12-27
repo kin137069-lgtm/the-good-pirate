@@ -1353,6 +1353,20 @@ static inline uint64_t ac4_metal_span_bytes(
 static inline int ac4_metal_guest_span_ok(
         uint32_t addr,uint64_t bytes,uint64_t mem_size){
     return addr&&(uint64_t)addr+bytes<=mem_size; }
+/* Phase154: kernel32 unchecked out/alloc writes.
+ * FormatMessageA ALLOCATE_BUFFER wrote the result
+ * pointer to guest buf with no guest check (host
+ * OOB write for a truncated/huge buf);
+ * GetLogicalDriveStringsA wrote the second nul at
+ * buf+4 unchecked (put_str was bounded, +4 was
+ * not); RaiseException/RtlUnwind used heap_alloc
+ * results unchecked, so an alloc failure (returns
+ * 0) wrote the record/context over low guest
+ * memory and handed handlers rec/ctx=0. Sites now
+ * require the guest span / non-null alloc, normal
+ * path exact prior, bad buf skips only that write
+ * and alloc failure aborts loudly like the existing
+ * unhandled-exception path. */
 /* Phase149: guest string helpers (bootshims gstr/gwstr/
  * put_str/put_wstr, kernel32 guest_str/guest_wstr/
  * guest_put_str/guest_put_wstr) checked a+i / a+2*i+1

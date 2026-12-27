@@ -364,6 +364,16 @@ int main(void){
  assert(ac4_metal_guest_span_ok(0x1fe8,24ull*0+24,0x2000)==1);
  assert(ac4_metal_guest_span_ok(0xfffffff0U,24,0x2000)==0);
  assert(ac4_metal_guest_span_ok(0x1ffe,2ull*0+2,0x2000)==1);
+ /* phase154 kernel32 out/alloc writes: FormatMessage
+  * buf span 4, drive-strings span 5, alloc-fail 0
+  * rejected for rec 0x50 / ctx 0x2cc / ptrs 8. */
+ assert(ac4_metal_guest_span_ok(0x1ffc,4,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1ffd,4,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1ffb,5,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1ffc,5,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0,0x50,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0,0x2cc,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0,8,0x2000)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

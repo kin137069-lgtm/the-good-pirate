@@ -3491,7 +3491,8 @@ void ac4_k32_GetDiskFreeSpaceW(Cpu*c){ diskfree_common(c,1); ret_stdcall(c,1,5);
 void ac4_k32_GetDriveTypeA(Cpu*c){ ret_stdcall(c,3,1); }
 void ac4_k32_GetDriveTypeW(Cpu*c){ ret_stdcall(c,3,1); }
 void ac4_k32_GetLogicalDriveStringsA(Cpu*c){
-    if(arg(c,1)&&arg(c,0)>=5){ guest_put_str(c,arg(c,1),"C:\\",arg(c,0));
+    if(arg(c,0)>=5&&guest_ok(c,arg(c,1),5)){ /* phase154 +4 nul span */
+        guest_put_str(c,arg(c,1),"C:\\",arg(c,0));
         c->mem[arg(c,1)+4]=0; }
     ret_stdcall(c,4,2); }
 void ac4_k32_FormatMessageA(Cpu*c){
@@ -3499,7 +3500,8 @@ void ac4_k32_FormatMessageA(Cpu*c){
     char msg[128]; snprintf(msg,sizeof msg,"AC4 error %u",arg(c,2));
     uint32_t len=(uint32_t)strlen(msg);
     if(flags&0x100){ uint32_t p=heap_alloc_raw(c,len+1,0);
-        if(p){ guest_put_str(c,p,msg,len+1); mem_w32(c,buf,p); }
+        if(p){ guest_put_str(c,p,msg,len+1);
+            if(guest_ok(c,buf,4)) mem_w32(c,buf,p); } /* phase154 */
         ret_stdcall(c,len,7); return; }
     if(buf&&size>len) guest_put_str(c,buf,msg,size);
     ret_stdcall(c,len,7); }
@@ -4302,6 +4304,10 @@ void ac4_k32_RaiseException(Cpu*c){
     AC23(seh_raise);
     if(nargs>15) nargs=15;
     uint32_t rec=heap_alloc_raw(c,0x50,1), ctx=heap_alloc_raw(c,0x2cc,1);
+    if(!rec||!ctx){ /* phase154: alloc fail wrote low guest */
+        fprintf(stderr,"AC4 RaiseException alloc fail rec=0x%x ctx=0x%x"
+                " code=0x%08x - aborting\n",rec,ctx,code);
+        abort(); }
     mem_w32(c,rec+0x00,code); mem_w32(c,rec+0x04,flags);
     mem_w32(c,rec+0x08,0); mem_w32(c,rec+0x0c,mem_r32(c,c->esp)); /* return VA */
     mem_w32(c,rec+0x10,nargs);
@@ -4322,11 +4328,12 @@ void ac4_k32_RaiseException(Cpu*c){
     AC23(seh_unhandled);
     if(G.unhandled_filter){
         uint32_t ptrs=heap_alloc_raw(c,8,1);
+        if(ptrs){ /* phase154: alloc fail wrote guest 0/4 */
         mem_w32(c,ptrs,rec); mem_w32(c,ptrs+4,ctx);
         uint32_t a[1]={ptrs};
         uint32_t r=call_guest_stdcall(c,G.unhandled_filter,a,1);
         if(code!=0x406d1388u) fprintf(stderr,"AC4 unhandled filter returned %u\n",r);
-        if(r==0xffffffffu){ ret_stdcall(c,0,4); return; } /* CONTINUE_EXECUTION */
+        if(r==0xffffffffu){ ret_stdcall(c,0,4); return; } } /* CONTINUE_EXECUTION */
     }
     if(code==0x406d1388u){
         /* MSVC thread-naming exception: debugger-only, swallow when
@@ -4351,11 +4358,16 @@ void ac4_k32_RtlUnwind(Cpu*c){
                * handlers dereference ExceptionFlags unconditionally */
         AC23(rtl_unwind_synth_rec);
         rec=heap_alloc_raw(c,0x50,1);
+        if(!rec){ fprintf(stderr,"AC4 RtlUnwind rec alloc fail"
+                " - aborting\n"); abort(); } /* phase154 */
         mem_w32(c,rec+0x00,0xc0000027u); /* STATUS_UNWIND */
         mem_w32(c,rec+0x0c,mem_r32(c,c->esp));
     }
     if(guest_ok(c,rec,8)) mem_w32(c,rec+4,mem_r32(c,rec+4)|EXC_FLAG_UNWINDING);
-    uint32_t ctx=heap_alloc_raw(c,0x2cc,1); fill_context(c,ctx);
+    uint32_t ctx=heap_alloc_raw(c,0x2cc,1);
+    if(!ctx){ fprintf(stderr,"AC4 RtlUnwind ctx alloc fail"
+            " - aborting\n"); abort(); } /* phase154 */
+    fill_context(c,ctx);
     while(frame!=0xffffffffu && frame && frame!=target && guest_ok(c,frame,8) && depth++<256){
         uint32_t next=mem_r32(c,frame), handler=mem_r32(c,frame+4);
         if(handler){ uint32_t a[4]={rec,frame,ctx,0};
