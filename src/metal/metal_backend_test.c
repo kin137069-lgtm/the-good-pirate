@@ -337,6 +337,24 @@ int main(void){
  assert(ac4_metal_plane_span_ok(0x100,320,640,4,0x2000)==0);
  assert(ac4_metal_plane_span_ok(0,640,640,4,0x2000)==0);
  assert(ac4_metal_plane_span_ok(0x1d80,640,640,1,0x2000)==1);
+ /* phase149 string-helper wrap: byte i fits iff span
+  * i+1 fits, wide char i iff span 2*i+2 fits; wrap
+  * base 0xfffffff0/0xffffffff rejected, exact-fit ok. */
+ assert(ac4_metal_guest_span_ok(0x1ff0,16,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1ff0,17,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0xfffffff0u,16,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0xffffffffu,2,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1ffe,2,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1fff,2,0x2000)==0);
+ /* phase149 tex-init pitch span: 64-bit, huge pitch no
+  * longer wraps small; pitch<row/empty invalid. */
+ assert(ac4_metal_pitch_span(640,640,4)==2560);
+ assert(ac4_metal_pitch_span(1024,640,4)==3712);
+ assert(ac4_metal_pitch_span(0x40000001u,16,5)>0xffffffffull);
+ assert(ac4_metal_pitch_span(320,640,4)==0);
+ assert(ac4_metal_pitch_span(640,0,4)==0);
+ assert(ac4_metal_pitch_span(640,640,0)==0);
+ assert(ac4_metal_pitch_span(640,640,1)==640);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

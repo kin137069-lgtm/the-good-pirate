@@ -1353,6 +1353,14 @@ static inline uint64_t ac4_metal_span_bytes(
 static inline int ac4_metal_guest_span_ok(
         uint32_t addr,uint64_t bytes,uint64_t mem_size){
     return addr&&(uint64_t)addr+bytes<=mem_size; }
+/* Phase149: guest string helpers (bootshims gstr/gwstr/
+ * put_str/put_wstr, kernel32 guest_str/guest_wstr/
+ * guest_put_str/guest_put_wstr) checked a+i / a+2*i+1
+ * in uint32: a near 2^32 wrapped the bound check to a
+ * small value, so reads/writes landed in low guest
+ * memory (gwstr a=0xffffffff passed a+1>=mem_size as
+ * 0). Checks are now 64-bit span form; normal strings
+ * exact prior, wrap pointers read/write nothing. */
 /* Phase140: SysAllocStringLen guest length bound.
  * bootshims allocated 4+(len+1)*2 and memcpy'd len*2
  * from an unchecked guest pointer, all uint32: len
@@ -1431,6 +1439,18 @@ static inline int ac4_metal_plane_span_ok(
     if(!addr||!w||!h||pitch<(int32_t)w) return 0;
     uint64_t span=(uint64_t)(uint32_t)pitch*(h-1)+w;
     return (uint64_t)addr+span<=mem_size; }
+/* Phase149: texture-init guest span. Both CreateTexture2D
+ * paths computed span=pitch*(rows-1)+row in uint32: a huge
+ * guest pitch wrapped span small, gok(sys,span) passed, and
+ * rows were then memcpy'd at pitch stride from c->mem+sys
+ * (pix45 mip0 store) / handed to the backend with the
+ * wrapped byte count. Span is 64-bit now; 0 = invalid
+ * (pitch<row or empty), caller gok()s the full span.
+ * Normal pitches exact prior. */
+static inline uint64_t ac4_metal_pitch_span(
+        uint32_t pitch,uint32_t row,uint32_t rows){
+    if(!row||!rows||pitch<row) return 0;
+    return (uint64_t)pitch*(rows-1)+row; }
 /* Phase132: UpdateSubresource bytesPerImage bound by the
  * guest bytes actually supplied. The pitch/bytes check
  * admits a tight last row (bytes = pitch*(h-1)+row), but

@@ -1256,15 +1256,16 @@ static void metal_forward_create(Cpu*c,int iface,int method,uint32_t nv){
         if(init) for(uint32_t a=0;a<arr&&nsubs<256;a++)
           for(uint32_t m=0;m<mips&&nsubs<256;m++){
             uint32_t sub=a*mips+m, sp=init+sub*12;
-            if(!gok(c,sp,12)) continue;
+            /* phase149: span form, sp itself wraps uint32 */
+            if(!gok(c,init,(uint64_t)sub*12+12)) continue;
             uint32_t sys=mem_r32(c,sp),pitch=mem_r32(c,sp+4),
                      slice=mem_r32(c,sp+8);
             uint32_t mw=td.width>>m?td.width>>m:1,
                      mh=td.height>>m?td.height>>m:1,row=0,rows=0;
             if(!sys||!tex_mip_geom(td.format,mw,mh,&row,&rows)) continue;
             if(pitch<row) pitch=row;
-            uint32_t span=pitch*(rows-1)+row;
-            if(!gok(c,sys,span)) continue;
+            uint64_t span=ac4_metal_pitch_span(pitch,row,rows);
+            if(!span||!gok(c,sys,span)) continue; /* phase149 */
             subs[nsubs].data=c->mem+sys;
             /* Phase 60: bytes must cover the guest-pitch span,
              * not just tight payload: Apple upload computes
@@ -2167,8 +2168,8 @@ static void pix45_post(Cpu*c,int iface,int method,Obj*o){
                 pitch=mem_r32(c,init+4),row=0,rows=0;
             if(sys&&tex_mip_geom(r->desc[4],r->desc[0],r->desc[1],
                     &row,&rows)&&pitch>=row){
-                uint32_t span=pitch*(rows-1)+row;
-                if(row*rows<=(16u<<20)&&gok(c,sys,span)){
+                uint64_t span=ac4_metal_pitch_span(pitch,row,rows);
+                if(span&&row*rows<=(16u<<20)&&gok(c,sys,span)){
                     uint8_t*tmp=(uint8_t*)malloc((size_t)row*rows);
                     if(tmp){ for(uint32_t i=0;i<rows;i++)
                             memcpy(tmp+(size_t)i*row,
@@ -2348,7 +2349,7 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
             if(iface==AC4_IF_DEVICE&&method>=7&&method<=10&&arg(c,2)>=0x10000&&gok(c,arg(c,2),20)){ uint32_t vd=arg(c,2);
               if(!d3d_quiet()) fprintf(stderr,"[d3d] view desc method=%d resource=0x%x fmt=%u dim=%u a=%u b=%u c=%u\n",
               method,arg(c,1),mem_r32(c,vd),mem_r32(c,vd+4),mem_r32(c,vd+8),mem_r32(c,vd+12),mem_r32(c,vd+16));
-              if(no) memcpy(no->desc,c->mem+vd,32); }
+              if(no&&gok(c,vd,32)) memcpy(no->desc,c->mem+vd,32); } /* phase149: was gok 20, copy 32 */
             if(iface==AC4_IF_DEVICE&&method>=12&&method<=18){ /* Create*Shader: arg1=DXBC,arg2=size */
               uint32_t bp=arg(c,1),bs=arg(c,2); uint32_t h=2166136261u;
               if(gok(c,bp,bs)) for(uint32_t i=0;i<bs;i++){h^=c->mem[bp+i];h*=16777619u;}
