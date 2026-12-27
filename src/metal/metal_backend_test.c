@@ -677,6 +677,11 @@ int main(void){
  assert(ac4_metal_monitor_from_window_ok(0,0)==0);
  assert(ac4_metal_monitor_from_window_ok(0,1)==1);
  assert(ac4_metal_monitor_from_window_ok(0,2)==1);
+ /* phase197 monitor info: only issued 0x50001 ok. */
+ assert(ac4_metal_monitor_info_ok(0x50001u)==1);
+ assert(ac4_metal_monitor_info_ok(0)==0);
+ assert(ac4_metal_monitor_info_ok(0x50002u)==0);
+ assert(ac4_metal_monitor_info_ok(0xffffffffu)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

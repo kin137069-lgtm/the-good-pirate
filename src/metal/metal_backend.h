@@ -1883,6 +1883,16 @@ static inline int ac4_metal_free_bstr_ok(unsigned bstr){
 static inline int ac4_metal_monitor_from_window_ok(
         int is_window,unsigned flags){
     return is_window||flags!=0; }
+/* Phase197: GetMonitorInfoA ignored its hMonitor
+ * entirely, returning TRUE for NULL/garbage, but
+ * the only monitor handle this runtime issues is
+ * 0x50001 (MonitorFromWindow, DXGI output desc);
+ * Windows fails ERROR_INVALID_MONITOR_HANDLE for
+ * any other handle. The issued handle is exact
+ * prior. */
+static inline int ac4_metal_monitor_info_ok(
+        unsigned hmonitor){
+    return hmonitor==0x50001u; }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){
