@@ -3867,7 +3867,14 @@ void ac4_k32_ReadConsoleInputA(Cpu*c){
     if(guest_ok(c,arg(c,2),4)) mem_w32(c,arg(c,2),0);
     set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,4); }
 void ac4_k32_FlushConsoleInputBuffer(Cpu*c){ ret_stdcall(c,1,1); }
-void ac4_k32_SetStdHandle(Cpu*c){ ret_stdcall(c,1,2); }
+void ac4_k32_SetStdHandle(Cpu*c){
+    /* phase178: ac4_metal_std_handle_ok inlined;
+     * was TRUE for any selector. */
+    int32_t which=(int32_t)arg(c,0);
+    if(!(which==-10 || which==-11 || which==-12)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
+    ret_stdcall(c,1,2); }
 static uint32_t call_guest_stdcall(Cpu*c,uint32_t va,const uint32_t*args,int nargs){
     Ac4Fn fn=ac4_lookup_fn(va);
     if(!fn) ac4_unknown_va(c,va,"call_guest");

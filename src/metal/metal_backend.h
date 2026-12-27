@@ -1666,6 +1666,15 @@ static inline int ac4_metal_priority_class_ok(
     return base==0x40u || base==0x4000u ||
            base==0x20u || base==0x8000u ||
            base==0x80u || base==0x100u; }
+/* Phase178: SetStdHandle returned TRUE for every
+ * selector, but Windows accepts only
+ * STD_INPUT_HANDLE(-10), STD_OUTPUT_HANDLE(-11) or
+ * STD_ERROR_HANDLE(-12); any other selector fails
+ * ERROR_INVALID_PARAMETER and changes nothing.
+ * Valid selectors exact prior (TRUE). */
+static inline int ac4_metal_std_handle_ok(
+        int32_t which){
+    return which==-10 || which==-11 || which==-12; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

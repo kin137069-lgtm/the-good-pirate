@@ -566,6 +566,14 @@ int main(void){
  assert(ac4_metal_priority_class_ok(0x60)==0);
  assert(ac4_metal_priority_class_ok(0x300000)==0);
  assert(ac4_metal_priority_class_ok(0xffffffffu)==0);
+ /* phase178 std handle: only -10/-11/-12. */
+ assert(ac4_metal_std_handle_ok(-10)==1);
+ assert(ac4_metal_std_handle_ok(-11)==1);
+ assert(ac4_metal_std_handle_ok(-12)==1);
+ assert(ac4_metal_std_handle_ok(0)==0);
+ assert(ac4_metal_std_handle_ok(-9)==0);
+ assert(ac4_metal_std_handle_ok(-13)==0);
+ assert(ac4_metal_std_handle_ok(10)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
