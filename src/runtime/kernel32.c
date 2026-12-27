@@ -3310,6 +3310,8 @@ void ac4_k32_LCMapStringW(Cpu*c){ W22(lcmap_compare);
     if(!guest_ok(c,src,2*(uint32_t)slen)){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,6); return; }
     if(!dst||!dcap){ ret_stdcall(c,(uint32_t)slen,6); return; }
     if(dcap<slen){ set_err(c,ERR_INSUFFICIENT_BUFFER); ret_stdcall(c,0,6); return; }
+    if(!guest_ok(c,dst,2ull*(uint32_t)slen)){ /* phase172 ac4_metal_wide_span_ok */
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,6); return; }
     for(int32_t i=0;i<slen;i++){ uint16_t w=mem_r16(c,src+2*(uint32_t)i);
         if((flags&0x100)&&w>='A'&&w<='Z') w+=32;
         if((flags&0x200)&&w>='a'&&w<='z') w-=32;
@@ -3331,7 +3333,13 @@ void ac4_k32_CompareStringW(Cpu*c){ W22(lcmap_compare);
     ret_stdcall(c,r,6); }
 void ac4_k32_GetStringTypeW(Cpu*c){
     uint32_t src=arg(c,1); int32_t len=(int32_t)arg(c,2); uint32_t out=arg(c,3);
-    if(len<0){ len=0; while(mem_r16(c,src+2*(uint32_t)len)) len++; }
+    if(len<0){ len=0; /* phase172 bounded scan, ac4_metal_wide_span_ok */
+        while(guest_ok(c,src,2ull*(uint32_t)len+2)&&mem_r16(c,src+2*(uint32_t)len)) len++;
+        if(!guest_ok(c,src,2ull*(uint32_t)len+2)){
+            set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,4); return; } }
+    if(len>0&&(!guest_ok(c,src,2ull*(uint32_t)len)||
+               !guest_ok(c,out,2ull*(uint32_t)len))){
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,4); return; }
     for(int32_t i=0;i<len;i++){ uint16_t w=mem_r16(c,src+2*(uint32_t)i); uint16_t t=0;
         if(w>='A'&&w<='Z') t=0x1|0x10; else if(w>='a'&&w<='z') t=0x2|0x10;
         else if(w>='0'&&w<='9') t=0x4; else if(w==' '||w=='\t'||w=='\n'||w=='\r') t=0x8;

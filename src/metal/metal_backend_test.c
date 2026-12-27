@@ -501,6 +501,13 @@ int main(void){
  assert(ac4_metal_find_data_ok(8192-317,8192)==0);
  assert(ac4_metal_find_data_ok(0,8192)==0);
  assert(ac4_metal_find_data_ok(0xffffff00u,8192)==0);
+ /* phase172 LCMapStringW/GetStringTypeW wide span. */
+ assert(ac4_metal_wide_span_ok(0x1000,16,8192)==1);
+ assert(ac4_metal_wide_span_ok(8192-32,16,8192)==1);
+ assert(ac4_metal_wide_span_ok(8192-31,16,8192)==0);
+ assert(ac4_metal_wide_span_ok(0,16,8192)==0);
+ assert(ac4_metal_wide_span_ok(0x1000,0xffffffffu,8192)==0);
+ assert(ac4_metal_wide_span_ok(0xfffffff0u,16,8192)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

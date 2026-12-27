@@ -1570,6 +1570,20 @@ static inline int ac4_metal_nameinfo_str_ok(
 static inline int ac4_metal_find_data_ok(
         uint32_t buf,uint64_t mem_size){
     return buf && (uint64_t)buf+318<=mem_size; }
+/* Phase172: LCMapStringW/GetStringTypeW wide-span
+ * guest bound. LCMapStringW checked the source span
+ * and declared dst cap but never that dst itself fit
+ * guest, then mem_w16 wrote past the guest allocation
+ * for a dst truncated at guest end and returned the
+ * length as success. GetStringTypeW scanned a
+ * NUL-terminated source with unbounded mem_r16 and
+ * wrote the type array the same way, returning TRUE
+ * for truncated src/out. A wide span of N chars
+ * needs 2N guest bytes; success needs it to fit.
+ * Normal path exact prior. */
+static inline int ac4_metal_wide_span_ok(
+        uint32_t buf,uint32_t chars,uint64_t mem_size){
+    return buf && (uint64_t)buf+2ull*chars<=mem_size; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
