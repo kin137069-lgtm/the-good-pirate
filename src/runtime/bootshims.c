@@ -467,10 +467,21 @@ static void queue_activation(void){
     msg_post(FAKE_HWND,0x0005,0,(ac4_display_h()<<16)|ac4_display_w());
     msg_post(FAKE_HWND,0x000f,0,0);            /* WM_PAINT */
 }
+/* phase210: ac4_metal_register_class_ok inlined;
+ * was registration for atom 0 ("#0") and for a
+ * guest-unreadable/unterminated class-name prefix
+ * too. Nonzero atom/readable non-empty name exact
+ * prior (long names truncated exact prior). */
+static int register_class_name(Cpu*c,uint32_t v,char*name,int cap){
+    if(v>0xffffu){ int n=gstr(c,v,name,cap);
+        return n>=cap-1||(n>0&&gok(c,v+(uint32_t)n,1)&&
+                          c->mem[v+(uint32_t)n]==0); }
+    snprintf(name,(size_t)cap,"#%u",v); return v!=0; }
 static uint32_t register_class(Cpu*c,uint32_t proc,uint32_t style,
-                               const char*name){
+                               const char*name,int class_ok){
     B22(class_reg);
-    if(!proc||!name||!name[0]){ set_last_err(c,87); return 0; }
+    if(!class_ok||!proc||!name||!name[0]){
+        set_last_err(c,87); return 0; }
     for(int i=0;i<16;i++) if(win_classes[i].used
         &&ci_eq_b(win_classes[i].name,name)){
         B22(class_dup); set_last_err(c,1410); /* CLASS_ALREADY_EXISTS */
@@ -489,16 +500,18 @@ void ac4_boot_RegisterClassExA(Cpu*c){
     uint32_t a=arg(c,0); char name[64]={0};
     if(!gok(c,a,48)||mem_r32(c,a)<48){ set_last_err(c,87);
         ret_s(c,0,1); return; }
-    if(mem_r32(c,a+40)>0xffffu) gstr(c,mem_r32(c,a+40),name,sizeof name);
-    else snprintf(name,sizeof name,"#%u",mem_r32(c,a+40));
-    ret_s(c,register_class(c,mem_r32(c,a+8),mem_r32(c,a+4),name),1); }
+    int class_ok=register_class_name(c,mem_r32(c,a+40),
+                                     name,sizeof name);
+    ret_s(c,register_class(c,mem_r32(c,a+8),mem_r32(c,a+4),
+                           name,class_ok),1); }
 void ac4_boot_RegisterClassA(Cpu*c){
     /* WNDCLASSA 40B: style,lpfnWndProc+4,...,lpszClassName+36 */
     uint32_t a=arg(c,0); char name[64]={0};
     if(!gok(c,a,40)){ set_last_err(c,87); ret_s(c,0,1); return; }
-    if(mem_r32(c,a+36)>0xffffu) gstr(c,mem_r32(c,a+36),name,sizeof name);
-    else snprintf(name,sizeof name,"#%u",mem_r32(c,a+36));
-    ret_s(c,register_class(c,mem_r32(c,a+4),mem_r32(c,a),name),1); }
+    int class_ok=register_class_name(c,mem_r32(c,a+36),
+                                     name,sizeof name);
+    ret_s(c,register_class(c,mem_r32(c,a+4),mem_r32(c,a),
+                           name,class_ok),1); }
 void ac4_boot_UnregisterClassA(Cpu*c){
     char name[64]={0};
     if(arg(c,0)>0xffffu) gstr(c,arg(c,0),name,sizeof name);

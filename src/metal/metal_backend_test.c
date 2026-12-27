@@ -773,6 +773,14 @@ int main(void){
  assert(ac4_metal_create_window_ok(0,0,0)==0);
  assert(ac4_metal_create_window_ok(0,1,1)==0);
  assert(ac4_metal_create_window_ok(1,1,0)==0);
+ /* phase210 RegisterClass: nonzero atom or readable
+  * non-empty class name legal, atom 0 or unreadable/
+  * empty class name rejected. */
+ assert(ac4_metal_register_class_ok(1,0xc001,0,0)==1);
+ assert(ac4_metal_register_class_ok(0,0,1,1)==1);
+ assert(ac4_metal_register_class_ok(1,0,1,1)==0);
+ assert(ac4_metal_register_class_ok(0,0,0,1)==0);
+ assert(ac4_metal_register_class_ok(0,0,1,0)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

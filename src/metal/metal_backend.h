@@ -2050,6 +2050,19 @@ static inline int ac4_metal_msgbox_ok(
 static inline int ac4_metal_create_window_ok(
         int class_ok,int title_present,int title_readable){
     return class_ok&&(!title_present||title_readable); }
+/* phase210: RegisterClassExA/RegisterClassA. A
+ * nonzero atom or readable non-empty class name
+ * registered exact prior, but atom 0 registered the
+ * bogus class "#0" and a guest-unreadable or
+ * unterminated class-name prefix registered its
+ * truncated prefix, so the guest believed a class
+ * that does not exist was registered. The class
+ * must name something readable. */
+static inline int ac4_metal_register_class_ok(
+        int class_is_atom,unsigned atom,
+        int name_readable,int name_nonempty){
+    return class_is_atom?atom!=0:
+           name_readable&&name_nonempty; }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){
