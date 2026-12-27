@@ -1865,6 +1865,15 @@ static inline int ac4_metal_processor_feature_ok(
  * source span to fit when present and read, and the
  * size to fit guest in 64-bit (phase140 model), else
  * FALSE with *pbstr unchanged. */
+/* Phase195: SysFreeString was a no-op, so every
+ * BSTR from SysAllocString/Len/ReAlloc leaked its
+ * heap block forever (phase191 class). It now frees
+ * bstr-4 (the length prefix block start our allocs
+ * publish); NULL is a legal no-op, bstr<4 cannot
+ * name a prefix, and ac4_heap_free validates the
+ * heap magic so garbage/double-free stay no-ops. */
+static inline int ac4_metal_free_bstr_ok(unsigned bstr){
+    return bstr>=4; }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){

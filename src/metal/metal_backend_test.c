@@ -667,6 +667,11 @@ int main(void){
  assert(ac4_metal_realloc_bstr_ok(1,0,0,4093,8192)==1);
  assert(ac4_metal_realloc_bstr_ok(1,0,0,4094,8192)==0);
  assert(ac4_metal_realloc_bstr_ok(1,0,0,0xffffffffu,8192)==0);
+ /* phase195 free BSTR: NULL/<4 no-op, else free bstr-4. */
+ assert(ac4_metal_free_bstr_ok(0)==0);
+ assert(ac4_metal_free_bstr_ok(3)==0);
+ assert(ac4_metal_free_bstr_ok(4)==1);
+ assert(ac4_metal_free_bstr_ok(0x10004)==1);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

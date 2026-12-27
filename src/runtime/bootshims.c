@@ -3048,7 +3048,12 @@ void ac4_boot_OLEAUT32_Ordinal2(Cpu*c){ /* SysAllocString */
     uint32_t p=ac4_heap_alloc(c,4+(len+1)*2,1);
     if(p){ mem_w32(c,p,len*2); put_wstr(c,p+4,s,len+1); ret_s(c,p+4,1); return; }
     ret_s(c,0,1); }
-void ac4_boot_OLEAUT32_Ordinal6(Cpu*c){ ret_s(c,0,1); } /* SysFreeString */
+void ac4_boot_OLEAUT32_Ordinal6(Cpu*c){ /* SysFreeString */
+    /* phase195: ac4_metal_free_bstr_ok inlined; was a
+     * no-op leaking every BSTR block. NULL legal,
+     * heap magic validation makes garbage safe. */
+    if(arg(c,0)>=4) ac4_heap_free(c,arg(c,0)-4);
+    ret_s(c,0,1); }
 void ac4_boot_OLEAUT32_Ordinal8(Cpu*c){ /* SysAllocStringLen */
     /* phase140: len*2+6 must fit guest in 64-bit and
      * source span checked; wrap lengths return NULL. */
