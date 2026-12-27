@@ -999,12 +999,22 @@ static uint32_t reg_handle_new(const char*path){
         snprintf(reg_handles[i].path,256,"%s",path);
         reg_handles[i].used=1; return reg_handles[i].h; }
     return 0; }
+/* phase206: ac4_metal_reg_name_ok inlined; NULL/empty
+ * = root/default exact prior, present name must be
+ * readable NUL-terminated (long names truncated exact
+ * prior). Was: unreadable read as empty. */
+static int reg_name_ok(Cpu*c,uint32_t a,char*buf,int cap){
+    if(!a){ buf[0]=0; return 1; }
+    int n=gstr(c,a,buf,cap);
+    return n>=cap-1||(n>=0&&gok(c,a+(uint32_t)n,1)&&
+                       c->mem[a+(uint32_t)n]==0); }
 static uint32_t reg_open_common(Cpu*c,int create){
     char sub[200]={0},path[256];
     uint32_t sub_a=create?arg(c,1):arg(c,1);
     uint32_t out_a=create?arg(c,7):arg(c,4);
-    if(sub_a) gstr(c,sub_a,sub,sizeof sub);
+    int sub_ok=reg_name_ok(c,sub_a,sub,sizeof sub);
     if(!gok(c,out_a,4)){ B22(reg_bad); return 87; }
+    if(!sub_ok){ B22(reg_bad); return 87; }
     if(!reg_path_of(arg(c,0),sub,path,sizeof path)){
         B22(reg_bad); return 6; }
     int existed=reg_key_exists(path);
@@ -1021,9 +1031,10 @@ void ac4_boot_RegCreateKeyExA(Cpu*c){ ret_s(c,reg_open_common(c,1),9); }
 void ac4_boot_RegQueryValueExA(Cpu*c){
     B22(reg_query);
     char name[128]={0},path[256];
-    if(arg(c,1)) gstr(c,arg(c,1),name,sizeof name);
+    int name_ok=reg_name_ok(c,arg(c,1),name,sizeof name);
     if(!reg_path_of(arg(c,0),NULL,path,sizeof path)){
         B22(reg_bad); ret_s(c,6,6); return; }
+    if(!name_ok){ B22(reg_bad); ret_s(c,87,6); return; }
     for(int i=0;i<128;i++){ RegVal*v=&reg_vals[i];
         if(!v->used||!ci_eq_b(v->path,path)||!ci_eq_b(v->name,name))
             continue;
@@ -1041,9 +1052,10 @@ void ac4_boot_RegQueryValueExA(Cpu*c){
 void ac4_boot_RegSetValueExA(Cpu*c){
     B22(reg_set);
     char name[128]={0},path[256];
-    if(arg(c,1)) gstr(c,arg(c,1),name,sizeof name);
+    int name_ok=reg_name_ok(c,arg(c,1),name,sizeof name);
     if(!reg_path_of(arg(c,0),NULL,path,sizeof path)){
         B22(reg_bad); ret_s(c,6,6); return; }
+    if(!name_ok){ B22(reg_bad); ret_s(c,87,6); return; }
     uint32_t type=arg(c,3),len=arg(c,5);
     if(len>512||(len&&!gok(c,arg(c,4),len))){ B22(reg_bad);
         ret_s(c,87,6); return; }

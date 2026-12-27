@@ -2005,6 +2005,15 @@ static inline int ac4_metal_event_source_name_ok(
         int source_readable){
     return (!server_present||server_readable)&&
            source_readable; }
+/* phase206: registry subkey/value names. NULL (and
+ * empty, read as length 0) names the root/default
+ * value and stays legal, but a present name that is
+ * guest-unreadable or unterminated was read as empty,
+ * so open/query/set silently hit the root/default
+ * value and succeeded. Present names must read. */
+static inline int ac4_metal_reg_name_ok(
+        int name_present,int name_readable){
+    return !name_present||name_readable; }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){
