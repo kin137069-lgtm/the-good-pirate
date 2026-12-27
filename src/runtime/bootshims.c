@@ -779,7 +779,9 @@ void ac4_boot_EnumDisplayDevicesA(Cpu*c){
     uint32_t cb=mem_r32(c,dev);
     if(cb<4){ set_last_err(c,87); ret_s(c,0,4); return; }
     uint32_t n=cb<424?cb:424;
-    if(gok(c,dev,n)) memset(c->mem+dev,0,n);
+    /* phase160: capped span must fit (ac4_metal_capped_struct_ok) */
+    if(!gok(c,dev,n)){ set_last_err(c,87); ret_s(c,0,4); return; }
+    memset(c->mem+dev,0,n);
     mem_w32(c,dev,cb);
     if(cb>=36) put_str(c,dev+4,"\\\\.\\DISPLAY1",32);
     if(cb>=164) put_str(c,dev+36,"AC4 Metal Display",128);
@@ -794,7 +796,9 @@ void ac4_boot_GetMonitorInfoA(Cpu*c){
     uint32_t cb=mem_r32(c,mi);
     if(cb<40){ set_last_err(c,87); ret_s(c,0,2); return; }
     uint32_t n=cb<104?cb:104;
-    if(gok(c,mi,n)) memset(c->mem+mi,0,n);
+    /* phase160: capped span must fit (ac4_metal_capped_struct_ok) */
+    if(!gok(c,mi,n)){ set_last_err(c,87); ret_s(c,0,2); return; }
+    memset(c->mem+mi,0,n);
     mem_w32(c,mi,cb);
     mem_w32(c,mi+12,ac4_display_w()); mem_w32(c,mi+16,ac4_display_h());
     mem_w32(c,mi+28,ac4_display_w()); mem_w32(c,mi+32,ac4_display_h());

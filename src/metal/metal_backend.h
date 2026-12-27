@@ -1404,6 +1404,18 @@ static inline int ac4_metal_all_ok(
 static inline int ac4_metal_blob_ok(
         uint32_t size,uint32_t buf,uint32_t obj){
     return obj&&(!size||buf); }
+/* Phase160: display/monitor struct truncated at guest
+ * end. EnumDisplayDevicesA/GetMonitorInfoA capped the
+ * memset at min(cb,424/104) and skipped it when that
+ * span did not fit, but still wrote fields/strings
+ * past the remaining guest bytes and returned success.
+ * The capped span must fit before any field write;
+ * normal structs exact prior. */
+static inline int ac4_metal_capped_struct_ok(
+        uint32_t ptr,uint64_t mem_size,
+        uint32_t declared,uint32_t cap){
+    uint32_t span=declared<cap?declared:cap;
+    return ptr&&(uint64_t)ptr+span<=mem_size; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

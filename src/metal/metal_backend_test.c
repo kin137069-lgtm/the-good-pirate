@@ -419,6 +419,13 @@ int main(void){
  assert(ac4_metal_blob_ok(0,0,300)==1);
  assert(ac4_metal_blob_ok(100,0,300)==0);
  assert(ac4_metal_blob_ok(100,200,0)==0);
+ /* phase160 capped struct span gate (8KB guest). */
+ assert(ac4_metal_capped_struct_ok(0x1000,8192,424,424)==1);
+ assert(ac4_metal_capped_struct_ok(8192-424,8192,424,424)==1);
+ assert(ac4_metal_capped_struct_ok(8192-100,8192,424,424)==0);
+ assert(ac4_metal_capped_struct_ok(8192-100,8192,100,424)==1);
+ assert(ac4_metal_capped_struct_ok(8192-104,8192,9999,104)==1);
+ assert(ac4_metal_capped_struct_ok(0,8192,424,424)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
