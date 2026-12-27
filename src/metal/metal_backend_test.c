@@ -355,6 +355,15 @@ int main(void){
  assert(ac4_metal_pitch_span(640,0,4)==0);
  assert(ac4_metal_pitch_span(640,640,0)==0);
  assert(ac4_metal_pitch_span(640,640,1)==640);
+ /* phase151 remaining indexed guest_ok/gok sites now
+  * span form: elem i fits iff span elem*i+elem fits;
+  * wrap base rejected, exact-fit last elem ok. */
+ assert(ac4_metal_guest_span_ok(0x1ff0,4ull*3+4,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1ff0,4ull*4+4,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0xfffffffcU,4,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1fe8,24ull*0+24,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0xfffffff0U,24,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1ffe,2ull*0+2,0x2000)==1);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

@@ -279,7 +279,7 @@ static void wait_cond_sleep(uint32_t timeout_ms,uint64_t deadline_mono){
 }
 
 /* ---- guest memory helpers ---- */
-static int guest_ok(Cpu*c,uint32_t a,uint32_t n){
+static int guest_ok(Cpu*c,uint32_t a,uint64_t n){ /* phase151 64-bit span */
     return a && (uint64_t)a+n <= c->mem_size;
 }
 static uint32_t arg(Cpu*c,int n){ return mem_r32(c,c->esp+4+4*(uint32_t)n); }
@@ -2127,9 +2127,9 @@ static uint32_t tls_array(Cpu*c){ return c->tls_array_va?c->tls_array_va:AC4_TLS
 static void tls_clear_all(Cpu*c,uint32_t i){
     uint32_t arrays[256]; int n=ac4_tls_array_list(arrays,256);
     int cleared=0;
-    for(int k=0;k<n;k++) if(guest_ok(c,arrays[k]+4*i,4)){
+    for(int k=0;k<n;k++) if(guest_ok(c,arrays[k],4ull*i+4)){ /* phase151 */
         mem_w32(c,arrays[k]+4*i,0); cleared++; }
-    if(guest_ok(c,tls_array(c)+4*i,4)) mem_w32(c,tls_array(c)+4*i,0);
+    if(guest_ok(c,tls_array(c),4ull*i+4)) mem_w32(c,tls_array(c)+4*i,0); /* phase151 */
     __atomic_fetch_add(&ac4_crt23.tls_clear_threads,(uint64_t)cleared,__ATOMIC_RELAXED);
 }
 void ac4_k32_TlsAlloc(Cpu*c){
@@ -3047,7 +3047,7 @@ void ac4_k32_MultiByteToWideChar(Cpu*c){
             if(need+units>(uint32_t)dstcap){
                 set_err(c,ERR_INSUFFICIENT_BUFFER);
                 ret_stdcall(c,0,6); return; }
-            if(!guest_ok(c,dst+2*need,2*units)){
+            if(!guest_ok(c,dst,2ull*need+2ull*units)){ /* phase151 */
                 set_err(c,ERR_INVALID_PARAMETER);
                 ret_stdcall(c,0,6); return; }
             if(units==2){ uint32_t v=cpv-0x10000;
@@ -3113,7 +3113,7 @@ void ac4_k32_WideCharToMultiByte(Cpu*c){
             if(need+(uint32_t)elen>(uint32_t)dstcap){
                 set_err(c,ERR_INSUFFICIENT_BUFFER);
                 ret_stdcall(c,0,8); return; }
-            if(!guest_ok(c,dst+need,(uint32_t)elen)){
+            if(!guest_ok(c,dst,(uint64_t)need+(uint32_t)elen)){ /* phase151 */
                 set_err(c,ERR_INVALID_PARAMETER);
                 ret_stdcall(c,0,8); return; }
             memcpy(c->mem+dst+need,enc,(size_t)elen); }
@@ -3284,7 +3284,7 @@ void ac4_k32_LCMapStringW(Cpu*c){ W22(lcmap_compare);
     uint32_t flags=arg(c,1),src=arg(c,2); int32_t slen=(int32_t)arg(c,3);
     uint32_t dst=arg(c,4); int32_t dcap=(int32_t)arg(c,5);
     if(!src){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,6); return; }
-    if(slen<0){ slen=0; while(guest_ok(c,src+2*(uint32_t)slen,2)&&mem_r16(c,src+2*(uint32_t)slen)) slen++; slen++; }
+    if(slen<0){ slen=0; while(guest_ok(c,src,2ull*(uint32_t)slen+2)&&mem_r16(c,src+2*(uint32_t)slen)) slen++; slen++; } /* phase151 */
     if(!guest_ok(c,src,2*(uint32_t)slen)){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,6); return; }
     if(!dst||!dcap){ ret_stdcall(c,(uint32_t)slen,6); return; }
     if(dcap<slen){ set_err(c,ERR_INSUFFICIENT_BUFFER); ret_stdcall(c,0,6); return; }
@@ -3297,8 +3297,8 @@ void ac4_k32_CompareStringW(Cpu*c){ W22(lcmap_compare);
     uint32_t flags=arg(c,1),a=arg(c,2); int32_t alen=(int32_t)arg(c,3);
     uint32_t b=arg(c,4); int32_t blen=(int32_t)arg(c,5);
     if(!a||!b){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,6); return; }
-    if(alen<0){ alen=0; while(guest_ok(c,a+2*(uint32_t)alen,2)&&mem_r16(c,a+2*(uint32_t)alen)) alen++; }
-    if(blen<0){ blen=0; while(guest_ok(c,b+2*(uint32_t)blen,2)&&mem_r16(c,b+2*(uint32_t)blen)) blen++; }
+    if(alen<0){ alen=0; while(guest_ok(c,a,2ull*(uint32_t)alen+2)&&mem_r16(c,a+2*(uint32_t)alen)) alen++; } /* phase151 */
+    if(blen<0){ blen=0; while(guest_ok(c,b,2ull*(uint32_t)blen+2)&&mem_r16(c,b+2*(uint32_t)blen)) blen++; } /* phase151 */
     if(!guest_ok(c,a,2*(uint32_t)alen)||!guest_ok(c,b,2*(uint32_t)blen)){
         set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,6); return; }
     int32_t n=alen<blen?alen:blen; uint32_t r=2;
@@ -3314,7 +3314,7 @@ void ac4_k32_GetStringTypeW(Cpu*c){
         if(w>='A'&&w<='Z') t=0x1|0x10; else if(w>='a'&&w<='z') t=0x2|0x10;
         else if(w>='0'&&w<='9') t=0x4; else if(w==' '||w=='\t'||w=='\n'||w=='\r') t=0x8;
         else if(w<128) t=0x10;
-        if(guest_ok(c,out+2*(uint32_t)i,2)) mem_w16(c,out+2*(uint32_t)i,t); }
+        if(guest_ok(c,out,2ull*(uint32_t)i+2)) mem_w16(c,out+2*(uint32_t)i,t); } /* phase151 */
     ret_stdcall(c,1,4); }
 void ac4_k32_GetEnvironmentStringsW(Cpu*c){
     static const char*vars[]={"PATH=C:\\AC4","TEMP=C:\\AC4\\save","TMP=C:\\AC4\\save",
@@ -3345,7 +3345,7 @@ void ac4_k32_SetConsoleMode(Cpu*c){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c
 void ac4_k32_GetConsoleCP(Cpu*c){ ret_stdcall(c,65001,0); }
 void ac4_k32_WriteConsoleW(Cpu*c){
     uint32_t buf=arg(c,1),len=arg(c,2);
-    for(uint32_t i=0;i<len&&guest_ok(c,buf+2*i,2);i++){
+    for(uint32_t i=0;i<len&&guest_ok(c,buf,2ull*i+2);i++){ /* phase151 */
         uint16_t w=mem_r16(c,buf+2*i); fputc(w<128?(char)w:'?',stderr); }
     if(guest_ok(c,arg(c,3),4)) mem_w32(c,arg(c,3),len);
     ret_stdcall(c,1,5); }
@@ -4306,7 +4306,7 @@ void ac4_k32_RaiseException(Cpu*c){
     mem_w32(c,rec+0x08,0); mem_w32(c,rec+0x0c,mem_r32(c,c->esp)); /* return VA */
     mem_w32(c,rec+0x10,nargs);
     for(uint32_t i=0;i<nargs;i++)
-        if(guest_ok(c,argp+4*i,4)) mem_w32(c,rec+0x14+4*i,mem_r32(c,argp+4*i));
+        if(guest_ok(c,argp,4ull*i+4)) mem_w32(c,rec+0x14+4*i,mem_r32(c,argp+4*i)); /* phase151 */
     fill_context(c,ctx);
     if(code!=0x406d1388u||log_sample(4,4,50))
         fprintf(stderr,"AC4 RaiseException code=0x%08x flags=0x%x nargs=%u\n",code,flags,nargs);

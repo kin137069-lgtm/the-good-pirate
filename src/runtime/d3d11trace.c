@@ -657,13 +657,13 @@ static void cam37_hook(Cpu*c,int iface,int method,Obj*o){
     case 33: case 34: { cam37_agg.om_rt++; /* OMSetRenderTargets */
         uint32_t n=arg(c,1); if(n>16)n=16;
         if(n>cam37_agg.om_rt_maxviews)cam37_agg.om_rt_maxviews=n;
-        for(uint32_t i=0;i<n;i++) if(gok(c,arg(c,2)+4*i,4))
+        for(uint32_t i=0;i<n;i++) if(gok(c,arg(c,2),4ull*i+4)) /* phase151 */
             cam37_distinct32(cam37_agg.rtvs,&cam37_agg.nrtvs,64,
                 &cam37_agg.rtvs_over,mem_r32(c,arg(c,2)+4*i)); } break;
     case 44: { cam37_agg.viewport++; /* RSSetViewports */
         uint32_t n=arg(c,1); if(n>8)n=8;
         for(uint32_t i=0;i<n;i++){ uint32_t vp=arg(c,2)+24*i;
-            if(!gok(c,vp,24)) continue;
+            if(!gok(c,arg(c,2),24ull*i+24)) continue; /* phase151 span, vp no wrap */
             float w,h; memcpy(&w,c->mem+vp+8,4);
             memcpy(&h,c->mem+vp+12,4);
             uint64_t key=((uint64_t)(uint32_t)(w+0.5f)<<32)|
