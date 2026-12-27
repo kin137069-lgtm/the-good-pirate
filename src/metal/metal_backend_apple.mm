@@ -6625,15 +6625,21 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                 up_data = down.data(); up_pitch = mw*bpp;
             }
         }
+        /* phase133: declared image bytes bound by the
+         * validated sub span / downsampled buffer size. */
+        size_t init_image_bytes = (size_t)ac4_metal_init_image_bytes(
+            down.empty()
+                ? (uint64_t)(subs[sub].slice_pitch ? subs[sub].slice_pitch
+                             : blk ? pitch * ((mh + blk - 1) / blk)
+                                   : pitch * mh)
+                : (uint64_t)up_pitch * mh,
+            down.empty() ? (uint64_t)subs[sub].bytes
+                         : (uint64_t)down.size());
         @try {
         [r->tex replaceRegion:MTLRegionMake2D(0, 0, mw, mh)
                   mipmapLevel:mip slice:slice withBytes:up_data
                   bytesPerRow:up_pitch
-                bytesPerImage:down.empty()
-                             ? (subs[sub].slice_pitch ? subs[sub].slice_pitch
-                             : blk ? pitch * ((mh + blk - 1) / blk)
-                                   : pitch * mh)
-                             : (size_t)up_pitch * mh];
+                bytesPerImage:init_image_bytes];
         } @catch (NSException *e) {
             AC4Marker("[ac4-metal] stage tex sub replaceRegion exception "
                       "h=%u sub=%u %ux%u fmt=%u pitch=%u presents=%llu: %s\n",

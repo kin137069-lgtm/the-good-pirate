@@ -172,6 +172,15 @@ int main(void){
  assert(ac4_metal_update_image_bytes(2560,360,2560ull*359+2560)==2560ull*360);
  assert(ac4_metal_update_image_bytes(4096,360,4096ull*359+2560)==4096ull*359+2560);
  assert(ac4_metal_update_image_bytes(4096,1,2560)==2560);
+ /* phase133 tex-init bytesPerImage guest-bound: caller
+  * bytes = tight span pitch*(rows-1)+row; declared
+  * slice_pitch/pitch*mh clamped to it, declared <=
+  * guest (full/ASTC/downsample) exact prior. */
+ assert(ac4_metal_init_image_bytes(4096ull*360,4096ull*359+2560)==4096ull*359+2560);
+ assert(ac4_metal_init_image_bytes(4096ull*359+2560,4096ull*360)==4096ull*359+2560);
+ assert(ac4_metal_init_image_bytes(4096,4096)==4096);
+ assert(ac4_metal_init_image_bytes(640ull*360*4,640ull*360*4)==640ull*360*4);
+ assert(ac4_metal_init_image_bytes(100,1000)==100);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
