@@ -3266,7 +3266,7 @@ void ac4_boot_D3D11CreateDevice(Cpu*c){
     fprintf(stderr,"AC4 D3D11CreateDevice adapter=0x%x driver=%u software=0x%x flags=0x%x nlevels=%u sdk=%u levels=",
             arg(c,0),arg(c,1),arg(c,2),arg(c,3),arg(c,5),arg(c,6));
     for(uint32_t i=0;i<arg(c,5)&&i<8;i++)
-        fprintf(stderr,"%s0x%x",i?",":"",gok(c,arg(c,4)+4*i,4)?mem_r32(c,arg(c,4)+4*i):0);
+        fprintf(stderr,"%s0x%x",i?",":"",gok(c,arg(c,4),4ull*i+4) /* phase153 */?mem_r32(c,arg(c,4)+4*i):0);
     fprintf(stderr," (traced COM, Metal next)\n");
     ac4_d3d_set_creation_flags(arg(c,3));
     if(gok(c,arg(c,7),4)) mem_w32(c,arg(c,7),ac4_d3d_device(c));

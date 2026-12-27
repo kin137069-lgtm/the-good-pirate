@@ -364,6 +364,17 @@ int main(void){
  assert(ac4_metal_guest_span_ok(0x1fe8,24ull*0+24,0x2000)==1);
  assert(ac4_metal_guest_span_ok(0xfffffff0U,24,0x2000)==0);
  assert(ac4_metal_guest_span_ok(0x1ffe,2ull*0+2,0x2000)==1);
+ /* phase153 indexed arg-array gok sites (cam37/pix45
+  * ctx snapshot, VB strides, DXGI residency) span
+  * form: wrap base 0xfffffff8 elem1 (old check wrapped
+  * to 16/24) rejected, exact-fit last elem ok. */
+ assert(ac4_metal_guest_span_ok(0x1ff8,4ull*1+4,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1ff8,4ull*2+4,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0xfffffff8u,4ull*1+4,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1fe0,24ull*0+24,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0xfffffff8u,24ull*1+24,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1ff0,16ull*0+16,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0xfffffff0u,16ull*1+16,0x2000)==0);
  /* phase154 kernel32 out/alloc writes: FormatMessage
   * buf span 4, drive-strings span 5, alloc-fail 0
   * rejected for rec 0x50 / ctx 0x2cc / ptrs 8. */
