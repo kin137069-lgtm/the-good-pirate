@@ -209,8 +209,7 @@ static void w36_sample(Cpu*c,unsigned present,const char*tag){
     last_tex=tex; last_buf=buf; last_ms=ms; }
 static int d3d_quiet(void){ static int q=-1; if(q<0) q=getenv("AC4_D3D_QUIET")?1:0; return q; }
 static uint32_t arg(Cpu*c,int n){ return mem_r32(c,c->esp+4+4*(uint32_t)n); }
-static int gok(Cpu*c,uint32_t a,uint64_t n){ /* phase139 64-bit span */
-    return ac4_metal_guest_span_ok(a,n,c->mem_size); }
+static int gok(Cpu*c,uint32_t a,uint32_t n){ return a&&(uint64_t)a+n<=c->mem_size; }
 /* Phase 22 profile counters (always-on, under d3d_lock at call sites):
  * prove whether the linear registry scan is a real hotspot before
  * replacing it. */
@@ -657,13 +656,13 @@ static void cam37_hook(Cpu*c,int iface,int method,Obj*o){
     case 33: case 34: { cam37_agg.om_rt++; /* OMSetRenderTargets */
         uint32_t n=arg(c,1); if(n>16)n=16;
         if(n>cam37_agg.om_rt_maxviews)cam37_agg.om_rt_maxviews=n;
-        for(uint32_t i=0;i<n;i++) if(gok(c,arg(c,2),4ull*i+4)) /* phase151 */
+        for(uint32_t i=0;i<n;i++) if(gok(c,arg(c,2)+4*i,4))
             cam37_distinct32(cam37_agg.rtvs,&cam37_agg.nrtvs,64,
                 &cam37_agg.rtvs_over,mem_r32(c,arg(c,2)+4*i)); } break;
     case 44: { cam37_agg.viewport++; /* RSSetViewports */
         uint32_t n=arg(c,1); if(n>8)n=8;
         for(uint32_t i=0;i<n;i++){ uint32_t vp=arg(c,2)+24*i;
-            if(!gok(c,arg(c,2),24ull*i+24)) continue; /* phase151 span, vp no wrap */
+            if(!gok(c,vp,24)) continue;
             float w,h; memcpy(&w,c->mem+vp+8,4);
             memcpy(&h,c->mem+vp+12,4);
             uint64_t key=((uint64_t)(uint32_t)(w+0.5f)<<32)|
@@ -702,7 +701,7 @@ static void cam37_hook(Cpu*c,int iface,int method,Obj*o){
                 method==62?3:method==66?4:5;
         uint32_t start=arg(c,1),n=arg(c,2); if(n>14)n=14;
         for(uint32_t i=0;i<n&&start+i<14;i++){
-            uint32_t va=gok(c,arg(c,3),4ull*i+4) /* phase153 */?
+            uint32_t va=gok(c,arg(c,3)+4*i,4)?
                 mem_r32(c,arg(c,3)+4*i):0;
             if(stg==0&&start+i==0&&va) cam38_vs0_va=va;
             if(cam37_slots[stg][start+i].va!=va){
@@ -1001,7 +1000,6 @@ uint32_t ac4_d3d_new(Cpu*c,int iface){
     if(iface<0||iface>=NIFACE) iface=NIFACE-1;
     if(!vtables[iface]){
         vtables[iface]=ac4_heap_alloc(c,128*4,1);
-        if(!vtables[iface]) return 0; /* phase155 */
         for(int m=0;m<ifaces[iface].n;m++){
             uint32_t va=D3D_VA_BASE+(uint32_t)iface*0x1000u+4u*(uint32_t)m;
             mem_w32(c,vtables[iface]+4u*(uint32_t)m,va);
@@ -1064,8 +1062,8 @@ void ac4_d3d_census_dump(void){
 }
 static void put_wstr(Cpu*c,uint32_t a,const char*s,uint32_t cap){
     if(!gok(c,a,2)) return; uint32_t i=0;
-    while(s[i]&&i+1<cap&&gok(c,a,2*i+2)){ mem_w16(c,a+2*i,(uint8_t)s[i]); i++; }
-    if(gok(c,a,2*i+2)) mem_w16(c,a+2*i,0);
+    while(s[i]&&i+1<cap&&gok(c,a+2*i,2)){ mem_w16(c,a+2*i,(uint8_t)s[i]); i++; }
+    if(gok(c,a+2*i,2)) mem_w16(c,a+2*i,0);
 }
 static void fill_adapter_desc(Cpu*c,uint32_t d,int desc1){
     if(!gok(c,d,296)) return; memset(c->mem+d,0,296);
@@ -1129,7 +1127,7 @@ static uint32_t fnv_guest(Cpu*c,uint32_t a,uint32_t n){
     uint32_t h=2166136261u; if(gok(c,a,n)) for(uint32_t i=0;i<n;i++){
         h^=c->mem[a+i]; h*=16777619u; } return h; }
 static void metal_handles(Cpu*c,uint32_t a,uint32_t n,Ac4MetalHandle*out){
-    for(uint32_t i=0;i<n&&i<32;i++) out[i]=gok(c,a,4*i+4)?mem_r32(c,a+4*i):0; }
+    for(uint32_t i=0;i<n&&i<32;i++) out[i]=gok(c,a+4*i,4)?mem_r32(c,a+4*i):0; }
 
 /* Phase 30: tight row bytes/rows for a mip of fmt (BC block or bpp).
  * Returns 0 when format geometry unknown. */
@@ -1257,16 +1255,15 @@ static void metal_forward_create(Cpu*c,int iface,int method,uint32_t nv){
         if(init) for(uint32_t a=0;a<arr&&nsubs<256;a++)
           for(uint32_t m=0;m<mips&&nsubs<256;m++){
             uint32_t sub=a*mips+m, sp=init+sub*12;
-            /* phase149: span form, sp itself wraps uint32 */
-            if(!gok(c,init,(uint64_t)sub*12+12)) continue;
+            if(!gok(c,sp,12)) continue;
             uint32_t sys=mem_r32(c,sp),pitch=mem_r32(c,sp+4),
                      slice=mem_r32(c,sp+8);
             uint32_t mw=td.width>>m?td.width>>m:1,
                      mh=td.height>>m?td.height>>m:1,row=0,rows=0;
             if(!sys||!tex_mip_geom(td.format,mw,mh,&row,&rows)) continue;
             if(pitch<row) pitch=row;
-            uint64_t span=ac4_metal_pitch_span(pitch,row,rows);
-            if(!span||!gok(c,sys,span)) continue; /* phase149 */
+            uint32_t span=pitch*(rows-1)+row;
+            if(!gok(c,sys,span)) continue;
             subs[nsubs].data=c->mem+sys;
             /* Phase 60: bytes must cover the guest-pitch span,
              * not just tight payload: Apple upload computes
@@ -1445,8 +1442,8 @@ static void metal_forward_ctx(Cpu*c,int iface,int method,Obj*o){
     case 18: { uint32_t strides[32]={0},offs[32]={0}; n=arg(c,2);
         metal_handles(c,arg(c,3),n,hs);
         for(uint32_t i=0;i<n&&i<32;i++){
-            strides[i]=gok(c,arg(c,4),4ull*i+4) /* phase153 */?mem_r32(c,arg(c,4)+4*i):0;
-            offs[i]=gok(c,arg(c,5),4ull*i+4) /* phase153 */?mem_r32(c,arg(c,5)+4*i):0; }
+            strides[i]=gok(c,arg(c,4)+4*i,4)?mem_r32(c,arg(c,4)+4*i):0;
+            offs[i]=gok(c,arg(c,5)+4*i,4)?mem_r32(c,arg(c,5)+4*i):0; }
         ac4_metal_ctx_set_vertex_buffers(self,arg(c,1),hs,strides,offs,n);
         } break;
     case 19: ac4_metal_ctx_set_index_buffer(self,arg(c,1),arg(c,2),
@@ -1478,10 +1475,10 @@ static void metal_forward_ctx(Cpu*c,int iface,int method,Obj*o){
     case 41: ac4_metal_ctx_dispatch(self,arg(c,1),arg(c,2),arg(c,3)); break;
     case 43: ac4_metal_ctx_set_rasterizer(self,arg(c,1)); break;
     case 44: ac4_metal_ctx_set_viewports(self,
-        gok(c,arg(c,2),ac4_metal_span_bytes(arg(c,1),24))?(float*)(c->mem+arg(c,2)):NULL,arg(c,1)); /* phase139 */
+        gok(c,arg(c,2),24*arg(c,1))?(float*)(c->mem+arg(c,2)):NULL,arg(c,1));
         break;
     case 45: ac4_metal_ctx_set_scissors(self,
-        gok(c,arg(c,2),ac4_metal_span_bytes(arg(c,1),16))?(int32_t*)(c->mem+arg(c,2)):NULL,arg(c,1)); /* phase139 */
+        gok(c,arg(c,2),16*arg(c,1))?(int32_t*)(c->mem+arg(c,2)):NULL,arg(c,1));
         break;
     case 46: { /* CopySubresourceRegion: host census x26458, was
                   never forwarded -- final copy into backbuffer
@@ -1558,7 +1555,7 @@ static void metal_forward_ctx(Cpu*c,int iface,int method,Obj*o){
          * count only. */
         { uint32_t ic=arg(c,4),nonneg=0;
           if(ic) for(uint32_t i=0;i<n&&i<64;i++)
-              if(gok(c,ic,i*4+4)&&mem_r32(c,ic+i*4)!=0xffffffffu)
+              if(gok(c,ic+i*4,4)&&mem_r32(c,ic+i*4)!=0xffffffffu)
                   nonneg++;
           if(nonneg) ac4_metal_ctx_note_uav_init_counts(self,nonneg); }
         break;
@@ -1989,25 +1986,25 @@ static void pix45_pre(Cpu*c,int iface,int method,Obj*o){
               method==62?3:method==66?4:5;
         uint32_t start=arg(c,1),n=arg(c,2); if(n>14)n=14;
         for(uint32_t i=0;i<n&&start+i<14;i++)
-            x->cb[s][start+i]=gok(c,arg(c,3),4ull*i+4) /* phase153 */?
+            x->cb[s][start+i]=gok(c,arg(c,3)+4*i,4)?
                 mem_r32(c,arg(c,3)+4*i):0; } break;
     case 8: case 25: case 31: case 59: case 63: case 67: {
         int s=method==25?0:method==31?1:method==8?2:
               method==59?3:method==63?4:5;
         uint32_t start=arg(c,1),n=arg(c,2); if(n>32)n=32;
         for(uint32_t i=0;i<n&&start+i<32;i++)
-            x->srv[s][start+i]=gok(c,arg(c,3),4ull*i+4) /* phase153 */?
+            x->srv[s][start+i]=gok(c,arg(c,3)+4*i,4)?
                 mem_r32(c,arg(c,3)+4*i):0; } break;
     case 10: case 26: case 32: case 61: case 65: case 70: {
         int s=method==26?0:method==32?1:method==10?2:
               method==61?3:method==65?4:5;
         uint32_t start=arg(c,1),n=arg(c,2); if(n>16)n=16;
         for(uint32_t i=0;i<n&&start+i<16;i++)
-            x->samp[s][start+i]=gok(c,arg(c,3),4ull*i+4) /* phase153 */?
+            x->samp[s][start+i]=gok(c,arg(c,3)+4*i,4)?
                 mem_r32(c,arg(c,3)+4*i):0; } break;
     case 68: { uint32_t start=arg(c,1),n=arg(c,2); if(n>8)n=8;
         for(uint32_t i=0;i<n&&start+i<8;i++)
-            x->uav[start+i]=gok(c,arg(c,3),4ull*i+4) /* phase153 */?
+            x->uav[start+i]=gok(c,arg(c,3)+4*i,4)?
                 mem_r32(c,arg(c,3)+4*i):0; } break;
     case 11: x->sh[0]=arg(c,1); break;
     case 23: x->sh[1]=arg(c,1); break;
@@ -2018,11 +2015,11 @@ static void pix45_pre(Cpu*c,int iface,int method,Obj*o){
     case 17: x->layout=arg(c,1); break;
     case 18: { uint32_t start=arg(c,1),n=arg(c,2); if(n>16)n=16;
         for(uint32_t i=0;i<n&&start+i<16;i++){
-            x->vb[start+i]=gok(c,arg(c,3),4ull*i+4) /* phase153 */?
+            x->vb[start+i]=gok(c,arg(c,3)+4*i,4)?
                 mem_r32(c,arg(c,3)+4*i):0;
-            x->vb_stride[start+i]=gok(c,arg(c,4),4ull*i+4) /* phase153 */?
+            x->vb_stride[start+i]=gok(c,arg(c,4)+4*i,4)?
                 mem_r32(c,arg(c,4)+4*i):0;
-            x->vb_off[start+i]=gok(c,arg(c,5),4ull*i+4) /* phase153 */?
+            x->vb_off[start+i]=gok(c,arg(c,5)+4*i,4)?
                 mem_r32(c,arg(c,5)+4*i):0; } } break;
     case 19: x->ib=arg(c,1); x->ib_fmt=arg(c,2); x->ib_off=arg(c,3);
         break;
@@ -2030,12 +2027,12 @@ static void pix45_pre(Cpu*c,int iface,int method,Obj*o){
     case 33: case 34: { uint32_t n=arg(c,1); if(n>8)n=8;
         x->nrtv=(int)n;
         for(int i=0;i<8;i++) x->rtv[i]=(i<(int)n&&
-            gok(c,arg(c,2),4ull*i+4) /* phase153 */)?mem_r32(c,arg(c,2)+4*i):0;
+            gok(c,arg(c,2)+4*i,4))?mem_r32(c,arg(c,2)+4*i):0;
         x->dsv=arg(c,3);
         if(method==34){ uint32_t us=arg(c,4),un=arg(c,5);
             if(un>8)un=8;
             for(uint32_t i=0;i<un&&us+i<8;i++)
-                x->uav[us+i]=gok(c,arg(c,6),4ull*i+4) /* phase153 */?
+                x->uav[us+i]=gok(c,arg(c,6)+4*i,4)?
                     mem_r32(c,arg(c,6)+4*i):0; } } break;
     case 35: x->blend=arg(c,1);
         if(gok(c,arg(c,2),16)) memcpy(x->blend_factor,
@@ -2044,10 +2041,10 @@ static void pix45_pre(Cpu*c,int iface,int method,Obj*o){
     case 36: x->depth=arg(c,1); x->stencil_ref=arg(c,2); break;
     case 43: x->raster=arg(c,1); break;
     case 44: { uint32_t n=arg(c,1); if(n>8)n=8; x->nvp=(int)n;
-        for(uint32_t i=0;i<n;i++) if(gok(c,arg(c,2),24ull*i+24) /* phase153 */)
+        for(uint32_t i=0;i<n;i++) if(gok(c,arg(c,2)+24*i,24))
             memcpy(x->vp[i],c->mem+arg(c,2)+24*i,24); } break;
     case 45: { uint32_t n=arg(c,1); if(n>8)n=8; x->nsc=(int)n;
-        for(uint32_t i=0;i<n;i++) if(gok(c,arg(c,2),16ull*i+16) /* phase153 */)
+        for(uint32_t i=0;i<n;i++) if(gok(c,arg(c,2)+16*i,16))
             memcpy(x->sc[i],c->mem+arg(c,2)+16*i,16); } break;
     case 110: { uint32_t va=x->va; memset(x,0,sizeof*x);
         x->va=va; x->topo=4; x->blend_mask=0xffffffffu; } break;
@@ -2169,8 +2166,8 @@ static void pix45_post(Cpu*c,int iface,int method,Obj*o){
                 pitch=mem_r32(c,init+4),row=0,rows=0;
             if(sys&&tex_mip_geom(r->desc[4],r->desc[0],r->desc[1],
                     &row,&rows)&&pitch>=row){
-                uint64_t span=ac4_metal_pitch_span(pitch,row,rows);
-                if(span&&row*rows<=(16u<<20)&&gok(c,sys,span)){
+                uint32_t span=pitch*(rows-1)+row;
+                if(row*rows<=(16u<<20)&&gok(c,sys,span)){
                     uint8_t*tmp=(uint8_t*)malloc((size_t)row*rows);
                     if(tmp){ for(uint32_t i=0;i<rows;i++)
                             memcpy(tmp+(size_t)i*row,
@@ -2191,10 +2188,10 @@ static void pix45_post(Cpu*c,int iface,int method,Obj*o){
                 uint32_t e=arg(c,1)+28*i; char name[32]={0};
                 if(pix45_debug()) fprintf(stderr,
                     "[pix45dbg] layout elem %u e=%x nameptr=%x\n",i,e,
-                    gok(c,arg(c,1),28*i+4)?mem_r32(c,e):0);
-                if(gok(c,arg(c,1),28*i+28)){ uint32_t np=mem_r32(c,e);
+                    gok(c,e,4)?mem_r32(c,e):0);
+                if(gok(c,e,28)){ uint32_t np=mem_r32(c,e);
                     if(np>=0x400000u&&gok(c,np,1)) for(int k=0;k<31&&
-                            gok(c,np,k+1)&&c->mem[np+k];k++)
+                            gok(c,np+k,1)&&c->mem[np+k];k++)
                         name[k]=(char)c->mem[np+k];
                     snprintf(r->layout[i],96,
                         "semantic=%s index=%u format=%u slot=%u "
@@ -2350,7 +2347,7 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
             if(iface==AC4_IF_DEVICE&&method>=7&&method<=10&&arg(c,2)>=0x10000&&gok(c,arg(c,2),20)){ uint32_t vd=arg(c,2);
               if(!d3d_quiet()) fprintf(stderr,"[d3d] view desc method=%d resource=0x%x fmt=%u dim=%u a=%u b=%u c=%u\n",
               method,arg(c,1),mem_r32(c,vd),mem_r32(c,vd+4),mem_r32(c,vd+8),mem_r32(c,vd+12),mem_r32(c,vd+16));
-              if(no&&gok(c,vd,32)) memcpy(no->desc,c->mem+vd,32); } /* phase149: was gok 20, copy 32 */
+              if(no) memcpy(no->desc,c->mem+vd,32); }
             if(iface==AC4_IF_DEVICE&&method>=12&&method<=18){ /* Create*Shader: arg1=DXBC,arg2=size */
               uint32_t bp=arg(c,1),bs=arg(c,2); uint32_t h=2166136261u;
               if(gok(c,bp,bs)) for(uint32_t i=0;i<bs;i++){h^=c->mem[bp+i];h*=16777619u;}
@@ -2615,7 +2612,7 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
          * RESIDENT (was uninitialized status array). */
         uint32_t n=arg(c,3); if(n>1024)n=1024;
         for(uint32_t i=0;i<n;i++)
-            if(gok(c,arg(c,2),4ull*i+4) /* phase153 */) mem_w32(c,arg(c,2)+4*i,1);
+            if(gok(c,arg(c,2)+4*i,4)) mem_w32(c,arg(c,2)+4*i,1);
     } else if(iface==30&&method==10){ /* SetGPUThreadPriority */
         int32_t pr=(int32_t)arg(c,1);
         if(pr<-7)pr=-7; if(pr>7)pr=7;
@@ -2638,7 +2635,7 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
         note21(AC4_NOTE21_RECLAIM);
         uint32_t n=arg(c,1); if(n>1024)n=1024;
         for(uint32_t i=0;i<n;i++)
-            if(gok(c,arg(c,3),4ull*i+4) /* phase153 */) mem_w32(c,arg(c,3)+4*i,0);
+            if(gok(c,arg(c,3)+4*i,4)) mem_w32(c,arg(c,3)+4*i,0);
     } else if((iface<=3||iface==30)&&method==5){
         /* GetPrivateData: nothing stored; NOT_FOUND + size 0
          * (was S_OK with uninitialized size/data). */
@@ -2685,11 +2682,7 @@ static void d3d_dispatch(Cpu*c,int iface,int method){
                     r->map_cap=r->map_va?bytes:0; }
                 r->map_pitch=row; }
             uint32_t buf=r?r->map_va:ac4_heap_alloc(c,bytes,1);
-            if(buf){ mem_w32(c,m,buf); mem_w32(c,m+4,row);
-                mem_w32(c,m+8,bytes); }
-            else { /* phase158: alloc fail was S_OK+pData=0 */
-                mem_w32(c,m,0); mem_w32(c,m+4,0); mem_w32(c,m+8,0);
-                ret=0x8007000eu; } /* E_OUTOFMEMORY */ }
+            mem_w32(c,m,buf); mem_w32(c,m+4,row); mem_w32(c,m+8,bytes); }
     } else if(iface==AC4_IF_DEVICE&&method>=24&&method<=26){
         /* Round20 query/predicate/counter create census:
          * desc word0 = D3D11_QUERY enum (counter: other). */

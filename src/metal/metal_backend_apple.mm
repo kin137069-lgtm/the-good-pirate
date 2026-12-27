@@ -313,7 +313,6 @@ struct Global {
      * find_ctx cache; encoded draw identical either way. */
     Ac4MetalHandle ib_cache_h = 0, ib_cache_res = 0;
     id<MTLBuffer> ib_cache_buf = nil;
-    NSUInteger ib_cache_guest_len = 0; /* phase126 */
     bool present_dirty = false; /* phase93 swapchain awaits blit */
     /* Phase93 bound 1, round6 bound 2 (cadence model in
      * metal_backend_test): bound 1 caps screen updates at
@@ -2076,7 +2075,7 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             MTLVertexFormat f = vertex_format(e.format);
             vd.attributes[i].format = f;
             vd.attributes[i].offset = std::min(e.offset, 2047u);
-            vd.attributes[i].bufferIndex = ac4_metal_vb_buffer_index(slot);
+            vd.attributes[i].bufferIndex = 30 - slot;
             need[slot] = std::max(need[slot],
                                   e.offset + vertex_format_bytes(f));
         }
@@ -2085,15 +2084,15 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             uint32_t stride = vl->strides[slot] ? vl->strides[slot]
                                                 : need[slot];
             stride = std::max(stride, need[slot]);
-            vd.layouts[ac4_metal_vb_buffer_index(slot)].stride = std::min(2048u, stride);
-            vd.layouts[ac4_metal_vb_buffer_index(slot)].stepFunction =
+            vd.layouts[30 - slot].stride = std::min(2048u, stride);
+            vd.layouts[30 - slot].stepFunction =
                 MTLVertexStepFunctionPerVertex;
             for (uint32_t i = 0; i < n; i++) {
                 const Ac4InputElem &e = elems19[i];
                 if (std::min(e.slot, 15u) == slot && e.slot_class == 1) {
-                    vd.layouts[ac4_metal_vb_buffer_index(slot)].stepFunction =
+                    vd.layouts[30 - slot].stepFunction =
                         MTLVertexStepFunctionPerInstance;
-                    vd.layouts[ac4_metal_vb_buffer_index(slot)].stepRate =
+                    vd.layouts[30 - slot].stepRate =
                         std::max(1u, e.step_rate);
                 }
             }
@@ -2837,10 +2836,7 @@ NSUInteger buf_view_offset(Ac4MetalHandle h, id<MTLBuffer> b) {
     uint32_t stride = (o && o->bdesc.stride) ? o->bdesc.stride
         : bpp_for_mtl(r->mtl_format);
     uint64_t off = (uint64_t)r->vdesc.a * stride;
-    /* phase127: bound by guest len, not pad-inclusive alloc:
-     * FirstElement into the 4KB/64KB pad bound pad bytes
-     * with lens 0. Normal off<guest exact prior. */
-    if (off >= guest_buf_len(h, b)) {
+    if (off >= b.length) {
         logf_throttled("buffer view offset oob, bind 0",
                        r->vdesc.a, stride);
         return 0;
@@ -3001,21 +2997,15 @@ void count_class_bind(int cls, bool guest_present) {
  * setBytes (no shared mutable buffer, no race between stages).
  * Length is guest-visible bytes minus view offset: D3D OOB loads
  * return 0 / stores drop, exactly what the MSL clamp implements. */
-void view_num_stride(Ac4MetalHandle h, uint32_t *num,
-                     uint32_t *stride,
-                     uint32_t *first = nullptr) {
+uint32_t view_len_clamped(Ac4MetalHandle h, id<MTLBuffer> b) {
     ResPtr r = find_res(h);
-    *num = 0; *stride = 0; if (first) *first = 0;
+    uint32_t num = 0, stride = 0;
     if (r && r->kind == RK_VIEW && r->vdesc.dimension == 1) {
-        *num = r->vdesc.b; if (first) *first = r->vdesc.a;
+        num = r->vdesc.b;
         ResPtr o = find_res(r->resource);
-        *stride = (o && o->bdesc.stride) ? o->bdesc.stride
+        stride = (o && o->bdesc.stride) ? o->bdesc.stride
             : bpp_for_mtl(r->mtl_format);
     }
-}
-uint32_t view_len_clamped(Ac4MetalHandle h, id<MTLBuffer> b) {
-    uint32_t num = 0, stride = 0;
-    view_num_stride(h, &num, &stride);
     uint64_t gl = guest_buf_len(h, b), off = buf_view_offset(h, b);
     uint32_t len = ac4_metal_view_len_bytes(gl, off, num, stride);
     if (num && stride && (uint64_t)len < (gl > off ? gl - off : 0))
@@ -3412,18 +3402,14 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
       ResPtr layout19 = (c.layout_res_h == c.layout)
           ? c.layout_res : find_res(c.layout); /* no cache-hit inflation */
       if (layout19) for (auto &e : layout19->elems)
-          /* Phase122: descriptor clamps slot>=16 to 15, so
-           * buffer15 is used even if no slot15 elem exists;
-           * without this a missing VB15 left a stale buffer
-           * bound at 15 for the clamped attribute. */
-          used19 |= 1u << ac4_metal_guard_slot(e.slot);
+          if (e.slot < 16) used19 |= 1u << e.slot;
       for (int slot = 0; slot < 16; slot++) {
         if (!(used19 & (1u << slot))) continue;
         if (c.vb[slot].h) continue;
         if (G.placeholder_buf) {
             G.stats.vb_missing_bind++;
             bc_set_buf(enc, true, G.placeholder_buf, 0,
-                       (NSUInteger)ac4_metal_vb_buffer_index(slot)); }
+                       (NSUInteger)(30 - slot)); }
       } }
     for (int slot = 0; slot < 16; slot++) { /* VB stream i -> buffer 30-i */
         if (!c.vb[slot].h) continue;
@@ -3436,22 +3422,18 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         NSUInteger guest_len = 0;
         if (vr && vr->ring_valid && vr->ring_buf) {
             b = vr->ring_buf; boff += vr->ring_offset;
-            /* Phase125: cap at allocation/ring avail. */
-            guest_len = (NSUInteger)ac4_metal_guest_len(
-                vr->bdesc.byte_width,
-                ac4_metal_ring_avail(b.length, vr->ring_offset));
+            guest_len = vr->bdesc.byte_width;
         } else {
             ResPtr owner; b = buf_of(c.vb[slot].h, &owner);
-            guest_len = b ? (NSUInteger)ac4_metal_guest_len(
-                owner ? owner->bdesc.byte_width : 0, b.length) : 0;
+            guest_len = b ? b.length : 0;
         }
         if (b && c.vb[slot].offset < guest_len && boff < b.length)
-            bc_set_buf(enc, true, b, boff, (NSUInteger)ac4_metal_vb_buffer_index(slot));
+            bc_set_buf(enc, true, b, boff, (NSUInteger)(30 - slot));
         else if (G.placeholder_buf &&
                  (used19 & (1u << slot))) { /* round19 */
             G.stats.vb_missing_bind++;
             bc_set_buf(enc, true, G.placeholder_buf, 0,
-                       (NSUInteger)ac4_metal_vb_buffer_index(slot));
+                       (NSUInteger)(30 - slot));
             logf_throttled("vb offset oob placeholder",slot,c.vb[slot].offset); }
     }
 }
@@ -3707,70 +3689,42 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
 }
 /* Phase103 vertex-fetch OOB guard (see metal_backend.h).
  * Returns true = skip this draw. lo/hi = vertex span the
- * draw will fetch (hi exclusive). Layout-less draws stay
- * unguarded exact prior; bound VB slots cap at guest
- * size, unbound slots at the 16MB placeholder (phase121),
- * elem geometry mirrors the descriptor (phase122). */
+ * draw will fetch (hi exclusive). Unbound slots (zero
+ * placeholder) and layout-less draws stay unguarded exact
+ * prior; only bound VB slots with layout elems cap it. */
 bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
                      uint32_t instances, uint32_t start_instance) {
     ResPtr layout = (c.layout_res_h == c.layout)
         ? c.layout_res : find_res(c.layout);
     if (!layout || layout->elems.empty()) return false;
     uint32_t need_v[16] = {}, need_i[16] = {}, step_i[16] = {};
-    /* Phase122: mirror descriptor geometry (see header):
-     * slot clamped to 15, append offsets resolved in elem
-     * order with the same next[] tracking as
-     * ac4_metal_resolve_append (raw slot clamped to 31,
-     * DXGI bytes). Was: slot>=16 skipped, append = 0. */
-    uint32_t append_next[32] = {};
     for (auto &e : layout->elems) {
+        if (e.slot >= 16) continue;
         uint32_t bytes = vertex_format_bytes(vertex_format(e.format));
         if (!bytes) bytes = 16;
-        uint32_t raw = e.slot < 32u ? e.slot : 31u;
-        uint32_t end = ac4_metal_guard_elem_end(
-            e.offset, bytes, append_next[raw]);
-        uint32_t abytes = ac4_metal_dxgi_vertex_bytes(e.format);
-        if (!abytes) abytes = 16;
-        append_next[raw] = (e.offset == 0xffffffffu
-            ? append_next[raw] : e.offset) + abytes;
-        uint32_t slot = ac4_metal_guard_slot(e.slot);
+        uint32_t end = (e.offset == 0xffffffffu ? 0 : e.offset) + bytes;
         if (e.slot_class == 1) {
-            need_i[slot] = std::max(need_i[slot], end);
-            /* Phase123: min rate = largest instance span
-             * (descriptor stepRate is last-wins per slot). */
-            step_i[slot] = ac4_metal_guard_step(step_i[slot],
-                                                e.step_rate);
-        } else need_v[slot] = std::max(need_v[slot], end);
+            need_i[e.slot] = std::max(need_i[e.slot], end);
+            step_i[e.slot] = std::max(step_i[e.slot],
+                                      std::max(1u, e.step_rate));
+        } else need_v[e.slot] = std::max(need_v[e.slot], end);
     }
     auto slot_cap = [&](int slot, uint32_t need) -> uint64_t {
-        if (!need) return AC4_VB_UNGUARDED;
-        uint32_t stride = c.vb[slot].stride
-            ? std::min(2048u, std::max(c.vb[slot].stride, need))
-            : need;
-        /* Phase121: missing/failed VB binds the 16MB zero
-         * placeholder (round19); cap fetch at its capacity
-         * instead of unguarded (see header). */
-        if (!c.vb[slot].h)
-            return ac4_metal_placeholder_vb_capacity(stride, need);
+        if (!need || !c.vb[slot].h) return AC4_VB_UNGUARDED;
         ResPtr vr = c.vb[slot].res;
         uint64_t guest_len = 0;
         if (vr && vr->ring_valid && vr->ring_buf)
-            /* Phase125: cap at ring avail (see header). */
-            guest_len = ac4_metal_guest_len(
-                vr->bdesc.byte_width,
-                ac4_metal_ring_avail(vr->ring_buf.length,
-                                     vr->ring_offset));
+            guest_len = vr->bdesc.byte_width;
         else {
             ResPtr owner; id<MTLBuffer> b =
                 buf_of(c.vb[slot].h, &owner);
-            if (!b)
-                return ac4_metal_placeholder_vb_capacity(
-                    stride, need);
-            /* Phase125: allocation clamped 256MB at create;
-             * raw byte_width overstates capacity past it. */
-            guest_len = ac4_metal_guest_len(
-                owner ? owner->bdesc.byte_width : 0, b.length);
+            if (!b) return AC4_VB_UNGUARDED;
+            guest_len = (owner && owner->bdesc.byte_width)
+                ? owner->bdesc.byte_width : b.length;
         }
+        uint32_t stride = c.vb[slot].stride
+            ? std::min(2048u, std::max(c.vb[slot].stride, need))
+            : need;
         return ac4_metal_vb_capacity(guest_len,
             c.vb[slot].offset, stride, need);
     };
@@ -3788,16 +3742,7 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
         return true;
     }
     for (int s = 0; s < 16; s++) {
-        /* Phase123: descriptor stepFunction is per-slot:
-         * any per-instance elem makes the whole slot fetch
-         * per instance, incl. its per-vertex elems, so
-         * the instance span caps by max(need_v, need_i).
-         * Pure per-instance slot: need_v 0, exact prior.
-         * Pure per-vertex slot: need_i 0, still skipped
-         * below via UNGUARDED... need_v alone must not
-         * cap the instance span (no instance fetch). */
-        if (!need_i[s]) continue;
-        uint64_t sc = slot_cap(s, std::max(need_v[s], need_i[s]));
+        uint64_t sc = slot_cap(s, need_i[s]);
         if (sc == AC4_VB_UNGUARDED) continue;
         uint32_t step = step_i[s] ? step_i[s] : 1;
         int64_t ihi = (int64_t)start_instance +
@@ -4004,26 +3949,18 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         ResPtr ibr = (c.ib_res_h == c.ib) ? c.ib_res : nullptr;
         if (ibr && ibr->ring_valid && ibr->ring_buf) {
             ib = ibr->ring_buf; slice_off = ibr->ring_offset;
-            /* Phase125: cap at ring avail (see header). */
-            guest_len = (NSUInteger)ac4_metal_guest_len(
-                ibr->bdesc.byte_width,
-                ac4_metal_ring_avail(ib.length, slice_off));
+            guest_len = ibr->bdesc.byte_width;
             G.stats.res_cache_hits++;
         } else if (ac4_metal_ib_cache_hit(G.ib_cache_h, c.ib) &&
             G.ib_cache_buf) {
             ib = G.ib_cache_buf; G.stats.ib_cache_hits++;
-            /* Phase126: guest len, not pad-inclusive length. */
-            guest_len = G.ib_cache_guest_len;
+            guest_len = ib.length;
         } else {
-            ResPtr ib_owner; ib = buf_of(c.ib, &ib_owner);
-            G.stats.ib_cache_misses++;
+            ib = buf_of(c.ib); G.stats.ib_cache_misses++;
             G.ib_cache_h = ib ? c.ib : 0;
             G.ib_cache_res = ib ? res_key(c.ib) : 0;
             G.ib_cache_buf = ib;
-            guest_len = ib ? (NSUInteger)ac4_metal_guest_len(
-                ib_owner ? ib_owner->bdesc.byte_width : 0,
-                ib.length) : 0;
-            G.ib_cache_guest_len = guest_len;
+            guest_len = ib ? ib.length : 0;
         }
         if (!ib) { G.stats.skipped_no_ib++;
             logf_throttled("drawIndexed skipped: no index buffer", c.ib);
@@ -4871,12 +4808,6 @@ bool impl_resolve_tex(id<MTLTexture> dt, uint32_t dmip, uint32_t dslice,
                       id<MTLTexture> st) {
     if (!dt || !st || st.sampleCount <= 1 || dt.sampleCount > 1)
         return false;
-    if (!ac4_metal_resolve_range_ok(dmip,
-            (uint32_t)dt.mipmapLevelCount, dslice,
-            (uint32_t)tex_slice_count(dt))) {
-        logf_throttled("resolve mip/slice oob skipped",
-                       dmip, dslice); /* phase131 */
-        return false; }
     if (dt.pixelFormat != st.pixelFormat) {
         logf_throttled("resolve format skipped",
                        (uint32_t)st.pixelFormat, (uint32_t)dt.pixelFormat);
@@ -4973,21 +4904,10 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
             std::min<uint32_t>(y1 > y0 ? y1 - y0 : 0, (uint32_t)sh - y0),
             dh - dy);
         if (is_depth_fmt((uint32_t)dt.pixelFormat)) G.stats.depth_copies++;
-        /* phase129: depth/origins clamped to mip depths;
-         * non-3D origins forced 0 (guest box z is 0 there,
-         * exact prior; nonzero was a validation discard). */
-        NSUInteger depth;
+        NSUInteger depth = std::max(1u, z1 > z0 ? z1 - z0 : 1);
+        if (!w || !h) return;
         if (dt.textureType != MTLTextureType3D &&
-            st.textureType != MTLTextureType3D) {
-            depth = 1; z0 = 0; dz = 0;
-        } else {
-            uint32_t sd = (uint32_t)std::max<NSUInteger>(
-                1, st.depth >> smip);
-            uint32_t dd = (uint32_t)std::max<NSUInteger>(
-                1, dt.depth >> dmip);
-            depth = ac4_metal_copy_depth(sd, dd, z0, dz, z1);
-        }
-        if (!w || !h || !depth) return;
+            st.textureType != MTLTextureType3D) depth = 1;
         id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
         G.stats.copy_bytes += (uint64_t)w * h * depth *
             bpp_for_mtl((uint32_t)dt.pixelFormat); /* phase93 */
@@ -5003,10 +4923,9 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         uint32_t x0 = has_box ? box[0] : 0;
         NSUInteger sl = guest_buf_len(src_h, sb);
         NSUInteger dl = guest_buf_len(dst_h, db);
-        NSUInteger n = ac4_metal_copy_extent(has_box, x0,
-            has_box ? box[3] : 0,
-            (uint32_t)(sl - std::min<NSUInteger>(x0, sl)));
-        if (!n || x0 >= sl || dx >= dl) return; /* phase130 */
+        NSUInteger n = has_box && box[3] > x0 ? box[3] - x0
+                                              : sl - std::min<NSUInteger>(x0, sl);
+        if (x0 >= sl || dx >= dl) return;
         n = std::min(n, std::min(sl - x0, dl - dx));
         id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
         G.stats.copy_bytes += n; /* phase93 */
@@ -5019,22 +4938,15 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
                      * (was always full texture at origin) */
         uint32_t dmip, dslice; sub_mip_slice(downer, dt, dst_sub, &dmip, &dslice);
         if (dt.sampleCount > 1 || is_depth_fmt((uint32_t)dt.pixelFormat) ||
-            is_astc_fmt((uint32_t)dt.pixelFormat) ||
-            dmip >= dt.mipmapLevelCount ||
-            dslice >= tex_slice_count(dt)) { /* phase130 */
+            is_astc_fmt((uint32_t)dt.pixelFormat)) {
             logf_throttled("copyRegion buf->tex skipped", dst_h, src_h);
             return;
         }
         NSUInteger tw = std::max<NSUInteger>(1, dt.width >> dmip);
         NSUInteger th = std::max<NSUInteger>(1, dt.height >> dmip);
-        NSUInteger w = ac4_metal_copy_extent(has_box,
-            has_box ? box[0] : 0, has_box ? box[3] : 0, (uint32_t)tw);
-        NSUInteger h = ac4_metal_copy_extent(has_box,
-            has_box ? box[1] : 0, has_box ? box[4] : 0, (uint32_t)th);
-        if (!w || !h || dx >= tw || dy >= th) return; /* phase130 */
-        if (dt.textureType != MTLTextureType3D) dz = 0; /* phase130 */
-        else if (dz >= std::max<NSUInteger>(1, dt.depth >> dmip))
-            return; /* phase130 */
+        NSUInteger w = has_box && box[3] > box[0] ? box[3] - box[0] : tw;
+        NSUInteger h = has_box && box[4] > box[1] ? box[4] - box[1] : th;
+        if (dx >= tw || dy >= th) return;
         w = std::min(w, tw - dx); h = std::min(h, th - dy);
         NSUInteger bpp = bpp_for_mtl((uint32_t)dt.pixelFormat);
         NSUInteger pitch = w * bpp;
@@ -5056,23 +4968,16 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
     if (db && st) { /* texture -> buffer; round8 box/offset */
         uint32_t smip, sslice; sub_mip_slice(sowner, st, src_sub, &smip, &sslice);
         if (st.sampleCount > 1 || is_depth_fmt((uint32_t)st.pixelFormat) ||
-            is_astc_fmt((uint32_t)st.pixelFormat) ||
-            smip >= st.mipmapLevelCount ||
-            sslice >= tex_slice_count(st)) { /* phase130 */
+            is_astc_fmt((uint32_t)st.pixelFormat)) {
             logf_throttled("copyRegion tex->buf skipped", dst_h, src_h);
             return;
         }
         NSUInteger tw = std::max<NSUInteger>(1, st.width >> smip);
         NSUInteger th = std::max<NSUInteger>(1, st.height >> smip);
         uint32_t x0 = has_box ? box[0] : 0, y0 = has_box ? box[1] : 0;
-        NSUInteger w = ac4_metal_copy_extent(has_box, x0,
-            has_box ? box[3] : 0, (uint32_t)tw);
-        NSUInteger h = ac4_metal_copy_extent(has_box, y0,
-            has_box ? box[4] : 0, (uint32_t)th);
-        if (!w || !h || x0 >= tw || y0 >= th) return; /* phase130 */
-        if (st.textureType == MTLTextureType3D && has_box &&
-            box[2] >= std::max<NSUInteger>(1, st.depth >> smip))
-            return; /* phase130 */
+        NSUInteger w = has_box && box[3] > x0 ? box[3] - x0 : tw;
+        NSUInteger h = has_box && box[4] > y0 ? box[4] - y0 : th;
+        if (x0 >= tw || y0 >= th) return;
         w = std::min<NSUInteger>(w, tw - x0);
         h = std::min<NSUInteger>(h, th - y0);
         NSUInteger pitch = w * bpp_for_mtl((uint32_t)st.pixelFormat);
@@ -5083,9 +4988,7 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
         G.stats.copy_bytes += pitch * h;
         [enc copyFromTexture:st sourceSlice:sslice sourceLevel:smip
-                sourceOrigin:MTLOriginMake(x0, y0,
-                    st.textureType == MTLTextureType3D && has_box
-                        ? box[2] : 0) /* phase130 */
+                sourceOrigin:MTLOriginMake(x0, y0, has_box ? box[2] : 0)
                   sourceSize:MTLSizeMake(w, h, 1)
                     toBuffer:db destinationOffset:dx
         destinationBytesPerRow:pitch
@@ -5158,18 +5061,11 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
     if (id<MTLBuffer> b = buf_of(uav)) {
         /* Round8: byte-fill wrote v[0]&0xff everywhere (float
          * 1.0 clear became 0). Pattern-fill via staging chunks;
-         * view offset honoured, guest length only.
-         * Phase128: clear length is the VIEW length
-         * (NumElements*stride), not guest-end: a subrange
-         * UAV clear overwrote everything past the view
-         * (and fill/copied the whole tail = traffic).
-         * Full view / NumElements 0 exact prior. */
+         * view offset honoured, guest length only. */
         NSUInteger off = buf_view_offset(uav, b);
-        uint32_t num = 0, stride = 0, first = 0;
-        view_num_stride(uav, &num, &stride, &first);
-        NSUInteger len = ac4_metal_view_clear_len(
-            guest_buf_len(uav, b), first, num, stride);
-        if (!len) return;
+        NSUInteger len = guest_buf_len(uav, b);
+        if (off >= len) return;
+        len -= off;
         uint8_t pat[16]; memcpy(pat, v, 16);
         bool byte_pat = true;
         for (int i = 1; i < 16; i++) if (pat[i] != pat[0]) byte_pat = false;
@@ -5312,11 +5208,10 @@ void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
     sub_mip_slice(owner, t, sub, &mip, &slice);
     if (slice >= tex_slice_count(t)) {
         logf_throttled("update slice oob skipped", dst_h, sub); return; }
-    /* phase135: mip_dim, guest mip_levels raw (shift UB) */
-    uint32_t w = std::min<uint32_t>(ac4_metal_mip_dim(owner->tdesc.width, mip),
-                                    ac4_metal_mip_dim((uint32_t)t.width, mip));
-    uint32_t hgt = std::min<uint32_t>(ac4_metal_mip_dim(owner->tdesc.height, mip),
-                                      ac4_metal_mip_dim((uint32_t)t.height, mip));
+    uint32_t w = std::min<uint32_t>(std::max(1u, owner->tdesc.width >> mip),
+                                    (uint32_t)std::max<NSUInteger>(1, t.width >> mip));
+    uint32_t hgt = std::min<uint32_t>(std::max(1u, owner->tdesc.height >> mip),
+                                      (uint32_t)std::max<NSUInteger>(1, t.height >> mip));
     if (t.sampleCount>1 || is_depth_fmt((uint32_t)t.pixelFormat) || mip>=t.mipmapLevelCount) { logf_throttled("update msaa/depth/mip skipped",dst_h,sub); return; }
     uint32_t pitch = row_pitch ? row_pitch : w * bpp_for_mtl(owner->mtl_format);
     if (pitch < w * bpp_for_mtl(owner->mtl_format) ||
@@ -5328,14 +5223,12 @@ void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
         id<MTLBlitCommandEncoder> enc = ensure_blit();
         if (enc && staging)
             [enc copyFromBuffer:staging sourceOffset:0 sourceBytesPerRow:pitch
-                sourceBytesPerImage:(NSUInteger)ac4_metal_update_image_bytes(pitch, hgt, bytes) /* phase132 */
-                sourceSize:MTLSizeMake(w, hgt, 1)
+                sourceBytesPerImage:pitch * hgt sourceSize:MTLSizeMake(w, hgt, 1)
                           toTexture:t destinationSlice:slice destinationLevel:mip
                   destinationOrigin:MTLOriginMake(0,0,0)];
     } else {
         [t replaceRegion:region mipmapLevel:mip slice:slice
-               withBytes:data bytesPerRow:pitch
-               bytesPerImage:(NSUInteger)ac4_metal_update_image_bytes(pitch, hgt, bytes)]; /* phase132 */
+               withBytes:data bytesPerRow:pitch bytesPerImage:pitch * hgt];
     }
 }
 void impl_copy(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
@@ -5673,7 +5566,6 @@ void ac4_metal_shutdown(void) {
     G.res.clear(); G.ctxs.clear(); G.lists.clear(); G.pipelines.clear();
     G.state_cache.clear(); /* round20 */
     G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;
-    G.ib_cache_guest_len = 0; /* phase126 */
     find_ctx_cache_clear();
     G.fn_by_fnv.clear(); G.archive = nil; G.layer = nil;
     for (int i = 0; i < 3; i++) G.ring[i] = nil;
@@ -5779,8 +5671,7 @@ void ac4_metal_alias_resource(Ac4MetalHandle alias, Ac4MetalHandle target) {
     r->mtl_format = t->mtl_format;
     G.res[alias] = r;
     if (G.ib_cache_h == alias) { /* round13 repoint */
-        G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;
-    G.ib_cache_guest_len = 0; /* phase126 */ }
+        G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil; }
 }
 void ac4_metal_alias_context(Ac4MetalHandle alias, Ac4MetalHandle target) {
     AC4_LOCK(); if (!alias || alias == target) return;
@@ -6280,17 +6171,9 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
             ? (uint64_t)G.cfg.texture_budget_mb << 20 : 0;
         /* Round18: full mip-chain x array estimate (was
          * mip0 only: array/mip textures streamed past). */
-        /* phase136: estimate with the geometry the MTL
-         * texture will really get (mips clamped to
-         * maxmips below, arrayLength capped 2048/cube-array
-         * 2048x6 slices); raw guest counts here were shift
-         * UB in the chain loop (mip_levels>32) and could
-         * wrap the estimate (huge array_size). In-range
-         * exact prior, incl. mip_levels=0 estimating 1. */
         uint64_t est = ac4_metal_tex_chain_bytes(w, ht,
-            d->mip_levels ? std::min(d->mip_levels,
-                                     ac4_metal_maxmips(w, ht)) : 1,
-            d->array_size ? std::min(d->array_size, 12288u) : 1, 1,
+            d->mip_levels ? d->mip_levels : 1,
+            d->array_size ? d->array_size : 1, 1,
             bpp_for_mtl(r->mtl_format));
         /* Phase83: 0.80 tex_mb=922 vs budget640, pressure did
          * nothing (pipelines 183->183) and this gate only fired
@@ -6634,21 +6517,15 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                 up_data = down.data(); up_pitch = mw*bpp;
             }
         }
-        /* phase133: declared image bytes bound by the
-         * validated sub span / downsampled buffer size. */
-        size_t init_image_bytes = (size_t)ac4_metal_init_image_bytes(
-            down.empty()
-                ? (uint64_t)(subs[sub].slice_pitch ? subs[sub].slice_pitch
-                             : blk ? pitch * ((mh + blk - 1) / blk)
-                                   : pitch * mh)
-                : (uint64_t)up_pitch * mh,
-            down.empty() ? (uint64_t)subs[sub].bytes
-                         : (uint64_t)down.size());
         @try {
         [r->tex replaceRegion:MTLRegionMake2D(0, 0, mw, mh)
                   mipmapLevel:mip slice:slice withBytes:up_data
                   bytesPerRow:up_pitch
-                bytesPerImage:init_image_bytes];
+                bytesPerImage:down.empty()
+                             ? (subs[sub].slice_pitch ? subs[sub].slice_pitch
+                             : blk ? pitch * ((mh + blk - 1) / blk)
+                                   : pitch * mh)
+                             : (size_t)up_pitch * mh];
         } @catch (NSException *e) {
             AC4Marker("[ac4-metal] stage tex sub replaceRegion exception "
                       "h=%u sub=%u %ux%u fmt=%u pitch=%u presents=%llu: %s\n",
@@ -7059,7 +6936,7 @@ void ac4_metal_release(Ac4MetalHandle h) {
     if (ac4_metal_ib_cache_stale(G.ib_cache_h, G.ib_cache_res,
                                  h, clear_res)) {
         G.ib_cache_h = 0; G.ib_cache_res = 0;
-        G.ib_cache_buf = nil; G.ib_cache_guest_len = 0; } /* round13 */
+        G.ib_cache_buf = nil; } /* round13 */
     if (r && r->tex) { /* 1.00 pointer-reuse guard */
         for (uint64_t kind = 0; kind < 2; kind++)
             G.store_track.erase((uint64_t)(uintptr_t)r->tex ^
@@ -7111,23 +6988,19 @@ void ac4_metal_ctx_set_shader(Ac4MetalHandle ctx, int stage, Ac4MetalHandle sh) 
 }
 void ac4_metal_ctx_set_cbuffers(Ac4MetalHandle ctx, int stage, uint32_t slot,
                                 const Ac4MetalHandle *bufs, uint32_t n) {
-    AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_CB, stage, slot, bufs,
-        ac4_metal_bind_count(slot, n, 14))); /* phase138 */
+    AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_CB, stage, slot, bufs, n));
 }
 void ac4_metal_ctx_set_srvs(Ac4MetalHandle ctx, int stage, uint32_t slot,
                             const Ac4MetalHandle *views, uint32_t n) {
-    AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_SRV, stage, slot, views,
-        ac4_metal_bind_count(slot, n, 64))); /* phase138 */
+    AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_SRV, stage, slot, views, n));
 }
 void ac4_metal_ctx_set_samplers(Ac4MetalHandle ctx, int stage, uint32_t slot,
                                 const Ac4MetalHandle *states, uint32_t n) {
-    AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_SAMPLER, stage, slot, states,
-        ac4_metal_bind_count(slot, n, 16))); /* phase138 */
+    AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_SAMPLER, stage, slot, states, n));
 }
 void ac4_metal_ctx_set_uavs(Ac4MetalHandle ctx, uint32_t slot,
                             const Ac4MetalHandle *views, uint32_t n) {
-    AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_UAV, AC4_STAGE_CS, slot, views,
-        ac4_metal_bind_count(slot, n, 64))); /* phase138 */
+    AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_UAV, AC4_STAGE_CS, slot, views, n));
 }
 void ac4_metal_ctx_note_uav_init_counts(Ac4MetalHandle ctx,
                                         uint32_t nonneg) {
@@ -7216,7 +7089,6 @@ void ac4_metal_ctx_set_vertex_buffers(Ac4MetalHandle ctx, uint32_t slot,
     const Ac4MetalHandle *bufs, const uint32_t *strides,
     const uint32_t *offsets, uint32_t n) {
     AC4_LOCK();
-    n = ac4_metal_bind_count(slot, n, 16); /* phase138 */
     Cmd cmd = make_cmd(CT_VB, 0, slot, bufs, n);
     for (uint32_t i = 0; i < n; i++) cmd.words.push_back(strides ? strides[i] : 0);
     for (uint32_t i = 0; i < n; i++) cmd.words.push_back(offsets ? offsets[i] : 0);
@@ -7525,11 +7397,8 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
       if (b && sub) G.stats.map_buf_sub++; }
     if (b && owner) {
         uint32_t bind = owner->bdesc.bind_flags;
-        /* Phase126: cap at allocation (256MB clamp at create);
-         * raw byte_width let guest Map-write past backing.
-         * Normal exact prior: alloc = byte_width + pad. */
-        uint32_t bytes = (uint32_t)ac4_metal_guest_len(
-            owner->bdesc.byte_width, b.length);
+        uint32_t bytes = owner->bdesc.byte_width ? owner->bdesc.byte_width
+                                                 : (uint32_t)b.length;
         /* Round14 map-type census + semantics (was ignored):
          * READ preserves the latest slice (allocating a fresh
          * uninitialized ring slice and clearing ring_valid at
@@ -7675,9 +7544,8 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
             owner->tdesc.mip_levels ? owner->tdesc.mip_levels : 1,
             &mip, &slice);
         if (slice) G.stats.map_tex_slice++;
-        /* phase135: mip_dim, guest mip_levels raw (shift UB) */
-        uint32_t w = ac4_metal_mip_dim(owner->tdesc.width, mip);
-        uint32_t hgt = ac4_metal_mip_dim(owner->tdesc.height, mip);
+        uint32_t w = std::max(1u, owner->tdesc.width >> mip);
+        uint32_t hgt = std::max(1u, owner->tdesc.height >> mip);
         owner->map_row_pitch = w * bpp_for_mtl(owner->mtl_format);
         if ((uint64_t)owner->map_row_pitch * hgt > (256ull<<20)) { logf_throttled("map texture too large",res); return nullptr; }
         owner->map_staging.assign((size_t)owner->map_row_pitch * hgt, 0);
@@ -7830,21 +7698,6 @@ size_t ac4_metal_readback_data(Ac4MetalHandle res, uint32_t sub,
         !is_depth_fmt((uint32_t)t.pixelFormat) &&
         !is_astc_fmt((uint32_t)t.pixelFormat)) {
         uint32_t mip, slice; sub_mip_slice(owner, t, sub, &mip, &slice);
-        /* Phase134: readback was the last subresource path
-         * without a range check (update/copyRegion/resolve
-         * all guard): sub_mip_slice decodes against the
-         * guest desc mip count, but the MTL texture may
-         * hold fewer mips (mip-drop/maxmips/MSAA clamp)
-         * and slice is unbounded, so getBytes encoded an
-         * out-of-range mip/slice and threw. In-range exact
-         * prior; out-of-range returns 0 like the caught
-         * exception did, without the throw. */
-        if (!ac4_metal_resolve_range_ok(mip,
-                (uint32_t)t.mipmapLevelCount, slice,
-                (uint32_t)tex_slice_count(t))) {
-            logf_throttled("readback mip/slice oob skipped",
-                           mip, slice);
-            return 0; }
         NSUInteger w = std::max<NSUInteger>(1, t.width >> mip);
         NSUInteger h = std::max<NSUInteger>(1, t.height >> mip);
         NSUInteger pitch = w * bpp_for_mtl((uint32_t)t.pixelFormat);

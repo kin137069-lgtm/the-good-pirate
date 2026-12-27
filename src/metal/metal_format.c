@@ -134,25 +134,14 @@ int ac4_metal_astc_validate_subs(uint32_t fmt, uint32_t w, uint32_t h,
     uint32_t bw=0, bh=0;
     if(bytes_out) *bytes_out=0;
     if(!ac4_metal_astc_block_for_format(fmt,&bw,&bh)) return 0;
-    /* Phase137: mips/slices/w/h are raw guest desc values
-     * (create passes mip_levels/array_size unclamped, the
-     * MTL clamps happen later). nsubs==mips*slices in
-     * uint32 wraps (mips=2^31+1, slices=2, nsubs=2 passed,
-     * then the loop read subs far out of bounds), w>>m is
-     * shift UB at m>=32, and row wraps for w near 2^32 so
-     * a tiny sub validated against a huge texture. 64-bit
-     * product/row + mip_dim: in-range exact prior. */
-    if(!w||!h||!mips||!slices||!subs||
-       (uint64_t)nsubs!=(uint64_t)mips*slices) return 0;
+    if(!w||!h||!mips||!slices||!subs||nsubs!=mips*slices) return 0;
     uint64_t total=0;
     for(uint32_t s=0;s<slices;s++)
       for(uint32_t m=0;m<mips;m++){
-        const Ac4TexSubInit *sub=&subs[(size_t)s*mips+m];
-        uint32_t mw=ac4_metal_mip_dim(w,m);
-        uint32_t mh=ac4_metal_mip_dim(h,m);
-        uint64_t row=((uint64_t)mw+bw-1)/bw*16;
-        uint64_t rows=((uint64_t)mh+bh-1)/bh;
-        uint64_t bytes=row*rows;
+        const Ac4TexSubInit *sub=&subs[s*mips+m];
+        uint32_t mw=w>>m?w>>m:1, mh=h>>m?h>>m:1;
+        uint32_t row=((mw+bw-1)/bw)*16, rows=(mh+bh-1)/bh;
+        uint64_t bytes=(uint64_t)row*rows;
         if(!sub->data||sub->bytes!=bytes||sub->row_pitch!=row||
            (sub->slice_pitch&&sub->slice_pitch!=bytes))
             return 0;

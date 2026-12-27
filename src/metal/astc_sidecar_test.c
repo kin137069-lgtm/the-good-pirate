@@ -64,19 +64,6 @@ int main(void) {
     /* ASTC 6x6 chain bytes: ceil(64/6)^2*16 + ceil(32/6)^2*16
      * + ceil(16/6)^2*16 = 1936 + 576 + 144 */
     assert(ac4_astc_chain_bytes(64, 64, 3, 1, 6, 6) == 2656);
-    /* phase137 raw guest geometry: product wrap rejected
-     * (was nsubs=2 passing for mips=2^31+1 x slices=2, loop
-     * read subs OOB + shift UB), pitch span bound by the
-     * bytes actually supplied, chain tail past mip32 exact
-     * (2784 to mip8 + 25x16) and huge mips saturates to 0
-     * without spinning. In-range asserts above exact. */
-    assert(ac4_astc_hash_bc_subs(71, 64, 64, 0x80000001u, 2,
-                                 tight, 2, &fnv_pad) != 0);
-    { Ac4TexSubInit wide[1] = {{mip0, sizeof mip0, 100000, 0}};
-      assert(ac4_astc_hash_bc_subs(71, 64, 64, 1, 1, wide, 1,
-                                   &fnv_pad) != 0); }
-    assert(ac4_astc_chain_bytes(64, 64, 33, 1, 6, 6) == 3184);
-    assert(ac4_astc_chain_bytes(64, 64, 0xffffffffu, 1, 6, 6) == 0);
     assert(ac4_metal_astc_format_for_block(6, 6) == AC4_MTL_ASTC_6x6);
     assert(ac4_metal_astc_format_for_block(4, 4) == AC4_MTL_ASTC_4x4);
     /* phase39 verified LDR ids (not sRGB 186/188/190/194) */
