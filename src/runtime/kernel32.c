@@ -3923,7 +3923,18 @@ void ac4_k32_EnumSystemLocalesA(Cpu*c){
     if(s){ guest_put_str(c,s,"00000409",16);
         uint32_t a[1]={s}; call_guest_stdcall(c,cb,a,1); }
     ret_stdcall(c,1,2); }
-void ac4_k32_SetEnvironmentVariableA(Cpu*c){ ret_stdcall(c,1,2); }
+void ac4_k32_SetEnvironmentVariableA(Cpu*c){
+    /* phase181: ac4_metal_env_name_ok inlined; was
+     * unconditional TRUE, even for an unreadable or
+     * empty name or a name containing '=' (Windows
+     * fails ERROR_INVALID_PARAMETER). NULL value
+     * (delete) stays legal, valid names exact prior. */
+    char name[512];
+    int n=guest_str(c,arg(c,0),name,sizeof name);
+    if(n<=0 || strchr(name,'=')){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
+    ret_stdcall(c,1,2); }
 /* ---- phase 37 private-profile (ini) persistence ----
  * Phase 36 census: 34 WritePrivateProfileStringW/run (17 Graphics_DX11
  * keys x2) to C:\AC4\save\Assassin's Creed IV Black Flag\Assassin4.ini,

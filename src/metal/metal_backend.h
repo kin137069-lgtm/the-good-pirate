@@ -1701,6 +1701,18 @@ static inline int ac4_metal_filetime_ptrs_ok(
     return (!p1||(fit_mask&1u)) &&
            (!p2||(fit_mask&2u)) &&
            (!p3||(fit_mask&4u)); }
+/* Phase181: SetEnvironmentVariableA returned TRUE
+ * for every name, including an unreadable guest
+ * string, an empty name, and a name containing
+ * '=' (documented as not allowed in the name), so
+ * the guest believed a variable was set/deleted
+ * when Windows fails ERROR_INVALID_PARAMETER.
+ * Success now needs a readable non-empty name with
+ * no '='; a NULL value (delete) stays legal and
+ * valid names exact prior. */
+static inline int ac4_metal_env_name_ok(
+        int readable,uint32_t len,int has_equals){
+    return readable && len>0 && !has_equals; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
