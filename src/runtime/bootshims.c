@@ -3519,14 +3519,18 @@ void ac4_boot_UPLAY_USER_GetCdKeys(Cpu*c){
         uint32_t lst=ac4_heap_alloc(c,8,1);
         uint32_t items=ac4_heap_alloc(c,4,1);
         uint32_t item=ac4_heap_alloc(c,16,1);
-        if(item) mem_w32(c,item,guest_dup(c,"ORBIT-0000-0000-0000"));
-        if(items) mem_w32(c,items,item);
-        if(lst){ mem_w32(c,lst,1); mem_w32(c,lst+4,items); }
-        uplay_cdkey_list=lst;
+        uint32_t key=item?guest_dup(c,"ORBIT-0000-0000-0000"):0;
+        /* phase157: publish/cache only a complete list; a
+         * failed alloc left count=1 over null items/item/key
+         * for the guest to deref, cached forever. */
+        if(lst&&items&&item&&key){
+            mem_w32(c,item,key); mem_w32(c,items,item);
+            mem_w32(c,lst,1); mem_w32(c,lst+4,items);
+            uplay_cdkey_list=lst; }
     } else N24(uplay_singleton);
     if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),uplay_cdkey_list);
     else N24(uplay_bad_out);
-    ret_c(c,1); }
+    ret_c(c,uplay_cdkey_list?1:0); }
 void ac4_boot_UPLAY_ACH_GetAchievements(Cpu*c){
     __sync_fetch_and_add(&bink_stats.uplay_ach_get,1);
     uplay_log(c,"UPLAY_ACH_GetAchievements",1);
@@ -3537,7 +3541,7 @@ void ac4_boot_UPLAY_ACH_GetAchievements(Cpu*c){
     else N24(uplay_singleton);
     if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),uplay_ach_list);
     else N24(uplay_bad_out);
-    ret_c(c,1); }
+    ret_c(c,uplay_ach_list?1:0); /* phase157: no success+null */ }
 void ac4_boot_UPLAY_ACH_EarnAchievement(Cpu*c){ __sync_fetch_and_add(&bink_stats.uplay_ach_earn,1); uplay_persist(c,"ACH_EARN"); uplay_log(c,"UPLAY_ACH_EarnAchievement",1); ret_c(c,1); }
 void ac4_boot_UPLAY_OVERLAY_Show(Cpu*c){ uplay_log(c,"UPLAY_OVERLAY_Show",0); ret_c(c,0); }
 void ac4_boot_UPLAY_OVERLAY_SetShopUrl(Cpu*c){ uplay_log(c,"UPLAY_OVERLAY_SetShopUrl",0); ret_c(c,0); }
@@ -3720,22 +3724,31 @@ void ac4_boot_UPLAY_SAVE_GetSavegames(Cpu*c){
         count++;
     }
     uint32_t items=ac4_heap_alloc(c,(count?count:1)*4,1);
+    int complete=items!=0;
     for(uint32_t i=0;i<count;i++){
         uint32_t item=ac4_heap_alloc(c,8,1);
+        uint32_t nm=item?guest_dup(c,names[i]):0;
+        if(!item||!nm) complete=0;
         if(item){ mem_w32(c,item,slots[i]);
-                  mem_w32(c,item+4,guest_dup(c,names[i])); }
+                  mem_w32(c,item+4,nm); }
         if(items) mem_w32(c,items+i*4,item);
     }
     if(!uplay_save_list) uplay_save_list=ac4_heap_alloc(c,8,1);
+    /* phase157: never publish count>0 over null items/
+     * item/name (guest dereferences them); an alloc
+     * failure publishes an empty list and fails, so a
+     * later call can retry. Normal path exact prior. */
+    uint32_t pub=(complete&&uplay_save_list)?count:0;
     if(uplay_save_list){
-        mem_w32(c,uplay_save_list,count);
-        mem_w32(c,uplay_save_list+4,items);
+        mem_w32(c,uplay_save_list,pub);
+        mem_w32(c,uplay_save_list+4,pub?items:0);
     }
     if(gok(c,arg(c,0),4)) mem_w32(c,arg(c,0),uplay_save_list);
     __sync_lock_test_and_set(
-        &bink_stats.save_last_getsavegames_count,count);
-    fprintf(stderr,"AC4 UPLAY_SAVE_GetSavegames115 count=%u\n",count);
-    uplay_log(c,"UPLAY_SAVE_GetSavegames",1); ret_c(c,1); }
+        &bink_stats.save_last_getsavegames_count,pub);
+    fprintf(stderr,"AC4 UPLAY_SAVE_GetSavegames115 count=%u\n",pub);
+    uplay_log(c,"UPLAY_SAVE_GetSavegames",pub==count&&uplay_save_list);
+    ret_c(c,(pub==count&&uplay_save_list)?1:0); }
 
 /* ---- Steam offline (delay-load, cdecl) ---- */
 static int steam_inited;

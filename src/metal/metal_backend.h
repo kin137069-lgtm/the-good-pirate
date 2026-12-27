@@ -1365,6 +1365,21 @@ static inline uint32_t ac4_metal_wchar_cap(
     if(!addr||(uint64_t)addr>=mem_size) return 0;
     uint64_t fit=(mem_size-addr)/2;
     return (uint64_t)cap>fit?(uint32_t)fit:cap; }
+/* Phase157: Uplay offline list alloc failure. The
+ * cdkey/achievement/save lists are {count,items}
+ * guest structs the caller dereferences; on heap
+ * alloc failure (returns 0, phase154/155 class) the
+ * old code still published count>0 with items/item/
+ * name = 0 (and cached the cdkey list forever), so
+ * the guest dereferenced null. A list may publish
+ * only when the list struct exists and, for a
+ * non-empty count, the items array exists too;
+ * callers additionally require every item/name
+ * alloc. Normal path exact prior; failure takes a
+ * 0 return / empty list instead of a null deref. */
+static inline int ac4_metal_list_ok(
+        uint32_t count,uint32_t list,uint32_t items){
+    return list&&(!count||items); }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
