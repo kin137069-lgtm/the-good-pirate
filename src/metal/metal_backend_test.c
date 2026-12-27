@@ -713,6 +713,12 @@ int main(void){
  assert(ac4_metal_gl_string_name_ok(0)==0);
  assert(ac4_metal_gl_string_name_ok(0x1f04u)==0);
  assert(ac4_metal_gl_string_name_ok(0xffffffffu)==0);
+ /* phase216 cookie: readable url/name/data only. */
+ assert(ac4_metal_cookie_ok(1,1,1)==1);
+ assert(ac4_metal_cookie_ok(0,1,1)==0);
+ assert(ac4_metal_cookie_ok(1,0,1)==0);
+ assert(ac4_metal_cookie_ok(1,1,0)==0);
+ assert(ac4_metal_cookie_ok(0,0,0)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

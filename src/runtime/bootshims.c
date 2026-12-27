@@ -1254,9 +1254,23 @@ void ac4_boot_timeGetTime(Cpu*c){ uint32_t v=(uint32_t)ac4_k32_tick_ms();
         "[mv16] timeGetTime #%u -> %u ret=%x\n",n,v,mem_r32(c,c->esp)); } }
     ret_s(c,v,0); }
 void ac4_boot_InternetSetCookieExA(Cpu*c){ N24(ws_cookie);
-    /* Offline: accept only well-formed (url,name,data); a NULL
-     * url/name was silently "stored" before. */
-    if(!arg(c,0)||!arg(c,1)){ set_last_err(c,87); ret_s(c,0,5); return; }
+    /* phase216: ac4_metal_cookie_ok inlined; was
+     * success for any non-NULL url/name incl. empty/
+     * unreadable/unterminated, and unreadable data.
+     * Long strings truncated exact prior; NULL/empty
+     * data exact prior. Valid calls exact prior. */
+    char buf[256];
+    int ok[3];
+    for(int i=0;i<3;i++){
+        uint32_t a=arg(c,i);
+        if(i==2&&!a){ ok[i]=1; continue; }
+        int n=gstr(c,a,buf,sizeof buf);
+        int term=n>=(int)sizeof buf-1||
+            (n>=0&&gok(c,a+(uint32_t)n,1)&&
+             c->mem[a+(uint32_t)n]==0);
+        ok[i]=term&&(i==2||n>0); }
+    if(!(ok[0]&&ok[1]&&ok[2])){
+        set_last_err(c,87); ret_s(c,0,5); return; }
     ret_s(c,1,5); }
 uint32_t ac4_dinput_new(Cpu*c); /* traced table below */
 void ac4_boot_DirectInput8Create(Cpu*c){

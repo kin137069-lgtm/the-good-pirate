@@ -2011,6 +2011,17 @@ static inline int ac4_metal_gl_string_name_ok(
     return name==0x1f00u||name==0x1f01u||
            name==0x1f02u||name==0x1f03u||
            name==0x8b8cu; }
+/* Phase216: InternetSetCookieExA returned success
+ * for any non-NULL url/name, including empty and
+ * guest-unreadable/unterminated strings, and for a
+ * present unreadable data string, so the guest
+ * believed a cookie was stored that does not exist.
+ * Url and name must read non-empty; present data
+ * must read (empty data and NULL data stay exact
+ * prior). Valid calls exact prior. */
+static inline int ac4_metal_cookie_ok(
+        int url_ok,int name_ok,int data_ok){
+    return url_ok&&name_ok&&data_ok; }
 /* Phase204: LoadIconA/LoadCursorA/LoadImageA returned
  * a handle for every resource name, including NULL
  * and guest-unreadable/unterminated strings, so the
