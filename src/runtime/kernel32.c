@@ -3178,7 +3178,18 @@ void ac4_k32_InterlockedExchangeAdd(Cpu*c){
     ret_stdcall(c,interlocked_op(c,arg(c,0),3,arg(c,1)),2); }
 
 /* ---- phase 5 boot batch: heap info, console, locale, time, misc ---- */
-void ac4_k32_HeapSetInformation(Cpu*c){ ret_stdcall(c,1,4); } /* LFH request: accepted, arena unchanged */
+void ac4_k32_HeapSetInformation(Cpu*c){
+    /* phase174: ac4_metal_heap_set_ok inlined via
+     * guest_ok; was TRUE for bad class/buffer/value.
+     * LFH request still accepted, arena unchanged. */
+    uint32_t cls=arg(c,1),buf=arg(c,2),len=arg(c,3);
+    int ok=(cls==1 && !buf && !len) ||
+           (cls==0 && len>=4 && guest_ok(c,buf,4) &&
+            mem_r32(c,buf)<=2);
+    if(!ok){ set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,4); return; }
+    ret_stdcall(c,1,4);
+}
 void ac4_k32_HeapQueryInformation(Cpu*c){
     /* phase173: ac4_metal_heap_query_ok inlined via
      * guest_ok; was TRUE for bad class/buffer. */

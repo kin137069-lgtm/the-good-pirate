@@ -1607,6 +1607,22 @@ static inline int ac4_metal_heap_query_insufficient(
         uint32_t ret,uint64_t mem_size){
     return cls==0 && ret &&
            (uint64_t)ret+4<=mem_size && (!buf || len<4); }
+/* Phase174: HeapSetInformation guest bound, the set
+ * twin of phase173. It returned TRUE for every
+ * class/buffer/length without reading the buffer,
+ * so a truncated/NULL/short compatibility buffer, a
+ * bad compatibility value, or a bad class was
+ * reported as success. Class 0 (compatibility/LFH)
+ * needs the 4-byte buffer to fit guest with declared
+ * length >= 4 and value 0..2; class 1 (termination
+ * on corruption) takes no buffer. Normal documented
+ * calls exact prior (accepted, arena unchanged). */
+static inline int ac4_metal_heap_set_ok(
+        uint32_t cls,uint32_t buf,uint32_t len,
+        uint32_t value,uint64_t mem_size){
+    if(cls==1) return !buf && !len;
+    return cls==0 && buf && len>=4 && value<=2 &&
+           (uint64_t)buf+4<=mem_size; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
