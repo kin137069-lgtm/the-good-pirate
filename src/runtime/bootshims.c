@@ -1144,6 +1144,11 @@ void ac4_boot_RegSetValueExA(Cpu*c){
     if(!reg_path_of(arg(c,0),NULL,path,sizeof path)){
         B22(reg_bad); ret_s(c,6,6); return; }
     if(!name_ok){ B22(reg_bad); ret_s(c,87,6); return; }
+    /* phase222: ac4_metal_reg_value_type_ok inlined;
+     * was any dwType stored and later queried back.
+     * Valid types 0..11 exact prior. */
+    if(arg(c,3)>11u){ B22(reg_bad);
+        ret_s(c,87,6); return; }
     uint32_t type=arg(c,3),len=arg(c,5);
     if(len>512||(len&&!gok(c,arg(c,4),len))){ B22(reg_bad);
         ret_s(c,87,6); return; }

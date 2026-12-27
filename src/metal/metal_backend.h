@@ -2050,6 +2050,16 @@ static inline int ac4_metal_show_window_cmd_ok(
 static inline int ac4_metal_enum_display_flags_ok(
         unsigned flags){
     return flags<=1u; }
+/* Phase222: RegSetValueExA stored any dwType, so a
+ * type past REG_QWORD(11) still succeeded and a
+ * later query returned that invented type, so the
+ * guest believed a value of a type that does not
+ * exist was in the registry. Only REG_NONE(0)..
+ * REG_QWORD(11) exist; valid types exact prior,
+ * anything else fails and stores nothing. */
+static inline int ac4_metal_reg_value_type_ok(
+        unsigned type){
+    return type<=11u; }
 /* Phase204: LoadIconA/LoadCursorA/LoadImageA returned
  * a handle for every resource name, including NULL
  * and guest-unreadable/unterminated strings, so the
