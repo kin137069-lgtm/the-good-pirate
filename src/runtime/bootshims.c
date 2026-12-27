@@ -3061,7 +3061,24 @@ void ac4_boot_OLEAUT32_Ordinal8(Cpu*c){ /* SysAllocStringLen */
         if(arg(c,0)) memcpy(c->mem+p+4,c->mem+arg(c,0),len*2);
         ret_s(c,p+4,2); return; }
     ret_s(c,0,2); }
-void ac4_boot_OLEAUT32_Ordinal9(Cpu*c){ ret_s(c,1,3); } /* SysReAllocStringLen approx */
+void ac4_boot_OLEAUT32_Ordinal9(Cpu*c){ /* SysReAllocStringLen */
+    /* phase194: was TRUE doing nothing, leaving *pbstr
+     * NULL/short while guest believed cch chars fit
+     * (ac4_metal_realloc_bstr_ok inlined). Really
+     * allocate+copy+publish, free old after the copy
+     * (psz may alias *pbstr); failure FALSE, *pbstr
+     * unchanged. */
+    uint32_t out=arg(c,0),src=arg(c,1),len=arg(c,2);
+    if(!gok(c,out,4)||(src&&len&&!gok(c,src,2ull*len))||
+       (uint64_t)len*2+6>c->mem_size){ ret_s(c,0,3); return; }
+    uint32_t old=mem_r32(c,out);
+    uint32_t p=ac4_heap_alloc(c,4+(len+1)*2,1);
+    if(!p){ ret_s(c,0,3); return; }
+    mem_w32(c,p,len*2);
+    if(src&&len) memcpy(c->mem+p+4,c->mem+src,len*2);
+    mem_w32(c,out,p+4);
+    if(old>=4) ac4_heap_free(c,old-4);
+    ret_s(c,1,3); }
 
 /* ---- traced Direct3D9 COM (phase 7): generic fake COM cleaned
  * 8 args for every method. Correct per-method stdcall cleanup;

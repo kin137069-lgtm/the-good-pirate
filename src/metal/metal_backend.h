@@ -1855,6 +1855,21 @@ static inline int ac4_metal_processor_feature_ok(
     return f==2||f==3||f==6||f==8||f==9||f==10||
            f==11||f==12||f==13||f==14||
            f==36||f==37||f==38; }
+/* Phase194: SysReAllocStringLen returned TRUE doing
+ * nothing, so *pbstr kept the old (possibly NULL or
+ * shorter) BSTR while the guest believed it now held
+ * cch chars and could write past it. It now really
+ * allocates 4+(cch+1)*2, copies psz (NULL = zeroes),
+ * publishes the new BSTR and frees the old block;
+ * success needs the out pointer to fit guest, the
+ * source span to fit when present and read, and the
+ * size to fit guest in 64-bit (phase140 model), else
+ * FALSE with *pbstr unchanged. */
+static inline int ac4_metal_realloc_bstr_ok(
+        int out_fits,int src_present,int src_fits,
+        unsigned len,unsigned long long mem_size){
+    return out_fits&&(!src_present||!len||src_fits)&&
+           (unsigned long long)len*2ull+6ull<=mem_size; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

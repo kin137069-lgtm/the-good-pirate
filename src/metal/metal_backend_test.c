@@ -658,6 +658,15 @@ int main(void){
  assert(ac4_metal_processor_feature_ok(39)==0);
  assert(ac4_metal_processor_feature_ok(40)==0);
  assert(ac4_metal_processor_feature_ok(999)==0);
+ /* phase194 realloc BSTR: out+src fit, size bounded. */
+ assert(ac4_metal_realloc_bstr_ok(1,1,1,10,8192)==1);
+ assert(ac4_metal_realloc_bstr_ok(1,0,0,10,8192)==1);
+ assert(ac4_metal_realloc_bstr_ok(1,1,0,0,8192)==1);
+ assert(ac4_metal_realloc_bstr_ok(0,1,1,10,8192)==0);
+ assert(ac4_metal_realloc_bstr_ok(1,1,0,10,8192)==0);
+ assert(ac4_metal_realloc_bstr_ok(1,0,0,4093,8192)==1);
+ assert(ac4_metal_realloc_bstr_ok(1,0,0,4094,8192)==0);
+ assert(ac4_metal_realloc_bstr_ok(1,0,0,0xffffffffu,8192)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
