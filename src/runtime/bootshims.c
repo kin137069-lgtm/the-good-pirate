@@ -659,10 +659,26 @@ void ac4_boot_ReleaseDC(Cpu*c){
     if(!d||d->created||d->hwnd!=arg(c,0)){
         B22(gdi_bad); ret_s(c,0,2); return; }
     d->used=0; ret_s(c,1,2); }
-void ac4_boot_LoadIconA(Cpu*c){ ret_s(c,0x30001,2); }
-void ac4_boot_LoadCursorA(Cpu*c){ ret_s(c,0x30002,2); }
+/* phase204: ac4_metal_load_resource_name_ok inlined;
+ * was a handle for NULL/unreadable names too. Integer
+ * ids and readable names exact prior. */
+static int load_name_ok(Cpu*c,uint32_t a){
+    if(!a) return 0;
+    if(a<=0xffffu) return 1;
+    char buf[256]={0}; int n=gstr(c,a,buf,sizeof buf);
+    return n>0&&(n>=255||(gok(c,a+(uint32_t)n,1)&&
+                          c->mem[a+(uint32_t)n]==0)); }
+void ac4_boot_LoadIconA(Cpu*c){
+    if(!load_name_ok(c,arg(c,1))){ B22(gdi_bad);
+        set_last_err(c,87); ret_s(c,0,2); return; }
+    ret_s(c,0x30001,2); }
+void ac4_boot_LoadCursorA(Cpu*c){
+    if(!load_name_ok(c,arg(c,1))){ B22(gdi_bad);
+        set_last_err(c,87); ret_s(c,0,2); return; }
+    ret_s(c,0x30002,2); }
 void ac4_boot_LoadImageA(Cpu*c){
-    if(arg(c,2)>2){ B22(gdi_bad); set_last_err(c,87);
+    if(arg(c,2)>2||!load_name_ok(c,arg(c,1))){
+        B22(gdi_bad); set_last_err(c,87);
         ret_s(c,0,6); return; }
     ret_s(c,0x30010u+arg(c,2),6); }
 void ac4_boot_AdjustWindowRect(Cpu*c){

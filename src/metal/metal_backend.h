@@ -1980,6 +1980,18 @@ static inline int ac4_metal_wgl_ok(
     if(op==1) return !ctx||(ctx==issued&&dc_known);
     if(op==2) return ctx==issued;
     return 0; }
+/* Phase204: LoadIconA/LoadCursorA/LoadImageA returned
+ * a handle for every resource name, including NULL
+ * and guest-unreadable/unterminated strings, so the
+ * guest believed an icon/cursor/image existed that
+ * does not. A name is an integer resource id
+ * (<=0xffff, nonzero) or a readable non-empty
+ * NUL-terminated string. Valid names exact prior. */
+static inline int ac4_metal_load_resource_name_ok(
+        unsigned name,int str_readable){
+    if(!name) return 0;
+    if(name<=0xffffu) return 1;
+    return str_readable; }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){
