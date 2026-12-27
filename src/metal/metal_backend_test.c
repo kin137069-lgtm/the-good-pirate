@@ -414,6 +414,11 @@ int main(void){
  assert(ac4_metal_all_ok(1,0,3,4)==0);
  assert(ac4_metal_all_ok(1,2,0,4)==0);
  assert(ac4_metal_all_ok(1,2,3,0)==0);
+ /* phase159 blob publish gate. */
+ assert(ac4_metal_blob_ok(100,200,300)==1);
+ assert(ac4_metal_blob_ok(0,0,300)==1);
+ assert(ac4_metal_blob_ok(100,0,300)==0);
+ assert(ac4_metal_blob_ok(100,200,0)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

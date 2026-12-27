@@ -3317,8 +3317,10 @@ static uint32_t blob_new(Cpu*c,uint32_t src,uint32_t size){
     uint32_t buf=ac4_heap_alloc(c,size?size:1,1);
     if(buf&&gok(c,src,size)) memcpy(c->mem+buf,c->mem+src,size);
     uint32_t obj=ac4_heap_alloc(c,64,1);
-    if(obj){ mem_w32(c,obj,blob_vtable); mem_w32(c,obj+4,buf);
-             mem_w32(c,obj+8,size); }
+    /* phase159: complete blob only (ac4_metal_blob_ok) */
+    if(!obj||(size&&!buf)) return 0;
+    mem_w32(c,obj,blob_vtable); mem_w32(c,obj+4,buf);
+    mem_w32(c,obj+8,size);
     return obj;
 }
 void ac4_boot_D3DCompile(Cpu*c){
@@ -3327,9 +3329,10 @@ void ac4_boot_D3DCompile(Cpu*c){
     { static unsigned dc_n; unsigned k=__atomic_add_fetch(&dc_n,1,__ATOMIC_RELAXED);
       if(k<=4||k%50==0) fprintf(stderr,"AC4 D3DCompile #%u src=0x%x size=%u entry=%s target=%s flags=0x%x (blob=source copy)\n",
             k,arg(c,0),arg(c,1),entry,target,arg(c,7)); }
-    if(gok(c,arg(c,9),4)) mem_w32(c,arg(c,9),blob_new(c,arg(c,0),arg(c,1)));
+    uint32_t blob=blob_new(c,arg(c,0),arg(c,1)); /* phase159 */
+    if(gok(c,arg(c,9),4)) mem_w32(c,arg(c,9),blob);
     if(gok(c,arg(c,10),4)) mem_w32(c,arg(c,10),0);
-    ret_s(c,0,11); } /* D3DCompile has 11 args, not 12 (phase 7) */
+    ret_s(c,blob?0:0x8007000eu,11); } /* D3DCompile has 11 args, not 12 (phase 7) */
 void ac4_boot_D3DX11CreateTextureFromFileA(Cpu*c){
     char f[256]; gstr(c,arg(c,1),f,sizeof f);
     fprintf(stderr,"AC4 D3DX11CreateTextureFromFileA %s (E_FAIL, Metal next)\n",f);

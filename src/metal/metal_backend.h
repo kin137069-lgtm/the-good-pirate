@@ -1396,6 +1396,14 @@ static inline int ac4_metal_list_ok(
 static inline int ac4_metal_all_ok(
         uint32_t a,uint32_t b,uint32_t cc,uint32_t d){
     return a&&b&&cc&&d; }
+/* Phase159: D3DCompile blob alloc-failure publish.
+ * blob_new published obj with buf=0,size>0 when the
+ * buffer alloc failed, and D3DCompile returned S_OK
+ * even when obj alloc failed (*out=0), so the guest
+ * dereferenced null. Publish only a complete blob. */
+static inline int ac4_metal_blob_ok(
+        uint32_t size,uint32_t buf,uint32_t obj){
+    return obj&&(!size||buf); }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
