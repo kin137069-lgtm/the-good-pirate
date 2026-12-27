@@ -1415,6 +1415,22 @@ static inline int ac4_metal_capped_span_ok(
         uint64_t mem_size){
     uint32_t n=sz<cap?sz:cap;
     return addr&&(uint64_t)addr+n<=mem_size; }
+/* Phase148: Bink plane guest bound. DoFrame gated
+ * decode on gok(ptr,1) per plane, then the decoder
+ * memcpy'd w bytes at pitch stride for h rows into
+ * c->mem+ptr: a plane near guest end (or huge pitch)
+ * wrote past the guest allocation host-side. Fill-
+ * black checked gok(p+row*pitch,w) in uint32, so the
+ * row offset wrapped and memset hit low guest. Full
+ * plane span pitch*(h-1)+w must fit guest in 64-bit;
+ * normal planes exact prior, bad planes take the
+ * existing fill-black / no-decode path. */
+static inline int ac4_metal_plane_span_ok(
+        uint32_t addr,int32_t pitch,uint32_t w,uint32_t h,
+        uint64_t mem_size){
+    if(!addr||!w||!h||pitch<(int32_t)w) return 0;
+    uint64_t span=(uint64_t)(uint32_t)pitch*(h-1)+w;
+    return (uint64_t)addr+span<=mem_size; }
 /* Phase132: UpdateSubresource bytesPerImage bound by the
  * guest bytes actually supplied. The pitch/bytes check
  * admits a tight last row (bytes = pitch*(h-1)+row), but

@@ -328,6 +328,15 @@ int main(void){
  assert(ac4_metal_guest_span_ok(0xffffff00u,256,0x2000)==0);
  assert(ac4_metal_guest_span_ok(0x1fe2,30,0x2000)==1);
  assert(ac4_metal_guest_span_ok(0x1fe3,30,0x2000)==0);
+ /* phase148 Bink plane span: pitch*(h-1)+w fits
+  * guest; near-end/huge-pitch/negative rejected. */
+ assert(ac4_metal_plane_span_ok(0x1000,640,640,4,0x2000)==1);
+ assert(ac4_metal_plane_span_ok(0x1f00,640,640,4,0x2000)==0);
+ assert(ac4_metal_plane_span_ok(0x100,0x7fffffff,640,720,0x20000000)==0);
+ assert(ac4_metal_plane_span_ok(0x100,-640,640,4,0x2000)==0);
+ assert(ac4_metal_plane_span_ok(0x100,320,640,4,0x2000)==0);
+ assert(ac4_metal_plane_span_ok(0,640,640,4,0x2000)==0);
+ assert(ac4_metal_plane_span_ok(0x1d80,640,640,1,0x2000)==1);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

@@ -3844,9 +3844,9 @@ static void bink_fill_black(Cpu*c,BinkState*s){
         int32_t pitch=planes[i].pitch;
         if(!p||pitch<(int32_t)planes[i].w) continue;
         for(uint32_t row=0;row<planes[i].h;row++){
-            uint32_t a=p+(uint32_t)(row*(uint32_t)pitch);
-            if(gok(c,a,planes[i].w))
-                memset(c->mem+a,planes[i].v,planes[i].w); } } }
+            uint64_t off=(uint64_t)row*(uint32_t)pitch;
+            if(gok(c,p,off+planes[i].w)) /* phase148 */
+                memset(c->mem+p+off,planes[i].v,planes[i].w); } } }
 void ac4_boot_BinkOpen(Cpu*c){ bink_count(0); N24(bink_open24);
     char f[256]; f[0]=0; gstr(c,arg(c,0),f,sizeof f);
     if(!f[0]){ N24(bink_open_bad);
@@ -3947,8 +3947,13 @@ void ac4_boot_BinkDoFrame(Cpu*c){ bink_count(2); uint32_t h=arg(c,0);
                 s->vid=ac4_binkvid_open(s->path,s->w,s->h,s->frames,
                                         s->fpsn,s->fpsd); }
             int ok=0;
-            if(s->vid&&gok(c,s->y_ptr,1)&&gok(c,s->cr_ptr,1)&&
-               gok(c,s->cb_ptr,1))
+            if(s->vid&& /* phase148: full plane spans */
+               gok(c,s->y_ptr,s->h?(uint64_t)(uint32_t)s->y_pitch*(s->h-1)+s->w:0)&&
+               s->y_pitch>=(int32_t)s->w&&
+               gok(c,s->cr_ptr,s->h/2?(uint64_t)(uint32_t)s->cr_pitch*(s->h/2-1)+s->w/2:0)&&
+               s->cr_pitch>=(int32_t)(s->w/2)&&
+               gok(c,s->cb_ptr,s->h/2?(uint64_t)(uint32_t)s->cb_pitch*(s->h/2-1)+s->w/2:0)&&
+               s->cb_pitch>=(int32_t)(s->w/2))
                 ok=ac4_binkvid_frame(s->vid,fn,
                     c->mem+s->y_ptr,s->y_pitch,
                     c->mem+s->cr_ptr,s->cr_pitch,
