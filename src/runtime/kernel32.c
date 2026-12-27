@@ -3565,8 +3565,18 @@ void ac4_k32_GetDiskFreeSpaceA(Cpu*c){ int ok=diskfree_common(c,1);
     if(!ok) set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,ok?1:0,5); }
 void ac4_k32_GetDiskFreeSpaceW(Cpu*c){ int ok=diskfree_common(c,1);
     if(!ok) set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,ok?1:0,5); }
-void ac4_k32_GetDriveTypeA(Cpu*c){ ret_stdcall(c,3,1); }
-void ac4_k32_GetDriveTypeW(Cpu*c){ ret_stdcall(c,3,1); }
+void ac4_k32_GetDriveTypeA(Cpu*c){ char root[512];
+    /* phase186: ac4_metal_drive_type inlined; was
+     * DRIVE_FIXED for an unreadable non-NULL root,
+     * Windows returns DRIVE_UNKNOWN. NULL (current
+     * directory root) and readable roots exact prior. */
+    int ok=!arg(c,0)||
+        guest_str(c,arg(c,0),root,sizeof root)>=0;
+    ret_stdcall(c,ok?3:0,1); }
+void ac4_k32_GetDriveTypeW(Cpu*c){ char root[512];
+    int ok=!arg(c,0)||
+        guest_wstr(c,arg(c,0),root,sizeof root)>=0;
+    ret_stdcall(c,ok?3:0,1); }
 void ac4_k32_GetLogicalDriveStringsA(Cpu*c){
     if(arg(c,0)<5){ ret_stdcall(c,5,2); return; } /* phase167 required */
     if(!guest_ok(c,arg(c,1),5)){ /* phase154 +4 nul span */

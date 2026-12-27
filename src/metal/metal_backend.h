@@ -1758,6 +1758,17 @@ static inline int ac4_metal_thread_setter_ok(
 static inline int ac4_metal_process_handle_ok(
         int is_pseudo_current){
     return is_pseudo_current; }
+/* Phase186: GetDriveTypeA/W returned DRIVE_FIXED (3)
+ * for every root, including a non-NULL root string
+ * that does not fit guest memory, but Windows
+ * returns DRIVE_UNKNOWN (0) when it cannot determine
+ * the drive type. NULL means the root of the current
+ * directory (legal, fixed here) and any readable
+ * root keeps the exact prior DRIVE_FIXED; only an
+ * unreadable non-NULL root changes, to UNKNOWN. */
+static inline int ac4_metal_drive_type(
+        int root_is_null,int root_readable){
+    return (root_is_null||root_readable)?3:0; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
