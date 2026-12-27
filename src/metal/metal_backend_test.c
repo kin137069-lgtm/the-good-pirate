@@ -270,6 +270,18 @@ int main(void){
  assert(ac4_metal_capped_span_ok(0x1fe0,32,0x208,0x2000)==1);
  assert(ac4_metal_capped_span_ok(0x1000,0xffffffffu,0x208,0x2000)==1);
  assert(ac4_metal_capped_span_ok(0,0x208,0x208,0x2000)==0);
+ /* phase142 user32 field spans: SPI 20B, display
+  * dev+164 (168B), monitor 40B; guest-end heads
+  * that passed the old 4B check now rejected. */
+ assert(ac4_metal_capped_span_ok(0x1fec,340,20,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1fed,340,20,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1ffc,340,20,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1f58,424,168,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1f59,424,168,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1ffc,424,168,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1fd8,104,40,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1fd9,104,40,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1ffc,104,40,0x2000)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

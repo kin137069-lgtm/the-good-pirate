@@ -1373,7 +1373,19 @@ static inline int ac4_metal_bstr_len_ok(
  * memory (put_str was bounded, memset was not).
  * The capped write span must fit guest; normal
  * structs exact prior, truncated ones take the
- * existing DIERR_INVALIDPARAM return. */
+ * existing DIERR_INVALIDPARAM return.
+ * Phase142 same class in bootshims user32: SPI
+ * GETNONCLIENTMETRICS checked gok(pv,4) then wrote
+ * fields to pv+16 (20B span, ui>=40); EnumDisplay-
+ * DevicesA checked gok(dev,4) then wrote dev+164
+ * when cb>=168 (put_str/memset were bounded, that
+ * mem_w32 was not); GetMonitorInfoA checked
+ * gok(mi,4) then wrote fields to mi+36 (40B span,
+ * cb>=40). Structs ending at guest end passed the
+ * head check and wrote 16B / 164B / 36B past guest
+ * memory. Sites now require the full field span;
+ * normal structs exact prior, truncated ones take
+ * the existing error 87 / skip that one field. */
 static inline int ac4_metal_capped_span_ok(
         uint32_t addr,uint32_t sz,uint32_t cap,
         uint64_t mem_size){

@@ -675,8 +675,9 @@ void ac4_boot_SystemParametersInfoA(Cpu*c){
         mem_w32(c,pv,0); mem_w32(c,pv+4,0);
         mem_w32(c,pv+8,ac4_display_w()); mem_w32(c,pv+12,ac4_display_h());
         ret_s(c,1,4); return;
-    case 0x29: /* SPI_GETNONCLIENTMETRICS */
-        if(!gok(c,pv,4)||ui<40){ set_last_err(c,87); ret_s(c,0,4); return; }
+    case 0x29: /* SPI_GETNONCLIENTMETRICS: phase142 field
+         * writes span 20B (ui>=40), not just the 4B head */
+        if(!gok(c,pv,20)||ui<40){ set_last_err(c,87); ret_s(c,0,4); return; }
         { uint32_t n=ui<340?ui:340;
           if(gok(c,pv,n)) memset(c->mem+pv,0,n);
           mem_w32(c,pv,ui);
@@ -780,13 +781,14 @@ void ac4_boot_EnumDisplayDevicesA(Cpu*c){
     mem_w32(c,dev,cb);
     if(cb>=36) put_str(c,dev+4,"\\\\.\\DISPLAY1",32);
     if(cb>=164) put_str(c,dev+36,"AC4 Metal Display",128);
-    if(cb>=168) mem_w32(c,dev+164,1|2);
+    if(cb>=168&&gok(c,dev,168)) mem_w32(c,dev+164,1|2); /* phase142 */
     if(cb>=296) put_str(c,dev+168,"MONITOR\\AC4",128);
     ret_s(c,1,4); }
 void ac4_boot_MonitorFromWindow(Cpu*c){ ret_s(c,0x50001,2); }
 void ac4_boot_GetMonitorInfoA(Cpu*c){
     uint32_t mi=arg(c,1);
-    if(!gok(c,mi,4)){ set_last_err(c,87); ret_s(c,0,2); return; }
+    /* phase142: field writes span 40B, not just 4B head */
+    if(!gok(c,mi,40)){ set_last_err(c,87); ret_s(c,0,2); return; }
     uint32_t cb=mem_r32(c,mi);
     if(cb<40){ set_last_err(c,87); ret_s(c,0,2); return; }
     uint32_t n=cb<104?cb:104;
