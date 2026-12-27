@@ -3994,12 +3994,18 @@ static uint32_t call_guest_stdcall(Cpu*c,uint32_t va,const uint32_t*args,int nar
 }
 void ac4_k32_EnumSystemLocalesA(Cpu*c){
     uint32_t cb=arg(c,0); W22(locale_info);
-    if(!cb){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
+    /* phase190: ac4_metal_enum_locales_ok inlined;
+     * was TRUE for dwFlags 0/unknown bits and when
+     * the string alloc failed (no callback ran). */
+    if(!cb||!arg(c,1)||(arg(c,1)&~7u)){
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
     /* callback receives LCID as 8-digit hex string (old code
      * passed "en_US", which no LCID parser accepts) */
     uint32_t s=heap_alloc_raw(c,16,0);
-    if(s){ guest_put_str(c,s,"00000409",16);
-        uint32_t a[1]={s}; call_guest_stdcall(c,cb,a,1); }
+    if(!s){ set_err(c,ERR_NOT_ENOUGH_MEMORY);
+        ret_stdcall(c,0,2); return; }
+    guest_put_str(c,s,"00000409",16);
+    { uint32_t a[1]={s}; call_guest_stdcall(c,cb,a,1); }
     ret_stdcall(c,1,2); }
 void ac4_k32_SetEnvironmentVariableA(Cpu*c){
     /* phase181: ac4_metal_env_name_ok inlined; was

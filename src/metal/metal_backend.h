@@ -1808,6 +1808,17 @@ static inline int ac4_metal_write_console_ok(
 static inline int ac4_metal_memory_status_ok(
         int buffer_fits,unsigned dw_length){
     return buffer_fits&&dw_length>=32u; }
+/* Phase190: EnumSystemLocalesA returned TRUE even
+ * when its locale-string alloc failed (no callback
+ * ran, guest believed locales were enumerated) and
+ * for dwFlags 0 / unknown bits. Documented flags are
+ * LCID_INSTALLED(1)|LCID_SUPPORTED(2)|
+ * LCID_ALTERNATE_SORTS(4). Success now needs a
+ * callback, valid flags and the alloc; normal
+ * documented calls exact prior. */
+static inline int ac4_metal_enum_locales_ok(
+        int has_callback,unsigned flags,int alloc_ok){
+    return has_callback&&flags&&!(flags&~7u)&&alloc_ok; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
