@@ -441,6 +441,15 @@ int main(void){
  assert(ac4_metal_optional_publish_ok(0x1000,1,0)==0);
  assert(ac4_metal_optional_publish_ok(0x1000,0,0x2000)==0);
  assert(ac4_metal_com_publish_ok(0,0)==0);
+ /* phase163 fixed-string/info out gate. */
+ assert(ac4_metal_wstr_out_bytes(11)==24);
+ assert(ac4_metal_wstr_out_bytes(0)==2);
+ assert(ac4_metal_wstr_out_bytes(0xffffffffu)==0x200000000ull);
+ assert(ac4_metal_info_out_ok(0x1000,16,1,0x2000,1)==1);
+ assert(ac4_metal_info_out_ok(0,0,0,0,0)==1);
+ assert(ac4_metal_info_out_ok(0,16,0,0,0)==0);
+ assert(ac4_metal_info_out_ok(0x1000,16,0,0,0)==0);
+ assert(ac4_metal_info_out_ok(0x1000,16,1,0x2000,0)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

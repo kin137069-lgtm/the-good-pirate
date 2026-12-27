@@ -866,7 +866,14 @@ void ac4_boot_GetWindowLongW(Cpu*c){
     default: v=(idx>=0&&idx<16)?ws->longs[idx]:0; }
     ret_s(c,v,2); }
 void ac4_boot_GetUserObjectInformationW(Cpu*c){
-    if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),0); ret_s(c,1,5); }
+    /* phase163: TRUE only if pvInfo span + optional
+     * needed pointer fit (ac4_metal_info_out_ok) */
+    int ok=(!arg(c,2)&&!arg(c,3))||
+        (arg(c,2)&&gok(c,arg(c,2),arg(c,3)));
+    ok=ok&&(!arg(c,4)||gok(c,arg(c,4),4));
+    if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),0);
+    if(!ok) set_last_err(c,87);
+    ret_s(c,ok?1:0,5); }
 void ac4_boot_GetProcessWindowStation(Cpu*c){ ret_s(c,0x60001,0); }
 void ac4_boot_ShowCursor(Cpu*c){
     static int32_t cursor_count;
@@ -1018,6 +1025,10 @@ void ac4_boot_ReportEventA(Cpu*c){ ret_s(c,1,9); }
 
 /* ---- SHELL32 / GDI32 / VERSION / misc stdcall ---- */
 void ac4_boot_SHGetSpecialFolderPathW(Cpu*c){
+    /* phase163: 11 chars + NUL = 24 guest bytes must
+     * fit (ac4_metal_wstr_out_bytes), else FALSE */
+    if(!gok(c,arg(c,1),24)){ set_last_err(c,87);
+        ret_s(c,0,4); return; }
     put_wstr(c,arg(c,1),"C:\\AC4\\save",260); ret_s(c,1,4); }
 void ac4_boot_SHCreateDirectoryExW(Cpu*c){ ret_s(c,0,3); }
 void ac4_boot_ShellExecuteA(Cpu*c){ char f[256]; gstr(c,arg(c,2),f,sizeof f);
@@ -4350,7 +4361,10 @@ void ac4_boot_WS2_32_Ordinal12(Cpu*c){
     ac4_boot_WS2_32_Ordinal11(c); }
 void ac4_boot_WS2_32_Ordinal57(Cpu*c){ /* gethostname */
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,2); return; }
-    if(!arg(c,0)||arg(c,1)<8){ wsa_error=10014;
+    /* phase163: declared length was checked but not
+     * the guest span; "iphone"+NUL must fit guest */
+    if(!arg(c,0)||arg(c,1)<8||!gok(c,arg(c,0),7)){
+        wsa_error=10014;
         ret_s(c,SOCKET_ERROR,2); return; }
     put_str(c,arg(c,0),"iphone",arg(c,1)); ret_s(c,0,2); }
 static uint32_t hostent_local;

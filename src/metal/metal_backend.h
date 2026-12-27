@@ -1443,6 +1443,25 @@ static inline int ac4_metal_optional_publish_ok(
         uint32_t out,int out_fits,uint32_t obj){
     return ac4_metal_optional_out_ok(out,out_fits)&&
         (!out||obj); }
+/* Phase163: fixed-string/info out success gate.
+ * SHGetSpecialFolderPathW and gethostname returned
+ * success even when the out buffer ended before the
+ * fixed string + NUL fit guest memory (bounded put
+ * wrote a partial string, guest then used it as the
+ * save path / host name); GetUserObjectInformationW
+ * returned TRUE with needed=0 even for a truncated
+ * pvInfo span or needed pointer. A wide fixed string
+ * needs (chars+1)*2 guest bytes; an info query needs
+ * its pvInfo span (NULL only with zero length) and
+ * its optional needed pointer to fit. Normal exact. */
+static inline uint64_t ac4_metal_wstr_out_bytes(
+        uint32_t chars){
+    return ((uint64_t)chars+1)*2; }
+static inline int ac4_metal_info_out_ok(
+        uint32_t pv,uint32_t pv_len,int pv_fits,
+        uint32_t needed,int needed_fits){
+    return ((!pv&&!pv_len)||(pv&&pv_fits))&&
+        ac4_metal_optional_out_ok(needed,needed_fits); }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
