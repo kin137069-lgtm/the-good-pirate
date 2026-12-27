@@ -1623,6 +1623,19 @@ static inline int ac4_metal_heap_set_ok(
     if(cls==1) return !buf && !len;
     return cls==0 && buf && len>=4 && value<=2 &&
            (uint64_t)buf+4<=mem_size; }
+/* Phase175: affinity-mask set twin of phase166 Get.
+ * GetProcessAffinityMask reports system mask 0x3f
+ * (6 processors), but SetProcessAffinityMask
+ * returned TRUE and SetThreadAffinityMask returned
+ * previous mask 0x3f for every mask, including 0
+ * (no processor) and bits outside the system mask,
+ * which Windows rejects with ERROR_INVALID_PARAMETER
+ * (thread form returns 0). A mask must name at
+ * least one system processor and no others.
+ * Normal in-system masks exact prior. */
+static inline int ac4_metal_affinity_mask_ok(
+        uint32_t mask,uint32_t system_mask){
+    return mask && !(mask & ~system_mask); }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

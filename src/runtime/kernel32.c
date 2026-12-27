@@ -3593,11 +3593,21 @@ void ac4_k32_GetProcessAffinityMask(Cpu*c){
     if(b) mem_w32(c,arg(c,2),0x3f);
     if(!(a&&b)) set_err(c,ERR_INVALID_PARAMETER);
     ret_stdcall(c,(a&&b)?1:0,3); }
-void ac4_k32_SetProcessAffinityMask(Cpu*c){ ret_stdcall(c,1,2); }
+void ac4_k32_SetProcessAffinityMask(Cpu*c){
+    /* phase175: ac4_metal_affinity_mask_ok inlined;
+     * was TRUE for mask 0 / outside system 0x3f. */
+    if(!arg(c,1) || (arg(c,1)&~0x3fu)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
+    ret_stdcall(c,1,2); }
 void ac4_k32_SetThreadAffinityMask(Cpu*c){
     if(log_sample(1,7,70))
         fprintf(stderr,"AC4 SetThreadAffinityMask h=0x%x mask=0x%x tid=%u ret=0x%x\n",
         arg(c,0),arg(c,1),ac4_teb_r32(c,0x24),mem_r32(c,c->esp));
+    /* phase175: failure returns 0, not previous mask. */
+    if(!arg(c,1) || (arg(c,1)&~0x3fu)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
     ret_stdcall(c,0x3f,2); }
 void ac4_k32_SetThreadPriority(Cpu*c){
     Handle*hd=handle_get(arg(c,0));

@@ -530,6 +530,14 @@ int main(void){
  assert(ac4_metal_heap_set_ok(0,0x1000,4,3,8192)==0);
  assert(ac4_metal_heap_set_ok(1,0x1000,4,0,8192)==0);
  assert(ac4_metal_heap_set_ok(2,0,0,0,8192)==0);
+ /* phase175 affinity mask vs system 0x3f. */
+ assert(ac4_metal_affinity_mask_ok(0x3f,0x3f)==1);
+ assert(ac4_metal_affinity_mask_ok(0x01,0x3f)==1);
+ assert(ac4_metal_affinity_mask_ok(0x20,0x3f)==1);
+ assert(ac4_metal_affinity_mask_ok(0,0x3f)==0);
+ assert(ac4_metal_affinity_mask_ok(0x40,0x3f)==0);
+ assert(ac4_metal_affinity_mask_ok(0x7f,0x3f)==0);
+ assert(ac4_metal_affinity_mask_ok(0xffffffffu,0x3f)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
