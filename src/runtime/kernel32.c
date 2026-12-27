@@ -3614,6 +3614,12 @@ void ac4_k32_SetThreadPriority(Cpu*c){
     if(log_sample(2,10,50))
         fprintf(stderr,"AC4 SetThreadPriority h=0x%x prio=%d tid=%u ret=0x%x\n",
         arg(c,0),(int32_t)arg(c,1),ac4_teb_r32(c,0x24),mem_r32(c,c->esp));
+    /* phase176: ac4_metal_thread_priority_ok inlined;
+     * was TRUE + host apply for any priority value. */
+    { int32_t p=(int32_t)arg(c,1);
+      if(!(p==-15 || (p>=-2 && p<=2) || p==15)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; } }
     if((int32_t)arg(c,1)>0) io_add(&io_stats.thr_prio_hi,1);
     else if((int32_t)arg(c,1)<0) io_add(&io_stats.thr_prio_lo,1);
     if(hd&&hd->type==H_THREAD&&hd->thread)

@@ -1636,6 +1636,18 @@ static inline int ac4_metal_heap_set_ok(
 static inline int ac4_metal_affinity_mask_ok(
         uint32_t mask,uint32_t system_mask){
     return mask && !(mask & ~system_mask); }
+/* Phase176: SetThreadPriority returned TRUE for every
+ * priority value and applied it to the host thread,
+ * but Windows accepts only THREAD_PRIORITY_IDLE(-15),
+ * LOWEST(-2), BELOW_NORMAL(-1), NORMAL(0),
+ * ABOVE_NORMAL(1), HIGHEST(2) and TIME_CRITICAL(15);
+ * any other value fails ERROR_INVALID_PARAMETER and
+ * leaves the priority unchanged. Valid values exact
+ * prior (stats, host apply, TRUE). */
+static inline int ac4_metal_thread_priority_ok(
+        int32_t prio){
+    return prio==-15 || (prio>=-2 && prio<=2) ||
+           prio==15; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

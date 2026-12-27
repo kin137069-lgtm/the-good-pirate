@@ -538,6 +538,20 @@ int main(void){
  assert(ac4_metal_affinity_mask_ok(0x40,0x3f)==0);
  assert(ac4_metal_affinity_mask_ok(0x7f,0x3f)==0);
  assert(ac4_metal_affinity_mask_ok(0xffffffffu,0x3f)==0);
+ /* phase176 thread priority: only -15,-2..2,15 valid. */
+ assert(ac4_metal_thread_priority_ok(-15)==1);
+ assert(ac4_metal_thread_priority_ok(-2)==1);
+ assert(ac4_metal_thread_priority_ok(-1)==1);
+ assert(ac4_metal_thread_priority_ok(0)==1);
+ assert(ac4_metal_thread_priority_ok(1)==1);
+ assert(ac4_metal_thread_priority_ok(2)==1);
+ assert(ac4_metal_thread_priority_ok(15)==1);
+ assert(ac4_metal_thread_priority_ok(-16)==0);
+ assert(ac4_metal_thread_priority_ok(-14)==0);
+ assert(ac4_metal_thread_priority_ok(-3)==0);
+ assert(ac4_metal_thread_priority_ok(3)==0);
+ assert(ac4_metal_thread_priority_ok(14)==0);
+ assert(ac4_metal_thread_priority_ok(16)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
