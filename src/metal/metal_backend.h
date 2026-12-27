@@ -2026,6 +2026,19 @@ static inline int ac4_metal_create_dc_driver_ok(
         int driver_empty_or_display){
     return !driver_present||
            (driver_readable&&driver_empty_or_display); }
+/* phase208: MessageBoxA/W. Button type low nibble
+ * 0..6 (MB_OK..MB_CANCELTRYCONTINUE) answered exact
+ * prior, but 7..15 also returned IDOK as if the user
+ * clicked, and a present guest-unreadable text or
+ * caption printed an uninitialised stack buffer.
+ * NULL text/caption stay legal exact prior; present
+ * strings must read, type must exist. */
+static inline int ac4_metal_msgbox_ok(
+        unsigned type,int text_present,int text_readable,
+        int cap_present,int cap_readable){
+    return (type&0xfu)<=6u&&
+           (!text_present||text_readable)&&
+           (!cap_present||cap_readable); }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){

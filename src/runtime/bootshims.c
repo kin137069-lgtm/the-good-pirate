@@ -862,14 +862,34 @@ static uint32_t msgbox_result(uint32_t type){
     case 5: return 4;  /* RETRYCANCEL -> IDRETRY */
     case 6: return 11; /* CANCELTRYCONTINUE -> IDCONTINUE */
     default: return 1; } }
-void ac4_boot_MessageBoxA(Cpu*c){ char t[512],cap[128];
-    gstr(c,arg(c,1),t,sizeof t); gstr(c,arg(c,2),cap,sizeof cap);
+/* phase208: ac4_metal_msgbox_ok inlined; was IDOK
+ * for button types 7..15 and printed uninitialised
+ * buffers for unreadable text/caption. NULL strings
+ * and types 0..6 exact prior (long strings truncated
+ * exact prior). */
+static int msgbox_str_ok(Cpu*c,uint32_t a,char*buf,int cap,int wide){
+    if(!a){ buf[0]=0; return 1; }
+    int n=wide?gwstr(c,a,buf,cap):gstr(c,a,buf,cap);
+    if(n>=cap-1) return 1;
+    if(n<0) return 0;
+    return wide?(gok(c,a+2*(uint32_t)n,2)&&
+                 mem_r16(c,a+2*(uint32_t)n)==0)
+               :(gok(c,a+(uint32_t)n,1)&&
+                 c->mem[a+(uint32_t)n]==0); }
+void ac4_boot_MessageBoxA(Cpu*c){ char t[512]={0},cap[128]={0};
+    int tok=msgbox_str_ok(c,arg(c,1),t,sizeof t,0);
+    int cok=msgbox_str_ok(c,arg(c,2),cap,sizeof cap,0);
     B22(msgbox);
+    if((arg(c,3)&0xfu)>6u||!tok||!cok){
+        set_last_err(c,87); ret_s(c,0,4); return; }
     fprintf(stderr,"AC4 MessageBoxA [%s] %s\n",cap,t);
     ret_s(c,msgbox_result(arg(c,3)),4); }
-void ac4_boot_MessageBoxW(Cpu*c){ char t[512],cap[128];
-    gwstr(c,arg(c,1),t,sizeof t); gwstr(c,arg(c,2),cap,sizeof cap);
+void ac4_boot_MessageBoxW(Cpu*c){ char t[512]={0},cap[128]={0};
+    int tok=msgbox_str_ok(c,arg(c,1),t,sizeof t,1);
+    int cok=msgbox_str_ok(c,arg(c,2),cap,sizeof cap,1);
     B22(msgbox);
+    if((arg(c,3)&0xfu)>6u||!tok||!cok){
+        set_last_err(c,87); ret_s(c,0,4); return; }
     fprintf(stderr,"AC4 MessageBoxW [%s] %s\n",cap,t);
     ret_s(c,msgbox_result(arg(c,3)),4); }
 void ac4_boot_GetRawInputDeviceInfoA(Cpu*c){

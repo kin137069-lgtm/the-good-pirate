@@ -756,6 +756,15 @@ int main(void){
  assert(ac4_metal_create_dc_driver_ok(1,1,1)==1);
  assert(ac4_metal_create_dc_driver_ok(1,0,1)==0);
  assert(ac4_metal_create_dc_driver_ok(1,1,0)==0);
+ /* phase208 MessageBox: types 0..6 and NULL strings
+  * legal, type 7..15 or unreadable strings rejected. */
+ assert(ac4_metal_msgbox_ok(0,0,0,0,0)==1);
+ assert(ac4_metal_msgbox_ok(6,1,1,1,1)==1);
+ assert(ac4_metal_msgbox_ok(0x40,1,1,0,0)==1);
+ assert(ac4_metal_msgbox_ok(7,1,1,1,1)==0);
+ assert(ac4_metal_msgbox_ok(15,0,0,0,0)==0);
+ assert(ac4_metal_msgbox_ok(0,1,0,0,0)==0);
+ assert(ac4_metal_msgbox_ok(4,0,0,1,0)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
