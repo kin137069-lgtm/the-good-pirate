@@ -34,7 +34,7 @@ static void ret_s(Cpu*c,uint32_t v,int nargs){ /* stdcall */
     c->eax=v; c->eip=mem_r32(c,c->esp); c->esp+=4+4*(uint32_t)nargs; }
 static void ret_c(Cpu*c,uint32_t v){ /* cdecl: caller cleans args */
     c->eax=v; c->eip=mem_r32(c,c->esp); c->esp+=4; }
-static int gok(Cpu*c,uint32_t a,uint32_t n){ return a&&(uint64_t)a+n<=c->mem_size; }
+static int gok(Cpu*c,uint32_t a,uint64_t n){ return a&&(uint64_t)a+n<=c->mem_size; } /* phase139 */
 static int gstr(Cpu*c,uint32_t a,char*out,int cap){
     if(!a||a>=c->mem_size) return -1; int i=0;
     while(i<cap-1&&a+(uint32_t)i<c->mem_size&&c->mem[a+i]){ out[i]=(char)c->mem[a+i]; i++; }
@@ -1982,7 +1982,7 @@ static void audiocb_dispatch_post(Cpu*c,int iface,int method){
             switch(method){
             case 12: vi->volume=arg_f32(c,1); break; /* SetVolume */
             case 14: /* SetChannelVolumes(ch,ptr,op) */
-                if(gok(c,arg(c,2),4*arg(c,1)))
+                if(gok(c,arg(c,2),4ull*arg(c,1)) /* phase139 */)
                     for(uint32_t i=0;i<arg(c,1)&&i<2;i++){ uint32_t u=mem_r32(c,arg(c,2)+4*i);
                         memcpy(&vi->chan_vol[i],&u,4); }
                 break;
@@ -2027,7 +2027,7 @@ static void audiocb_dispatch_post(Cpu*c,int iface,int method){
             ac4_audio_exit_loop(arg(c,0),arg(c,1));
         else if(iface>=4&&method==18) /* DestroyVoice, any voice kind */
             ac4_audio_destroy_voice(arg(c,0));
-        else if(iface>=4&&method==14&&gok(c,arg(c,2),4*arg(c,1))){
+        else if(iface>=4&&method==14&&gok(c,arg(c,2),4ull*arg(c,1)) /* phase139 */){
             float vols[2]={1.0f,1.0f};
             for(uint32_t i=0;i<arg(c,1)&&i<2;i++){ uint32_t u=mem_r32(c,arg(c,2)+4*i);
                 memcpy(&vols[i],&u,4); }

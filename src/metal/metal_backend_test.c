@@ -239,6 +239,18 @@ int main(void){
  assert(ac4_metal_bind_count(60,64,64)==4);
  assert(ac4_metal_bind_count(15,16,16)==1);
  assert(ac4_metal_bind_count(0,0,16)==0);
+ /* phase139 span: wrap counts stay huge in 64-bit,
+  * in-range exact, end-of-guest boundary exact. */
+ assert(ac4_metal_span_bytes(16,24)==384);
+ assert(ac4_metal_span_bytes(0x20000000u,24)==12884901888ull);
+ assert(ac4_metal_span_bytes(0x10000000u,16)==4294967296ull);
+ assert(ac4_metal_span_bytes(0x40000000u,4)==4294967296ull);
+ assert(ac4_metal_guest_span_ok(0x1000,384,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1e80,384,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1e81,384,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0,0,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1000,
+     ac4_metal_span_bytes(0x20000000u,24),0x80000000ull)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

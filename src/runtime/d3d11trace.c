@@ -209,7 +209,8 @@ static void w36_sample(Cpu*c,unsigned present,const char*tag){
     last_tex=tex; last_buf=buf; last_ms=ms; }
 static int d3d_quiet(void){ static int q=-1; if(q<0) q=getenv("AC4_D3D_QUIET")?1:0; return q; }
 static uint32_t arg(Cpu*c,int n){ return mem_r32(c,c->esp+4+4*(uint32_t)n); }
-static int gok(Cpu*c,uint32_t a,uint32_t n){ return a&&(uint64_t)a+n<=c->mem_size; }
+static int gok(Cpu*c,uint32_t a,uint64_t n){ /* phase139 64-bit span */
+    return ac4_metal_guest_span_ok(a,n,c->mem_size); }
 /* Phase 22 profile counters (always-on, under d3d_lock at call sites):
  * prove whether the linear registry scan is a real hotspot before
  * replacing it. */
@@ -1475,10 +1476,10 @@ static void metal_forward_ctx(Cpu*c,int iface,int method,Obj*o){
     case 41: ac4_metal_ctx_dispatch(self,arg(c,1),arg(c,2),arg(c,3)); break;
     case 43: ac4_metal_ctx_set_rasterizer(self,arg(c,1)); break;
     case 44: ac4_metal_ctx_set_viewports(self,
-        gok(c,arg(c,2),24*arg(c,1))?(float*)(c->mem+arg(c,2)):NULL,arg(c,1));
+        gok(c,arg(c,2),ac4_metal_span_bytes(arg(c,1),24))?(float*)(c->mem+arg(c,2)):NULL,arg(c,1)); /* phase139 */
         break;
     case 45: ac4_metal_ctx_set_scissors(self,
-        gok(c,arg(c,2),16*arg(c,1))?(int32_t*)(c->mem+arg(c,2)):NULL,arg(c,1));
+        gok(c,arg(c,2),ac4_metal_span_bytes(arg(c,1),16))?(int32_t*)(c->mem+arg(c,2)):NULL,arg(c,1)); /* phase139 */
         break;
     case 46: { /* CopySubresourceRegion: host census x26458, was
                   never forwarded -- final copy into backbuffer

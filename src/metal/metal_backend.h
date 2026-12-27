@@ -1336,6 +1336,23 @@ static inline uint32_t ac4_metal_bind_count(
         uint32_t slot,uint32_t n,uint32_t cap){
     if(slot>=cap) return 0;
     return n<cap-slot?n:cap-slot; }
+/* Phase139: guest array span in 64-bit. RSSetViewports/
+ * ScissorRects checked gok(ptr,24*n / 16*n) in uint32:
+ * n=2^29 viewports wrapped the byte count to 0, gok
+ * passed, and the backend then read min(n,16) entries
+ * (384B) from an unchecked guest pointer; scissors
+ * n=2^28 wrapped to 0 likewise (256B read). Same class
+ * in bootshims SetChannelVolumes gok(ptr,4*n), n=2^30
+ * wrapped to 0 before a capped 2-float read. Span and
+ * range check now 64-bit; in-range exact prior, huge
+ * counts fail the check and bind nothing/zero as the
+ * existing NULL path already did. */
+static inline uint64_t ac4_metal_span_bytes(
+        uint32_t count,uint32_t elem){
+    return (uint64_t)count*(uint64_t)elem; }
+static inline int ac4_metal_guest_span_ok(
+        uint32_t addr,uint64_t bytes,uint64_t mem_size){
+    return addr&&(uint64_t)addr+bytes<=mem_size; }
 /* Phase132: UpdateSubresource bytesPerImage bound by the
  * guest bytes actually supplied. The pitch/bytes check
  * admits a tight last row (bytes = pitch*(h-1)+row), but
