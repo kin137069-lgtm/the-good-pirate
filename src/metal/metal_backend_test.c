@@ -720,6 +720,17 @@ int main(void){
  assert(ac4_metal_proxy_blanket_ok(1,10,3,3,3)==0);
  assert(ac4_metal_proxy_blanket_ok(1,10,0,7,3)==0);
  assert(ac4_metal_proxy_blanket_ok(1,10,0,3,5)==0);
+ /* phase203 wgl: known DC + issued context only;
+  * NULL context deselect stays legal. */
+ assert(ac4_metal_wgl_ok(0,1,0,0x80001)==1);
+ assert(ac4_metal_wgl_ok(0,0,0,0x80001)==0);
+ assert(ac4_metal_wgl_ok(1,1,0x80001,0x80001)==1);
+ assert(ac4_metal_wgl_ok(1,0,0,0x80001)==1);
+ assert(ac4_metal_wgl_ok(1,0,0x80001,0x80001)==0);
+ assert(ac4_metal_wgl_ok(1,1,0x1234,0x80001)==0);
+ assert(ac4_metal_wgl_ok(2,0,0x80001,0x80001)==1);
+ assert(ac4_metal_wgl_ok(2,0,0,0x80001)==0);
+ assert(ac4_metal_wgl_ok(3,1,0x80001,0x80001)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

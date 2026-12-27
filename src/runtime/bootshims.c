@@ -3501,9 +3501,25 @@ void ac4_boot_D3DX11CreateTextureFromFileA(Cpu*c){
     char f[256]; gstr(c,arg(c,1),f,sizeof f);
     fprintf(stderr,"AC4 D3DX11CreateTextureFromFileA %s (E_FAIL, Metal next)\n",f);
     ret_s(c,0x80004005u,6); }
-void ac4_boot_wglCreateContext(Cpu*c){ ret_s(c,0x80001,1); }
-void ac4_boot_wglMakeCurrent(Cpu*c){ ret_s(c,1,2); }
-void ac4_boot_wglDeleteContext(Cpu*c){ ret_s(c,1,1); }
+void ac4_boot_wglCreateContext(Cpu*c){
+    /* phase203: ac4_metal_wgl_ok inlined; was the
+     * context handle even for a NULL/garbage HDC.
+     * Only GetDC/CreateDC table DCs are real here. */
+    if(!dc_find(arg(c,0))){ set_last_err(c,6);
+        ret_s(c,0,1); return; }
+    ret_s(c,0x80001,1); }
+void ac4_boot_wglMakeCurrent(Cpu*c){
+    /* phase203: NULL context deselects (legal); the
+     * issued context needs a known DC. */
+    uint32_t ctx=arg(c,1);
+    int ok=!ctx||(ctx==0x80001u&&dc_find(arg(c,0)));
+    if(!ok) set_last_err(c,6);
+    ret_s(c,ok?1:0,2); }
+void ac4_boot_wglDeleteContext(Cpu*c){
+    /* phase203: only the issued context deletes. */
+    int ok=arg(c,0)==0x80001u;
+    if(!ok) set_last_err(c,6);
+    ret_s(c,ok?1:0,1); }
 void ac4_boot_glGetString(Cpu*c){ ret_s(c,guest_dup(c,"AC4 Metal"),1); }
 
 /* ---- GFSDK (cdecl, generic success) ---- */

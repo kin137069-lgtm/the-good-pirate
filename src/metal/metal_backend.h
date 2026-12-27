@@ -1963,6 +1963,23 @@ static inline int ac4_metal_proxy_blanket_ok(
     int authz_ok=authz==0xffffffffu||authz<=2;
     return proxy_present&&authn_ok&&authz_ok&&
            authn_level<=6&&imp_level<=4; }
+/* Phase203: wglCreateContext returned the context
+ * handle for every HDC including NULL/garbage, and
+ * wglMakeCurrent/wglDeleteContext returned TRUE for
+ * every context, so the guest believed a GL context
+ * existed on no DC. The only DCs this runtime issues
+ * are the GetDC/CreateDC table entries and the only
+ * context is the issued one. op: 0=create (needs a
+ * known DC), 1=make-current (NULL context deselects
+ * and is legal; the issued context needs a known
+ * DC), 2=delete (issued context only). Valid calls
+ * are exact prior. */
+static inline int ac4_metal_wgl_ok(
+        int op,int dc_known,unsigned ctx,unsigned issued){
+    if(op==0) return dc_known;
+    if(op==1) return !ctx||(ctx==issued&&dc_known);
+    if(op==2) return ctx==issued;
+    return 0; }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){
