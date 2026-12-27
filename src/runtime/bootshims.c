@@ -1225,8 +1225,13 @@ void ac4_boot_XINPUT1_3_Ordinal4(Cpu*c){ /* GetCapabilities */
     pad32_log("Ordinal4",c,0,0);
     memset(c->mem+arg(c,2),0,20);
     ret_s(c,1167,3); }
-void ac4_boot_CoInitialize(Cpu*c){ ret_s(c,0,1); }
-void ac4_boot_CoInitializeEx(Cpu*c){ ret_s(c,0,2); }
+void ac4_boot_CoInitialize(Cpu*c){
+    /* phase201: ac4_metal_co_init_ok inlined; was
+     * S_OK for non-NULL pvReserved. Valid exact prior. */
+    ret_s(c,arg(c,0)?0x80070057u:0,1); }
+void ac4_boot_CoInitializeEx(Cpu*c){
+    /* phase201: same, plus unknown dwCoInit bits. */
+    ret_s(c,(!arg(c,0)&&!(arg(c,1)&~0xeu))?0:0x80070057u,2); }
 void ac4_boot_CoUninitialize(Cpu*c){ ret_s(c,0,0); }
 void ac4_boot_CoSetProxyBlanket(Cpu*c){ ret_s(c,0,8); }
 

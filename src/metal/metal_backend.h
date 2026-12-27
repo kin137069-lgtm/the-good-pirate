@@ -1930,6 +1930,19 @@ static inline int ac4_metal_create_dir_path_ok(
 static inline int ac4_metal_shell_execute_file_ok(
         int len,int terminated){
     return len>0&&terminated; }
+/* Phase201: CoInitialize/CoInitializeEx returned
+ * S_OK for every argument, including a non-NULL
+ * pvReserved (documented must be NULL) and unknown
+ * dwCoInit bits, so the guest believed COM was
+ * initialised with a threading model that does not
+ * exist. Success now needs pvReserved NULL and, for
+ * Ex, only COINIT_APARTMENTTHREADED(2)/
+ * DISABLE_OLE1DDE(4)/SPEED_OVER_MEMORY(8) bits
+ * (MULTITHREADED is 0); anything else fails
+ * E_INVALIDARG. Valid calls are exact prior. */
+static inline int ac4_metal_co_init_ok(
+        int reserved_null,unsigned flags){
+    return reserved_null&&!(flags&~0xeu); }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){

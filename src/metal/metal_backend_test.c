@@ -701,6 +701,14 @@ int main(void){
  assert(ac4_metal_shell_execute_file_ok(0,1)==0);
  assert(ac4_metal_shell_execute_file_ok(-1,0)==0);
  assert(ac4_metal_shell_execute_file_ok(8,0)==0);
+ /* phase201 co-init: NULL reserved, known COINIT bits only. */
+ assert(ac4_metal_co_init_ok(1,0)==1);
+ assert(ac4_metal_co_init_ok(1,2)==1);
+ assert(ac4_metal_co_init_ok(1,0xe)==1);
+ assert(ac4_metal_co_init_ok(0,2)==0);
+ assert(ac4_metal_co_init_ok(1,1)==0);
+ assert(ac4_metal_co_init_ok(1,0x10)==0);
+ assert(ac4_metal_co_init_ok(1,0xffffffffu)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
