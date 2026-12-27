@@ -1840,6 +1840,21 @@ static inline int ac4_metal_free_env_strings_ok(
 static inline int ac4_metal_event_source_ok(
         unsigned handle){
     return handle==0x70002u; }
+/* Phase193: IsProcessorFeaturePresent returned TRUE
+ * for every feature except 0/1/21, including AVX/
+ * AVX2/AVX512, 3DNow, ARM/PPC/Alpha features and
+ * unknown ids, while CPUID here advertises plain
+ * SSE2/SSE3/SSSE3/SSE4.1/SSE4.2 with no VEX (lifter
+ * has no AVX). TRUE now only for the implemented
+ * x86 set: CMPXCHG8B(2) MMX(3) SSE(6) RDTSC(8)
+ * PAE(9) SSE2(10) SSE-DAZ(11) NX(12) SSE3(13)
+ * CMPXCHG16B(14) SSSE3(36) SSE4.1(37) SSE4.2(38),
+ * exact prior for those. */
+static inline int ac4_metal_processor_feature_ok(
+        unsigned f){
+    return f==2||f==3||f==6||f==8||f==9||f==10||
+           f==11||f==12||f==13||f==14||
+           f==36||f==37||f==38; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

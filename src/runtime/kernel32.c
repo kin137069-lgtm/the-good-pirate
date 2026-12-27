@@ -3222,9 +3222,14 @@ void ac4_k32_TerminateProcess(Cpu*c){
 void ac4_k32_SetErrorMode(Cpu*c){ static uint32_t mode; uint32_t p=mode; mode=arg(c,0); ret_stdcall(c,p,1); }
 void ac4_k32_IsProcessorFeaturePresent(Cpu*c){
     uint32_t f=arg(c,0);
-    /* SSE/SSE2/SSE3/SSSE3/SSE4.1/4.2, MMX, CMPXCHG8B/16B, RDTSC, PAE, NX:
-     * guest code was compiled for them; lifter implements the semantics. */
-    ret_stdcall(c,(f==0||f==1||f==21)?0:1,1); }
+    /* phase193: ac4_metal_processor_feature_ok inlined;
+     * was TRUE for every feature except 0/1/21, incl.
+     * AVX/3DNow/ARM/unknown, contradicting CPUID here
+     * (plain SSE2/SSE3/SSSE3/SSE4.1/SSE4.2, no VEX).
+     * Implemented set exact prior TRUE. */
+    ret_stdcall(c,(f==2||f==3||f==6||f==8||f==9||f==10||
+                   f==11||f==12||f==13||f==14||
+                   f==36||f==37||f==38)?1:0,1); }
 void ac4_k32_GetCPInfo(Cpu*c){ uint32_t cp=arg(c,0), buf=arg(c,1);
     if(!guest_ok(c,buf,20)){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
     uint32_t eff=cp==0?65001:cp==1?437:cp==2?1252:cp;

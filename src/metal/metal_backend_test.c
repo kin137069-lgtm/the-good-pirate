@@ -645,6 +645,19 @@ int main(void){
  assert(ac4_metal_event_source_ok(0x70002u)==1);
  assert(ac4_metal_event_source_ok(0)==0);
  assert(ac4_metal_event_source_ok(0x70003u)==0);
+ /* phase193 processor feature: implemented x86 only. */
+ assert(ac4_metal_processor_feature_ok(6)==1);
+ assert(ac4_metal_processor_feature_ok(10)==1);
+ assert(ac4_metal_processor_feature_ok(13)==1);
+ assert(ac4_metal_processor_feature_ok(36)==1);
+ assert(ac4_metal_processor_feature_ok(38)==1);
+ assert(ac4_metal_processor_feature_ok(0)==0);
+ assert(ac4_metal_processor_feature_ok(7)==0);
+ assert(ac4_metal_processor_feature_ok(17)==0);
+ assert(ac4_metal_processor_feature_ok(19)==0);
+ assert(ac4_metal_processor_feature_ok(39)==0);
+ assert(ac4_metal_processor_feature_ok(40)==0);
+ assert(ac4_metal_processor_feature_ok(999)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
