@@ -4516,13 +4516,21 @@ void ac4_boot_getnameinfo(Cpu*c){
     if(!gok(c,sa,16)||mem_r16(c,sa)!=2){ wsa_error=11001;
         ret_s(c,11001,7); return; }
     uint32_t ip=mem_r32(c,sa+4);
-    char buf[32];
-    snprintf(buf,sizeof buf,"%u.%u.%u.%u",ip&0xff,(ip>>8)&0xff,
+    char hbuf[32],sbuf[32];
+    snprintf(hbuf,sizeof hbuf,"%u.%u.%u.%u",ip&0xff,(ip>>8)&0xff,
              (ip>>16)&0xff,ip>>24);
-    if(host&&hostlen) put_str(c,host,buf,hostlen);
-    if(serv&&servlen){ uint16_t p=mem_r16(c,sa+2);
-        snprintf(buf,sizeof buf,"%u",(unsigned)((p>>8)|((p&0xff)<<8)));
-        put_str(c,serv,buf,servlen); }
+    { uint16_t p=mem_r16(c,sa+2);
+      snprintf(sbuf,sizeof sbuf,"%u",(unsigned)((p>>8)|((p&0xff)<<8))); }
+    /* phase170: whole string+NUL must fit cap+guest,
+     * else partial numeric string reported success */
+    /* ac4_metal_str_out_ok inlined via gok */
+    if((hostlen&&(!host||strlen(hbuf)+1>hostlen||
+            !gok(c,host,strlen(hbuf)+1)))||
+       (servlen&&(!serv||strlen(sbuf)+1>servlen||
+            !gok(c,serv,strlen(sbuf)+1)))){
+        wsa_error=10014; ret_s(c,10014,7); return; }
+    if(host&&hostlen) put_str(c,host,hbuf,hostlen);
+    if(serv&&servlen) put_str(c,serv,sbuf,servlen);
     ret_s(c,0,7); }
 void ac4_boot_WSAIoctl(Cpu*c){
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,9); return; }

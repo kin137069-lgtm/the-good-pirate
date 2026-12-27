@@ -1546,6 +1546,20 @@ static inline uint32_t ac4_metal_profile_str_chars(
 static inline int ac4_metal_profile_str_ok(
         uint32_t buf,uint32_t cap,int guest_fits){
     return !buf||!cap||guest_fits; }
+/* Phase170: getnameinfo string-out guest bound.
+ * put_str truncates to cap and guest end, but the
+ * shim returned success, so a too-small or guest-
+ * truncated host/serv buffer held a partial numeric
+ * string reported whole. No buffer requested
+ * (cap 0) is exact prior; otherwise the whole
+ * string plus NUL must fit cap and guest. */
+static inline int ac4_metal_nameinfo_str_ok(
+        uint32_t buf,uint32_t cap,uint32_t len,
+        uint64_t mem_size){
+    if(!cap) return 1;
+    if(!buf) return 0;
+    return (uint64_t)len+1<=cap &&
+           (uint64_t)buf+len+1<=mem_size; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
