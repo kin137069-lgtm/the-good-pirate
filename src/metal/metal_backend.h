@@ -1882,7 +1882,10 @@ static inline int ac4_metal_free_bstr_ok(unsigned bstr){
  * nearest flag, keeps the exact prior monitor. */
 static inline int ac4_metal_monitor_from_window_ok(
         int is_window,unsigned flags){
-    return is_window||flags!=0; }
+    /* phase213: only DEFAULTTONULL(0)/PRIMARY(1)/
+     * NEAREST(2) exist; any other flag also returned
+     * the monitor, as if a default had been asked. */
+    return flags<=2&&(is_window||flags!=0); }
 /* Phase197: GetMonitorInfoA ignored its hMonitor
  * entirely, returning TRUE for NULL/garbage, but
  * the only monitor handle this runtime issues is

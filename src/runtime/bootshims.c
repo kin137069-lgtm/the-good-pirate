@@ -867,9 +867,11 @@ void ac4_boot_EnumDisplayDevicesA(Cpu*c){
     if(cb>=296) put_str(c,dev+168,"MONITOR\\AC4",128);
     ret_s(c,1,4); }
 void ac4_boot_MonitorFromWindow(Cpu*c){
-    /* phase196: ac4_metal_monitor_from_window_ok
-     * inlined; DEFAULTTONULL + non-window = NULL. */
+    /* phase196/213: ac4_metal_monitor_from_window_ok
+     * inlined; DEFAULTTONULL + non-window = NULL, and
+     * flags past NEAREST(2) do not exist. */
     int is_win=arg(c,0)==DESKTOP_HWND||win_find(arg(c,0));
+    if(arg(c,1)>2){ set_last_err(c,87); ret_s(c,0,2); return; }
     if(!is_win&&arg(c,1)==0){
         set_last_err(c,1400); ret_s(c,0,2); return; }
     ret_s(c,0x50001,2); }

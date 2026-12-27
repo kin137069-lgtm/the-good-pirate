@@ -677,6 +677,11 @@ int main(void){
  assert(ac4_metal_monitor_from_window_ok(0,0)==0);
  assert(ac4_metal_monitor_from_window_ok(0,1)==1);
  assert(ac4_metal_monitor_from_window_ok(0,2)==1);
+ /* phase213 monitor flags: past NEAREST(2) rejected
+  * even for a real window. */
+ assert(ac4_metal_monitor_from_window_ok(1,3)==0);
+ assert(ac4_metal_monitor_from_window_ok(0,99)==0);
+ assert(ac4_metal_monitor_from_window_ok(1,2)==1);
  /* phase197 monitor info: only issued 0x50001 ok. */
  assert(ac4_metal_monitor_info_ok(0x50001u)==1);
  assert(ac4_metal_monitor_info_ok(0)==0);
