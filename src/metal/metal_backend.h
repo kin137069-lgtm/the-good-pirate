@@ -1402,7 +1402,14 @@ static inline int ac4_metal_bstr_len_ok(
  * ending at guest end read 4B / 8B past guest
  * memory. Fields now require gok(this,8) /
  * gok(this,12); truncated this returns the
- * existing zero. */
+ * existing zero.
+ * Phase145 same class in bootshims DirectInput:
+ * this+4 kind / +8 acquired / +12 data size /
+ * +20 buffer size read and written with no guest
+ * check (real iface is a 64B heap alloc, normal
+ * exact). Fields now require gok(this,8/12/16/24);
+ * truncated this reads existing zero / skips the
+ * write, guarded poll path unchanged. */
 static inline int ac4_metal_capped_span_ok(
         uint32_t addr,uint32_t sz,uint32_t cap,
         uint64_t mem_size){

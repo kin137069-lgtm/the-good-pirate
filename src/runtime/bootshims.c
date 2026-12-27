@@ -2413,7 +2413,7 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
         } }
     }
     else if(iface==1&&method==4){ /* EnumObjects(callback,pvRef,flags) */
-        uint32_t cb=arg(c,1),ref=arg(c,2),kind=mem_r32(c,arg(c,0)+4);
+        uint32_t cb=arg(c,1),ref=arg(c,2),kind=gok(c,arg(c,0),8)?mem_r32(c,arg(c,0)+4):0 /* phase145 */;
         uint32_t inst=ac4_heap_alloc(c,0x208,1);
         /* GUID_Key / GUID_Button / GUID_X/Y/ZAxis (dinput.h) */
         static const uint8_t guid_key[16]={0x20,0x82,0x72,0x55,0x3c,0xd3,0xcf,0x11,0xbf,0xc7,0x44,0x45,0x53,0x54,0,0};
@@ -2448,7 +2448,7 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
     }
     else if(iface==1&&method==3){ /* GetCapabilities(DIDEVCAPS*) */
         N24(di_caps);
-        uint32_t out=arg(c,1),kind=mem_r32(c,arg(c,0)+4);
+        uint32_t out=arg(c,1),kind=gok(c,arg(c,0),8)?mem_r32(c,arg(c,0)+4):0 /* phase145 */;
         uint32_t sz=gok(c,out,4)?mem_r32(c,out):0;
         if(!gok(c,out,44)||sz<44) ret=0x80070057u; /* DIERR_INVALIDPARAM */
         else { int kb=kind==0x6f1d2b61u;
@@ -2468,7 +2468,7 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
         uint32_t prop=arg(c,1),hdr=arg(c,2);
         if(prop>0xffffu||!gok(c,hdr,16)) ret=0x80070057u;
         else if(method==6){ /* SetProperty */
-            if(prop==1&&gok(c,hdr+16,4))
+            if(prop==1&&gok(c,hdr,20)&&gok(c,arg(c,0),24)) /* phase145 */
                 mem_w32(c,arg(c,0)+20,mem_r32(c,hdr+16));
         } else { uint32_t sz=mem_r32(c,hdr);
             if(sz>=24&&gok(c,hdr,24)){
@@ -2477,23 +2477,23 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
                 else if(prop==5) mem_w32(c,hdr+16,0);
                 else if(prop==6) mem_w32(c,hdr+16,10000);
                 else if(prop==1) mem_w32(c,hdr+16,
-                                         mem_r32(c,arg(c,0)+20));
+                                         gok(c,arg(c,0),24)?mem_r32(c,arg(c,0)+20):0); /* phase145 */
                 else if(prop==2) mem_w32(c,hdr+16,0); /* DIPROPAXISMODE_REL */
                 else ret=0x80004001u; /* DIERR_UNSUPPORTED */
             } else ret=0x80070057u; }
     }
     else if(iface==1&&(method==7||method==8)){ /* Acquire/Unacquire */
         N24(di_acquire);
-        mem_w32(c,arg(c,0)+8,method==7?1:0);
+        if(gok(c,arg(c,0),12)) mem_w32(c,arg(c,0)+8,method==7?1:0); /* phase145 */
         ret=method==7?0:0; /* DI_OK / DI_NOEFFECT both 0/1: keep 0 */
     }
     else if(iface==1&&method==11){ /* SetDataFormat(DIDATAFORMAT*) */
         uint32_t fmt=arg(c,1);
         if(!gok(c,fmt,20)) ret=0x80070057u;
-        else mem_w32(c,arg(c,0)+12,mem_r32(c,fmt+12)); /* dwDataSize */
+        else if(gok(c,arg(c,0),16)) mem_w32(c,arg(c,0)+12,mem_r32(c,fmt+12)); /* dwDataSize, phase145 */
     }
     else if(iface==1&&method==14){ /* GetObjectInfo(inst,dwObj,dwHow) */
-        uint32_t out=arg(c,1),kind=mem_r32(c,arg(c,0)+4);
+        uint32_t out=arg(c,1),kind=gok(c,arg(c,0),8)?mem_r32(c,arg(c,0)+4):0 /* phase145 */;
         uint32_t sz=gok(c,out,4)?mem_r32(c,out):0;
         uint32_t n=sz<0x208?sz:0x208; /* phase141: capped
          * memset span must fit guest, not just 32B head */
@@ -2506,7 +2506,7 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
                     (n>32?n-32:0)<260?(n>32?n-32:0):260); }
     }
     else if(iface==1&&method==15){ /* GetDeviceInfo(DIDEVICEINSTANCE*) */
-        uint32_t out=arg(c,1),kind=mem_r32(c,arg(c,0)+4);
+        uint32_t out=arg(c,1),kind=gok(c,arg(c,0),8)?mem_r32(c,arg(c,0)+4):0 /* phase145 */;
         uint32_t sz=gok(c,out,4)?mem_r32(c,out):0;
         uint32_t n=sz<0x244?sz:0x244; /* phase141 */
         if(!gok(c,out,40)||sz<40||!gok(c,out,n))
@@ -2535,14 +2535,14 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
         /* Census only: state still served unacquired (guarded
          * proven poll path), but the verdict now proves whether
          * the guest ever Acquires. */
-        if(!mem_r32(c,arg(c,0)+8)) N24(di_state_unacquired);
+        if(!gok(c,arg(c,0),12)||!mem_r32(c,arg(c,0)+8)) N24(di_state_unacquired); /* phase145 */
         uint32_t sz=arg(c,1),out=arg(c,2); if(sz>1024)sz=1024;
         if(gok(c,out,sz)) memset(c->mem+out,0,sz);
         /* Phase 29: fill from AC4Input bridge (touch/controller shapes).
          * Zero default state keeps host census identical; synthetic
          * injection below overlays on top for discovery runs. */
         if(gok(c,out,sz)){
-            uint32_t kind0=mem_r32(c,arg(c,0)+4);
+            uint32_t kind0=gok(c,arg(c,0),8)?mem_r32(c,arg(c,0)+4):0 /* phase145 */;
             if(kind0==0x6f1d2b61u&&sz>=256)
                 ac4_input_fill_keyboard(c->mem+out);
             else if(kind0==0x6f1d2b60u&&sz>=20)
@@ -2615,7 +2615,7 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
               inj_nkeys,inj_nclick,inj_click_none?"(none)":"",inj_npad,
               inject_hold,inj2_after); }
         if(inject_at>=0&&gok(c,out,sz)){
-            uint32_t kind=mem_r32(c,arg(c,0)+4);
+            uint32_t kind=gok(c,arg(c,0),8)?mem_r32(c,arg(c,0)+4):0 /* phase145 */;
             if(kind==0x6f1d2b61u&&sz>=256){ /* keyboard */
                 kb_polls++; inj36_kb_polls=kb_polls;
                 /* Phase 38 state-driven confirm (AC4_INJECT_STATE38=1,
