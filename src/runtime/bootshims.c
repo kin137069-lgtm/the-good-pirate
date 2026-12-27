@@ -2140,11 +2140,17 @@ static void audio_dispatch(Cpu*c,int iface,int method){
         fprintf(stderr,"[audio]   volume=%g op=0x%x\n",arg_f32(c,1),arg(c,2));
     uint32_t ret=0;
     if(audiocb_getstate(c,iface,method)){ /* phase 33: real state, ON only */ }
-    else if(method==0){ if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),arg(c,0)); }
+    else if(method==0){ /* phase161 */
+        if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),arg(c,0));
+        else ret=0x80004003u; }
     else if(method==1||method==2) ret=2;
     else if(M->out_arg>=0&&M->out_iface>=0){
         uint32_t out=arg(c,1+M->out_arg);
-        if(gok(c,out,4)) mem_w32(c,out,audio_new(c,M->out_iface));
+        if(!gok(c,out,4)) ret=0x80004003u; /* phase161 */
+        else { uint32_t obj=audio_new(c,M->out_iface);
+            mem_w32(c,out,obj);
+            if(!obj) /* ac4_metal_com_publish_ok */
+                ret=0x8007000eu; }
     }
     else if(M->out_arg>=0){ /* scalar/struct out: zero exact size */
         uint32_t out=arg(c,1+M->out_arg); uint32_t sz=4;
@@ -2451,7 +2457,11 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
     }
     else if(M->out_arg>=0&&M->out_iface>=0){
         uint32_t out=arg(c,1+M->out_arg);
-        if(gok(c,out,4)) mem_w32(c,out,dinput_new_iface(c,M->out_iface));
+        if(!gok(c,out,4)) ret=0x80004003u; /* phase161 */
+        else { uint32_t obj=dinput_new_iface(c,M->out_iface);
+            mem_w32(c,out,obj);
+            if(!obj) /* ac4_metal_com_publish_ok */
+                ret=0x8007000eu; }
     }
     else if(iface==1&&method==3){ /* GetCapabilities(DIDEVCAPS*) */
         N24(di_caps);
@@ -2993,8 +3003,10 @@ void ac4_boot_CoCreateInstance(Cpu*c){
     else if(guid_eq(c,arg(c,0),xaudio2)) iface=3;
     if(iface<0){ if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),0);
         ret_s(c,0x80004002u,5); return; } /* E_NOINTERFACE, honest */
-    if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),audio_new(c,iface));
-    ret_s(c,0,5); }
+    if(!gok(c,arg(c,4),4)){ ret_s(c,0x80004003u,5); return; }
+    { uint32_t obj=audio_new(c,iface); /* phase161 */
+      mem_w32(c,arg(c,4),obj);
+      ret_s(c,obj?0:0x8007000eu,5); /* ac4_metal_com_publish_ok */ } }
 void ac4_boot_OLEAUT32_Ordinal2(Cpu*c){ /* SysAllocString */
     char s[512]; gwstr(c,arg(c,0),s,sizeof s);
     uint32_t len=(uint32_t)strlen(s);
@@ -3075,7 +3087,9 @@ static void d3d9_dispatch(Cpu*c,int iface,int method){
     fprintf(stderr,"[d3d9] %s::%s this=0x%x args=%08x %08x %08x %08x\n",
         I->name,M->name,arg(c,0),arg(c,1),arg(c,2),arg(c,3),arg(c,4));
     uint32_t ret=0;
-    if(method==0){ if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),arg(c,0)); }
+    if(method==0){ /* phase161 */
+        if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),arg(c,0));
+        else ret=0x80004003u; }
     else if(method==1||method==2) ret=2;
     else if(iface==0&&method==4) ret=1;              /* adapter count */
     else if(iface==0&&method==6) ret=1;              /* mode count */
@@ -3086,7 +3100,11 @@ static void d3d9_dispatch(Cpu*c,int iface,int method){
             mem_w32(c,out+8,60); mem_w32(c,out+12,22); } }
     else if(M->out_iface>=0){
         uint32_t out=arg(c,1+M->out_arg);
-        if(gok(c,out,4)) mem_w32(c,out,d3d9_new(c,M->out_iface)); }
+        if(!gok(c,out,4)) ret=0x80004003u; /* phase161 */
+        else { uint32_t obj=d3d9_new(c,M->out_iface);
+            mem_w32(c,out,obj);
+            if(!obj) /* ac4_metal_com_publish_ok */
+                ret=0x8007000eu; } }
     else if(M->out_arg>=0){
         uint32_t out=arg(c,1+M->out_arg);
         if(gok(c,out,64)) memset(c->mem+out,0,64); }

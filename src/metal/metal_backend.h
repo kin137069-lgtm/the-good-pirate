@@ -1416,6 +1416,18 @@ static inline int ac4_metal_capped_struct_ok(
         uint32_t declared,uint32_t cap){
     uint32_t span=declared<cap?declared:cap;
     return ptr&&(uint64_t)ptr+span<=mem_size; }
+/* Phase161: COM object publish gate. CoCreateInstance
+ * and the audio/DirectInput/D3D9 out-interface paths
+ * returned S_OK even when the guest out pointer did
+ * not fit guest memory (nothing written, guest then
+ * dereferences garbage) or the object alloc failed
+ * (*out=0 published as success, phase155/159 class).
+ * Publish only when the out span fits and the object
+ * exists; callers take E_POINTER / E_OUTOFMEMORY.
+ * Normal path exact prior. */
+static inline int ac4_metal_com_publish_ok(
+        int out_fits,uint32_t obj){
+    return out_fits&&obj; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

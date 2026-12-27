@@ -426,6 +426,12 @@ int main(void){
  assert(ac4_metal_capped_struct_ok(8192-100,8192,100,424)==1);
  assert(ac4_metal_capped_struct_ok(8192-104,8192,9999,104)==1);
  assert(ac4_metal_capped_struct_ok(0,8192,424,424)==0);
+ /* phase161 COM publish gate: out must fit and the
+  * object must exist; either failure is not S_OK. */
+ assert(ac4_metal_com_publish_ok(1,0x1000)==1);
+ assert(ac4_metal_com_publish_ok(0,0x1000)==0);
+ assert(ac4_metal_com_publish_ok(1,0)==0);
+ assert(ac4_metal_com_publish_ok(0,0)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
