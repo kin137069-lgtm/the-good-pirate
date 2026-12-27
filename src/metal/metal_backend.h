@@ -1324,6 +1324,18 @@ static inline uint32_t ac4_metal_mip_dim(
         uint32_t dim,uint32_t mip){
     if(mip>=32) return 1;
     dim>>=mip; return dim?dim:1; }
+/* Phase138: bind-array count bound by the slot table.
+ * replay() caps CB14/SRV64/sampler16/UAV64/VB16, but the
+ * ctx_set_* entries copied the RAW guest count of handles
+ * (plus VB strides/offsets) into the Cmd first: a huge n
+ * read the guest arrays out of bounds and allocated a huge
+ * Cmd for entries replay could only drop. RT/VP/SC/RT_UAV
+ * already cap at entry. In-range (slot+n<=cap) exact prior;
+ * slot at/past cap binds nothing, as replay did. */
+static inline uint32_t ac4_metal_bind_count(
+        uint32_t slot,uint32_t n,uint32_t cap){
+    if(slot>=cap) return 0;
+    return n<cap-slot?n:cap-slot; }
 /* Phase132: UpdateSubresource bytesPerImage bound by the
  * guest bytes actually supplied. The pitch/bytes check
  * admits a tight last row (bytes = pitch*(h-1)+row), but

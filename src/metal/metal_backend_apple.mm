@@ -7111,19 +7111,23 @@ void ac4_metal_ctx_set_shader(Ac4MetalHandle ctx, int stage, Ac4MetalHandle sh) 
 }
 void ac4_metal_ctx_set_cbuffers(Ac4MetalHandle ctx, int stage, uint32_t slot,
                                 const Ac4MetalHandle *bufs, uint32_t n) {
-    AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_CB, stage, slot, bufs, n));
+    AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_CB, stage, slot, bufs,
+        ac4_metal_bind_count(slot, n, 14))); /* phase138 */
 }
 void ac4_metal_ctx_set_srvs(Ac4MetalHandle ctx, int stage, uint32_t slot,
                             const Ac4MetalHandle *views, uint32_t n) {
-    AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_SRV, stage, slot, views, n));
+    AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_SRV, stage, slot, views,
+        ac4_metal_bind_count(slot, n, 64))); /* phase138 */
 }
 void ac4_metal_ctx_set_samplers(Ac4MetalHandle ctx, int stage, uint32_t slot,
                                 const Ac4MetalHandle *states, uint32_t n) {
-    AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_SAMPLER, stage, slot, states, n));
+    AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_SAMPLER, stage, slot, states,
+        ac4_metal_bind_count(slot, n, 16))); /* phase138 */
 }
 void ac4_metal_ctx_set_uavs(Ac4MetalHandle ctx, uint32_t slot,
                             const Ac4MetalHandle *views, uint32_t n) {
-    AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_UAV, AC4_STAGE_CS, slot, views, n));
+    AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_UAV, AC4_STAGE_CS, slot, views,
+        ac4_metal_bind_count(slot, n, 64))); /* phase138 */
 }
 void ac4_metal_ctx_note_uav_init_counts(Ac4MetalHandle ctx,
                                         uint32_t nonneg) {
@@ -7212,6 +7216,7 @@ void ac4_metal_ctx_set_vertex_buffers(Ac4MetalHandle ctx, uint32_t slot,
     const Ac4MetalHandle *bufs, const uint32_t *strides,
     const uint32_t *offsets, uint32_t n) {
     AC4_LOCK();
+    n = ac4_metal_bind_count(slot, n, 16); /* phase138 */
     Cmd cmd = make_cmd(CT_VB, 0, slot, bufs, n);
     for (uint32_t i = 0; i < n; i++) cmd.words.push_back(strides ? strides[i] : 0);
     for (uint32_t i = 0; i < n; i++) cmd.words.push_back(offsets ? offsets[i] : 0);

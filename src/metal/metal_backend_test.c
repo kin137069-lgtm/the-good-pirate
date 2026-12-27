@@ -228,6 +228,17 @@ int main(void){
    { Ac4TexSubInit tiny[1]={{a0,0,0,0}};
      assert(ac4_metal_astc_validate_subs(AC4_MTL_ASTC_6x6,
          0xffffffffu,64,1,1,tiny,1,&vb)==0); } }
+ /* phase138 bind count: in-range exact, tail past the
+  * slot table dropped at entry, slot at/past cap = 0
+  * (CB14/SRV64/sampler16/UAV64/VB16 as replay caps). */
+ assert(ac4_metal_bind_count(0,14,14)==14);
+ assert(ac4_metal_bind_count(10,4,14)==4);
+ assert(ac4_metal_bind_count(10,0xffffffffu,14)==4);
+ assert(ac4_metal_bind_count(14,4,14)==0);
+ assert(ac4_metal_bind_count(0xffffffffu,4,64)==0);
+ assert(ac4_metal_bind_count(60,64,64)==4);
+ assert(ac4_metal_bind_count(15,16,16)==1);
+ assert(ac4_metal_bind_count(0,0,16)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
