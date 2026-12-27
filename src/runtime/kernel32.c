@@ -3723,6 +3723,16 @@ void ac4_k32_SetFileAttributesA(Cpu*c){ char p[1024];
 void ac4_k32_GetFileTime(Cpu*c){
     Handle*hd=file_pin(arg(c,0),NULL,0);
     if(!hd){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,4); return; }
+    /* phase180: ac4_metal_filetime_ptrs_ok inlined;
+     * NULL FILETIME outs are legal, a non-NULL out
+     * truncated at guest end was skipped with TRUE
+     * returned (guest reads garbage times). */
+    if((arg(c,1)&&!guest_ok(c,arg(c,1),8))||
+       (arg(c,2)&&!guest_ok(c,arg(c,2),8))||
+       (arg(c,3)&&!guest_ok(c,arg(c,3),8))){
+        file_unpin(hd);
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,4); return; }
     if(hd->f&&acc_can_write(hd->access)) fflush(hd->f);
     struct stat st;
     int ok=hd->is_dir?stat(hd->hostpath,&st)==0
@@ -3742,6 +3752,15 @@ void ac4_k32_SetFileTime(Cpu*c){
      * files are never touched. */
     Handle*hd=file_pin(arg(c,0),NULL,0);
     if(!hd){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,4); return; }
+    /* phase180: same optional-pointer bound as
+     * GetFileTime; a truncated non-NULL FILETIME
+     * was ignored with TRUE returned. */
+    if((arg(c,1)&&!guest_ok(c,arg(c,1),8))||
+       (arg(c,2)&&!guest_ok(c,arg(c,2),8))||
+       (arg(c,3)&&!guest_ok(c,arg(c,3),8))){
+        file_unpin(hd);
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,4); return; }
     char hostpath[1024];
     snprintf(hostpath,sizeof hostpath,"%s",hd->hostpath);
     if(hd->f&&acc_can_write(hd->access)) fflush(hd->f);

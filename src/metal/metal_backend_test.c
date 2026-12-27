@@ -579,6 +579,15 @@ int main(void){
  assert(ac4_metal_file_attrs_ok(0x10)==1);
  assert(ac4_metal_file_attrs_ok(0x01)==1);
  assert(ac4_metal_file_attrs_ok(0xffffffffu)==0);
+ /* phase180 filetime ptrs: NULL legal, non-NULL
+  * must fit (fit_mask bit per pointer). */
+ assert(ac4_metal_filetime_ptrs_ok(0,0,0,0)==1);
+ assert(ac4_metal_filetime_ptrs_ok(0x1000,0,0,1)==1);
+ assert(ac4_metal_filetime_ptrs_ok(0x1000,0,0,0)==0);
+ assert(ac4_metal_filetime_ptrs_ok(0,0x1000,0x2000,6)==1);
+ assert(ac4_metal_filetime_ptrs_ok(0,0x1000,0x2000,2)==0);
+ assert(ac4_metal_filetime_ptrs_ok(0x1000,0x2000,0x3000,7)==1);
+ assert(ac4_metal_filetime_ptrs_ok(0x1000,0x2000,0x3000,5)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

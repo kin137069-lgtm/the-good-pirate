@@ -1686,6 +1686,21 @@ static inline int ac4_metal_std_handle_ok(
 static inline int ac4_metal_file_attrs_ok(
         uint32_t attrs){
     return attrs!=0xffffffffu; }
+/* Phase180: GetFileTime/SetFileTime FILETIME
+ * pointers are optional (NULL is legal), but a
+ * non-NULL pointer truncated at guest end was
+ * silently skipped/ignored while TRUE was
+ * returned, leaving the guest to read garbage
+ * times or believe a time was applied. Success
+ * now needs every non-NULL pointer's 8-byte span
+ * to fit guest memory (fit_mask bit i = pointer
+ * i fits); NULL/valid pointers exact prior. */
+static inline int ac4_metal_filetime_ptrs_ok(
+        uint32_t p1,uint32_t p2,uint32_t p3,
+        uint32_t fit_mask){
+    return (!p1||(fit_mask&1u)) &&
+           (!p2||(fit_mask&2u)) &&
+           (!p3||(fit_mask&4u)); }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
