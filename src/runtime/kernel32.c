@@ -3494,6 +3494,12 @@ void ac4_k32_GlobalMemoryStatusEx(Cpu*c){ uint32_t buf=arg(c,0);
         mem_w64(c,buf+40,0x80000000ull); mem_w64(c,buf+48,0x60000000ull); }
     ret_stdcall(c,1,1); }
 void ac4_k32_IsWow64Process(Cpu*c){
+    /* phase183: ac4_metal_wow64_process_ok inlined;
+     * was TRUE for any handle. Only the
+     * GetCurrentProcess pseudo handle is a process
+     * handle here, else FALSE/ERROR_INVALID_HANDLE. */
+    if(arg(c,0)!=0xffffffffu){
+        set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,2); return; }
     if(!guest_ok(c,arg(c,1),4)){ /* phase167 required out */
         set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
     mem_w32(c,arg(c,1),0); ret_stdcall(c,1,2); }

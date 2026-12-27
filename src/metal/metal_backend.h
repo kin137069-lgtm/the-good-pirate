@@ -1724,6 +1724,17 @@ static inline int ac4_metal_env_name_ok(
 static inline int ac4_metal_thread_boost_ok(
         int is_pseudo_current,int is_thread_handle){
     return is_pseudo_current || is_thread_handle; }
+/* Phase183: IsWow64Process returned TRUE for every
+ * process handle, including NULL, file/thread
+ * handles and garbage, but the only process handle
+ * this runtime issues is the GetCurrentProcess
+ * pseudo handle; Windows fails ERROR_INVALID_HANDLE
+ * for a non-process handle, so the guest believed
+ * it had queried a process that does not exist.
+ * Pseudo handle + fitting out exact prior. */
+static inline int ac4_metal_wow64_process_ok(
+        int is_pseudo_current,int out_fits){
+    return is_pseudo_current && out_fits; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
