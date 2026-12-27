@@ -1488,6 +1488,22 @@ static inline int ac4_metal_required_outs_ok(
 static inline int ac4_metal_second_out_ok(
         int has_second,int second_fits){
     return !has_second||second_fits; }
+/* Phase166: required-out success gate, kernel32.
+ * GetDiskFreeSpaceA/W (four [out] DWORDs, not
+ * optional unlike the Ex form), GetProcessAffinityMask
+ * (two [out] masks) returned TRUE, and FormatMessageA
+ * ALLOCATE_BUFFER returned the length, even when a
+ * required out was null or ended before its 4-byte
+ * span fit guest memory, so nothing was written and
+ * the guest read garbage as success; FormatMessageA
+ * also returned the length when its alloc failed and
+ * lost the alloc when the out did not fit. Success
+ * needs every required out to fit (unused slots pass
+ * 1) and, for FormatMessageA, the alloc to exist;
+ * normal path exact prior. */
+static inline int ac4_metal_required_outs4_ok(
+        int a_fits,int b_fits,int c_fits,int d_fits){
+    return a_fits&&b_fits&&c_fits&&d_fits; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

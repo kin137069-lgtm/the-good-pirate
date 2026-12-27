@@ -3480,14 +3480,21 @@ void ac4_k32_GetTempPathW(Cpu*c){ const char*s="C:\\AC4\\save\\";
         ret_stdcall(c,(uint32_t)strlen(s)+1,2); return; }
     guest_put_wstr(c,arg(c,1),s,arg(c,0));
     ret_stdcall(c,(uint32_t)strlen(s),2); }
-static void diskfree_common(Cpu*c,int base){
-    if(guest_ok(c,arg(c,base),4)) mem_w32(c,arg(c,base),8);
-    if(guest_ok(c,arg(c,base+1),4)) mem_w32(c,arg(c,base+1),512);
-    if(guest_ok(c,arg(c,base+2),4)) mem_w32(c,arg(c,base+2),0x400000);
-    if(guest_ok(c,arg(c,base+3),4)) mem_w32(c,arg(c,base+3),0x800000);
-}
-void ac4_k32_GetDiskFreeSpaceA(Cpu*c){ diskfree_common(c,1); ret_stdcall(c,1,5); }
-void ac4_k32_GetDiskFreeSpaceW(Cpu*c){ diskfree_common(c,1); ret_stdcall(c,1,5); }
+static int diskfree_common(Cpu*c,int base){
+    /* phase166: ac4_metal_required_outs4_ok, inlined
+     * via guest_ok; all four outs are required, so a
+     * null/truncated out fails instead of TRUE+garbage. */
+    int a=guest_ok(c,arg(c,base),4),b=guest_ok(c,arg(c,base+1),4),
+        d=guest_ok(c,arg(c,base+2),4),e=guest_ok(c,arg(c,base+3),4);
+    if(a) mem_w32(c,arg(c,base),8);
+    if(b) mem_w32(c,arg(c,base+1),512);
+    if(d) mem_w32(c,arg(c,base+2),0x400000);
+    if(e) mem_w32(c,arg(c,base+3),0x800000);
+    return a&&b&&d&&e; }
+void ac4_k32_GetDiskFreeSpaceA(Cpu*c){ int ok=diskfree_common(c,1);
+    if(!ok) set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,ok?1:0,5); }
+void ac4_k32_GetDiskFreeSpaceW(Cpu*c){ int ok=diskfree_common(c,1);
+    if(!ok) set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,ok?1:0,5); }
 void ac4_k32_GetDriveTypeA(Cpu*c){ ret_stdcall(c,3,1); }
 void ac4_k32_GetDriveTypeW(Cpu*c){ ret_stdcall(c,3,1); }
 void ac4_k32_GetLogicalDriveStringsA(Cpu*c){
@@ -3499,18 +3506,25 @@ void ac4_k32_FormatMessageA(Cpu*c){
     uint32_t flags=arg(c,0),buf=arg(c,4),size=arg(c,5);
     char msg[128]; snprintf(msg,sizeof msg,"AC4 error %u",arg(c,2));
     uint32_t len=(uint32_t)strlen(msg);
-    if(flags&0x100){ uint32_t p=heap_alloc_raw(c,len+1,0);
-        if(p){ guest_put_str(c,p,msg,len+1);
-            if(guest_ok(c,buf,4)) mem_w32(c,buf,p); } /* phase154 */
+    if(flags&0x100){ /* phase166: buf out + alloc gate */
+        if(!guest_ok(c,buf,4)){ set_err(c,ERR_INVALID_PARAMETER);
+            ret_stdcall(c,0,7); return; }
+        uint32_t p=heap_alloc_raw(c,len+1,0);
+        if(!p){ set_err(c,ERR_NOT_ENOUGH_MEMORY);
+            ret_stdcall(c,0,7); return; }
+        guest_put_str(c,p,msg,len+1); mem_w32(c,buf,p);
         ret_stdcall(c,len,7); return; }
     if(buf&&size>len) guest_put_str(c,buf,msg,size);
     ret_stdcall(c,len,7); }
 void ac4_k32_AreFileApisANSI(Cpu*c){ ret_stdcall(c,1,0); }
 void ac4_k32_DebugBreak(Cpu*c){ fprintf(stderr,"AC4 DebugBreak (ignored)\n"); ret_stdcall(c,0,0); }
 void ac4_k32_GetProcessAffinityMask(Cpu*c){
-    if(guest_ok(c,arg(c,1),4)) mem_w32(c,arg(c,1),0x3f);
-    if(guest_ok(c,arg(c,2),4)) mem_w32(c,arg(c,2),0x3f);
-    ret_stdcall(c,1,3); }
+    /* phase166: both mask outs required (see above). */
+    int a=guest_ok(c,arg(c,1),4),b=guest_ok(c,arg(c,2),4);
+    if(a) mem_w32(c,arg(c,1),0x3f);
+    if(b) mem_w32(c,arg(c,2),0x3f);
+    if(!(a&&b)) set_err(c,ERR_INVALID_PARAMETER);
+    ret_stdcall(c,(a&&b)?1:0,3); }
 void ac4_k32_SetProcessAffinityMask(Cpu*c){ ret_stdcall(c,1,2); }
 void ac4_k32_SetThreadAffinityMask(Cpu*c){
     if(log_sample(1,7,70))
