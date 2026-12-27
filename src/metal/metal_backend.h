@@ -1353,6 +1353,18 @@ static inline uint64_t ac4_metal_span_bytes(
 static inline int ac4_metal_guest_span_ok(
         uint32_t addr,uint64_t bytes,uint64_t mem_size){
     return addr&&(uint64_t)addr+bytes<=mem_size; }
+/* Phase156: ini name-list guest bound. kernel32
+ * ini_put_names trusted the guest cap (WCHARs) with
+ * no guest check at all, so a buf near/past guest
+ * end wrote the double-null name list past guest
+ * memory host-side. Cap is clamped to the WCHARs
+ * that fit; normal buf/cap exact prior, bad buf
+ * writes nothing and returns the existing 0. */
+static inline uint32_t ac4_metal_wchar_cap(
+        uint32_t addr,uint32_t cap,uint64_t mem_size){
+    if(!addr||(uint64_t)addr>=mem_size) return 0;
+    uint64_t fit=(mem_size-addr)/2;
+    return (uint64_t)cap>fit?(uint32_t)fit:cap; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

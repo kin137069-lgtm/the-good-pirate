@@ -3959,7 +3959,13 @@ static int ini_flush(const IniDoc*d,const char*write_host){
  * chars copied excluding the final null; buffer too small -> size-2. */
 static uint32_t ini_put_names(Cpu*c,uint32_t buf,uint32_t cap,
                               char**names,int n){
-    if(!buf||cap<2) return 0;
+    /* phase156: cap was trusted with no guest check, so a
+     * buf near/past guest end wrote the name list past
+     * guest memory. Clamp cap (WCHARs) to what fits. */
+    if(!buf||buf>=c->mem_size) return 0;
+    { uint64_t fit=(c->mem_size-buf)/2;
+      if((uint64_t)cap>fit) cap=(uint32_t)fit; }
+    if(cap<2) return 0;
     uint32_t pos=0; int truncated=0;
     for(int i=0;i<n;i++){ uint32_t l=(uint32_t)strlen(names[i]);
         if(pos+l+2>cap){ truncated=1; break; }
