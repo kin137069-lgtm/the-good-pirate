@@ -1031,8 +1031,18 @@ void ac4_boot_RegCloseKey(Cpu*c){
         reg_handles[i].used=0; ret_s(c,0,1); return; }
     B22(reg_bad); ret_s(c,6,1); }
 void ac4_boot_RegisterEventSourceA(Cpu*c){ ret_s(c,0x70002,2); }
-void ac4_boot_DeregisterEventSource(Cpu*c){ ret_s(c,1,1); }
-void ac4_boot_ReportEventA(Cpu*c){ ret_s(c,1,9); }
+void ac4_boot_DeregisterEventSource(Cpu*c){
+    /* phase192: ac4_metal_event_source_ok inlined;
+     * was TRUE for any handle. Only the issued
+     * 0x70002 handle counts. */
+    if(arg(c,0)!=0x70002u){ set_last_err(c,6);
+        ret_s(c,0,1); return; }
+    ret_s(c,1,1); }
+void ac4_boot_ReportEventA(Cpu*c){
+    /* phase192: same issued-handle bound. */
+    if(arg(c,0)!=0x70002u){ set_last_err(c,6);
+        ret_s(c,0,9); return; }
+    ret_s(c,1,9); }
 
 /* ---- SHELL32 / GDI32 / VERSION / misc stdcall ---- */
 void ac4_boot_SHGetSpecialFolderPathW(Cpu*c){

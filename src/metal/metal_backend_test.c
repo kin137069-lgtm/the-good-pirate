@@ -641,6 +641,10 @@ int main(void){
  /* phase191 free env strings: valid block only. */
  assert(ac4_metal_free_env_strings_ok(1)==1);
  assert(ac4_metal_free_env_strings_ok(0)==0);
+ /* phase192 event source: issued handle only. */
+ assert(ac4_metal_event_source_ok(0x70002u)==1);
+ assert(ac4_metal_event_source_ok(0)==0);
+ assert(ac4_metal_event_source_ok(0x70003u)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

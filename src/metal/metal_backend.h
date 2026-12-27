@@ -1830,6 +1830,16 @@ static inline int ac4_metal_enum_locales_ok(
 static inline int ac4_metal_free_env_strings_ok(
         int block_valid){
     return block_valid; }
+/* Phase192: DeregisterEventSource and ReportEventA
+ * returned TRUE for every handle, including NULL and
+ * garbage, but the only event-source handle this
+ * runtime issues is 0x70002 from RegisterEventSourceA.
+ * Success now needs that handle; anything else fails
+ * FALSE/ERROR_INVALID_HANDLE, and the issued handle
+ * keeps exact prior TRUE. */
+static inline int ac4_metal_event_source_ok(
+        unsigned handle){
+    return handle==0x70002u; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
