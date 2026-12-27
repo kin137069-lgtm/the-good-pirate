@@ -212,6 +212,22 @@ int main(void){
         ac4_metal_astc_tex_bytes(640,360,32,1,6));
  assert(ac4_metal_tex3d_chain_bytes(64,64,64,0xffffffffu,4)==
         ac4_metal_tex3d_chain_bytes(64,64,64,32,4));
+ /* phase137 ASTC validate raw guest geometry: in-range
+  * tight 64x64/6x6 chain exact (1936+576+144); product
+  * wrap (mips=2^31+1 x slices=2 == nsubs2 in uint32)
+  * rejected instead of reading subs OOB; w=2^32-1 row
+  * no longer wraps to a tiny valid sub. */
+ { static unsigned char a0[1936],a1[576],a2[144];
+   Ac4TexSubInit subs[3]={{a0,sizeof a0,176,1936},
+     {a1,sizeof a1,96,576},{a2,sizeof a2,48,144}};
+   uint64_t vb=0;
+   assert(ac4_metal_astc_validate_subs(AC4_MTL_ASTC_6x6,
+       64,64,3,1,subs,3,&vb)==1&&vb==2656);
+   assert(ac4_metal_astc_validate_subs(AC4_MTL_ASTC_6x6,
+       64,64,0x80000001u,2,subs,2,&vb)==0&&vb==0);
+   { Ac4TexSubInit tiny[1]={{a0,0,0,0}};
+     assert(ac4_metal_astc_validate_subs(AC4_MTL_ASTC_6x6,
+         0xffffffffu,64,1,1,tiny,1,&vb)==0); } }
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
