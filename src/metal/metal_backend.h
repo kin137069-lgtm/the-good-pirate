@@ -1999,6 +1999,18 @@ static inline int ac4_metal_wgl_ok(
     if(op==1) return !ctx||(ctx==issued&&dc_known);
     if(op==2) return ctx==issued;
     return 0; }
+/* Phase215: glGetString returned the string for every
+ * name, including enums that do not exist, so the
+ * guest believed a bogus query had a real answer.
+ * Only GL_VENDOR(0x1f00)/RENDERER(0x1f01)/VERSION
+ * (0x1f02)/EXTENSIONS(0x1f03)/SHADING_LANGUAGE_
+ * VERSION(0x8b8c) exist; anything else fails NULL.
+ * Valid names are exact prior. */
+static inline int ac4_metal_gl_string_name_ok(
+        unsigned name){
+    return name==0x1f00u||name==0x1f01u||
+           name==0x1f02u||name==0x1f03u||
+           name==0x8b8cu; }
 /* Phase204: LoadIconA/LoadCursorA/LoadImageA returned
  * a handle for every resource name, including NULL
  * and guest-unreadable/unterminated strings, so the

@@ -3646,7 +3646,14 @@ void ac4_boot_wglDeleteContext(Cpu*c){
     int ok=arg(c,0)==0x80001u;
     if(!ok) set_last_err(c,6);
     ret_s(c,ok?1:0,1); }
-void ac4_boot_glGetString(Cpu*c){ ret_s(c,guest_dup(c,"AC4 Metal"),1); }
+void ac4_boot_glGetString(Cpu*c){
+    /* phase215: ac4_metal_gl_string_name_ok inlined;
+     * was the string for every name incl. bogus enums.
+     * Valid GL string names exact prior. */
+    uint32_t n=arg(c,0);
+    int ok=n==0x1f00u||n==0x1f01u||n==0x1f02u||
+           n==0x1f03u||n==0x8b8cu;
+    ret_s(c,ok?guest_dup(c,"AC4 Metal"):0,1); }
 
 /* ---- GFSDK (cdecl, generic success) ---- */
 static Ac4BinkStats bink_stats; /* fwd: defined with Bink state */

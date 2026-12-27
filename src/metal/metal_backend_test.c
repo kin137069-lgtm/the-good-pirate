@@ -704,6 +704,15 @@ int main(void){
  assert(ac4_metal_device_notify_register_ok(1,1,2)==0);
  assert(ac4_metal_device_notify_register_ok(1,1,8)==0);
  assert(ac4_metal_device_notify_register_ok(1,1,0xffffffffu)==0);
+ /* phase215 glGetString: documented string names only. */
+ assert(ac4_metal_gl_string_name_ok(0x1f00u)==1);
+ assert(ac4_metal_gl_string_name_ok(0x1f01u)==1);
+ assert(ac4_metal_gl_string_name_ok(0x1f02u)==1);
+ assert(ac4_metal_gl_string_name_ok(0x1f03u)==1);
+ assert(ac4_metal_gl_string_name_ok(0x8b8cu)==1);
+ assert(ac4_metal_gl_string_name_ok(0)==0);
+ assert(ac4_metal_gl_string_name_ok(0x1f04u)==0);
+ assert(ac4_metal_gl_string_name_ok(0xffffffffu)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);
