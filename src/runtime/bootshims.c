@@ -1813,7 +1813,7 @@ static void audiocb_register_voice(Cpu*c){
     uint32_t ch=2, rate=48000, bits=32, tag=0xfffe, mask=0;
     if(gok(c,fmt,18)){ tag=mem_r16(c,fmt); ch=mem_r16(c,fmt+2);
         rate=mem_r32(c,fmt+4); bits=mem_r16(c,fmt+14);
-        if(tag==0xfffe&&gok(c,fmt+20,4)) mask=mem_r32(c,fmt+20); }
+        if(tag==0xfffe&&gok(c,fmt,24)) mask=mem_r32(c,fmt+20); /* phase146 */ }
     if(!ch) ch=2; if(!rate) rate=48000; if(!bits) bits=32;
     audiocb_lock();
     AudiocbVoice*v=audiocb_find(voice);
@@ -2108,7 +2108,7 @@ static void audio_dispatch(Cpu*c,int iface,int method){
         uint32_t f=arg(c,2);
         audio_src_fmt_tag=mem_r16(c,f); audio_src_channels=mem_r16(c,f+2);
         audio_src_rate=mem_r32(c,f+4); audio_src_bits=mem_r16(c,f+14);
-        audio_src_mask=(audio_src_fmt_tag==0xfffe&&gok(c,f+20,4))?
+        audio_src_mask=(audio_src_fmt_tag==0xfffe&&gok(c,f,24))? /* phase146 */
             mem_r32(c,f+20):0;
         audio_src_callback=arg(c,5);
         fprintf(stderr,"[audio]   source fmt tag=0x%x ch=%u rate=%u bits=%u "
@@ -2364,9 +2364,9 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
         * reuse after Release, heap slot is one 64B alloc. */
         N24(di_ref);
         uint32_t obj=arg(c,0);
-        int32_t rc=gok(c,obj+16,4)?(int32_t)mem_r32(c,obj+16):1;
+        int32_t rc=gok(c,obj,20)?(int32_t)mem_r32(c,obj+16):1; /* phase146 */
         rc+=method==1?1:-1; if(rc<0)rc=0;
-        if(gok(c,obj+16,4)) mem_w32(c,obj+16,(uint32_t)rc);
+        if(gok(c,obj,20)) mem_w32(c,obj+16,(uint32_t)rc); /* phase146 */
         ret=(uint32_t)rc; }
     else if(iface==0&&method==3){ /* CreateDevice(guid,ppv,unk) */
         N24(di_device);
@@ -2645,7 +2645,7 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
                     uint32_t vm=gok(c,0x2ac0ba8u,4)?
                         mem_r32(c,0x2ac0ba8u):0;
                     unsigned vmidx=0,vmdone=0;
-                    if(vm>=0x400000u&&gok(c,vm+0x40,4)){
+                    if(vm>=0x400000u&&gok(c,vm,0x44)){ /* phase146 */
                         vmidx=mem_r32(c,vm+0x1c); vmdone=c->mem[vm+0x23]; }
                     st38_menu_ready=st.present>0&&st.menu_streak>=150&&
                         st.tex>=400&&!bink38_attract_open&&vmdone==1;
@@ -4371,8 +4371,8 @@ void ac4_boot_getaddrinfo(Cpu*c){
     if(ai){ uint32_t hints=arg(c,2);
         mem_w32(c,ai,gok(c,hints,4)?mem_r32(c,hints):0);
         mem_w32(c,ai+4,2);                   /* ai_family */
-        mem_w32(c,ai+8,gok(c,hints+8,4)?mem_r32(c,hints+8):1);
-        mem_w32(c,ai+12,gok(c,hints+12,4)?mem_r32(c,hints+12):0);
+        mem_w32(c,ai+8,gok(c,hints,12)?mem_r32(c,hints+8):1); /* phase146 */
+        mem_w32(c,ai+12,gok(c,hints,16)?mem_r32(c,hints+12):0); /* phase146 */
         mem_w32(c,ai+16,16);                 /* ai_addrlen */
         mem_w32(c,ai+20,canon);              /* ai_canonname */
         mem_w32(c,ai+24,sa);                 /* ai_addr */

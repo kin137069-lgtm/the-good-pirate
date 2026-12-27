@@ -303,6 +303,19 @@ int main(void){
  assert(ac4_metal_capped_span_ok(0x1fe8,64,24,0x2000)==1);
  assert(ac4_metal_capped_span_ok(0x1fe9,64,24,0x2000)==0);
  assert(ac4_metal_capped_span_ok(0x1ffc,64,24,0x2000)==0);
+ /* phase146 offset-wrap: gok(ptr+off,4) wraps for
+  * ptr near 2^32 (0xfffffffcu+16=12 passes head check,
+  * reads/writes low guest); span form gok(ptr,off+4)
+  * rejects. Audio mask +20/24, DI refcount +16/20,
+  * hints +8/12 +12/16, vm +0x40/0x44. */
+ assert(ac4_metal_guest_span_ok(0x1fe8,24,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1fe9,24,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1fec,20,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1fed,20,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0xfffffffcu,20,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0xfffffff0u,24,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1fbc,0x44,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1fbd,0x44,0x2000)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
