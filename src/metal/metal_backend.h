@@ -2014,6 +2014,18 @@ static inline int ac4_metal_event_source_name_ok(
 static inline int ac4_metal_reg_name_ok(
         int name_present,int name_readable){
     return !name_present||name_readable; }
+/* phase207: CreateDCA driver name. NULL/empty and
+ * "DISPLAY" created the display DC exact prior, and
+ * other readable names already failed, but a present
+ * guest-unreadable or unterminated driver name was
+ * read as empty and also created the DC, so the
+ * guest believed a bogus driver existed. Present
+ * names must read and be empty or DISPLAY. */
+static inline int ac4_metal_create_dc_driver_ok(
+        int driver_present,int driver_readable,
+        int driver_empty_or_display){
+    return !driver_present||
+           (driver_readable&&driver_empty_or_display); }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){

@@ -1137,9 +1137,18 @@ void ac4_boot_ShellExecuteA(Cpu*c){
     fprintf(stderr,"AC4 ShellExecuteA %s (ignored)\n",f);
     ret_s(c,33,6); }
 void ac4_boot_CreateDCA(Cpu*c){
-    char drv[64]={0};
-    if(arg(c,0)) gstr(c,arg(c,0),drv,sizeof drv);
-    if(drv[0]&&!ci_eq_b(drv,"DISPLAY")){ B22(gdi_bad);
+    /* phase207: ac4_metal_create_dc_driver_ok
+     * inlined; was a DC for unreadable/unterminated
+     * driver names too (read as empty). NULL/empty/
+     * DISPLAY exact prior, other readable names
+     * already failed. */
+    char drv[64]={0}; int ok=1;
+    if(arg(c,0)){ int n=gstr(c,arg(c,0),drv,sizeof drv);
+        int readable=n>=63||(n>=0&&
+            gok(c,arg(c,0)+(uint32_t)n,1)&&
+            c->mem[arg(c,0)+(uint32_t)n]==0);
+        ok=readable&&(!drv[0]||ci_eq_b(drv,"DISPLAY")); }
+    if(!ok){ B22(gdi_bad);
         set_last_err(c,87); ret_s(c,0,4); return; }
     ret_s(c,dc_new(0,1),4); }
 void ac4_boot_DeleteDC(Cpu*c){
