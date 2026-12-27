@@ -1747,6 +1747,17 @@ static inline int ac4_metal_wow64_process_ok(
 static inline int ac4_metal_thread_setter_ok(
         int is_pseudo_current,int is_thread_handle){
     return is_pseudo_current || is_thread_handle; }
+/* Phase185: Get/SetProcessAffinityMask and
+ * SetPriorityClass ignored their handle entirely,
+ * reporting success for NULL, thread/file handles
+ * and garbage, but Windows requires a process
+ * handle and fails ERROR_INVALID_HANDLE otherwise.
+ * The only process handle this runtime issues is
+ * the GetCurrentProcess pseudo handle (phase183),
+ * so that alone succeeds; pseudo exact prior. */
+static inline int ac4_metal_process_handle_ok(
+        int is_pseudo_current){
+    return is_pseudo_current; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

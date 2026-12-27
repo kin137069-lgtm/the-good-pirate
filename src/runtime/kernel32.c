@@ -3593,6 +3593,12 @@ void ac4_k32_FormatMessageA(Cpu*c){
 void ac4_k32_AreFileApisANSI(Cpu*c){ ret_stdcall(c,1,0); }
 void ac4_k32_DebugBreak(Cpu*c){ fprintf(stderr,"AC4 DebugBreak (ignored)\n"); ret_stdcall(c,0,0); }
 void ac4_k32_GetProcessAffinityMask(Cpu*c){
+    /* phase185: ac4_metal_process_handle_ok inlined;
+     * was success for any handle. Only the
+     * GetCurrentProcess pseudo handle counts. */
+    if(arg(c,0)!=0xffffffffu){
+        set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,3); return; }
     /* phase166: both mask outs required (see above). */
     int a=guest_ok(c,arg(c,1),4),b=guest_ok(c,arg(c,2),4);
     if(a) mem_w32(c,arg(c,1),0x3f);
@@ -3600,6 +3606,10 @@ void ac4_k32_GetProcessAffinityMask(Cpu*c){
     if(!(a&&b)) set_err(c,ERR_INVALID_PARAMETER);
     ret_stdcall(c,(a&&b)?1:0,3); }
 void ac4_k32_SetProcessAffinityMask(Cpu*c){
+    /* phase185: process handle bound, see above. */
+    if(arg(c,0)!=0xffffffffu){
+        set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,2); return; }
     /* phase175: ac4_metal_affinity_mask_ok inlined;
      * was TRUE for mask 0 / outside system 0x3f. */
     if(!arg(c,1) || (arg(c,1)&~0x3fu)){
@@ -3656,6 +3666,10 @@ void ac4_k32_SetThreadPriorityBoost(Cpu*c){
         ret_stdcall(c,0,2); return; }
     ret_stdcall(c,1,2); }
 void ac4_k32_SetPriorityClass(Cpu*c){
+    /* phase185: process handle bound, see above. */
+    if(arg(c,0)!=0xffffffffu){
+        set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,2); return; }
     /* phase177: ac4_metal_priority_class_ok inlined;
      * was TRUE for any class value. */
     uint32_t cls=arg(c,1),bg=cls&0x300000u,
