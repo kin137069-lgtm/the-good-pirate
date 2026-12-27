@@ -4025,7 +4025,7 @@ void ac4_boot_BinkNextFrame(Cpu*c){ bink_count(5); uint32_t h=arg(c,0);
           if(s&&(s->flags&0x00010000u)&&fn>=frames&&frames>1){
               N24(bink_loop); mem_w32(c,h+12,1);
               s->decoded_frame=0; s->start_ms=mono_ms();
-              mem_w32(c,h+200,0);
+              if(gok(c,h,204)) mem_w32(c,h+200,0); /* phase143 */
           } else if(fn<=frames) mem_w32(c,h+12,fn+1); }
         /* Phase 36 log-only (gate ON): sampled progress so a
          * bounded A/B proves a long KB2 advances instead of
@@ -4033,7 +4033,10 @@ void ac4_boot_BinkNextFrame(Cpu*c){ bink_count(5); uint32_t h=arg(c,0);
         if(bink_kb2_on()&&frames>512&&(fn%512)==0)
             fprintf(stderr,"AC4 BinkNextFrame progress frame %u/%u\n",
                     fn,frames);
-        if(fn==frames&&!mem_r32(c,h+200)){ mem_w32(c,h+200,1);
+        /* phase143: end-flag at h+200 needs 204B span,
+         * head check above is only 20B */
+        if(fn==frames&&gok(c,h,204)&&!mem_r32(c,h+200)){
+            mem_w32(c,h+200,1);
             fprintf(stderr,"AC4 BinkNextFrame at end frame %u/%u\n",fn,frames); } }
     ret_s(c,0,1); }
 /* Phase 31: the setup calls below were silent, so no trace proves
@@ -4063,7 +4066,8 @@ void ac4_boot_BinkGoto(Cpu*c){ BINK_LOG1(7,"BinkGoto","h=0x%x frame=%u flags=0x%
      * keep the paused state (was silently unpaused). */
     if(s&&fn>s->frames){ fn=s->frames; N24(bink_goto_clamp); }
     if(gok(c,h,20)){ mem_w32(c,h+16,mem_r32(c,h+12));
-                     mem_w32(c,h+12,fn); mem_w32(c,h+200,0); }
+                     mem_w32(c,h+12,fn);
+                     if(gok(c,h,204)) mem_w32(c,h+200,0); } /* phase143 */
     if(s){ s->decoded_frame=0;
            /* Round6: rebase so frame fn is due NOW. The old
             * start=now made Wait block (fn-1) intervals

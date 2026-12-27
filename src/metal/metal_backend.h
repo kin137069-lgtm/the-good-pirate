@@ -1385,7 +1385,16 @@ static inline int ac4_metal_bstr_len_ok(
  * head check and wrote 16B / 164B / 36B past guest
  * memory. Sites now require the full field span;
  * normal structs exact prior, truncated ones take
- * the existing error 87 / skip that one field. */
+ * the existing error 87 / skip that one field.
+ * Phase143 same class in bootshims Bink: NextFrame
+ * and Goto checked gok(h,20) then read/wrote the
+ * end-flag at h+200 (204B span; real handle is a
+ * 256B heap alloc, so normal exact). A handle
+ * ending at guest end passed the head check and
+ * touched 184B past guest memory. The h+200
+ * accesses now require gok(h,204); head frame
+ * advance/seek exact prior, truncated handles
+ * skip only that flag. */
 static inline int ac4_metal_capped_span_ok(
         uint32_t addr,uint32_t sz,uint32_t cap,
         uint64_t mem_size){

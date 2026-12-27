@@ -282,6 +282,11 @@ int main(void){
  assert(ac4_metal_capped_span_ok(0x1fd8,104,40,0x2000)==1);
  assert(ac4_metal_capped_span_ok(0x1fd9,104,40,0x2000)==0);
  assert(ac4_metal_capped_span_ok(0x1ffc,104,40,0x2000)==0);
+ /* phase143 Bink end-flag span204: exact fit ok,
+  * one past and 20B-head-at-guest-end rejected. */
+ assert(ac4_metal_capped_span_ok(0x1f34,256,204,0x2000)==1);
+ assert(ac4_metal_capped_span_ok(0x1f35,256,204,0x2000)==0);
+ assert(ac4_metal_capped_span_ok(0x1fec,256,204,0x2000)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
