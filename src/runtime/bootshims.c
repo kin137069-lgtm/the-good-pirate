@@ -867,6 +867,11 @@ void ac4_boot_GetWindowPlacement(Cpu*c){
     ret_s(c,1,2); }
 void ac4_boot_EnumDisplayDevicesA(Cpu*c){
     uint32_t dev=arg(c,2);
+    /* phase221: ac4_metal_enum_display_flags_ok
+     * inlined; was any dwFlags returning DISPLAY1.
+     * Valid flags 0/1 exact prior. */
+    if(arg(c,3)>1){ set_last_err(c,87);
+        ret_s(c,0,4); return; }
     if(arg(c,1)>0){ ret_s(c,0,4); return; }
     if(!gok(c,dev,4)){ set_last_err(c,87); ret_s(c,0,4); return; }
     uint32_t cb=mem_r32(c,dev);

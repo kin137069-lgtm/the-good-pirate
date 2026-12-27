@@ -2041,6 +2041,15 @@ static inline int ac4_metal_async_vk_ok(unsigned vk){
 static inline int ac4_metal_show_window_cmd_ok(
         unsigned cmd){
     return cmd<=11u; }
+/* Phase221: EnumDisplayDevicesA ignored dwFlags,
+ * so any flags value still returned DISPLAY1 and
+ * the guest believed a query mode that does not
+ * exist had run. Only 0 and
+ * EDD_GET_DEVICE_INTERFACE_NAME(1) exist; valid
+ * flags exact prior, anything else fails. */
+static inline int ac4_metal_enum_display_flags_ok(
+        unsigned flags){
+    return flags<=1u; }
 /* Phase204: LoadIconA/LoadCursorA/LoadImageA returned
  * a handle for every resource name, including NULL
  * and guest-unreadable/unterminated strings, so the

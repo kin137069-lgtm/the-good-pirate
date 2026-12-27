@@ -734,6 +734,12 @@ int main(void){
  assert(ac4_metal_show_window_cmd_ok(12)==0);
  assert(ac4_metal_show_window_cmd_ok(999)==0);
  assert(ac4_metal_show_window_cmd_ok(0xffffffffu)==0);
+ /* phase221 EnumDisplayDevices: flags 0/1 only. */
+ assert(ac4_metal_enum_display_flags_ok(0)==1);
+ assert(ac4_metal_enum_display_flags_ok(1)==1);
+ assert(ac4_metal_enum_display_flags_ok(2)==0);
+ assert(ac4_metal_enum_display_flags_ok(999)==0);
+ assert(ac4_metal_enum_display_flags_ok(0xffffffffu)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);
