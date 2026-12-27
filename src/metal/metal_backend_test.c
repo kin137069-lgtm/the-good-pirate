@@ -618,6 +618,9 @@ int main(void){
  assert(ac4_metal_drive_type(0,1)==3);
  assert(ac4_metal_drive_type(1,1)==3);
  assert(ac4_metal_drive_type(0,0)==0);
+ /* phase187 console flush: std-in only. */
+ assert(ac4_metal_console_flush_ok(1)==1);
+ assert(ac4_metal_console_flush_ok(0)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

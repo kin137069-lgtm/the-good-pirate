@@ -1769,6 +1769,19 @@ static inline int ac4_metal_process_handle_ok(
 static inline int ac4_metal_drive_type(
         int root_is_null,int root_readable){
     return (root_is_null||root_readable)?3:0; }
+/* Phase187: FlushConsoleInputBuffer returned TRUE
+ * for every handle, including NULL, file/event
+ * handles and garbage, but Windows requires a
+ * console input handle and fails
+ * ERROR_INVALID_HANDLE otherwise. The only console
+ * input handle this runtime issues is the std-in
+ * handle (GetConsoleMode/ReadConsoleInputA already
+ * fail invalid-handle here); std-in keeps the exact
+ * prior TRUE (no input queued), anything else
+ * changes to failure. */
+static inline int ac4_metal_console_flush_ok(
+        int is_std_in){
+    return is_std_in; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

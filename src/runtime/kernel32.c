@@ -3948,7 +3948,14 @@ void ac4_k32_PeekNamedPipe(Cpu*c){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,
 void ac4_k32_ReadConsoleInputA(Cpu*c){
     if(guest_ok(c,arg(c,2),4)) mem_w32(c,arg(c,2),0);
     set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,4); }
-void ac4_k32_FlushConsoleInputBuffer(Cpu*c){ ret_stdcall(c,1,1); }
+void ac4_k32_FlushConsoleInputBuffer(Cpu*c){
+    /* phase187: ac4_metal_console_flush_ok inlined;
+     * was TRUE for any handle. Only the std-in
+     * handle is a console input handle here. */
+    if(arg(c,0)!=STD_IN_HANDLE){
+        set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,1); return; }
+    ret_stdcall(c,1,1); }
 void ac4_k32_SetStdHandle(Cpu*c){
     /* phase178: ac4_metal_std_handle_ok inlined;
      * was TRUE for any selector. */
