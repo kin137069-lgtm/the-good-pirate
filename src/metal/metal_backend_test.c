@@ -200,6 +200,18 @@ int main(void){
  assert(ac4_metal_mip_dim(640,32)==1);
  assert(ac4_metal_mip_dim(0xffffffffu,100)==1);
  assert(ac4_metal_mip_dim(0,0)==1);
+ /* phase136 chain bytes: raw guest mip_levels>32 was
+  * shift UB + near-unbounded loop in the create budget
+  * estimate; count clamps to 32, in-range exact prior
+  * (existing 1024/11 asserts below unchanged). */
+ assert(ac4_metal_tex_chain_bytes(640,360,33,1,1,4)==
+        ac4_metal_tex_chain_bytes(640,360,32,1,1,4));
+ assert(ac4_metal_tex_chain_bytes(640,360,0xffffffffu,1,1,4)==
+        ac4_metal_tex_chain_bytes(640,360,32,1,1,4));
+ assert(ac4_metal_astc_tex_bytes(640,360,0xffffffffu,1,6)==
+        ac4_metal_astc_tex_bytes(640,360,32,1,6));
+ assert(ac4_metal_tex3d_chain_bytes(64,64,64,0xffffffffu,4)==
+        ac4_metal_tex3d_chain_bytes(64,64,64,32,4));
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

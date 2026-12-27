@@ -1371,16 +1371,27 @@ static inline int ac4_metal_hazard_overlap(
  * every texture: single-mip +33%, array/MSAA undercounted,
  * ASTC placeholder at bpp=4 inflated ~12x vs 6x6 blocks, so
  * the 640MB budget gate fired on phantom bytes). */
+/* Phase136: chain helpers shift w/h by m<mips; a raw
+ * guest mip_levels (budget estimate at create, before
+ * the maxmips clamp below it) can exceed 31, making
+ * w>>m shift UB and the loop itself near-unbounded.
+ * Clamp the count to 32 (every uint32 dim is 1 by then):
+ * exact prior for mips<=32. Create also clamps its
+ * estimate to the real MTL geometry (maxmips/12288
+ * slices), so an out-of-range guest count no longer
+ * inflates/wraps the budget estimate. */
 static inline uint64_t ac4_metal_tex_chain_bytes(uint32_t w,uint32_t h,
         uint32_t mips,uint32_t array_len,uint32_t samples,uint32_t bpp){
-    uint64_t total=0; if(!mips)mips=1; if(!array_len)array_len=1;
+    uint64_t total=0; if(!mips)mips=1; if(mips>32)mips=32;
+    if(!array_len)array_len=1;
     if(!samples)samples=1;
     for(uint32_t m=0;m<mips;m++){ uint32_t mw=w>>m?w>>m:1;
         uint32_t mh=h>>m?h>>m:1; total+=(uint64_t)mw*mh*bpp; }
     return total*array_len*samples; }
 static inline uint64_t ac4_metal_astc_tex_bytes(uint32_t w,uint32_t h,
         uint32_t mips,uint32_t array_len,uint32_t blk){
-    uint64_t total=0; if(!mips)mips=1; if(!array_len)array_len=1;
+    uint64_t total=0; if(!mips)mips=1; if(mips>32)mips=32;
+    if(!array_len)array_len=1;
     if(!blk)blk=6;
     for(uint32_t m=0;m<mips;m++){ uint32_t mw=w>>m?w>>m:1;
         uint32_t mh=h>>m?h>>m:1;
@@ -2074,7 +2085,7 @@ static inline int ac4_metal_mtl_is_integer(uint32_t mtl){
 static inline uint64_t ac4_metal_tex3d_chain_bytes(
         uint32_t w,uint32_t h,uint32_t depth,uint32_t mips,
         uint32_t bpp){
-    uint64_t total=0; if(!mips)mips=1;
+    uint64_t total=0; if(!mips)mips=1; if(mips>32)mips=32;
     for(uint32_t m=0;m<mips;m++){
         uint32_t mw=w>>m?w>>m:1, mh=h>>m?h>>m:1,
                  md=depth>>m?depth>>m:1;

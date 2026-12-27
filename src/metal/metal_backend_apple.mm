@@ -6280,9 +6280,17 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
             ? (uint64_t)G.cfg.texture_budget_mb << 20 : 0;
         /* Round18: full mip-chain x array estimate (was
          * mip0 only: array/mip textures streamed past). */
+        /* phase136: estimate with the geometry the MTL
+         * texture will really get (mips clamped to
+         * maxmips below, arrayLength capped 2048/cube-array
+         * 2048x6 slices); raw guest counts here were shift
+         * UB in the chain loop (mip_levels>32) and could
+         * wrap the estimate (huge array_size). In-range
+         * exact prior, incl. mip_levels=0 estimating 1. */
         uint64_t est = ac4_metal_tex_chain_bytes(w, ht,
-            d->mip_levels ? d->mip_levels : 1,
-            d->array_size ? d->array_size : 1, 1,
+            d->mip_levels ? std::min(d->mip_levels,
+                                     ac4_metal_maxmips(w, ht)) : 1,
+            d->array_size ? std::min(d->array_size, 12288u) : 1, 1,
             bpp_for_mtl(r->mtl_format));
         /* Phase83: 0.80 tex_mb=922 vs budget640, pressure did
          * nothing (pipelines 183->183) and this gate only fired
