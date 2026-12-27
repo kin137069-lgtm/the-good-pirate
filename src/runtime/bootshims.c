@@ -774,7 +774,11 @@ void ac4_boot_GetAsyncKeyState(Cpu*c){
       {0x44,0x20},{0x45,0x12},{0x51,0x10},{0x46,0x21},{0x4d,0x32},
       {0x26,0xc8},{0x28,0xd0},{0x25,0xcb},{0x27,0xcd},
       {0x08,0x0e}};
-    uint32_t vk=arg(c,0)&0xff, r=0; B22(async_key);
+    /* phase217: ac4_metal_async_vk_ok inlined; was
+     * &0xff, so vk past 255/negative wrapped onto a
+     * real key. Valid codes exact prior. */
+    uint32_t vk=arg(c,0), r=0; B22(async_key);
+    if(vk>0xffu){ ret_s(c,0,1); return; }
     for(unsigned i=0;i<sizeof(map)/sizeof(map[0]);i++)
         if(map[i].vk==vk&&ac4_input_key_down(map[i].dik)) r=0x8000;
     if(vk==0x01&&ac4_input_mouse_button_down(0)) r=0x8000;

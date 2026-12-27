@@ -719,6 +719,13 @@ int main(void){
  assert(ac4_metal_cookie_ok(1,0,1)==0);
  assert(ac4_metal_cookie_ok(1,1,0)==0);
  assert(ac4_metal_cookie_ok(0,0,0)==0);
+ /* phase217 async key: VK codes 0..255 only. */
+ assert(ac4_metal_async_vk_ok(0)==1);
+ assert(ac4_metal_async_vk_ok(0x1bu)==1);
+ assert(ac4_metal_async_vk_ok(0xffu)==1);
+ assert(ac4_metal_async_vk_ok(0x100u)==0);
+ assert(ac4_metal_async_vk_ok(0x11bu)==0);
+ assert(ac4_metal_async_vk_ok(0xffffffffu)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

@@ -2022,6 +2022,15 @@ static inline int ac4_metal_gl_string_name_ok(
 static inline int ac4_metal_cookie_ok(
         int url_ok,int name_ok,int data_ok){
     return url_ok&&name_ok&&data_ok; }
+/* Phase217: GetAsyncKeyState masked its argument
+ * with &0xff, so a virtual-key code past 255 (or a
+ * negative one) wrapped onto a real key -- 0x11b
+ * read as ESC -- and reported it pressed, so the
+ * guest believed a key that does not exist was
+ * down. VK codes are 0..255; valid codes exact
+ * prior, anything else reads not pressed. */
+static inline int ac4_metal_async_vk_ok(unsigned vk){
+    return vk<=0xffu; }
 /* Phase204: LoadIconA/LoadCursorA/LoadImageA returned
  * a handle for every resource name, including NULL
  * and guest-unreadable/unterminated strings, so the
