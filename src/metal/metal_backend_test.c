@@ -431,6 +431,15 @@ int main(void){
  assert(ac4_metal_com_publish_ok(1,0x1000)==1);
  assert(ac4_metal_com_publish_ok(0,0x1000)==0);
  assert(ac4_metal_com_publish_ok(1,0)==0);
+ /* phase162 gfx publish: optional NULL ok, truncated
+  * non-NULL not ok, requested object must exist. */
+ assert(ac4_metal_optional_out_ok(0,0)==1);
+ assert(ac4_metal_optional_out_ok(0x1000,1)==1);
+ assert(ac4_metal_optional_out_ok(0x1000,0)==0);
+ assert(ac4_metal_optional_publish_ok(0,0,0)==1);
+ assert(ac4_metal_optional_publish_ok(0x1000,1,0x2000)==1);
+ assert(ac4_metal_optional_publish_ok(0x1000,1,0)==0);
+ assert(ac4_metal_optional_publish_ok(0x1000,0,0x2000)==0);
  assert(ac4_metal_com_publish_ok(0,0)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);

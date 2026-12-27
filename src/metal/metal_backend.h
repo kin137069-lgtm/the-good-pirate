@@ -1428,6 +1428,21 @@ static inline int ac4_metal_capped_struct_ok(
 static inline int ac4_metal_com_publish_ok(
         int out_fits,uint32_t obj){
     return out_fits&&obj; }
+/* Phase162: graphics creation publish gate. Required
+ * outs (CreateDXGIFactory1 ppFactory, D3DCompile
+ * ppCode, blob QueryInterface) reuse the phase161
+ * gate; D3D11CreateDevice ppDevice/pFeatureLevel/
+ * ppContext and D3DCompile ppErrorMsgs are optional
+ * (NULL is a legal feature-level-only query), so an
+ * optional out is ok when NULL or fitting, and a
+ * requested object must exist. Normal exact prior. */
+static inline int ac4_metal_optional_out_ok(
+        uint32_t out,int out_fits){
+    return !out||out_fits; }
+static inline int ac4_metal_optional_publish_ok(
+        uint32_t out,int out_fits,uint32_t obj){
+    return ac4_metal_optional_out_ok(out,out_fits)&&
+        (!out||obj); }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

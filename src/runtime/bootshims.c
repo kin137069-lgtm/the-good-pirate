@@ -3296,14 +3296,34 @@ void ac4_boot_D3D11CreateDevice(Cpu*c){
         fprintf(stderr,"%s0x%x",i?",":"",gok(c,arg(c,4),4ull*i+4) /* phase153 */?mem_r32(c,arg(c,4)+4*i):0);
     fprintf(stderr," (traced COM, Metal next)\n");
     ac4_d3d_set_creation_flags(arg(c,3));
-    if(gok(c,arg(c,7),4)) mem_w32(c,arg(c,7),ac4_d3d_device(c));
-    if(gok(c,arg(c,8),4)) mem_w32(c,arg(c,8),0xb000); /* FL 11_0 */
-    if(gok(c,arg(c,9),4)) mem_w32(c,arg(c,9),ac4_d3d_context(c));
-    ret_s(c,0,10); }
+    { uint32_t dev=ac4_d3d_device(c),ctx=ac4_d3d_context(c);
+      /* phase162: ppDevice/pFeatureLevel/ppContext are
+       * optional (NULL legal), but a truncated non-NULL
+       * out or a requested device/context that failed
+       * to allocate is not S_OK with garbage/0
+       * published (ac4_metal_optional_publish_ok). */
+      int ptr_ok=(!arg(c,7)||gok(c,arg(c,7),4))&&
+                 (!arg(c,8)||gok(c,arg(c,8),4))&&
+                 (!arg(c,9)||gok(c,arg(c,9),4));
+      int obj_ok=(!arg(c,7)||dev)&&(!arg(c,9)||ctx);
+      if(ptr_ok&&obj_ok){
+        if(gok(c,arg(c,7),4)) mem_w32(c,arg(c,7),dev);
+        if(gok(c,arg(c,8),4)) mem_w32(c,arg(c,8),0xb000);
+        if(gok(c,arg(c,9),4)) mem_w32(c,arg(c,9),ctx);
+        ret_s(c,0,10);
+      } else {
+        if(gok(c,arg(c,7),4)) mem_w32(c,arg(c,7),0);
+        if(gok(c,arg(c,9),4)) mem_w32(c,arg(c,9),0);
+        ret_s(c,ptr_ok?0x8007000eu:0x80004003u,10);
+      } } }
 void ac4_boot_CreateDXGIFactory1(Cpu*c){
     fprintf(stderr,"AC4 CreateDXGIFactory1 riid=0x%x (traced COM)\n",arg(c,0));
-    if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),ac4_d3d_factory(c)) /* round21 singleton */;
-    ret_s(c,0,2); }
+    /* phase162: ppFactory required; invalid out or
+     * alloc-failed factory is not S_OK (phase161 gate) */
+    if(!gok(c,arg(c,1),4)){ ret_s(c,0x80004003u,2); return; }
+    { uint32_t fac=ac4_d3d_factory(c); /* round21 singleton */
+      mem_w32(c,arg(c,1),fac);
+      ret_s(c,fac?0:0x8007000eu,2); } }
 /* ID3DBlob traced (phase 7): D3DCompile E_FAIL made the game deref
  * a null blob after main-window creation. Return a blob wrapping a
  * copy of the HLSL source (NOT compiled DXBC; shader creation from
@@ -3314,7 +3334,11 @@ static void blob_dispatch(Cpu*c,int method){
         "GetBufferPointer","GetBufferSize"};
     fprintf(stderr,"[d3d] ID3DBlob::%s this=0x%x\n",names[method],arg(c,0));
     uint32_t ret=0;
-    if(method==0){ if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),arg(c,0)); }
+    if(method==0){ /* phase162 QI publish gate */
+        if(gok(c,arg(c,2),4)&&arg(c,0))
+            mem_w32(c,arg(c,2),arg(c,0));
+        else { if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),0);
+               ret=0x80004003u; } }
     else if(method==1||method==2) ret=2;
     /* phase144: this fields need their full span; real
      * blob is a 64B heap alloc, truncated this returns 0 */
@@ -3352,9 +3376,14 @@ void ac4_boot_D3DCompile(Cpu*c){
       if(k<=4||k%50==0) fprintf(stderr,"AC4 D3DCompile #%u src=0x%x size=%u entry=%s target=%s flags=0x%x (blob=source copy)\n",
             k,arg(c,0),arg(c,1),entry,target,arg(c,7)); }
     uint32_t blob=blob_new(c,arg(c,0),arg(c,1)); /* phase159 */
-    if(gok(c,arg(c,9),4)) mem_w32(c,arg(c,9),blob);
+    /* phase162: ppCode required, ppErrorMsgs optional
+     * (NULL legal); truncated non-NULL out is
+     * E_POINTER, not S_OK with nothing written. */
+    int ptr_ok=gok(c,arg(c,9),4)&&
+               (!arg(c,10)||gok(c,arg(c,10),4));
+    if(gok(c,arg(c,9),4)) mem_w32(c,arg(c,9),ptr_ok?blob:0);
     if(gok(c,arg(c,10),4)) mem_w32(c,arg(c,10),0);
-    ret_s(c,blob?0:0x8007000eu,11); } /* D3DCompile has 11 args, not 12 (phase 7) */
+    ret_s(c,!ptr_ok?0x80004003u:(blob?0:0x8007000eu),11); } /* D3DCompile has 11 args, not 12 (phase 7) */
 void ac4_boot_D3DX11CreateTextureFromFileA(Cpu*c){
     char f[256]; gstr(c,arg(c,1),f,sizeof f);
     fprintf(stderr,"AC4 D3DX11CreateTextureFromFileA %s (E_FAIL, Metal next)\n",f);
