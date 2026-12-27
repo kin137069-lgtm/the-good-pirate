@@ -201,17 +201,28 @@ static void steam_dispatch(Cpu*c,int iface,int method){
             steam_ifaces[iface].name,M?M->name:"?",k,c->ecx,
             arg(c,0),arg(c,1),arg(c,2));
     uint32_t ret=1;
-    if(M&&M->out_arg>=0&&gok(c,arg(c,M->out_arg),4)){
-        mem_w32(c,arg(c,M->out_arg),0);
-        if(M->out_arg+1<M->nargs&&gok(c,arg(c,M->out_arg+1),4)&&
-           method==9) mem_w32(c,arg(c,M->out_arg+1),0); }
+    /* phase165: ac4_metal_second_out_ok, inlined via
+     * gok; a required out that does not fit guest
+     * memory fails the call instead of true+garbage. */
+    int out_ok=1;
+    if(M&&M->out_arg>=0){
+        if(!gok(c,arg(c,M->out_arg),4)) out_ok=0;
+        else mem_w32(c,arg(c,M->out_arg),0);
+        if(method==9&&M->out_arg+1<M->nargs){
+            if(!gok(c,arg(c,M->out_arg+1),4)) out_ok=0;
+            else mem_w32(c,arg(c,M->out_arg+1),0); } }
     if(M&&M->kind==1){
         if(!steam_empty_str) steam_empty_str=guest_dup(c,"");
         ret=steam_empty_str; }
     if(M&&M->kind==2){ ret=0; c->edx=0; }
     /* GetImageSize second out, GetCSERIPPort port out */
-    if(iface==1&&method==5&&gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),0);
-    if(iface==1&&method==7&&gok(c,arg(c,1),2)) mem_w16(c,arg(c,1),0);
+    if(iface==1&&method==5){
+        if(!gok(c,arg(c,2),4)) out_ok=0;
+        else mem_w32(c,arg(c,2),0); }
+    if(iface==1&&method==7){
+        if(!gok(c,arg(c,1),2)) out_ok=0;
+        else mem_w16(c,arg(c,1),0); }
+    if(M&&M->kind==0&&M->out_arg>=0&&!out_ok) ret=0;
     ret_s(c,ret,M?M->nargs:0); }
 #define STEAM_STUB(i,m) static void steam_stub_##i##_##m(Cpu*c){ \
     steam_dispatch(c,i,m); }
@@ -2170,7 +2181,10 @@ static void audio_dispatch(Cpu*c,int iface,int method){
         else if(iface>=4&&method==0) sz=12;   /* VOICE_DETAILS */
         else if(iface>=4&&(method==9||method==11)) sz=12; /* FILTER_PARAMS */
         else if(iface==4&&method==25) sz=20;  /* VOICE_STATE */
+        /* phase165: truncated required out is
+         * E_POINTER, not S_OK with nothing written. */
         if(gok(c,out,sz)) memset(c->mem+out,0,sz);
+        else ret=0x80004003u;
         if(iface==3&&method==3&&gok(c,out,4)) mem_w32(c,out,1); /* device count */
         if(iface==3&&method==4&&gok(c,out,1068)){
             /* stereo 48kHz default device; channels@1030 is what

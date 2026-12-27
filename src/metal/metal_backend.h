@@ -1476,6 +1476,18 @@ static inline int ac4_metal_info_out_ok(
 static inline int ac4_metal_required_outs_ok(
         int a_fits,int b_fits){
     return a_fits&&b_fits; }
+/* Phase165: required-out success gate, Steam/audio.
+ * Steam dispatch returned true (1) and audio scalar
+ * getters returned S_OK even when the required out
+ * (or a second out: achievement unlock time, image
+ * height, CSER port, APICall failed flag) ended
+ * before its span fit guest memory, so nothing was
+ * written and the guest read garbage as success.
+ * A second out only gates when the method has one;
+ * normal path exact prior. */
+static inline int ac4_metal_second_out_ok(
+        int has_second,int second_fits){
+    return !has_second||second_fits; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
