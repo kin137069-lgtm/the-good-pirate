@@ -748,6 +748,14 @@ int main(void){
  assert(ac4_metal_reg_value_type_ok(12)==0);
  assert(ac4_metal_reg_value_type_ok(999)==0);
  assert(ac4_metal_reg_value_type_ok(0xffffffffu)==0);
+ /* phase223 GetUserObjectInformation: UOI 1..6 only. */
+ assert(ac4_metal_user_object_index_ok(0)==0);
+ assert(ac4_metal_user_object_index_ok(1)==1);
+ assert(ac4_metal_user_object_index_ok(2)==1);
+ assert(ac4_metal_user_object_index_ok(6)==1);
+ assert(ac4_metal_user_object_index_ok(7)==0);
+ assert(ac4_metal_user_object_index_ok(999)==0);
+ assert(ac4_metal_user_object_index_ok(0xffffffffu)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

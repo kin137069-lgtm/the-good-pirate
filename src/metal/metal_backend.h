@@ -2060,6 +2060,15 @@ static inline int ac4_metal_enum_display_flags_ok(
 static inline int ac4_metal_reg_value_type_ok(
         unsigned type){
     return type<=11u; }
+/* Phase223: GetUserObjectInformationW ignored
+ * nIndex, so any index still returned TRUE and
+ * the guest believed information of a kind that
+ * does not exist had been read. Only
+ * UOI_FLAGS(1)..UOI_IO(6) exist; valid indexes
+ * exact prior, anything else fails. */
+static inline int ac4_metal_user_object_index_ok(
+        unsigned index){
+    return index>=1u&&index<=6u; }
 /* Phase204: LoadIconA/LoadCursorA/LoadImageA returned
  * a handle for every resource name, including NULL
  * and guest-unreadable/unterminated strings, so the

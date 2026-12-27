@@ -1007,6 +1007,10 @@ void ac4_boot_GetUserObjectInformationW(Cpu*c){
     int ok=(!arg(c,2)&&!arg(c,3))||
         (arg(c,2)&&gok(c,arg(c,2),arg(c,3)));
     ok=ok&&(!arg(c,4)||gok(c,arg(c,4),4));
+    /* phase223: ac4_metal_user_object_index_ok
+     * inlined; was TRUE for any nIndex. Valid
+     * indexes 1..6 exact prior. */
+    ok=ok&&arg(c,1)>=1u&&arg(c,1)<=6u;
     if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),0);
     if(!ok) set_last_err(c,87);
     ret_s(c,ok?1:0,5); }
