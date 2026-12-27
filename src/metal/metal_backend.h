@@ -1917,6 +1917,19 @@ static inline int ac4_metal_device_notify_handle_ok(
 static inline int ac4_metal_create_dir_path_ok(
         int len,int terminated){
     return len>0&&terminated; }
+/* Phase200: ShellExecuteA returned 33 (success,
+ * >32) for every lpFile, including NULL, empty and
+ * guest-unreadable/unterminated names; for an
+ * unreadable name gstr wrote nothing, so the log
+ * also printed an uninitialised stack buffer.
+ * Success now needs a readable non-empty
+ * NUL-terminated file name (a name longer than
+ * the local read cap still counts, exact prior);
+ * anything else fails SE_ERR_FNF (2). Valid names
+ * are exact prior. */
+static inline int ac4_metal_shell_execute_file_ok(
+        int len,int terminated){
+    return len>0&&terminated; }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){

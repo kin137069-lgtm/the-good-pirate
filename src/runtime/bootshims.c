@@ -1082,8 +1082,18 @@ void ac4_boot_SHCreateDirectoryExW(Cpu*c){
                       mem_r16(c,a+2*(uint32_t)n)==0);
     if(!(n>0&&term)){ ret_s(c,161,3); return; }
     ret_s(c,0,3); }
-void ac4_boot_ShellExecuteA(Cpu*c){ char f[256]; gstr(c,arg(c,2),f,sizeof f);
-    fprintf(stderr,"AC4 ShellExecuteA %s (ignored)\n",f); ret_s(c,33,6); }
+void ac4_boot_ShellExecuteA(Cpu*c){
+    /* phase200: ac4_metal_shell_execute_file_ok
+     * inlined; was success 33 for NULL/empty/
+     * unreadable lpFile and logged uninitialised
+     * f then. Valid readable names exact prior. */
+    char f[256]={0}; uint32_t a=arg(c,2);
+    int n=gstr(c,a,f,sizeof f);
+    int term=n>=255||(n>0&&gok(c,a+(uint32_t)n,1)&&
+                      c->mem[a+(uint32_t)n]==0);
+    if(!(n>0&&term)){ ret_s(c,2,6); return; }
+    fprintf(stderr,"AC4 ShellExecuteA %s (ignored)\n",f);
+    ret_s(c,33,6); }
 void ac4_boot_CreateDCA(Cpu*c){
     char drv[64]={0};
     if(arg(c,0)) gstr(c,arg(c,0),drv,sizeof drv);

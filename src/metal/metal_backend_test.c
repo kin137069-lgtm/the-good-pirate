@@ -695,6 +695,12 @@ int main(void){
  assert(ac4_metal_create_dir_path_ok(0,1)==0);
  assert(ac4_metal_create_dir_path_ok(-1,0)==0);
  assert(ac4_metal_create_dir_path_ok(11,0)==0);
+ /* phase200 shell-execute: readable terminated name only. */
+ assert(ac4_metal_shell_execute_file_ok(8,1)==1);
+ assert(ac4_metal_shell_execute_file_ok(255,1)==1);
+ assert(ac4_metal_shell_execute_file_ok(0,1)==0);
+ assert(ac4_metal_shell_execute_file_ok(-1,0)==0);
+ assert(ac4_metal_shell_execute_file_ok(8,0)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
