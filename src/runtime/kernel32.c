@@ -1993,6 +1993,12 @@ static int find_collect(FindEntry**list,int*n,int*cap,const char*dirpath,
 }
 void ac4_k32_FindFirstFileA(Cpu*c){
     char guest[1024], rel[1024];
+    /* phase171: required WIN32_FIND_DATAA out must fit
+     * guest (ac4_metal_find_data_ok, inlined via
+     * guest_ok) or no handle is published. */
+    if(!guest_ok(c,arg(c,1),318)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,INVALID_HANDLE_VALUE,2); return; }
     if(guest_str(c,arg(c,0),guest,sizeof guest)<0){
         set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,INVALID_HANDLE_VALUE,2); return; }
     normalize_rel(guest,rel,sizeof rel);
@@ -2047,6 +2053,11 @@ void ac4_k32_FindFirstFileA(Cpu*c){
 void ac4_k32_FindNextFileA(Cpu*c){
     Handle*hd=handle_get(arg(c,0));
     if(!hd || hd->type!=H_FIND){ set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,2); return; }
+    /* phase171: truncated find-data out fails without
+     * consuming the next entry. */
+    if(!guest_ok(c,arg(c,1),318)){
+        set_err(c,ERR_INVALID_PARAMETER);
         ret_stdcall(c,0,2); return; }
     if(!find_next_entry(c,hd,arg(c,1))){ set_err(c,ERR_NO_MORE_FILES);
         ret_stdcall(c,0,2); return; }

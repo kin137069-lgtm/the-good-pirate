@@ -1560,6 +1560,16 @@ static inline int ac4_metal_nameinfo_str_ok(
     if(!buf) return 0;
     return (uint64_t)len+1<=cap &&
            (uint64_t)buf+len+1<=mem_size; }
+/* Phase171: FindFirst/NextFile required-out gate.
+ * fill_find_data writes nothing unless the whole
+ * 318-byte WIN32_FIND_DATAA fits guest, but the
+ * callers still returned a handle / TRUE and
+ * consumed the entry, so the guest read garbage
+ * as a found file. Success needs the full struct
+ * to fit; normal path exact prior. */
+static inline int ac4_metal_find_data_ok(
+        uint32_t buf,uint64_t mem_size){
+    return buf && (uint64_t)buf+318<=mem_size; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host
