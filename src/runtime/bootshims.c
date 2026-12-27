@@ -1233,7 +1233,18 @@ void ac4_boot_CoInitializeEx(Cpu*c){
     /* phase201: same, plus unknown dwCoInit bits. */
     ret_s(c,(!arg(c,0)&&!(arg(c,1)&~0xeu))?0:0x80070057u,2); }
 void ac4_boot_CoUninitialize(Cpu*c){ ret_s(c,0,0); }
-void ac4_boot_CoSetProxyBlanket(Cpu*c){ ret_s(c,0,8); }
+void ac4_boot_CoSetProxyBlanket(Cpu*c){
+    /* phase202: ac4_metal_proxy_blanket_ok inlined;
+     * was S_OK even for a NULL proxy / bad levels.
+     * Args: proxy,authn,authz,princ,authnLvl,impLvl,
+     * authInfo,caps. Valid calls exact prior. */
+    uint32_t a=arg(c,1),z=arg(c,2);
+    int ok=arg(c,0)&&
+        (a==0xffffffffu||a==0||a==1||a==2||a==4||a==9||
+         a==10||a==14||a==16||a==17||a==18||a==20||
+         a==21||a==30||a==31||a==100)&&
+        (z==0xffffffffu||z<=2)&&arg(c,4)<=6&&arg(c,5)<=4;
+    ret_s(c,ok?0:0x80070057u,8); }
 
 /* ---- traced audio COM (phase 6): IMMDeviceEnumerator + XAudio2.7.
  * Correct stdcall cleanup per method; unknown CLSID returns

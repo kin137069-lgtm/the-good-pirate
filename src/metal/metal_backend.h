@@ -1943,6 +1943,26 @@ static inline int ac4_metal_shell_execute_file_ok(
 static inline int ac4_metal_co_init_ok(
         int reserved_null,unsigned flags){
     return reserved_null&&!(flags&~0xeu); }
+/* Phase202: CoSetProxyBlanket returned S_OK for
+ * every argument, including a NULL pProxy and
+ * auth/impersonation levels that do not exist, so
+ * the guest believed a security blanket was set on
+ * no proxy. Success now needs a proxy, a documented
+ * RPC_C_AUTHN_* service (or DEFAULT), a documented
+ * RPC_C_AUTHZ_* service (or DEFAULT), authn level
+ * 0..6 and impersonation level 0..4; anything else
+ * fails E_INVALIDARG. Valid calls are exact prior. */
+static inline int ac4_metal_proxy_blanket_ok(
+        int proxy_present,unsigned authn,unsigned authz,
+        unsigned authn_level,unsigned imp_level){
+    int authn_ok=authn==0xffffffffu||authn==0||authn==1||
+        authn==2||authn==4||authn==9||authn==10||
+        authn==14||authn==16||authn==17||authn==18||
+        authn==20||authn==21||authn==30||authn==31||
+        authn==100;
+    int authz_ok=authz==0xffffffffu||authz<=2;
+    return proxy_present&&authn_ok&&authz_ok&&
+           authn_level<=6&&imp_level<=4; }
 static inline int ac4_metal_realloc_bstr_ok(
         int out_fits,int src_present,int src_fits,
         unsigned len,unsigned long long mem_size){

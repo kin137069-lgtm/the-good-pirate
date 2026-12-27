@@ -709,6 +709,17 @@ int main(void){
  assert(ac4_metal_co_init_ok(1,1)==0);
  assert(ac4_metal_co_init_ok(1,0x10)==0);
  assert(ac4_metal_co_init_ok(1,0xffffffffu)==0);
+ /* phase202 proxy blanket: proxy + documented auth
+  * services and levels only. */
+ assert(ac4_metal_proxy_blanket_ok(1,10,0,3,3)==1);
+ assert(ac4_metal_proxy_blanket_ok(1,0xffffffffu,
+        0xffffffffu,0,0)==1);
+ assert(ac4_metal_proxy_blanket_ok(1,0,2,6,4)==1);
+ assert(ac4_metal_proxy_blanket_ok(0,10,0,3,3)==0);
+ assert(ac4_metal_proxy_blanket_ok(1,3,0,3,3)==0);
+ assert(ac4_metal_proxy_blanket_ok(1,10,3,3,3)==0);
+ assert(ac4_metal_proxy_blanket_ok(1,10,0,7,3)==0);
+ assert(ac4_metal_proxy_blanket_ok(1,10,0,3,5)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
