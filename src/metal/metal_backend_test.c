@@ -316,6 +316,18 @@ int main(void){
  assert(ac4_metal_guest_span_ok(0xfffffff0u,24,0x2000)==0);
  assert(ac4_metal_guest_span_ok(0x1fbc,0x44,0x2000)==1);
  assert(ac4_metal_guest_span_ok(0x1fbd,0x44,0x2000)==0);
+ /* phase147 indexed offset-wrap: remaining
+  * gok(base+idx*elem,elem) sites (vt/esp/info/fd_set,
+  * wstr/handles/uav-counts/name) now span form
+  * gok(base,idx*elem+elem); wrap base rejected,
+  * exact-fit last element ok. */
+ assert(ac4_metal_guest_span_ok(0x1fe0,32,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1fe1,32,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0xfffffff0u,32,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1f00,256,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0xffffff00u,256,0x2000)==0);
+ assert(ac4_metal_guest_span_ok(0x1fe2,30,0x2000)==1);
+ assert(ac4_metal_guest_span_ok(0x1fe3,30,0x2000)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);

@@ -1063,8 +1063,8 @@ void ac4_d3d_census_dump(void){
 }
 static void put_wstr(Cpu*c,uint32_t a,const char*s,uint32_t cap){
     if(!gok(c,a,2)) return; uint32_t i=0;
-    while(s[i]&&i+1<cap&&gok(c,a+2*i,2)){ mem_w16(c,a+2*i,(uint8_t)s[i]); i++; }
-    if(gok(c,a+2*i,2)) mem_w16(c,a+2*i,0);
+    while(s[i]&&i+1<cap&&gok(c,a,2*i+2)){ mem_w16(c,a+2*i,(uint8_t)s[i]); i++; }
+    if(gok(c,a,2*i+2)) mem_w16(c,a+2*i,0);
 }
 static void fill_adapter_desc(Cpu*c,uint32_t d,int desc1){
     if(!gok(c,d,296)) return; memset(c->mem+d,0,296);
@@ -1128,7 +1128,7 @@ static uint32_t fnv_guest(Cpu*c,uint32_t a,uint32_t n){
     uint32_t h=2166136261u; if(gok(c,a,n)) for(uint32_t i=0;i<n;i++){
         h^=c->mem[a+i]; h*=16777619u; } return h; }
 static void metal_handles(Cpu*c,uint32_t a,uint32_t n,Ac4MetalHandle*out){
-    for(uint32_t i=0;i<n&&i<32;i++) out[i]=gok(c,a+4*i,4)?mem_r32(c,a+4*i):0; }
+    for(uint32_t i=0;i<n&&i<32;i++) out[i]=gok(c,a,4*i+4)?mem_r32(c,a+4*i):0; }
 
 /* Phase 30: tight row bytes/rows for a mip of fmt (BC block or bpp).
  * Returns 0 when format geometry unknown. */
@@ -1556,7 +1556,7 @@ static void metal_forward_ctx(Cpu*c,int iface,int method,Obj*o){
          * count only. */
         { uint32_t ic=arg(c,4),nonneg=0;
           if(ic) for(uint32_t i=0;i<n&&i<64;i++)
-              if(gok(c,ic+i*4,4)&&mem_r32(c,ic+i*4)!=0xffffffffu)
+              if(gok(c,ic,i*4+4)&&mem_r32(c,ic+i*4)!=0xffffffffu)
                   nonneg++;
           if(nonneg) ac4_metal_ctx_note_uav_init_counts(self,nonneg); }
         break;
@@ -2189,10 +2189,10 @@ static void pix45_post(Cpu*c,int iface,int method,Obj*o){
                 uint32_t e=arg(c,1)+28*i; char name[32]={0};
                 if(pix45_debug()) fprintf(stderr,
                     "[pix45dbg] layout elem %u e=%x nameptr=%x\n",i,e,
-                    gok(c,e,4)?mem_r32(c,e):0);
-                if(gok(c,e,28)){ uint32_t np=mem_r32(c,e);
+                    gok(c,arg(c,1),28*i+4)?mem_r32(c,e):0);
+                if(gok(c,arg(c,1),28*i+28)){ uint32_t np=mem_r32(c,e);
                     if(np>=0x400000u&&gok(c,np,1)) for(int k=0;k<31&&
-                            gok(c,np+k,1)&&c->mem[np+k];k++)
+                            gok(c,np,k+1)&&c->mem[np+k];k++)
                         name[k]=(char)c->mem[np+k];
                     snprintf(r->layout[i],96,
                         "semantic=%s index=%u format=%u slot=%u "

@@ -1284,7 +1284,7 @@ static void audio32_dump_cb(Cpu*c,const char*what,uint32_t obj,int nslots){
     uint32_t vt=mem_r32(c,obj);
     fprintf(stderr,"[audio32] %s obj=0x%x vt=0x%x slots=",what,obj,vt);
     for(int i=0;i<nslots;i++)
-        fprintf(stderr,"%s0x%x",i?",":"",gok(c,vt+4u*(uint32_t)i,4)?
+        fprintf(stderr,"%s0x%x",i?",":"",gok(c,vt,4u*(uint32_t)i+4u)?
             mem_r32(c,vt+4u*(uint32_t)i):0);
     fprintf(stderr,"\n");
 }
@@ -1321,7 +1321,7 @@ static void audio32_trace(Cpu*c,int iface,int method,uint64_t n){
     if(__sync_bool_compare_and_swap(&reg,0,1)) atexit(audio32_atexit);
     if(iface==4&&(method==21||method==25)&&n>8&&(n&(n-1))!=0) return;
     uint32_t a[8];
-    for(int i=0;i<8;i++) a[i]=gok(c,c->esp+4+4u*(uint32_t)i,4)?arg(c,i):0;
+    for(int i=0;i<8;i++) a[i]=gok(c,c->esp,8u+4u*(uint32_t)i)?arg(c,i):0;
     fprintf(stderr,"[audio32] t_ms=%llu tid=%u ret=0x%x esp=0x%x ecx=0x%x "
         "%s::%s #%llu this=0x%x args=%08x %08x %08x %08x %08x %08x %08x %08x\n",
         (unsigned long long)mono_ms(),ac4_teb_r32(c,0x24),
@@ -1495,7 +1495,7 @@ static void audiocb_call(Cpu*c,AudiocbVoice*v,int slot,uint32_t a1,int nargs){
     uint32_t obj=v->callback_va;
     if(!obj||!gok(c,obj,4)) return;
     uint32_t vt=mem_r32(c,obj);
-    if(!gok(c,vt+4u*(uint32_t)slot,4)) return;
+    if(!gok(c,vt,4u*(uint32_t)slot+4u)) return;
     uint32_t fn_va=mem_r32(c,vt+4u*(uint32_t)slot);
     Ac4Fn fn=ac4_lookup_fn(fn_va);
     if(!fn){ fprintf(stderr,"[audiocb] callback slot%d va=0x%x not lifted, skipped\n",
@@ -4114,7 +4114,7 @@ void ac4_boot_BinkRegisterFrameBuffers(Cpu*c){ BINK_LOG1(12,"BinkRegisterFrameBu
            s->cb_pitch<(int32_t)(s->w/2)) N24(bink_bad_pitch);
         s->decoded_frame=0;
         { fprintf(stderr,"AC4 BinkRegisterFrameBuffers words %s:",s->path);
-          for(int wi=0;wi<32&&gok(c,info+4*wi,4);wi++)
+          for(int wi=0;wi<32&&gok(c,info,4*wi+4);wi++)
               fprintf(stderr," [%d]=0x%x",wi,mem_r32(c,info+4*wi));
           fprintf(stderr,"\n"); }
         fprintf(stderr,"AC4 BinkRegisterFrameBuffers %s total=%u "
@@ -4301,7 +4301,7 @@ void ac4_boot_WS2_32_Ordinal151(Cpu*c){ /* __WSAFDIsSet(fd,fd_set*) */
     if(!gok(c,set,4)){ ret_s(c,0,2); return; }
     uint32_t n=mem_r32(c,set); if(n>64)n=64;
     for(uint32_t i=0;i<n;i++)
-        if(gok(c,set+4+4*i,4)&&mem_r32(c,set+4+4*i)==arg(c,0)){
+        if(gok(c,set,8+4*i)&&mem_r32(c,set+4+4*i)==arg(c,0)){
             ret_s(c,1,2); return; }
     ret_s(c,0,2); }
 #define WSA_FAIL(name,n) void ac4_boot_##name(Cpu*c){ \
