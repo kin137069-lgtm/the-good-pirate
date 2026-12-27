@@ -2989,7 +2989,13 @@ void ac4_boot_OLEAUT32_Ordinal2(Cpu*c){ /* SysAllocString */
     ret_s(c,0,1); }
 void ac4_boot_OLEAUT32_Ordinal6(Cpu*c){ ret_s(c,0,1); } /* SysFreeString */
 void ac4_boot_OLEAUT32_Ordinal8(Cpu*c){ /* SysAllocStringLen */
-    uint32_t len=arg(c,1); uint32_t p=ac4_heap_alloc(c,4+(len+1)*2,1);
+    /* phase140: len*2+6 must fit guest in 64-bit and
+     * source span checked; wrap lengths return NULL. */
+    uint32_t len=arg(c,1);
+    if((uint64_t)len*2+6>c->mem_size||
+       (arg(c,0)&&!gok(c,arg(c,0),2ull*len))){
+        ret_s(c,0,2); return; }
+    uint32_t p=ac4_heap_alloc(c,4+(len+1)*2,1);
     if(p){ mem_w32(c,p,len*2);
         if(arg(c,0)) memcpy(c->mem+p+4,c->mem+arg(c,0),len*2);
         ret_s(c,p+4,2); return; }

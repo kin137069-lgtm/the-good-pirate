@@ -1353,6 +1353,17 @@ static inline uint64_t ac4_metal_span_bytes(
 static inline int ac4_metal_guest_span_ok(
         uint32_t addr,uint64_t bytes,uint64_t mem_size){
     return addr&&(uint64_t)addr+bytes<=mem_size; }
+/* Phase140: SysAllocStringLen guest length bound.
+ * bootshims allocated 4+(len+1)*2 and memcpy'd len*2
+ * from an unchecked guest pointer, all uint32: len
+ * near 2^31 wrapped the allocation small while the
+ * copy ran gigabytes past guest memory. BSTR payload
+ * + prefix + terminator must fit guest memory in
+ * 64-bit; normal lengths exact prior, impossible
+ * lengths take the existing NULL failure return. */
+static inline int ac4_metal_bstr_len_ok(
+        uint32_t len,uint64_t mem_size){
+    return (uint64_t)len*2+6<=mem_size; }
 /* Phase132: UpdateSubresource bytesPerImage bound by the
  * guest bytes actually supplied. The pitch/bytes check
  * admits a tight last row (bytes = pitch*(h-1)+row), but

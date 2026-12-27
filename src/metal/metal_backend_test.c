@@ -251,6 +251,13 @@ int main(void){
  assert(ac4_metal_guest_span_ok(0,0,0x2000)==0);
  assert(ac4_metal_guest_span_ok(0x1000,
      ac4_metal_span_bytes(0x20000000u,24),0x80000000ull)==0);
+ /* phase140 BSTR len: normal exact, wrap rejected. */
+ assert(ac4_metal_bstr_len_ok(0,0x2000)==1);
+ assert(ac4_metal_bstr_len_ok(100,0x2000)==1);
+ assert(ac4_metal_bstr_len_ok(0x0ffd,0x2000)==1);
+ assert(ac4_metal_bstr_len_ok(0x0ffe,0x2000)==0);
+ assert(ac4_metal_bstr_len_ok(0x80000000u,0x80000000ull)==0);
+ assert(ac4_metal_bstr_len_ok(0xffffffffu,0x80000000ull)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
