@@ -1675,6 +1675,17 @@ static inline int ac4_metal_priority_class_ok(
 static inline int ac4_metal_std_handle_ok(
         int32_t which){
     return which==-10 || which==-11 || which==-12; }
+/* Phase179: SetFileAttributesA returned TRUE for
+ * every path, including nonexistent files (and
+ * unreadable guest strings), but Windows fails
+ * ERROR_FILE_NOT_FOUND / ERROR_PATH_NOT_FOUND when
+ * the file does not exist, exactly as
+ * GetFileAttributesA already reports here via
+ * file_attrs_common (INVALID_FILE_ATTRIBUTES).
+ * Existing file/dir exact prior (TRUE). */
+static inline int ac4_metal_file_attrs_ok(
+        uint32_t attrs){
+    return attrs!=0xffffffffu; }
 /* Phase154: kernel32 unchecked out/alloc writes.
  * FormatMessageA ALLOCATE_BUFFER wrote the result
  * pointer to guest buf with no guest check (host

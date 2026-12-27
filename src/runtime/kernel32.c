@@ -3709,7 +3709,17 @@ void ac4_k32_RemoveDirectoryA(Cpu*c){ char a[512],ra[1024],p[1024];
     normalize_rel(a,ra,sizeof ra);
     if(resolve_ci(G.save_root,ra,p,sizeof p)&&rmdir(p)==0){ ret_stdcall(c,1,1); return; }
     set_err(c,ERR_PATH_NOT_FOUND); ret_stdcall(c,0,1); }
-void ac4_k32_SetFileAttributesA(Cpu*c){ ret_stdcall(c,1,2); }
+void ac4_k32_SetFileAttributesA(Cpu*c){ char p[1024];
+    /* phase179: ac4_metal_file_attrs_ok inlined; was
+     * TRUE even for nonexistent paths. Error already
+     * set by file_attrs_common (FILE/PATH_NOT_FOUND),
+     * same as GetFileAttributesA. */
+    if(guest_str(c,arg(c,0),p,sizeof p)<0){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
+    if(file_attrs_common(c,p)==0xffffffffu){
+        ret_stdcall(c,0,2); return; }
+    ret_stdcall(c,1,2); }
 void ac4_k32_GetFileTime(Cpu*c){
     Handle*hd=file_pin(arg(c,0),NULL,0);
     if(!hd){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,4); return; }

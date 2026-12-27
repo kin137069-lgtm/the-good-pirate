@@ -574,6 +574,11 @@ int main(void){
  assert(ac4_metal_std_handle_ok(-9)==0);
  assert(ac4_metal_std_handle_ok(-13)==0);
  assert(ac4_metal_std_handle_ok(10)==0);
+ /* phase179 file attrs: INVALID_FILE_ATTRIBUTES fails. */
+ assert(ac4_metal_file_attrs_ok(0x80)==1);
+ assert(ac4_metal_file_attrs_ok(0x10)==1);
+ assert(ac4_metal_file_attrs_ok(0x01)==1);
+ assert(ac4_metal_file_attrs_ok(0xffffffffu)==0);
  assert(ac4_metal_guard_elem_end(0xffffffffu,16,48)==64);
  assert(ac4_metal_guard_elem_end(32,16,48)==48);
  assert(ac4_metal_vb_capacity(1600,0,16,16)==100);
