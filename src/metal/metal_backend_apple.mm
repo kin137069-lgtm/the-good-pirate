@@ -157,7 +157,6 @@ struct Res {
      * slots_parsed=false keeps exact prior full-scan binds. */
     uint32_t slot_buf_mask = 0, slot_tex_mask = 0, slot_samp_mask = 0;
     bool slots_parsed = false;
-    uint32_t cb_bytes[14] = {}; /* phase357 declared CB size/slot */
     /* Round16 scene census: RDEF class flags + PS color
      * outputs parsed from MSL header; MinLOD store. */
     uint32_t class_flags = 0, color_outputs = 0;
@@ -244,25 +243,21 @@ struct Ctx {
      * CS fog UAV: 0.81 dispatch#15/16 uav empty, placeholder
      * bound, GPU hang, tout/present, black. Split them. */
     Ac4MetalHandle om_uav[64] = {}, cs_uav[64] = {};
-    /* Phase362 OM UAV Res+owner cache (round14 class):
-     * filled at OM set, cleared on release/replace. */
-    ResPtr om_uav_res[64], om_uav_owner[64];
-    Ac4MetalHandle om_uav_res_h[64] = {};
     /* Phase365 sampler Res cache: filled at CT_SAMPLER
-     * set, cleared on release/replace (phase362 class). */
+     * set, cleared on release/replace (round14 class). */
     ResPtr sampler_res[6][16];
     Ac4MetalHandle sampler_res_h[6][16] = {};
     /* Phase366 SRV Res+owner cache: filled at CT_SRV
-     * set, cleared on release/replace (phase362 class). */
+     * set, cleared on release/replace (round14 class). */
     ResPtr srv_res[6][64], srv_owner[6][64];
     Ac4MetalHandle srv_res_h[6][64] = {};
     /* Phase368 CS UAV Res+owner cache: filled at CT_UAV
-     * set, cleared on release/replace (phase362 class). */
+     * set, cleared on release/replace (round14 class). */
     ResPtr cs_uav_res[64], cs_uav_owner[64];
     Ac4MetalHandle cs_uav_res_h[64] = {};
     /* Phase370 RT/DSV Res+owner cache: 8 RTV + DSV slot8,
      * lazy-filled in effective_rt, cleared release/replace
-     * (phase362 class). Tex derived fresh from Res. */
+     * (round14 class). Tex derived fresh from Res. */
     ResPtr rt_res[9], rt_owner[9];
     Ac4MetalHandle rt_res_h[9] = {};
     Ac4MetalHandle layout = 0, blend = 0, depth = 0, raster = 0;
@@ -374,7 +369,6 @@ struct Global {
         cube_slots_by_fnv, array_slots_by_fnv; /* phase77 */
     std::unordered_map<uint32_t, bool> lens_by_fnv; /* phase77 */
     std::unordered_map<uint32_t, std::array<uint32_t,4>> slot_masks_by_fnv; /* phase93 buf/tex/samp/parsed */
-    std::unordered_map<uint32_t, std::array<uint32_t,14>> cb_bytes_by_fnv; /* phase357 */
     std::unordered_map<uint32_t, uint32_t> class_by_fnv; /* round16 flags|outputs<<8 */
     uint64_t pass_draws = 0; /* phase93 draws in live render pass */
     /* Round13 live-pass census state (counters only): set at
@@ -396,8 +390,15 @@ struct Global {
     Ac4MetalHandle ib_cache_h = 0, ib_cache_res = 0;
     id<MTLBuffer> ib_cache_buf = nil;
     NSUInteger ib_cache_guest_len = 0; /* phase126 */
-    ResPtr ib_cache_owner; /* phase367 span-cache owner */
     bool present_dirty = false; /* phase93 swapchain awaits blit */
+    /* phase391 present-source logging state (identity of
+     * the last presented texture + log rate limit). */
+    Ac4MetalHandle pres_src_h = 0;
+    uint64_t pres_src_uid = 0, pres_src_fmt = 0;
+    uint64_t pres_src_w = 0, pres_src_hgt = 0;
+    const void *pres_src_tex = nullptr;
+    uint64_t pres_src_last_log = 0, pres_src_first_err = 0;
+    bool pres_src_logged = false;
     /* Phase93 bound 1, round6 bound 2 (cadence model in
      * metal_backend_test): bound 1 caps screen updates at
      * ~1/(2*frame_gpu) because each blit queues behind 2
@@ -514,13 +515,6 @@ struct Global {
     std::unordered_set<uint64_t> depth_dc_sigs;
     std::unordered_set<uint64_t> depth_dc_blacklist;
     bool pass_depth_used=false, pass_depth_dc=false;
-    /* Phase358: color-unused sig learning per RT index,
-     * mirror depth. Key = dc_sig mixed with index+1. */
-    std::unordered_map<uint64_t, uint32_t> color_unused_streak;
-    std::unordered_set<uint64_t> color_dc_sigs;
-    std::unordered_set<uint64_t> color_dc_blacklist;
-    uint32_t pass_color_used_mask=0, pass_color_dc_mask=0,
-             pass_color_attached_mask=0;
     /* 1.00 bind-plan skip: last identical declared-bind hash
      * in the live encoder (cleared in end_encoders) + res
      * generation bumped on release (handle-reuse guard). */
@@ -548,7 +542,7 @@ struct Global {
     bool vb_plan_valid = false;
     /* phase381: last CB block snapshot, VS+PS declared
      * slots only (live encoder, cleared end_encoders).
-     * replay = res-cache/stale/cbshort/red-bind deltas
+     * replay = res-cache/stale/red-bind deltas
      * a repeat of the fill would have produced. */
     const void *cb_plan_sh[2] = {};
     const void *cb_plan_ph = nullptr;
@@ -560,7 +554,7 @@ struct Global {
     const void *cb_plan_bind_ring[2][14] = {};
     uint32_t cb_plan_bind_off[2][14] = {};
     bool cb_plan_bind_valid[2][14] = {};
-    uint64_t cb_plan_replay[4] = {};
+    uint64_t cb_plan_replay[3] = {};
     uint64_t cb_plan_gen = 0;
     bool cb_plan_valid = false;
     /* phase383: last fixed-state block snapshot (live
@@ -578,7 +572,6 @@ struct Global {
     int32_t fx_plan_sc[4] = {};
     bool fx_plan_used_stencil = false;
     bool fx_plan_used_depth = false;
-    uint32_t fx_plan_used_color = 0;
     uint64_t fx_plan_replay[11] = {};
     uint64_t fx_plan_gen = 0;
     bool fx_plan_valid = false;
@@ -605,15 +598,14 @@ struct Global {
     bool pso_plan_valid = false;
     /* phase385: last fetch-guard caps snapshot (see
      * header). Not encoder-bound: exact inputs + res_gen
-     * prove the caps; replay = guard-hit/generic-draw/
-     * vb-res vertex delta + inst vb-res prefix/slot. */
+     * prove the caps; replay = guard-hit + vb-res
+     * vertex delta + inst vb-res prefix/slot. */
     Ac4MetalHandle guard_plan_layout_h = 0;
     const void *guard_plan_layout = nullptr;
     const void *guard_plan_vs = nullptr;
     const void *guard_plan_vs_fn = nullptr;
     bool guard_plan_generic = false;
     bool guard_plan_generic_from_layout = false;
-    uint32_t guard_plan_generic_stride = 0;
     Ac4MetalHandle guard_plan_vb_h[16] = {};
     uint32_t guard_plan_vb_off[16] = {};
     uint32_t guard_plan_vb_stride[16] = {};
@@ -626,7 +618,7 @@ struct Global {
     uint64_t guard_plan_cap_v = 0;
     uint64_t guard_plan_cap_i[16] = {};
     uint32_t guard_plan_step_i[16] = {};
-    uint64_t guard_plan_replay[3] = {};
+    uint64_t guard_plan_replay[2] = {};
     uint64_t guard_plan_replay_i[16] = {};
     uint64_t guard_plan_gen = 0;
     bool guard_plan_valid = false;
@@ -654,11 +646,10 @@ struct Global {
      * 14+31+15+16); cb_note = buffers the CB loop
      * note_ring_bind'ed, srv/uav tex = note_tex_read
      * set, replay = repeat census deltas (res-cache/
-     * stale/cbshort/srv/samp/csuav hits + srv-buf/
+     * stale/srv/samp/csuav hits + srv-buf/
      * uav-tex/uav-buf logical binds). */
     uint64_t cs_plan_ctx_uid = 0;
     const void *cs_plan_cs = nullptr;
-    uint32_t cs_plan_cb_bytes[14] = {};
     const void *cs_plan_ph_buf = nullptr;
     const void *cs_plan_def_samp = nullptr;
     Ac4MetalHandle cs_plan_cb_h[14] = {};
@@ -700,7 +691,7 @@ struct Global {
     const void *cs_plan_samp_res[16] = {};
     id<MTLSamplerState> cs_plan_samp_state[16] = {};
     uint32_t cs_plan_bound[3] = {};
-    uint64_t cs_plan_replay[9] = {};
+    uint64_t cs_plan_replay[8] = {};
     uint64_t cs_plan_gen = 0;
     bool cs_plan_valid = false;
     /* phase389: last CS tail snapshot (see header).
@@ -893,8 +884,7 @@ void note_res_replace(Ac4MetalHandle h, const ResPtr &nw) {
     if (G.ib_cache_h == h || G.ib_cache_res == h ||
         (old && G.ib_cache_buf && old->buf == G.ib_cache_buf)) {
         G.ib_cache_h = 0; G.ib_cache_res = 0;
-        G.ib_cache_buf = nil; G.ib_cache_guest_len = 0;
-        G.ib_cache_owner.reset(); }
+        G.ib_cache_buf = nil; G.ib_cache_guest_len = 0; }
     for (auto &kv : G.ctxs) {
         Ctx &c = *kv.second;
         auto clear_slot = [&](ResPtr &slot, Ac4MetalHandle &slot_h) {
@@ -915,13 +905,6 @@ void note_res_replace(Ac4MetalHandle h, const ResPtr &nw) {
         for (int i = 0; i < 16; i++)
             if (c.vb[i].h == h || (old && c.vb[i].res == old))
                 c.vb[i].res.reset();
-        for (int i = 0; i < 64; i++) /* phase362 */
-            if (c.om_uav_res_h[i] == h ||
-                (old && (c.om_uav_res[i] == old ||
-                         c.om_uav_owner[i] == old))) {
-                c.om_uav_res[i].reset();
-                c.om_uav_owner[i].reset();
-                c.om_uav_res_h[i] = 0; }
         for (int st = 0; st < 6; st++) /* phase365 */
             for (int i = 0; i < 16; i++)
                 if (c.sampler_res_h[st][i] == h ||
@@ -999,7 +982,7 @@ Ac4MetalHandle res_key(Ac4MetalHandle h) {
     ResPtr r = find_res(h);
     return (r && r->kind == RK_VIEW && r->resource) ? r->resource : h;
 }
-/* Phase371: same key from the phase362/366/368 cached
+/* Phase371: same key from the phase366/368 cached
  * Res (cleared on release/phase361 replace, so never
  * stale), zero hash finds on hit; miss exact prior. */
 Ac4MetalHandle cached_res_key(Ac4MetalHandle cached_h,
@@ -1392,44 +1375,6 @@ void end_encoders() {
             }
         }
         G.pass_depth_used = G.pass_depth_dc = false;
-        /* Phase358 color-unused sig learning (x2 per RT
-         * index, mirror depth; contradiction blacklists
-         * permanently, phase229 contract; empty passes
-         * never teach). */
-        if (G.pass_sig && G.pass_color_attached_mask &&
-            G.pass_draws) {
-            for (uint32_t i = 0; i < 8; i++) {
-                if (!(G.pass_color_attached_mask & (1u << i)))
-                    continue;
-                uint64_t key = ac4_metal_dc_sig_mix(
-                    G.pass_sig, (uint64_t)i + 1);
-                if (G.pass_color_used_mask & (1u << i)) {
-                    if (G.color_dc_sigs.erase(key)) {
-                        if (G.color_dc_blacklist.size() > 4096)
-                            G.color_dc_blacklist.clear();
-                        G.color_dc_blacklist.insert(key);
-                        G.stats.color_unlearned++; }
-                    G.color_unused_streak[key] = 0;
-                } else {
-                    if (G.color_unused_streak.size() > 4096) {
-                        G.color_unused_streak.clear();
-                        G.color_dc_sigs.clear();
-                    }
-                    uint32_t st =
-                        ++G.color_unused_streak[key];
-                    if (ac4_metal_color_dc_learned(st) &&
-                        ac4_metal_dc_learn_ok(
-                            G.color_dc_blacklist.count(
-                                key) != 0) &&
-                        !G.color_dc_sigs.count(key)) {
-                        G.color_dc_sigs.insert(key);
-                        G.stats.color_learned++;
-                    }
-                }
-            }
-        }
-        G.pass_color_used_mask = G.pass_color_dc_mask =
-            G.pass_color_attached_mask = 0;
         G.pass_sig = 0; G.pass_dc_applied = false;
         G.pass_first_blend_off = G.pass_first_depth_off = false;
         G.pass_first_ps = 0;
@@ -2116,8 +2061,6 @@ bool load_shader_function(ResPtr r) {
             r->slots_parsed = ac4_metal_parse_slot_masks(src.c_str(),
                 &r->slot_buf_mask, &r->slot_tex_mask,
                 &r->slot_samp_mask) != 0; /* phase93 */
-            ac4_metal_parse_cb_bytes(src.c_str(),
-                r->cb_bytes); /* phase357 */
             r->class_flags =
                 ac4_metal_shader_class_flags(src.c_str());
             if (src.find("discard_fragment") != std::string::npos)
@@ -2220,7 +2163,6 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
     G.cube_slots_by_fnv[fnv] = r->cube_tex_slots;
     G.array_slots_by_fnv[fnv] = r->array_tex_slots;
     G.lens_by_fnv[fnv] = r->buf_lens;
-    { std::array<uint32_t,14> cb357{}; for(int i=0;i<14;i++) cb357[i]=r->cb_bytes[i]; G.cb_bytes_by_fnv[fnv]=cb357; } /* phase357 */
     G.count_by_fnv[fnv] = r->bufinfo_slot;
     G.slot_masks_by_fnv[fnv] = {r->slot_buf_mask, r->slot_tex_mask,
         r->slot_samp_mask, r->slots_parsed ? 1u : 0u}; /* phase93 */
@@ -2252,9 +2194,6 @@ void restore_shader_meta(ResPtr r) {
     r->cube_tex_slots = G.cube_slots_by_fnv[r->fnv];
     r->array_tex_slots = G.array_slots_by_fnv[r->fnv];
     r->buf_lens = G.lens_by_fnv[r->fnv];
-    { auto cb357 = G.cb_bytes_by_fnv.find(r->fnv); /* phase357 */
-      if (cb357 != G.cb_bytes_by_fnv.end())
-          for (int i=0;i<14;i++) r->cb_bytes[i]=cb357->second[i]; }
     r->bufinfo_slot = G.count_by_fnv.count(r->fnv) ? G.count_by_fnv[r->fnv] : -1;
     r->bufinfo_count = r->bufinfo_slot >= 0;
     { auto sm = G.slot_masks_by_fnv.find(r->fnv); /* phase93 */
@@ -2303,7 +2242,6 @@ bool ensure_shader_fn(ResPtr r) {
         G.cube_slots_by_fnv[r->fnv] = r->cube_tex_slots;
         G.array_slots_by_fnv[r->fnv] = r->array_tex_slots;
         G.lens_by_fnv[r->fnv] = r->buf_lens;
-        { std::array<uint32_t,14> cb357{}; for(int i=0;i<14;i++) cb357[i]=r->cb_bytes[i]; G.cb_bytes_by_fnv[r->fnv]=cb357; } /* phase357 */
         G.count_by_fnv[r->fnv] = r->bufinfo_slot;
         G.slot_masks_by_fnv[r->fnv] = {r->slot_buf_mask,
             r->slot_tex_mask, r->slot_samp_mask,
@@ -3255,8 +3193,6 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     G.pass_has_stencil = G.pass_stencil_used =
         G.pass_stencil_dc = false; /* 1.00 */
     G.pass_depth_used = G.pass_depth_dc = false; /* phase356 */
-    G.pass_color_used_mask = G.pass_color_dc_mask =
-        G.pass_color_attached_mask = 0; /* phase358 */
     id<MTLTexture> attached[8] = {}; id<MTLTexture> attached_ds = nil; /* 0.96 */
     uint32_t ncolor = 0; bool any_load = false; /* round4 */
     bool any_clear = false, has_ds = false; /* round13 */
@@ -3269,7 +3205,6 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         auto *att = pd.colorAttachments[i];
         att.texture = t; att.storeAction = MTLStoreActionStore; any = true;
         attached[i] = t; /* 0.96 */
-        G.pass_color_attached_mask |= (1u << i); /* phase358 */
         ncolor++;
         G.stats.attach_store_bytes += (uint64_t)t.width * t.height *
             bpp_for_mtl((uint32_t)t.pixelFormat) * t.sampleCount; /* round4/0.97 */
@@ -3278,44 +3213,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         G.stats.attach_bytes += (uint64_t)t.width * t.height *
             bpp_for_mtl((uint32_t)t.pixelFormat) * 2 * t.sampleCount;
         auto cl = G.clear_rtv.find(clear_key_of(eff.rtv[i])); /* round8 */
-        /* Phase358 color-unused sig: prior identical passes
-         * never wrote this RT index (write mask 0 on every
-         * draw), so load+store is pure traffic. A pending
-         * clear vetoes (it writes color) and marks the
-         * index used so this pass cannot teach. Swapchain/
-         * fallback/MSAA excluded. Pass kept exactly. */
-        bool color_dc = false;
-        if (cl != G.clear_rtv.end())
-            G.pass_color_used_mask |= (1u << i);
-        else if (!eff.fallback && eff.rtv[i] != G.swapchain_h &&
-                 t.sampleCount == 1) {
-            uint64_t key = ac4_metal_dc_sig_mix(
-                dc_sig, (uint64_t)i + 1);
-            if (G.color_dc_sigs.count(key) &&
-                ac4_metal_dc_learn_ok(
-                    G.color_dc_blacklist.count(key) != 0)) {
-                color_dc = true;
-                G.pass_color_dc_mask |= (1u << i);
-                uint64_t sb = (uint64_t)t.width * t.height *
-                    bpp_for_mtl((uint32_t)t.pixelFormat);
-                G.stats.color_dc_passes++;
-                G.stats.color_dc_bytes += sb * 2;
-                G.stats.attach_bytes -=
-                    std::min(G.stats.attach_bytes, sb * 2);
-                G.stats.attach_store_bytes -=
-                    std::min(G.stats.attach_store_bytes, sb);
-            }
-        }
-        if (color_dc) {
-            att.loadAction = MTLLoadActionDontCare;
-            att.storeAction = MTLStoreActionDontCare;
-            /* Still evaluate prior pending write exactly;
-             * eligible=false so no double DontCare. */
-            store_dc_attach(t, 0, false,
-                (uint64_t)t.width * t.height *
-                    bpp_for_mtl((uint32_t)t.pixelFormat),
-                false);
-        } else if (cl != G.clear_rtv.end()) {
+        if (cl != G.clear_rtv.end()) {
             att.loadAction = MTLLoadActionClear;
             att.clearColor = MTLClearColorMake(cl->second[0], cl->second[1],
                                                cl->second[2], cl->second[3]);
@@ -3335,7 +3233,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 bpp_for_mtl((uint32_t)t.pixelFormat); /* round13 */
             G.stats.attach_load_bytes += (uint64_t)t.width *
                 t.height * bpp_for_mtl((uint32_t)t.pixelFormat); }
-        if (!color_dc) { /* 1.00 learned store DontCare (never swapchain/MSAA) */
+        { /* 1.00 learned store DontCare (never swapchain/MSAA) */
           uint64_t sb = (uint64_t)t.width * t.height *
               bpp_for_mtl((uint32_t)t.pixelFormat);
           bool elig = !eff.fallback &&
@@ -3704,19 +3602,6 @@ void bind_cb(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex,
                 bc_set_buf(enc, vertex, G.placeholder_buf, 0,
                            (NSUInteger)slot);
             continue; }
-        /* Phase357: bound CB shorter than shader-declared
-         * Ac4CB size = constant reads past buffer end
-         * (page-fault class). Zero placeholder instead;
-         * pass/draw kept, normal-size CB exact prior. */
-        if (sh && ac4_metal_cb_short(sh->cb_bytes[slot],
-                off < buf.length ? buf.length - off : 0)) {
-            G.stats.cb_short_binds++;
-            if (sh->cb_bytes[slot] > G.stats.cb_short_max)
-                G.stats.cb_short_max = sh->cb_bytes[slot];
-            logf_throttled("cb short placeholder",slot,
-                           sh->cb_bytes[slot]);
-            if (G.placeholder_buf) bc_set_buf(enc, vertex, G.placeholder_buf, 0, (NSUInteger)slot);
-            continue; }
         if (off + 16 > buf.length) { logf_throttled("cb offset oob placeholder",slot,(uint32_t)off);
             if (G.placeholder_buf) bc_set_buf(enc, vertex, G.placeholder_buf, 0, (NSUInteger)slot);
             continue; }
@@ -3797,7 +3682,7 @@ bool class_tex_owned(const ResPtr &sh, int slot) {
  * buf_of recurse past a view owner, one-level derivation
  * would differ, so that case falls back exact prior.
  * Tex/buf/offset derivation mirrors tex_of/buf_of/
- * buf_view_offset (phase362 OM UAV pattern). */
+ * buf_view_offset. */
 bool srv_res_of(Ctx &c, int stage, int slot,
                 ResPtr &ur, ResPtr &uo) {
     Ac4MetalHandle h = c.srv[stage][slot];
@@ -3862,8 +3747,8 @@ void srv_tex_buf(Ctx &c, int stage, int slot, bool want_buf,
                 ? std::min<uint64_t>(uo->bdesc.byte_width,
                                      b.length)
                 : (uint64_t)b.length;
-            boff = (NSUInteger)ac4_metal_buf_view_off(
-                ur->vdesc.a, stride, guest);
+            { uint64_t voff = (uint64_t)ur->vdesc.a * stride;
+              boff = (NSUInteger)(voff >= guest ? 0 : voff); }
             if (ur->vdesc.a && !boff)
                 logf_throttled(
                     "buffer view offset oob, bind 0",
@@ -3938,8 +3823,8 @@ void cs_uav_tex_buf(Ctx &c, int slot, bool want_buf,
                 ? std::min<uint64_t>(uo->bdesc.byte_width,
                                      b.length)
                 : (uint64_t)b.length;
-            boff = (NSUInteger)ac4_metal_buf_view_off(
-                ur->vdesc.a, stride, guest);
+            { uint64_t voff = (uint64_t)ur->vdesc.a * stride;
+              boff = (NSUInteger)(voff >= guest ? 0 : voff); }
             if (ur->vdesc.a && !boff)
                 logf_throttled(
                     "buffer view offset oob, bind 0",
@@ -3947,32 +3832,18 @@ void cs_uav_tex_buf(Ctx &c, int slot, bool want_buf,
         }
     }
 }
-/* Phase369: OM UAV Res+owner via per-ctx cache (filled
- * at CT_RT_UAV set phase362; lazy fill covers missed set
- * paths). Same usable/fallback contract as phase368 CS:
- * owner itself a view falls back to tex_of/buf_of
- * recursion, nil entry re-resolves. Passes kept. */
+/* Phase369 lens/class OM UAV resolution, phase391:
+ * the OM UAV Res cache is undone in phase391 (zero
+ * counters in 1.20), so resolve fresh exactly as
+ * tex_of/buf_of did pre-362; same Res+owner result,
+ * same usable/fallback contract (owner itself a view
+ * falls back to tex_of/buf_of recursion). */
 bool om_uav_res_of(Ctx &c, int slot, ResPtr &ur, ResPtr &uo) {
     if (slot < 0 || slot >= 64) { ur.reset(); uo.reset(); return false; }
     Ac4MetalHandle h = c.om_uav[slot];
-    int view_no_owner = c.om_uav_res[slot] &&
-        c.om_uav_res[slot]->kind == RK_VIEW &&
-        c.om_uav_res[slot]->resource &&
-        !c.om_uav_owner[slot];
-    if (ac4_metal_om_uav_cache_hit(c.om_uav_res_h[slot], h,
-            c.om_uav_res[slot] != nullptr, view_no_owner)) {
-        G.stats.om_uav_cache_hits++;
-        ur = c.om_uav_res[slot];
-        uo = c.om_uav_owner[slot];
-    } else {
-        if (h) G.stats.om_uav_cache_miss++;
-        ur = find_res(h);
-        uo = (ur && ur->kind == RK_VIEW)
-            ? find_res(ur->resource) : ur;
-        c.om_uav_res[slot] = ur;
-        c.om_uav_owner[slot] = uo;
-        c.om_uav_res_h[slot] = h;
-    }
+    ur = find_res(h);
+    uo = (ur && ur->kind == RK_VIEW)
+        ? find_res(ur->resource) : ur;
     return ac4_metal_uav_cache_usable(
         h, uo && uo->kind == RK_VIEW) != 0;
 }
@@ -4000,9 +3871,10 @@ uint32_t view_len_from_res(const ResPtr &ur,
     uint64_t gl = (uo && uo->bdesc.byte_width)
         ? std::min<uint64_t>(uo->bdesc.byte_width, b.length)
         : (uint64_t)b.length;
+    uint64_t voff = (uint64_t)(ur ? ur->vdesc.a : 0) * stride;
     uint64_t off = (ur && ur->kind == RK_VIEW &&
-                    ur->vdesc.dimension == 1)
-        ? ac4_metal_buf_view_off(ur->vdesc.a, stride, gl) : 0;
+                    ur->vdesc.dimension == 1 && voff < gl)
+        ? voff : 0;
     uint32_t len = ac4_metal_view_len_bytes(gl, off, num, stride);
     if (num && stride && (uint64_t)len < (gl > off ? gl - off : 0))
         G.stats.cs_lens_view_clamp++;
@@ -4196,8 +4068,8 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
                             view_len_clamped(c.cs_uav[slot], b);
                 }
             } else {
-                /* phase369: cached OM UAV Res+owner (362),
-                 * zero finds on hit; fallback exact prior. */
+                /* phase369/391: fresh OM UAV Res+owner;
+                 * fallback exact prior. */
                 ResPtr ur, uo;
                 if (c.om_uav[slot] &&
                     om_uav_res_of(c, slot, ur, uo) &&
@@ -4341,7 +4213,6 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           G.stats.fx_plan_skip++;
           if (G.fx_plan_used_stencil) G.pass_stencil_used = true;
           if (G.fx_plan_used_depth) G.pass_depth_used = true;
-          G.pass_color_used_mask |= G.fx_plan_used_color;
           G.stats.res_cache_hits += G.fx_plan_replay[0];
           G.stats.red_depth += G.fx_plan_replay[1];
           G.stats.red_blend_vp_sc += G.fx_plan_replay[2];
@@ -4375,21 +4246,6 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         ac4_metal_depth_used(depth->words[0], depth->words[1],
                              depth->words[2]))
         G.pass_depth_used = true; /* phase356: unknown = used */
-    { /* Phase358: color write-mask per RT index. No blend
-       * state = D3D default mask 0xf (all used); unknown
-       * blend handle = used. Only mask-0 indices stay
-       * unused for sig learning. */
-      if (!c.blend) G.pass_color_used_mask |= 0xffu;
-      else {
-        ResPtr bl = cached_res(c.blend_res, c.blend_res_h,
-                               c.blend);
-        if (!bl) G.pass_color_used_mask |= 0xffu;
-        else for (uint32_t i = 0; i < 8; i++)
-            if (ac4_metal_color_used(bl->blend.rt[
-                    ac4_metal_blend_rt_index(
-                        bl->blend.independent, i)].mask))
-                G.pass_color_used_mask |= (1u << i);
-      } }
     { id<MTLDepthStencilState> ds = (depth && depth->depth_state)
           ? depth->depth_state : G.default_depth;
       if (G.bc_depth != ds) { G.bc_depth = ds;
@@ -4535,7 +4391,6 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           memcpy(G.fx_plan_sc, c.sc[0], sizeof G.fx_plan_sc);
           G.fx_plan_used_stencil = G.pass_stencil_used;
           G.fx_plan_used_depth = G.pass_depth_used;
-          G.fx_plan_used_color = G.pass_color_used_mask;
           G.fx_plan_gen = G.res_gen;
           G.fx_plan_valid = true;
       } }
@@ -4667,13 +4522,11 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           G.stats.cb_plan_skip++;
           G.stats.res_cache_hits += G.cb_plan_replay[0];
           G.stats.cb_stale_resolves += G.cb_plan_replay[1];
-          G.stats.cb_short_binds += G.cb_plan_replay[2];
-          G.stats.red_bind_buf += G.cb_plan_replay[3];
+          G.stats.red_bind_buf += G.cb_plan_replay[2];
       } else {
           G.stats.cb_plan_miss++;
           uint64_t s0 = G.stats.res_cache_hits,
                    s1 = G.stats.cb_stale_resolves,
-                   s2 = G.stats.cb_short_binds,
                    s3 = G.stats.red_bind_buf +
                         G.stats.bind_api_calls;
           bind_cb(enc, c, AC4_STAGE_VS, true, vsh_in);
@@ -4683,12 +4536,10 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                   G.stats.res_cache_hits - s0;
               G.cb_plan_replay[1] =
                   G.stats.cb_stale_resolves - s1;
-              G.cb_plan_replay[2] =
-                  G.stats.cb_short_binds - s2;
               /* bc calls = redundant + encoded (bind_cb
                * touches bind_api only via bc_set_buf);
                * a repeat is all redundant. */
-              G.cb_plan_replay[3] = G.stats.red_bind_buf +
+              G.cb_plan_replay[2] = G.stats.red_bind_buf +
                   G.stats.bind_api_calls - s3;
               G.cb_plan_ph = (const void*)(__bridge void*)
                   G.placeholder_buf;
@@ -4835,49 +4686,12 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             !(slot < 7 && (psh->slot_buf_mask & (1u << (24 + slot)))))
             continue;
         Ac4MetalHandle h = c.om_uav[slot];
-        /* Phase362: cached Res+owner, no hash finds on hit;
-         * miss resolves exactly as tex_of/buf_of did and
-         * fills the cache. Same tex/buf/offset bound. */
-        ResPtr ur, uo;
-        if (h && c.om_uav_res_h[slot] == h) {
-            ur = c.om_uav_res[slot]; uo = c.om_uav_owner[slot];
-            G.stats.om_uav_cache_hits++;
-        } else if (h) {
-            G.stats.om_uav_cache_miss++;
-            ur = find_res(h);
-            uo = (ur && ur->kind == RK_VIEW)
-                ? find_res(ur->resource) : ur;
-            c.om_uav_res[slot] = ur; c.om_uav_owner[slot] = uo;
-            c.om_uav_res_h[slot] = h;
-        }
-        id<MTLTexture> t = !ur ? nil
-            : ur->kind == RK_VIEW
-                ? (ur->tex ? ur->tex : (uo ? uo->tex : nil))
-                : ur->tex;
-        id<MTLBuffer> b = uo ? uo->buf : nil;
+        id<MTLTexture> t = h ? tex_of(h) : nil;
+        id<MTLBuffer> b = h ? buf_of(h) : nil;
         if (t) { note_tex_read(t);
             bc_set_tex(enc, false, t, (NSUInteger)(16 + slot)); }
-        if (b && 24+slot<31) {
-            NSUInteger uoff = 0;
-            if (ur && ur->kind == RK_VIEW &&
-                ur->vdesc.dimension == 1) {
-                uint32_t stride = (uo && uo->bdesc.stride)
-                    ? uo->bdesc.stride
-                    : bpp_for_mtl(ur->mtl_format);
-                uint64_t guest = (uo && uo->bdesc.byte_width)
-                    ? std::min<uint64_t>(uo->bdesc.byte_width,
-                                         b.length)
-                    : (uint64_t)b.length;
-                uoff = (NSUInteger)ac4_metal_buf_view_off(
-                    ur->vdesc.a, stride, guest);
-                if (ur->vdesc.a && !uoff)
-                    logf_throttled(
-                        "buffer view offset oob, bind 0",
-                        ur->vdesc.a, stride);
-            }
-            bc_set_buf(enc, false, b, uoff,
-                       (NSUInteger)(24 + slot));
-        }
+        if (b && 24+slot<31) bc_set_buf(enc, false, b,
+            buf_view_offset(h, b), (NSUInteger)(24 + slot));
         /* Round2: declared-but-unbound/wrong-kind PS UAV gets
          * placeholder (was stale encoder binding). Class
          * placeholders below overwrite typed classes. */
@@ -5493,13 +5307,10 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
               gp_same, G.guard_plan_gen, G.res_gen)) {
           G.stats.guard_plan_skip++;
           G.stats.guard_cache_hits += G.guard_plan_replay[0];
-          G.stats.generic_vb_draws += G.guard_plan_replay[1];
-          G.stats.vb_res_cache_hits += G.guard_plan_replay[2];
+          G.stats.vb_res_cache_hits += G.guard_plan_replay[1];
           uint64_t cap385 = G.guard_plan_cap_v;
           if (ac4_metal_fetch_oob(lo, hi, cap385)) {
               G.stats.vb_oob_skip++;
-              if (G.guard_plan_generic_stride)
-                  G.stats.generic_vb_skip++;
               if (hi > (int64_t)cap385)
                   G.stats.vb_oob_excess +=
                       (uint64_t)(hi - (int64_t)cap385);
@@ -5531,7 +5342,7 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
       }
       G.stats.guard_plan_miss++; }
     auto guard_fill385 = [&](bool generic385,
-            bool from_layout385, uint32_t generic_stride385,
+            bool from_layout385,
             uint64_t cap_v385, const uint64_t *cap_i385,
             const uint32_t *step_i385,
             const uint64_t *replay385,
@@ -5543,7 +5354,6 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
             ? (const void*)(__bridge void*)vsh->fn : nullptr;
         G.guard_plan_generic = generic385;
         G.guard_plan_generic_from_layout = from_layout385;
-        G.guard_plan_generic_stride = generic_stride385;
         for (int s385 = 0; s385 < 16; s385++) {
             const ResPtr &vr385 = c.vb[s385].res;
             G.guard_plan_vb_h[s385] = c.vb[s385].h;
@@ -5568,54 +5378,38 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
             G.guard_plan_replay_i[s385] = replay_i385[s385];
         }
         G.guard_plan_cap_v = cap_v385;
-        for (int i385 = 0; i385 < 3; i385++)
+        for (int i385 = 0; i385 < 2; i385++)
             G.guard_plan_replay[i385] = replay385[i385];
         G.guard_plan_gen = G.res_gen;
         G.guard_plan_valid = true;
     };
-    uint32_t generic_need_v[16] = {}, zero16[16] = {};
+    uint32_t zero16[16] = {};
     const uint32_t *need_v = zero16, *need_i = zero16,
                    *step_i = zero16; /* phase374 */
-    uint32_t generic_stride = 0; /* phase359 */
     bool generic385 = false, from_layout385 = false;
     if (!layout || layout->elems.empty()) {
-        /* Phase359: no layout elems = generic descriptor
-         * (render_desc mode1): attributes on slot0 with
-         * stride attrs*16, guest VB stride ignored. Was
-         * unguarded here, so a span past slot0 fetched
-         * OOB = page-fault queue stall (1.19 err10-13,
-         * top_vbmin1560). Mirror render_desc exactly:
-         * layout elem_count wins, else VS attr count;
-         * 0 attrs (SV_VertexID) = no fetch, exact prior. */
-        uint32_t attrs = (layout && layout->elem_count)
-            ? layout->elem_count
-            : (vsh && vsh->fn
-               ? (uint32_t)vsh->fn.vertexAttributes.count : 0);
-        generic385 = true;
+        /* Phase391: layout-less draw unguarded exact
+         * pre-359 (generic descriptor fetch not capped);
+         * phase385 plan still caches the unguarded
+         * verdict for identical inputs. */
         from_layout385 = layout && layout->elem_count;
-        generic_stride = ac4_metal_generic_vb_stride(attrs);
-        if (!generic_stride) { /* phase385: unguarded fill */
-            uint64_t cap_i385[16], replay385[3] = {};
-            uint64_t replay_i385[16] = {};
-            uint32_t step385[16] = {};
-            for (int s385 = 0; s385 < 16; s385++)
-                cap_i385[s385] = AC4_VB_UNGUARDED;
-            guard_fill385(true, from_layout385, 0,
-                AC4_VB_UNGUARDED, cap_i385, step385,
-                replay385, replay_i385);
-            return false; }
-        generic_need_v[0] = generic_stride;
-        need_v = generic_need_v;
-        G.stats.generic_vb_draws++;
-    } else {
-        /* Phase374: need_v/need_i/step_i cached in the
-         * layout Res (phase122/123 derivations in the
-         * fill); slot caps below still per draw exact. */
-        ensure_layout_guard_cache(layout);
-        need_v = layout->guard_need_v;
-        need_i = layout->guard_need_i;
-        step_i = layout->guard_step_i;
+        uint64_t cap_i385[16], replay385[2] = {};
+        uint64_t replay_i385[16] = {};
+        uint32_t step385[16] = {};
+        for (int s385 = 0; s385 < 16; s385++)
+            cap_i385[s385] = AC4_VB_UNGUARDED;
+        guard_fill385(true, from_layout385,
+            AC4_VB_UNGUARDED, cap_i385, step385,
+            replay385, replay_i385);
+        return false;
     }
+    /* Phase374: need_v/need_i/step_i cached in the
+     * layout Res (phase122/123 derivations in the
+     * fill); slot caps below still per draw exact. */
+    ensure_layout_guard_cache(layout);
+    need_v = layout->guard_need_v;
+    need_i = layout->guard_need_i;
+    step_i = layout->guard_step_i;
     /* phase385 fill eligibility: every needed bound slot
      * resolves via its cached Res (ring or backing), never
      * the buf_of hash path whose owner is not snapshot. */
@@ -5627,9 +5421,8 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
         if (!vr385 || (vr385->ring_valid && !vr385->ring_buf))
             eligible385 = false;
     }
-    uint64_t replay385[3] = {
-        generic385 ? 0ull : 1ull, /* guard-cache hit repeat */
-        generic385 ? 1ull : 0ull, /* generic draw repeat */
+    uint64_t replay385[2] = {
+        1ull, /* guard-cache hit repeat */
         0};
     uint64_t cap_i385[16], replay_i385[16] = {};
     uint32_t step385[16];
@@ -5639,9 +5432,7 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
     uint64_t vb_res0_385 = G.stats.vb_res_cache_hits;
     auto slot_cap = [&](int slot, uint32_t need) -> uint64_t {
         if (!need) return AC4_VB_UNGUARDED;
-        uint32_t stride = (generic_stride && slot == 0)
-            ? generic_stride /* phase359 descriptor stride */
-            : c.vb[slot].stride
+        uint32_t stride = c.vb[slot].stride
             ? std::min(2048u, std::max(c.vb[slot].stride, need))
             : need;
         /* Phase121: missing/failed VB binds the 16MB zero
@@ -5686,11 +5477,10 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
         uint64_t sc = slot_cap(s, need_v[s]);
         if (sc < cap) cap = sc;
     }
-    replay385[2] = G.stats.vb_res_cache_hits - vb_res0_385;
+    replay385[1] = G.stats.vb_res_cache_hits - vb_res0_385;
     uint64_t inst_vb0_385 = G.stats.vb_res_cache_hits;
     if (ac4_metal_fetch_oob(lo, hi, cap)) {
         G.stats.vb_oob_skip++;
-        if (generic_stride) G.stats.generic_vb_skip++;
         if (hi > (int64_t)cap)
             G.stats.vb_oob_excess += (uint64_t)(hi - (int64_t)cap);
         logf_throttled("vb fetch oob draw skipped",
@@ -5726,7 +5516,7 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
     }
     if (eligible385) /* phase385: full-pass fill only */
         guard_fill385(generic385, from_layout385,
-            generic_stride, cap, cap_i385, step385,
+            cap, cap_i385, step385,
             replay385, replay_i385);
     return false;
 }
@@ -5841,6 +5631,19 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
             Ac4MetalHandle k = cached_res_key(ch, h, r);
             if (any_clear_for_res(k)) hits[nh++] = k; /* round8 */
         };
+        /* phase391: OM UAV has no cached Res (362
+         * undone); resolve fresh for completeness/key,
+         * not counted in the clear_res_cache_hits
+         * replay (no cache hit happened). */
+        auto scan_om = [&](Ac4MetalHandle h) {
+            if (!h || nh >= 16) return;
+            ResPtr r = find_res(h);
+            if (!r) clr_complete = false;
+            Ac4MetalHandle k = (r && r->kind == RK_VIEW &&
+                                r->resource)
+                ? r->resource : h;
+            if (any_clear_for_res(k)) hits[nh++] = k;
+        };
         for (int i = 0; i < 64; i++) {
             scan(c.srv[AC4_STAGE_VS][i],
                  c.srv_res_h[AC4_STAGE_VS][i],
@@ -5848,8 +5651,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
             scan(c.srv[AC4_STAGE_PS][i],
                  c.srv_res_h[AC4_STAGE_PS][i],
                  c.srv_res[AC4_STAGE_PS][i]);
-            scan(c.om_uav[i], c.om_uav_res_h[i],
-                 c.om_uav_res[i]);
+            scan_om(c.om_uav[i]);
         }
         if (nh) { flush_pending_clears_for(hits, nh);
                   G.clr_scan_valid = false; }
@@ -5978,7 +5780,6 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                 ib_owner ? ib_owner->bdesc.byte_width : 0,
                 ib.length) : 0;
             G.ib_cache_guest_len = guest_len;
-            G.ib_cache_owner = ib ? ib_owner : nullptr; /* phase367 */
         }
         if (!ib) { G.stats.skipped_no_ib++;
             logf_throttled("drawIndexed skipped: no index buffer", c.ib);
@@ -6007,12 +5808,6 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
           if (ib.storageMode != MTLStorageModePrivate &&
               ib.contents) {
               ResPtr ib_owner = ibr;
-              if (!ib_owner && ac4_metal_ib_owner_cached(
-                      G.ib_cache_h, c.ib,
-                      G.ib_cache_owner != nullptr)) {
-                  ib_owner = G.ib_cache_owner; /* phase367 */
-                  G.stats.ib_owner_cache_hits++;
-              }
               if (!ib_owner) buf_of(c.ib, &ib_owner);
               uint64_t key = 0; bool use_cache = ib_owner && ib_owner->uid;
               if (use_cache) {
@@ -6284,8 +6079,6 @@ static bool cs_plan_inputs_same(Ctx &c,
     if (!G.cs_plan_valid ||
         G.cs_plan_ctx_uid != c.ctx_uid ||
         G.cs_plan_cs != (const void*)cs.get() ||
-        memcmp(G.cs_plan_cb_bytes, cs->cb_bytes,
-               sizeof G.cs_plan_cb_bytes) ||
         G.cs_plan_ph_buf !=
             (const void*)(__bridge void*)G.placeholder_buf ||
         G.cs_plan_def_samp !=
@@ -6373,7 +6166,7 @@ static bool cs_plan_inputs_same(Ctx &c,
  * and every dispatch re-resolves exact prior. */
 static void cs_plan_fill(Ctx &c, const ResPtr &cs,
         uint32_t buf_bound, uint32_t tex_bound,
-        uint32_t samp_bound, const uint64_t replay[9]) {
+        uint32_t samp_bound, const uint64_t replay[8]) {
     bool ok = true;
     for (int slot = 0; slot < 14 && ok; slot++) {
         const CbBind &b = c.cb[AC4_STAGE_CS][slot];
@@ -6399,8 +6192,6 @@ static void cs_plan_fill(Ctx &c, const ResPtr &cs,
     if (!ok) { G.cs_plan_valid = false; return; }
     G.cs_plan_ctx_uid = c.ctx_uid;
     G.cs_plan_cs = (const void*)cs.get();
-    memcpy(G.cs_plan_cb_bytes, cs->cb_bytes,
-           sizeof G.cs_plan_cb_bytes);
     G.cs_plan_ph_buf =
         (const void*)(__bridge void*)G.placeholder_buf;
     G.cs_plan_def_samp =
@@ -6426,10 +6217,8 @@ static void cs_plan_fill(Ctx &c, const ResPtr &cs,
         G.cs_plan_cb_bind_valid[slot] = b.ring_valid;
         G.cs_plan_cb_buf[slot] = buf;
         /* note_ring_bind'ed iff the loop took the
-         * real-bind branch (not short, in bounds). */
+         * real-bind branch (in bounds). */
         G.cs_plan_cb_note[slot] = (b.h && buf &&
-            !ac4_metal_cb_short(cs->cb_bytes[slot],
-                off < buf.length ? buf.length - off : 0) &&
             off + 16 <= buf.length) ? buf : nil;
     }
     for (int slot = 0; slot < 31; slot++) {
@@ -6623,13 +6412,12 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         G.stats.cs_plan_skip++;
         G.stats.res_cache_hits += G.cs_plan_replay[0];
         G.stats.cb_stale_resolves += G.cs_plan_replay[1];
-        G.stats.cb_short_binds += G.cs_plan_replay[2];
-        G.stats.srv_res_cache_hits += G.cs_plan_replay[3];
-        G.stats.samp_res_cache_hits += G.cs_plan_replay[4];
-        G.stats.cs_uav_cache_hits += G.cs_plan_replay[5];
-        G.stats.cs_srv_buf_binds += G.cs_plan_replay[6];
-        G.stats.cs_uav_tex_binds += G.cs_plan_replay[7];
-        G.stats.cs_uav_buf_binds += G.cs_plan_replay[8];
+        G.stats.srv_res_cache_hits += G.cs_plan_replay[2];
+        G.stats.samp_res_cache_hits += G.cs_plan_replay[3];
+        G.stats.cs_uav_cache_hits += G.cs_plan_replay[4];
+        G.stats.cs_srv_buf_binds += G.cs_plan_replay[5];
+        G.stats.cs_uav_tex_binds += G.cs_plan_replay[6];
+        G.stats.cs_uav_buf_binds += G.cs_plan_replay[7];
         for (int slot = 0; slot < 14; slot++)
             if (G.cs_plan_cb_note[slot])
                 note_ring_bind(G.cs_plan_cb_note[slot]);
@@ -6645,7 +6433,6 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     } else {
     G.stats.cs_plan_miss++;
     uint64_t cs388_s1 = G.stats.cb_stale_resolves,
-             cs388_s2 = G.stats.cb_short_binds,
              cs388_s6 = G.stats.cs_srv_buf_binds,
              cs388_s7 = G.stats.cs_uav_tex_binds,
              cs388_s8 = G.stats.cs_uav_buf_binds;
@@ -6653,15 +6440,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         const CbBind &b = c.cb[AC4_STAGE_CS][slot]; if (!b.h) continue;
         NSUInteger off = 0;
         id<MTLBuffer> buf = cb_latest(b, &off); /* phase71: latest */
-        /* Phase357: short CS CB -> zero placeholder. */
-        if (buf && ac4_metal_cb_short(cs->cb_bytes[slot],
-                off < buf.length ? buf.length - off : 0)) {
-            G.stats.cb_short_binds++;
-            buf_bound |= (1u << slot); /* phase357 verdict */
-            if (G.placeholder_buf)
-                cc_set_buf(enc, G.placeholder_buf, 0,
-                           (NSUInteger)slot);
-        } else if (buf && off + 16 <= buf.length) {
+        if (buf && off + 16 <= buf.length) {
             buf_bound |= (1u << slot);
             cc_set_buf(enc, buf, off, (NSUInteger)slot,
                        true); /* phase102 ring note */ }
@@ -6694,23 +6473,22 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     }
     { /* phase388 fill: repeat census (cache hits a
        * repeat would produce + logical bind deltas) */
-      uint64_t replay388[9] = {};
+      uint64_t replay388[8] = {};
       for (int slot = 0; slot < 14; slot++)
           if (c.cb[AC4_STAGE_CS][slot].h &&
               c.cb[AC4_STAGE_CS][slot].res)
               replay388[0]++;
       replay388[1] = G.stats.cb_stale_resolves - cs388_s1;
-      replay388[2] = G.stats.cb_short_binds - cs388_s2;
       for (int slot = 0; slot < 31; slot++)
-          if (c.srv[AC4_STAGE_CS][slot]) replay388[3]++;
+          if (c.srv[AC4_STAGE_CS][slot]) replay388[2]++;
       for (int slot = 0; slot < 16; slot++)
           if (c.sampler[AC4_STAGE_CS][slot])
-              replay388[4]++;
+              replay388[3]++;
       for (int slot = 0; slot < 15; slot++)
-          if (c.cs_uav[slot]) replay388[5]++;
-      replay388[6] = G.stats.cs_srv_buf_binds - cs388_s6;
-      replay388[7] = G.stats.cs_uav_tex_binds - cs388_s7;
-      replay388[8] = G.stats.cs_uav_buf_binds - cs388_s8;
+          if (c.cs_uav[slot]) replay388[4]++;
+      replay388[5] = G.stats.cs_srv_buf_binds - cs388_s6;
+      replay388[6] = G.stats.cs_uav_tex_binds - cs388_s7;
+      replay388[7] = G.stats.cs_uav_buf_binds - cs388_s8;
       cs_plan_fill(c, cs, buf_bound, tex_bound,
                    samp_bound, replay388);
     }
@@ -8206,26 +7984,13 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                 G.stats.om_uav_would_clobber_cs++;
             if (c.om_uav[cmd.a[1] + i] != nu)
                 c.bind_input_gen++; /* phase382 */
-            { const ResPtr &ur0 = c.om_uav_res[cmd.a[1] + i];
-              if (ac4_metal_set_res_skip( /* phase386 */
-                      c.om_uav[cmd.a[1] + i] == nu &&
-                          c.om_uav_res_h[cmd.a[1] + i] == nu,
-                      ur0 != nullptr ||
-                          (!nu && !ur0 &&
-                           !c.om_uav_owner[cmd.a[1] + i]),
-                      !ur0 || ur0->kind != RK_VIEW ||
-                          c.om_uav_owner[cmd.a[1] + i] ||
-                          !ur0->resource)) {
-                  G.stats.set_res_skip++; continue; } }
+            /* phase386/391: same handle already bound
+             * = no state change (no OM Res cache to
+             * refill after the 362 undo). */
+            if (c.om_uav[cmd.a[1] + i] == nu) {
+                G.stats.set_res_skip++; continue; }
             G.stats.set_res_miss++;
             c.om_uav[cmd.a[1] + i] = nu;
-            { /* phase362 cache fill at set time */
-              ResPtr ur = nu ? find_res(nu) : nullptr;
-              c.om_uav_res[cmd.a[1] + i] = ur;
-              c.om_uav_owner[cmd.a[1] + i] =
-                  (ur && ur->kind == RK_VIEW)
-                      ? find_res(ur->resource) : ur;
-              c.om_uav_res_h[cmd.a[1] + i] = nu; }
         }
         break; }
     case CT_CLEAR_STATE: {
@@ -8439,7 +8204,7 @@ void ac4_metal_shutdown(void) {
         G.cs_plan_samp_state[i] = nil;
     G.state_cache.clear(); /* round20 */
     G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;
-    G.ib_cache_guest_len = 0; G.ib_cache_owner.reset(); /* phase126/367 */
+    G.ib_cache_guest_len = 0; /* phase126 */
     find_ctx_cache_clear();
     G.fn_by_fnv.clear(); G.archive = nil; G.layer = nil;
     for (int i = 0; i < 3; i++) G.ring[i] = nil;
@@ -8546,7 +8311,7 @@ void ac4_metal_alias_resource(Ac4MetalHandle alias, Ac4MetalHandle target) {
     note_res_replace(alias, r); G.res[alias] = r;
     if (G.ib_cache_h == alias) { /* round13 repoint */
         G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;
-    G.ib_cache_guest_len = 0; G.ib_cache_owner.reset(); /* phase126/367 */ }
+    G.ib_cache_guest_len = 0; /* phase126 */ }
 }
 void ac4_metal_alias_context(Ac4MetalHandle alias, Ac4MetalHandle target) {
     AC4_LOCK(); if (!alias || alias == target) return;
@@ -8567,6 +8332,96 @@ void rotate_ring() {
     if (pick != (int)G.ring_seg) {
         G.ring_seg = (uint32_t)pick; G.ring_cursor = 0;
     }
+}
+/* Phase391 present-source logging (logging only, no
+ * behaviour change, every pass kept): name exactly
+ * which RT/texture this present blits (guest handle,
+ * Res/owner uid+kind, Metal format/size/samples, tex
+ * identity, content gen) at the present index, with
+ * frame-commit/torn-skip outcome and err/disc state
+ * (cb_errors, seg_discards, torn skips, present CB
+ * errors, first-error present/code/topkey, fault top
+ * key/repeat/distinct) so glyph/cyan/staircase frames
+ * in pics/logs can be tied to a source + fault state.
+ * Bounded by ac4_metal_present_src_reason (sample /
+ * source-change / torn / first-error, rate-limited);
+ * last-source identity also lands in census pres391. */
+void note_present_src(Ac4MetalHandle h, id<MTLTexture> tex,
+                      const char *outcome, uint64_t dw,
+                      uint64_t dh, uint64_t dfmt, bool torn) {
+    uint64_t present = G.stats.presents;
+    ResPtr r = find_res(h);
+    ResPtr owner = (r && r->kind == RK_VIEW)
+        ? find_res(r->resource) : r;
+    uint64_t uid = owner ? owner->uid : (r ? r->uid : 0);
+    uint64_t fmt = tex ? (uint64_t)tex.pixelFormat : 0;
+    uint64_t w = tex ? (uint64_t)tex.width : 0;
+    uint64_t hgt = tex ? (uint64_t)tex.height : 0;
+    const void *texp = tex
+        ? (const void*)(__bridge void*)tex : nullptr;
+    bool changed = G.pres_src_h != h ||
+        G.pres_src_uid != uid || G.pres_src_tex != texp ||
+        G.pres_src_fmt != fmt || G.pres_src_w != w ||
+        G.pres_src_hgt != hgt;
+    if (changed) G.stats.pres_src_changes++;
+    G.pres_src_h = h; G.pres_src_uid = uid;
+    G.pres_src_tex = texp; G.pres_src_fmt = fmt;
+    G.pres_src_w = w; G.pres_src_hgt = hgt;
+    G.stats.pres_src_last_h = h;
+    G.stats.pres_src_last_uid = uid;
+    G.stats.pres_src_last_fmt = fmt;
+    G.stats.pres_src_last_w = w;
+    G.stats.pres_src_last_hgt = hgt;
+    if (torn) G.stats.pres_src_torn_presents++;
+    bool first_err_new = G.stats.log113_first_err_present &&
+        G.stats.log113_first_err_present !=
+            G.pres_src_first_err;
+    if (first_err_new)
+        G.pres_src_first_err =
+            G.stats.log113_first_err_present;
+    uint64_t since = G.pres_src_logged
+        ? present - G.pres_src_last_log : 9999;
+    uint32_t reason = ac4_metal_present_src_reason(
+        present, changed, torn, first_err_new, since);
+    if (!reason) return;
+    G.pres_src_logged = true;
+    G.pres_src_last_log = present;
+    G.stats.pres_src_logs++;
+    AC4Marker("[ac4-metal] AC4PRES391 present=%llu "
+        "reason=%u outcome=%s h=%llu swap_h=%llu uid=%llu "
+        "kind=%d resource=%llu fmt=%llu size=%llux%llu "
+        "samples=%llu tex=%p content_gen=%llu "
+        "drawable=%llux%llu/%llu frame_state=%d dirty=%d "
+        "inflight=%d err=%llu disc=%llu tornskip=%llu "
+        "perr=%llu firsterr=%llu/%llu/%016llx "
+        "faulttop=%016llx/%llu/%llu lastblit=%llu\n",
+        (unsigned long long)present, reason, outcome,
+        (unsigned long long)h,
+        (unsigned long long)G.swapchain_h,
+        (unsigned long long)uid,
+        r ? (int)r->kind : -1,
+        (unsigned long long)(r ? r->resource : 0),
+        (unsigned long long)fmt,
+        (unsigned long long)w, (unsigned long long)hgt,
+        (unsigned long long)(tex ? tex.sampleCount : 0),
+        texp,
+        (unsigned long long)(owner ? owner->content_gen
+                                   : 0),
+        (unsigned long long)dw, (unsigned long long)dh,
+        (unsigned long long)dfmt,
+        G.frame_commit_state, G.present_dirty ? 1 : 0,
+        G.present_cb_inflight.load(),
+        (unsigned long long)G.stats.cb_errors,
+        (unsigned long long)G.stats.seg_discards,
+        (unsigned long long)G.stats.log113_torn_blit_skipped,
+        (unsigned long long)G.stats.present_cb_errors,
+        (unsigned long long)G.stats.log113_first_err_present,
+        (unsigned long long)G.stats.log113_first_err_code,
+        (unsigned long long)G.stats.log113_first_err_topkey,
+        (unsigned long long)G.stats.fault_top_key,
+        (unsigned long long)G.stats.fault_top_repeat,
+        (unsigned long long)G.stats.fault_distinct,
+        (unsigned long long)G.stats.log113_last_blit_present);
 }
 void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
     ac4_metal_present_ex(h, sync_interval, 0);
@@ -8600,6 +8455,8 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
          * GPU submission while backgrounded. */
         end_encoders();
         if (G.cb) { G.cb = nil; G.stats.background_discards++; }
+        note_present_src(h, tex_of(h), "background",
+                         0, 0, 0, false); /* phase391 */
         G.stats.presents++; G.stats.background_presents++;
         /* Phase 72: pace background presents to ~30fps. Without a
          * drawable there is no vsync block, so the guest spun
@@ -8631,6 +8488,10 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
     flush_pending_clears_for(&h, 1); /* round2 clear+present */
     G.present_dirty = true;
     G.frame_commit_state = 0;
+    const char *pres_outcome391 =
+        swap_tex ? "retry" : "notex"; /* phase391 */
+    uint64_t pres_dw391 = 0, pres_dh391 = 0,
+             pres_dfmt391 = 0;
     commit_cb();
     if (G.frame_commit_state == 2) {
         /* phase113: frame CB timeout-discarded/faulted path;
@@ -8639,6 +8500,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
          * good frame; next committed frame blits. Skip
          * frames (state 0) still blit last good. */
         G.present_dirty = false;
+        pres_outcome391 = "tornskip"; /* phase391 */
         G.stats.log113_torn_blit_skipped++; }
     if (G.present_dirty && G.layer && swap_tex &&
         G.present_cb_inflight.load() < 2) {
@@ -8660,10 +8522,17 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
         stat_time_add(G.stats.drawable_wait_us,
                       G.stats.drawable_wait_max_us,
                       mono_us_now() - dw_t0);
+        if (drawable) { /* phase391 */
+            pres_dw391 = drawable.texture.width;
+            pres_dh391 = drawable.texture.height;
+            pres_dfmt391 =
+                (uint64_t)drawable.texture.pixelFormat; }
         if (!drawable) { G.stats.drawable_skips++;
+                         pres_outcome391 = "nodrawable";
                          G.stats.present_blit_retries++; }
         else if (drawable.texture.pixelFormat != swap_tex.pixelFormat) {
             G.stats.drawable_fmt_mismatch++; /* round21 */
+            pres_outcome391 = "fmtmismatch"; /* phase391 */
             logf_throttled("present format mismatch copy skipped",
                 (uint32_t)drawable.texture.pixelFormat,
                 (uint32_t)swap_tex.pixelFormat);
@@ -8693,6 +8562,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
                 [enc endEncoding];
                 [pcb presentDrawable:drawable];
                 G.stats.present_blits++;
+                pres_outcome391 = "blit"; /* phase391 */
                 G.stats.log113_last_blit_present = G.stats.presents;
                 G.present_dirty = false;
                 G.present_cb_inflight.fetch_add(1);
@@ -8724,9 +8594,13 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
                             (unsigned long long)G.stats.presents,
                             e.reason ? e.reason.UTF8String : "?");
                 }
-            } else G.stats.present_blit_retries++;
+            } else { G.stats.present_blit_retries++;
+                     pres_outcome391 = "noenc"; }
         }
     } else if (G.present_dirty) G.stats.present_blit_retries++;
+    note_present_src(h, swap_tex, pres_outcome391,
+                     pres_dw391, pres_dh391, pres_dfmt391,
+                     G.frame_commit_state == 2); /* phase391 */
     G.stats.presents++;
     { /* 0.99 GPU-saturation frame skip: 0.98 scene CB
        * gpu 3.5-7.3s, sem2 full, 200ms commit wait then
@@ -9825,8 +9699,7 @@ void ac4_metal_release(Ac4MetalHandle h) {
     if (ac4_metal_ib_cache_stale(G.ib_cache_h, G.ib_cache_res,
                                  h, clear_res)) {
         G.ib_cache_h = 0; G.ib_cache_res = 0;
-        G.ib_cache_buf = nil; G.ib_cache_guest_len = 0;
-        G.ib_cache_owner.reset(); } /* round13 */
+        G.ib_cache_buf = nil; G.ib_cache_guest_len = 0; } /* round13 */
     if (r && r->tex) { /* 1.00 pointer-reuse guard */
         G.store_track_gen++; /* phase377 */
         for (uint64_t kind = 0; kind < 2; kind++)
@@ -9869,14 +9742,6 @@ void ac4_metal_release(Ac4MetalHandle h) {
             if (c.vb[i].h == h || c.vb[i].h == clear_res ||
                 (r && c.vb[i].res == r))
                 c.vb[i].res.reset();
-        for (int i = 0; i < 64; i++) /* phase362 */
-            if (c.om_uav_res_h[i] == h ||
-                c.om_uav_res_h[i] == clear_res ||
-                (r && (c.om_uav_res[i] == r ||
-                       c.om_uav_owner[i] == r))) {
-                c.om_uav_res[i].reset();
-                c.om_uav_owner[i].reset();
-                c.om_uav_res_h[i] = 0; }
         for (int st = 0; st < 6; st++) /* phase365 */
             for (int i = 0; i < 16; i++)
                 if (c.sampler_res_h[st][i] == h ||

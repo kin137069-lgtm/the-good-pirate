@@ -2337,37 +2337,6 @@ int main(void){
  assert(ac4_metal_depth_used(1,0,7));  /* GEQUAL reads */
  assert(!ac4_metal_depth_dc_learned(1));
  assert(ac4_metal_depth_dc_learned(2));
- /* phase357 declared CB size parse + short guard */
- { uint32_t cb[14]; const char *msl=
-     "struct Ac4CB0 { float4 v[103]; };\n"
-     "struct Ac4CB1 { float4 v[12]; };\n"
-     "struct Ac4CB13 { float4 v[1]; };";
-   assert(ac4_metal_parse_cb_bytes(msl,cb)==3);
-   assert(cb[0]==1648 && cb[1]==192 && cb[13]==16 && cb[2]==0);
-   assert(ac4_metal_parse_cb_bytes("",cb)==0 && cb[0]==0);
-   assert(ac4_metal_parse_cb_bytes(NULL,cb)==0);
-   assert(ac4_metal_cb_short(1648,1647));
-   assert(!ac4_metal_cb_short(1648,1648));
-   assert(!ac4_metal_cb_short(0,0)); }
- /* Phase358 color-unused: mask 0 never writes that RT;
-  * any nonzero mask does; independent selects rt[i]. */
- assert(!ac4_metal_color_used(0));
- assert(ac4_metal_color_used(0x1));
- assert(ac4_metal_color_used(0xf));
- assert(ac4_metal_blend_rt_index(0,3)==0);
- assert(ac4_metal_blend_rt_index(1,3)==3);
- assert(ac4_metal_blend_rt_index(1,0)==0);
- assert(!ac4_metal_color_dc_learned(1));
- assert(ac4_metal_color_dc_learned(2));
- /* Phase359 layout-less generic VB: stride attrs*16 cap16,
-  * 0 attrs = SV_VertexID no fetch; capacity mirrors slot0
-  * guest bytes (1.19 top_vbmin1560: 4 attrs stride64 holds
-  * 24 verts, span past that was unguarded page-fault). */
- assert(ac4_metal_generic_vb_stride(0)==0);
- assert(ac4_metal_generic_vb_stride(1)==16);
- assert(ac4_metal_generic_vb_stride(4)==64);
- assert(ac4_metal_generic_vb_stride(16)==256);
- assert(ac4_metal_generic_vb_stride(31)==256);
  assert(ac4_metal_vb_capacity(1560,0,64,64)==24);
  assert(ac4_metal_fetch_oob(0,24,24)==0);
  assert(ac4_metal_fetch_oob(0,25,24)==1);
@@ -2387,15 +2356,6 @@ int main(void){
  assert(ac4_metal_res_replace_stale(0,1)==0);
  assert(ac4_metal_res_replace_stale(1,1)==0);
  assert(ac4_metal_res_replace_stale(1,0)==1);
- /* Phase362 buf-view offset: in-bounds exact, at/past
-  * guest len binds 0, 64-bit product no wrap. */
- assert(ac4_metal_buf_view_off(0,16,1024)==0);
- assert(ac4_metal_buf_view_off(10,16,1024)==160);
- assert(ac4_metal_buf_view_off(64,16,1024)==0);
- assert(ac4_metal_buf_view_off(100,16,1024)==0);
- assert(ac4_metal_buf_view_off(0xffffffffu,16,~0ull)==
-        0xffffffffull*16ull);
- assert(ac4_metal_buf_view_off(5,0,1024)==0);
  assert(ac4_metal_sample_mask_class(0xffffffffu)==0);
  assert(ac4_metal_sample_mask_class(0)==1);
  assert(ac4_metal_sample_mask_class(0x5)==2);
@@ -3062,22 +3022,11 @@ int main(void){
  assert(ac4_metal_srv_cache_usable(7,1)==0);
  assert(ac4_metal_srv_cache_usable(0,0)==0);
  assert(ac4_metal_srv_cache_usable(0,1)==0);
- /* phase367 ib owner cache decision */
- assert(ac4_metal_ib_owner_cached(7,7,1)==1);
- assert(ac4_metal_ib_owner_cached(7,8,1)==0);
- assert(ac4_metal_ib_owner_cached(7,7,0)==0);
- assert(ac4_metal_ib_owner_cached(0,0,1)==0);
  /* phase368 cs uav cache usable decision */
  assert(ac4_metal_uav_cache_usable(7,0)==1);
  assert(ac4_metal_uav_cache_usable(7,1)==0);
  assert(ac4_metal_uav_cache_usable(0,0)==0);
  assert(ac4_metal_uav_cache_usable(0,1)==0);
- /* phase369 om uav cache hit decision */
- assert(ac4_metal_om_uav_cache_hit(7,7,1,0)==1);
- assert(ac4_metal_om_uav_cache_hit(7,8,1,0)==0);
- assert(ac4_metal_om_uav_cache_hit(7,7,0,0)==0);
- assert(ac4_metal_om_uav_cache_hit(7,7,1,1)==0);
- assert(ac4_metal_om_uav_cache_hit(0,0,1,0)==0);
  /* phase370 rt cache hit decision */
  assert(ac4_metal_rt_cache_hit(7,7,1,0)==1);
  assert(ac4_metal_rt_cache_hit(7,8,1,0)==0);
@@ -3243,5 +3192,18 @@ int main(void){
  assert(ac4_metal_rec_key_cache_hit(0,0xfeed,0xfeed,1)==0);
  assert(ac4_metal_rec_key_cache_hit(1,0xfeed,0xbeef,1)==0);
  assert(ac4_metal_rec_key_cache_hit(1,0xfeed,0xfeed,0)==0);
+ /* phase391 present-source log gate: sample first4 +
+  * every128, change/torn rate-limited, first-err once */
+ assert(ac4_metal_present_src_reason(0,0,0,0,9999)==1);
+ assert(ac4_metal_present_src_reason(3,0,0,0,0)==1);
+ assert(ac4_metal_present_src_reason(4,0,0,0,9999)==0);
+ assert(ac4_metal_present_src_reason(128,0,0,0,0)==1);
+ assert(ac4_metal_present_src_reason(129,0,0,0,9999)==0);
+ assert(ac4_metal_present_src_reason(2084,1,0,0,32)==2);
+ assert(ac4_metal_present_src_reason(2084,1,0,0,31)==0);
+ assert(ac4_metal_present_src_reason(2084,0,1,0,16)==4);
+ assert(ac4_metal_present_src_reason(2084,0,1,0,15)==0);
+ assert(ac4_metal_present_src_reason(2084,0,0,1,0)==8);
+ assert(ac4_metal_present_src_reason(256,1,1,1,9999)==15);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

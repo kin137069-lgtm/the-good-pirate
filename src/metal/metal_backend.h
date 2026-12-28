@@ -1238,34 +1238,6 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * depth plane is 4 bytes. */
                  uint64_t depth_dc_passes, depth_dc_bytes,
                           depth_learned, depth_unlearned;
-                 /* phase357 (appended): bound CB shorter
-                  * than shader-declared Ac4CB size binds
-                  * zero placeholder instead (page-fault
-                  * class: 1.19 err10-13, fault top key
-                  * 028ab900/24cb6659 VS cb0 1648B PS
-                  * cb0 2192B, bind_cb checked off+16
-                  * only). Passes kept, fault stalls cut. */
-                 uint64_t cb_short_binds, cb_short_max;
-                 /* phase358 (appended): color-unused sig
-                  * DontCare, mirror depth/stencil. A color
-                  * attachment whose draws all carry write
-                  * mask 0 for that RT index (render_desc
-                  * sets PSO writeMask from exactly that
-                  * mask) is never written, yet load+store
-                  * traffic was unconditional (clear/dc-load/
-                  * store-dc aside). Last attachment plane
-                  * without an unused-sig DontCare. */
-                 uint64_t color_dc_passes, color_dc_bytes,
-                          color_learned, color_unlearned;
-                 /* phase359 (appended): layout-less draw
-                  * whose VS declares attributes uses the
-                  * generic descriptor (slot0, stride
-                  * attrs*16) but fetch_oob_guard returned
-                  * unguarded with no layout elems, so a
-                  * span past slot0 (1.19 top_vbmin1560,
-                  * fault err10-13) page-faulted the queue.
-                  * Guarded draws / OOB skips. */
-                 uint64_t generic_vb_draws, generic_vb_skip;
                  /* phase360 (appended): compute-encoder
                   * desired-state bind cache (render bc
                   * cache phase72/86, compute never had
@@ -1286,17 +1258,6 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * Res slots likewise served the old
                   * object. Count of such replaces. */
                  uint64_t res_replaces;
-                 /* phase362 (appended): OM UAV Res cache.
-                  * PS UAV loop runs every draw (bind-plan
-                  * hit or miss) and tex_of+buf_of+
-                  * buf_view_offset did 3-5 unordered_map
-                  * finds per slot x15 slots/draw (~1084
-                  * draws worst 1.19 CB). Res+owner cached
-                  * at OM set time like VB/CB round14,
-                  * cleared on release/replace; draw
-                  * derives tex/buf/offset with no finds.
-                  * Cache hits / fallback misses. */
-                 uint64_t om_uav_cache_hits, om_uav_cache_miss;
                  /* phase363 (appended): VB cached-Res use.
                   * vb[].res (owner) cached at CT_VB set
                   * round14, cleared release/replace, but
@@ -1331,11 +1292,6 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * like om_uav/sampler; view-owner falls
                   * back to tex_of/buf_of recursion. */
                  uint64_t srv_res_cache_hits, srv_res_cache_miss;
-                 /* phase367 (appended): IB owner cache.
-                  * Span-cache owner buf_of'd per indexed
-                  * draw even on ib_cache hit. Owner now
-                  * cached with buffer, cleared same sites. */
-                 uint64_t ib_owner_cache_hits;
                  /* phase368 (appended): CS UAV Res+owner
                   * cache. Dispatch UAV loop/bufinfo/class
                   * loops/fog check tex_of+buf_of+
@@ -1449,6 +1405,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase379: recorded-key cache */
                  uint64_t rec_key_cache_hits,
                           rec_key_cache_miss;
+                 /* phase391 (appended): present-source
+                  * logging (zero-counter undo of phases
+                  * 357/358/359/362/367 + this). Bounded
+                  * AC4PRES391 lines naming the presented
+                  * RT/texture; last-source identity kept
+                  * here so every census names it too.
+                  * Logging only, no behaviour change. */
+                 uint64_t pres_src_logs, pres_src_changes,
+                          pres_src_torn_presents,
+                          pres_src_last_h, pres_src_last_uid,
+                          pres_src_last_fmt, pres_src_last_w,
+                          pres_src_last_hgt;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -2930,47 +2898,6 @@ static inline int ac4_metal_depth_used(uint32_t enable,
     return enable&&(write_mask||(func>=2&&func<=7)); }
 static inline int ac4_metal_depth_dc_learned(uint32_t unused_streak){
     return unused_streak>=2; }
-/* Phase358 color-unused sig learning: same x2 rule. A draw
- * consumes/writes color RT i iff its blend write mask for
- * that index is nonzero (independent blend selects rt[i],
- * else rt[0] for every index, exactly as render_desc builds
- * the PSO writeMask; no blend state = D3D default mask 0xf,
- * handled by caller as used). Mask 0 = attachment never
- * written by that draw, so a pass where every draw is
- * mask-0 for an index (and no clear for it) needs neither
- * load nor store of that plane: load+store DontCare, pass
- * and draws kept exactly, only attachment traffic cut.
- * Swapchain/MSAA/clear excluded by caller. */
-static inline int ac4_metal_color_used(uint32_t write_mask){
-    return write_mask!=0; }
-static inline uint32_t ac4_metal_blend_rt_index(
-        uint32_t independent, uint32_t i){
-    return independent?i:0; }
-static inline int ac4_metal_color_dc_learned(uint32_t unused_streak){
-    return unused_streak>=2; }
-
-/* Phase357: declared CB bytes from MSL struct Ac4CB<slot>
- * { float4 v[N]; } -> N*16 per slot (0 = undeclared).
- * Returns count found. Pure string scan, host-tested. */
-static inline int ac4_metal_parse_cb_bytes(const char *src,
-                                           uint32_t out[14]){
-    int found=0; if(!src||!out) return 0;
-    for(int i=0;i<14;i++) out[i]=0;
-    const char *p=src;
-    while((p=strstr(p,"struct Ac4CB"))!=NULL){
-        p+=12; int slot=0, nd=0;
-        while(*p>='0'&&*p<='9'){slot=slot*10+(*p-'0');p++;nd++;}
-        const char *v=nd?strstr(p,"float4 v["):NULL;
-        if(!nd||slot>13||!v||v-p>8) continue;
-        v+=9; uint32_t n=0; int nn=0;
-        while(*v>='0'&&*v<='9'){n=n*10+(uint32_t)(*v-'0');v++;nn++;}
-        if(nn&&n&&n<=65536u){out[slot]=n*16u;found++;}
-    }
-    return found;
-}
-/* Phase357: bound CB remaining bytes shorter than the
- * shader-declared size = constant reads past buffer end
- * (Metal page fault). Unknown declared (0) exact prior. */
 /* Phase360: declared-but-unbound compute slots needing a
  * placeholder. Parsed shader: declared mask only; unparsed
  * keeps exact prior full-width scan. Width caps buf/tex at
@@ -2987,10 +2914,6 @@ static inline uint32_t ac4_metal_cs_placeholder_mask(
 static inline int ac4_metal_res_replace_stale(int had_existing,
                                               int same_object){
     return had_existing && !same_object; }
-static inline int ac4_metal_cb_short(uint32_t declared,
-                                     uint64_t remaining){
-    return declared && remaining < (uint64_t)declared;
-}
 /* Phase229 (1.18 pics/logs): learned DontCare thrashed in the
  * scene (dc learn1125/unlearn1023, store learn1066/unlearn997,
  * stencil learn2695/unlearn1063) because the load sig was the
@@ -4610,10 +4533,6 @@ static inline int ac4_metal_sample_mask_class(uint32_t mask){
  * (view release / resource release both invalidate). */
 static inline int ac4_metal_ib_cache_hit(uint32_t cached_h,
         uint32_t h){ return h&&cached_h==h; }
-/* phase367: cached IB owner usable only exact handle + owner present */
-static inline int ac4_metal_ib_owner_cached(uint32_t cached_h,
-        uint32_t h,int has_owner){
-    return ac4_metal_ib_cache_hit(cached_h,h)&&has_owner; }
 static inline int ac4_metal_ib_cache_stale(uint32_t cached_h,
         uint32_t cached_res,uint32_t released_h,
         uint32_t released_res){
@@ -4793,21 +4712,6 @@ static inline uint64_t ac4_metal_placeholder_vb_capacity(
         uint32_t stride,uint32_t need){
     return ac4_metal_vb_capacity(
         AC4_PLACEHOLDER_BUF_BYTES,0,stride,need); }
-/* Phase359: generic (layout-less) vertex descriptor in
- * render_desc: n=min(elems,16) attributes at offset i*16
- * on buffer30 (slot0), stride max(16,n*16). Need = stride
- * (last attribute end). 0 attrs (SV_VertexID shader, guest
- * correctly sets no layout) = no fetch, unguarded exact
- * prior. Guard must use this stride, not the guest VB
- * stride the descriptor ignores. */
-static inline uint32_t ac4_metal_generic_vb_stride(
-        uint32_t attr_count){
-    if(!attr_count) return 0;
-    return (attr_count<16u?attr_count:16u)*16u; }
-/* Phase362: buffer-view FirstElement offset calc shared
- * by buf_view_offset and the OM UAV Res cache path:
- * off=first*stride, bound by guest len (phase127: pad
- * bytes are not guest), OOB binds 0. 64-bit product. */
 /* phase363: cached VB owner Res serves non-ring VB;
  * ring VB keeps latest-slice path, no Res = fallback. */
 static inline int ac4_metal_vb_use_cached_res(int has_res,
@@ -4838,14 +4742,8 @@ static inline int ac4_metal_srv_cache_usable(uint64_t h,
  * Res+owner (owner view -> tex_of/buf_of recursion). */
 static inline int ac4_metal_uav_cache_usable(uint64_t h,
         int owner_is_view){ return h && !owner_is_view; }
-/* phase369: OM UAV cache hit iff live handle matches,
- * cached Res present, and no view-without-owner entry
- * (nil entry = set before create, re-resolve). */
-static inline int ac4_metal_om_uav_cache_hit(uint64_t cached_h,
-        uint64_t h,int has_res,int view_no_owner){
-    return h && cached_h==h && has_res && !view_no_owner; }
-/* phase370: RT/DSV cache hit, same contract as phase369
- * OM UAV (live handle match, Res present, no
+/* phase370: RT/DSV cache hit (live handle match,
+ * Res present, no
  * view-without-owner entry). */
 static inline int ac4_metal_rt_cache_hit(uint64_t cached_h,
         uint64_t h,int has_res,int view_no_owner){
@@ -4873,10 +4771,6 @@ static inline uint32_t ac4_metal_layout_need_update(
 static inline int ac4_metal_eff_hash_hit(int valid,
         int same_blend,int same_layout,int strides_equal){
     return valid&&same_blend&&same_layout&&strides_equal; }
-static inline uint64_t ac4_metal_buf_view_off(
-        uint32_t first_elem,uint32_t stride,uint64_t guest_len){
-    uint64_t off=(uint64_t)first_elem*stride;
-    return off>=guest_len?0:off; }
 /* Phase122: fetch guard must mirror the vertex descriptor
  * it guards. Descriptor (render_desc) clamps elem slot to
  * 15 (buffer 30-15) and resolves append offsets
@@ -5016,10 +4910,10 @@ static inline int ac4_metal_vb_plan_hit(
 /* phase381: CB plan skip. bind_cb ran both stages on
  * every draw (phase118: CB out of the bind-plan hash
  * because ring slices change most draws), re-resolving
- * cb_latest + short check + bc_set_buf per declared
+ * cb_latest + bc_set_buf per declared
  * slot even when nothing changed. Snapshot compare of
  * exactly the inputs bind_cb reads (shader identity =
- * declared mask + cb_bytes, per declared slot handle/
+ * declared mask, per declared slot handle/
  * Res/ring slice/CbBind snapshot, placeholder identity)
  * in the live encoder: CB slots 0-13 are written by
  * nothing else in-encoder (SRV/UAV/VB/lens/placeholder
@@ -5029,7 +4923,7 @@ static inline int ac4_metal_vb_plan_hit(
  * the snapshot and misses exact prior. Slots with a
  * handle but no cached Res never fill (find_res could
  * resolve differently later). Census deltas that would
- * repeat (res-cache/stale/cbshort/redundant-bind) are
+ * repeat (res-cache/stale/redundant-bind) are
  * replayed on a hit; ring-note touches are idempotent
  * state already noted at fill (phase379/380 class). */
 /* phase383: fixed-state plan skip. Depth/blend/raster
@@ -5149,7 +5043,7 @@ static inline int ac4_metal_eff_plan_slot_ok(
  * tex/buf/offset, cc_set compares, note_tex_read)
  * although consecutive dispatches repeat the binds
  * and the live compute encoder already holds them.
- * Exact snapshot (ctx uid, CS Res + cb_bytes,
+ * Exact snapshot (ctx uid, CS Res,
  * placeholder/default-sampler identity, per-slot
  * handle + cached Res/owner identity + derived
  * tex/buf/sampler identity + view-offset inputs,
@@ -5236,6 +5130,25 @@ static inline int ac4_metal_clr_scan_hit(
 static inline int ac4_metal_clr_slot_ok(
         uint64_t h,uint64_t res_h,int has_res){
     return !h||(res_h==h&&has_res); }
+/* phase391: present-source log gate (logging only).
+ * Reason mask: 1=sample (first 4 presents, then every
+ * 128th), 2=source identity changed, 4=torn/discarded
+ * frame, 8=first GPU error newly recorded. Change/torn
+ * reasons are rate-limited by presents since the last
+ * log line (32/16) so a rotating source or a torn-every-
+ * frame scene cannot flood; the sampled line + census
+ * last-source fields still name the source. First-error
+ * always logs once, correlating present index with the
+ * fault key / first-error present in the same line. */
+static inline uint32_t ac4_metal_present_src_reason(
+        uint64_t present,int changed,int torn_or_disc,
+        int first_err_new,uint64_t since_log){
+    uint32_t r=0;
+    if(present<4||(present&127u)==0) r|=1u;
+    if(changed&&since_log>=32) r|=2u;
+    if(torn_or_disc&&since_log>=16) r|=4u;
+    if(first_err_new) r|=8u;
+    return r; }
 static inline int ac4_metal_cs_plan_slot_ok(
         uint64_t h,uint64_t cached_h,int has_res,
         int view_no_owner,int owner_is_view){
