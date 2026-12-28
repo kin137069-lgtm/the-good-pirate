@@ -1377,6 +1377,20 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * + eff hash still per draw exact. */
                  uint64_t pipe_hash_cache_hits,
                           pipe_hash_cache_miss;
+                 /* phase373 (appended): eff-stride
+                  * state_fnv cache in Ctx. pipeline_
+                  * for_ctx still ran the 16-slot eff
+                  * loop + stride census + hash_words
+                  * (eff,16) on every draw although
+                  * consecutive draws repeat blend/
+                  * layout/strides; final state_fnv +
+                  * census deltas now cached keyed by
+                  * blend/layout Res identity (held
+                  * ResPtr, handle reuse cannot serve
+                  * stale) + exact strides[16]. Hit
+                  * replays identical census deltas. */
+                 uint64_t eff_hash_cache_hits,
+                          eff_hash_cache_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4790,6 +4804,11 @@ static inline uint32_t ac4_metal_layout_need_update(
         uint32_t need,uint32_t offset,uint32_t fmt_bytes){
     uint32_t end=offset+fmt_bytes;
     return end>need?end:need; }
+/* phase373: eff-hash cache hit iff filled and blend,
+ * layout and all 16 strides identical to the fill. */
+static inline int ac4_metal_eff_hash_hit(int valid,
+        int same_blend,int same_layout,int strides_equal){
+    return valid&&same_blend&&same_layout&&strides_equal; }
 static inline uint64_t ac4_metal_buf_view_off(
         uint32_t first_elem,uint32_t stride,uint64_t guest_len){
     uint64_t off=(uint64_t)first_elem*stride;

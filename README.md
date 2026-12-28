@@ -1139,3 +1139,6 @@ Keep the passes, speed them up (Hamza, test IPA at phase380): pending-clear draw
 
 ## Phase 372 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, test IPA at phase380): pipeline-key derived cache (pipeline_for_ctx re-hashed blend words + re-derived layout need[16] per draw; now lazy-cached in the Res itself, identical key, stride census/eff hash per draw exact, counter pipehash). No pass removed, phase229/356-371 guarded, host PASS incl 6 asserts, shim errors 21->21, storage ~92.06GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase372_local.md.
+
+## Phase 373 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, test IPA at phase380): eff-stride state_fnv cache in Ctx keyed by held blend/layout ResPtr identity + exact strides[16] (was 16-slot eff loop + stride census + hash per draw), hit replays identical census deltas, miss exact prior, counter effhash. No pass removed, phase229/356-372 guarded, host PASS incl 5 asserts, shim syntax 0 errors, storage ~92.06GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase373_local.md.

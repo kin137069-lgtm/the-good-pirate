@@ -3098,5 +3098,11 @@ int main(void){
  assert(ac4_metal_layout_need_update(16,8,4)==16);
  assert(ac4_metal_layout_need_update(16,16,12)==28);
  assert(ac4_metal_layout_need_update(28,0,0)==28);
+ /* phase373 eff-hash cache hit decision */
+ assert(ac4_metal_eff_hash_hit(1,1,1,1)==1);
+ assert(ac4_metal_eff_hash_hit(0,1,1,1)==0);
+ assert(ac4_metal_eff_hash_hit(1,0,1,1)==0);
+ assert(ac4_metal_eff_hash_hit(1,1,0,1)==0);
+ assert(ac4_metal_eff_hash_hit(1,1,1,0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

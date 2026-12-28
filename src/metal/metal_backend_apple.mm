@@ -256,6 +256,14 @@ struct Ctx {
     ResPtr layout_res, blend_res, depth_res, raster_res, ib_res;
     Ac4MetalHandle layout_res_h=0, blend_res_h=0, depth_res_h=0,
                    raster_res_h=0, ib_res_h=0;
+    /* Phase373 eff-stride state_fnv cache: held ResPtr
+     * identity + exact strides, census deltas replayed
+     * on hit so stride census totals stay identical. */
+    ResPtr eff_blend_res, eff_layout_res;
+    uint32_t eff_strides[16] = {};
+    uint32_t eff_state_fnv = 0;
+    uint64_t eff_census[3] = {};
+    bool eff_valid = false;
 };
 
 struct PipeEntry {
@@ -4260,6 +4268,32 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     }
     ResPtr blend = cached_res(c.blend_res, c.blend_res_h, c.blend);
     uint32_t words_hash = 0;
+    VtxLayout vl;
+    if (layout) {
+        vl.elems = &layout->elems;
+        vl.elem_count = layout->elem_count;
+        for (int i = 0; i < 16; i++) vl.strides[i] = c.vb[i].stride;
+    }
+    /* Phase373: identical blend/layout/strides repeat
+     * across consecutive draws; cached final state_fnv
+     * + census deltas, miss path below exact prior. */
+    if (layout && ac4_metal_eff_hash_hit(c.eff_valid,
+            c.eff_blend_res == blend,
+            c.eff_layout_res == layout,
+            !memcmp(c.eff_strides, vl.strides,
+                    sizeof vl.strides))) {
+        G.stats.eff_hash_cache_hits++;
+        G.stats.stride_zero += c.eff_census[0];
+        G.stats.stride_big += c.eff_census[1];
+        G.stats.stride_lt_need += c.eff_census[2];
+        key.state_fnv = c.eff_state_fnv;
+        return render_pipeline(key, vs->fn, ps ? ps->fn : nil,
+                               blend ? &blend->blend : nullptr,
+                               sample_count, &vl);
+    }
+    if (layout) G.stats.eff_hash_cache_miss++;
+    uint64_t census0[3] = { G.stats.stride_zero,
+        G.stats.stride_big, G.stats.stride_lt_need };
     if (blend) { /* phase372: identical hash, cached in Res */
         if (ac4_metal_derived_cache_hit(
                 blend->blend_words_hash_valid)) {
@@ -4280,14 +4314,10 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
      * layout-used VB slots enter the vertex descriptor; hashing
      * all 16 (stale guest strides in unused slots) did the same.
      * Hash exactly the effective descriptor inputs. */
-    VtxLayout vl;
     if (layout) {
-        vl.elems = &layout->elems;
-        vl.elem_count = layout->elem_count;
-        for (int i = 0; i < 16; i++) vl.strides[i] = c.vb[i].stride;
         /* phase372: need[16] derived once per layout Res,
-         * identical values; eff/stride census below still
-         * runs per draw exact prior. */
+         * identical values; phase373 caches the eff
+         * result in Ctx, this miss path exact prior. */
         if (ac4_metal_derived_cache_hit(
                 layout->layout_need_valid)) {
             G.stats.pipe_hash_cache_hits++;
@@ -4317,6 +4347,15 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
             eff[i] = std::min(2048u, std::max(st, need[i]));
         }
         words_hash = hash_words(eff, 16, words_hash ^ 0x58);
+        /* phase373 fill: held ResPtr identity, exact
+         * strides, census deltas of this miss. */
+        c.eff_blend_res = blend; c.eff_layout_res = layout;
+        memcpy(c.eff_strides, vl.strides, sizeof vl.strides);
+        c.eff_state_fnv = words_hash;
+        c.eff_census[0] = G.stats.stride_zero - census0[0];
+        c.eff_census[1] = G.stats.stride_big - census0[1];
+        c.eff_census[2] = G.stats.stride_lt_need - census0[2];
+        c.eff_valid = true;
     }
     key.state_fnv = words_hash;
     return render_pipeline(key, vs->fn, ps ? ps->fn : nil,
