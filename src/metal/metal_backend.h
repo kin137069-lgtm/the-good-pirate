@@ -1275,6 +1275,17 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * placeholder scan). Actual encodes /
                   * cache hits; final state identical. */
                  uint64_t cs_bind_encodes, cs_bind_hits;
+                 /* phase361 (appended): existing handle
+                  * overwritten/repointed by a create or
+                  * alias without release. res_gen bumped
+                  * only on release, so a bind-plan hit
+                  * (hash = handle values) skipped SRV/
+                  * class-placeholder rebind and kept the
+                  * stale, possibly wrong-class texture
+                  * bound (err10-13 fault class); cached
+                  * Res slots likewise served the old
+                  * object. Count of such replaces. */
+                 uint64_t res_replaces;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -2806,6 +2817,13 @@ static inline uint32_t ac4_metal_cs_placeholder_mask(
         uint32_t declared,uint32_t bound,int parsed,
         uint32_t width){
     return (parsed?declared:width)&~bound&width; }
+/* Phase361: replacing a live handle with a different Res
+ * object invalidates handle-keyed caches (bind plan,
+ * cached Res slots, IB cache); a fresh handle or the same
+ * object re-stored is exact prior. */
+static inline int ac4_metal_res_replace_stale(int had_existing,
+                                              int same_object){
+    return had_existing && !same_object; }
 static inline int ac4_metal_cb_short(uint32_t declared,
                                      uint64_t remaining){
     return declared && remaining < (uint64_t)declared;

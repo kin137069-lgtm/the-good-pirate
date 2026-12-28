@@ -2381,6 +2381,12 @@ int main(void){
  assert(ac4_metal_cs_placeholder_mask(0x3,0x1,0,0xffffu)==0xfffeu);
  assert(ac4_metal_cs_placeholder_mask(1u<<30,0,1,0x7fffffffu)==(1u<<30));
  assert(ac4_metal_cs_placeholder_mask(0x5,0x5,0,0x7fffffffu)==0x7ffffffau);
+ /* Phase361 res replace: fresh handle / same object exact
+  * prior, different object under a live handle is stale. */
+ assert(ac4_metal_res_replace_stale(0,0)==0);
+ assert(ac4_metal_res_replace_stale(0,1)==0);
+ assert(ac4_metal_res_replace_stale(1,1)==0);
+ assert(ac4_metal_res_replace_stale(1,0)==1);
  assert(ac4_metal_sample_mask_class(0xffffffffu)==0);
  assert(ac4_metal_sample_mask_class(0)==1);
  assert(ac4_metal_sample_mask_class(0x5)==2);

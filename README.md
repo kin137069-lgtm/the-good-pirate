@@ -1103,3 +1103,6 @@ Keep the passes, speed them up (Hamza): layout-less VB fetch guard mirroring gen
 
 ## Phase 360 local status (2026-12-28)
 Keep the passes, speed them up (Hamza): compute-encoder desired-state bind cache cc_* mirroring render bc_* (dispatch re-encoded all binds + re-resolved handles x~90 for placeholder scan; final state identical, note_ring/hazard unchanged, counters csenc/cshit). No pass removed, phase229/356/357/358/359 guarded, host PASS incl 7 asserts, storage ~91.70GB/100GB, NO IPA/push, phone unproven. See build/boot/phase360_local.md.
+
+## Phase 361 local status (2026-12-28)
+Keep the passes, speed them up (Hamza): res-replace stale-cache guard (create/alias overwriting a live handle bumped no res_gen, bind plan hit on handle values and kept stale/wrong-class texture bound, err10-13 class; now res_gen++ + IB/per-ctx Res caches dropped, fresh-handle creates exact prior, counter resrepl). No pass removed, phase229/356/357/358/359/360 guarded, host PASS incl 4 asserts, apple.mm syntax rc0, storage ~91.76GB/100GB, NO IPA/push, phone unproven. See build/boot/phase361_local.md.

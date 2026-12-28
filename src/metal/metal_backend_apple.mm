@@ -571,6 +571,58 @@ void logf_throttled(const char *what, uint32_t a = 0, uint32_t b = 0) {
 ResPtr find_res(Ac4MetalHandle h) {
     auto it = G.res.find(h); return it == G.res.end() ? nullptr : it->second;
 }
+/* Phase361: a create/alias storing a different Res under a
+ * handle that is already live (no release in between) left
+ * every handle-keyed cache serving the old object: res_gen
+ * bumped only in ac4_metal_release, so the bind plan (hash
+ * of handle values) hit and skipped SRV/sampler/class-
+ * placeholder rebind, keeping the stale -- possibly
+ * wrong-class -- texture bound in the live encoder
+ * (err10-13 fault class, same stale class round13 fixed
+ * for the IB cache on alias repoint only); cached_res
+ * slots and CB/VB Res caches likewise. Fresh handle (the
+ * normal create) and same-object re-store are exact prior:
+ * one hash find per create, no draw-path cost. On replace:
+ * bump res_gen (next draw rebinds desired state, bc/cc
+ * identity caches encode only real changes), drop IB
+ * cache and per-ctx Res caches naming the handle/old
+ * object, mirroring the release sweep. Passes kept. */
+void note_res_replace(Ac4MetalHandle h, const ResPtr &nw) {
+    auto it = G.res.find(h);
+    if (!ac4_metal_res_replace_stale(it != G.res.end(),
+                                     it != G.res.end() &&
+                                     it->second == nw))
+        return;
+    ResPtr old = it->second;
+    G.res_gen++; G.stats.res_replaces++;
+    logf_throttled("res replace stale caches dropped",
+                   (uint32_t)h, old ? (uint32_t)old->kind : 0);
+    if (G.ib_cache_h == h || G.ib_cache_res == h ||
+        (old && G.ib_cache_buf && old->buf == G.ib_cache_buf)) {
+        G.ib_cache_h = 0; G.ib_cache_res = 0;
+        G.ib_cache_buf = nil; G.ib_cache_guest_len = 0; }
+    for (auto &kv : G.ctxs) {
+        Ctx &c = *kv.second;
+        auto clear_slot = [&](ResPtr &slot, Ac4MetalHandle &slot_h) {
+            if (slot_h == h || (old && slot == old)) {
+                slot.reset(); slot_h = 0; } };
+        for (int i = 0; i < 6; i++)
+            clear_slot(c.shader_res[i], c.shader_res_h[i]);
+        clear_slot(c.layout_res, c.layout_res_h);
+        clear_slot(c.blend_res, c.blend_res_h);
+        clear_slot(c.depth_res, c.depth_res_h);
+        clear_slot(c.raster_res, c.raster_res_h);
+        clear_slot(c.ib_res, c.ib_res_h);
+        for (int st = 0; st < 6; st++)
+            for (int i = 0; i < 14; i++)
+                if (c.cb[st][i].h == h ||
+                    (old && c.cb[st][i].res == old))
+                    c.cb[st][i].res.reset();
+        for (int i = 0; i < 16; i++)
+            if (c.vb[i].h == h || (old && c.vb[i].res == old))
+                c.vb[i].res.reset();
+    }
+}
 /* Round14: handle-checked Res cache slot. Release clears
  * matching slots in every ctx, so a reused handle value
  * can never resolve to the released resource. */
@@ -6135,7 +6187,7 @@ void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d) {
     }
     G.swapchain_h = h; /* phase59 */
     G.stats.swap_w = w; G.stats.swap_h = ht; /* phase85 preset proof */
-    G.res[h] = r;
+    note_res_replace(h, r); G.res[h] = r;
 }
 void ac4_metal_swapchain_resize(Ac4MetalHandle h, uint32_t w, uint32_t ht) {
     AC4_LOCK();
@@ -6173,7 +6225,7 @@ void ac4_metal_alias_resource(Ac4MetalHandle alias, Ac4MetalHandle target) {
     auto r = std::make_shared<Res>();
     r->kind = RK_VIEW; r->resource = target; r->view_kind = 4;
     r->mtl_format = t->mtl_format;
-    G.res[alias] = r;
+    note_res_replace(alias, r); G.res[alias] = r;
     if (G.ib_cache_h == alias) { /* round13 repoint */
         G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;
     G.ib_cache_guest_len = 0; /* phase126 */ }
@@ -6498,7 +6550,7 @@ void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
     if (r->buf && init && init_bytes > (size_t)r->buf.length)
         logf_throttled("buffer init truncated", h, d->byte_width);
     r->alloc_bytes = alloc; /* round7 */
-    G.res[h] = r; G.stats.buffers++;
+    note_res_replace(h, r); G.res[h] = r; G.stats.buffers++;
 }
 /* Round18 BC/format/misc create census (2D/1D/3D shared). */
 static void count_tex_format18(const Ac4Tex2DDesc *d,
@@ -6956,7 +7008,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                        (uint32_t)(ac4_metal_budget_resident(
                            G.tex_resident_bytes, G.wg_cache_bytes) >> 20),
                        G.cfg.texture_budget_mb); /* phase118 */
-    G.res[h] = r; G.stats.textures++;
+    note_res_replace(h, r); G.res[h] = r; G.stats.textures++;
     /* Phase 30/39: upload every D3D11 subresource to its mip/slice.
      * BC placeholders counted + skipped; validated ASTC override
      * subs upload per mip/slice via replaceRegion below and are
@@ -7250,7 +7302,7 @@ void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
     /* Wrapper object holding texture/buffer + desc; resolution follows
      * the resource handle, so swapchain resize is picked up live.
      * (ASTC-override views hold their MTL view in r->tex instead.) */
-    G.res[h] = r; G.stats.views++;
+    note_res_replace(h, r); G.res[h] = r; G.stats.views++;
 }
 uint32_t ac4_metal_view_mtl_format(Ac4MetalHandle h) {
     AC4_LOCK();
@@ -7272,14 +7324,14 @@ void ac4_metal_create_shader(Ac4MetalHandle h, int stage, uint32_t dxbc_fnv,
     }
     if (stage == AC4_STAGE_PS && ac4_metal_is_big_ps(dxbc_fnv))
         G.stats.shadow_ps_creates++; /* round5 */
-    G.res[h] = r; G.stats.shaders++;
+    note_res_replace(h, r); G.res[h] = r; G.stats.shaders++;
 }
 void ac4_metal_create_input_layout(Ac4MetalHandle h, uint32_t elem_count,
                                    uint32_t desc_fnv) {
     AC4_LOCK();
     auto r = std::make_shared<Res>(); r->kind = RK_LAYOUT;
     r->elem_count = elem_count; r->desc_fnv = desc_fnv;
-    G.res[h] = r;
+    note_res_replace(h, r); G.res[h] = r;
 }
 void ac4_metal_create_input_layout_elems(Ac4MetalHandle h,
     const Ac4InputElem *elems, uint32_t elem_count, uint32_t desc_fnv) {
@@ -7316,7 +7368,7 @@ void ac4_metal_create_input_layout_elems(Ac4MetalHandle h,
             slot_class_seen[e.slot] = cls; }
       }
       if (mixed) G.stats.layout_mixed_class++; }
-    G.res[h] = r;
+    note_res_replace(h, r); G.res[h] = r;
 }
 void ac4_metal_create_texture1d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
     AC4_LOCK(); if (!G.inited || !d) return;
@@ -7357,7 +7409,7 @@ void ac4_metal_create_texture1d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
           G.tex_resident_bytes -= std::min(G.tex_resident_bytes,
                                            old->tex_bytes); }
     if (r->tex) G.tex_resident_bytes += r->tex_bytes;
-    G.res[h] = r; G.stats.textures++;
+    note_res_replace(h, r); G.res[h] = r; G.stats.textures++;
 }
 void ac4_metal_create_texture3d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
     AC4_LOCK(); if (!G.inited || !d) return;
@@ -7400,7 +7452,7 @@ void ac4_metal_create_texture3d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
           G.tex_resident_bytes -= std::min(G.tex_resident_bytes,
                                            old->tex_bytes); }
     if (r->tex) G.tex_resident_bytes += r->tex_bytes;
-    G.res[h] = r; G.stats.textures++;
+    note_res_replace(h, r); G.res[h] = r; G.stats.textures++;
 }
 void ac4_metal_create_state(Ac4MetalHandle h, int kind,
                             const uint32_t *desc_words, uint32_t nwords) {
@@ -7437,7 +7489,7 @@ void ac4_metal_create_state(Ac4MetalHandle h, int kind,
           if (m19 & 8) G.stats.raster_scissor++;
           if (m19 & 16) G.stats.raster_msaa_line++;
       } }
-    G.res[h] = r; G.stats.states++;
+    note_res_replace(h, r); G.res[h] = r; G.stats.states++;
 }
 void ac4_metal_release(Ac4MetalHandle h) {
     AC4_LOCK();
