@@ -3950,8 +3950,13 @@ static inline int ac4_metal_getaddrinfo_protocol_ok(
     return protocol>=0&&protocol<=255; }
 /* Phase339: getaddrinfo never checked hints
  * ai_flags: unknown flag bits (outside the
- * documented AI_* mask 0xfcd07: PASSIVE 0x01,
- * CANONNAME 0x02, NUMERICHOST 0x04, ALL 0x0100,
+ * documented AI_* mask 0xfcd0f: PASSIVE 0x01,
+ * CANONNAME 0x02, NUMERICHOST 0x04,
+ * NUMERICSERV 0x08 (phase347 added it: documented
+ * but left out of the phase339/345 mask, so the
+ * flags check rejected it 10022 before the
+ * phase343 numeric-service handling could run,
+ * making that handling unreachable), ALL 0x0100,
  * ADDRCONFIG 0x0400, V4MAPPED 0x0800,
  * NON_AUTHORITATIVE 0x4000, SECURE 0x8000,
  * RETURN_PREFERRED_NAMES 0x10000, FQDN
@@ -3972,7 +3977,7 @@ static inline int ac4_metal_getaddrinfo_protocol_ok(
  * before any alloc. */
 static inline int ac4_metal_getaddrinfo_flags_ok(
         int32_t flags){
-    return !(flags&~0xfcd07)&&
+    return !(flags&~0xfcd0f)&&
            !((flags&0x20000)&&(flags&0x02)); }
 /* Phase340: getaddrinfo never checked the hints
  * tail fields ai_addrlen/ai_canonname/ai_addr/

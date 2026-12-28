@@ -1609,7 +1609,7 @@ int main(void){
  assert(ac4_metal_getaddrinfo_flags_ok(0)==1);
  assert(ac4_metal_getaddrinfo_flags_ok(0x01)==1);
  assert(ac4_metal_getaddrinfo_flags_ok(0x40000)==1);
- assert(ac4_metal_getaddrinfo_flags_ok(0x08)==0);
+ assert(ac4_metal_getaddrinfo_flags_ok(0x10)==0);
  assert(ac4_metal_getaddrinfo_flags_ok(0x20002)==0);
  assert(ac4_metal_getaddrinfo_flags_ok(-1)==0);
  /* phase340 getaddrinfo-tail: all-zero hints tail
@@ -1674,6 +1674,17 @@ int main(void){
  assert(ac4_metal_getaddrinfo_passive_wildcard(0,0)==0);
  assert(ac4_metal_getaddrinfo_passive_wildcard(0x02,0)==0);
  assert(ac4_metal_getaddrinfo_passive_wildcard(0x80000,0)==0);
+ /* phase347 getaddrinfo-numericserv-flag: documented
+  * AI_NUMERICSERV 0x08 (alone, combined and full
+  * mask) kept so phase343 handling is reachable,
+  * unknown bit and FQDN+CANONNAME with it still
+  * not ok. */
+ assert(ac4_metal_getaddrinfo_flags_ok(0x08)==1);
+ assert(ac4_metal_getaddrinfo_flags_ok(0x09)==1);
+ assert(ac4_metal_getaddrinfo_flags_ok(0xdcd0f)==1);
+ assert(ac4_metal_getaddrinfo_flags_ok(0x10)==0);
+ assert(ac4_metal_getaddrinfo_flags_ok(0x2000a)==0);
+ assert(ac4_metal_getaddrinfo_flags_ok(-1)==0);
  /* phase325 wsa-create-event-ready: positive
   * refcount kept, zero/negative not ok. */
  assert(ac4_metal_wsa_create_event_ready_ok(1)==1);
