@@ -2855,6 +2855,15 @@ static inline int ac4_metal_local_alloc_flags_ok(
 static inline int ac4_metal_virtual_free_type_ok(
         uint32_t type){
     return type==0x4000u||type==0x8000u; }
+/* Phase249: LocalFree returned the handle on failure
+ * (invalid/double-free) but never set last-error, so
+ * GetLastError reported a stale code. Documented
+ * failure is the handle plus extended error info;
+ * success (NULL return) and NULL input exact prior,
+ * no error written for either. */
+static inline uint32_t ac4_metal_local_free_error(
+        uint32_t handle,int freed){
+    return (handle&&!freed)?6u:0u; }
 /* Phase244: HeapAlloc/Free/ReAlloc/Size likewise never
  * read the heap handle; same issued-heap set as phase243
  * (ac4_metal_heap_handle_ok below) now gates all four,

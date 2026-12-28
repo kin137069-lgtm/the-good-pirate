@@ -861,6 +861,11 @@ void ac4_k32_LocalFree(Cpu*c){ /* returns NULL on success */
     uint32_t p=arg(c,0); uint32_t r=p;
     if(heap_valid(c,p)){ glock(); Alloc*a=alloc_find(p-16,0);
         if(a){ alloc_release(a); mem_w32(c,p-16,0); r=0; } gunlock(); }
+    /* phase249: ac4_metal_local_free_error inlined; was
+     * failure handle with stale last-error. Success and
+     * NULL exact prior, invalid/double-free now also
+     * ERROR_INVALID_HANDLE(6), nothing freed. */
+    if(r) set_err(c,ERR_INVALID_HANDLE);
     ret_stdcall(c,r,1);
 }
 

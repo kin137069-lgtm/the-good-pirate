@@ -992,6 +992,14 @@ int main(void){
  assert(ac4_metal_virtual_free_type_ok(0x4001u)==0);
  assert(ac4_metal_virtual_free_type_ok(0x8001u)==0);
  assert(ac4_metal_virtual_free_type_ok(0x1000u)==0);
+ /* phase249 local-free error: invalid/double-free sets
+  * ERROR_INVALID_HANDLE(6); success/NULL write no error. */
+ assert(ac4_metal_local_free_error(0x10001000u,1)==0);
+ assert(ac4_metal_local_free_error(0,0)==0);
+ assert(ac4_metal_local_free_error(0,1)==0);
+ assert(ac4_metal_local_free_error(0x10001000u,0)==6);
+ assert(ac4_metal_local_free_error(1u,0)==6);
+ assert(ac4_metal_local_free_error(0xffffffffu,0)==6);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);
