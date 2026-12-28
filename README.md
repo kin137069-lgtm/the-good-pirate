@@ -814,3 +814,6 @@ GetExitCodeThread error bound (valid/pseudo handle + unreadable out now FALSE/87
 
 ## Phase 263 local status (2026-12-28)
 ReleaseSemaphore previous-count out bound (non-NULL unreadable lpPreviousCount now FALSE/87, no release, was skipped then TRUE), NULL/readable/bad-handle/bad-count/over-maximum exact prior, local only NO IPA/push. Host test PASS incl 5 phase263 asserts, kernel32 syntax rc0, storage ~91.62GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase263_local.md.
+
+## Phase 264 local status (2026-12-28)
+CreateThread thread-id out bound (non-NULL unreadable lpThreadId now NULL/87, no thread created, was skipped then handle returned), NULL/readable/creation-failure exact prior, local only NO IPA/push. Host test PASS incl 5 phase264 asserts, kernel32 syntax rc0, storage ~91.62GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase264_local.md.

@@ -2565,6 +2565,14 @@ void ac4_k32_DeleteCriticalSection(Cpu*c){
 void ac4_k32_CreateThread(Cpu*c){
     uint32_t stack_size=arg(c,1), start=arg(c,2), param=arg(c,3);
     uint32_t flags=arg(c,4), tidp=arg(c,5);
+    /* phase264: ac4_metal_create_thread_id_ok inlined; was
+     * silently skipping a non-NULL unreadable lpThreadId,
+     * then creating the thread and returning its handle.
+     * NULL and readable outs exact prior; non-NULL
+     * unreadable now NULL/87 before any thread creation. */
+    if(tidp&&!guest_ok(c,tidp,4)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,6); return; }
     uint32_t tid=0;
     Ac4Thread*t=ac4_thread_create(c,start,param,stack_size,
                                   (flags&0x4u)!=0,&tid); /* CREATE_SUSPENDED */

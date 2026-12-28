@@ -3011,6 +3011,17 @@ static inline uint32_t ac4_metal_exit_code_thread_error(
 static inline int ac4_metal_semaphore_prev_ok(
         uint32_t prev,int out_ok){
     return !prev||out_ok; }
+/* Phase264: CreateThread silently skipped a non-NULL
+ * lpThreadId that does not fit guest memory, then created
+ * the thread and returned its handle, so the caller never
+ * got the thread id it asked for (same optional-out
+ * pattern phase263 fixed in ReleaseSemaphore). NULL
+ * (documented optional) and a readable 4-byte out are
+ * exact prior; a non-NULL unreadable out is not ok and
+ * no thread must be created. */
+static inline int ac4_metal_create_thread_id_ok(
+        uint32_t tidp,int out_ok){
+    return !tidp||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */
