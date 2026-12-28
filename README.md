@@ -1000,3 +1000,6 @@ closesocket initialisation bound (before WSAStartup/after last WSACleanup now WS
 
 ## Phase 325 local status (2026-12-28)
 WSACreateEvent initialisation bound (before WSAStartup/after last WSACleanup now WSA_INVALID_EVENT/WSANOTINITIALISED 10093, nothing issued, was success), initialised exact prior, local only NO IPA/push. Host test PASS incl 5 phase325 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase325_local.md.
+
+## Phase 326 local status (2026-12-28)
+getaddrinfo initialisation bound (before WSAStartup/after last WSACleanup now WSANOTINITIALISED 10093 before any write/alloc, was loopback success/11001), initialised exact prior, local only NO IPA/push. Host test PASS incl 5 phase326 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase326_local.md.

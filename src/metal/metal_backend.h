@@ -3780,6 +3780,22 @@ static inline int ac4_metal_wsa_version_ok(
 static inline int ac4_metal_closesocket_ready_ok(
         int refcount){
     return refcount>0; }
+/* Phase326: getaddrinfo(node,service,hints,res)
+ * checked each pointer (phases312-315) and that at
+ * least one of node/service was given (phase322),
+ * but never Winsock initialisation, unlike
+ * gethostbyname and the other socket ops
+ * (wsa_ready): before any successful WSAStartup
+ * (or after the last WSACleanup) it wrote *res,
+ * allocated and returned a loopback success (or
+ * 11001), although the documented error then is
+ * WSANOTINITIALISED(10093). A positive startup
+ * refcount is exact prior; zero/negative is not
+ * ok and must fail WSANOTINITIALISED before any
+ * write/alloc (pointer checks keep precedence). */
+static inline int ac4_metal_getaddrinfo_ready_ok(
+        int refcount){
+    return refcount>0; }
 /* Phase325: WSACreateEvent() never checked Winsock
  * initialisation, unlike socket/closesocket and the
  * other socket ops (wsa_ready): before any successful

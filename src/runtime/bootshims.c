@@ -5089,6 +5089,16 @@ void ac4_boot_getaddrinfo(Cpu*c){
     if(!gok(c,arg(c,3),4)){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,10014,4); return; }
+    /* phase326: ac4_metal_getaddrinfo_ready_ok
+     * inlined; Winsock initialisation was never
+     * checked, so before WSAStartup (or after last
+     * WSACleanup) *res was written, memory allocated
+     * and loopback success (or 11001) returned
+     * instead of WSANOTINITIALISED. Pointer checks
+     * above keep precedence; initialised exact
+     * prior; uninitialised wsa_ready fails 10093
+     * before any write/alloc. */
+    if(!wsa_ready(c)){ ret_s(c,10093,4); return; }
     /* phase322: ac4_metal_getaddrinfo_node_service_ok
      * inlined; node and service both NULL was never
      * checked, so node stayed empty, the local test
