@@ -865,3 +865,6 @@ WSARecvFrom bytes-recvd out bound (bytes-recvd zero to arg3 lpNumberOfBytesRecvd
 
 ## Phase 280 local status (2026-12-28)
 WSAIoctl bytes-returned out bound (non-NULL unreadable arg6 lpcbBytesReturned now WSAEFAULT 10014, was skipped then WSAENETDOWN), NULL/readable exact prior, local only NO IPA/push. Host test PASS incl 5 phase280 asserts, bootshims syntax rc0, storage ~91.70GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase280_local.md.
+
+## Phase 281 local status (2026-12-28)
+getsockopt optlen out bound (non-NULL unreadable arg4 optlen now WSAEFAULT 10014, was unchecked then WSAENETDOWN), NULL/readable exact prior, local only NO IPA/push. Host test PASS incl 5 phase281 asserts, bootshims syntax rc0, storage ~91.70GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase281_local.md.

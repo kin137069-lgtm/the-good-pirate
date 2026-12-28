@@ -4795,7 +4795,17 @@ WSA_FAIL(WS2_32_Ordinal2,3)  /* bind */
 WSA_FAIL(WS2_32_Ordinal4,3)  /* connect */
 WSA_FAIL(WS2_32_Ordinal5,3)  /* getpeername */
 WSA_FAIL(WS2_32_Ordinal6,3)  /* getsockname */
-WSA_FAIL(WS2_32_Ordinal7,5)  /* getsockopt */
+void ac4_boot_WS2_32_Ordinal7(Cpu*c){ /* getsockopt */
+    /* phase281: ac4_metal_getsockopt_len_ok inlined;
+     * (s,level,optname,optval,optlen): a non-NULL
+     * unreadable arg4 was never checked, then
+     * WSAENETDOWN returned. NULL/readable exact
+     * prior; non-NULL unreadable WSAEFAULT. */
+    if(arg(c,4)&&!gok(c,arg(c,4),4)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,5); return; }
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,5); return; }
+    wsa_error=10050; ret_s(c,SOCKET_ERROR,5); }
 WSA_FAIL(WS2_32_Ordinal13,2) /* listen */
 WSA_FAIL(WS2_32_Ordinal16,4) /* recv */
 WSA_FAIL(WS2_32_Ordinal17,6) /* recvfrom */
