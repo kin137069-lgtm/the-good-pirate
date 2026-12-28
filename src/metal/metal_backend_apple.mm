@@ -482,6 +482,13 @@ struct Global {
              applied=false, blacklisted=false; /* phase229 */
         uint64_t bytes=0; };
     std::unordered_map<uint64_t, StoreTrack> store_track;
+    /* Phase377: note_tex_read repeat cache (see header).
+     * Gen bumped in store_dc_attach + release tex erase,
+     * the only store_track mutation sites (grep-proven),
+     * so a hit is an exact no-op repeat. */
+    uint64_t store_track_gen = 1;
+    struct TexReadCache { uint64_t ptr=0, gen=0; };
+    TexReadCache tex_read_cache[256];
     std::unordered_map<uint64_t, uint32_t> stencil_unused_streak;
     std::unordered_set<uint64_t> stencil_dc_sigs;
     std::unordered_set<uint64_t> stencil_dc_blacklist; /* phase229 */
@@ -556,6 +563,13 @@ struct Global {
     struct OvfChunk { id<MTLBuffer> buf=nil; uint32_t cursor=0, cap=0;
                       uint64_t gen=0, last_present=0; };
     std::vector<OvfChunk> ovf_chunks; uint64_t ovf_live_bytes = 0;
+    /* phase377: bind verdict cache (see note_ring_bind);
+     * raw pointer key, no retain; gen bumps at the only
+     * two membership sites (push / pressure erase). */
+    uint64_t ovf_membership_gen = 1;
+    struct OvfBindCache { uintptr_t ptr = 0; uint64_t gen = 0;
+                          int32_t idx = -1; };
+    OvfBindCache ovf_bind_cache[256];
     std::unordered_map<Ac4MetalHandle, PendingMap> pending_maps;
     uint64_t tex_resident_bytes = 0;
     /* Phase116 whole-game resident texture cache: every ASTC
@@ -2771,6 +2785,17 @@ bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
  * only called for declared guest binds + copy sources. */
 void note_tex_read(id<MTLTexture> t) {
     if (!t || G.store_track.empty()) return;
+    /* Phase377: repeat note in same store_track gen is
+     * an exact no-op (was 2 hash finds per bound SRV/UAV
+     * tex per draw/dispatch, PS UAV loop outside the
+     * bind plan every draw). Miss runs exact prior. */
+    uint64_t tptr = (uint64_t)(uintptr_t)t;
+    auto &trc = G.tex_read_cache[
+        ac4_metal_tex_read_cache_slot(tptr)];
+    if (ac4_metal_tex_read_cache_hit(trc.ptr, tptr,
+            trc.gen, G.store_track_gen)) {
+        G.stats.tex_read_cache_hits++; return; }
+    G.stats.tex_read_cache_miss++;
     for (uint64_t kind = 0; kind < 2; kind++) {
         auto it = G.store_track.find(
             (uint64_t)(uintptr_t)t ^ (kind * 0x9e3779b97f4a7c15ull));
@@ -2783,6 +2808,7 @@ void note_tex_read(id<MTLTexture> t) {
         }
         it->second.read = true;
     }
+    trc.ptr = tptr; trc.gen = G.store_track_gen;
 }
 /* 1.00: evaluate previous pending write at re-attach, learn
  * after 2 wasted cycles, return apply-DontCare for THIS
@@ -2792,6 +2818,7 @@ bool store_dc_attach(id<MTLTexture> t, uint64_t kind,
                      bool next_load_is_load, uint64_t bytes,
                      bool eligible) {
     if (!t) return false;
+    G.store_track_gen++; /* phase377: pending/read reset */
     if (G.store_track.size() > 4096) G.store_track.clear();
     uint64_t key = (uint64_t)(uintptr_t)t ^
                    (kind * 0x9e3779b97f4a7c15ull);
@@ -3229,8 +3256,41 @@ void note_ring_bind(id<MTLBuffer> buf) {
         return;
     }
     /* Overflow chunk bound in this CB: recycle must wait
-     * for THIS commit gen, not the alloc gen. */
-    for (auto &ch : G.ovf_chunks) if (buf == ch.buf) {
+     * for THIS commit gen, not the alloc gen.
+     * Phase377: this ran on every bc_set_buf (13018 binds
+     * worst 1.19 CB) and linear-scanned up to 32 chunks
+     * (64MB cap / 2MB min) for every non-ring buffer.
+     * Direct-mapped verdict cache: hit replays the exact
+     * scan verdict for the live chunk set (membership gen
+     * bumps on push/erase only), chunk gen/last_present
+     * mutation below identical; miss scans exact prior
+     * and fills. Positive hit re-verifies chunk identity. */
+    uintptr_t bp = (uintptr_t)(__bridge void *)buf;
+    auto &ce = G.ovf_bind_cache[ac4_metal_ovf_bind_slot(bp)];
+    if (ac4_metal_ovf_bind_hit(ce.ptr, ce.gen, bp,
+                               G.ovf_membership_gen)) {
+        if (ce.idx < 0) { G.stats.ovf_bind_cache_hits++; return; }
+        if ((size_t)ce.idx < G.ovf_chunks.size() &&
+            G.ovf_chunks[ce.idx].buf == buf) {
+            G.stats.ovf_bind_cache_hits++;
+            auto &ch = G.ovf_chunks[ce.idx];
+            if (ch.gen < G.commit_seq_next) {
+                ch.gen = G.commit_seq_next;
+                ch.last_present = G.stats.presents;
+                G.stats.ring_bind_seg_new++;
+            }
+            G.stats.ring_bind_touches++;
+            return;
+        }
+        /* identity mismatch: fall through to exact scan */
+    }
+    G.stats.ovf_bind_cache_miss++;
+    int32_t found = -1;
+    for (size_t i = 0; i < G.ovf_chunks.size(); i++)
+        if (buf == G.ovf_chunks[i].buf) { found = (int32_t)i; break; }
+    ce.ptr = bp; ce.gen = G.ovf_membership_gen; ce.idx = found;
+    if (found >= 0) {
+        auto &ch = G.ovf_chunks[found];
         if (ch.gen < G.commit_seq_next) {
             ch.gen = G.commit_seq_next;
             ch.last_present = G.stats.presents;
@@ -6312,6 +6372,7 @@ bool alloc_ring_slice(uint32_t bytes, id<MTLBuffer> *out_buf,
             Global::OvfChunk ch; ch.buf = nb; ch.cap = cap;
             ch.gen = G.commit_seq_next;
             G.ovf_chunks.push_back(ch);
+            G.ovf_membership_gen++; /* phase377 */
             G.ovf_live_bytes += cap;
             chunk = &G.ovf_chunks.back();
         }
@@ -8151,6 +8212,7 @@ void ac4_metal_release(Ac4MetalHandle h) {
         G.ib_cache_buf = nil; G.ib_cache_guest_len = 0;
         G.ib_cache_owner.reset(); } /* round13 */
     if (r && r->tex) { /* 1.00 pointer-reuse guard */
+        G.store_track_gen++; /* phase377 */
         for (uint64_t kind = 0; kind < 2; kind++)
             G.store_track.erase((uint64_t)(uintptr_t)r->tex ^
                 (kind * 0x9e3779b97f4a7c15ull));
@@ -9784,6 +9846,7 @@ void ac4_metal_memory_pressure(int level) {
               freed += ch.cap; G.ovf_live_bytes -=
                   std::min(G.ovf_live_bytes, (uint64_t)ch.cap);
               G.ovf_chunks.erase(G.ovf_chunks.begin() + i);
+              G.ovf_membership_gen++; /* phase377 */
           } else i++;
       } }
     for (auto &kv : G.res) {

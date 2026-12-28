@@ -1151,3 +1151,6 @@ Keep the passes, speed them up (Hamza, test IPA at phase380): GS/HS shader Res c
 
 ## Phase 376 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, test IPA at phase380): shader class-slot mask cache (class_tex_owned/bind_srv_sampler/CS scan linear-scanned up to 5 class vectors + cmp per slot per draw/dispatch; now depth/cmp/tex3d/ms/cube/array masks lazy-cached in the shader Res, invalidated at parse/restore, placeholder checks fresh), identical verdicts/binds, counter classmask. No pass removed, phase229/356-375 guarded, host PASS incl 8 asserts, shim syntax 21->21 zero new, storage ~92.06GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase376_local.md.
+
+## Phase 377 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, test IPA at phase380): overflow-chunk bind verdict cache (note_ring_bind linear-scanned up to 32 ovf_chunks per non-ring bc_set_buf; now direct-mapped 256-entry pointer verdict cache, membership-gen bumped at alloc push + pressure erase only, identical chunk gen/last_present mutation), counter ovfbind. No pass removed, phase229/356-376 guarded, host PASS incl 6 asserts, shim syntax 21->21 zero new, storage ~92.07GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase377_local.md.

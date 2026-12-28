@@ -3125,5 +3125,20 @@ int main(void){
  assert(ac4_metal_class_mask_has(1u<<15,14)==0);
  assert(ac4_metal_class_mask_has(0xffffffffu,-1)==0);
  assert(ac4_metal_class_mask_has(0xffffffffu,32)==0);
+ /* phase377 overflow-chunk bind verdict cache slot/hit */
+ assert(ac4_metal_ovf_bind_slot(0x1000)<256);
+ assert(ac4_metal_ovf_bind_slot(0x12345000)==ac4_metal_ovf_bind_slot(0x12345000));
+ assert(ac4_metal_ovf_bind_hit(0x12345000,3,0x12345000,3)==1);
+ assert(ac4_metal_ovf_bind_hit(0x12345000,3,0x12345000,4)==0);
+ assert(ac4_metal_ovf_bind_hit(0x12345000,3,0x12346000,3)==0);
+ assert(ac4_metal_ovf_bind_hit(0,3,0,3)==0);
+ /* phase377 note_tex_read repeat cache slot/hit */
+ assert(ac4_metal_tex_read_cache_slot(0x10000)<256);
+ assert(ac4_metal_tex_read_cache_slot(0x12345000)==
+        ac4_metal_tex_read_cache_slot(0x12345000));
+ assert(ac4_metal_tex_read_cache_hit(0x10000,0x10000,7,7)==1);
+ assert(ac4_metal_tex_read_cache_hit(0x10000,0x20000,7,7)==0);
+ assert(ac4_metal_tex_read_cache_hit(0x10000,0x10000,7,8)==0);
+ assert(ac4_metal_tex_read_cache_hit(0,0,7,7)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

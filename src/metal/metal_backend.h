@@ -1413,6 +1413,12 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase376: shader class-slot mask cache */
                  uint64_t class_mask_cache_hits,
                           class_mask_cache_miss;
+                 /* phase377: note_tex_read repeat cache */
+                 uint64_t tex_read_cache_hits,
+                          tex_read_cache_miss;
+                 /* phase377: overflow-chunk bind verdict cache */
+                 uint64_t ovf_bind_cache_hits,
+                          ovf_bind_cache_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4938,6 +4944,33 @@ static inline uint32_t ac4_metal_class_mask_add(
 static inline int ac4_metal_class_mask_has(
         uint32_t mask,int slot){
     return slot>=0&&slot<32&&((mask>>(uint32_t)slot)&1u); }
+/* phase377: note_tex_read repeat cache. Within one
+ * store_track generation (bumped at store_dc_attach,
+ * the only entry creator/mutator, and at release tex
+ * erase) a repeat note of the same texture is a no-op:
+ * first note sets read / unlearns applied+learned, and
+ * nothing else can change pending/applied/learned
+ * until the next attach. Direct-mapped slot by ptr. */
+static inline uint32_t ac4_metal_tex_read_cache_slot(
+        uint64_t ptr){
+    return (uint32_t)((ptr>>4)^(ptr>>13))&255u; }
+static inline int ac4_metal_tex_read_cache_hit(
+        uint64_t cached_ptr,uint64_t ptr,
+        uint64_t cached_gen,uint64_t gen){
+    return ptr&&cached_ptr==ptr&&cached_gen==gen; }
+/* phase377: overflow-chunk bind verdict cache slot/hit.
+ * Direct-mapped 256 entries keyed by buffer pointer;
+ * membership gen bumps on chunk push/erase (the only
+ * two membership sites), so a hit verdict (chunk index
+ * or -1 not-a-chunk) is exact for the live chunk set
+ * even if a freed pointer is reused. */
+static inline uint32_t ac4_metal_ovf_bind_slot(
+        uintptr_t p){
+    return (uint32_t)(((p>>4)^(p>>12))&255u); }
+static inline int ac4_metal_ovf_bind_hit(
+        uintptr_t cached_ptr,uint64_t cached_gen,
+        uintptr_t ptr,uint64_t gen){
+    return ptr!=0&&cached_ptr==ptr&&cached_gen==gen; }
 static inline int ac4_metal_fetch_oob(
         int64_t lo,int64_t hi,uint64_t capacity){
     /* hi exclusive */
