@@ -3409,6 +3409,19 @@ static inline int ac4_metal_sendto_buf_ok(
 static inline int ac4_metal_recvfrom_buf_ok(
         uint32_t bufp,uint32_t len,int out_ok){
     (void)bufp; return !len||out_ok; }
+/* Phase298: sendto(s,buf,len,flags,to,tolen) checked
+ * only arg1/arg2 buf/len (phase296), so arg4/arg5
+ * to/tolen were never checked: a declared destination
+ * address span that is NULL or does not fit guest
+ * memory still returned WSAENETDOWN(10050) instead of
+ * WSAEFAULT, same span pattern phases289-297 fixed.
+ * tolen 0 (any pointer, connected-socket form) and a
+ * fully readable declared span are exact prior; a
+ * nonzero declared span that does not fit is not ok
+ * and must fail WSAEFAULT(10014), nothing written. */
+static inline int ac4_metal_sendto_addr_ok(
+        uint32_t addrp,uint32_t addrlen,int out_ok){
+    (void)addrp; return !addrlen||out_ok; }
 /* Phase294: send(s,buf,len,flags) was a generic WSA_FAIL
  * (WS2_32 ordinal19), so arg1/arg2 buf/len were never
  * checked: a declared buffer span that is NULL or does

@@ -4913,6 +4913,15 @@ void ac4_boot_WS2_32_Ordinal20(Cpu*c){ /* sendto */
     if(arg(c,2)&&!gok(c,arg(c,1),arg(c,2))){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,SOCKET_ERROR,6); return; }
+    /* phase298: ac4_metal_sendto_addr_ok inlined;
+     * declared arg4/arg5 to/tolen span was never
+     * checked, then WSAENETDOWN returned. tolen 0 /
+     * fully readable span exact prior; nonzero span
+     * not fitting guest WSAEFAULT (gok rejects NULL
+     * ptr and overflow). */
+    if(arg(c,5)&&!gok(c,arg(c,4),arg(c,5))){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,6); return; }
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,6); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,6); }
 void ac4_boot_WS2_32_Ordinal21(Cpu*c){ /* setsockopt */

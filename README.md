@@ -916,3 +916,6 @@ sendto buf span bound (nonzero len with NULL/unfitting buf span now WSAEFAULT 10
 
 ## Phase 297 local status (2026-12-28)
 recvfrom buf span bound (nonzero len with NULL/unfitting buf span now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN; phase285 fromlen check kept), len 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase297 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase297_local.md.
+
+## Phase 298 local status (2026-12-28)
+sendto addr span bound (nonzero tolen with NULL/unfitting to span now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN; phase296 buf check kept), tolen 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase298 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase298_local.md.
