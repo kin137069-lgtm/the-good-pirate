@@ -3600,6 +3600,20 @@ static inline int ac4_metal_wsa_socket_protoinfo_ok(
 static inline int ac4_metal_gethostbyname_name_ok(
         uint32_t ptr,int readable){
     return !ptr||readable; }
+/* Phase354: gethostbyname never distinguished an
+ * EMPTY name string from a NULL name: name stayed
+ * empty, the local test (!name[0]) passed and a
+ * hostent success returned, although the documented
+ * name parameter is a host name or dotted-address
+ * string and an empty string is neither, failing
+ * WSAHOST_NOT_FOUND(11001), same class as the
+ * phase349 empty getaddrinfo node. A NULL name
+ * (exact prior local form) and any non-empty name
+ * are exact prior; a present-but-empty name is
+ * not ok and must fail 11001 returning NULL. */
+static inline int ac4_metal_gethostbyname_name_value_ok(
+        int has_name,int name_is_empty){
+    return !has_name||!name_is_empty; }
 /* Phase312: getaddrinfo(node,service,hints,res) never
  * checked arg0 node: gstr fails on a non-NULL node
  * outside guest memory, leaving node empty, which the

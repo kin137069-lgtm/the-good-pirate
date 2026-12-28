@@ -4782,6 +4782,19 @@ void ac4_boot_WS2_32_Ordinal52(Cpu*c){ /* gethostbyname */
     int local=!name[0]||ci_eq_b(name,"localhost")||
               ci_eq_b(name,"iphone")||!strcmp(name,"127.0.0.1");
     if(!wsa_ready(c)){ ret_s(c,0,1); return; }
+    /* phase354: ac4_metal_gethostbyname_name_value_ok
+     * inlined; an empty name string was treated like
+     * NULL (name stayed empty, local test passed,
+     * hostent success returned), although the
+     * documented name is a host name or dotted-
+     * address string and an empty string is neither.
+     * NULL / non-empty name exact prior (phase311
+     * unreadable and wsa_ready precedence above kept);
+     * empty name WSAHOST_NOT_FOUND(11001) returning
+     * NULL, same class as phase349 empty node. */
+    if(arg(c,0)&&gok(c,arg(c,0),1)&&!c->mem[arg(c,0)]){
+        N24(ws_host_remote); wsa_error=11001;
+        ret_s(c,0,1); return; }
     if(!local){ N24(ws_host_remote); wsa_error=11001;
         ret_s(c,0,1); return; } /* WSAHOST_NOT_FOUND offline */
     N24(ws_host_local);

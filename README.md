@@ -1084,3 +1084,6 @@ getaddrinfo canonname only when requested (ai_canonname published only with hint
 
 ## Phase 353 local status (2026-12-28)
 getnameinfo service name (documented services-file name e.g. 80="http" when NI_NUMERICSERV clear, NI_DGRAM selects UDP, instead of always numeric; NI_NUMERICSERV set/unknown port exact prior numeric), local only NO IPA/push. Host test PASS incl 9 phase353 asserts, bootshims syntax rc0, storage ~91.70GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase353_local.md.
+
+## Phase 354 local status (2026-12-28)
+gethostbyname empty-name bound (empty name string now WSAHOST_NOT_FOUND 11001 returning NULL instead of being treated like NULL with hostent success; NULL/non-empty name exact prior), local only NO IPA/push. Host test PASS incl 4 phase354 asserts, bootshims syntax rc0, storage ~91.70GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase354_local.md.
