@@ -760,3 +760,6 @@ HeapAlloc/Free/ReAlloc/Size heap handle bound (issued heaps only, was handle ign
 
 ## Phase 245 local status (2026-12-28)
 HeapCreate args bound (documented flOptions only, initial<=nonzero maximum; was all args ignored), valid calls exact prior, local only NO IPA/push. Host test PASS incl 6 phase245 asserts, kernel32 syntax rc0, storage ~91.37GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase245_local.md.
+
+## Phase 246 local status (2026-12-28)
+HeapAlloc/Free/ReAlloc/Size flags bound (documented dwFlags masks only, was unknown bits ignored), valid calls exact prior, local only NO IPA/push. Host test PASS incl 7 phase246 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase246_local.md.

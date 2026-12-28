@@ -2829,6 +2829,16 @@ static inline int ac4_metal_heap_create_ok(
         uint32_t flags,uint32_t initial,uint32_t maximum){
     return (flags&~0x00040005u)==0u&&
            (maximum==0u||initial<=maximum); }
+/* Phase246: HeapAlloc/Free/ReAlloc/Size only ever read
+ * the ZERO_MEMORY / REALLOC_IN_PLACE_ONLY bits, so any
+ * unknown dwFlags bit succeeded on a real arena block.
+ * Documented masks: Alloc NO_SERIALIZE(1)|
+ * GENERATE_EXCEPTIONS(4)|ZERO_MEMORY(8), Free/Size
+ * NO_SERIALIZE only, ReAlloc Alloc mask|
+ * REALLOC_IN_PLACE_ONLY(0x10). Valid flags exact prior. */
+static inline int ac4_metal_heap_flags_ok(
+        uint32_t flags,uint32_t allowed){
+    return (flags&~allowed)==0u; }
 /* Phase244: HeapAlloc/Free/ReAlloc/Size likewise never
  * read the heap handle; same issued-heap set as phase243
  * (ac4_metal_heap_handle_ok below) now gates all four,

@@ -791,7 +791,11 @@ static int heap_handle_ok(Cpu*c){
         ((arg(c,0)-AC4_PROCESS_HEAP)%0x100u)==0 &&
         ((arg(c,0)-AC4_PROCESS_HEAP)/0x100u)<G.next_heap; }
 void ac4_k32_HeapAlloc(Cpu*c){
-    if(!heap_handle_ok(c)){ set_err(c,ERR_INVALID_PARAMETER);
+    /* phase246: ac4_metal_heap_flags_ok inlined; was
+     * unknown dwFlags bits ignored. Documented Alloc
+     * mask 1|4|8 exact prior, else NULL/87, no alloc. */
+    if(!heap_handle_ok(c)||(arg(c,1)&~0xdu)!=0u){
+        set_err(c,ERR_INVALID_PARAMETER);
         ret_stdcall(c,0,3); return; }
     uint32_t flags=arg(c,1), size=arg(c,2);
     uint32_t p=heap_alloc_raw(c,size,!!(flags&0x8)); G.heap_allocs++; /* HEAP_ZERO_MEMORY */
@@ -800,14 +804,17 @@ void ac4_k32_HeapAlloc(Cpu*c){
 }
 void ac4_k32_HeapFree(Cpu*c){
     uint32_t p=arg(c,2); uint32_t ok=0;
-    if(heap_handle_ok(c)&&heap_valid(c,p)){ glock(); Alloc*a=alloc_find(p-16,0);
+    /* phase246: Free dwFlags NO_SERIALIZE(1) only. */
+    if(heap_handle_ok(c)&&(arg(c,1)&~1u)==0u&&heap_valid(c,p)){ glock(); Alloc*a=alloc_find(p-16,0);
         if(a){ alloc_release(a); mem_w32(c,p-16,0); ok=1; } gunlock(); }
     if(ok) G.heap_frees++; else G.heap_free_fails++;
     if(!ok) set_err(c,ERR_INVALID_PARAMETER);
     ret_stdcall(c,ok,3);
 }
 void ac4_k32_HeapReAlloc(Cpu*c){
-    if(!heap_handle_ok(c)){ set_err(c,ERR_INVALID_PARAMETER);
+    /* phase246: ReAlloc mask 1|4|8|0x10 exact prior. */
+    if(!heap_handle_ok(c)||(arg(c,1)&~0x1du)!=0u){
+        set_err(c,ERR_INVALID_PARAMETER);
         ret_stdcall(c,0,4); return; }
     uint32_t flags=arg(c,1), p=arg(c,2), size=arg(c,3); uint32_t np=0;
     if(!p) np=heap_alloc_raw(c,size,!!(flags&0x8));
@@ -833,7 +840,8 @@ void ac4_k32_HeapReAlloc(Cpu*c){
 }
 void ac4_k32_HeapSize(Cpu*c){
     uint32_t p=arg(c,2);
-    if(!heap_handle_ok(c)||!heap_valid(c,p)){ set_err(c,ERR_INVALID_PARAMETER);
+    /* phase246: Size dwFlags NO_SERIALIZE(1) only. */
+    if(!heap_handle_ok(c)||(arg(c,1)&~1u)!=0u||!heap_valid(c,p)){ set_err(c,ERR_INVALID_PARAMETER);
         ret_stdcall(c,0xffffffffu,3); return; }
     ret_stdcall(c,mem_r32(c,p-12),3);
 }

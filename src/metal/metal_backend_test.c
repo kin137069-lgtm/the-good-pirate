@@ -964,6 +964,15 @@ int main(void){
  assert(ac4_metal_heap_create_ok(0,0x2000u,0x1000u)==0);
  assert(ac4_metal_heap_create_ok(2,0,0)==0);
  assert(ac4_metal_heap_create_ok(0x80000000u,0,0)==0);
+ /* phase246 heap-op flags (flags,allowed mask):
+  * Alloc 0xd, Free/Size 1, ReAlloc 0x1d. */
+ assert(ac4_metal_heap_flags_ok(0,0xdu)==1);
+ assert(ac4_metal_heap_flags_ok(0xdu,0xdu)==1);
+ assert(ac4_metal_heap_flags_ok(0x10u,0xdu)==0);
+ assert(ac4_metal_heap_flags_ok(1,1)==1);
+ assert(ac4_metal_heap_flags_ok(8,1)==0);
+ assert(ac4_metal_heap_flags_ok(0x1du,0x1du)==1);
+ assert(ac4_metal_heap_flags_ok(0x20u,0x1du)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);
