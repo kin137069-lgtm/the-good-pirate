@@ -727,3 +727,9 @@ SetPixelFormat ppfd bound (readable 40B descriptor, nSize>=40, nVersion==1 only,
 
 ## Phase 234 local status (2026-12-28)
 RegOpenKeyExA ulOptions 0/8 + RegCreateKeyExA Reserved 0 bound (was arg2 ignored), valid calls exact prior, local only NO IPA/push. Host test PASS incl 9 phase234 asserts, bootshims syntax rc0, storage ~91.24GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase234_local.md.
+
+## Phase 235 local status (2026-12-28)
+ExtEscape buffer bound (non-negative sizes, readable buffer for nonzero size only, was sizes/buffers ignored), valid calls exact prior, local only NO IPA/push. Host test PASS incl 7 phase235 asserts, bootshims syntax rc0, storage ~91.24GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase235_local.md.
+
+## Phase 236 local status (2026-12-28)
+CreateSemaphoreA counts bound (initial>=0, maximum>0, initial<=maximum only, was any pair issuing a handle), valid calls exact prior, local only NO IPA/push. Host test PASS incl 8 phase236 asserts, kernel32 syntax rc0, storage ~91.09GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase236_local.md.

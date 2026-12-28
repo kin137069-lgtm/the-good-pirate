@@ -2091,3 +2091,9 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 234 local (2026-12-28) - RegOpen/Create arg2 bound, NO IPA
 - Local only, no IPA/push. RegOpenKeyExA ulOptions now 0/8 only and RegCreateKeyExA Reserved now 0 only (was arg2 ignored, invalid values creating keys/issuing handles; reject 87 before any write). Valid calls exact prior. Host metal_backend_test PASS incl 9 phase234 asserts, bootshims syntax rc0. Storage ~91.24GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase234_local.md.
+
+## Phase 235 local (2026-12-28) - ExtEscape buffer bound, NO IPA
+- Local only, no IPA/push. ExtEscape now requires non-negative cbInput/cbOutput and a readable buffer for any nonzero size (was buffers/sizes ignored, malformed escapes returning 0 not-implemented instead of -1/87); valid calls exact prior. Host metal_backend_test PASS incl 7 phase235 asserts, bootshims syntax rc0. Storage ~91.24GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase235_local.md.
+
+## Phase 236 local (2026-12-28) - CreateSemaphore counts bound, NO IPA
+- Local only, no IPA/push. CreateSemaphoreA now requires initial>=0, maximum>0, initial<=maximum (was any count pair issuing a handle; invalid now NULL/87, no handle). Valid calls exact prior. Host metal_backend_test PASS incl 8 phase236 asserts, kernel32 syntax rc0. Storage ~91.09GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase236_local.md.
