@@ -4699,6 +4699,12 @@ void ac4_boot_WS2_32_Ordinal23(Cpu*c){ /* socket */
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,3); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,3); } /* WSAENETDOWN */
 void ac4_boot_WS2_32_Ordinal3(Cpu*c){ /* closesocket */
+    /* phase324: ac4_metal_closesocket_ready_ok inlined;
+     * no wsa_ready check, so before WSAStartup (or
+     * after last WSACleanup) WSAENOTSOCK returned
+     * instead of WSANOTINITIALISED. Initialised exact
+     * prior; uninitialised wsa_ready fails 10093. */
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,1); return; }
     /* No socket was ever created offline: closing anything is
      * WSAENOTSOCK (was success, hiding guest double-close). */
     N24(ws_close_bad); wsa_error=10038; ret_s(c,SOCKET_ERROR,1); }

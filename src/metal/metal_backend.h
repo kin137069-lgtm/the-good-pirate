@@ -3767,6 +3767,19 @@ static inline int ac4_metal_wsa_version_ok(
     uint32_t major=want&0xffu,minor=(want>>8)&0xffu;
     return (major==1u&&minor<=1u)||
            (major==2u&&minor<=2u); }
+/* Phase324: closesocket(s) (WS2_32 ordinal3) never
+ * checked Winsock initialisation, unlike socket and
+ * the other socket ops (wsa_ready): before any
+ * successful WSAStartup (or after the last
+ * WSACleanup) it returned WSAENOTSOCK(10038),
+ * although the documented error then is
+ * WSANOTINITIALISED(10093). A positive startup
+ * refcount is exact prior (still WSAENOTSOCK, no
+ * socket ever created offline); zero/negative is
+ * not ok and must fail WSANOTINITIALISED. */
+static inline int ac4_metal_closesocket_ready_ok(
+        int refcount){
+    return refcount>0; }
 /* Phase308: select(nfds,readfds,writefds,exceptfds,
  * timeout) (WS2_32 ordinal18) checked the arg4 timeval
  * (phase288) but never arg1-arg3 fd_set pointers: a

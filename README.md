@@ -994,3 +994,6 @@ getaddrinfo node/service bound (node and service both NULL now 11001 with *res c
 
 ## Phase 323 local status (2026-12-28)
 WSAStartup version bound (undocumented 0.x/1.2+/3.x+ now WSAVERNOTSUPPORTED 10092, no refcount bump, was success), documented 1.0/1.1/2.0-2.2 exact prior, local only NO IPA/push. Host test PASS incl 6 phase323 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase323_local.md.
+
+## Phase 324 local status (2026-12-28)
+closesocket initialisation bound (before WSAStartup/after last WSACleanup now WSANOTINITIALISED 10093, was WSAENOTSOCK 10038), initialised exact prior, local only NO IPA/push. Host test PASS incl 5 phase324 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase324_local.md.

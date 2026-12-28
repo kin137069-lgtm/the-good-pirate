@@ -1505,6 +1505,13 @@ int main(void){
  assert(ac4_metal_wsa_version_ok(0x0000)==0);
  assert(ac4_metal_wsa_version_ok(0x0201)==0);
  assert(ac4_metal_wsa_version_ok(0x0003)==0);
+ /* phase324 closesocket-ready: positive refcount
+  * kept, zero/negative not ok. */
+ assert(ac4_metal_closesocket_ready_ok(1)==1);
+ assert(ac4_metal_closesocket_ready_ok(2)==1);
+ assert(ac4_metal_closesocket_ready_ok(100)==1);
+ assert(ac4_metal_closesocket_ready_ok(0)==0);
+ assert(ac4_metal_closesocket_ready_ok(-1)==0);
  /* phase308 select-fdset: NULL kept, readable ok,
   * non-NULL unreadable not ok. */
  assert(ac4_metal_select_fdset_ok(0,0)==1);
