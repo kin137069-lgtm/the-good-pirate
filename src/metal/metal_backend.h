@@ -3200,6 +3200,19 @@ static inline int ac4_metal_wsa_sendto_bytes_ok(
 static inline int ac4_metal_wsa_recvfrom_bytes_ok(
         uint32_t bytesp,int out_ok){
     return !bytesp||out_ok; }
+/* Phase280: WSAIoctl(s,dwIoControlCode,lpvInBuffer,
+ * cbInBuffer,lpvOutBuffer,cbOutBuffer,lpcbBytesReturned,
+ * lpOverlapped,lpCompletionRoutine) silently skipped a
+ * non-NULL unreadable arg6 lpcbBytesReturned and still
+ * returned WSAENETDOWN(10050), so the caller read its own
+ * garbage as bytes returned, same optional-out pattern
+ * phases263-279 fixed. NULL and a readable 4-byte out are
+ * exact prior (0 written when readable); a non-NULL
+ * unreadable out is not ok and must fail WSAEFAULT(10014)
+ * with nothing written. */
+static inline int ac4_metal_wsa_ioctl_bytes_ok(
+        uint32_t bytesp,int out_ok){
+    return !bytesp||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */

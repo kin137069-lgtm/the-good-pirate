@@ -4895,6 +4895,15 @@ void ac4_boot_getnameinfo(Cpu*c){
     if(serv&&servlen) put_str(c,serv,sbuf,servlen);
     ret_s(c,0,7); }
 void ac4_boot_WSAIoctl(Cpu*c){
+    /* phase280: ac4_metal_wsa_ioctl_bytes_ok inlined;
+     * (s,dwIoControlCode,lpvInBuffer,cbInBuffer,
+     * lpvOutBuffer,cbOutBuffer,lpcbBytesReturned,...):
+     * a non-NULL unreadable arg6 was silently skipped,
+     * then WSAENETDOWN returned. NULL/readable exact
+     * prior; non-NULL unreadable WSAEFAULT. */
+    if(arg(c,6)&&!gok(c,arg(c,6),4)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,9); return; }
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,9); return; }
     if(gok(c,arg(c,6),4)) mem_w32(c,arg(c,6),0); /* bytes returned */
     wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
