@@ -3612,6 +3612,18 @@ static inline int ac4_metal_gethostbyname_name_ok(
 static inline int ac4_metal_getaddrinfo_node_ok(
         uint32_t ptr,int readable){
     return !ptr||readable; }
+/* Phase313: getaddrinfo(node,service,hints,res) checked
+ * arg0 node (phase312) but never arg1 service: gstr
+ * fails on a non-NULL service outside guest memory,
+ * leaving svc empty, atoi gives port 0, and a loopback
+ * addrinfo success returned instead of WSAEFAULT, same
+ * optional-pointer pattern phase312 fixed. NULL (exact
+ * prior no-service form) and a readable first byte are
+ * exact prior; non-NULL unreadable is not ok and must
+ * fail WSAEFAULT(10014), nothing written (not *res). */
+static inline int ac4_metal_getaddrinfo_service_ok(
+        uint32_t ptr,int readable){
+    return !ptr||readable; }
 /* Phase308: select(nfds,readfds,writefds,exceptfds,
  * timeout) (WS2_32 ordinal18) checked the arg4 timeval
  * (phase288) but never arg1-arg3 fd_set pointers: a

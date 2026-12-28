@@ -961,3 +961,6 @@ gethostbyname name bound (non-NULL unreadable arg0 name now WSAEFAULT 10014 retu
 
 ## Phase 312 local status (2026-12-28)
 getaddrinfo node bound (non-NULL unreadable arg0 node now WSAEFAULT 10014, nothing written, was unchecked then empty-node loopback success), NULL/readable arg0 exact prior, local only NO IPA/push. Host test PASS incl 5 phase312 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase312_local.md.
+
+## Phase 313 local status (2026-12-28)
+getaddrinfo service bound (non-NULL unreadable arg1 service now WSAEFAULT 10014, nothing written, was unchecked then empty-service port-0 loopback success; phase312 node check kept), NULL/readable exact prior, local only NO IPA/push. Host test PASS incl 5 phase313 asserts, bootshims syntax rc0, storage ~91.78GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase313_local.md.

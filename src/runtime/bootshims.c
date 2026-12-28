@@ -5049,6 +5049,14 @@ void ac4_boot_getaddrinfo(Cpu*c){
     if(arg(c,0)&&!gok(c,arg(c,0),1)){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,10014,4); return; }
+    /* phase313: ac4_metal_getaddrinfo_service_ok inlined;
+     * arg1 service non-NULL unreadable was never checked:
+     * gstr failed, svc stayed empty, port 0, loopback
+     * success returned. NULL/readable exact prior;
+     * non-NULL unreadable WSAEFAULT, nothing written. */
+    if(arg(c,1)&&!gok(c,arg(c,1),1)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,10014,4); return; }
     /* (node, service, hints, res): localhost/numeric resolves to
      * loopback offline; anything else EAI_NONAME with *res=NULL
      * (was garbage for the guest's freeaddrinfo). */

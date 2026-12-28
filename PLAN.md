@@ -2304,3 +2304,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 312 local (2026-12-28) - getaddrinfo node bound, NO IPA
 - Local only, no IPA/push. getaddrinfo non-NULL arg0 node whose first byte does not fit guest memory now WSAEFAULT(10014), nothing written not even *res (arg0 never checked: gstr failed, node stayed empty, local test passed and a loopback addrinfo success returned, same optional-pointer pattern phase311 fixed); NULL/readable arg0 exact prior. Host metal_backend_test PASS incl 5 phase312 asserts, bootshims syntax rc0. Storage ~91.72GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase312_local.md. (Tasked after phase310; parallel phase311 edf1f2f already landed, renumbered.)
+
+## Phase 313 local (2026-12-28) - getaddrinfo service bound, NO IPA
+- Local only, no IPA/push. getaddrinfo non-NULL arg1 service whose first byte does not fit guest memory now WSAEFAULT(10014), nothing written not even *res (arg1 never checked: gstr failed, svc stayed empty, port 0, loopback success returned, same optional-pointer pattern phase312 fixed for arg0 node); NULL/readable arg1 exact prior. Host metal_backend_test PASS incl 5 phase313 asserts, bootshims syntax rc0. Storage ~91.78GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase313_local.md.
