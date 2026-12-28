@@ -5041,6 +5041,14 @@ void ac4_boot_WSARecvFrom(Cpu*c){
     if(arg(c,3)&&!gok(c,arg(c,3),4)){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,SOCKET_ERROR,9); return; }
+    /* phase286: ac4_metal_wsa_recvfrom_fromlen_ok
+     * inlined; arg6 lpFromlen non-NULL unreadable was
+     * never checked, then WSAENETDOWN returned.
+     * NULL/readable exact prior; non-NULL unreadable
+     * WSAEFAULT before any write. */
+    if(arg(c,6)&&!gok(c,arg(c,6),4)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,9); return; }
     if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),0); /* bytes recvd */
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,9); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }

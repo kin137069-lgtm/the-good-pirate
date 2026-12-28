@@ -3269,6 +3269,18 @@ static inline int ac4_metal_accept_len_ok(
 static inline int ac4_metal_recvfrom_len_ok(
         uint32_t lenp,int out_ok){
     return !lenp||out_ok; }
+/* Phase286: WSARecvFrom(s,bufs,count,bytesRecvd,flags,
+ * lpFrom,lpFromlen,...) bounded arg3 bytes-recvd in
+ * phase279 but arg6 lpFromlen was never checked: a
+ * non-NULL unreadable fromlen still returned
+ * WSAENETDOWN(10050), caller garbage as sender-address
+ * length, same optional-out pattern phases263-285 fixed.
+ * NULL and a readable 4-byte out are exact prior; a
+ * non-NULL unreadable out is not ok and must fail
+ * WSAEFAULT(10014), nothing written. */
+static inline int ac4_metal_wsa_recvfrom_fromlen_ok(
+        uint32_t lenp,int out_ok){
+    return !lenp||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */
