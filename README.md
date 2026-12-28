@@ -925,3 +925,6 @@ WSASendTo addr span bound (nonzero iToLen with NULL/unfitting lpTo span now WSAE
 
 ## Phase 300 local status (2026-12-28)
 WSASendTo buffers array bound (nonzero dwBufferCount with NULL/unfitting lpBuffers WSABUF array now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN; phase278/299 checks kept), count 0/readable array exact prior, local only NO IPA/push. Host test PASS incl 5 phase300 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase300_local.md.
+
+## Phase 301 local status (2026-12-28)
+WSARecvFrom buffers array bound (nonzero dwBufferCount with NULL/unfitting lpBuffers WSABUF array now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN; phase279/286/287 checks kept), count 0/readable array exact prior, local only NO IPA/push. Host test PASS incl 5 phase301 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase301_local.md.

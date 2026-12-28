@@ -1343,6 +1343,13 @@ int main(void){
  assert(ac4_metal_wsa_sendto_buffers_ok(4,1)==1);
  assert(ac4_metal_wsa_sendto_buffers_ok(1,0)==0);
  assert(ac4_metal_wsa_sendto_buffers_ok(0xffffffffu,0)==0);
+ /* phase301 wsa-recvfrom-buffers: count0 kept any ptr,
+  * readable array ok, nonzero NULL/unfitting not ok. */
+ assert(ac4_metal_wsa_recvfrom_buffers_ok(0,0)==1);
+ assert(ac4_metal_wsa_recvfrom_buffers_ok(1,1)==1);
+ assert(ac4_metal_wsa_recvfrom_buffers_ok(4,1)==1);
+ assert(ac4_metal_wsa_recvfrom_buffers_ok(1,0)==0);
+ assert(ac4_metal_wsa_recvfrom_buffers_ok(0xffffffffu,0)==0);
  /* phase294 send-buf: len0 kept any ptr, readable
   * span ok, NULL/unfitting span not ok. */
  assert(ac4_metal_send_buf_ok(0,0,0)==1);

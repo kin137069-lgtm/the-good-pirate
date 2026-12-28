@@ -3449,6 +3449,22 @@ static inline int ac4_metal_wsa_sendto_addr_ok(
 static inline int ac4_metal_wsa_sendto_buffers_ok(
         uint32_t count,int out_ok){
     return !count||out_ok; }
+/* Phase301: WSARecvFrom(s,lpBuffers,dwBufferCount,
+ * lpNumberOfBytesRecvd,lpFlags,lpFrom,lpFromlen,...)
+ * checked arg3 (phase279), arg4 lpFlags (phase287) and
+ * arg6 lpFromlen (phase286), but arg1/arg2 lpBuffers
+ * array (8-byte WSABUF entries) was never checked: a
+ * declared array that is NULL or does not fit guest
+ * memory still returned WSAENETDOWN(10050) instead of
+ * WSAEFAULT, same span pattern phases289-300 fixed.
+ * dwBufferCount 0 (any pointer) and a fully readable
+ * declared array are exact prior; a nonzero count whose
+ * array does not fit (incl count*8 overflow, gated by
+ * caller) is not ok and must fail WSAEFAULT(10014),
+ * nothing written. */
+static inline int ac4_metal_wsa_recvfrom_buffers_ok(
+        uint32_t count,int out_ok){
+    return !count||out_ok; }
 /* Phase294: send(s,buf,len,flags) was a generic WSA_FAIL
  * (WS2_32 ordinal19), so arg1/arg2 buf/len were never
  * checked: a declared buffer span that is NULL or does
