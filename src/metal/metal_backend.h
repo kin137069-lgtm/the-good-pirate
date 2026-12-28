@@ -1344,6 +1344,15 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * never did. Cached at CT_UAV set,
                   * cleared release/replace. */
                  uint64_t cs_uav_cache_hits, cs_uav_cache_miss;
+                 /* phase370 (appended): RT/DSV Res+owner
+                  * cache. effective_rt tex_of'd up to
+                  * 8 RTV + DSV (1-2 finds each) on every
+                  * draw although targets change per pass
+                  * (113 passes vs 1084 draws worst CB);
+                  * SRV/UAV/sampler cached, RT never did.
+                  * Lazy-filled, cleared release/replace,
+                  * tex derived fresh from Res each draw. */
+                 uint64_t rt_res_cache_hits, rt_res_cache_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4731,6 +4740,12 @@ static inline int ac4_metal_uav_cache_usable(uint64_t h,
  * cached Res present, and no view-without-owner entry
  * (nil entry = set before create, re-resolve). */
 static inline int ac4_metal_om_uav_cache_hit(uint64_t cached_h,
+        uint64_t h,int has_res,int view_no_owner){
+    return h && cached_h==h && has_res && !view_no_owner; }
+/* phase370: RT/DSV cache hit, same contract as phase369
+ * OM UAV (live handle match, Res present, no
+ * view-without-owner entry). */
+static inline int ac4_metal_rt_cache_hit(uint64_t cached_h,
         uint64_t h,int has_res,int view_no_owner){
     return h && cached_h==h && has_res && !view_no_owner; }
 static inline uint64_t ac4_metal_buf_view_off(

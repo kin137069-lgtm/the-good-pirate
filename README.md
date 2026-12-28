@@ -1130,3 +1130,6 @@ Keep the passes, speed them up (Hamza, test IPA at phase380): CS UAV Res+owner c
 
 ## Phase 369 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, test IPA at phase380): fill_buf_lens SRV/OM-UAV branches + PS UAV class loop now use cached Res+owner (366/362) instead of per-draw hash finds, identical lens/tex, fallback exact prior. No pass removed, phase229/356-368 guarded, host PASS incl 5 asserts, storage ~91.72GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase369_local.md.
+
+## Phase 370 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, test IPA at phase380): RT/DSV Res+owner cache (effective_rt re-resolved up to 8 RTV + DSV handles per draw; now lazy-cached per ctx, cleared release/replace, counter rt, tex derived fresh from Res). No pass removed, phase229/356-369 guarded, host PASS incl 5 asserts, storage ~91.72GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase370_local.md.

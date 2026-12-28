@@ -224,6 +224,11 @@ struct Ctx {
      * set, cleared on release/replace (phase362 class). */
     ResPtr cs_uav_res[64], cs_uav_owner[64];
     Ac4MetalHandle cs_uav_res_h[64] = {};
+    /* Phase370 RT/DSV Res+owner cache: 8 RTV + DSV slot8,
+     * lazy-filled in effective_rt, cleared release/replace
+     * (phase362 class). Tex derived fresh from Res. */
+    ResPtr rt_res[9], rt_owner[9];
+    Ac4MetalHandle rt_res_h[9] = {};
     Ac4MetalHandle layout = 0, blend = 0, depth = 0, raster = 0;
     VbBind vb[16]; Ac4MetalHandle ib = 0; uint32_t ib_format = 42, ib_offset = 0;
     uint32_t topology = 4;
@@ -667,6 +672,13 @@ void note_res_replace(Ac4MetalHandle h, const ResPtr &nw) {
                 c.cs_uav_res[i].reset();
                 c.cs_uav_owner[i].reset();
                 c.cs_uav_res_h[i] = 0; }
+        for (int i = 0; i < 9; i++) /* phase370 */
+            if (c.rt_res_h[i] == h ||
+                (old && (c.rt_res[i] == old ||
+                         c.rt_owner[i] == old))) {
+                c.rt_res[i].reset();
+                c.rt_owner[i].reset();
+                c.rt_res_h[i] = 0; }
     }
 }
 /* Round14: handle-checked Res cache slot. Release clears
@@ -2585,16 +2597,47 @@ struct EffRT { Ac4MetalHandle rtv[8] = {}; uint32_t nrtv = 0;
                id<MTLTexture> tex[8] = {}; id<MTLTexture> ds_tex = nil; };
 id<MTLTexture> eff_first_tex(const EffRT &e) {
     return ac4_metal_eff_first_is_ds(e.nrtv) ? e.ds_tex : e.tex[0]; }
-EffRT effective_rt(const Ctx &c) {
+/* Phase370: RT/DSV tex via per-ctx Res+owner cache
+ * (slot 0-7 RTV, 8 DSV; lazy fill, cleared release +
+ * phase361 replace). Owner itself a view falls back to
+ * tex_of recursion exact prior; tex derived fresh from
+ * Res so a wg-adopted texture is never stale. Passes
+ * kept, sped up: targets change per pass, not per draw. */
+id<MTLTexture> rt_tex_of(Ctx &c, int slot, Ac4MetalHandle h) {
+    if (!h || slot < 0 || slot >= 9) return nil;
+    ResPtr ur, uo;
+    int view_no_owner = c.rt_res[slot] &&
+        c.rt_res[slot]->kind == RK_VIEW &&
+        c.rt_res[slot]->resource && !c.rt_owner[slot];
+    if (ac4_metal_rt_cache_hit(c.rt_res_h[slot], h,
+            c.rt_res[slot] != nullptr, view_no_owner)) {
+        G.stats.rt_res_cache_hits++;
+        ur = c.rt_res[slot]; uo = c.rt_owner[slot];
+    } else {
+        G.stats.rt_res_cache_miss++;
+        ur = find_res(h);
+        uo = (ur && ur->kind == RK_VIEW)
+            ? find_res(ur->resource) : ur;
+        c.rt_res[slot] = ur; c.rt_owner[slot] = uo;
+        c.rt_res_h[slot] = h;
+    }
+    if (uo && uo->kind == RK_VIEW) return tex_of(h);
+    if (!ur) return nil;
+    return ur->kind == RK_VIEW
+        ? (ur->tex ? ur->tex : (uo ? uo->tex : nil)) : ur->tex;
+}
+EffRT effective_rt(Ctx &c) {
     EffRT e; e.nrtv = std::min(c.nrtv, 8u); e.dsv = c.dsv;
     for (uint32_t i = 0; i < 8; i++) e.rtv[i] = c.rtv[i];
     bool any_color = false;
     for (uint32_t i = 0; i < e.nrtv; i++) {
-        id<MTLTexture> t = tex_of(e.rtv[i]); e.tex[i] = t;
+        id<MTLTexture> t = rt_tex_of(c, (int)i, e.rtv[i]);
+        e.tex[i] = t; /* phase370 */
         if (t && is_color_rt_fmt((uint32_t)t.pixelFormat)) any_color = true;
     }
     bool any_ds = false;
-    if (e.dsv) { id<MTLTexture> t = tex_of(e.dsv); e.ds_tex = t;
+    if (e.dsv) { id<MTLTexture> t = rt_tex_of(c, 8, e.dsv);
+        e.ds_tex = t; /* phase370 */
         any_ds = t && is_depth_fmt((uint32_t)t.pixelFormat); }
     if (e.nrtv || e.dsv) G.stats.eff_tex_reuse++; /* phase364 */
     if (!any_color && !any_ds && G.swapchain_h) {
@@ -7997,6 +8040,14 @@ void ac4_metal_release(Ac4MetalHandle h) {
                 c.cs_uav_res[i].reset();
                 c.cs_uav_owner[i].reset();
                 c.cs_uav_res_h[i] = 0; }
+        for (int i = 0; i < 9; i++) /* phase370 */
+            if (c.rt_res_h[i] == h ||
+                c.rt_res_h[i] == clear_res ||
+                (r && (c.rt_res[i] == r ||
+                       c.rt_owner[i] == r))) {
+                c.rt_res[i].reset();
+                c.rt_owner[i].reset();
+                c.rt_res_h[i] = 0; }
     }
     /* Encoders/pipelines retain what they use; ctx bindings to h simply
      * fail lookup and are skipped. */
