@@ -2250,3 +2250,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 294 local (2026-12-28) - send buf span bound, NO IPA
 - Local only, no IPA/push. send nonzero arg2 len whose arg1 buf span is NULL or does not fit guest memory now WSAEFAULT(10014)/SOCKET_ERROR before any write, nothing written (was generic WSA_FAIL, span never checked, then WSAENETDOWN returned, same span pattern phases289-293 fixed); len 0 / fully readable span exact prior. Host metal_backend_test PASS incl 5 phase294 asserts, bootshims syntax rc0. Storage ~91.72GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase294_local.md. (Tasked next after phase292; parallel phase293 a0c08ee landed first.)
+
+## Phase 295 local (2026-12-28) - recv buf span bound, NO IPA
+- Local only, no IPA/push. recv nonzero arg2 len whose arg1 buf span is NULL or does not fit guest memory now WSAEFAULT(10014)/SOCKET_ERROR before any write, nothing written (was generic WSA_FAIL, span never checked, then WSAENETDOWN returned, same span pattern phases289-294 fixed); len 0 / fully readable span exact prior. Host metal_backend_test PASS incl 5 phase295 asserts, bootshims syntax rc0. Storage ~91.72GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase295_local.md. (Tasked as phase294; parallel phase294 45aafb4 was editing same files, waited and renumbered.)

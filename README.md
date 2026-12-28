@@ -907,3 +907,6 @@ connect addr span bound (nonzero addrlen with NULL/unfitting addr span now WSAEF
 
 ## Phase 294 local status (2026-12-28)
 send buf span bound (nonzero len with NULL/unfitting buf span now WSAEFAULT 10014 before any write, was unchecked generic WSA_FAIL then WSAENETDOWN), len 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase294 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase294_local.md.
+
+## Phase 295 local status (2026-12-28)
+recv buf span bound (nonzero len with NULL/unfitting buf span now WSAEFAULT 10014 before any write, was unchecked generic WSA_FAIL then WSAENETDOWN), len 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase295 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase295_local.md.
