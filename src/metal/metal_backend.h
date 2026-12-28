@@ -2864,6 +2864,19 @@ static inline int ac4_metal_virtual_free_type_ok(
 static inline uint32_t ac4_metal_local_free_error(
         uint32_t handle,int freed){
     return (handle&&!freed)?6u:0u; }
+/* Phase250: VirtualAlloc only required one of
+ * MEM_COMMIT(0x1000)/MEM_RESERVE(0x2000)/MEM_RESET
+ * (0x80000), so unknown flAllocationType bits (e.g.
+ * MEM_DECOMMIT 0x4000, MEM_RELEASE 0x8000, MEM_FREE
+ * 0x10000) still allocated. Documented allocation
+ * types are those three plus MEM_TOP_DOWN(0x100000),
+ * MEM_WRITE_WATCH(0x200000), MEM_PHYSICAL(0x400000),
+ * MEM_RESET_UNDO(0x1000000), MEM_LARGE_PAGES
+ * (0x20000000); mask 0x21783000. Valid exact prior. */
+static inline int ac4_metal_virtual_alloc_type_ok(
+        uint32_t type){
+    return (type&0x83000u)!=0u&&
+           (type&~0x21783000u)==0u; }
 /* Phase244: HeapAlloc/Free/ReAlloc/Size likewise never
  * read the heap handle; same issued-heap set as phase243
  * (ac4_metal_heap_handle_ok below) now gates all four,

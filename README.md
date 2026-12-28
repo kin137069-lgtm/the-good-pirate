@@ -772,3 +772,6 @@ VirtualFree dwFreeType bound (exactly MEM_DECOMMIT/MEM_RELEASE, was combined/unk
 
 ## Phase 249 local status (2026-12-28)
 LocalFree failure error bound (invalid/double-free now handle + ERROR_INVALID_HANDLE(6), was stale last-error), success/NULL exact prior, local only NO IPA/push. Host test PASS incl 6 phase249 asserts, kernel32 syntax rc0, storage ~91.58GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase249_local.md.
+
+## Phase 250 local status (2026-12-28)
+VirtualAlloc flAllocationType bound (documented types only, was unknown bits ignored), valid calls exact prior, local only NO IPA/push. Host test PASS incl 8 phase250 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase250_local.md.

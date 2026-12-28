@@ -903,7 +903,11 @@ void ac4_k32_VirtualAlloc(Cpu*c){
     uint32_t result=0; W22(va_alloc);
     if(!size||size>0x7ff00000u){ W22(va_bad);
         set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,4); return; }
-    if(!(type&(0x1000u|0x2000u|0x80000u))){ W22(va_bad); /* COMMIT|RESERVE|RESET */
+    /* phase250: ac4_metal_virtual_alloc_type_ok inlined;
+     * was unknown flAllocationType bits ignored, still
+     * allocating. Documented types exact prior, else
+     * NULL/87, no allocation. */
+    if(!(type&0x83000u)||(type&~0x21783000u)){ W22(va_bad);
         set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,4); return; }
     if(protect&&!va_protect_ok(protect)){ W22(va_bad);
         set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,4); return; }

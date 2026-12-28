@@ -1000,6 +1000,16 @@ int main(void){
  assert(ac4_metal_local_free_error(0x10001000u,0)==6);
  assert(ac4_metal_local_free_error(1u,0)==6);
  assert(ac4_metal_local_free_error(0xffffffffu,0)==6);
+ /* phase250 virtual-alloc type: documented allocation
+  * types only (unknown bits rejected). */
+ assert(ac4_metal_virtual_alloc_type_ok(0x1000u)==1);
+ assert(ac4_metal_virtual_alloc_type_ok(0x3000u)==1);
+ assert(ac4_metal_virtual_alloc_type_ok(0x80000u)==1);
+ assert(ac4_metal_virtual_alloc_type_ok(0x101000u)==1);
+ assert(ac4_metal_virtual_alloc_type_ok(0)==0);
+ assert(ac4_metal_virtual_alloc_type_ok(0x4000u)==0);
+ assert(ac4_metal_virtual_alloc_type_ok(0x1001u)==0);
+ assert(ac4_metal_virtual_alloc_type_ok(0x40001000u)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

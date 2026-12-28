@@ -2136,3 +2136,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 249 local (2026-12-28) - LocalFree failure error bound, NO IPA
 - Local only, no IPA/push. LocalFree failure (invalid/double-free) now also sets ERROR_INVALID_HANDLE(6) (was handle returned with stale last-error); success and NULL exact prior, nothing freed on failure. Host metal_backend_test PASS incl 6 phase249 asserts, kernel32 syntax rc0. Storage ~91.58GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase249_local.md. (Renumbered from phase248: parallel phase248 8976348 landed during the run.)
+
+## Phase 250 local (2026-12-28) - VirtualAlloc flAllocationType bound, NO IPA
+- Local only, no IPA/push. VirtualAlloc now bounds flAllocationType to documented types (mask 0x21783000, was unknown bits ignored, still allocating; invalid now NULL/87, no allocation). Valid calls exact prior. Host metal_backend_test PASS incl 8 phase250 asserts, kernel32 syntax rc0. Storage ~91.38GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase250_local.md.
