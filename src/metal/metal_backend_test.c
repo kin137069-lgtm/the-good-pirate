@@ -1016,6 +1016,13 @@ int main(void){
  assert(ac4_metal_timezone_info_error(2)==0);
  assert(ac4_metal_timezone_info_error(-1)==0);
  assert(ac4_metal_timezone_info_error(0)==87);
+ /* phase252 move/copy/remove path error: either unreadable
+  * path sets ERROR_INVALID_PARAMETER(87); both readable
+  * writes none. */
+ assert(ac4_metal_file_path_error(1,1)==0);
+ assert(ac4_metal_file_path_error(0,1)==87);
+ assert(ac4_metal_file_path_error(1,0)==87);
+ assert(ac4_metal_file_path_error(0,0)==87);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

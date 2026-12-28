@@ -778,3 +778,6 @@ VirtualAlloc flAllocationType bound (documented types only, was unknown bits ign
 
 ## Phase 251 local status (2026-12-28)
 GetTimeZoneInformation failure error bound (unreadable buffer now TIME_ZONE_ID_INVALID + ERROR_INVALID_PARAMETER(87), was stale last-error), readable buffer exact prior, local only NO IPA/push. Host test PASS incl 4 phase251 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase251_local.md.
+
+## Phase 252 local status (2026-12-28)
+Move/Copy/RemoveDirectory unreadable-path error bound (FALSE + ERROR_INVALID_PARAMETER(87), was stale last-error), readable paths exact prior, local only NO IPA/push. Host test PASS incl 4 phase252 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase252_local.md.

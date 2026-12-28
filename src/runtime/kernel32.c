@@ -3862,7 +3862,11 @@ void ac4_k32_WaitForMultipleObjectsEx(Cpu*c){
         wait_cond_sleep(timeout,deadline);
     } }
 void ac4_k32_MoveFileA(Cpu*c){ char a[512],b[512],ra[1024],rb[1024],src[1024],dst[1024];
+    /* phase252: ac4_metal_file_path_error inlined; was
+     * FALSE with stale last-error on unreadable path.
+     * Readable paths exact prior. */
     if(guest_str(c,arg(c,0),a,sizeof a)<0||guest_str(c,arg(c,1),b,sizeof b)<0){
+        set_err(c,ERR_INVALID_PARAMETER);
         ret_stdcall(c,0,2); return; }
     normalize_rel(a,ra,sizeof ra); normalize_rel(b,rb,sizeof rb);
     w36_event("move",ra,rb); W22(copy_move);
@@ -3880,7 +3884,9 @@ void ac4_k32_MoveFileA(Cpu*c){ char a[512],b[512],ra[1024],rb[1024],src[1024],ds
     if(!ok) set_err(c,ERR_ACCESS_DENIED);
     ret_stdcall(c,ok?1:0,2); }
 void ac4_k32_CopyFileA(Cpu*c){ char a[512],b[512],ra[1024],rb[1024],src[1024],dst[1024];
+    /* phase252: same unreadable-path error bound. */
     if(guest_str(c,arg(c,0),a,sizeof a)<0||guest_str(c,arg(c,1),b,sizeof b)<0){
+        set_err(c,ERR_INVALID_PARAMETER);
         ret_stdcall(c,0,3); return; }
     normalize_rel(a,ra,sizeof ra); normalize_rel(b,rb,sizeof rb);
     w36_event("copy",ra,rb); W22(copy_move);
@@ -3894,7 +3900,10 @@ void ac4_k32_CopyFileA(Cpu*c){ char a[512],b[512],ra[1024],rb[1024],src[1024],ds
     if(!ok) set_err(c,ERR_ACCESS_DENIED);
     ret_stdcall(c,ok?1:0,3); }
 void ac4_k32_RemoveDirectoryA(Cpu*c){ char a[512],ra[1024],p[1024];
-    if(guest_str(c,arg(c,0),a,sizeof a)<0){ ret_stdcall(c,0,1); return; }
+    /* phase252: same unreadable-path error bound. */
+    if(guest_str(c,arg(c,0),a,sizeof a)<0){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,1); return; }
     normalize_rel(a,ra,sizeof ra);
     if(resolve_ci(G.save_root,ra,p,sizeof p)&&rmdir(p)==0){ ret_stdcall(c,1,1); return; }
     set_err(c,ERR_PATH_NOT_FOUND); ret_stdcall(c,0,1); }

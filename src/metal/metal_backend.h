@@ -2886,6 +2886,14 @@ static inline int ac4_metal_virtual_alloc_type_ok(
 static inline uint32_t ac4_metal_timezone_info_error(
         int readable){
     return readable?0u:87u; }
+/* Phase252: MoveFileA/CopyFileA/RemoveDirectoryA returned
+ * FALSE for an unreadable path string but never set
+ * last-error, so GetLastError reported a stale code.
+ * Documented failure is FALSE plus extended error info;
+ * readable paths exact prior, no error written here. */
+static inline uint32_t ac4_metal_file_path_error(
+        int src_readable,int dst_readable){
+    return (src_readable&&dst_readable)?0u:87u; }
 /* Phase244: HeapAlloc/Free/ReAlloc/Size likewise never
  * read the heap handle; same issued-heap set as phase243
  * (ac4_metal_heap_handle_ok below) now gates all four,
