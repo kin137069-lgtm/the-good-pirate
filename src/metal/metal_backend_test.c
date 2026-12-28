@@ -1490,6 +1490,13 @@ int main(void){
  assert(ac4_metal_getnameinfo_flags_ok(0x1f)==1);
  assert(ac4_metal_getnameinfo_flags_ok(0x20)==0);
  assert(ac4_metal_getnameinfo_flags_ok(0xffffffffu)==0);
+ /* phase322 getaddrinfo-node-service: either ptr
+  * kept, both NULL not ok. */
+ assert(ac4_metal_getaddrinfo_node_service_ok(0x00100000u,0x00200000u)==1);
+ assert(ac4_metal_getaddrinfo_node_service_ok(0x00100000u,0)==1);
+ assert(ac4_metal_getaddrinfo_node_service_ok(0,0x00200000u)==1);
+ assert(ac4_metal_getaddrinfo_node_service_ok(0xffffffffu,0)==1);
+ assert(ac4_metal_getaddrinfo_node_service_ok(0,0)==0);
  /* phase308 select-fdset: NULL kept, readable ok,
   * non-NULL unreadable not ok. */
  assert(ac4_metal_select_fdset_ok(0,0)==1);

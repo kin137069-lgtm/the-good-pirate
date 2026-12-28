@@ -5075,6 +5075,17 @@ void ac4_boot_getaddrinfo(Cpu*c){
     if(!gok(c,arg(c,3),4)){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,10014,4); return; }
+    /* phase322: ac4_metal_getaddrinfo_node_service_ok
+     * inlined; node and service both NULL was never
+     * checked, so node stayed empty, the local test
+     * passed and loopback success returned. Either
+     * pointer given exact prior; both NULL 11001
+     * with *res cleared (slot proven readable by
+     * phase315), before any alloc. */
+    if(!arg(c,0)&&!arg(c,1)){
+        mem_w32(c,arg(c,3),0);
+        wsa_error=11001; /* EAI_NONAME class */
+        ret_s(c,11001,4); return; }
     /* (node, service, hints, res): localhost/numeric resolves to
      * loopback offline; anything else EAI_NONAME with *res=NULL
      * (was garbage for the guest's freeaddrinfo). */

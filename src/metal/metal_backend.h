@@ -3739,6 +3739,19 @@ static inline int ac4_metal_getnameinfo_salen_ok(
 static inline int ac4_metal_getnameinfo_flags_ok(
         uint32_t flags){
     return !(flags&~0x1fu); }
+/* Phase322: getaddrinfo(node,service,hints,res)
+ * checked each pointer (phases312-315) but never
+ * that at least one of node/service was given:
+ * with both NULL, node stayed empty, the local test
+ * passed and a loopback success (port 0) returned,
+ * although at least one of the two must be
+ * non-NULL. Either pointer given is exact prior;
+ * both NULL is not ok and must fail 11001
+ * (EAI_NONAME class, same as the remote path)
+ * with *res cleared, before any alloc. */
+static inline int ac4_metal_getaddrinfo_node_service_ok(
+        uint32_t node,uint32_t service){
+    return node||service; }
 /* Phase308: select(nfds,readfds,writefds,exceptfds,
  * timeout) (WS2_32 ordinal18) checked the arg4 timeval
  * (phase288) but never arg1-arg3 fd_set pointers: a

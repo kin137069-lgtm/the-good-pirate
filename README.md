@@ -988,3 +988,6 @@ getnameinfo salen bound (arg1 salen<16 now WSAEINVAL 10022 before any write, was
 
 ## Phase 321 local status (2026-12-28)
 getnameinfo flags bound (arg6 unknown bits outside documented NI_* mask 0x1f now WSAEINVAL 10022 before any write, was ignored then success 0/11001), any documented subset exact prior, local only NO IPA/push. Host test PASS incl 5 phase321 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase321_local.md.
+
+## Phase 322 local status (2026-12-28)
+getaddrinfo node/service bound (node and service both NULL now 11001 with *res cleared before any alloc, was loopback success), either pointer given exact prior, local only NO IPA/push. Host test PASS incl 5 phase322 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase322_local.md.
