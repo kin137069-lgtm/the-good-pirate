@@ -1707,6 +1707,10 @@ void ac4_k32_WriteFile(Cpu*c){
     if(count && !guest_ok(c,buf,count)){ set_err(c,ERR_INVALID_PARAMETER);
         ret_stdcall(c,0,5); return; }
     if(h==STD_OUT_HANDLE || h==STD_ERR_HANDLE){
+        /* phase272: stdout/stderr path too, see below. */
+        if(outp&&!guest_ok(c,outp,4)){
+            set_err(c,ERR_INVALID_PARAMETER);
+            ret_stdcall(c,0,5); return; }
         fwrite(c->mem+buf,1,count,h==STD_OUT_HANDLE?stdout:stderr);
         if(guest_ok(c,outp,4)) mem_w32(c,outp,count);
         ret_stdcall(c,1,5); return; }
@@ -1721,6 +1725,18 @@ void ac4_k32_WriteFile(Cpu*c){
         if(ov_bad) IO28(ov_bad); else IO28(write_denied);
         pthread_mutex_unlock(hd->flock); file_unpin(hd);
         set_err(c,ov_bad?ERR_INVALID_PARAMETER:ERR_ACCESS_DENIED);
+        ret_stdcall(c,0,5); return; }
+    /* phase272: ac4_metal_bytes_written_ok inlined;
+     * was silently skipping non-NULL unreadable
+     * lpNumberOfBytesWritten, then writing and
+     * returning TRUE, caller never learned bytes
+     * written (file pointer still moved). NULL and
+     * readable exact prior; non-NULL unreadable now
+     * FALSE/87 before any write. Checked after
+     * bad-buffer/handle/dir/access/ov errors. */
+    if(outp&&!guest_ok(c,outp,4)){
+        pthread_mutex_unlock(hd->flock); file_unpin(hd);
+        set_err(c,ERR_INVALID_PARAMETER);
         ret_stdcall(c,0,5); return; }
     if(!ov&&(hd->flags&FLG_OVERLAPPED)) IO28(ov_no_ov_on_ov_handle);
     uint64_t t0=mono_us();

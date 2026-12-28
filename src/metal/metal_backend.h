@@ -3102,6 +3102,16 @@ static inline int ac4_metal_reg_disposition_ok(
 static inline int ac4_metal_bytes_read_ok(
         uint32_t outp,int out_ok){
     return !outp||out_ok; }
+/* Phase272: WriteFile silently skipped a non-NULL
+ * lpNumberOfBytesWritten that does not fit guest
+ * memory, wrote anyway and returned TRUE, so caller
+ * never learned bytes written while file pointer
+ * moved (same optional-out pattern phases263-271).
+ * NULL/readable exact prior; non-NULL unreadable
+ * not ok, no write must run. */
+static inline int ac4_metal_bytes_written_ok(
+        uint32_t outp,int out_ok){
+    return !outp||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */

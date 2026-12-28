@@ -838,3 +838,6 @@ RegCreateKeyExA disposition out bound (non-NULL unreadable lpdwDisposition now 8
 
 ## Phase 271 local status (2026-12-28)
 ReadFile bytes-read out bound (non-NULL unreadable lpNumberOfBytesRead now FALSE/87 before any transfer, was skipped then transferred and TRUE returned), NULL/readable/bad-buffer/handle/dir/access/overlapped exact prior, local only NO IPA/push. Host test PASS incl 5 phase271 asserts, kernel32 syntax rc0, storage ~91.63GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase271_local.md.
+
+## Phase 272 local status (2026-12-28)
+WriteFile bytes-written out bound (non-NULL unreadable lpNumberOfBytesWritten now FALSE/87 before any write, was skipped then written and TRUE returned), NULL/readable/bad-buffer/handle/dir/access/overlapped exact prior, local only NO IPA/push. Host test PASS incl 5 phase272 asserts, kernel32 syntax rc0, storage ~91.63GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase272_local.md.
