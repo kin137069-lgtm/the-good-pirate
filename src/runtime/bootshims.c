@@ -5516,7 +5516,51 @@ void ac4_boot_getnameinfo(Cpu*c){
     snprintf(hbuf,sizeof hbuf,"%u.%u.%u.%u",ip&0xff,(ip>>8)&0xff,
              (ip>>16)&0xff,ip>>24);
     { uint16_t p=mem_r16(c,sa+2);
-      snprintf(sbuf,sizeof sbuf,"%u",(unsigned)((p>>8)|((p&0xff)<<8))); }
+      unsigned int port=(unsigned)((p>>8)|((p&0xff)<<8));
+      /* phase353: ac4_metal_getnameinfo_service_name
+       * inlined; the service was always numeric,
+       * although NI_NUMERICSERV(0x08) is the bit
+       * requesting the numeric form and without it
+       * the documented services-file name is
+       * returned (80="http", reverse of phase348),
+       * NI_DGRAM(0x10) selecting UDP over default
+       * TCP. NI_NUMERICSERV set / no name for that
+       * protocol exact prior numeric string; the
+       * phase170 fit check below sees the name. */
+      const char *sname=NULL;
+      if(!(arg(c,6)&0x08u)){
+        int dgram=(arg(c,6)&0x10u)!=0;
+        if(port==7) sname="echo";
+        else if(port==9) sname="discard";
+        else if(port==13) sname="daytime";
+        else if(port==21&&!dgram) sname="ftp";
+        else if(port==22) sname="ssh";
+        else if(port==23&&!dgram) sname="telnet";
+        else if(port==25&&!dgram) sname="smtp";
+        else if(port==53) sname="domain";
+        else if(port==67&&dgram) sname="bootps";
+        else if(port==68&&dgram) sname="bootpc";
+        else if(port==69&&dgram) sname="tftp";
+        else if(port==70&&!dgram) sname="gopher";
+        else if(port==79&&!dgram) sname="finger";
+        else if(port==80) sname="http";
+        else if(port==88) sname="kerberos";
+        else if(port==110&&!dgram) sname="pop3";
+        else if(port==123&&dgram) sname="ntp";
+        else if(port==143&&!dgram) sname="imap";
+        else if(port==161&&dgram) sname="snmp";
+        else if(port==389) sname="ldap";
+        else if(port==443) sname="https";
+        else if(port==445) sname="microsoft-ds";
+        else if(port==587&&!dgram) sname="submission";
+        else if(port==636) sname="ldaps";
+        else if(port==993&&!dgram) sname="imaps";
+        else if(port==995&&!dgram) sname="pop3s";
+        else if(port==1080&&!dgram) sname="socks";
+        else if(port==3306&&!dgram) sname="mysql";
+        else if(port==3389) sname="rdp"; }
+      if(sname) snprintf(sbuf,sizeof sbuf,"%s",sname);
+      else snprintf(sbuf,sizeof sbuf,"%u",port); }
     /* phase170: whole string+NUL must fit cap+guest,
      * else partial numeric string reported success */
     /* ac4_metal_str_out_ok inlined via gok */

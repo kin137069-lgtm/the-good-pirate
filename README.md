@@ -1081,3 +1081,6 @@ getaddrinfo dash-service bound (dash-leading service string now EAI_NONAME 11001
 
 ## Phase 352 local status (2026-12-28)
 getaddrinfo canonname only when requested (ai_canonname published only with hints AI_CANONNAME/AI_FQDN, NULL otherwise incl. no hints, instead of always publishing a canonical name never requested; address/port/flags exact prior), local only NO IPA/push. Host test PASS incl 6 phase352 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase352_local.md.
+
+## Phase 353 local status (2026-12-28)
+getnameinfo service name (documented services-file name e.g. 80="http" when NI_NUMERICSERV clear, NI_DGRAM selects UDP, instead of always numeric; NI_NUMERICSERV set/unknown port exact prior numeric), local only NO IPA/push. Host test PASS incl 9 phase353 asserts, bootshims syntax rc0, storage ~91.70GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase353_local.md.

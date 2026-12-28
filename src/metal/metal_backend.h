@@ -4171,6 +4171,43 @@ static inline int ac4_metal_getaddrinfo_service_sign_ok(
 static inline int ac4_metal_getaddrinfo_canonname_wanted(
         int has_hints,unsigned int flags){
     return has_hints&&((flags&0x20002u)!=0); }
+/* Phase353: getnameinfo always formatted the
+ * service as a numeric port string, although
+ * Microsoft docs make NI_NUMERICSERV(0x08) the
+ * bit that requests the numeric form; without
+ * it the service name from the services file is
+ * returned when the port has one (the reverse
+ * of the phase348 alias table, e.g. 80="http"),
+ * with NI_DGRAM(0x10) selecting the UDP entry
+ * instead of the default TCP entry. With
+ * NI_NUMERICSERV set, or for a port with no
+ * documented name for that protocol, NULL here
+ * keeps the exact prior numeric string. */
+static inline const char *ac4_metal_getnameinfo_service_name(
+        unsigned int port,unsigned int flags){
+    static const struct { const char *name; int port;
+        int tcp; int udp; } services[]={
+        {"echo",7,1,1},{"discard",9,1,1},
+        {"daytime",13,1,1},{"ftp",21,1,0},
+        {"ssh",22,1,1},{"telnet",23,1,0},
+        {"smtp",25,1,0},{"domain",53,1,1},
+        {"bootps",67,0,1},{"bootpc",68,0,1},
+        {"tftp",69,0,1},{"gopher",70,1,0},
+        {"finger",79,1,0},{"http",80,1,1},
+        {"kerberos",88,1,1},{"pop3",110,1,0},
+        {"ntp",123,0,1},{"imap",143,1,0},
+        {"snmp",161,0,1},{"ldap",389,1,1},
+        {"https",443,1,1},{"microsoft-ds",445,1,1},
+        {"submission",587,1,0},{"ldaps",636,1,1},
+        {"imaps",993,1,0},{"pop3s",995,1,0},
+        {"socks",1080,1,0},{"mysql",3306,1,0},
+        {"rdp",3389,1,1} };
+    if(flags&0x08u) return NULL; /* NI_NUMERICSERV */
+    for(size_t i=0;i<sizeof services/sizeof services[0];i++)
+        if((unsigned int)services[i].port==port&&
+           ((flags&0x10u)?services[i].udp:services[i].tcp))
+            return services[i].name;
+    return NULL; }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the

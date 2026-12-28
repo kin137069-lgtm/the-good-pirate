@@ -1730,6 +1730,20 @@ int main(void){
  assert(ac4_metal_getaddrinfo_canonname_wanted(1,0x01)==0);
  assert(ac4_metal_getaddrinfo_canonname_wanted(1,0x02)==1);
  assert(ac4_metal_getaddrinfo_canonname_wanted(1,0x20000)==1);
+ /* phase353 getnameinfo-service-name: documented
+  * service name when NI_NUMERICSERV(0x08) clear
+  * (NI_DGRAM 0x10 selects UDP), NULL (numeric
+  * exact prior) when set / unknown / wrong
+  * protocol for that port. */
+ assert(strcmp(ac4_metal_getnameinfo_service_name(80,0),"http")==0);
+ assert(strcmp(ac4_metal_getnameinfo_service_name(443,0x10),"https")==0);
+ assert(strcmp(ac4_metal_getnameinfo_service_name(53,0x10),"domain")==0);
+ assert(strcmp(ac4_metal_getnameinfo_service_name(67,0x10),"bootps")==0);
+ assert(ac4_metal_getnameinfo_service_name(80,0x08)==NULL);
+ assert(ac4_metal_getnameinfo_service_name(67,0)==NULL);
+ assert(ac4_metal_getnameinfo_service_name(21,0x10)==NULL);
+ assert(ac4_metal_getnameinfo_service_name(12345,0)==NULL);
+ assert(ac4_metal_getnameinfo_service_name(0,0)==NULL);
  /* phase325 wsa-create-event-ready: positive
   * refcount kept, zero/negative not ok. */
  assert(ac4_metal_wsa_create_event_ready_ok(1)==1);
