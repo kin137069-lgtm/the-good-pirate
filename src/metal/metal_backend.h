@@ -1432,6 +1432,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t fx_plan_skip, fx_plan_miss;
                  /* phase384: last-PSO plan skip */
                  uint64_t pso_plan_skip, pso_plan_miss;
+                 /* phase385: fetch-guard cap plan skip */
+                 uint64_t guard_plan_skip, guard_plan_miss;
                  /* phase382: bind-plan generation shortcut */
                  uint64_t bp_gen_skip, bp_gen_miss;
                  /* phase379: recorded-key cache */
@@ -5052,6 +5054,28 @@ static inline int ac4_metal_fx_plan_hit(
  * are exactly as at fill. Repeat census (res-cache,
  * eff-hash + stride census, pipe-cache hit) replayed. */
 static inline int ac4_metal_pso_plan_hit(
+        int valid,int inputs_same,
+        uint64_t cached_gen,uint64_t gen){
+    return valid&&inputs_same&&cached_gen==gen; }
+/* phase385: fetch-guard cap plan skip. fetch_oob_guard
+ * recomputed all 16 slot caps on every draw (stride/
+ * guest-len/ring-avail + a division per needed slot,
+ * ObjC buffer lengths, ResPtr copies) although the caps
+ * depend only on the layout guard arrays (or generic
+ * stride from layout elem_count / VS fn attrs) and the
+ * 16 VB binds, which repeat across consecutive draws.
+ * Exact snapshot (layout handle+Res slot+ptr, VS Res+fn
+ * in generic mode, per-slot VB handle/offset/stride/
+ * Res/ring/buf/byte_width) + res_gen: hit re-checks
+ * only lo/hi + instance spans against the identical
+ * caps. Filled only on a full pass where every needed
+ * bound slot resolves via its cached Res (no buf_of
+ * hash path) and the layout came from the ctx cache
+ * slot, so snapshot identity proves every input.
+ * Repeat census replayed (guard-cache hit / generic
+ * draw / vb-res hits, inst prefix per slot so an
+ * early inst-OOB return counts exactly as prior). */
+static inline int ac4_metal_guard_plan_hit(
         int valid,int inputs_same,
         uint64_t cached_gen,uint64_t gen){
     return valid&&inputs_same&&cached_gen==gen; }

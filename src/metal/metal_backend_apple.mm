@@ -603,6 +603,33 @@ struct Global {
     uint64_t pso_plan_replay[6] = {};
     uint64_t pso_plan_gen = 0;
     bool pso_plan_valid = false;
+    /* phase385: last fetch-guard caps snapshot (see
+     * header). Not encoder-bound: exact inputs + res_gen
+     * prove the caps; replay = guard-hit/generic-draw/
+     * vb-res vertex delta + inst vb-res prefix/slot. */
+    Ac4MetalHandle guard_plan_layout_h = 0;
+    const void *guard_plan_layout = nullptr;
+    const void *guard_plan_vs = nullptr;
+    const void *guard_plan_vs_fn = nullptr;
+    bool guard_plan_generic = false;
+    bool guard_plan_generic_from_layout = false;
+    uint32_t guard_plan_generic_stride = 0;
+    Ac4MetalHandle guard_plan_vb_h[16] = {};
+    uint32_t guard_plan_vb_off[16] = {};
+    uint32_t guard_plan_vb_stride[16] = {};
+    const void *guard_plan_vb_res[16] = {};
+    const void *guard_plan_vb_ring[16] = {};
+    const void *guard_plan_vb_buf[16] = {};
+    uint32_t guard_plan_vb_ring_off[16] = {};
+    uint32_t guard_plan_vb_bytes[16] = {};
+    bool guard_plan_vb_ring_valid[16] = {};
+    uint64_t guard_plan_cap_v = 0;
+    uint64_t guard_plan_cap_i[16] = {};
+    uint32_t guard_plan_step_i[16] = {};
+    uint64_t guard_plan_replay[3] = {};
+    uint64_t guard_plan_replay_i[16] = {};
+    uint64_t guard_plan_gen = 0;
+    bool guard_plan_valid = false;
     std::atomic<uint64_t> q_keys[8]{};
     std::atomic<uint64_t> q_fault_keys[8]{};
     std::atomic<uint32_t> q_fault_n[8]{};
@@ -5236,10 +5263,127 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
                      const ResPtr &vsh) {
     ResPtr layout = (c.layout_res_h == c.layout)
         ? c.layout_res : find_res(c.layout);
+    /* phase385 cap plan (see header): identical layout/
+     * VS/VB inputs = identical caps, re-check spans only. */
+    { bool gp_same = G.guard_plan_valid &&
+          G.guard_plan_layout_h == c.layout &&
+          G.guard_plan_layout == (const void*)layout.get() &&
+          (!G.guard_plan_generic ||
+           G.guard_plan_generic_from_layout ||
+           (G.guard_plan_vs == (const void*)vsh.get() &&
+            G.guard_plan_vs_fn ==
+                (const void*)(vsh
+                    ? (__bridge void*)vsh->fn : nullptr)));
+      if (gp_same) for (int s385 = 0; s385 < 16; s385++) {
+          const ResPtr &vr385 = c.vb[s385].res;
+          if (G.guard_plan_vb_h[s385] != c.vb[s385].h ||
+              G.guard_plan_vb_off[s385] != c.vb[s385].offset ||
+              G.guard_plan_vb_stride[s385] !=
+                  c.vb[s385].stride ||
+              G.guard_plan_vb_res[s385] !=
+                  (const void*)vr385.get() ||
+              G.guard_plan_vb_ring[s385] !=
+                  (vr385 ? (const void*)(__bridge void*)
+                               vr385->ring_buf : nullptr) ||
+              G.guard_plan_vb_buf[s385] !=
+                  (vr385 ? (const void*)(__bridge void*)
+                               vr385->buf : nullptr) ||
+              G.guard_plan_vb_ring_off[s385] !=
+                  (vr385 ? vr385->ring_offset : 0) ||
+              G.guard_plan_vb_bytes[s385] !=
+                  (vr385 ? vr385->bdesc.byte_width : 0) ||
+              G.guard_plan_vb_ring_valid[s385] !=
+                  (vr385 && vr385->ring_valid)) {
+              gp_same = false; break; } }
+      if (ac4_metal_guard_plan_hit(G.guard_plan_valid,
+              gp_same, G.guard_plan_gen, G.res_gen)) {
+          G.stats.guard_plan_skip++;
+          G.stats.guard_cache_hits += G.guard_plan_replay[0];
+          G.stats.generic_vb_draws += G.guard_plan_replay[1];
+          G.stats.vb_res_cache_hits += G.guard_plan_replay[2];
+          uint64_t cap385 = G.guard_plan_cap_v;
+          if (ac4_metal_fetch_oob(lo, hi, cap385)) {
+              G.stats.vb_oob_skip++;
+              if (G.guard_plan_generic_stride)
+                  G.stats.generic_vb_skip++;
+              if (hi > (int64_t)cap385)
+                  G.stats.vb_oob_excess +=
+                      (uint64_t)(hi - (int64_t)cap385);
+              logf_throttled("vb fetch oob draw skipped",
+                             (uint32_t)hi, (uint32_t)cap385);
+              return true;
+          }
+          for (int s385 = 0; s385 < 16; s385++) {
+              uint64_t sc385 = G.guard_plan_cap_i[s385];
+              if (sc385 == AC4_VB_UNGUARDED) continue;
+              uint32_t step385 = G.guard_plan_step_i[s385]
+                  ? G.guard_plan_step_i[s385] : 1;
+              int64_t ihi385 = (int64_t)start_instance +
+                  (instances + step385 - 1) / step385;
+              if (ac4_metal_fetch_oob(
+                      (int64_t)start_instance, ihi385, sc385)) {
+                  G.stats.vb_res_cache_hits +=
+                      G.guard_plan_replay_i[s385];
+                  G.stats.inst_oob_skip++;
+                  logf_throttled(
+                      "instance fetch oob draw skipped",
+                      (uint32_t)ihi385, (uint32_t)sc385);
+                  return true;
+              }
+          }
+          G.stats.vb_res_cache_hits +=
+              G.guard_plan_replay_i[15];
+          return false;
+      }
+      G.stats.guard_plan_miss++; }
+    auto guard_fill385 = [&](bool generic385,
+            bool from_layout385, uint32_t generic_stride385,
+            uint64_t cap_v385, const uint64_t *cap_i385,
+            const uint32_t *step_i385,
+            const uint64_t *replay385,
+            const uint64_t *replay_i385) {
+        G.guard_plan_layout_h = c.layout;
+        G.guard_plan_layout = (const void*)layout.get();
+        G.guard_plan_vs = (const void*)vsh.get();
+        G.guard_plan_vs_fn = vsh
+            ? (const void*)(__bridge void*)vsh->fn : nullptr;
+        G.guard_plan_generic = generic385;
+        G.guard_plan_generic_from_layout = from_layout385;
+        G.guard_plan_generic_stride = generic_stride385;
+        for (int s385 = 0; s385 < 16; s385++) {
+            const ResPtr &vr385 = c.vb[s385].res;
+            G.guard_plan_vb_h[s385] = c.vb[s385].h;
+            G.guard_plan_vb_off[s385] = c.vb[s385].offset;
+            G.guard_plan_vb_stride[s385] = c.vb[s385].stride;
+            G.guard_plan_vb_res[s385] =
+                (const void*)vr385.get();
+            G.guard_plan_vb_ring[s385] = vr385
+                ? (const void*)(__bridge void*)vr385->ring_buf
+                : nullptr;
+            G.guard_plan_vb_buf[s385] = vr385
+                ? (const void*)(__bridge void*)vr385->buf
+                : nullptr;
+            G.guard_plan_vb_ring_off[s385] =
+                vr385 ? vr385->ring_offset : 0;
+            G.guard_plan_vb_bytes[s385] =
+                vr385 ? vr385->bdesc.byte_width : 0;
+            G.guard_plan_vb_ring_valid[s385] =
+                vr385 && vr385->ring_valid;
+            G.guard_plan_cap_i[s385] = cap_i385[s385];
+            G.guard_plan_step_i[s385] = step_i385[s385];
+            G.guard_plan_replay_i[s385] = replay_i385[s385];
+        }
+        G.guard_plan_cap_v = cap_v385;
+        for (int i385 = 0; i385 < 3; i385++)
+            G.guard_plan_replay[i385] = replay385[i385];
+        G.guard_plan_gen = G.res_gen;
+        G.guard_plan_valid = true;
+    };
     uint32_t generic_need_v[16] = {}, zero16[16] = {};
     const uint32_t *need_v = zero16, *need_i = zero16,
                    *step_i = zero16; /* phase374 */
     uint32_t generic_stride = 0; /* phase359 */
+    bool generic385 = false, from_layout385 = false;
     if (!layout || layout->elems.empty()) {
         /* Phase359: no layout elems = generic descriptor
          * (render_desc mode1): attributes on slot0 with
@@ -5253,8 +5397,19 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
             ? layout->elem_count
             : (vsh && vsh->fn
                ? (uint32_t)vsh->fn.vertexAttributes.count : 0);
+        generic385 = true;
+        from_layout385 = layout && layout->elem_count;
         generic_stride = ac4_metal_generic_vb_stride(attrs);
-        if (!generic_stride) return false;
+        if (!generic_stride) { /* phase385: unguarded fill */
+            uint64_t cap_i385[16], replay385[3] = {};
+            uint64_t replay_i385[16] = {};
+            uint32_t step385[16] = {};
+            for (int s385 = 0; s385 < 16; s385++)
+                cap_i385[s385] = AC4_VB_UNGUARDED;
+            guard_fill385(true, from_layout385, 0,
+                AC4_VB_UNGUARDED, cap_i385, step385,
+                replay385, replay_i385);
+            return false; }
         generic_need_v[0] = generic_stride;
         need_v = generic_need_v;
         G.stats.generic_vb_draws++;
@@ -5267,6 +5422,27 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
         need_i = layout->guard_need_i;
         step_i = layout->guard_step_i;
     }
+    /* phase385 fill eligibility: every needed bound slot
+     * resolves via its cached Res (ring or backing), never
+     * the buf_of hash path whose owner is not snapshot. */
+    bool eligible385 = true;
+    for (int s385 = 0; s385 < 16; s385++) {
+        if (!need_v[s385] && !need_i[s385]) continue;
+        if (!c.vb[s385].h) continue;
+        const ResPtr &vr385 = c.vb[s385].res;
+        if (!vr385 || (vr385->ring_valid && !vr385->ring_buf))
+            eligible385 = false;
+    }
+    uint64_t replay385[3] = {
+        generic385 ? 0ull : 1ull, /* guard-cache hit repeat */
+        generic385 ? 1ull : 0ull, /* generic draw repeat */
+        0};
+    uint64_t cap_i385[16], replay_i385[16] = {};
+    uint32_t step385[16];
+    for (int s385 = 0; s385 < 16; s385++) {
+        cap_i385[s385] = AC4_VB_UNGUARDED;
+        step385[s385] = step_i[s385]; }
+    uint64_t vb_res0_385 = G.stats.vb_res_cache_hits;
     auto slot_cap = [&](int slot, uint32_t need) -> uint64_t {
         if (!need) return AC4_VB_UNGUARDED;
         uint32_t stride = (generic_stride && slot == 0)
@@ -5316,6 +5492,8 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
         uint64_t sc = slot_cap(s, need_v[s]);
         if (sc < cap) cap = sc;
     }
+    replay385[2] = G.stats.vb_res_cache_hits - vb_res0_385;
+    uint64_t inst_vb0_385 = G.stats.vb_res_cache_hits;
     if (ac4_metal_fetch_oob(lo, hi, cap)) {
         G.stats.vb_oob_skip++;
         if (generic_stride) G.stats.generic_vb_skip++;
@@ -5334,8 +5512,13 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
          * Pure per-vertex slot: need_i 0, still skipped
          * below via UNGUARDED... need_v alone must not
          * cap the instance span (no instance fetch). */
-        if (!need_i[s]) continue;
+        if (!need_i[s]) { replay_i385[s] =
+            G.stats.vb_res_cache_hits - inst_vb0_385;
+            continue; }
         uint64_t sc = slot_cap(s, std::max(need_v[s], need_i[s]));
+        cap_i385[s] = sc; /* phase385 */
+        replay_i385[s] =
+            G.stats.vb_res_cache_hits - inst_vb0_385;
         if (sc == AC4_VB_UNGUARDED) continue;
         uint32_t step = step_i[s] ? step_i[s] : 1;
         int64_t ihi = (int64_t)start_instance +
@@ -5347,6 +5530,10 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
             return true;
         }
     }
+    if (eligible385) /* phase385: full-pass fill only */
+        guard_fill385(generic385, from_layout385,
+            generic_stride, cap, cap_i385, step385,
+            replay385, replay_i385);
     return false;
 }
 struct EncodeTimer113 { /* phase114: 1.12 encode_calls_pf874
@@ -7380,6 +7567,7 @@ void ac4_metal_shutdown(void) {
     archive_serialize();
     G.res.clear(); G.ctxs.clear(); G.lists.clear(); G.pipelines.clear();
     G.pso_plan_valid = false; G.pso_plan_pso = nil; /* phase384 */
+    G.guard_plan_valid = false; /* phase385 */
     G.state_cache.clear(); /* round20 */
     G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;
     G.ib_cache_guest_len = 0; G.ib_cache_owner.reset(); /* phase126/367 */

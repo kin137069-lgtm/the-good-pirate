@@ -1174,3 +1174,6 @@ Keep the passes, speed them up (Hamza, local only after phase380 test): fixed-st
 
 ## Phase 384 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, local only after phase380 test): last-PSO plan skip (pipeline key rebuild + 56B hash/record/map find per draw -> exact input snapshot ctx uid/VS-PS Res+fn/layout-blend/VB strides/eff tex-ds, hit returns identical PSO + replays repeat census, any pipeline call/eviction clears, miss exact prior, counter psoplan). No pass removed, phase229/356-383 guarded, host PASS incl 4 asserts, apple.mm shim zero new errors, storage ~92.62GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase384_local.md.
+
+## Phase 385 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, local only after phase380 test): fetch-guard cap plan skip (16 slot caps recomputed per draw -> exact layout/VS/VB snapshot, hit re-checks spans against identical caps, fill only full pass cached-Res, repeat census replayed, counter guardplan). No pass removed, phase229/356-384 guarded, host PASS incl 4 asserts, storage ~92.63GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase385_local.md.
