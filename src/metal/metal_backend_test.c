@@ -1035,6 +1035,15 @@ int main(void){
  assert(ac4_metal_expand_env_error(2)==0);
  assert(ac4_metal_expand_env_error(-1)==0);
  assert(ac4_metal_expand_env_error(0)==87);
+ /* phase255 system-time: real calendar dates only. */
+ assert(ac4_metal_system_time_ok(2024,2,29,23,59,59,999)==1);
+ assert(ac4_metal_system_time_ok(2000,2,29,0,0,0,0)==1);
+ assert(ac4_metal_system_time_ok(2026,1,31,12,0,0,0)==1);
+ assert(ac4_metal_system_time_ok(2023,2,29,0,0,0,0)==0);
+ assert(ac4_metal_system_time_ok(1900,2,29,0,0,0,0)==0);
+ assert(ac4_metal_system_time_ok(2026,4,31,0,0,0,0)==0);
+ assert(ac4_metal_system_time_ok(2026,12,28,0,0,60,0)==0);
+ assert(ac4_metal_system_time_ok(2026,13,1,0,0,0,0)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

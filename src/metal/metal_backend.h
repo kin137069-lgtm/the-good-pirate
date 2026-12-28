@@ -2910,6 +2910,24 @@ static inline uint32_t ac4_metal_full_path_error(
 static inline uint32_t ac4_metal_expand_env_error(
         int src_readable){
     return src_readable?0u:87u; }
+/* Phase255: SystemTimeToFileTime used a fixed Feb=29
+ * month table and allowed second=60, so impossible
+ * dates (2023-02-29, Apr 31) converted successfully
+ * (timegm normalising them into a different day).
+ * Documented SYSTEMTIME ranges are real calendar
+ * dates, seconds 0-59; valid dates exact prior. */
+static inline int ac4_metal_system_time_ok(
+        uint32_t yr,uint32_t mo,uint32_t dy,
+        uint32_t hh,uint32_t mi,uint32_t ss,uint32_t ms){
+    static const uint8_t mdays[12]=
+        {31,28,31,30,31,30,31,31,30,31,30,31};
+    uint32_t dim;
+    if(yr<1601u||yr>30827u||mo<1u||mo>12u||
+       hh>23u||mi>59u||ss>59u||ms>999u) return 0;
+    dim=mdays[mo-1];
+    if(mo==2u&&(yr%4u)==0u&&
+       ((yr%100u)!=0u||(yr%400u)==0u)) dim=29u;
+    return dy>=1u&&dy<=dim; }
 /* Phase244: HeapAlloc/Free/ReAlloc/Size likewise never
  * read the heap handle; same issued-heap set as phase243
  * (ac4_metal_heap_handle_ok below) now gates all four,

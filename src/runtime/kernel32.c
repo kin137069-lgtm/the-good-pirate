@@ -3590,11 +3590,17 @@ void ac4_k32_SystemTimeToFileTime(Cpu*c){
     uint32_t yr=mem_r16(c,buf),mo=mem_r16(c,buf+2),dy=mem_r16(c,buf+6),
              hh=mem_r16(c,buf+8),mi=mem_r16(c,buf+10),ss=mem_r16(c,buf+12),
              ms=mem_r16(c,buf+14); /* old code dropped milliseconds */
-    static const uint8_t mdays[12]={31,29,31,30,31,30,31,31,30,31,30,31};
-    if(yr<1601||yr>30827||mo<1||mo>12||dy<1||dy>mdays[mo-1]
-       ||hh>23||mi>59||ss>60||ms>999){
+    /* phase255: ac4_metal_system_time_ok inlined; was
+     * fixed Feb=29 table + ss<=60, so impossible dates
+     * (non-leap Feb 29, Apr 31, second 60) converted
+     * via timegm normalisation. Valid dates exact. */
+    { static const uint8_t mdays[12]={31,28,31,30,31,30,31,31,30,31,30,31};
+      uint32_t dim=(mo>=1&&mo<=12)?mdays[mo-1]:0;
+      if(mo==2&&(yr%4)==0&&((yr%100)!=0||(yr%400)==0)) dim=29;
+      if(yr<1601||yr>30827||mo<1||mo>12||dy<1||dy>dim
+         ||hh>23||mi>59||ss>59||ms>999){
         W22(timeconv_bad); set_err(c,ERR_INVALID_PARAMETER);
-        ret_stdcall(c,0,2); return; }
+        ret_stdcall(c,0,2); return; } }
     struct tm tmv; memset(&tmv,0,sizeof tmv);
     tmv.tm_year=(int)yr-1900; tmv.tm_mon=(int)mo-1; tmv.tm_mday=(int)dy;
     tmv.tm_hour=(int)hh; tmv.tm_min=(int)mi; tmv.tm_sec=(int)ss;

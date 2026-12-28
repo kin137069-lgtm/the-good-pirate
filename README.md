@@ -787,3 +787,6 @@ GetFullPathNameA/W name error bound (unreadable name now 0 + ERROR_INVALID_PARAM
 
 ## Phase 254 local status (2026-12-28)
 ExpandEnvironmentStringsA source error bound (unreadable source now 0 + ERROR_INVALID_PARAMETER(87), was stale last-error), readable source exact prior, local only NO IPA/push. Host test PASS incl 4 phase254 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase254_local.md.
+
+## Phase 255 local status (2026-12-28)
+SystemTimeToFileTime date bound (real calendar dates only, was impossible dates converting), valid dates exact prior, local only NO IPA/push. Host test PASS incl 8 phase255 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase255_local.md.
