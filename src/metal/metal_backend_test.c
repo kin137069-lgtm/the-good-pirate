@@ -1104,6 +1104,13 @@ int main(void){
  assert(ac4_metal_file_size_high_ok(0x00100000u,1)==1);
  assert(ac4_metal_file_size_high_ok(0x00100000u,0)==0);
  assert(ac4_metal_file_size_high_ok(0xffffffffu,0)==0);
+ /* phase266 file-pointer-high: NULL optional, readable
+  * in/out ok, non-NULL unreadable in/out not ok. */
+ assert(ac4_metal_file_pointer_high_ok(0,0)==1);
+ assert(ac4_metal_file_pointer_high_ok(0,1)==1);
+ assert(ac4_metal_file_pointer_high_ok(0x00100000u,1)==1);
+ assert(ac4_metal_file_pointer_high_ok(0x00100000u,0)==0);
+ assert(ac4_metal_file_pointer_high_ok(0xffffffffu,0)==0);
  /* phase258 set-handle-count: documented max 255. */
  assert(ac4_metal_set_handle_count(0)==0);
  assert(ac4_metal_set_handle_count(20)==20);

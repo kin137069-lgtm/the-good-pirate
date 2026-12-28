@@ -3032,6 +3032,19 @@ static inline int ac4_metal_create_thread_id_ok(
 static inline int ac4_metal_file_size_high_ok(
         uint32_t highp,int out_ok){
     return !highp||out_ok; }
+/* Phase266: SetFilePointer silently ignored a non-NULL
+ * lpDistanceToMoveHigh that does not fit guest memory on
+ * both sides: the input high dword was dropped so the
+ * seek used the low dword only, and the resulting high
+ * position was never written, yet ERROR_SUCCESS was
+ * returned (same optional in/out pattern phase265 fixed
+ * in GetFileSize, but here the seek itself went to the
+ * wrong offset). NULL (documented optional) and a
+ * readable 4-byte in/out are exact prior; a non-NULL
+ * unreadable pointer is not ok and no seek must happen. */
+static inline int ac4_metal_file_pointer_high_ok(
+        uint32_t highp,int inout_ok){
+    return !highp||inout_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */

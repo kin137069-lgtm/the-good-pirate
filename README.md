@@ -820,3 +820,6 @@ CreateThread thread-id out bound (non-NULL unreadable lpThreadId now NULL/87, no
 
 ## Phase 265 local status (2026-12-28)
 GetFileSize file-size-high out bound (non-NULL unreadable lpFileSizeHigh now INVALID_FILE_SIZE/87, was skipped then low size + ERROR_SUCCESS), NULL/readable/bad-handle/size-failure exact prior, local only NO IPA/push. Host test PASS incl 5 phase265 asserts, kernel32 syntax rc0, storage ~91.62GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase265_local.md.
+
+## Phase 266 local status (2026-12-28)
+SetFilePointer file-pointer-high in/out bound (non-NULL unreadable lpDistanceToMoveHigh now INVALID_SET_FILE_POINTER/87 before any seek, was ignored both sides and seek ran low-dword-only with ERROR_SUCCESS), NULL/readable/bad-handle/dir/bad-method exact prior, local only NO IPA/push. Host test PASS incl 5 phase266 asserts, kernel32 syntax rc0, storage ~91.62GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase266_local.md.

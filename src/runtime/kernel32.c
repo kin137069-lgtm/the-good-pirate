@@ -1745,6 +1745,19 @@ void ac4_k32_SetFilePointer(Cpu*c){
         pthread_mutex_unlock(hd->flock); file_unpin(hd);
         set_err(c,hd->is_dir?ERR_ACCESS_DENIED:ERR_INVALID_PARAMETER);
         ret_stdcall(c,0xffffffffu,4); return; }
+    /* phase266: ac4_metal_file_pointer_high_ok inlined;
+     * was silently ignoring a non-NULL unreadable
+     * lpDistanceToMoveHigh, seeking with the low dword
+     * only and returning ERROR_SUCCESS without writing
+     * the high position. NULL and readable in/outs exact
+     * prior; non-NULL unreadable now
+     * INVALID_SET_FILE_POINTER/87 before any seek.
+     * Checked after bad-handle (6), dir (5) and bad
+     * method (87) so those errors stay exact. */
+    if(highp&&!guest_ok(c,highp,4)){
+        pthread_mutex_unlock(hd->flock); file_unpin(hd);
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0xffffffffu,4); return; }
     if(fseeko(hd->f,(off_t)off,whence)!=0){
         int neg=(whence==SEEK_SET&&off<0)||host_errno()==22;
         if(neg) IO28(neg_seek);
