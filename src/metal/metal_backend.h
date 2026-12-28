@@ -3698,6 +3698,19 @@ static inline int ac4_metal_getnameinfo_host_ok(
 static inline int ac4_metal_getnameinfo_serv_ok(
         uint32_t ptr,uint32_t len,int readable){
     return !len||(ptr&&readable); }
+/* Phase319: getnameinfo checked arg0 sa (phase316)
+ * and the declared arg2/arg3 host and arg4/arg5
+ * serv spans (phases317-318), but never that at
+ * least one output buffer was requested: with
+ * hostlen 0 and servlen 0 it cleared nothing,
+ * formatted the address and returned success 0,
+ * although at least one of the node/service
+ * buffers must be non-NULL. Either length nonzero
+ * is exact prior; both zero is not ok and must
+ * fail WSAEINVAL(10022) before any write. */
+static inline int ac4_metal_getnameinfo_outs_ok(
+        uint32_t hostlen,uint32_t servlen){
+    return hostlen||servlen; }
 /* Phase308: select(nfds,readfds,writefds,exceptfds,
  * timeout) (WS2_32 ordinal18) checked the arg4 timeval
  * (phase288) but never arg1-arg3 fd_set pointers: a

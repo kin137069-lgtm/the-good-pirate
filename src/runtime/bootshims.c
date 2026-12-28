@@ -5152,6 +5152,15 @@ void ac4_boot_getnameinfo(Cpu*c){
     if(servlen&&!gok(c,serv,servlen)){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,10014,7); return; }
+    /* phase319: ac4_metal_getnameinfo_outs_ok inlined;
+     * hostlen 0 and servlen 0 was never checked, so a
+     * call requesting neither output buffer formatted
+     * the address and returned success 0. Either
+     * length nonzero exact prior; both zero WSAEINVAL
+     * before any write. */
+    if(!hostlen&&!servlen){
+        wsa_error=10022; /* WSAEINVAL */
+        ret_s(c,10022,7); return; }
     if(host&&hostlen) put_str(c,host,"",hostlen);
     if(serv&&servlen) put_str(c,serv,"",servlen);
     if(mem_r16(c,sa)!=2){ wsa_error=11001;
