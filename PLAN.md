@@ -2148,3 +2148,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 253 local (2026-12-28) - GetFullPathNameA/W name error bound, NO IPA
 - Local only, no IPA/push. GetFullPathNameA/W unreadable-name failure now also sets ERROR_INVALID_PARAMETER(87) (was 0 with stale last-error); readable names exact prior, nothing written on failure. Host metal_backend_test PASS incl 4 phase253 asserts, kernel32 syntax rc0. Storage ~91.38GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase253_local.md. (Renumbered from phase252: parallel phase252 9f87d61 landed during the run.)
+
+## Phase 254 local (2026-12-28) - ExpandEnvironmentStringsA source error bound, NO IPA
+- Local only, no IPA/push. ExpandEnvironmentStringsA unreadable-source failure now also sets ERROR_INVALID_PARAMETER(87) (was 0 with stale last-error); readable source exact prior, nothing written on failure. Host metal_backend_test PASS incl 4 phase254 asserts, kernel32 syntax rc0. Storage ~91.38GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase254_local.md.

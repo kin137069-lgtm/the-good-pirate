@@ -784,3 +784,6 @@ Move/Copy/RemoveDirectory unreadable-path error bound (FALSE + ERROR_INVALID_PAR
 
 ## Phase 253 local status (2026-12-28)
 GetFullPathNameA/W name error bound (unreadable name now 0 + ERROR_INVALID_PARAMETER(87), was stale last-error), readable names exact prior, local only NO IPA/push. Host test PASS incl 4 phase253 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase253_local.md.
+
+## Phase 254 local status (2026-12-28)
+ExpandEnvironmentStringsA source error bound (unreadable source now 0 + ERROR_INVALID_PARAMETER(87), was stale last-error), readable source exact prior, local only NO IPA/push. Host test PASS incl 4 phase254 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase254_local.md.

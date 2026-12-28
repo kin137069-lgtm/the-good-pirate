@@ -3489,7 +3489,12 @@ void ac4_k32_FreeEnvironmentStringsW(Cpu*c){
     ret_stdcall(c,ok?1:0,1); }
 void ac4_k32_ExpandEnvironmentStringsA(Cpu*c){
     char src[1024],out[1024]; int oi=0;
-    if(guest_str(c,arg(c,0),src,sizeof src)<0){ ret_stdcall(c,0,3); return; }
+    /* phase254: ac4_metal_expand_env_error inlined; was
+     * 0 with stale last-error on unreadable source.
+     * Readable source exact prior. */
+    if(guest_str(c,arg(c,0),src,sizeof src)<0){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,3); return; }
     for(int i=0;src[i]&&oi<1000;i++){
         if(src[i]=='%'){ char name[64]; int ni=0; i++;
             while(src[i]&&src[i]!='%'&&ni<63) name[ni++]=src[i++];

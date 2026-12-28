@@ -1029,6 +1029,12 @@ int main(void){
  assert(ac4_metal_full_path_error(2)==0);
  assert(ac4_metal_full_path_error(-1)==0);
  assert(ac4_metal_full_path_error(0)==87);
+ /* phase254 expand-env error: unreadable source sets
+  * ERROR_INVALID_PARAMETER(87); readable writes none. */
+ assert(ac4_metal_expand_env_error(1)==0);
+ assert(ac4_metal_expand_env_error(2)==0);
+ assert(ac4_metal_expand_env_error(-1)==0);
+ assert(ac4_metal_expand_env_error(0)==87);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

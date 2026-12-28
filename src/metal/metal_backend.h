@@ -2902,6 +2902,14 @@ static inline uint32_t ac4_metal_file_path_error(
 static inline uint32_t ac4_metal_full_path_error(
         int name_readable){
     return name_readable?0u:87u; }
+/* Phase254: ExpandEnvironmentStringsA returned 0 for
+ * an unreadable source string but never set last-error,
+ * so GetLastError reported a stale code. Documented
+ * failure is 0 plus extended error info; a readable
+ * source exact prior, no error written here. */
+static inline uint32_t ac4_metal_expand_env_error(
+        int src_readable){
+    return src_readable?0u:87u; }
 /* Phase244: HeapAlloc/Free/ReAlloc/Size likewise never
  * read the heap handle; same issued-heap set as phase243
  * (ac4_metal_heap_handle_ok below) now gates all four,
