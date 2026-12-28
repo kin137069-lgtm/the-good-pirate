@@ -1060,3 +1060,6 @@ getaddrinfo numeric port range bound (all-digits service above 65535 now EAI_NON
 
 ## Phase 345 local status (2026-12-28)
 getaddrinfo IDN flag mask fix (documented AI_DISABLE_IDN_ENCODING 0x80000 was outside phase339 mask 0x7cd07 and rejected 10022; mask now 0xfcd07, documented bit exact prior, unknown/FQDN+CANONNAME unchanged), local only NO IPA/push. Host test PASS incl 6 phase345 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase345_local.md.
+
+## Phase 346 local status (2026-12-28)
+getaddrinfo passive wildcard (AI_PASSIVE with NULL node now returns wildcard 0.0.0.0/INADDR_ANY instead of loopback 127.0.0.1; node given/no hints/bit clear exact prior), local only NO IPA/push. Host test PASS incl 6 phase346 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase346_local.md.

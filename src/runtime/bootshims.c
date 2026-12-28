@@ -5291,6 +5291,15 @@ void ac4_boot_getaddrinfo(Cpu*c){
     uint32_t res=arg(c,3);
     if(gok(c,res,4)) mem_w32(c,res,0);
     uint32_t ip=0x0100007fu; int local=0;
+    /* phase346: ac4_metal_getaddrinfo_passive_wildcard
+     * inlined; AI_PASSIVE with node NULL returned
+     * loopback 127.0.0.1 instead of the documented
+     * wildcard 0.0.0.0. Node given (including empty)
+     * / no hints / unreadable flags word / bit clear
+     * exact prior; readable passive flags with NULL
+     * node select INADDR_ANY. */
+    if(!arg(c,0)&&arg(c,2)&&gok(c,arg(c,2),4)&&
+       (mem_r32(c,arg(c,2))&0x01u)) ip=0;
     if(!node[0]||ci_eq_b(node,"localhost")||ci_eq_b(node,"iphone"))
         local=1;
     else if(parse_ipv4(node,&ip)) local=1;

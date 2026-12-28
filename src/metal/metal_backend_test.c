@@ -1665,6 +1665,15 @@ int main(void){
  assert(ac4_metal_getaddrinfo_flags_ok(0x100000)==0);
  assert(ac4_metal_getaddrinfo_flags_ok(0x82002)==0);
  assert(ac4_metal_getaddrinfo_flags_ok(-1)==0);
+ /* phase346 getaddrinfo-passive-wildcard: NULL node
+  * with AI_PASSIVE selects wildcard, node given or
+  * bit clear keeps exact prior loopback flow. */
+ assert(ac4_metal_getaddrinfo_passive_wildcard(0x01,0)==1);
+ assert(ac4_metal_getaddrinfo_passive_wildcard(0x09,0)==1);
+ assert(ac4_metal_getaddrinfo_passive_wildcard(0x01,1)==0);
+ assert(ac4_metal_getaddrinfo_passive_wildcard(0,0)==0);
+ assert(ac4_metal_getaddrinfo_passive_wildcard(0x02,0)==0);
+ assert(ac4_metal_getaddrinfo_passive_wildcard(0x80000,0)==0);
  /* phase325 wsa-create-event-ready: positive
   * refcount kept, zero/negative not ok. */
  assert(ac4_metal_wsa_create_event_ready_ok(1)==1);

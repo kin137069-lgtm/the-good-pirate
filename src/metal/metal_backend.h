@@ -4052,6 +4052,21 @@ static inline int ac4_metal_getaddrinfo_port_ok(
         int service_is_numeric,int32_t port_value){
     return !service_is_numeric||
            (port_value>=0&&port_value<=65535); }
+/* Phase346: getaddrinfo never honoured AI_PASSIVE
+ * (0x01) with a NULL node: node stayed empty, the
+ * local test passed and the loopback address
+ * 127.0.0.1 was returned, although Microsoft docs
+ * say a NULL pNodeName with AI_PASSIVE set returns
+ * the wildcard address 0.0.0.0 (INADDR_ANY) for a
+ * listening socket, while NULL without the bit
+ * returns loopback. A node given (including empty),
+ * no hints, an unreadable ai_flags word and flags
+ * without the bit are exact prior; only readable
+ * flags with the bit and a NULL node select the
+ * wildcard address. */
+static inline int ac4_metal_getaddrinfo_passive_wildcard(
+        int32_t flags,int has_node){
+    return !has_node&&(flags&0x01); }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the
