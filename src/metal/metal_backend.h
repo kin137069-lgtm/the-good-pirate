@@ -1238,6 +1238,14 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * depth plane is 4 bytes. */
                  uint64_t depth_dc_passes, depth_dc_bytes,
                           depth_learned, depth_unlearned;
+                 /* phase357 (appended): bound CB shorter
+                  * than shader-declared Ac4CB size binds
+                  * zero placeholder instead (page-fault
+                  * class: 1.19 err10-13, fault top key
+                  * 028ab900/24cb6659 VS cb0 1648B PS
+                  * cb0 2192B, bind_cb checked off+16
+                  * only). Passes kept, fault stalls cut. */
+                 uint64_t cb_short_binds, cb_short_max;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -2719,6 +2727,33 @@ static inline int ac4_metal_depth_used(uint32_t enable,
     return enable&&(write_mask||(func>=2&&func<=7)); }
 static inline int ac4_metal_depth_dc_learned(uint32_t unused_streak){
     return unused_streak>=2; }
+
+/* Phase357: declared CB bytes from MSL struct Ac4CB<slot>
+ * { float4 v[N]; } -> N*16 per slot (0 = undeclared).
+ * Returns count found. Pure string scan, host-tested. */
+static inline int ac4_metal_parse_cb_bytes(const char *src,
+                                           uint32_t out[14]){
+    int found=0; if(!src||!out) return 0;
+    for(int i=0;i<14;i++) out[i]=0;
+    const char *p=src;
+    while((p=strstr(p,"struct Ac4CB"))!=NULL){
+        p+=12; int slot=0, nd=0;
+        while(*p>='0'&&*p<='9'){slot=slot*10+(*p-'0');p++;nd++;}
+        const char *v=nd?strstr(p,"float4 v["):NULL;
+        if(!nd||slot>13||!v||v-p>8) continue;
+        v+=9; uint32_t n=0; int nn=0;
+        while(*v>='0'&&*v<='9'){n=n*10+(uint32_t)(*v-'0');v++;nn++;}
+        if(nn&&n&&n<=65536u){out[slot]=n*16u;found++;}
+    }
+    return found;
+}
+/* Phase357: bound CB remaining bytes shorter than the
+ * shader-declared size = constant reads past buffer end
+ * (Metal page fault). Unknown declared (0) exact prior. */
+static inline int ac4_metal_cb_short(uint32_t declared,
+                                     uint64_t remaining){
+    return declared && remaining < (uint64_t)declared;
+}
 /* Phase229 (1.18 pics/logs): learned DontCare thrashed in the
  * scene (dc learn1125/unlearn1023, store learn1066/unlearn997,
  * stencil learn2695/unlearn1063) because the load sig was the

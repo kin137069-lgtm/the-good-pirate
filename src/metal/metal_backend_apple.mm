@@ -157,6 +157,7 @@ struct Res {
      * slots_parsed=false keeps exact prior full-scan binds. */
     uint32_t slot_buf_mask = 0, slot_tex_mask = 0, slot_samp_mask = 0;
     bool slots_parsed = false;
+    uint32_t cb_bytes[14] = {}; /* phase357 declared CB size/slot */
     /* Round16 scene census: RDEF class flags + PS color
      * outputs parsed from MSL header; MinLOD store. */
     uint32_t class_flags = 0, color_outputs = 0;
@@ -293,6 +294,7 @@ struct Global {
         cube_slots_by_fnv, array_slots_by_fnv; /* phase77 */
     std::unordered_map<uint32_t, bool> lens_by_fnv; /* phase77 */
     std::unordered_map<uint32_t, std::array<uint32_t,4>> slot_masks_by_fnv; /* phase93 buf/tex/samp/parsed */
+    std::unordered_map<uint32_t, std::array<uint32_t,14>> cb_bytes_by_fnv; /* phase357 */
     std::unordered_map<uint32_t, uint32_t> class_by_fnv; /* round16 flags|outputs<<8 */
     uint64_t pass_draws = 0; /* phase93 draws in live render pass */
     /* Round13 live-pass census state (counters only): set at
@@ -1603,6 +1605,8 @@ bool load_shader_function(ResPtr r) {
             r->slots_parsed = ac4_metal_parse_slot_masks(src.c_str(),
                 &r->slot_buf_mask, &r->slot_tex_mask,
                 &r->slot_samp_mask) != 0; /* phase93 */
+            ac4_metal_parse_cb_bytes(src.c_str(),
+                r->cb_bytes); /* phase357 */
             r->class_flags =
                 ac4_metal_shader_class_flags(src.c_str());
             if (src.find("discard_fragment") != std::string::npos)
@@ -1705,6 +1709,7 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
     G.cube_slots_by_fnv[fnv] = r->cube_tex_slots;
     G.array_slots_by_fnv[fnv] = r->array_tex_slots;
     G.lens_by_fnv[fnv] = r->buf_lens;
+    { std::array<uint32_t,14> cb357{}; for(int i=0;i<14;i++) cb357[i]=r->cb_bytes[i]; G.cb_bytes_by_fnv[fnv]=cb357; } /* phase357 */
     G.count_by_fnv[fnv] = r->bufinfo_slot;
     G.slot_masks_by_fnv[fnv] = {r->slot_buf_mask, r->slot_tex_mask,
         r->slot_samp_mask, r->slots_parsed ? 1u : 0u}; /* phase93 */
@@ -1735,6 +1740,9 @@ void restore_shader_meta(ResPtr r) {
     r->cube_tex_slots = G.cube_slots_by_fnv[r->fnv];
     r->array_tex_slots = G.array_slots_by_fnv[r->fnv];
     r->buf_lens = G.lens_by_fnv[r->fnv];
+    { auto cb357 = G.cb_bytes_by_fnv.find(r->fnv); /* phase357 */
+      if (cb357 != G.cb_bytes_by_fnv.end())
+          for (int i=0;i<14;i++) r->cb_bytes[i]=cb357->second[i]; }
     r->bufinfo_slot = G.count_by_fnv.count(r->fnv) ? G.count_by_fnv[r->fnv] : -1;
     r->bufinfo_count = r->bufinfo_slot >= 0;
     { auto sm = G.slot_masks_by_fnv.find(r->fnv); /* phase93 */
@@ -1783,6 +1791,7 @@ bool ensure_shader_fn(ResPtr r) {
         G.cube_slots_by_fnv[r->fnv] = r->cube_tex_slots;
         G.array_slots_by_fnv[r->fnv] = r->array_tex_slots;
         G.lens_by_fnv[r->fnv] = r->buf_lens;
+        { std::array<uint32_t,14> cb357{}; for(int i=0;i<14;i++) cb357[i]=r->cb_bytes[i]; G.cb_bytes_by_fnv[r->fnv]=cb357; } /* phase357 */
         G.count_by_fnv[r->fnv] = r->bufinfo_slot;
         G.slot_masks_by_fnv[r->fnv] = {r->slot_buf_mask,
             r->slot_tex_mask, r->slot_samp_mask,
@@ -2968,6 +2977,19 @@ void bind_cb(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex,
             if (G.placeholder_buf)
                 bc_set_buf(enc, vertex, G.placeholder_buf, 0,
                            (NSUInteger)slot);
+            continue; }
+        /* Phase357: bound CB shorter than shader-declared
+         * Ac4CB size = constant reads past buffer end
+         * (page-fault class). Zero placeholder instead;
+         * pass/draw kept, normal-size CB exact prior. */
+        if (sh && ac4_metal_cb_short(sh->cb_bytes[slot],
+                off < buf.length ? buf.length - off : 0)) {
+            G.stats.cb_short_binds++;
+            if (sh->cb_bytes[slot] > G.stats.cb_short_max)
+                G.stats.cb_short_max = sh->cb_bytes[slot];
+            logf_throttled("cb short placeholder",slot,
+                           sh->cb_bytes[slot]);
+            if (G.placeholder_buf) bc_set_buf(enc, vertex, G.placeholder_buf, 0, (NSUInteger)slot);
             continue; }
         if (off + 16 > buf.length) { logf_throttled("cb offset oob placeholder",slot,(uint32_t)off);
             if (G.placeholder_buf) bc_set_buf(enc, vertex, G.placeholder_buf, 0, (NSUInteger)slot);
@@ -4461,7 +4483,14 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         const CbBind &b = c.cb[AC4_STAGE_CS][slot]; if (!b.h) continue;
         NSUInteger off = 0;
         id<MTLBuffer> buf = cb_latest(b, &off); /* phase71: latest */
-        if (buf && off + 16 <= buf.length) { note_ring_bind(buf);
+        /* Phase357: short CS CB -> zero placeholder. */
+        if (buf && ac4_metal_cb_short(cs->cb_bytes[slot],
+                off < buf.length ? buf.length - off : 0)) {
+            G.stats.cb_short_binds++;
+            if (G.placeholder_buf)
+                [enc setBuffer:G.placeholder_buf offset:0
+                        atIndex:(NSUInteger)slot];
+        } else if (buf && off + 16 <= buf.length) { note_ring_bind(buf);
             [enc setBuffer:buf offset:off /* 0.96 */
                         atIndex:(NSUInteger)slot]; }
     }
@@ -4489,7 +4518,10 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         for (int slot = 0; slot < 14; slot++) {
             const CbBind &b = c.cb[AC4_STAGE_CS][slot]; if (!b.h) continue;
             NSUInteger off = 0; id<MTLBuffer> buf = cb_latest(b, &off);
-            if (buf && off + 16 <= buf.length) buf_bound[slot] = true; }
+            if (buf && (off + 16 <= buf.length ||
+                ac4_metal_cb_short(cs->cb_bytes[slot],
+                    off < buf.length ? buf.length - off : 0)))
+                buf_bound[slot] = true; } /* phase357 */
         for (int slot = 0; slot < 31; slot++) {
             Ac4MetalHandle h = c.srv[AC4_STAGE_CS][slot]; if (!h) continue;
             if (tex_of(h)) tex_bound[slot] = true;

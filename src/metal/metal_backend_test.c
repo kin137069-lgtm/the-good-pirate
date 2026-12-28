@@ -2337,6 +2337,18 @@ int main(void){
  assert(ac4_metal_depth_used(1,0,7));  /* GEQUAL reads */
  assert(!ac4_metal_depth_dc_learned(1));
  assert(ac4_metal_depth_dc_learned(2));
+ /* phase357 declared CB size parse + short guard */
+ { uint32_t cb[14]; const char *msl=
+     "struct Ac4CB0 { float4 v[103]; };\n"
+     "struct Ac4CB1 { float4 v[12]; };\n"
+     "struct Ac4CB13 { float4 v[1]; };";
+   assert(ac4_metal_parse_cb_bytes(msl,cb)==3);
+   assert(cb[0]==1648 && cb[1]==192 && cb[13]==16 && cb[2]==0);
+   assert(ac4_metal_parse_cb_bytes("",cb)==0 && cb[0]==0);
+   assert(ac4_metal_parse_cb_bytes(NULL,cb)==0);
+   assert(ac4_metal_cb_short(1648,1647));
+   assert(!ac4_metal_cb_short(1648,1648));
+   assert(!ac4_metal_cb_short(0,0)); }
  assert(ac4_metal_sample_mask_class(0xffffffffu)==0);
  assert(ac4_metal_sample_mask_class(0)==1);
  assert(ac4_metal_sample_mask_class(0x5)==2);
