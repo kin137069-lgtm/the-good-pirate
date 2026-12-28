@@ -3159,6 +3159,19 @@ static inline int ac4_metal_di_data_count_ok(
 static inline int ac4_metal_adapters_size_ok(
         uint32_t sizep,int out_ok){
     return sizep&&out_ok; }
+/* Phase277: WSAGetOverlappedResult(s,lpOverlapped,
+ * lpcbTransfer,fWait,lpdwFlags) wrote its flags zero to
+ * arg3 (the fWait BOOL input, silently skipped as 0/1)
+ * and never wrote arg4 lpdwFlags at all, so the caller
+ * read its own garbage as flags; both required outs
+ * were also silently skipped when unreadable and
+ * WSA_IO_INCOMPLETE(996) still returned. Both readable
+ * 4-byte outs are exact prior (0/0 written, 996);
+ * NULL/unreadable either is not ok and must fail
+ * WSAEFAULT(10014) with nothing written. */
+static inline int ac4_metal_wsa_overlapped_outs_ok(
+        uint32_t cbp,int cb_ok,uint32_t flagsp,int flags_ok){
+    return cbp&&cb_ok&&flagsp&&flags_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */

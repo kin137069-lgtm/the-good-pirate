@@ -853,3 +853,6 @@ GetDeviceData count out bound (NULL/unreadable required pdwInOut now DIERR_INVAL
 
 ## Phase 276 local status (2026-12-28)
 GetAdaptersAddresses size out bound (NULL/unreadable required SizePointer now 87, was skipped then ERROR_NO_DATA returned), readable size exact prior, local only NO IPA/push. Host test PASS incl 5 phase276 asserts, bootshims syntax rc0, storage ~91.63GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase276_local.md.
+
+## Phase 277 local status (2026-12-28)
+WSAGetOverlappedResult outs bound (flags zero to arg4 lpdwFlags, was arg3 fWait/never written; NULL/unreadable either required out now WSAEFAULT 10014, was skipped then 996), both readable exact prior, local only NO IPA/push. Host test PASS incl 6 phase277 asserts, bootshims syntax rc0, storage ~91.63GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase277_local.md.

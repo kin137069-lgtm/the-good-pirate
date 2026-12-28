@@ -4900,8 +4900,16 @@ void ac4_boot_WSAIoctl(Cpu*c){
     wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
 void ac4_boot_WSAGetOverlappedResult(Cpu*c){
     N24(ws_overlapped);
-    if(gok(c,arg(c,2),4)) mem_w32(c,arg(c,2),0); /* cbTransferred */
-    if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),0); /* flags */
+    /* phase277: ac4_metal_wsa_overlapped_outs_ok inlined;
+     * (s,lpOverlapped,lpcbTransfer,fWait,lpdwFlags): flags
+     * zero was written to arg3 fWait, arg4 never written,
+     * and NULL/unreadable required outs were skipped. */
+    if(!(arg(c,2)&&gok(c,arg(c,2),4)&&
+         arg(c,4)&&gok(c,arg(c,4),4))){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,0,5); return; }
+    mem_w32(c,arg(c,2),0); /* cbTransferred */
+    mem_w32(c,arg(c,4),0); /* flags */
     wsa_error=996; /* WSA_IO_INCOMPLETE */
     ret_s(c,0,5); }
 static struct{uint32_t h; int signaled;} wsa_events[32];

@@ -165,7 +165,8 @@ int main(void){
     CHECK(S1(ac4_boot_WSACloseEvent,ev1)==0,"WSA double close fails");
     uint32_t bytes=gbuf(4),flags=gbuf(4);
     mem_w32(&cpu,bytes,77); mem_w32(&cpu,flags,77);
-    CHECK(S5(ac4_boot_WSAGetOverlappedResult,1,0,bytes,flags,0)==0,"overlapped incomplete");
+    /* phase277: real order (s,overlapped,bytes,fWait,flags) */
+    CHECK(S5(ac4_boot_WSAGetOverlappedResult,1,0,bytes,0,flags)==0,"overlapped incomplete");
     CHECK(mem_r32(&cpu,bytes)==0&&mem_r32(&cpu,flags)==0,"overlapped outs zeroed");
     CHECK(S0(ac4_boot_WS2_32_Ordinal111)==996,"WSA_IO_INCOMPLETE");
     CHECK(S0(ac4_boot_WS2_32_Ordinal116)==0,"WSACleanup");

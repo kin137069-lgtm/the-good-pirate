@@ -1181,6 +1181,14 @@ int main(void){
  assert(ac4_metal_adapters_size_ok(0x00100000u,1)==1);
  assert(ac4_metal_adapters_size_ok(0x00100000u,0)==0);
  assert(ac4_metal_adapters_size_ok(0xffffffffu,0)==0);
+ /* phase277 wsa-overlapped-outs: both required outs
+  * readable ok, NULL/unreadable either not ok. */
+ assert(ac4_metal_wsa_overlapped_outs_ok(0x00100000u,1,0x00100004u,1)==1);
+ assert(ac4_metal_wsa_overlapped_outs_ok(0,1,0x00100004u,1)==0);
+ assert(ac4_metal_wsa_overlapped_outs_ok(0x00100000u,0,0x00100004u,1)==0);
+ assert(ac4_metal_wsa_overlapped_outs_ok(0x00100000u,1,0,1)==0);
+ assert(ac4_metal_wsa_overlapped_outs_ok(0x00100000u,1,0x00100004u,0)==0);
+ assert(ac4_metal_wsa_overlapped_outs_ok(0,0,0,0)==0);
  /* phase258 set-handle-count: documented max 255. */
  assert(ac4_metal_set_handle_count(0)==0);
  assert(ac4_metal_set_handle_count(20)==20);
