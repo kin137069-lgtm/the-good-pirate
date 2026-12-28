@@ -897,6 +897,16 @@ int main(void){
  assert(ac4_metal_semaphore_release_ok(2,2147483647,2)==0);
  assert(ac4_metal_semaphore_release_ok(-1,1,1)==0);
  assert(ac4_metal_semaphore_release_ok(0,1,0)==0);
+ /* phase238 LockFileEx (flags,reserved): flags subset
+  * of 1|2 and reserved==0 only. */
+ assert(ac4_metal_lockfileex_args_ok(0,0)==1);
+ assert(ac4_metal_lockfileex_args_ok(1,0)==1);
+ assert(ac4_metal_lockfileex_args_ok(2,0)==1);
+ assert(ac4_metal_lockfileex_args_ok(3,0)==1);
+ assert(ac4_metal_lockfileex_args_ok(4,0)==0);
+ assert(ac4_metal_lockfileex_args_ok(0xffffffffu,0)==0);
+ assert(ac4_metal_lockfileex_args_ok(0,1)==0);
+ assert(ac4_metal_lockfileex_args_ok(3,0xffffffffu)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

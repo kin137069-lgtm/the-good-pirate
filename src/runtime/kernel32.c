@@ -3945,6 +3945,13 @@ void ac4_k32_UnlockFile(Cpu*c){
     ret_stdcall(c,0,5); }
 void ac4_k32_LockFileEx(Cpu*c){
     uint32_t flags=arg(c,1),ov=arg(c,5);
+    /* phase238: ac4_metal_lockfileex_args_ok inlined;
+     * was unknown flag bits dropped and any dwReserved
+     * accepted. Valid flags/reserved exact prior; rejects
+     * take no lock. */
+    if(!(arg(c,2)==0u&&(flags&~3u)==0u)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,6); return; }
     uint64_t len=((uint64_t)arg(c,4)<<32)|arg(c,3);
     int bad=0; int64_t off=overlapped_offset_checked(c,ov,&bad);
     if(bad||off<0){ set_err(c,ERR_INVALID_PARAMETER);

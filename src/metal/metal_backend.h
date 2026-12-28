@@ -2783,6 +2783,15 @@ static inline int ac4_metal_semaphore_release_ok(
         int32_t count,int32_t release,int32_t maximum){
     return release>0&&count>=0&&maximum>0&&count<=maximum&&
         release<=maximum-count; }
+/* Phase238: LockFileEx never validated dwFlags/dwReserved,
+ * so unknown flag bits were silently dropped and any
+ * reserved value was accepted while a lock was taken.
+ * Documented shape is flags subset of
+ * LOCKFILE_FAIL_IMMEDIATELY(1)|LOCKFILE_EXCLUSIVE_LOCK(2)
+ * and dwReserved==0. */
+static inline int ac4_metal_lockfileex_args_ok(
+        uint32_t flags,uint32_t reserved){
+    return reserved==0u&&(flags&~3u)==0u; }
 static inline int ac4_metal_sample_mask_class(uint32_t mask){
     if(mask==0xffffffffu) return 0;
     return mask?2:1; }
