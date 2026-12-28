@@ -2740,6 +2740,14 @@ static inline uint64_t ac4_metal_op_top(const uint64_t *keys,
  * not exist had been enumerated. Only cbSize==8 succeeds. */
 static inline int ac4_metal_raw_input_list_ok(uint32_t cb_size){
     return cb_size==8u; }
+/* Phase233: SetPixelFormat's ppfd is a PIXELFORMATDESCRIPTOR
+ * (40 bytes, nVersion 1, same shape ChoosePixelFormat already
+ * requires); the shim never read arg2, so NULL/truncated/wrong-
+ * version descriptors succeeded and burned the DC's one-shot
+ * pixel-format slot. Only a readable valid descriptor sets it. */
+static inline int ac4_metal_pixel_format_desc_ok(int readable,
+        uint32_t n_size,uint32_t n_version){
+    return readable&&n_size>=40u&&n_version==1u; }
 static inline int ac4_metal_sample_mask_class(uint32_t mask){
     if(mask==0xffffffffu) return 0;
     return mask?2:1; }

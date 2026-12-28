@@ -1289,7 +1289,13 @@ void ac4_boot_ChoosePixelFormat(Cpu*c){
     ret_s(c,1,2); }
 void ac4_boot_SetPixelFormat(Cpu*c){
     DcState*d=dc_find(arg(c,0));
-    if(!d||arg(c,1)!=1||d->pixel_set){ B22(gdi_bad);
+    /* phase233: ac4_metal_pixel_format_desc_ok inlined;
+     * was ppfd ignored, NULL/truncated/wrong-version
+     * succeeding and burning the one-shot slot. Valid
+     * descriptor exact prior; failure leaves slot unset. */
+    uint32_t pfd=arg(c,2); int pfd_ok=gok(c,pfd,40)&&
+        mem_r16(c,pfd)>=40&&mem_r16(c,pfd+2)==1;
+    if(!d||arg(c,1)!=1||d->pixel_set||!pfd_ok){ B22(gdi_bad);
         set_last_err(c,87); ret_s(c,0,3); return; }
     d->pixel_set=1; ret_s(c,1,3); }
 void ac4_boot_ExtEscape(Cpu*c){
