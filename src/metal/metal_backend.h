@@ -1391,6 +1391,22 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * replays identical census deltas. */
                  uint64_t eff_hash_cache_hits,
                           eff_hash_cache_miss;
+                 /* phase374 (appended): layout guard/
+                  * used-mask derived cache. apply_
+                  * render_state re-walked layout elems
+                  * for used19 and fetch_oob_guard
+                  * re-derived need_v/need_i/step_i
+                  * (vertex_format+bytes+dxgi bytes+
+                  * append tracking per elem) on every
+                  * draw although elems are set once
+                  * at create on a fresh Res, append-
+                  * resolved before publish, and never
+                  * mutated after. Derived arrays now
+                  * cached in the Res itself (phase372
+                  * class, dies with Res); slot caps/
+                  * verdicts still per draw exact. */
+                 uint64_t guard_cache_hits,
+                          guard_cache_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4887,6 +4903,18 @@ static inline uint32_t ac4_metal_guard_step(
         uint32_t cur,uint32_t rate){
     if(!rate) rate=1;
     return (!cur||rate<cur)?rate:cur; }
+/* phase374: one elem's guard derivations, exactly
+ * fetch_oob_guard/apply_render_state's prior per-draw
+ * updates (need max, append-next, used-mask bit). */
+static inline uint32_t ac4_metal_guard_need_update(
+        uint32_t need,uint32_t end){
+    return end>need?end:need; }
+static inline uint32_t ac4_metal_guard_append_next(
+        uint32_t offset,uint32_t abytes,uint32_t prev){
+    return (offset==0xffffffffu?prev:offset)+abytes; }
+static inline uint32_t ac4_metal_guard_used_update(
+        uint32_t mask,uint32_t slot){
+    return mask|(1u<<ac4_metal_guard_slot(slot)); }
 static inline int ac4_metal_fetch_oob(
         int64_t lo,int64_t hi,uint64_t capacity){
     /* hi exclusive */

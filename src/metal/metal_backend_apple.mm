@@ -183,6 +183,11 @@ struct Res {
     bool blend_words_hash_valid = false;
     uint32_t layout_need[16] = {};
     bool layout_need_valid = false;
+    /* Phase374 guard/used derived cache (same class):
+     * need_v/need_i/step_i + used-mask from elems. */
+    uint32_t guard_need_v[16] = {}, guard_need_i[16] = {},
+             guard_step_i[16] = {}, guard_used_mask = 0;
+    bool guard_valid = false;
     id<MTLDepthStencilState> depth_state = nil;
     id<MTLSamplerState> sampler_state = nil;
     /* constant-buffer ring binding recorded at Unmap */
@@ -3755,6 +3760,42 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
     }
     G.stats.lens_binds++;
 }
+/* Phase374: lazy-fill the layout Res guard/used cache
+ * with the exact derivations apply_render_state (used19)
+ * and fetch_oob_guard (need_v/need_i/step_i, phase122/123
+ * append/slot/step rules) ran per draw. Elems immutable
+ * after publish, cache dies with the Res. */
+void ensure_layout_guard_cache(const ResPtr &layout) {
+    if (!layout) return;
+    if (ac4_metal_derived_cache_hit(layout->guard_valid)) {
+        G.stats.guard_cache_hits++; return; }
+    G.stats.guard_cache_miss++;
+    uint32_t append_next[32] = {};
+    for (auto &e : layout->elems) {
+        uint32_t bytes = vertex_format_bytes(vertex_format(e.format));
+        if (!bytes) bytes = 16;
+        uint32_t raw = e.slot < 32u ? e.slot : 31u;
+        uint32_t end = ac4_metal_guard_elem_end(
+            e.offset, bytes, append_next[raw]);
+        uint32_t abytes = ac4_metal_dxgi_vertex_bytes(e.format);
+        if (!abytes) abytes = 16;
+        append_next[raw] = ac4_metal_guard_append_next(
+            e.offset, abytes, append_next[raw]);
+        uint32_t slot = ac4_metal_guard_slot(e.slot);
+        layout->guard_used_mask = ac4_metal_guard_used_update(
+            layout->guard_used_mask, e.slot);
+        if (e.slot_class == 1) {
+            layout->guard_need_i[slot] =
+                ac4_metal_guard_need_update(
+                    layout->guard_need_i[slot], end);
+            layout->guard_step_i[slot] = ac4_metal_guard_step(
+                layout->guard_step_i[slot], e.step_rate);
+        } else layout->guard_need_v[slot] =
+            ac4_metal_guard_need_update(
+                layout->guard_need_v[slot], end);
+    }
+    layout->guard_valid = true;
+}
 void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                         id<MTLRenderPipelineState> pso,
                         const ResPtr &vsh_in, const ResPtr &psh_in,
@@ -4174,12 +4215,10 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
        * zero placeholder for used slots with no valid VB. */
       ResPtr layout19 = (c.layout_res_h == c.layout)
           ? c.layout_res : find_res(c.layout); /* no cache-hit inflation */
-      if (layout19) for (auto &e : layout19->elems)
-          /* Phase122: descriptor clamps slot>=16 to 15, so
-           * buffer15 is used even if no slot15 elem exists;
-           * without this a missing VB15 left a stale buffer
-           * bound at 15 for the clamped attribute. */
-          used19 |= 1u << ac4_metal_guard_slot(e.slot);
+      /* Phase374: used-mask cached in layout Res; the
+       * phase122 clamp (slot>=16 -> 15) is in the fill. */
+      ensure_layout_guard_cache(layout19);
+      if (layout19) used19 = layout19->guard_used_mask;
       for (int slot = 0; slot < 16; slot++) {
         if (!(used19 & (1u << slot))) continue;
         if (c.vb[slot].h) continue;
@@ -4538,7 +4577,9 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
                      const ResPtr &vsh) {
     ResPtr layout = (c.layout_res_h == c.layout)
         ? c.layout_res : find_res(c.layout);
-    uint32_t need_v[16] = {}, need_i[16] = {}, step_i[16] = {};
+    uint32_t generic_need_v[16] = {}, zero16[16] = {};
+    const uint32_t *need_v = zero16, *need_i = zero16,
+                   *step_i = zero16; /* phase374 */
     uint32_t generic_stride = 0; /* phase359 */
     if (!layout || layout->elems.empty()) {
         /* Phase359: no layout elems = generic descriptor
@@ -4555,33 +4596,17 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
                ? (uint32_t)vsh->fn.vertexAttributes.count : 0);
         generic_stride = ac4_metal_generic_vb_stride(attrs);
         if (!generic_stride) return false;
-        need_v[0] = generic_stride;
+        generic_need_v[0] = generic_stride;
+        need_v = generic_need_v;
         G.stats.generic_vb_draws++;
-    }
-    /* Phase122: mirror descriptor geometry (see header):
-     * slot clamped to 15, append offsets resolved in elem
-     * order with the same next[] tracking as
-     * ac4_metal_resolve_append (raw slot clamped to 31,
-     * DXGI bytes). Was: slot>=16 skipped, append = 0. */
-    uint32_t append_next[32] = {};
-    if (!generic_stride) for (auto &e : layout->elems) {
-        uint32_t bytes = vertex_format_bytes(vertex_format(e.format));
-        if (!bytes) bytes = 16;
-        uint32_t raw = e.slot < 32u ? e.slot : 31u;
-        uint32_t end = ac4_metal_guard_elem_end(
-            e.offset, bytes, append_next[raw]);
-        uint32_t abytes = ac4_metal_dxgi_vertex_bytes(e.format);
-        if (!abytes) abytes = 16;
-        append_next[raw] = (e.offset == 0xffffffffu
-            ? append_next[raw] : e.offset) + abytes;
-        uint32_t slot = ac4_metal_guard_slot(e.slot);
-        if (e.slot_class == 1) {
-            need_i[slot] = std::max(need_i[slot], end);
-            /* Phase123: min rate = largest instance span
-             * (descriptor stepRate is last-wins per slot). */
-            step_i[slot] = ac4_metal_guard_step(step_i[slot],
-                                                e.step_rate);
-        } else need_v[slot] = std::max(need_v[slot], end);
+    } else {
+        /* Phase374: need_v/need_i/step_i cached in the
+         * layout Res (phase122/123 derivations in the
+         * fill); slot caps below still per draw exact. */
+        ensure_layout_guard_cache(layout);
+        need_v = layout->guard_need_v;
+        need_i = layout->guard_need_i;
+        step_i = layout->guard_step_i;
     }
     auto slot_cap = [&](int slot, uint32_t need) -> uint64_t {
         if (!need) return AC4_VB_UNGUARDED;

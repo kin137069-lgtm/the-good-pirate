@@ -3104,5 +3104,12 @@ int main(void){
  assert(ac4_metal_eff_hash_hit(1,0,1,1)==0);
  assert(ac4_metal_eff_hash_hit(1,1,0,1)==0);
  assert(ac4_metal_eff_hash_hit(1,1,1,0)==0);
+ /* phase374 guard/used derived cache updates */
+ assert(ac4_metal_guard_need_update(0,16)==16);
+ assert(ac4_metal_guard_need_update(16,8)==16);
+ assert(ac4_metal_guard_append_next(0xffffffffu,12,28)==40);
+ assert(ac4_metal_guard_append_next(16,12,28)==28);
+ assert(ac4_metal_guard_used_update(0,3)==(1u<<3));
+ assert(ac4_metal_guard_used_update(1u<<3,20)==((1u<<3)|(1u<<15)));
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
