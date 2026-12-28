@@ -1483,6 +1483,13 @@ int main(void){
  assert(ac4_metal_getnameinfo_salen_ok(128)==1);
  assert(ac4_metal_getnameinfo_salen_ok(15)==0);
  assert(ac4_metal_getnameinfo_salen_ok(0)==0);
+ /* phase321 getnameinfo-flags: documented NI_* subset
+  * kept, unknown bits not ok. */
+ assert(ac4_metal_getnameinfo_flags_ok(0)==1);
+ assert(ac4_metal_getnameinfo_flags_ok(0x02)==1);
+ assert(ac4_metal_getnameinfo_flags_ok(0x1f)==1);
+ assert(ac4_metal_getnameinfo_flags_ok(0x20)==0);
+ assert(ac4_metal_getnameinfo_flags_ok(0xffffffffu)==0);
  /* phase308 select-fdset: NULL kept, readable ok,
   * non-NULL unreadable not ok. */
  assert(ac4_metal_select_fdset_ok(0,0)==1);

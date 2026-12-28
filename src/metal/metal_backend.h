@@ -3725,6 +3725,20 @@ static inline int ac4_metal_getnameinfo_outs_ok(
 static inline int ac4_metal_getnameinfo_salen_ok(
         uint32_t salen){
     return salen>=16; }
+/* Phase321: getnameinfo checked arg0 sa (phase316),
+ * the declared host/serv spans (phases317-318), that
+ * an output was requested (phase319) and arg1 salen
+ * (phase320), but never arg6 flags: it was ignored,
+ * so unknown flag bits still cleared/wrote host/serv
+ * and returned success 0 (or 11001). Documented
+ * NI_* flags are NOFQDN 0x01, NUMERICHOST 0x02,
+ * NAMEREQD 0x04, NUMERICSERV 0x08 and DGRAM 0x10;
+ * any subset (mask 0x1f) is exact prior, unknown
+ * bits are not ok and must fail WSAEINVAL(10022)
+ * before any write. */
+static inline int ac4_metal_getnameinfo_flags_ok(
+        uint32_t flags){
+    return !(flags&~0x1fu); }
 /* Phase308: select(nfds,readfds,writefds,exceptfds,
  * timeout) (WS2_32 ordinal18) checked the arg4 timeval
  * (phase288) but never arg1-arg3 fd_set pointers: a

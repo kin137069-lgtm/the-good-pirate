@@ -5171,6 +5171,15 @@ void ac4_boot_getnameinfo(Cpu*c){
     if(arg(c,1)<16){
         wsa_error=10022; /* WSAEINVAL */
         ret_s(c,10022,7); return; }
+    /* phase321: ac4_metal_getnameinfo_flags_ok inlined;
+     * arg6 flags was ignored, so unknown bits outside
+     * the documented NI_* mask 0x1f still cleared/wrote
+     * host/serv and returned success or 11001. Any
+     * documented subset exact prior; unknown bits
+     * WSAEINVAL before any write. */
+    if(arg(c,6)&~0x1fu){
+        wsa_error=10022; /* WSAEINVAL */
+        ret_s(c,10022,7); return; }
     if(host&&hostlen) put_str(c,host,"",hostlen);
     if(serv&&servlen) put_str(c,serv,"",servlen);
     if(mem_r16(c,sa)!=2){ wsa_error=11001;
