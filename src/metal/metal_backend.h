@@ -3968,6 +3968,20 @@ static inline int ac4_metal_getaddrinfo_flags_ok(
         int32_t flags){
     return !(flags&~0x7cd07)&&
            !((flags&0x20000)&&(flags&0x02)); }
+/* Phase340: getaddrinfo never checked the hints
+ * tail fields ai_addrlen/ai_canonname/ai_addr/
+ * ai_next, which the documented hints contract
+ * requires to be zero/NULL; nonzero values were
+ * ignored and a loopback success returned,
+ * although the documented error is
+ * EAI_BADFLAGS/WSAEINVAL(10022). No hints, a
+ * hints tail not fully readable and an all-zero
+ * tail are exact prior; any other readable tail
+ * is not ok and must fail 10022 before alloc. */
+static inline int ac4_metal_getaddrinfo_tail_ok(
+        uint32_t addrlen,uint32_t canonname,
+        uint32_t addr,uint32_t next){
+    return !addrlen&&!canonname&&!addr&&!next; }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the

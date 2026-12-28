@@ -1042,3 +1042,6 @@ getaddrinfo hints protocol bound (hints ai_protocol outside 0..255 now WSAEPROTO
 
 ## Phase 339 local status (2026-12-28)
 getaddrinfo hints flags bound (unknown AI_* bits / FQDN+CANONNAME now EAI_BADFLAGS 10022, *res cleared, before alloc, was loopback success), no-hints/documented-flags exact prior, local only NO IPA/push. Host test PASS incl 6 phase339 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase339_local.md.
+
+## Phase 340 local status (2026-12-28)
+getaddrinfo hints tail bound (nonzero ai_addrlen/ai_canonname/ai_addr/ai_next now EAI_BADFLAGS 10022, *res cleared, before alloc, was loopback success), no-hints/all-zero-tail exact prior, local only NO IPA/push. Host test PASS incl 5 phase340 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase340_local.md.

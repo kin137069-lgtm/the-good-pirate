@@ -5192,6 +5192,23 @@ void ac4_boot_getaddrinfo(Cpu*c){
         mem_w32(c,arg(c,3),0);
         wsa_error=10022; /* EAI_BADFLAGS */
         ret_s(c,10022,4); return; }
+    /* phase340: ac4_metal_getaddrinfo_tail_ok
+     * inlined; hints ai_addrlen/ai_canonname/
+     * ai_addr/ai_next (+16..+28) must be zero/NULL
+     * in the documented hints contract but were
+     * never checked, so nonzero values were ignored
+     * and loopback success returned. No hints /
+     * tail not fully readable / all-zero tail exact
+     * prior; other readable tail
+     * EAI_BADFLAGS/WSAEINVAL(10022), *res cleared
+     * (slot proven readable phase315), before
+     * alloc. */
+    if(arg(c,2)&&gok(c,arg(c,2),32)&&
+       (mem_r32(c,arg(c,2)+16)||mem_r32(c,arg(c,2)+20)||
+        mem_r32(c,arg(c,2)+24)||mem_r32(c,arg(c,2)+28))){
+        mem_w32(c,arg(c,3),0);
+        wsa_error=10022; /* EAI_BADFLAGS */
+        ret_s(c,10022,4); return; }
     char node[128]; node[0]=0;
     if(arg(c,0)) gstr(c,arg(c,0),node,sizeof node);
     uint32_t res=arg(c,3);

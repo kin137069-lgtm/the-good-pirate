@@ -1612,6 +1612,13 @@ int main(void){
  assert(ac4_metal_getaddrinfo_flags_ok(0x08)==0);
  assert(ac4_metal_getaddrinfo_flags_ok(0x20002)==0);
  assert(ac4_metal_getaddrinfo_flags_ok(-1)==0);
+ /* phase340 getaddrinfo-tail: all-zero hints tail
+  * kept, any nonzero tail field not ok. */
+ assert(ac4_metal_getaddrinfo_tail_ok(0,0,0,0)==1);
+ assert(ac4_metal_getaddrinfo_tail_ok(16,0,0,0)==0);
+ assert(ac4_metal_getaddrinfo_tail_ok(0,0x1000,0,0)==0);
+ assert(ac4_metal_getaddrinfo_tail_ok(0,0,0x1000,0)==0);
+ assert(ac4_metal_getaddrinfo_tail_ok(0,0,0,0x1000)==0);
  /* phase325 wsa-create-event-ready: positive
   * refcount kept, zero/negative not ok. */
  assert(ac4_metal_wsa_create_event_ready_ok(1)==1);

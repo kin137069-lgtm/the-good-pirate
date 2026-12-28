@@ -2385,3 +2385,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 339 local (2026-12-28) - getaddrinfo hints flags bound, NO IPA
 - Local only, no IPA/push. getaddrinfo hints ai_flags unknown bits outside documented AI_* mask 0x7cd07, and AI_FQDN with AI_CANONNAME, now EAI_BADFLAGS/WSAEINVAL(10022), *res cleared, before any alloc (was copied into result, loopback success returned); no hints / unreadable flags word / documented flags exact prior. Host metal_backend_test PASS incl 6 phase339 asserts, bootshims syntax rc0. Storage ~91.69GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase339_local.md. (Tasked next after phase336; parallel phase337/338 landed first, renumbered, none of their work swept.)
+
+## Phase 340 local (2026-12-28) - getaddrinfo hints tail bound, NO IPA
+- Local only, no IPA/push. getaddrinfo hints ai_addrlen/ai_canonname/ai_addr/ai_next nonzero (documented hints contract requires zero/NULL) now EAI_BADFLAGS/WSAEINVAL(10022), *res cleared, before any alloc (was ignored, loopback success returned); no hints / tail not fully readable / all-zero tail exact prior. Host metal_backend_test PASS incl 5 phase340 asserts, bootshims syntax rc0. Storage ~91.69GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase340_local.md.
