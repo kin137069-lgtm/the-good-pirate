@@ -874,3 +874,6 @@ getsockname namelen out bound (non-NULL unreadable arg2 namelen now WSAEFAULT 10
 
 ## Phase 283 local status (2026-12-28)
 getpeername namelen out bound (non-NULL unreadable arg2 namelen now WSAEFAULT 10014, was unchecked then WSAENETDOWN), NULL/readable exact prior, local only NO IPA/push. Host test PASS incl 5 phase283 asserts, bootshims syntax rc0, storage ~91.70GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase283_local.md.
+
+## Phase 284 local status (2026-12-28)
+accept addrlen out bound (non-NULL unreadable arg2 addrlen now WSAEFAULT 10014, was unchecked then WSAENETDOWN), NULL/readable exact prior, local only NO IPA/push. Host test PASS incl 5 phase284 asserts, bootshims syntax rc0, storage ~91.70GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase284_local.md.

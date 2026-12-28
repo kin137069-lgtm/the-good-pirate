@@ -2217,3 +2217,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 283 local (2026-12-28) - getpeername namelen out bound, NO IPA
 - Local only, no IPA/push. getpeername non-NULL unreadable arg2 namelen now WSAEFAULT(10014)/SOCKET_ERROR, nothing written (was generic WSA_FAIL, never checked, then WSAENETDOWN returned, caller garbage as peer name length, same optional-out pattern phases263-282 fixed); NULL/readable exact prior. Host metal_backend_test PASS incl 5 phase283 asserts, bootshims syntax rc0. Storage ~91.70GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase283_local.md. (Tasked next after phase281; parallel phase282 cb1a867 landed first.)
+
+## Phase 284 local (2026-12-28) - accept addrlen out bound, NO IPA
+- Local only, no IPA/push. accept non-NULL unreadable arg2 addrlen now WSAEFAULT(10014)/SOCKET_ERROR, nothing written (was generic WSA_FAIL, never checked, then WSAENETDOWN returned, caller garbage as accepted-address length, same optional-out pattern phases263-283 fixed); NULL/readable exact prior. Host metal_backend_test PASS incl 5 phase284 asserts, bootshims syntax rc0. Storage ~91.70GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase284_local.md. (Tasked as phase283; parallel phase283 e2c93ae was editing at start, waited and renumbered.)

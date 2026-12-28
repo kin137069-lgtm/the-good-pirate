@@ -4790,7 +4790,17 @@ void ac4_boot_WS2_32_Ordinal151(Cpu*c){ /* __WSAFDIsSet(fd,fd_set*) */
 #define WSA_FAIL(name,n) void ac4_boot_##name(Cpu*c){ \
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,n); return; } \
     wsa_error=10050; ret_s(c,SOCKET_ERROR,n); }
-WSA_FAIL(WS2_32_Ordinal1,3)  /* accept */
+void ac4_boot_WS2_32_Ordinal1(Cpu*c){ /* accept */
+    /* phase284: ac4_metal_accept_len_ok inlined;
+     * (s,addr,addrlen): a non-NULL unreadable arg2 was
+     * never checked, then WSAENETDOWN returned.
+     * NULL/readable exact prior; non-NULL unreadable
+     * WSAEFAULT. */
+    if(arg(c,2)&&!gok(c,arg(c,2),4)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,3); return; }
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,3); return; }
+    wsa_error=10050; ret_s(c,SOCKET_ERROR,3); }
 WSA_FAIL(WS2_32_Ordinal2,3)  /* bind */
 WSA_FAIL(WS2_32_Ordinal4,3)  /* connect */
 void ac4_boot_WS2_32_Ordinal5(Cpu*c){ /* getpeername */

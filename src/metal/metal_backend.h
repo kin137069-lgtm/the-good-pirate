@@ -3246,6 +3246,17 @@ static inline int ac4_metal_getsockname_len_ok(
 static inline int ac4_metal_getpeername_len_ok(
         uint32_t lenp,int out_ok){
     return !lenp||out_ok; }
+/* Phase284: accept(s,addr,addrlen) was a generic
+ * WSA_FAIL (WS2_32 ordinal1): a non-NULL unreadable arg2
+ * addrlen was never checked and WSAENETDOWN(10050) still
+ * returned, so the caller read its own garbage as the
+ * accepted-address length, same optional-out pattern
+ * phases263-283 fixed. NULL and a readable 4-byte out are
+ * exact prior; a non-NULL unreadable out is not ok and
+ * must fail WSAEFAULT(10014), nothing written. */
+static inline int ac4_metal_accept_len_ok(
+        uint32_t lenp,int out_ok){
+    return !lenp||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */
