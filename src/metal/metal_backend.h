@@ -3172,6 +3172,19 @@ static inline int ac4_metal_adapters_size_ok(
 static inline int ac4_metal_wsa_overlapped_outs_ok(
         uint32_t cbp,int cb_ok,uint32_t flagsp,int flags_ok){
     return cbp&&cb_ok&&flagsp&&flags_ok; }
+/* Phase302: WSAGetOverlappedResult(s,lpOverlapped,
+ * lpcbTransfer,fWait,lpdwFlags) checked arg2/arg4 outs
+ * (phase277) but arg1 lpOverlapped, a required pointer,
+ * was never checked: NULL or a pointer whose first word
+ * does not fit guest memory still wrote both outs and
+ * returned WSA_IO_INCOMPLETE(996) instead of WSAEFAULT,
+ * same required-pointer pattern phases275-301 fixed. A
+ * readable lpOverlapped is exact prior (0/0 written,
+ * 996); NULL/unreadable is not ok and must fail
+ * WSAEFAULT(10014) with nothing written. */
+static inline int ac4_metal_wsa_overlapped_ptr_ok(
+        uint32_t ovp,int out_ok){
+    return ovp&&out_ok; }
 /* Phase278: WSASendTo(s,lpBuffers,dwBufferCount,
  * lpNumberOfBytesSent,dwFlags,...) wrote its bytes-sent
  * zero to arg4 (the dwFlags input value, silently skipped

@@ -5077,6 +5077,15 @@ void ac4_boot_WSAGetOverlappedResult(Cpu*c){
          arg(c,4)&&gok(c,arg(c,4),4))){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,0,5); return; }
+    /* phase302: ac4_metal_wsa_overlapped_ptr_ok inlined;
+     * arg1 lpOverlapped is a required pointer but was
+     * never checked, then both outs written and 996
+     * returned. Readable arg1 exact prior; NULL or
+     * first word not fitting guest WSAEFAULT before any
+     * write (gok rejects NULL and overflow). */
+    if(!arg(c,1)||!gok(c,arg(c,1),4)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,0,5); return; }
     mem_w32(c,arg(c,2),0); /* cbTransferred */
     mem_w32(c,arg(c,4),0); /* flags */
     wsa_error=996; /* WSA_IO_INCOMPLETE */
