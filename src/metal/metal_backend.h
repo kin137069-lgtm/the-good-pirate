@@ -1321,6 +1321,16 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * sets << draws. Cached at CT_SAMPLER set,
                   * cleared release/replace like om_uav. */
                  uint64_t samp_res_cache_hits, samp_res_cache_miss;
+                 /* phase366 (appended): SRV Res+owner cache.
+                  * bind_srv_sampler tex_of+buf_of+
+                  * buf_view_offset did 3-5 finds per
+                  * declared slot on every bind-plan miss,
+                  * class loops re-tex_of'd the same slots,
+                  * CS loop all 31 slots/dispatch. Cached
+                  * at CT_SRV set, cleared release/replace
+                  * like om_uav/sampler; view-owner falls
+                  * back to tex_of/buf_of recursion. */
+                 uint64_t srv_res_cache_hits, srv_res_cache_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4691,6 +4701,11 @@ static inline int ac4_metal_eff_first_is_ds(uint32_t nrtv){
  * path exact prior). */
 static inline int ac4_metal_samp_cache_hit(uint64_t cached_h,
         uint64_t h){ return h && cached_h==h; }
+/* phase366: cached SRV Res+owner usable iff handle live
+ * and owner is not itself a view (tex_of/buf_of recurse
+ * past a view owner; one-level derivation would differ). */
+static inline int ac4_metal_srv_cache_usable(uint64_t h,
+        int owner_is_view){ return h && !owner_is_view; }
 static inline uint64_t ac4_metal_buf_view_off(
         uint32_t first_elem,uint32_t stride,uint64_t guest_len){
     uint64_t off=(uint64_t)first_elem*stride;

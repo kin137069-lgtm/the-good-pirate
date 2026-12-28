@@ -1118,3 +1118,6 @@ Keep the passes, speed them up (Hamza): EffRT resolved-tex reuse (RT/DS tex_of'd
 
 ## Phase 365 local status (2026-12-28)
 Keep the passes, speed them up (Hamza): sampler Res cache (sampler state find_res'd per slot on bind-plan misses, cmp scans and all 16 CS slots per dispatch; now cached at set time per ctx, cleared release/replace, counter samp). No pass removed, phase229/356-364 guarded, host PASS incl 4 asserts, storage ~91.71GB/100GB, NO IPA/push (Hamza choice pending), phone unproven. See build/boot/phase365_local.md.
+
+## Phase 366 local status (2026-12-28)
+Keep the passes, speed them up (Hamza): SRV Res+owner cache (bind_srv_sampler/class loops/CS loop re-resolved SRV handles 3-5 finds/slot; now cached at CT_SRV set, cleared release/replace, owner-is-view fallback exact prior, counter srv). No pass removed, phase229/356-365 guarded, host PASS incl 4 asserts, apple.mm syntax rc0, storage ~91.71GB/100GB, NO IPA/push (choice pending), phone unproven. See build/boot/phase366_local.md.
