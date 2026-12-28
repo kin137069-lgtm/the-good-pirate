@@ -2792,6 +2792,16 @@ static inline int ac4_metal_semaphore_release_ok(
 static inline int ac4_metal_lockfileex_args_ok(
         uint32_t flags,uint32_t reserved){
     return reserved==0u&&(flags&~3u)==0u; }
+/* Phase239: TerminateProcess never read its handle, so
+ * NULL, thread/file handles and garbage all exited this
+ * process. Windows requires a process handle with
+ * PROCESS_TERMINATE access and fails
+ * ERROR_INVALID_HANDLE otherwise; the only process
+ * handle this runtime issues is the GetCurrentProcess
+ * pseudo handle, so that alone terminates (exact prior). */
+static inline int ac4_metal_terminate_process_ok(
+        uint32_t handle){
+    return handle==0xffffffffu; }
 static inline int ac4_metal_sample_mask_class(uint32_t mask){
     if(mask==0xffffffffu) return 0;
     return mask?2:1; }

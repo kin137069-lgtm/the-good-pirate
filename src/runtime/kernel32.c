@@ -3237,6 +3237,12 @@ void ac4_k32_OpenThread(Cpu*c){ uint32_t tid=arg(c,2); uint32_t r=0;
         if(G.handles[i].type==H_THREAD && G.handles[i].tid==tid){ r=0x100u+4u*(uint32_t)i; break; }
     gunlock(); if(!r) set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,r,3); }
 void ac4_k32_TerminateProcess(Cpu*c){
+    /* phase239: ac4_metal_terminate_process_ok inlined;
+     * was any handle (incl NULL/garbage) exiting this
+     * process. Pseudo current-process exact prior. */
+    if(arg(c,0)!=0xffffffffu){
+        set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,2); return; }
     fprintf(stderr,"AC4 TerminateProcess code=%u\n",arg(c,1)); exit((int)arg(c,1)); }
 void ac4_k32_SetErrorMode(Cpu*c){ static uint32_t mode; uint32_t p=mode; mode=arg(c,0); ret_stdcall(c,p,1); }
 void ac4_k32_IsProcessorFeaturePresent(Cpu*c){

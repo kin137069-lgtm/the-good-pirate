@@ -2100,3 +2100,9 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 237 local (2026-12-28) - ReleaseSemaphore count bound, NO IPA
 - Local only, no IPA/push. ReleaseSemaphore now requires lReleaseCount>0 and count+release<=maximum (was zero/negative releases shrinking the count and over-maximum releases silently clamping, both TRUE; invalid now FALSE/87 or FALSE/298 ERROR_TOO_MANY_POSTS, no writes). Valid calls exact prior. Host metal_backend_test PASS incl 10 phase237 asserts, kernel32 syntax rc0. Storage ~91.09GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase237_local.md.
+
+## Phase 238 local (2026-12-28) - LockFileEx flags/reserved bound, NO IPA
+- Local only, no IPA/push. LockFileEx now requires flags subset of 1|2 and dwReserved==0 (was unknown bits dropped, any reserved accepted while taking a lock; reject 87, no lock). Valid calls exact prior. Host metal_backend_test PASS incl 8 phase238 asserts, kernel32 syntax rc0. Storage ~91.10GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase238_local.md. (PLAN/README entry added in phase239; phase238 commit 5a26049 omitted it.)
+
+## Phase 239 local (2026-12-28) - TerminateProcess handle bound, NO IPA
+- Local only, no IPA/push. TerminateProcess now requires the GetCurrentProcess pseudo handle (was any handle incl NULL/garbage exiting this process; invalid now FALSE/6 ERROR_INVALID_HANDLE, no exit). Valid pseudo-handle call exact prior. Host metal_backend_test PASS incl 6 phase239 asserts, kernel32 syntax rc0. Storage ~91.10GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase239_local.md.

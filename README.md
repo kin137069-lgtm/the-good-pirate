@@ -736,3 +736,9 @@ CreateSemaphoreA counts bound (initial>=0, maximum>0, initial<=maximum only, was
 
 ## Phase 237 local status (2026-12-28)
 ReleaseSemaphore count bound (release>0, count+release<=maximum only, was negative releases shrinking the count and over-maximum clamping, both TRUE), valid calls exact prior, local only NO IPA/push. Host test PASS incl 10 phase237 asserts, kernel32 syntax rc0, storage ~91.09GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase237_local.md.
+
+## Phase 238 local status (2026-12-28)
+LockFileEx flags/reserved bound (flags subset of 1|2, dwReserved==0 only, was unknown bits dropped and any reserved accepted), valid calls exact prior, local only NO IPA/push. Host test PASS incl 8 phase238 asserts, kernel32 syntax rc0, storage ~91.10GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase238_local.md.
+
+## Phase 239 local status (2026-12-28)
+TerminateProcess handle bound (GetCurrentProcess pseudo handle only, was any handle incl NULL/garbage exiting this process), valid call exact prior, local only NO IPA/push. Host test PASS incl 6 phase239 asserts, kernel32 syntax rc0, storage ~91.10GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase239_local.md.

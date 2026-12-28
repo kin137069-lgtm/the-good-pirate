@@ -907,6 +907,14 @@ int main(void){
  assert(ac4_metal_lockfileex_args_ok(0xffffffffu,0)==0);
  assert(ac4_metal_lockfileex_args_ok(0,1)==0);
  assert(ac4_metal_lockfileex_args_ok(3,0xffffffffu)==0);
+ /* phase239 TerminateProcess (handle): current-process
+  * pseudo handle only. */
+ assert(ac4_metal_terminate_process_ok(0xffffffffu)==1);
+ assert(ac4_metal_terminate_process_ok(0)==0);
+ assert(ac4_metal_terminate_process_ok(0xfffffffeu)==0);
+ assert(ac4_metal_terminate_process_ok(0x100u)==0);
+ assert(ac4_metal_terminate_process_ok(0x80000000u)==0);
+ assert(ac4_metal_terminate_process_ok(0xffffff00u)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);
