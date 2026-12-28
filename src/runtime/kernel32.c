@@ -2717,8 +2717,15 @@ void ac4_k32_CreateMutexW(Cpu*c){
     ret_stdcall(c,h,3);
 }
 void ac4_k32_CreateSemaphoreA(Cpu*c){
+    /* phase236: ac4_metal_semaphore_counts_ok inlined;
+     * was any initial/maximum pair issuing a handle.
+     * Valid counts exact prior. */
+    int32_t initial=(int32_t)arg(c,1),maximum=(int32_t)arg(c,2);
+    if(!(initial>=0&&maximum>0&&initial<=maximum)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,4); return; }
     glock(); uint32_t h=handle_new(H_SEMAPHORE); Handle*hd=h?handle_get(h):NULL;
-    if(hd){ hd->count=(int32_t)arg(c,1); hd->max_count=(int32_t)arg(c,2); }
+    if(hd){ hd->count=initial; hd->max_count=maximum; }
     gunlock(); if(!h) set_err(c,ERR_NOT_ENOUGH_MEMORY);
     ret_stdcall(c,h,4);
 }

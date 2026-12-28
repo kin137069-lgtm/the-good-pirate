@@ -873,6 +873,17 @@ int main(void){
  assert(ac4_metal_reg_open_arg2_ok(1,8)==0);
  assert(ac4_metal_reg_open_arg2_ok(1,1)==0);
  assert(ac4_metal_reg_open_arg2_ok(1,0xffffffffu)==0);
+ /* phase236 CreateSemaphore counts: initial>=0,
+  * maximum>0, initial<=maximum only. */
+ assert(ac4_metal_semaphore_counts_ok(0,1)==1);
+ assert(ac4_metal_semaphore_counts_ok(1,1)==1);
+ assert(ac4_metal_semaphore_counts_ok(0,2147483647)==1);
+ assert(ac4_metal_semaphore_counts_ok(-1,1)==0);
+ assert(ac4_metal_semaphore_counts_ok(0,0)==0);
+ assert(ac4_metal_semaphore_counts_ok(0,-1)==0);
+ assert(ac4_metal_semaphore_counts_ok(2,1)==0);
+ assert(ac4_metal_semaphore_counts_ok(-2147483647-1,
+        -2147483647-1)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

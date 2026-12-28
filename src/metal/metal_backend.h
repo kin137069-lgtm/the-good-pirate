@@ -2766,6 +2766,14 @@ static inline int ac4_metal_ext_escape_args_ok(int32_t in_bytes,
 static inline int ac4_metal_reg_open_arg2_ok(int create,
         uint32_t arg2){
     return create?arg2==0u:(arg2==0u||arg2==8u); }
+/* Phase236: CreateSemaphoreA's lInitialCount/lMaximumCount
+ * were never validated, so negative counts, a zero/negative
+ * maximum, or initial above maximum issued a handle whose
+ * count could never satisfy a wait correctly. Documented
+ * shape is initial>=0, maximum>0, initial<=maximum. */
+static inline int ac4_metal_semaphore_counts_ok(
+        int32_t initial,int32_t maximum){
+    return initial>=0&&maximum>0&&initial<=maximum; }
 static inline int ac4_metal_sample_mask_class(uint32_t mask){
     if(mask==0xffffffffu) return 0;
     return mask?2:1; }
