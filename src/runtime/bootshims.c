@@ -5149,7 +5149,16 @@ void ac4_boot_getaddrinfo(Cpu*c){
     int res_ok=gok(c,res,4);
     if(ai&&sa&&res_ok) mem_w32(c,res,ai);
     ret_s(c,(ai&&sa&&res_ok)?0:11001,4); } /* phase164 */
-void ac4_boot_freeaddrinfo(Cpu*c){ ret_s(c,0,1); }
+void ac4_boot_freeaddrinfo(Cpu*c){
+    /* phase333: ac4_metal_freeaddrinfo_ready_ok
+     * inlined; no wsa_ready check, so before
+     * WSAStartup (or after last WSACleanup) the
+     * call silently succeeded with stale last-error
+     * instead of WSANOTINITIALISED. Initialised
+     * exact prior; uninitialised wsa_ready sets
+     * 10093 (void return kept). */
+    (void)wsa_ready(c);
+    ret_s(c,0,1); }
 void ac4_boot_getnameinfo(Cpu*c){
     /* (sa, salen, host, hostlen, serv, servlen, flags): numeric
      * formatting for AF_INET; buffers always written/cleared. */

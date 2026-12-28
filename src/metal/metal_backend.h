@@ -3870,6 +3870,19 @@ static inline int ac4_metal_wsa_overlapped_ready_ok(
 static inline int ac4_metal_wsa_sendrecv_ready_ok(
         int refcount){
     return refcount>0; }
+/* Phase333: freeaddrinfo never checked Winsock
+ * initialisation, unlike getaddrinfo (phase326)
+ * and the other socket ops (wsa_ready): before
+ * any successful WSAStartup (or after the last
+ * WSACleanup) it silently succeeded with a stale
+ * last-error, although the documented error then
+ * is WSANOTINITIALISED(10093) via WSAGetLastError
+ * (void return kept). A positive startup refcount
+ * is exact prior; zero/negative is not ok and
+ * must set WSANOTINITIALISED. */
+static inline int ac4_metal_freeaddrinfo_ready_ok(
+        int refcount){
+    return refcount>0; }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the
