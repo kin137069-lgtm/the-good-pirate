@@ -3206,6 +3206,18 @@ int main(void){
  assert(ac4_metal_cs_plan_slot_ok(9,9,0,0,0)==0);
  assert(ac4_metal_cs_plan_slot_ok(9,9,1,1,0)==0);
  assert(ac4_metal_cs_plan_slot_ok(9,9,1,0,1)==0);
+ /* phase389 CS tail-plan skip + covered ranges */
+ assert(ac4_metal_cstail_plan_hit(1,1,1,7,7)==1);
+ assert(ac4_metal_cstail_plan_hit(0,1,1,7,7)==0);
+ assert(ac4_metal_cstail_plan_hit(1,0,1,7,7)==0);
+ assert(ac4_metal_cstail_plan_hit(1,1,0,7,7)==0);
+ assert(ac4_metal_cstail_plan_hit(1,1,1,7,8)==0);
+ assert(ac4_metal_cstail_covered(0,31)==1);
+ assert(ac4_metal_cstail_covered(30,31)==1);
+ assert(ac4_metal_cstail_covered(31,31)==0);
+ assert(ac4_metal_cstail_covered(-1,31)==0);
+ assert(ac4_metal_cstail_covered(15,16)==1);
+ assert(ac4_metal_cstail_covered(16,16)==0);
  /* phase382 bind-plan generation shortcut hit */
  assert(ac4_metal_bp_gen_hit(1,1,1,1,7,7)==1);
  assert(ac4_metal_bp_gen_hit(0,1,1,1,7,7)==0);

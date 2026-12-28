@@ -703,6 +703,27 @@ struct Global {
     uint64_t cs_plan_replay[9] = {};
     uint64_t cs_plan_gen = 0;
     bool cs_plan_valid = false;
+    /* phase389: last CS tail snapshot (see header).
+     * Live compute encoder only, hit only on a cs-plan
+     * hit; replay = repeat census deltas of the tail
+     * (cc hits, bufinfo, ph class counts, wrong-class,
+     * uav-missing, srv/samp/csuav/class-mask cache
+     * hits, lens clamp). Placeholder identities are
+     * compared, not retained (globals own them). */
+    const void *cstail_cs = nullptr;
+    uint32_t cstail_masks[3] = {};
+    bool cstail_parsed = false, cstail_bufinfo = false;
+    int cstail_bufinfo_slot = -1;
+    bool cstail_lens = false, cstail_placeholder = false;
+    uint32_t cstail_class_masks[6] = {};
+    const void *cstail_ph[7] = {};
+    uint32_t cstail_bound[3] = {};
+    uint32_t cstail_srv_vb[15] = {};
+    uint32_t cstail_uav_vb[15] = {};
+    bool cstail_samp_cmp[16] = {};
+    uint64_t cstail_replay[22] = {};
+    uint64_t cstail_gen = 0;
+    bool cstail_valid = false;
     std::atomic<uint64_t> q_keys[8]{};
     std::atomic<uint64_t> q_fault_keys[8]{};
     std::atomic<uint32_t> q_fault_n[8]{};
@@ -1420,6 +1441,7 @@ void end_encoders() {
     G.cb_plan_valid = false; /* phase381 */
     G.fx_plan_valid = false; /* phase383 */
     G.cs_plan_valid = false; /* phase388 */
+    G.cstail_valid = false; /* phase389 */
     @try { if (G.renc) [G.renc endEncoding]; }
     @catch (NSException *e) { fprintf(stderr,"[metal] renc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
     G.renc = nil; G.pass_nrtv = 0; G.pass_dsv = 0;
@@ -6556,9 +6578,11 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
      * replay repeat census + ring/tex-read side effects.
      * Placeholder/bufinfo/class/lens/hazard below still
      * run exact prior. Any change misses exact prior. */
+    bool cs_plan_hit389 = false; /* phase389 tail gate */
     if (ac4_metal_cs_plan_hit(G.cs_plan_valid,
             cs_plan_inputs_same(c, cs),
             G.cs_plan_gen, G.res_gen)) {
+        cs_plan_hit389 = true;
         G.stats.cs_plan_skip++;
         G.stats.res_cache_hits += G.cs_plan_replay[0];
         G.stats.cb_stale_resolves += G.cs_plan_replay[1];
@@ -6654,6 +6678,103 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                    samp_bound, replay388);
     }
     } /* phase388 !cs_plan_hit */
+    /* Phase389 CS tail-plan skip (see header): on a
+     * cs-plan hit with an exact tail snapshot the live
+     * encoder already holds the placeholder/bufinfo/
+     * class/lens state; skip the tail blocks below and
+     * replay the repeat census. Any change misses to
+     * the exact prior tail (fill at its end). */
+    { bool tail_same389 = G.cstail_valid &&
+          G.cstail_cs == (const void*)cs.get() &&
+          G.cstail_masks[0] == cs->slot_buf_mask &&
+          G.cstail_masks[1] == cs->slot_tex_mask &&
+          G.cstail_masks[2] == cs->slot_samp_mask &&
+          G.cstail_parsed == cs->slots_parsed &&
+          G.cstail_bufinfo == cs->bufinfo_count &&
+          G.cstail_bufinfo_slot == cs->bufinfo_slot &&
+          G.cstail_lens == cs->buf_lens &&
+          G.cstail_placeholder == cs->placeholder &&
+          cs->class_mask_valid &&
+          !memcmp(G.cstail_class_masks, cs->class_slot_mask,
+                  sizeof G.cstail_class_masks) &&
+          G.cstail_ph[0] ==
+              (const void*)(__bridge void*)G.placeholder_tex &&
+          G.cstail_ph[1] == (const void*)(__bridge void*)
+              G.placeholder_depth_tex &&
+          G.cstail_ph[2] == (const void*)(__bridge void*)
+              G.placeholder_cmp_sampler &&
+          G.cstail_ph[3] == (const void*)(__bridge void*)
+              G.placeholder_tex3d &&
+          G.cstail_ph[4] == (const void*)(__bridge void*)
+              G.placeholder_ms_tex &&
+          G.cstail_ph[5] == (const void*)(__bridge void*)
+              G.placeholder_cube_tex &&
+          G.cstail_ph[6] == (const void*)(__bridge void*)
+              G.placeholder_array_tex &&
+          G.cstail_bound[0] == buf_bound &&
+          G.cstail_bound[1] == tex_bound &&
+          G.cstail_bound[2] == samp_bound;
+      if (tail_same389) for (int i389 = 0; i389 < 15; i389++) {
+          const Res *sr389 = c.srv_res[AC4_STAGE_CS][i389].get();
+          const Res *ur389 = c.cs_uav_res[i389].get();
+          if (G.cstail_srv_vb[i389] !=
+                  (sr389 ? sr389->vdesc.b : 0) ||
+              G.cstail_uav_vb[i389] !=
+                  (ur389 ? ur389->vdesc.b : 0)) {
+              tail_same389 = false; break; } }
+      if (tail_same389) for (int i389 = 0; i389 < 16; i389++) {
+          const Res *sr389 =
+              c.sampler_res[AC4_STAGE_CS][i389].get();
+          if (G.cstail_samp_cmp[i389] !=
+                  (sr389 && sr389->sampler_comparison)) {
+              tail_same389 = false; break; } }
+      if (ac4_metal_cstail_plan_hit(G.cstail_valid,
+              cs_plan_hit389, tail_same389,
+              G.cstail_gen, G.res_gen)) {
+          G.stats.cstail_plan_skip++;
+          G.stats.cs_bind_hits += G.cstail_replay[0];
+          G.stats.cs_bind_encodes += G.cstail_replay[1];
+          G.stats.cs_ph_binds += G.cstail_replay[2];
+          G.stats.cs_bind_calls += G.cstail_replay[3];
+          G.stats.cs_bufinfo_real += G.cstail_replay[4];
+          G.stats.ph_depth += G.cstail_replay[5];
+          G.stats.ph_cmp += G.cstail_replay[6];
+          G.stats.ph_tex3d += G.cstail_replay[7];
+          G.stats.ph_ms += G.cstail_replay[8];
+          G.stats.ph_cube += G.cstail_replay[9];
+          G.stats.ph_array += G.cstail_replay[10];
+          G.stats.wrong_class_binds += G.cstail_replay[11];
+          G.stats.uav_missing_dispatch += G.cstail_replay[12];
+          G.stats.srv_res_cache_hits += G.cstail_replay[13];
+          G.stats.srv_res_cache_miss += G.cstail_replay[14];
+          G.stats.samp_res_cache_hits += G.cstail_replay[15];
+          G.stats.samp_res_cache_miss += G.cstail_replay[16];
+          G.stats.cs_uav_cache_hits += G.cstail_replay[17];
+          G.stats.cs_uav_cache_miss += G.cstail_replay[18];
+          G.stats.class_mask_cache_hits += G.cstail_replay[19];
+          G.stats.class_mask_cache_miss += G.cstail_replay[20];
+          G.stats.cs_lens_view_clamp += G.cstail_replay[21];
+      } else {
+      G.stats.cstail_plan_miss++;
+      uint64_t tail_s389[22] = {
+          G.stats.cs_bind_hits, G.stats.cs_bind_encodes,
+          G.stats.cs_ph_binds, G.stats.cs_bind_calls,
+          G.stats.cs_bufinfo_real, G.stats.ph_depth,
+          G.stats.ph_cmp, G.stats.ph_tex3d, G.stats.ph_ms,
+          G.stats.ph_cube, G.stats.ph_array,
+          G.stats.wrong_class_binds,
+          G.stats.uav_missing_dispatch,
+          G.stats.srv_res_cache_hits,
+          G.stats.srv_res_cache_miss,
+          G.stats.samp_res_cache_hits,
+          G.stats.samp_res_cache_miss,
+          G.stats.cs_uav_cache_hits,
+          G.stats.cs_uav_cache_miss,
+          G.stats.class_mask_cache_hits,
+          G.stats.class_mask_cache_miss,
+          G.stats.cs_lens_view_clamp };
+      uint32_t tail_bound389[3] = { buf_bound, tex_bound,
+                                    samp_bound };
     /* 0.97 missing-only placeholders, identical final state.
      * Phase360: cs_ph_binds counts actual encodes only
      * (1.00 ph_srv lesson); cache hits are cs_bind_hits. */
@@ -6825,6 +6946,118 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             G.stats.cs_bind_encodes++;
         }
     }
+      /* phase389 fill: only a cs-plan-hit dispatch whose
+       * tail was pure desired-state hits, all class/
+       * bufinfo slots cs-plan-covered, bufinfo/lens
+       * resolved via cached owner+buf (see header). */
+      { uint64_t tail_d389[22] = {
+            G.stats.cs_bind_hits, G.stats.cs_bind_encodes,
+            G.stats.cs_ph_binds, G.stats.cs_bind_calls,
+            G.stats.cs_bufinfo_real, G.stats.ph_depth,
+            G.stats.ph_cmp, G.stats.ph_tex3d, G.stats.ph_ms,
+            G.stats.ph_cube, G.stats.ph_array,
+            G.stats.wrong_class_binds,
+            G.stats.uav_missing_dispatch,
+            G.stats.srv_res_cache_hits,
+            G.stats.srv_res_cache_miss,
+            G.stats.samp_res_cache_hits,
+            G.stats.samp_res_cache_miss,
+            G.stats.cs_uav_cache_hits,
+            G.stats.cs_uav_cache_miss,
+            G.stats.class_mask_cache_hits,
+            G.stats.class_mask_cache_miss,
+            G.stats.cs_lens_view_clamp };
+        for (int i389 = 0; i389 < 22; i389++)
+            tail_d389[i389] -= tail_s389[i389];
+        bool ok389 = cs_plan_hit389 && cs->class_mask_valid &&
+            !tail_d389[1] && !tail_d389[2] && !tail_d389[3] &&
+            !tail_d389[14] && !tail_d389[16] &&
+            !tail_d389[18] && !tail_d389[20];
+        const std::vector<int> *vecs389[4] = {
+            &cs->depth_tex_slots, &cs->tex3d_tex_slots,
+            &cs->ms_tex_slots, &cs->cube_tex_slots };
+        /* array slots checked with the same limit below */
+        for (int v389 = 0; v389 < 4 && ok389; v389++)
+            for (int slot389 : *vecs389[v389])
+                if (!ac4_metal_cstail_covered(slot389, 31))
+                    ok389 = false;
+        if (ok389) for (int slot389 : cs->array_tex_slots)
+            if (!ac4_metal_cstail_covered(slot389, 31))
+                ok389 = false;
+        if (ok389) for (int slot389 : cs->cmp_sampler_slots)
+            if (!ac4_metal_cstail_covered(slot389, 16))
+                ok389 = false;
+        if (ok389 && cs->bufinfo_count) {
+            if (!ac4_metal_cstail_covered(
+                    cs->bufinfo_slot, 15))
+                ok389 = false;
+            else if (c.cs_uav[cs->bufinfo_slot] &&
+                     !(c.cs_uav_owner[cs->bufinfo_slot] &&
+                       c.cs_uav_owner[cs->bufinfo_slot]->buf))
+                ok389 = false; }
+        if (ok389 && cs->buf_lens) {
+            uint32_t mask389 = cs->slots_parsed
+                ? cs->slot_buf_mask : 0xffffffffu;
+            for (int i389 = 0; i389 < 15 && ok389; i389++) {
+                if (c.srv[AC4_STAGE_CS][i389] &&
+                    (mask389 & (1u << (16 + i389))) &&
+                    !(c.srv_owner[AC4_STAGE_CS][i389] &&
+                      c.srv_owner[AC4_STAGE_CS][i389]->buf))
+                    ok389 = false;
+                if (i389 < 7 && c.cs_uav[i389] &&
+                    (mask389 & (1u << (24 + i389))) &&
+                    !(c.cs_uav_owner[i389] &&
+                      c.cs_uav_owner[i389]->buf))
+                    ok389 = false; } }
+        if (ok389) {
+            G.cstail_cs = (const void*)cs.get();
+            G.cstail_masks[0] = cs->slot_buf_mask;
+            G.cstail_masks[1] = cs->slot_tex_mask;
+            G.cstail_masks[2] = cs->slot_samp_mask;
+            G.cstail_parsed = cs->slots_parsed;
+            G.cstail_bufinfo = cs->bufinfo_count;
+            G.cstail_bufinfo_slot = cs->bufinfo_slot;
+            G.cstail_lens = cs->buf_lens;
+            G.cstail_placeholder = cs->placeholder;
+            memcpy(G.cstail_class_masks, cs->class_slot_mask,
+                   sizeof G.cstail_class_masks);
+            G.cstail_ph[0] =
+                (const void*)(__bridge void*)G.placeholder_tex;
+            G.cstail_ph[1] = (const void*)(__bridge void*)
+                G.placeholder_depth_tex;
+            G.cstail_ph[2] = (const void*)(__bridge void*)
+                G.placeholder_cmp_sampler;
+            G.cstail_ph[3] = (const void*)(__bridge void*)
+                G.placeholder_tex3d;
+            G.cstail_ph[4] = (const void*)(__bridge void*)
+                G.placeholder_ms_tex;
+            G.cstail_ph[5] = (const void*)(__bridge void*)
+                G.placeholder_cube_tex;
+            G.cstail_ph[6] = (const void*)(__bridge void*)
+                G.placeholder_array_tex;
+            for (int i389 = 0; i389 < 3; i389++)
+                G.cstail_bound[i389] = tail_bound389[i389];
+            for (int i389 = 0; i389 < 15; i389++) {
+                const Res *sr389 =
+                    c.srv_res[AC4_STAGE_CS][i389].get();
+                const Res *ur389 = c.cs_uav_res[i389].get();
+                G.cstail_srv_vb[i389] =
+                    sr389 ? sr389->vdesc.b : 0;
+                G.cstail_uav_vb[i389] =
+                    ur389 ? ur389->vdesc.b : 0; }
+            for (int i389 = 0; i389 < 16; i389++) {
+                const Res *sr389 =
+                    c.sampler_res[AC4_STAGE_CS][i389].get();
+                G.cstail_samp_cmp[i389] =
+                    sr389 && sr389->sampler_comparison; }
+            for (int i389 = 0; i389 < 22; i389++)
+                G.cstail_replay[i389] = tail_d389[i389];
+            G.cstail_gen = G.res_gen;
+            G.cstail_valid = true;
+        } else G.cstail_valid = false;
+      }
+      } /* phase389 !cstail_hit */
+    } /* phase389 tail plan */
     note_op(2, cs->fnv, 0);
     G.last_op_kind.store(2); G.last_op_a.store(cs->fnv);
     G.last_op_b.store(0); G.last_op_presents.store(G.stats.presents);
@@ -8157,6 +8390,7 @@ void ac4_metal_shutdown(void) {
     for (int i = 0; i < 8; i++) G.eff_plan_tex[i] = nil;
     G.eff_plan_ds_tex = nil;
     G.cs_plan_valid = false; /* phase388 */
+    G.cstail_valid = false; /* phase389 */
     for (int i = 0; i < 14; i++)
         G.cs_plan_cb_buf[i] = G.cs_plan_cb_note[i] = nil;
     for (int i = 0; i < 31; i++)

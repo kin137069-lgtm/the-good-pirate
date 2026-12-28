@@ -1440,6 +1440,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t eff_plan_skip, eff_plan_miss;
                  /* phase388: CS bind-plan skip */
                  uint64_t cs_plan_skip, cs_plan_miss;
+                 /* phase389: CS tail-plan skip */
+                 uint64_t cstail_plan_skip, cstail_plan_miss;
                  /* phase382: bind-plan generation shortcut */
                  uint64_t bp_gen_skip, bp_gen_miss;
                  /* phase379: recorded-key cache */
@@ -5169,6 +5171,42 @@ static inline int ac4_metal_cs_plan_hit(
         int valid,int inputs_same,
         uint64_t cached_gen,uint64_t gen){
     return valid&&inputs_same&&cached_gen==gen; }
+/* phase389: CS tail-plan skip. Phase388 skipped the
+ * four main bind loops on a repeat dispatch, but the
+ * tail still re-ran every dispatch: missing-only
+ * placeholder masks + cc_set compares, bufinfo count
+ * re-derive, class-placeholder slot scans (srv/uav/
+ * sampler re-resolve + tex class checks) and buf_lens
+ * fill (15 SRV + 7 UAV view lengths), although on a
+ * cs-plan hit the live compute encoder already holds
+ * the exact tail state from the previous dispatch.
+ * Hit requires that cs-plan hit (main inputs + bound
+ * masks proven identical, live encoder only) plus an
+ * exact tail snapshot (CS slot masks/parsed/bufinfo/
+ * lens/placeholder flags, class masks, placeholder
+ * identities, bound masks, view NumElements inputs
+ * the cs-plan does not snapshot, sampler comparison
+ * flags) + res_gen: skip the tail, replay the repeat
+ * census. Filled only on a cs-plan-hit dispatch whose
+ * tail was pure desired-state hits (zero encodes /
+ * placeholder binds / cache misses, so a repeat's
+ * census is identical), every class slot inside the
+ * cs-plan-covered ranges (covered() below: tex class
+ * slot <31 = SRV31/UAV15, cmp sampler <16), bufinfo
+ * slot <15, and bufinfo/lens resolutions complete via
+ * cached owner+buf (never the buf_of fallback): any
+ * other shape re-runs the exact prior tail, so a
+ * later create / wider slot is still picked up.
+ * Throttled diagnostic log attempts drop on a hit
+ * (phase388 precedent); encoder state identical. */
+static inline int ac4_metal_cstail_plan_hit(
+        int valid,int cs_plan_hit,int inputs_same,
+        uint64_t cached_gen,uint64_t gen){
+    return valid&&cs_plan_hit&&inputs_same&&
+           cached_gen==gen; }
+static inline int ac4_metal_cstail_covered(
+        int slot,int limit){
+    return slot>=0&&slot<limit; }
 static inline int ac4_metal_cs_plan_slot_ok(
         uint64_t h,uint64_t cached_h,int has_res,
         int view_no_owner,int owner_is_view){
