@@ -846,6 +846,12 @@ void ac4_k32_HeapSize(Cpu*c){
     ret_stdcall(c,mem_r32(c,p-12),3);
 }
 void ac4_k32_LocalAlloc(Cpu*c){ /* LMEM_FIXED only; movable handles = ptr */
+    /* phase247: ac4_metal_local_alloc_flags_ok inlined;
+     * was unknown uFlags bits ignored. LMEM_VALID_FLAGS
+     * 0x0f72 exact prior, else NULL/87, no alloc. */
+    if((arg(c,0)&~0x0f72u)!=0u){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,2); return; }
     uint32_t flags=arg(c,0), size=arg(c,1);
     uint32_t p=heap_alloc_raw(c,size,!!(flags&0x40)); /* LMEM_ZEROINIT */
     if(!p) set_err(c,ERR_NOT_ENOUGH_MEMORY);

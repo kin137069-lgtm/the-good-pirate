@@ -973,6 +973,16 @@ int main(void){
  assert(ac4_metal_heap_flags_ok(8,1)==0);
  assert(ac4_metal_heap_flags_ok(0x1du,0x1du)==1);
  assert(ac4_metal_heap_flags_ok(0x20u,0x1du)==0);
+ /* phase247 local-alloc flags: LMEM_VALID_FLAGS only
+  * (LPTR 0x40, LHND 0x42 valid; MODIFY 0x80 is a
+  * LocalReAlloc flag, unknown bits rejected). */
+ assert(ac4_metal_local_alloc_flags_ok(0)==1);
+ assert(ac4_metal_local_alloc_flags_ok(0x40u)==1);
+ assert(ac4_metal_local_alloc_flags_ok(0x42u)==1);
+ assert(ac4_metal_local_alloc_flags_ok(0x0f72u)==1);
+ assert(ac4_metal_local_alloc_flags_ok(0x80u)==0);
+ assert(ac4_metal_local_alloc_flags_ok(1)==0);
+ assert(ac4_metal_local_alloc_flags_ok(0x80000000u)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

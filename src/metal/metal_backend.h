@@ -2839,6 +2839,14 @@ static inline int ac4_metal_heap_create_ok(
 static inline int ac4_metal_heap_flags_ok(
         uint32_t flags,uint32_t allowed){
     return (flags&~allowed)==0u; }
+/* Phase247: LocalAlloc only ever read LMEM_ZEROINIT(0x40),
+ * so any unknown uFlags bit allocated anyway. Documented
+ * LMEM_VALID_FLAGS is 0x0f72 (MOVEABLE 2, NOCOMPACT 0x10,
+ * NODISCARD 0x20, ZEROINIT 0x40, DISCARDABLE 0xf00);
+ * LMEM_FIXED is 0. Valid flags exact prior. */
+static inline int ac4_metal_local_alloc_flags_ok(
+        uint32_t flags){
+    return (flags&~0x0f72u)==0u; }
 /* Phase244: HeapAlloc/Free/ReAlloc/Size likewise never
  * read the heap handle; same issued-heap set as phase243
  * (ac4_metal_heap_handle_ok below) now gates all four,
