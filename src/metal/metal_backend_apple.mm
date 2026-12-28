@@ -173,6 +173,16 @@ struct Res {
     /* state */
     int state_kind = 0; std::vector<uint32_t> words;
     BlendParsed blend; RasterParsed raster;
+    /* Phase372 derived pipeline-key cache: words/elems
+     * are assigned once at create on this fresh Res and
+     * never mutated after publish (grep-proven), so the
+     * cached derivations die with the Res; a replace
+     * creates a new Res with valid=false. No release/
+     * replace sweep needed or wanted. */
+    uint32_t blend_words_hash = 0;
+    bool blend_words_hash_valid = false;
+    uint32_t layout_need[16] = {};
+    bool layout_need_valid = false;
     id<MTLDepthStencilState> depth_state = nil;
     id<MTLSamplerState> sampler_state = nil;
     /* constant-buffer ring binding recorded at Unmap */
@@ -4250,7 +4260,19 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     }
     ResPtr blend = cached_res(c.blend_res, c.blend_res_h, c.blend);
     uint32_t words_hash = 0;
-    if (blend) words_hash = hash_words(blend->words.data(), blend->words.size(), words_hash ^ 0xB1);
+    if (blend) { /* phase372: identical hash, cached in Res */
+        if (ac4_metal_derived_cache_hit(
+                blend->blend_words_hash_valid)) {
+            G.stats.pipe_hash_cache_hits++;
+        } else {
+            G.stats.pipe_hash_cache_miss++;
+            blend->blend_words_hash = hash_words(
+                blend->words.data(), blend->words.size(),
+                words_hash ^ 0xB1);
+            blend->blend_words_hash_valid = true;
+        }
+        words_hash = blend->blend_words_hash;
+    }
     /* Phase 74 key dedup (proven 0.72: same vs/ps created 4x in
      * one frame, pipes 151->382): depth/raster state are separate
      * encoder state, NOT part of the pipeline descriptor, so
@@ -4263,12 +4285,25 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         vl.elems = &layout->elems;
         vl.elem_count = layout->elem_count;
         for (int i = 0; i < 16; i++) vl.strides[i] = c.vb[i].stride;
-        uint32_t need[16] = {};
-        for (auto &e : layout->elems) {
-            uint32_t slot = std::min(e.slot, 15u);
-            need[slot] = std::max(need[slot], e.offset +
-                vertex_format_bytes(vertex_format(e.format)));
+        /* phase372: need[16] derived once per layout Res,
+         * identical values; eff/stride census below still
+         * runs per draw exact prior. */
+        if (ac4_metal_derived_cache_hit(
+                layout->layout_need_valid)) {
+            G.stats.pipe_hash_cache_hits++;
+        } else {
+            G.stats.pipe_hash_cache_miss++;
+            for (auto &e : layout->elems) {
+                uint32_t slot = std::min(e.slot, 15u);
+                layout->layout_need[slot] =
+                    ac4_metal_layout_need_update(
+                        layout->layout_need[slot], e.offset,
+                        vertex_format_bytes(
+                            vertex_format(e.format)));
+            }
+            layout->layout_need_valid = true;
         }
+        const uint32_t *need = layout->layout_need;
         uint32_t eff[16] = {};
         for (int i = 0; i < 16; i++) if (need[i]) {
             uint32_t st = vl.strides[i] ? vl.strides[i] : need[i];

@@ -3091,5 +3091,12 @@ int main(void){
  assert(ac4_metal_clear_res_key(7,8,1,1,9)==0);
  assert(ac4_metal_clear_res_key(7,7,0,1,9)==0);
  assert(ac4_metal_clear_res_key(0,0,1,1,9)==0);
+ /* phase372 derived pipeline-key cache decision */
+ assert(ac4_metal_derived_cache_hit(1)==1);
+ assert(ac4_metal_derived_cache_hit(0)==0);
+ assert(ac4_metal_layout_need_update(0,0,16)==16);
+ assert(ac4_metal_layout_need_update(16,8,4)==16);
+ assert(ac4_metal_layout_need_update(16,16,12)==28);
+ assert(ac4_metal_layout_need_update(28,0,0)==28);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

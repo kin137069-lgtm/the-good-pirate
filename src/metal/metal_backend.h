@@ -1364,6 +1364,19 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * 366/368). Key derived from cached Res,
                   * miss = exact prior res_key. */
                  uint64_t clear_res_cache_hits;
+                 /* phase372 (appended): pipeline-key
+                  * derived cache. pipeline_for_ctx
+                  * re-hashed blend words and re-derived
+                  * layout need[16] from elems on every
+                  * draw (1084 draws worst CB) although
+                  * words/elems are set once at create
+                  * on a fresh Res and never mutated.
+                  * Derived values now cached in the Res
+                  * itself, so release/replace (new Res)
+                  * can never serve stale; stride census
+                  * + eff hash still per draw exact. */
+                 uint64_t pipe_hash_cache_hits,
+                          pipe_hash_cache_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4767,6 +4780,16 @@ static inline uint64_t ac4_metal_clear_res_key(uint64_t cached_h,
         uint64_t h,int has_res,int is_view,uint64_t resource){
     if(!h||cached_h!=h||!has_res) return 0;
     return (is_view&&resource)?resource:h; }
+/* phase372: derived-value cache in Res hit iff the
+ * lazy fill already ran on this Res object. */
+static inline int ac4_metal_derived_cache_hit(int valid){
+    return valid!=0; }
+/* phase372: one layout elem's need contribution,
+ * exactly pipeline_for_ctx's prior per-draw update. */
+static inline uint32_t ac4_metal_layout_need_update(
+        uint32_t need,uint32_t offset,uint32_t fmt_bytes){
+    uint32_t end=offset+fmt_bytes;
+    return end>need?end:need; }
 static inline uint64_t ac4_metal_buf_view_off(
         uint32_t first_elem,uint32_t stride,uint64_t guest_len){
     uint64_t off=(uint64_t)first_elem*stride;

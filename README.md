@@ -1136,3 +1136,6 @@ Keep the passes, speed them up (Hamza, test IPA at phase380): RT/DSV Res+owner c
 
 ## Phase 371 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, test IPA at phase380): pending-clear draw/dispatch scans + CS hazard scan now derive res_key from cached SRV/OM/CS UAV Res (362/366/368) instead of per-slot hash finds (dispatch scan also single key per hit), identical flush/barrier verdicts, miss exact prior, counter clearres. No pass removed, phase229/356-370 guarded, host PASS incl 6 asserts, storage ~92.06GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase371_local.md.
+
+## Phase 372 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, test IPA at phase380): pipeline-key derived cache (pipeline_for_ctx re-hashed blend words + re-derived layout need[16] per draw; now lazy-cached in the Res itself, identical key, stride census/eff hash per draw exact, counter pipehash). No pass removed, phase229/356-371 guarded, host PASS incl 6 asserts, shim errors 21->21, storage ~92.06GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase372_local.md.
