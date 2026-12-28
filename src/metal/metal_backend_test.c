@@ -1371,6 +1371,13 @@ int main(void){
  assert(ac4_metal_accept_addr_ok(0x00100000u,16,1)==1);
  assert(ac4_metal_accept_addr_ok(0x00100000u,16,0)==0);
  assert(ac4_metal_accept_addr_ok(0x00100000u,0xffffffffu,0)==0);
+ /* phase305 getpeername-name: NULL namelen / declared 0
+  * kept, readable span ok, nonzero unfitting not ok. */
+ assert(ac4_metal_getpeername_name_ok(0,16,0)==1);
+ assert(ac4_metal_getpeername_name_ok(0x00100000u,0,0)==1);
+ assert(ac4_metal_getpeername_name_ok(0x00100000u,16,1)==1);
+ assert(ac4_metal_getpeername_name_ok(0x00100000u,16,0)==0);
+ assert(ac4_metal_getpeername_name_ok(0x00100000u,0xffffffffu,0)==0);
  /* phase294 send-buf: len0 kept any ptr, readable
   * span ok, NULL/unfitting span not ok. */
  assert(ac4_metal_send_buf_ok(0,0,0)==1);

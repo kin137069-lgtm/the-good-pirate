@@ -937,3 +937,6 @@ getsockopt optval span bound (nonzero *optlen with NULL/unfitting optval span no
 
 ## Phase 304 local status (2026-12-28)
 accept addr span bound (nonzero *addrlen with NULL/unfitting addr span now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN; phase284 addrlen check kept), NULL addrlen/*addrlen 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase304 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase304_local.md.
+
+## Phase 305 local status (2026-12-28)
+getpeername name span bound (nonzero *namelen with NULL/unfitting name span now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN; phase283 namelen check kept), NULL namelen/*namelen 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase305 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase305_local.md.

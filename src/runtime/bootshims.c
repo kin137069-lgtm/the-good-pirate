@@ -4844,6 +4844,16 @@ void ac4_boot_WS2_32_Ordinal5(Cpu*c){ /* getpeername */
     if(arg(c,2)&&!gok(c,arg(c,2),4)){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,SOCKET_ERROR,3); return; }
+    /* phase305: ac4_metal_getpeername_name_ok inlined;
+     * declared arg1 name span (*arg2 bytes) was never
+     * checked, then WSAENETDOWN returned. NULL namelen /
+     * *namelen 0 / fully readable span exact prior;
+     * nonzero span not fitting guest WSAEFAULT (gok
+     * rejects NULL ptr and overflow). */
+    if(arg(c,2)&&gok(c,arg(c,2),4)&&mem_r32(c,arg(c,2))&&
+       !gok(c,arg(c,1),mem_r32(c,arg(c,2)))){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,3); return; }
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,3); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,3); }
 void ac4_boot_WS2_32_Ordinal6(Cpu*c){ /* getsockname */
