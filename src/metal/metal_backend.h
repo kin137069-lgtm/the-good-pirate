@@ -3172,6 +3172,20 @@ static inline int ac4_metal_adapters_size_ok(
 static inline int ac4_metal_wsa_overlapped_outs_ok(
         uint32_t cbp,int cb_ok,uint32_t flagsp,int flags_ok){
     return cbp&&cb_ok&&flagsp&&flags_ok; }
+/* Phase278: WSASendTo(s,lpBuffers,dwBufferCount,
+ * lpNumberOfBytesSent,dwFlags,...) wrote its bytes-sent
+ * zero to arg4 (the dwFlags input value, silently skipped
+ * for normal flag values) and never wrote arg3
+ * lpNumberOfBytesSent at all, so the caller read its own
+ * garbage as bytes sent; a non-NULL unreadable arg3 was
+ * likewise skipped and WSAENETDOWN(10050) still returned.
+ * NULL (overlapped) and a readable 4-byte out are exact
+ * prior (0 written when readable); a non-NULL unreadable
+ * out is not ok and must fail WSAEFAULT(10014) with
+ * nothing written. */
+static inline int ac4_metal_wsa_sendto_bytes_ok(
+        uint32_t bytesp,int out_ok){
+    return !bytesp||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */

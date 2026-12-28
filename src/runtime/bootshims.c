@@ -4960,7 +4960,16 @@ void ac4_boot_WSASocketA(Cpu*c){
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,6); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,6); }
 void ac4_boot_WSASendTo(Cpu*c){
-    if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),0); /* bytes sent */
+    /* phase278: ac4_metal_wsa_sendto_bytes_ok inlined;
+     * (s,lpBuffers,dwBufferCount,lpNumberOfBytesSent,
+     * dwFlags,...): bytes-sent zero was written to arg4
+     * dwFlags, arg3 never written, and a non-NULL
+     * unreadable arg3 was skipped. NULL/readable exact
+     * prior; non-NULL unreadable WSAEFAULT. */
+    if(arg(c,3)&&!gok(c,arg(c,3),4)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,9); return; }
+    if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),0); /* bytes sent */
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,9); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
 void ac4_boot_WSARecvFrom(Cpu*c){
