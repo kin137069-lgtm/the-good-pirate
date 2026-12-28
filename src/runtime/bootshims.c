@@ -1135,6 +1135,16 @@ static uint32_t reg_open_common(Cpu*c,int create){
      * reject before any key/handle/disposition write. */
     if(create?arg(c,2)!=0u:(arg(c,2)!=0u&&arg(c,2)!=8u)){
         B22(reg_bad); return 87; }
+    /* phase270: ac4_metal_reg_disposition_ok inlined;
+     * was silently skipping a non-NULL unreadable
+     * lpdwDisposition, then creating the key, issuing
+     * a handle and returning ERROR_SUCCESS. NULL and
+     * readable outs exact prior; non-NULL unreadable
+     * now 87 before any key/handle creation. Checked
+     * after bad-out/subkey/path/arg2 errors so those
+     * stay exact. */
+    if(create&&arg(c,8)&&!gok(c,arg(c,8),4)){
+        B22(reg_bad); return 87; }
     int existed=reg_key_exists(path);
     if(create){ B22(reg_create); reg_key_add(path); }
     else B22(reg_open);

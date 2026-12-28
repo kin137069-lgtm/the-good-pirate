@@ -3079,6 +3079,18 @@ static inline int ac4_metal_old_protect_ok(
 static inline int ac4_metal_chars_written_ok(
         uint32_t writtenp,int out_ok){
     return !writtenp||out_ok; }
+/* Phase270: RegCreateKeyExA silently skipped a non-NULL
+ * lpdwDisposition that does not fit guest memory, then
+ * created the key, issued a handle and returned
+ * ERROR_SUCCESS, so the caller never learned whether
+ * the key was created or opened existing (same
+ * optional-out pattern phases263-269 fixed). NULL
+ * (documented optional) and a readable 4-byte out are
+ * exact prior; a non-NULL unreadable out is not ok
+ * and no key/handle must be created. */
+static inline int ac4_metal_reg_disposition_ok(
+        uint32_t dispp,int out_ok){
+    return !dispp||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */

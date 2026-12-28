@@ -832,3 +832,6 @@ VirtualProtect old-protect out bound (non-NULL unreadable lpflOldProtect now 0/8
 
 ## Phase 269 local status (2026-12-28)
 WriteConsoleW chars-written out bound (non-NULL unreadable lpNumberOfCharsWritten now FALSE/87 before any character is written, was skipped then characters written and TRUE returned), NULL/readable/bad-handle/buffer/reserved exact prior, local only NO IPA/push. Host test PASS incl 5 phase269 asserts, kernel32 syntax rc0, storage ~91.63GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase269_local.md.
+
+## Phase 270 local status (2026-12-28)
+RegCreateKeyExA disposition out bound (non-NULL unreadable lpdwDisposition now 87 before any key/handle creation, was skipped then key created, handle issued and ERROR_SUCCESS returned), NULL/readable/open/bad-out/subkey/path/arg2 exact prior, local only NO IPA/push. Host test PASS incl 5 phase270 asserts, bootshims syntax rc0, storage ~91.63GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase270_local.md.
