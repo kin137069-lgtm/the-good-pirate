@@ -1308,6 +1308,16 @@ void ac4_boot_SetPixelFormat(Cpu*c){
 void ac4_boot_ExtEscape(Cpu*c){
     if(!dc_find(arg(c,0))){ B22(gdi_bad);
         ret_s(c,0xffffffffu,6); return; }
+    /* phase235: ac4_metal_ext_escape_args_ok inlined;
+     * was cbInput/cbOutput and both buffers ignored, so
+     * negative sizes or nonzero size with NULL/unreadable
+     * buffer returned 0 (not implemented) not an error.
+     * Valid calls exact prior (0, not implemented). */
+    int32_t in_b=(int32_t)arg(c,2),out_b=(int32_t)arg(c,4);
+    int in_ok=in_b==0||(in_b>0&&gok(c,arg(c,3),(uint32_t)in_b));
+    int out_ok=out_b==0||(out_b>0&&gok(c,arg(c,5),(uint32_t)out_b));
+    if(!(in_b>=0&&out_b>=0&&in_ok&&out_ok)){ B22(gdi_bad);
+        set_last_err(c,87); ret_s(c,0xffffffffu,6); return; }
     ret_s(c,0,6); } /* valid DC, escape not implemented */
 void ac4_boot_GetFileVersionInfoSizeA(Cpu*c){
     if(gok(c,arg(c,1),4)) mem_w32(c,arg(c,1),0); ret_s(c,0,2); }

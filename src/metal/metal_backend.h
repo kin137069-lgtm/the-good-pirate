@@ -2748,6 +2748,16 @@ static inline int ac4_metal_raw_input_list_ok(uint32_t cb_size){
 static inline int ac4_metal_pixel_format_desc_ok(int readable,
         uint32_t n_size,uint32_t n_version){
     return readable&&n_size>=40u&&n_version==1u; }
+/* Phase235: ExtEscape's cbInput/lpszInData/cbOutput/
+ * lpszOutData were never read, so negative sizes or a
+ * nonzero size with a NULL/unreadable buffer returned 0
+ * ("escape not implemented") instead of an error (<0).
+ * Zero sizes need no buffer; valid calls exact prior. */
+static inline int ac4_metal_ext_escape_args_ok(int32_t in_bytes,
+        int in_readable,int32_t out_bytes,int out_readable){
+    return in_bytes>=0&&out_bytes>=0&&
+        (in_bytes==0||in_readable)&&
+        (out_bytes==0||out_readable); }
 /* Phase234: arg2 of RegOpenKeyExA is ulOptions (0 or
  * REG_OPTION_OPEN_LINK=8 only) and arg2 of
  * RegCreateKeyExA is Reserved (documented must be 0);

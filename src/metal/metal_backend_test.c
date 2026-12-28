@@ -853,6 +853,15 @@ int main(void){
  assert(ac4_metal_pixel_format_desc_ok(1,39,1)==0);
  assert(ac4_metal_pixel_format_desc_ok(1,40,0)==0);
  assert(ac4_metal_pixel_format_desc_ok(1,40,2)==0);
+ /* phase235 ExtEscape: sizes non-negative, nonzero size
+  * needs a readable buffer; zero sizes need none. */
+ assert(ac4_metal_ext_escape_args_ok(0,0,0,0)==1);
+ assert(ac4_metal_ext_escape_args_ok(16,1,32,1)==1);
+ assert(ac4_metal_ext_escape_args_ok(16,0,0,0)==0);
+ assert(ac4_metal_ext_escape_args_ok(0,0,32,0)==0);
+ assert(ac4_metal_ext_escape_args_ok(-1,1,0,0)==0);
+ assert(ac4_metal_ext_escape_args_ok(0,0,-1,1)==0);
+ assert(ac4_metal_ext_escape_args_ok(-2147483647-1,0,0,0)==0);
  /* phase234 RegOpen/Create arg2: open ulOptions 0/8,
   * create Reserved 0 only. */
  assert(ac4_metal_reg_open_arg2_ok(0,0)==1);
