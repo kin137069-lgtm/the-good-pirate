@@ -1024,3 +1024,6 @@ WSASendTo/WSARecvFrom initialisation bound (before WSAStartup/after last WSAClea
 
 ## Phase 333 local status (2026-12-28)
 freeaddrinfo initialisation bound (before WSAStartup/after last WSACleanup now WSANOTINITIALISED 10093, void return kept, was silent success with stale last-error), initialised exact prior, local only NO IPA/push. Host test PASS incl 5 phase333 asserts, bootshims syntax rc0, storage ~91.68GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase333_local.md.
+
+## Phase 334 local status (2026-12-28)
+select timeout value bound (negative tv_sec/tv_usec now SOCKET_ERROR/WSAEINVAL 10022 before any write/sleep, was expired-timeout success 0), non-negative exact prior, local only NO IPA/push. Host test PASS incl 5 phase334 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase334_local.md.

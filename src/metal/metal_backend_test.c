@@ -1568,6 +1568,13 @@ int main(void){
  assert(ac4_metal_freeaddrinfo_ready_ok(100)==1);
  assert(ac4_metal_freeaddrinfo_ready_ok(0)==0);
  assert(ac4_metal_freeaddrinfo_ready_ok(-1)==0);
+ /* phase334 select-timeout-value: non-negative
+  * kept, either negative not ok. */
+ assert(ac4_metal_select_timeout_value_ok(0,0)==1);
+ assert(ac4_metal_select_timeout_value_ok(1,500000)==1);
+ assert(ac4_metal_select_timeout_value_ok(0,999999)==1);
+ assert(ac4_metal_select_timeout_value_ok(-1,0)==0);
+ assert(ac4_metal_select_timeout_value_ok(0,-1)==0);
  /* phase325 wsa-create-event-ready: positive
   * refcount kept, zero/negative not ok. */
  assert(ac4_metal_wsa_create_event_ready_ok(1)==1);

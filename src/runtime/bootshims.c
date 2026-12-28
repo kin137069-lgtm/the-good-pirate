@@ -5041,6 +5041,15 @@ void ac4_boot_WS2_32_Ordinal18(Cpu*c){ /* select */
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,SOCKET_ERROR,5); return; }
     uint32_t tv=arg(c,4);
+    /* phase334: ac4_metal_select_timeout_value_ok
+     * inlined; a negative tv_sec/tv_usec was treated
+     * as an expired timeout, zeroed, success 0.
+     * Non-negative exact prior; either negative
+     * WSAEINVAL before any write/sleep. */
+    if(gok(c,tv,8)&&((int32_t)mem_r32(c,tv)<0||
+                     (int32_t)mem_r32(c,tv+4)<0)){
+        wsa_error=10022; /* WSAEINVAL */
+        ret_s(c,SOCKET_ERROR,5); return; }
     if(gok(c,tv,8)){
         int64_t us=(int64_t)(int32_t)mem_r32(c,tv)*1000000+
                    (int32_t)mem_r32(c,tv+4);

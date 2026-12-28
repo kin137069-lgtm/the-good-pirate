@@ -2367,3 +2367,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 333 local (2026-12-28) - freeaddrinfo initialisation bound, NO IPA
 - Local only, no IPA/push. freeaddrinfo before any successful WSAStartup (or after last WSACleanup) now WSANOTINITIALISED(10093) via wsa_ready, void return kept (was silent success with stale last-error: it never checked initialisation, unlike getaddrinfo phase326/other ops); initialised exact prior. Host metal_backend_test PASS incl 5 phase333 asserts, bootshims syntax rc0. Storage ~91.68GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase333_local.md. (Tasked as phase332; parallel phase332 ee13d29 landed first, renumbered, none of its work swept.)
+
+## Phase 334 local (2026-12-28) - select timeout value bound, NO IPA
+- Local only, no IPA/push. select negative tv_sec/tv_usec now SOCKET_ERROR/WSAEINVAL(10022) before any write/sleep (sign was never checked: negative treated as expired timeout, timeval zeroed, success 0 returned; phase288 timeval-span check kept); non-negative exact prior. Host metal_backend_test PASS incl 5 phase334 asserts, bootshims syntax rc0. Storage ~91.69GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase334_local.md. (Tasked next after phase332; parallel phase333 4a02026 already landed, renumbered, none of its work swept.)

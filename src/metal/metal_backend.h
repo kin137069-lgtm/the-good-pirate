@@ -3883,6 +3883,17 @@ static inline int ac4_metal_wsa_sendrecv_ready_ok(
 static inline int ac4_metal_freeaddrinfo_ready_ok(
         int refcount){
     return refcount>0; }
+/* Phase334: select never checked the sign of its
+ * timeval: a negative tv_sec or tv_usec was treated
+ * as an already-expired timeout, the timeval was
+ * zeroed and success 0 returned, although the
+ * documented error for a negative timeout value is
+ * WSAEINVAL(10022). Non-negative sec/usec is exact
+ * prior; either negative is not ok and must fail
+ * WSAEINVAL before any write or sleep. */
+static inline int ac4_metal_select_timeout_value_ok(
+        int32_t sec,int32_t usec){
+    return sec>=0&&usec>=0; }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the
