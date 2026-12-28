@@ -1167,6 +1167,16 @@ void ac4_boot_RegQueryValueExA(Cpu*c){
         if(!v->used||!ci_eq_b(v->path,path)||!ci_eq_b(v->name,name))
             continue;
         B22(reg_query_hit);
+        /* phase273: ac4_metal_reg_type_ok inlined; was
+         * silently skipping a non-NULL unreadable
+         * lpType, then writing size/data and returning
+         * ERROR_SUCCESS/MORE_DATA, so caller never
+         * learned the value type. NULL and readable
+         * outs exact prior; non-NULL unreadable now
+         * 87 before any size/data write on hit path.
+         * Bad-handle/name and not-found exact prior. */
+        if(arg(c,3)&&!gok(c,arg(c,3),4)){
+            B22(reg_bad); ret_s(c,87,6); return; }
         if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),v->type);
         uint32_t cap=gok(c,arg(c,5),4)?mem_r32(c,arg(c,5)):0;
         if(gok(c,arg(c,5),4)) mem_w32(c,arg(c,5),v->len);

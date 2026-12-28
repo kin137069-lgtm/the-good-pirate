@@ -3112,6 +3112,18 @@ static inline int ac4_metal_bytes_read_ok(
 static inline int ac4_metal_bytes_written_ok(
         uint32_t outp,int out_ok){
     return !outp||out_ok; }
+/* Phase273: RegQueryValueExA silently skipped a
+ * non-NULL lpType that does not fit guest memory on a
+ * value hit, then returned ERROR_SUCCESS (or
+ * ERROR_MORE_DATA) after writing size/data, so the
+ * caller never learned the value type (same
+ * optional-out pattern phases263-272 fixed). NULL
+ * (documented optional) and a readable 4-byte out are
+ * exact prior; a non-NULL unreadable out is not ok
+ * and no size/data write must run on the hit path. */
+static inline int ac4_metal_reg_type_ok(
+        uint32_t typep,int out_ok){
+    return !typep||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */
