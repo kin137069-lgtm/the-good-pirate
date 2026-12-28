@@ -1603,6 +1603,15 @@ int main(void){
  assert(ac4_metal_getaddrinfo_protocol_ok(255)==1);
  assert(ac4_metal_getaddrinfo_protocol_ok(256)==0);
  assert(ac4_metal_getaddrinfo_protocol_ok(-1)==0);
+ /* phase339 getaddrinfo-flags: documented AI_*
+  * combinations kept, unknown bits and
+  * FQDN+CANONNAME not ok. */
+ assert(ac4_metal_getaddrinfo_flags_ok(0)==1);
+ assert(ac4_metal_getaddrinfo_flags_ok(0x01)==1);
+ assert(ac4_metal_getaddrinfo_flags_ok(0x40000)==1);
+ assert(ac4_metal_getaddrinfo_flags_ok(0x08)==0);
+ assert(ac4_metal_getaddrinfo_flags_ok(0x20002)==0);
+ assert(ac4_metal_getaddrinfo_flags_ok(-1)==0);
  /* phase325 wsa-create-event-ready: positive
   * refcount kept, zero/negative not ok. */
  assert(ac4_metal_wsa_create_event_ready_ok(1)==1);

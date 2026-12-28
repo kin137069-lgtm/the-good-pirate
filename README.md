@@ -1039,3 +1039,6 @@ shutdown how bound (how outside SD_RECEIVE/SD_SEND/SD_BOTH now WSAEINVAL 10022 o
 
 ## Phase 338 local status (2026-12-28)
 getaddrinfo hints protocol bound (hints ai_protocol outside 0..255 now WSAEPROTONOSUPPORT 10043, *res cleared, before alloc, was loopback success), no-hints/protocol 0..255 exact prior, local only NO IPA/push. Host test PASS incl 5 phase338 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase338_local.md.
+
+## Phase 339 local status (2026-12-28)
+getaddrinfo hints flags bound (unknown AI_* bits / FQDN+CANONNAME now EAI_BADFLAGS 10022, *res cleared, before alloc, was loopback success), no-hints/documented-flags exact prior, local only NO IPA/push. Host test PASS incl 6 phase339 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase339_local.md.

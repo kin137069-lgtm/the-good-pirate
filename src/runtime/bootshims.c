@@ -5175,6 +5175,23 @@ void ac4_boot_getaddrinfo(Cpu*c){
         mem_w32(c,arg(c,3),0);
         wsa_error=10043; /* WSAEPROTONOSUPPORT */
         ret_s(c,10043,4); return; }
+    /* phase339: ac4_metal_getaddrinfo_flags_ok
+     * inlined; hints ai_flags unknown bits (outside
+     * documented AI_* mask 0x7cd07) and FQDN with
+     * CANONNAME were copied into the result and
+     * loopback success returned. No hints /
+     * unreadable flags word / documented flags
+     * exact prior; other readable flags
+     * EAI_BADFLAGS/WSAEINVAL(10022), *res cleared
+     * (slot proven readable phase315), before
+     * alloc. */
+    if(arg(c,2)&&gok(c,arg(c,2),4)&&
+       !(!(mem_r32(c,arg(c,2))&~0x7cd07u)&&
+         !((mem_r32(c,arg(c,2))&0x20000u)&&
+           (mem_r32(c,arg(c,2))&0x02u)))){
+        mem_w32(c,arg(c,3),0);
+        wsa_error=10022; /* EAI_BADFLAGS */
+        ret_s(c,10022,4); return; }
     char node[128]; node[0]=0;
     if(arg(c,0)) gstr(c,arg(c,0),node,sizeof node);
     uint32_t res=arg(c,3);

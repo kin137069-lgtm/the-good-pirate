@@ -3948,6 +3948,26 @@ static inline int ac4_metal_shutdown_how_ok(
 static inline int ac4_metal_getaddrinfo_protocol_ok(
         int32_t protocol){
     return protocol>=0&&protocol<=255; }
+/* Phase339: getaddrinfo never checked hints
+ * ai_flags: unknown flag bits (outside the
+ * documented AI_* mask 0x7cd07: PASSIVE 0x01,
+ * CANONNAME 0x02, NUMERICHOST 0x04, ALL 0x0100,
+ * ADDRCONFIG 0x0400, V4MAPPED 0x0800,
+ * NON_AUTHORITATIVE 0x4000, SECURE 0x8000,
+ * RETURN_PREFERRED_NAMES 0x10000, FQDN
+ * 0x20000, FILESERVER 0x40000), and FQDN set
+ * together with CANONNAME, were copied into the
+ * result and a loopback success returned,
+ * although the documented error is
+ * EAI_BADFLAGS/WSAEINVAL(10022). No hints, an
+ * unreadable ai_flags word and documented flag
+ * combinations are exact prior; any other
+ * readable flags are not ok and must fail 10022
+ * before any alloc. */
+static inline int ac4_metal_getaddrinfo_flags_ok(
+        int32_t flags){
+    return !(flags&~0x7cd07)&&
+           !((flags&0x20000)&&(flags&0x02)); }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the
