@@ -5328,6 +5328,15 @@ static int wsa_event_find(uint32_t h){
     for(int i=0;i<32;i++) if(wsa_events[i].h==h&&h) return i;
     return -1; }
 void ac4_boot_WSACloseEvent(Cpu*c){
+    /* phase328: ac4_metal_wsa_close_event_ready_ok
+     * inlined; no wsa_ready check, so before
+     * WSAStartup (or after last WSACleanup) a live
+     * event was still closed and TRUE returned (bad
+     * handle WSAEINVAL) instead of
+     * WSANOTINITIALISED. Initialised exact prior;
+     * uninitialised wsa_ready fails 10093, nothing
+     * closed. */
+    if(!wsa_ready(c)){ ret_s(c,0,1); return; }
     int i=wsa_event_find(arg(c,0));
     if(i<0){ N24(ws_event_bad); wsa_error=10022;
         ret_s(c,0,1); return; }

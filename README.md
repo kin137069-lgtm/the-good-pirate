@@ -1006,3 +1006,6 @@ getaddrinfo initialisation bound (before WSAStartup/after last WSACleanup now WS
 
 ## Phase 327 local status (2026-12-28)
 getnameinfo initialisation bound (before WSAStartup/after last WSACleanup now WSANOTINITIALISED 10093 before any write, was success 0/11001), initialised exact prior, local only NO IPA/push. Host test PASS incl 5 phase327 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase327_local.md.
+
+## Phase 328 local status (2026-12-28)
+WSACloseEvent initialisation bound (before WSAStartup/after last WSACleanup now FALSE/WSANOTINITIALISED 10093, nothing closed, was TRUE/WSAEINVAL), initialised exact prior, duplicate phase327 getnameinfo-ready definition/asserts removed exactly, local only NO IPA/push. Host test PASS incl 5 phase328 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase328_local.md.
