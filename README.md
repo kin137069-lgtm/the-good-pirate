@@ -892,3 +892,6 @@ select timeval out bound (non-NULL unreadable arg4 timeval now WSAEFAULT 10014 b
 
 ## Phase 289 local status (2026-12-28)
 WSAIoctl out-buffer bound (nonzero cbOutBuffer with NULL/unfitting lpvOutBuffer span now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN), cbOutBuffer 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase289 asserts, bootshims syntax rc0, storage ~91.70GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase289_local.md.
+
+## Phase 290 local status (2026-12-28)
+setsockopt optval span bound (nonzero optlen with NULL/unfitting optval span now WSAEFAULT 10014, was unchecked generic WSA_FAIL then WSAENETDOWN), optlen 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase290 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase290_local.md.

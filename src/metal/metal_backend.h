@@ -3320,6 +3320,18 @@ static inline int ac4_metal_select_timeout_ok(
 static inline int ac4_metal_wsa_ioctl_outbuf_ok(
         uint32_t bufp,uint32_t cb,int out_ok){
     (void)bufp; return !cb||out_ok; }
+/* Phase290: setsockopt(s,level,optname,optval,optlen)
+ * was a generic WSA_FAIL: arg3/arg4 optval/optlen were
+ * never checked, so a declared option span that is NULL
+ * or does not fit guest memory still returned
+ * WSAENETDOWN(10050) instead of WSAEFAULT, same span
+ * pattern phase289 fixed in WSAIoctl. optlen 0 (any
+ * pointer) and a fully readable declared span are exact
+ * prior; a nonzero declared span that does not fit is
+ * not ok and must fail WSAEFAULT(10014). */
+static inline int ac4_metal_setsockopt_val_ok(
+        uint32_t valp,uint32_t len,int out_ok){
+    (void)valp; return !len||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */
