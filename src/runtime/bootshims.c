@@ -5177,7 +5177,9 @@ void ac4_boot_getaddrinfo(Cpu*c){
         ret_s(c,10043,4); return; }
     /* phase339: ac4_metal_getaddrinfo_flags_ok
      * inlined; hints ai_flags unknown bits (outside
-     * documented AI_* mask 0x7cd07) and FQDN with
+     * documented AI_* mask 0xfcd07; phase345 added
+     * documented DISABLE_IDN_ENCODING 0x80000,
+     * left out of the phase339 mask) and FQDN with
      * CANONNAME were copied into the result and
      * loopback success returned. No hints /
      * unreadable flags word / documented flags
@@ -5186,7 +5188,7 @@ void ac4_boot_getaddrinfo(Cpu*c){
      * (slot proven readable phase315), before
      * alloc. */
     if(arg(c,2)&&gok(c,arg(c,2),4)&&
-       !(!(mem_r32(c,arg(c,2))&~0x7cd07u)&&
+       !(!(mem_r32(c,arg(c,2))&~0xfcd07u)&&
          !((mem_r32(c,arg(c,2))&0x20000u)&&
            (mem_r32(c,arg(c,2))&0x02u)))){
         mem_w32(c,arg(c,3),0);

@@ -1057,3 +1057,6 @@ getaddrinfo numeric-serv bound (AI_NUMERICSERV with service NULL/empty/non-numer
 
 ## Phase 344 local status (2026-12-28)
 getaddrinfo numeric port range bound (all-digits service above 65535 now EAI_NONAME 11001, *res cleared, before alloc, was atoi/uint16_t port wrap loopback success), non-numeric/numeric 0..65535 exact prior, local only NO IPA/push. Host test PASS incl 6 phase344 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase344_local.md.
+
+## Phase 345 local status (2026-12-28)
+getaddrinfo IDN flag mask fix (documented AI_DISABLE_IDN_ENCODING 0x80000 was outside phase339 mask 0x7cd07 and rejected 10022; mask now 0xfcd07, documented bit exact prior, unknown/FQDN+CANONNAME unchanged), local only NO IPA/push. Host test PASS incl 6 phase345 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase345_local.md.

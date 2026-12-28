@@ -1655,6 +1655,16 @@ int main(void){
  assert(ac4_metal_getaddrinfo_port_ok(1,65535)==1);
  assert(ac4_metal_getaddrinfo_port_ok(1,65536)==0);
  assert(ac4_metal_getaddrinfo_port_ok(1,99999)==0);
+ /* phase345 getaddrinfo-idn-flag: documented
+  * AI_DISABLE_IDN_ENCODING 0x80000 (alone and
+  * combined) kept, next unknown bit and
+  * FQDN+CANONNAME with it still not ok. */
+ assert(ac4_metal_getaddrinfo_flags_ok(0x80000)==1);
+ assert(ac4_metal_getaddrinfo_flags_ok(0x80001)==1);
+ assert(ac4_metal_getaddrinfo_flags_ok(0xdcd07)==1);
+ assert(ac4_metal_getaddrinfo_flags_ok(0x100000)==0);
+ assert(ac4_metal_getaddrinfo_flags_ok(0x82002)==0);
+ assert(ac4_metal_getaddrinfo_flags_ok(-1)==0);
  /* phase325 wsa-create-event-ready: positive
   * refcount kept, zero/negative not ok. */
  assert(ac4_metal_wsa_create_event_ready_ok(1)==1);
