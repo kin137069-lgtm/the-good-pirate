@@ -4865,6 +4865,17 @@ void ac4_boot_WS2_32_Ordinal6(Cpu*c){ /* getsockname */
     if(arg(c,2)&&!gok(c,arg(c,2),4)){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,SOCKET_ERROR,3); return; }
+    /* phase306: ac4_metal_getsockname_name_ok inlined;
+     * declared arg1 name span (*arg2 bytes) was never
+     * checked, then WSAENETDOWN returned. NULL namelen /
+     * *namelen 0 / fully readable span exact prior;
+     * nonzero span not fitting guest WSAEFAULT (gok
+     * rejects NULL ptr and overflow). Same bound on
+     * WSOCK32 ordinal5 below. */
+    if(arg(c,2)&&gok(c,arg(c,2),4)&&mem_r32(c,arg(c,2))&&
+       !gok(c,arg(c,1),mem_r32(c,arg(c,2)))){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,3); return; }
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,3); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,3); }
 void ac4_boot_WS2_32_Ordinal7(Cpu*c){ /* getsockopt */
@@ -5250,6 +5261,12 @@ void ac4_boot_WSOCK32_Ordinal5(Cpu*c){ /* getsockname */
     /* phase282: same getsockname namelen bound as
      * WS2_32 ordinal6 above. */
     if(arg(c,2)&&!gok(c,arg(c,2),4)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,3); return; }
+    /* phase306: same getsockname name-span bound as
+     * WS2_32 ordinal6 above. */
+    if(arg(c,2)&&gok(c,arg(c,2),4)&&mem_r32(c,arg(c,2))&&
+       !gok(c,arg(c,1),mem_r32(c,arg(c,2)))){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,SOCKET_ERROR,3); return; }
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,3); return; }

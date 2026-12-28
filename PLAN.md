@@ -2283,3 +2283,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 305 local (2026-12-28) - getpeername name span bound, NO IPA
 - Local only, no IPA/push. getpeername nonzero *arg2 namelen whose arg1 name span is NULL or does not fit guest memory now WSAEFAULT(10014)/SOCKET_ERROR before any write, nothing written (arg2 namelen checked phase283, declared name span never checked, then WSAENETDOWN returned, same span pattern phases289-304 fixed); NULL namelen / *namelen 0 / fully readable span exact prior. Host metal_backend_test PASS incl 5 phase305 asserts, bootshims syntax rc0. Storage ~91.72GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase305_local.md.
+
+## Phase 306 local (2026-12-28) - getsockname name span bound, NO IPA
+- Local only, no IPA/push. getsockname nonzero *arg2 namelen whose arg1 name span is NULL or does not fit guest memory now WSAEFAULT(10014)/SOCKET_ERROR before any write, nothing written (arg2 namelen checked phase282, declared name span never checked, then WSAENETDOWN returned, same span pattern phases289-305 fixed; WS2_32 ordinal6 + WSOCK32 ordinal5); NULL namelen / *namelen 0 / fully readable span exact prior. Host metal_backend_test PASS incl 5 phase306 asserts, bootshims syntax rc0. Storage ~91.72GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase306_local.md.
