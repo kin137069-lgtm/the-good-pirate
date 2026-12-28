@@ -1109,3 +1109,6 @@ Keep the passes, speed them up (Hamza): res-replace stale-cache guard (create/al
 
 ## Phase 362 local status (2026-12-28)
 Keep the passes, speed them up (Hamza): OM UAV Res+owner cache (PS UAV loop every draw did 3-5 hash finds/slot x15; now filled at set time, cleared on release/replace, zero finds on hit, miss exact prior, counters omuav). No pass removed, phase229/356-361 guarded, host PASS incl 6 asserts, storage ~91.74GB/100GB, NO IPA/push (Hamza choice pending), phone unproven. See build/boot/phase362_local.md.
+
+## Phase 363 local status (2026-12-28)
+Keep the passes, speed them up (Hamza): VB cached owner Res now actually used in apply loop + fetch guard (was buf_of hash finds per draw/slot despite round14 cache; ring/no-Res exact prior, counter vbres). No pass removed, phase229/356-362 guarded, host PASS incl 4 asserts, storage ~91.71GB/100GB, NO IPA/push (choice pending), phone unproven. See build/boot/phase363_local.md.

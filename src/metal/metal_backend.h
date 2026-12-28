@@ -1297,6 +1297,15 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * derives tex/buf/offset with no finds.
                   * Cache hits / fallback misses. */
                  uint64_t om_uav_cache_hits, om_uav_cache_miss;
+                 /* phase363 (appended): VB cached-Res use.
+                  * vb[].res (owner) cached at CT_VB set
+                  * round14, cleared release/replace, but
+                  * apply VB loop + fetch guard slot_cap
+                  * still buf_of(h) per draw (find_res +
+                  * view recursion) for non-ring VBs.
+                  * Cached owner buf/bdesc identical;
+                  * hits = draws/guard slots served. */
+                 uint64_t vb_res_cache_hits;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4652,6 +4661,11 @@ static inline uint32_t ac4_metal_generic_vb_stride(
  * by buf_view_offset and the OM UAV Res cache path:
  * off=first*stride, bound by guest len (phase127: pad
  * bytes are not guest), OOB binds 0. 64-bit product. */
+/* phase363: cached VB owner Res serves non-ring VB;
+ * ring VB keeps latest-slice path, no Res = fallback. */
+static inline int ac4_metal_vb_use_cached_res(int has_res,
+        int ring_valid){
+    return has_res && !ring_valid; }
 static inline uint64_t ac4_metal_buf_view_off(
         uint32_t first_elem,uint32_t stride,uint64_t guest_len){
     uint64_t off=(uint64_t)first_elem*stride;

@@ -3832,6 +3832,13 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             guest_len = (NSUInteger)ac4_metal_guest_len(
                 vr->bdesc.byte_width,
                 ac4_metal_ring_avail(b.length, vr->ring_offset));
+        } else if (ac4_metal_vb_use_cached_res(vr != nullptr,
+                       vr && vr->ring_valid)) {
+            /* Phase363: owner Res cached at set; identical
+             * buf/guest_len, zero hash finds. */
+            b = vr->buf; G.stats.vb_res_cache_hits++;
+            guest_len = b ? (NSUInteger)ac4_metal_guest_len(
+                vr->bdesc.byte_width, b.length) : 0;
         } else {
             ResPtr owner; b = buf_of(c.vb[slot].h, &owner);
             guest_len = b ? (NSUInteger)ac4_metal_guest_len(
@@ -4173,7 +4180,17 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
                 vr->bdesc.byte_width,
                 ac4_metal_ring_avail(vr->ring_buf.length,
                                      vr->ring_offset));
-        else {
+        else if (ac4_metal_vb_use_cached_res(vr != nullptr,
+                       vr && vr->ring_valid)) {
+            /* Phase363: cached owner, identical cap. */
+            id<MTLBuffer> b = vr->buf;
+            G.stats.vb_res_cache_hits++;
+            if (!b)
+                return ac4_metal_placeholder_vb_capacity(
+                    stride, need);
+            guest_len = ac4_metal_guest_len(
+                vr->bdesc.byte_width, b.length);
+        } else {
             ResPtr owner; id<MTLBuffer> b =
                 buf_of(c.vb[slot].h, &owner);
             if (!b)

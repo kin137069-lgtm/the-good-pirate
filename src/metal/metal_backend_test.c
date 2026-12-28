@@ -3042,5 +3042,10 @@ int main(void){
    assert(ac4_metal_wg_tex_type(6,512,256)==1);
    assert(ac4_metal_wg_tex_type(12,512,512)==1);
    assert(ac4_metal_wg_tex_type(1,512,512)==0); }
+ /* phase363 vb cached-res decision */
+ assert(ac4_metal_vb_use_cached_res(1,0)==1);
+ assert(ac4_metal_vb_use_cached_res(1,1)==0);
+ assert(ac4_metal_vb_use_cached_res(0,0)==0);
+ assert(ac4_metal_vb_use_cached_res(0,1)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
