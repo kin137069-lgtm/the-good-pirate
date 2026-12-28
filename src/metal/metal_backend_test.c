@@ -3047,5 +3047,10 @@ int main(void){
  assert(ac4_metal_vb_use_cached_res(1,1)==0);
  assert(ac4_metal_vb_use_cached_res(0,0)==0);
  assert(ac4_metal_vb_use_cached_res(0,1)==0);
+ /* phase364 eff first-tex pick: RT0 when nrtv>0 (no DS
+  * fallthrough on nil RT0), DS only when nrtv==0. */
+ assert(ac4_metal_eff_first_is_ds(0)==1);
+ assert(ac4_metal_eff_first_is_ds(1)==0);
+ assert(ac4_metal_eff_first_is_ds(8)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

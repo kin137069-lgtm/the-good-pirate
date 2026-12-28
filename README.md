@@ -1112,3 +1112,6 @@ Keep the passes, speed them up (Hamza): OM UAV Res+owner cache (PS UAV loop ever
 
 ## Phase 363 local status (2026-12-28)
 Keep the passes, speed them up (Hamza): VB cached owner Res now actually used in apply loop + fetch guard (was buf_of hash finds per draw/slot despite round14 cache; ring/no-Res exact prior, counter vbres). No pass removed, phase229/356-362 guarded, host PASS incl 4 asserts, storage ~91.71GB/100GB, NO IPA/push (choice pending), phone unproven. See build/boot/phase363_local.md.
+
+## Phase 364 local status (2026-12-28)
+Keep the passes, speed them up (Hamza): EffRT resolved-tex reuse (RT/DS tex_of'd ~4x/draw across effective_rt/pipeline/pass_matches/ensure/apply; now resolved once and carried in EffRT, downstream zero finds, counter efftex). No pass removed, phase229/356-363 guarded, host PASS incl 3 asserts, storage ~91.71GB/100GB, NO IPA/push (Hamza choice pending), phone unproven. See build/boot/phase364_local.md.

@@ -1306,6 +1306,13 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * Cached owner buf/bdesc identical;
                   * hits = draws/guard slots served. */
                  uint64_t vb_res_cache_hits;
+                 /* phase364 (appended): EffRT resolved-tex
+                  * reuse. effective_rt tex_of'd every RT/DS
+                  * per draw, then pipeline/pass_matches/
+                  * ensure/apply tex_of'd the same handles
+                  * again (~4x/draw). Resolved once, carried
+                  * in EffRT; count = draws served. */
+                 uint64_t eff_tex_reuse;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4666,6 +4673,11 @@ static inline uint32_t ac4_metal_generic_vb_stride(
 static inline int ac4_metal_vb_use_cached_res(int has_res,
         int ring_valid){
     return has_res && !ring_valid; }
+/* phase364: first-attachment pick, exact prior ternary:
+ * nrtv>0 -> RT0 tex (even if nil, no DS fallthrough),
+ * else DS tex (nil when no DSV). 0=RT0 1=DS. */
+static inline int ac4_metal_eff_first_is_ds(uint32_t nrtv){
+    return nrtv==0; }
 static inline uint64_t ac4_metal_buf_view_off(
         uint32_t first_elem,uint32_t stride,uint64_t guest_len){
     uint64_t off=(uint64_t)first_elem*stride;

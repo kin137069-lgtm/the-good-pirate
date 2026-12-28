@@ -2529,23 +2529,30 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
  * swapchain texture as RT0 instead of dropping the draw.
  * A valid guest RT or a depth-only pass is never overridden. */
 struct EffRT { Ac4MetalHandle rtv[8] = {}; uint32_t nrtv = 0;
-               Ac4MetalHandle dsv = 0; bool fallback = false; };
+               Ac4MetalHandle dsv = 0; bool fallback = false;
+               /* phase364: tex_of resolved once here, reused
+                * by pipeline/pass/apply (was ~4x/draw). */
+               id<MTLTexture> tex[8] = {}; id<MTLTexture> ds_tex = nil; };
+id<MTLTexture> eff_first_tex(const EffRT &e) {
+    return ac4_metal_eff_first_is_ds(e.nrtv) ? e.ds_tex : e.tex[0]; }
 EffRT effective_rt(const Ctx &c) {
     EffRT e; e.nrtv = std::min(c.nrtv, 8u); e.dsv = c.dsv;
     for (uint32_t i = 0; i < 8; i++) e.rtv[i] = c.rtv[i];
     bool any_color = false;
     for (uint32_t i = 0; i < e.nrtv; i++) {
-        id<MTLTexture> t = tex_of(e.rtv[i]);
+        id<MTLTexture> t = tex_of(e.rtv[i]); e.tex[i] = t;
         if (t && is_color_rt_fmt((uint32_t)t.pixelFormat)) any_color = true;
     }
     bool any_ds = false;
-    if (e.dsv) { id<MTLTexture> t = tex_of(e.dsv);
+    if (e.dsv) { id<MTLTexture> t = tex_of(e.dsv); e.ds_tex = t;
         any_ds = t && is_depth_fmt((uint32_t)t.pixelFormat); }
+    if (e.nrtv || e.dsv) G.stats.eff_tex_reuse++; /* phase364 */
     if (!any_color && !any_ds && G.swapchain_h) {
         id<MTLTexture> t = tex_of(G.swapchain_h);
         if (t && is_color_rt_fmt((uint32_t)t.pixelFormat)) {
-            for (uint32_t i = 0; i < 8; i++) e.rtv[i] = 0;
-            e.rtv[0] = G.swapchain_h; e.nrtv = 1; e.dsv = 0;
+            for (uint32_t i = 0; i < 8; i++) { e.rtv[i] = 0; e.tex[i] = nil; }
+            e.rtv[0] = G.swapchain_h; e.tex[0] = t; e.nrtv = 1;
+            e.dsv = 0; e.ds_tex = nil;
             e.fallback = true;
         }
     }
@@ -2672,11 +2679,9 @@ bool pass_matches(const EffRT &e) { /* round3 hoist */
      * null slots) reopened the identical descriptor with
      * Load+Store + full rebind. Any texture difference still
      * breaks, so semantics are identical by construction. */
-    for (uint32_t i = 0; i < 8; i++) {
-        id<MTLTexture> t = (i < e.nrtv && e.rtv[i]) ? tex_of(e.rtv[i]) : nil;
-        if (t != G.pass_tex[i]) return false;
-    }
-    id<MTLTexture> ds = e.dsv ? tex_of(e.dsv) : nil;
+    for (uint32_t i = 0; i < 8; i++)
+        if (e.tex[i] != G.pass_tex[i]) return false; /* phase364 */
+    id<MTLTexture> ds = e.ds_tex;
     return ds == G.pass_ds_tex;
 }
 id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
@@ -2696,9 +2701,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     bool any = false; NSUInteger aw=0,ah=0,asc=0;
     uint64_t dc_sig = 1469598103934665603ull; /* 0.99 */
     for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
-        dc_sig ^= (uint64_t)(uintptr_t)tex_of(eff.rtv[i]);
+        dc_sig ^= (uint64_t)(uintptr_t)eff.tex[i]; /* phase364 */
         dc_sig *= 1099511628211ull; }
-    dc_sig ^= (uint64_t)(uintptr_t)(eff.dsv ? tex_of(eff.dsv) : nil)
+    dc_sig ^= (uint64_t)(uintptr_t)eff.ds_tex
               + eff.nrtv;
     /* Phase229: first-draw identity in sig (see header). PS
      * via handle-checked cache, state handles + vp/sc rects;
@@ -2732,7 +2737,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     bool any_clear = false, has_ds = false; /* round13 */
     uint64_t load_bytes = 0;
     for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
-        id<MTLTexture> t = tex_of(eff.rtv[i]); if (!t) continue;
+        id<MTLTexture> t = eff.tex[i]; if (!t) continue; /* phase364 */
         if (!is_color_rt_fmt((uint32_t)t.pixelFormat)) { logf_throttled("rtv non-renderable skipped",eff.rtv[i],(uint32_t)t.pixelFormat); continue; }
         if (!aw) { aw=t.width; ah=t.height; asc=t.sampleCount; }
         else if (t.width!=aw||t.height!=ah||t.sampleCount!=asc) { logf_throttled("rtv size/sample mismatch skipped",eff.rtv[i]); continue; }
@@ -2818,7 +2823,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           } }
     }
     if (eff.dsv) {
-        id<MTLTexture> t = tex_of(eff.dsv);
+        id<MTLTexture> t = eff.ds_tex; /* phase364 */
         if (t && !is_depth_fmt((uint32_t)t.pixelFormat)) { logf_throttled("dsv non-depth skipped",eff.dsv,(uint32_t)t.pixelFormat); t=nil; }
         if (t && aw && (t.width!=aw||t.height!=ah||t.sampleCount!=asc)) { logf_throttled("dsv size/sample mismatch skipped",eff.dsv); t=nil; }
         if (t) {
@@ -2988,9 +2993,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         /* 0.97: snapshot eff-resolved tex, not attached[] (nil
          * for skipped attachments made identical eff sets never
          * match -> reopen Load+Store+rebind every draw). */
-        G.pass_tex[i] = (i < (int)eff.nrtv && eff.rtv[i])
-            ? tex_of(eff.rtv[i]) : nil; }
-    G.pass_ds_tex = eff.dsv ? tex_of(eff.dsv) : nil;
+        G.pass_tex[i] = eff.tex[i]; } /* phase364 */
+    G.pass_ds_tex = eff.ds_tex;
     (void)attached; (void)attached_ds;
     return G.renc;
 }
@@ -3502,8 +3506,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
        * guest set none / disabled scissor (clipped-block class).
        * Absent/invalid viewport and scissor-off now reset to the
        * full attachment, cached like every other state. */
-      id<MTLTexture> att0 = eff_in.nrtv ? tex_of(eff_in.rtv[0])
-                          : (eff_in.dsv ? tex_of(eff_in.dsv) : nil);
+      id<MTLTexture> att0 = eff_first_tex(eff_in); /* phase364 */
       MTLViewport vp{0,0,0,0,0,1};
       if (c.nvp > 1) G.stats.vp_multi++; /* round19: only [0] applied */
       if (c.nvp && (c.vp[0][0] < 0 || c.vp[0][1] < 0))
@@ -3541,7 +3544,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
              * before encode; here it never rebinds stale
              * as a fallback if reached). */
             const EffRT &eff = eff_in; /* round3 */
-            id<MTLTexture> rt0 = eff.nrtv?tex_of(eff.rtv[0]):(eff.dsv?tex_of(eff.dsv):nil);
+            id<MTLTexture> rt0 = eff_first_tex(eff); /* phase364 */
             uint32_t xywh[4];
             if (rt0 && ac4_metal_scissor_clip(
                     c.sc[0][0], c.sc[0][1], c.sc[0][2], c.sc[0][3],
@@ -3873,8 +3876,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     NSUInteger aw = 0, ah = 0, asc = 0;
     const EffRT &eff = eff_in; /* phase59, round3 hoist */
     for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
-        uint32_t fmt = 0; ResPtr owner;
-        id<MTLTexture> t = tex_of(eff.rtv[i], &fmt, &owner);
+        id<MTLTexture> t = eff.tex[i]; /* phase364 */
         if (!t || !is_color_rt_fmt((uint32_t)t.pixelFormat)) continue;
         if (!aw) { aw = t.width; ah = t.height; asc = t.sampleCount; }
         else if (t.width != aw || t.height != ah ||
@@ -3882,17 +3884,15 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         /* Phase 69: pipeline format = actual attachment texture
          * format, never the view label (typeless resource + typed
          * view disagreed with the pass attachment). */
-        (void)fmt;
         key.rt_formats[i] = (uint32_t)t.pixelFormat;
         if (t.sampleCount > sample_count)
             sample_count = (uint32_t)t.sampleCount;
     }
     if (eff.dsv) {
-        uint32_t fmt = 0; id<MTLTexture> t = tex_of(eff.dsv, &fmt);
+        id<MTLTexture> t = eff.ds_tex; /* phase364 */
         if (t && is_depth_fmt((uint32_t)t.pixelFormat) &&
             (!aw || (t.width == aw && t.height == ah &&
                      t.sampleCount == asc))) {
-            (void)fmt;
             key.ds_format = (uint32_t)t.pixelFormat;
             if (t.sampleCount > sample_count)
                 sample_count = (uint32_t)t.sampleCount;
@@ -4092,8 +4092,7 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
     }
     if (verts_or_indices > 0 && verts_or_indices <= 6 &&
         instances <= 1) { /* 0.99 quad fragment census */
-        id<MTLTexture> qt = eff.nrtv ? tex_of(eff.rtv[0])
-            : (eff.dsv ? tex_of(eff.dsv) : nil);
+        id<MTLTexture> qt = eff_first_tex(eff); /* phase364 */
         if (qt) {
             uint64_t pix = (uint64_t)qt.width * qt.height;
             G.stats.quad_pixels += pix;
@@ -4352,8 +4351,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
       ResPtr raster19 = (c.raster_res_h == c.raster)
           ? c.raster_res : find_res(c.raster);
       if (raster19 && raster19->raster.scissor && c.nsc) {
-          id<MTLTexture> rt19 = eff.nrtv ? tex_of(eff.rtv[0])
-              : (eff.dsv ? tex_of(eff.dsv) : nil);
+          id<MTLTexture> rt19 = eff_first_tex(eff); /* phase364 */
           uint32_t xywh[4];
           if (rt19 && !ac4_metal_scissor_clip(
                   c.sc[0][0], c.sc[0][1], c.sc[0][2], c.sc[0][3],
