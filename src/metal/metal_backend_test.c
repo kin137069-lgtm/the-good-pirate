@@ -1720,6 +1720,16 @@ int main(void){
  assert(ac4_metal_getaddrinfo_service_sign_ok(0,1)==1);
  assert(ac4_metal_getaddrinfo_service_sign_ok(1,0)==1);
  assert(ac4_metal_getaddrinfo_service_sign_ok(1,1)==0);
+ /* phase352 getaddrinfo-canonname: canonical
+  * name wanted only with hints carrying
+  * AI_CANONNAME/AI_FQDN; no hints or other
+  * flags leave ai_canonname NULL. */
+ assert(ac4_metal_getaddrinfo_canonname_wanted(0,0)==0);
+ assert(ac4_metal_getaddrinfo_canonname_wanted(0,0x02)==0);
+ assert(ac4_metal_getaddrinfo_canonname_wanted(1,0)==0);
+ assert(ac4_metal_getaddrinfo_canonname_wanted(1,0x01)==0);
+ assert(ac4_metal_getaddrinfo_canonname_wanted(1,0x02)==1);
+ assert(ac4_metal_getaddrinfo_canonname_wanted(1,0x20000)==1);
  /* phase325 wsa-create-event-ready: positive
   * refcount kept, zero/negative not ok. */
  assert(ac4_metal_wsa_create_event_ready_ok(1)==1);

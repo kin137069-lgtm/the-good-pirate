@@ -4157,6 +4157,20 @@ static inline int ac4_metal_getaddrinfo_service_name_ok(
 static inline int ac4_metal_getaddrinfo_service_sign_ok(
         int has_service,int service_starts_dash){
     return !has_service||!service_starts_dash; }
+/* Phase352: getaddrinfo always published an
+ * ai_canonname string in the result, although
+ * Microsoft docs make ai_canonname valid only
+ * when AI_CANONNAME(0x02) or AI_FQDN(0x20000)
+ * is set in the hints ai_flags; without either
+ * bit (including no hints at all) the member
+ * is NULL. The canonical name is wanted only
+ * with readable hints carrying one of those
+ * bits; every other success keeps its exact
+ * prior address/port/flags with ai_canonname
+ * now NULL as documented.*/
+static inline int ac4_metal_getaddrinfo_canonname_wanted(
+        int has_hints,unsigned int flags){
+    return has_hints&&((flags&0x20002u)!=0); }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the

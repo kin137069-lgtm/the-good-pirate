@@ -5354,7 +5354,17 @@ void ac4_boot_getaddrinfo(Cpu*c){
     N24(ws_gai_local);
     uint32_t ai=ac4_heap_alloc(c,32,1);      /* addrinfo (32-bit) */
     uint32_t sa=ac4_heap_alloc(c,16,1);      /* sockaddr_in */
-    uint32_t canon=guest_dup(c,node[0]?node:"localhost");
+    /* phase352: ac4_metal_getaddrinfo_canonname_
+     * wanted inlined; ai_canonname was always
+     * published, although Microsoft docs make it
+     * valid only with AI_CANONNAME/AI_FQDN in the
+     * hints ai_flags and NULL otherwise (including
+     * no hints). Canon alloc is last, so ai/sa
+     * addresses are unchanged; wanted case exact
+     * prior, otherwise ai_canonname NULL. */
+    uint32_t canon=(arg(c,2)&&gok(c,arg(c,2),4)&&
+        (mem_r32(c,arg(c,2))&0x20002u))?
+        guest_dup(c,node[0]?node:"localhost"):0;
     uint16_t port=0;
     if(arg(c,1)){ char svc[32]; svc[0]=0;
         gstr(c,arg(c,1),svc,sizeof svc);

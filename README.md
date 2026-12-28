@@ -1078,3 +1078,6 @@ getaddrinfo empty-service bound (empty service string now EAI_NONAME 11001 inste
 
 ## Phase 351 local status (2026-12-28)
 getaddrinfo dash-service bound (dash-leading service string now EAI_NONAME 11001 instead of atoi wrapping "-1" to port 65535 loopback success; NULL/non-dash service exact prior), local only NO IPA/push. Host test PASS incl 4 phase351 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase351_local.md.
+
+## Phase 352 local status (2026-12-28)
+getaddrinfo canonname only when requested (ai_canonname published only with hints AI_CANONNAME/AI_FQDN, NULL otherwise incl. no hints, instead of always publishing a canonical name never requested; address/port/flags exact prior), local only NO IPA/push. Host test PASS incl 6 phase352 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase352_local.md.
