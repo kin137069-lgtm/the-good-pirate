@@ -3933,6 +3933,21 @@ static inline int ac4_metal_getaddrinfo_socktype_ok(
 static inline int ac4_metal_shutdown_how_ok(
         int32_t how){
     return how>=0&&how<=2; }
+/* Phase338: getaddrinfo never checked hints
+ * ai_protocol: a hints protocol outside the IP
+ * protocol-number range 0..255 (0 unspecified,
+ * IPPROTO_TCP 6, IPPROTO_UDP 17, IPPROTO_RAW
+ * 255) was copied into the result and a loopback
+ * success returned, although the documented
+ * error for an unsupported protocol is
+ * WSAEPROTONOSUPPORT(10043). No hints, an
+ * unreadable ai_protocol word and protocols
+ * 0..255 are exact prior; any other readable
+ * protocol is not ok and must fail 10043
+ * before any alloc. */
+static inline int ac4_metal_getaddrinfo_protocol_ok(
+        int32_t protocol){
+    return protocol>=0&&protocol<=255; }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the
