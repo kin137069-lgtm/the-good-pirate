@@ -4863,6 +4863,14 @@ void ac4_boot_WS2_32_Ordinal18(Cpu*c){ /* select */
     for(int a=1;a<=3;a++){ uint32_t set=arg(c,a);
         if(gok(c,set,4)&&mem_r32(c,set)) any=1; }
     if(any){ wsa_error=10038; ret_s(c,SOCKET_ERROR,5); return; }
+    /* phase288: ac4_metal_select_timeout_ok inlined;
+     * arg4 timeval non-NULL unreadable (8 bytes) was
+     * silently ignored, then timeout 0 returned.
+     * NULL/readable exact prior; non-NULL unreadable
+     * WSAEFAULT before any write/sleep. */
+    if(arg(c,4)&&!gok(c,arg(c,4),8)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,5); return; }
     uint32_t tv=arg(c,4);
     if(gok(c,tv,8)){
         int64_t us=(int64_t)(int32_t)mem_r32(c,tv)*1000000+

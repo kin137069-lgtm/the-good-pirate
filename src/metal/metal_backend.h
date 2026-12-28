@@ -3293,6 +3293,19 @@ static inline int ac4_metal_wsa_recvfrom_fromlen_ok(
 static inline int ac4_metal_wsa_recvfrom_flags_ok(
         uint32_t flagsp,int out_ok){
     return !flagsp||out_ok; }
+/* Phase288: select(nfds,read,write,except,timeval)
+ * (WS2_32 ordinal18) read/wrote the 8-byte timeval only
+ * if it fit guest memory; a non-NULL unreadable timeval
+ * was silently ignored and timeout success (0) still
+ * returned, so the caller read its own garbage as the
+ * remaining time, same optional-out pattern phases
+ * 263-287 fixed. NULL (block, capped exact prior) and a
+ * readable 8-byte timeval are exact prior; a non-NULL
+ * unreadable timeval is not ok and must fail
+ * WSAEFAULT(10014), nothing written. */
+static inline int ac4_metal_select_timeout_ok(
+        uint32_t tvp,int out_ok){
+    return !tvp||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */
