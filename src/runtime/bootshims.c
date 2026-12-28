@@ -4871,7 +4871,18 @@ void ac4_boot_WS2_32_Ordinal17(Cpu*c){ /* recvfrom */
         ret_s(c,SOCKET_ERROR,6); return; }
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,6); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,6); }
-WSA_FAIL(WS2_32_Ordinal19,4) /* send */
+void ac4_boot_WS2_32_Ordinal19(Cpu*c){ /* send */
+    /* phase294: ac4_metal_send_buf_ok inlined;
+     * (s,buf,len,flags): declared arg1/arg2 span was
+     * never checked, then WSAENETDOWN returned.
+     * len 0 / fully readable span exact prior;
+     * nonzero span not fitting guest WSAEFAULT (gok
+     * rejects NULL ptr and overflow). */
+    if(arg(c,2)&&!gok(c,arg(c,1),arg(c,2))){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,4); return; }
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,4); return; }
+    wsa_error=10050; ret_s(c,SOCKET_ERROR,4); }
 WSA_FAIL(WS2_32_Ordinal20,6) /* sendto */
 void ac4_boot_WS2_32_Ordinal21(Cpu*c){ /* setsockopt */
     /* phase290: ac4_metal_setsockopt_val_ok inlined;

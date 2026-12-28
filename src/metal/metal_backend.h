@@ -3371,6 +3371,18 @@ static inline int ac4_metal_bind_addr_ok(
 static inline int ac4_metal_connect_addr_ok(
         uint32_t addrp,uint32_t len,int out_ok){
     (void)addrp; return !len||out_ok; }
+/* Phase294: send(s,buf,len,flags) was a generic WSA_FAIL
+ * (WS2_32 ordinal19), so arg1/arg2 buf/len were never
+ * checked: a declared buffer span that is NULL or does
+ * not fit guest memory still returned WSAENETDOWN(10050)
+ * instead of WSAEFAULT, same span pattern phases289-293
+ * fixed. len 0 (any pointer) and a fully readable
+ * declared span are exact prior; a nonzero declared span
+ * that does not fit is not ok and must fail
+ * WSAEFAULT(10014), nothing written. */
+static inline int ac4_metal_send_buf_ok(
+        uint32_t bufp,uint32_t len,int out_ok){
+    (void)bufp; return !len||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */
