@@ -1575,6 +1575,13 @@ int main(void){
  assert(ac4_metal_select_timeout_value_ok(0,999999)==1);
  assert(ac4_metal_select_timeout_value_ok(-1,0)==0);
  assert(ac4_metal_select_timeout_value_ok(0,-1)==0);
+ /* phase335 getaddrinfo-family: AF_UNSPEC/AF_INET
+  * kept, other families not ok. */
+ assert(ac4_metal_getaddrinfo_family_ok(0)==1);
+ assert(ac4_metal_getaddrinfo_family_ok(2)==1);
+ assert(ac4_metal_getaddrinfo_family_ok(23)==0);
+ assert(ac4_metal_getaddrinfo_family_ok(17)==0);
+ assert(ac4_metal_getaddrinfo_family_ok(-1)==0);
  /* phase325 wsa-create-event-ready: positive
   * refcount kept, zero/negative not ok. */
  assert(ac4_metal_wsa_create_event_ready_ok(1)==1);

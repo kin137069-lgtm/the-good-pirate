@@ -5122,6 +5122,19 @@ void ac4_boot_getaddrinfo(Cpu*c){
     /* (node, service, hints, res): localhost/numeric resolves to
      * loopback offline; anything else EAI_NONAME with *res=NULL
      * (was garbage for the guest's freeaddrinfo). */
+    /* phase335: ac4_metal_getaddrinfo_family_ok
+     * inlined; hints ai_family other than AF_UNSPEC/
+     * AF_INET was ignored and an AF_INET loopback
+     * success returned. No hints / unreadable family
+     * word / AF_UNSPEC / AF_INET exact prior; other
+     * readable family EAI_FAMILY(10047), *res cleared
+     * (slot proven readable phase315), before alloc. */
+    if(arg(c,2)&&gok(c,arg(c,2),8)&&
+       !((int32_t)mem_r32(c,arg(c,2)+4)==0||
+         (int32_t)mem_r32(c,arg(c,2)+4)==2)){
+        mem_w32(c,arg(c,3),0);
+        wsa_error=10047; /* EAI_FAMILY */
+        ret_s(c,10047,4); return; }
     char node[128]; node[0]=0;
     if(arg(c,0)) gstr(c,arg(c,0),node,sizeof node);
     uint32_t res=arg(c,3);

@@ -3894,6 +3894,19 @@ static inline int ac4_metal_freeaddrinfo_ready_ok(
 static inline int ac4_metal_select_timeout_value_ok(
         int32_t sec,int32_t usec){
     return sec>=0&&usec>=0; }
+/* Phase335: getaddrinfo never checked hints
+ * ai_family: a hints family other than AF_UNSPEC(0)
+ * or AF_INET(2) (e.g. AF_INET6) still returned an
+ * AF_INET loopback success, although this offline
+ * shim can only produce AF_INET results and the
+ * documented error for an unsupported family is
+ * EAI_FAMILY/WSAEAFNOSUPPORT(10047). No hints, an
+ * unreadable ai_family word, AF_UNSPEC and AF_INET
+ * are exact prior; any other readable family is
+ * not ok and must fail 10047 before any alloc. */
+static inline int ac4_metal_getaddrinfo_family_ok(
+        int32_t family){
+    return family==0||family==2; }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the
