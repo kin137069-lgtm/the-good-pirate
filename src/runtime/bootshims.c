@@ -5121,9 +5121,18 @@ void ac4_boot_getnameinfo(Cpu*c){
     N24(ws_gni);
     uint32_t sa=arg(c,0),host=arg(c,2),hostlen=arg(c,3);
     uint32_t serv=arg(c,4),servlen=arg(c,5);
+    /* phase316: ac4_metal_getnameinfo_sa_ok inlined;
+     * arg0 sa is a required in-pointer and was never
+     * distinguished: NULL/unreadable 16-byte sockaddr
+     * returned 11001 after clearing host/serv.
+     * Readable sa exact prior; NULL/unreadable
+     * WSAEFAULT before any write. */
+    if(!gok(c,sa,16)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,10014,7); return; }
     if(host&&hostlen) put_str(c,host,"",hostlen);
     if(serv&&servlen) put_str(c,serv,"",servlen);
-    if(!gok(c,sa,16)||mem_r16(c,sa)!=2){ wsa_error=11001;
+    if(mem_r16(c,sa)!=2){ wsa_error=11001;
         ret_s(c,11001,7); return; }
     uint32_t ip=mem_r32(c,sa+4);
     char hbuf[32],sbuf[32];

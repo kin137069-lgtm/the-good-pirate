@@ -3653,6 +3653,20 @@ static inline int ac4_metal_getaddrinfo_hints_ok(
 static inline int ac4_metal_getaddrinfo_res_ok(
         uint32_t ptr,int readable){
     return ptr&&readable; }
+/* Phase316: getnameinfo(sa,salen,host,hostlen,serv,
+ * servlen,flags) never distinguished a bad arg0 sa:
+ * NULL or a 16-byte sockaddr not fitting guest memory
+ * returned 11001 (EAI_NONAME class) after clearing
+ * the host/serv buffers, instead of WSAEFAULT for a
+ * bad required in-pointer, same required-pointer
+ * pattern phase315 fixed. A readable 16-byte sa is
+ * exact prior (AF_INET numeric success, other family
+ * 11001 with buffers cleared); NULL/unreadable is
+ * not ok and must fail WSAEFAULT(10014) before any
+ * write. */
+static inline int ac4_metal_getnameinfo_sa_ok(
+        uint32_t ptr,int readable){
+    return ptr&&readable; }
 /* Phase308: select(nfds,readfds,writefds,exceptfds,
  * timeout) (WS2_32 ordinal18) checked the arg4 timeval
  * (phase288) but never arg1-arg3 fd_set pointers: a
