@@ -2939,6 +2939,16 @@ static inline uint32_t ac4_metal_startup_info_write_len(
         uint32_t cb){
     if(cb==0u||cb>=68u) return 68u;
     return cb; }
+/* Phase257: GetExitCodeThread only accepted issued
+ * thread handles, so the GetCurrentThread pseudo
+ * handle (0xfffffffe, accepted by the thread setters
+ * phases182-184) failed FALSE/ERROR_INVALID_HANDLE.
+ * The calling thread is by definition still running,
+ * so pseudo now succeeds with STILL_ACTIVE(259);
+ * issued threads and invalid handles exact prior. */
+static inline int ac4_metal_exit_code_thread_ok(
+        uint32_t handle,int issued_thread,int out_ok){
+    return out_ok&&(handle==0xfffffffeu||issued_thread); }
 /* Phase244: HeapAlloc/Free/ReAlloc/Size likewise never
  * read the heap handle; same issued-heap set as phase243
  * (ac4_metal_heap_handle_ok below) now gates all four,

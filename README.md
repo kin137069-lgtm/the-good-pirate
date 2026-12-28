@@ -793,3 +793,6 @@ SystemTimeToFileTime date bound (real calendar dates only, was impossible dates 
 
 ## Phase 256 local status (2026-12-28)
 GetStartupInfoW cb bound (short declared struct no longer overwritten past cb), cb==0/cb>=68 exact prior, local only NO IPA/push. Host test PASS incl 6 phase256 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase256_local.md.
+
+## Phase 257 local status (2026-12-28)
+GetExitCodeThread pseudo-handle bound (GetCurrentThread handle now TRUE/STILL_ACTIVE 259, was FALSE/6), issued/invalid exact prior, local only NO IPA/push. Host test PASS incl 6 phase257 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase257_local.md.

@@ -2157,3 +2157,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 256 local (2026-12-28) - GetStartupInfoW cb bound, NO IPA
 - Local only, no IPA/push. GetStartupInfoW now writes only the declared cb when 1..67 (was always 68 bytes past a short declared struct); cb==0 and cb>=68 exact prior. Host metal_backend_test PASS incl 6 phase256 asserts, kernel32 syntax rc0. Storage ~91.38GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase256_local.md.
+
+## Phase 257 local (2026-12-28) - GetExitCodeThread pseudo-handle bound, NO IPA
+- Local only, no IPA/push. GetExitCodeThread now accepts the GetCurrentThread pseudo handle, writing STILL_ACTIVE(259) (was issued handles only, pseudo FALSE/6); issued/invalid/unreadable-out exact prior. Host metal_backend_test PASS incl 6 phase257 asserts, kernel32 syntax rc0. Storage ~91.38GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase257_local.md. (Tasked as phase256; parallel phase256 049b5a7 landed first.)

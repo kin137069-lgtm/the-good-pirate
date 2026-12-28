@@ -1051,6 +1051,14 @@ int main(void){
  assert(ac4_metal_startup_info_write_len(67)==67);
  assert(ac4_metal_startup_info_write_len(4)==4);
  assert(ac4_metal_startup_info_write_len(1)==1);
+ /* phase257 exit-code-thread: pseudo current-thread
+  * handle succeeds (STILL_ACTIVE), issued exact prior. */
+ assert(ac4_metal_exit_code_thread_ok(0xfffffffeu,0,1)==1);
+ assert(ac4_metal_exit_code_thread_ok(0x100u,1,1)==1);
+ assert(ac4_metal_exit_code_thread_ok(0xfffffffeu,0,0)==0);
+ assert(ac4_metal_exit_code_thread_ok(0x100u,1,0)==0);
+ assert(ac4_metal_exit_code_thread_ok(0,0,1)==0);
+ assert(ac4_metal_exit_code_thread_ok(0xffffffffu,0,1)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

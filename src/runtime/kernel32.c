@@ -2803,9 +2803,17 @@ void ac4_k32_ReleaseSemaphore(Cpu*c){
 }
 void ac4_k32_GetExitCodeThread(Cpu*c){
     Handle*hd=handle_get(arg(c,0)); uint32_t outp=arg(c,1);
-    if(!hd||hd->type!=H_THREAD||!guest_ok(c,outp,4)){
+    /* phase257: ac4_metal_exit_code_thread_ok inlined;
+     * was issued handles only, so the GetCurrentThread
+     * pseudo handle failed. Calling thread is running,
+     * so pseudo writes STILL_ACTIVE(259). Issued and
+     * invalid handles exact prior. */
+    int issued=hd&&hd->type==H_THREAD;
+    if(!guest_ok(c,outp,4)||
+       !(arg(c,0)==0xfffffffeu||issued)){
         set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,2); return; }
-    mem_w32(c,outp,hd->thread?ac4_thread_exit_code(hd->thread):0);
+    mem_w32(c,outp,arg(c,0)==0xfffffffeu?259u
+        :(hd->thread?ac4_thread_exit_code(hd->thread):0));
     ret_stdcall(c,1,2);
 }
 void ac4_k32_Sleep(Cpu*c){ uint32_t ms=arg(c,0);
