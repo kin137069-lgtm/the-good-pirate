@@ -796,3 +796,6 @@ GetStartupInfoW cb bound (short declared struct no longer overwritten past cb), 
 
 ## Phase 257 local status (2026-12-28)
 GetExitCodeThread pseudo-handle bound (GetCurrentThread handle now TRUE/STILL_ACTIVE 259, was FALSE/6), issued/invalid exact prior, local only NO IPA/push. Host test PASS incl 6 phase257 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase257_local.md.
+
+## Phase 258 local status (2026-12-28)
+SetHandleCount cap bound (reported handles capped at documented max 255, was echoing any request), <=255 exact prior, local only NO IPA/push. Host test PASS incl 5 phase258 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase258_local.md.

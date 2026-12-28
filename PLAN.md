@@ -2160,3 +2160,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 257 local (2026-12-28) - GetExitCodeThread pseudo-handle bound, NO IPA
 - Local only, no IPA/push. GetExitCodeThread now accepts the GetCurrentThread pseudo handle, writing STILL_ACTIVE(259) (was issued handles only, pseudo FALSE/6); issued/invalid/unreadable-out exact prior. Host metal_backend_test PASS incl 6 phase257 asserts, kernel32 syntax rc0. Storage ~91.38GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase257_local.md. (Tasked as phase256; parallel phase256 049b5a7 landed first.)
+
+## Phase 258 local (2026-12-28) - SetHandleCount cap bound, NO IPA
+- Local only, no IPA/push. SetHandleCount now caps reported available handles at documented maximum 255 (was echoing any request); <=255 exact prior. Host metal_backend_test PASS incl 5 phase258 asserts, kernel32 syntax rc0. Storage ~91.38GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase258_local.md. (Tasked next after phase256; parallel phase257 b291468 landed first.)

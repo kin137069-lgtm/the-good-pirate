@@ -3521,7 +3521,10 @@ void ac4_k32_ExpandEnvironmentStringsA(Cpu*c){
         set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,3); return; }
     if(arg(c,1)&&arg(c,2)>=need) guest_put_str(c,arg(c,1),out,arg(c,2));
     ret_stdcall(c,need,3); }
-void ac4_k32_SetHandleCount(Cpu*c){ ret_stdcall(c,arg(c,0),1); }
+void ac4_k32_SetHandleCount(Cpu*c){
+    /* phase258: ac4_metal_set_handle_count inlined;
+     * was echoing any count, documented max is 255. */
+    uint32_t n=arg(c,0); ret_stdcall(c,n>255u?255u:n,1); }
 void ac4_k32_GetConsoleMode(Cpu*c){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,2); }
 void ac4_k32_SetConsoleMode(Cpu*c){ set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,2); }
 void ac4_k32_GetConsoleCP(Cpu*c){ ret_stdcall(c,65001,0); }

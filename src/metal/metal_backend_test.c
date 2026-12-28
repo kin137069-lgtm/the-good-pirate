@@ -1059,6 +1059,17 @@ int main(void){
  assert(ac4_metal_exit_code_thread_ok(0x100u,1,0)==0);
  assert(ac4_metal_exit_code_thread_ok(0,0,1)==0);
  assert(ac4_metal_exit_code_thread_ok(0xffffffffu,0,1)==0);
+ /* phase258 file-size-ex: bad handle 6, bad out alone 87. */
+ assert(ac4_metal_file_size_ex_error(1,1)==0);
+ assert(ac4_metal_file_size_ex_error(1,0)==87);
+ assert(ac4_metal_file_size_ex_error(0,1)==6);
+ assert(ac4_metal_file_size_ex_error(0,0)==6);
+ /* phase258 set-handle-count: documented max 255. */
+ assert(ac4_metal_set_handle_count(0)==0);
+ assert(ac4_metal_set_handle_count(20)==20);
+ assert(ac4_metal_set_handle_count(255)==255);
+ assert(ac4_metal_set_handle_count(256)==255);
+ assert(ac4_metal_set_handle_count(0xffffffffu)==255);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

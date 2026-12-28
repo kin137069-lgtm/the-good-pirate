@@ -2949,6 +2949,23 @@ static inline uint32_t ac4_metal_startup_info_write_len(
 static inline int ac4_metal_exit_code_thread_ok(
         uint32_t handle,int issued_thread,int out_ok){
     return out_ok&&(handle==0xfffffffeu||issued_thread); }
+/* Phase258: GetFileSizeEx conflated its two failures,
+ * reporting ERROR_INVALID_HANDLE(6) even when the file
+ * handle was valid and only the 8-byte out pointer was
+ * unreadable. Bad handle stays 6 (checked first, exact
+ * prior), bad out alone is ERROR_INVALID_PARAMETER(87),
+ * both good is 0; nothing is written on either failure. */
+static inline uint32_t ac4_metal_file_size_ex_error(
+        int handle_ok,int out_ok){
+    if(!handle_ok) return 6u;
+    if(!out_ok) return 87u;
+    return 0u; }
+/* Phase258: SetHandleCount echoed any requested count;
+ * documented maximum file handles is 255, so requests
+ * above that report 255 available. <=255 exact prior. */
+static inline uint32_t ac4_metal_set_handle_count(
+        uint32_t requested){
+    return requested>255u?255u:requested; }
 /* Phase244: HeapAlloc/Free/ReAlloc/Size likewise never
  * read the heap handle; same issued-heap set as phase243
  * (ac4_metal_heap_handle_ok below) now gates all four,
