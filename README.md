@@ -805,3 +805,6 @@ GetFileSizeEx error bound (valid handle + unreadable out now FALSE/87, was FALSE
 
 ## Phase 260 local status (2026-12-28)
 GetFileInformationByHandle error bound (valid handle + unreadable out now FALSE/87, was FALSE/6), bad handle/valid exact prior, local only NO IPA/push. Host test PASS incl 4 phase260 asserts, kernel32 syntax rc0, storage ~91.62GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase260_local.md.
+
+## Phase 261 local status (2026-12-28)
+FreeLibrary unknown-module error bound (unknown module now FALSE/126, was FALSE with stale last-error), NULL/known exact prior, local only NO IPA/push. Host test PASS incl 6 phase261 asserts, kernel32 syntax rc0, storage ~91.62GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase261_local.md.

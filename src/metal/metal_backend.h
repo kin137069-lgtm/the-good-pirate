@@ -2972,6 +2972,20 @@ static inline uint32_t ac4_metal_file_info_error(
     if(!handle_ok) return 6u;
     if(!out_ok) return 87u;
     return 0u; }
+/* Phase261: FreeLibrary returned FALSE for a non-NULL
+ * unknown module handle but never set last-error, so
+ * GetLastError reported a stale code (phase241 fixed
+ * NULL only, as FALSE/6). Documented failure is FALSE
+ * plus extended error info; unknown module is
+ * ERROR_MOD_NOT_FOUND(126), the code LoadLibrary/
+ * GetModuleHandle/GetProcAddress already use here for
+ * an unknown module. NULL stays 6, known module is
+ * success with no error written, exact prior. */
+static inline uint32_t ac4_metal_free_library_error(
+        uint32_t handle,int known_module){
+    if(!handle) return 6u;
+    if(!known_module) return 126u;
+    return 0u; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */

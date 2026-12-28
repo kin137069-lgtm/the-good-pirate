@@ -1069,6 +1069,14 @@ int main(void){
  assert(ac4_metal_file_info_error(1,0)==87);
  assert(ac4_metal_file_info_error(0,1)==6);
  assert(ac4_metal_file_info_error(0,0)==6);
+ /* phase261 free-library: NULL 6, unknown module 126,
+  * known module success/no error, exact prior. */
+ assert(ac4_metal_free_library_error(0,0)==6);
+ assert(ac4_metal_free_library_error(0,1)==6);
+ assert(ac4_metal_free_library_error(0x00400000u,1)==0);
+ assert(ac4_metal_free_library_error(0x00400000u,0)==126);
+ assert(ac4_metal_free_library_error(1,0)==126);
+ assert(ac4_metal_free_library_error(0xffffffffu,0)==126);
  /* phase258 set-handle-count: documented max 255. */
  assert(ac4_metal_set_handle_count(0)==0);
  assert(ac4_metal_set_handle_count(20)==20);
