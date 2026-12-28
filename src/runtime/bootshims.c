@@ -4801,7 +4801,18 @@ void ac4_boot_WS2_32_Ordinal1(Cpu*c){ /* accept */
         ret_s(c,SOCKET_ERROR,3); return; }
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,3); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,3); }
-WSA_FAIL(WS2_32_Ordinal2,3)  /* bind */
+void ac4_boot_WS2_32_Ordinal2(Cpu*c){ /* bind */
+    /* phase292: ac4_metal_bind_addr_ok inlined;
+     * (s,addr,addrlen): declared arg1/arg2 span was
+     * never checked, then WSAENETDOWN returned.
+     * addrlen 0 / fully readable span exact prior;
+     * nonzero span not fitting guest WSAEFAULT (gok
+     * rejects NULL ptr and overflow). */
+    if(arg(c,2)&&!gok(c,arg(c,1),arg(c,2))){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,3); return; }
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,3); return; }
+    wsa_error=10050; ret_s(c,SOCKET_ERROR,3); }
 WSA_FAIL(WS2_32_Ordinal4,3)  /* connect */
 void ac4_boot_WS2_32_Ordinal5(Cpu*c){ /* getpeername */
     /* phase283: ac4_metal_getpeername_len_ok inlined;
