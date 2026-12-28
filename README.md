@@ -931,3 +931,6 @@ WSARecvFrom buffers array bound (nonzero dwBufferCount with NULL/unfitting lpBuf
 
 ## Phase 302 local status (2026-12-28)
 WSAGetOverlappedResult lpOverlapped bound (NULL/unreadable required arg1 now WSAEFAULT 10014 before any write, was unchecked then outs written + 996; phase277 outs check kept), readable arg1 exact prior, local only NO IPA/push. Host test PASS incl 5 phase302 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase302_local.md.
+
+## Phase 303 local status (2026-12-28)
+getsockopt optval span bound (nonzero *optlen with NULL/unfitting optval span now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN; phase281 optlen check kept), NULL optlen/*optlen 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase303 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase303_local.md.

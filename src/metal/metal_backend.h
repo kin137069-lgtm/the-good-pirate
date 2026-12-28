@@ -3478,6 +3478,20 @@ static inline int ac4_metal_wsa_sendto_buffers_ok(
 static inline int ac4_metal_wsa_recvfrom_buffers_ok(
         uint32_t count,int out_ok){
     return !count||out_ok; }
+/* Phase303: getsockopt(s,level,optname,optval,optlen)
+ * checked arg4 optlen itself (phase281) but never the
+ * declared arg3 optval span: when *optlen is nonzero, an
+ * optval that is NULL or does not fit guest memory for
+ * that many bytes still returned WSAENETDOWN(10050)
+ * instead of WSAEFAULT, same span pattern phases289-302
+ * fixed. NULL optlen (kept phase281), *optlen 0 (any
+ * pointer) and a fully readable declared span are exact
+ * prior; a nonzero declared span that does not fit is
+ * not ok and must fail WSAEFAULT(10014), nothing
+ * written. */
+static inline int ac4_metal_getsockopt_val_ok(
+        uint32_t lenp,uint32_t declared,int out_ok){
+    return !lenp||!declared||out_ok; }
 /* Phase294: send(s,buf,len,flags) was a generic WSA_FAIL
  * (WS2_32 ordinal19), so arg1/arg2 buf/len were never
  * checked: a declared buffer span that is NULL or does

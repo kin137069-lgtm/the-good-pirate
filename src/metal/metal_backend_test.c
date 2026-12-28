@@ -1357,6 +1357,13 @@ int main(void){
  assert(ac4_metal_wsa_recvfrom_buffers_ok(4,1)==1);
  assert(ac4_metal_wsa_recvfrom_buffers_ok(1,0)==0);
  assert(ac4_metal_wsa_recvfrom_buffers_ok(0xffffffffu,0)==0);
+ /* phase303 getsockopt-val: NULL optlen / declared 0
+  * kept, readable span ok, nonzero unfitting not ok. */
+ assert(ac4_metal_getsockopt_val_ok(0,16,0)==1);
+ assert(ac4_metal_getsockopt_val_ok(0x00100000u,0,0)==1);
+ assert(ac4_metal_getsockopt_val_ok(0x00100000u,16,1)==1);
+ assert(ac4_metal_getsockopt_val_ok(0x00100000u,16,0)==0);
+ assert(ac4_metal_getsockopt_val_ok(0x00100000u,0xffffffffu,0)==0);
  /* phase294 send-buf: len0 kept any ptr, readable
   * span ok, NULL/unfitting span not ok. */
  assert(ac4_metal_send_buf_ok(0,0,0)==1);
