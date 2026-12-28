@@ -1087,3 +1087,6 @@ getnameinfo service name (documented services-file name e.g. 80="http" when NI_N
 
 ## Phase 354 local status (2026-12-28)
 gethostbyname empty-name bound (empty name string now WSAHOST_NOT_FOUND 11001 returning NULL instead of being treated like NULL with hostent success; NULL/non-empty name exact prior), local only NO IPA/push. Host test PASS incl 4 phase354 asserts, bootshims syntax rc0, storage ~91.70GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase354_local.md.
+
+## Phase 355 status (2026-12-28)
+1.19 verdict: some improvement (Hamza), menu 33fps, clean UBISOFT Presents, one good scene frame, blocks/grey/torn remain scene 2-5.5fps. Logs: DontCare unlearns collapsed (dc0/storedc4/stencil0 vs 1023/997/1063 in 1.18) so phase229 KEPT/guarded, not undone; err10-13/disc37/tornskip25 worse, worst CB gpu7761ms. No code change, NO IPA/push, storage ~91.70GB/100GB. See build/boot/phase355_119verdict.md.
