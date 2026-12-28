@@ -425,6 +425,13 @@ struct Global {
     std::unordered_set<uint64_t> depth_dc_sigs;
     std::unordered_set<uint64_t> depth_dc_blacklist;
     bool pass_depth_used=false, pass_depth_dc=false;
+    /* Phase358: color-unused sig learning per RT index,
+     * mirror depth. Key = dc_sig mixed with index+1. */
+    std::unordered_map<uint64_t, uint32_t> color_unused_streak;
+    std::unordered_set<uint64_t> color_dc_sigs;
+    std::unordered_set<uint64_t> color_dc_blacklist;
+    uint32_t pass_color_used_mask=0, pass_color_dc_mask=0,
+             pass_color_attached_mask=0;
     /* 1.00 bind-plan skip: last identical declared-bind hash
      * in the live encoder (cleared in end_encoders) + res
      * generation bumped on release (handle-reuse guard). */
@@ -927,6 +934,44 @@ void end_encoders() {
             }
         }
         G.pass_depth_used = G.pass_depth_dc = false;
+        /* Phase358 color-unused sig learning (x2 per RT
+         * index, mirror depth; contradiction blacklists
+         * permanently, phase229 contract; empty passes
+         * never teach). */
+        if (G.pass_sig && G.pass_color_attached_mask &&
+            G.pass_draws) {
+            for (uint32_t i = 0; i < 8; i++) {
+                if (!(G.pass_color_attached_mask & (1u << i)))
+                    continue;
+                uint64_t key = ac4_metal_dc_sig_mix(
+                    G.pass_sig, (uint64_t)i + 1);
+                if (G.pass_color_used_mask & (1u << i)) {
+                    if (G.color_dc_sigs.erase(key)) {
+                        if (G.color_dc_blacklist.size() > 4096)
+                            G.color_dc_blacklist.clear();
+                        G.color_dc_blacklist.insert(key);
+                        G.stats.color_unlearned++; }
+                    G.color_unused_streak[key] = 0;
+                } else {
+                    if (G.color_unused_streak.size() > 4096) {
+                        G.color_unused_streak.clear();
+                        G.color_dc_sigs.clear();
+                    }
+                    uint32_t st =
+                        ++G.color_unused_streak[key];
+                    if (ac4_metal_color_dc_learned(st) &&
+                        ac4_metal_dc_learn_ok(
+                            G.color_dc_blacklist.count(
+                                key) != 0) &&
+                        !G.color_dc_sigs.count(key)) {
+                        G.color_dc_sigs.insert(key);
+                        G.stats.color_learned++;
+                    }
+                }
+            }
+        }
+        G.pass_color_used_mask = G.pass_color_dc_mask =
+            G.pass_color_attached_mask = 0;
         G.pass_sig = 0; G.pass_dc_applied = false;
         G.pass_first_blend_off = G.pass_first_depth_off = false;
         G.pass_first_ps = 0;
@@ -2601,6 +2646,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     G.pass_has_stencil = G.pass_stencil_used =
         G.pass_stencil_dc = false; /* 1.00 */
     G.pass_depth_used = G.pass_depth_dc = false; /* phase356 */
+    G.pass_color_used_mask = G.pass_color_dc_mask =
+        G.pass_color_attached_mask = 0; /* phase358 */
     id<MTLTexture> attached[8] = {}; id<MTLTexture> attached_ds = nil; /* 0.96 */
     uint32_t ncolor = 0; bool any_load = false; /* round4 */
     bool any_clear = false, has_ds = false; /* round13 */
@@ -2613,6 +2660,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         auto *att = pd.colorAttachments[i];
         att.texture = t; att.storeAction = MTLStoreActionStore; any = true;
         attached[i] = t; /* 0.96 */
+        G.pass_color_attached_mask |= (1u << i); /* phase358 */
         ncolor++;
         G.stats.attach_store_bytes += (uint64_t)t.width * t.height *
             bpp_for_mtl((uint32_t)t.pixelFormat) * t.sampleCount; /* round4/0.97 */
@@ -2621,7 +2669,44 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         G.stats.attach_bytes += (uint64_t)t.width * t.height *
             bpp_for_mtl((uint32_t)t.pixelFormat) * 2 * t.sampleCount;
         auto cl = G.clear_rtv.find(clear_key_of(eff.rtv[i])); /* round8 */
-        if (cl != G.clear_rtv.end()) {
+        /* Phase358 color-unused sig: prior identical passes
+         * never wrote this RT index (write mask 0 on every
+         * draw), so load+store is pure traffic. A pending
+         * clear vetoes (it writes color) and marks the
+         * index used so this pass cannot teach. Swapchain/
+         * fallback/MSAA excluded. Pass kept exactly. */
+        bool color_dc = false;
+        if (cl != G.clear_rtv.end())
+            G.pass_color_used_mask |= (1u << i);
+        else if (!eff.fallback && eff.rtv[i] != G.swapchain_h &&
+                 t.sampleCount == 1) {
+            uint64_t key = ac4_metal_dc_sig_mix(
+                dc_sig, (uint64_t)i + 1);
+            if (G.color_dc_sigs.count(key) &&
+                ac4_metal_dc_learn_ok(
+                    G.color_dc_blacklist.count(key) != 0)) {
+                color_dc = true;
+                G.pass_color_dc_mask |= (1u << i);
+                uint64_t sb = (uint64_t)t.width * t.height *
+                    bpp_for_mtl((uint32_t)t.pixelFormat);
+                G.stats.color_dc_passes++;
+                G.stats.color_dc_bytes += sb * 2;
+                G.stats.attach_bytes -=
+                    std::min(G.stats.attach_bytes, sb * 2);
+                G.stats.attach_store_bytes -=
+                    std::min(G.stats.attach_store_bytes, sb);
+            }
+        }
+        if (color_dc) {
+            att.loadAction = MTLLoadActionDontCare;
+            att.storeAction = MTLStoreActionDontCare;
+            /* Still evaluate prior pending write exactly;
+             * eligible=false so no double DontCare. */
+            store_dc_attach(t, 0, false,
+                (uint64_t)t.width * t.height *
+                    bpp_for_mtl((uint32_t)t.pixelFormat),
+                false);
+        } else if (cl != G.clear_rtv.end()) {
             att.loadAction = MTLLoadActionClear;
             att.clearColor = MTLClearColorMake(cl->second[0], cl->second[1],
                                                cl->second[2], cl->second[3]);
@@ -2641,7 +2726,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 bpp_for_mtl((uint32_t)t.pixelFormat); /* round13 */
             G.stats.attach_load_bytes += (uint64_t)t.width *
                 t.height * bpp_for_mtl((uint32_t)t.pixelFormat); }
-        { /* 1.00 learned store DontCare (never swapchain/MSAA) */
+        if (!color_dc) { /* 1.00 learned store DontCare (never swapchain/MSAA) */
           uint64_t sb = (uint64_t)t.width * t.height *
               bpp_for_mtl((uint32_t)t.pixelFormat);
           bool elig = !eff.fallback &&
@@ -3276,6 +3361,21 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         ac4_metal_depth_used(depth->words[0], depth->words[1],
                              depth->words[2]))
         G.pass_depth_used = true; /* phase356: unknown = used */
+    { /* Phase358: color write-mask per RT index. No blend
+       * state = D3D default mask 0xf (all used); unknown
+       * blend handle = used. Only mask-0 indices stay
+       * unused for sig learning. */
+      if (!c.blend) G.pass_color_used_mask |= 0xffu;
+      else {
+        ResPtr bl = cached_res(c.blend_res, c.blend_res_h,
+                               c.blend);
+        if (!bl) G.pass_color_used_mask |= 0xffu;
+        else for (uint32_t i = 0; i < 8; i++)
+            if (ac4_metal_color_used(bl->blend.rt[
+                    ac4_metal_blend_rt_index(
+                        bl->blend.independent, i)].mask))
+                G.pass_color_used_mask |= (1u << i);
+      } }
     { id<MTLDepthStencilState> ds = (depth && depth->depth_state)
           ? depth->depth_state : G.default_depth;
       if (G.bc_depth != ds) { G.bc_depth = ds;

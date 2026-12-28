@@ -2349,6 +2349,16 @@ int main(void){
    assert(ac4_metal_cb_short(1648,1647));
    assert(!ac4_metal_cb_short(1648,1648));
    assert(!ac4_metal_cb_short(0,0)); }
+ /* Phase358 color-unused: mask 0 never writes that RT;
+  * any nonzero mask does; independent selects rt[i]. */
+ assert(!ac4_metal_color_used(0));
+ assert(ac4_metal_color_used(0x1));
+ assert(ac4_metal_color_used(0xf));
+ assert(ac4_metal_blend_rt_index(0,3)==0);
+ assert(ac4_metal_blend_rt_index(1,3)==3);
+ assert(ac4_metal_blend_rt_index(1,0)==0);
+ assert(!ac4_metal_color_dc_learned(1));
+ assert(ac4_metal_color_dc_learned(2));
  assert(ac4_metal_sample_mask_class(0xffffffffu)==0);
  assert(ac4_metal_sample_mask_class(0)==1);
  assert(ac4_metal_sample_mask_class(0x5)==2);

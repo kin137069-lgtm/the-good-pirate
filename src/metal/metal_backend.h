@@ -1246,6 +1246,17 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * cb0 2192B, bind_cb checked off+16
                   * only). Passes kept, fault stalls cut. */
                  uint64_t cb_short_binds, cb_short_max;
+                 /* phase358 (appended): color-unused sig
+                  * DontCare, mirror depth/stencil. A color
+                  * attachment whose draws all carry write
+                  * mask 0 for that RT index (render_desc
+                  * sets PSO writeMask from exactly that
+                  * mask) is never written, yet load+store
+                  * traffic was unconditional (clear/dc-load/
+                  * store-dc aside). Last attachment plane
+                  * without an unused-sig DontCare. */
+                 uint64_t color_dc_passes, color_dc_bytes,
+                          color_learned, color_unlearned;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -2726,6 +2737,24 @@ static inline int ac4_metal_depth_used(uint32_t enable,
         uint32_t write_mask, uint32_t func){
     return enable&&(write_mask||(func>=2&&func<=7)); }
 static inline int ac4_metal_depth_dc_learned(uint32_t unused_streak){
+    return unused_streak>=2; }
+/* Phase358 color-unused sig learning: same x2 rule. A draw
+ * consumes/writes color RT i iff its blend write mask for
+ * that index is nonzero (independent blend selects rt[i],
+ * else rt[0] for every index, exactly as render_desc builds
+ * the PSO writeMask; no blend state = D3D default mask 0xf,
+ * handled by caller as used). Mask 0 = attachment never
+ * written by that draw, so a pass where every draw is
+ * mask-0 for an index (and no clear for it) needs neither
+ * load nor store of that plane: load+store DontCare, pass
+ * and draws kept exactly, only attachment traffic cut.
+ * Swapchain/MSAA/clear excluded by caller. */
+static inline int ac4_metal_color_used(uint32_t write_mask){
+    return write_mask!=0; }
+static inline uint32_t ac4_metal_blend_rt_index(
+        uint32_t independent, uint32_t i){
+    return independent?i:0; }
+static inline int ac4_metal_color_dc_learned(uint32_t unused_streak){
     return unused_streak>=2; }
 
 /* Phase357: declared CB bytes from MSL struct Ac4CB<slot>

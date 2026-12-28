@@ -1094,3 +1094,6 @@ gethostbyname empty-name bound (empty name string now WSAHOST_NOT_FOUND 11001 re
 ## Phase 356 local status (2026-12-28)
 Keep the passes, speed them up (Hamza): depth-unused sig DontCare mirroring stencil-unused (depth load was unconditional Load in DS passes; 1.19 cds7807, depthoff47632, stencildc saved 793MB on 1-byte plane, depth is 4 bytes). No pass removed/merged/skipped, phase229 guarded, host test PASS incl 8 phase356 asserts, storage ~91.70GB/100GB, NO IPA/push, phone unproven. See build/boot/phase356_local.md.
 Phase357: short-CB placeholder (declared Ac4CB size parsed from MSL; bound CB shorter than declared binds zero placeholder instead of page-faulting; 1.19 err10-13, fault top 028ab90024cb6659). Passes kept, phase229+356 guarded, host PASS incl 7 asserts, storage ~91.70GB/100GB, NO IPA/push, phone unproven. See build/boot/phase357_local.md.
+
+## Phase 358 local status (2026-12-28)
+Keep the passes, speed them up (Hamza): color-unused sig DontCare per RT index mirroring depth/stencil (write-mask-0 index never written, load+store was unconditional; clear vetoes, swapchain/MSAA excluded, x2 learn, blacklist on contradiction). No pass removed, phase229/356/357 guarded, host test PASS incl 8 phase358 asserts, storage ~91.70GB/100GB, NO IPA/push, phone unproven. See build/boot/phase358_local.md.
