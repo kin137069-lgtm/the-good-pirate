@@ -949,3 +949,6 @@ recvfrom/WSARecvFrom from span bound (nonzero *fromlen with NULL/unfitting from 
 
 ## Phase 308 local status (2026-12-28)
 select fd_set bound (non-NULL unreadable arg1-arg3 fd_set now WSAEFAULT 10014 before any write/sleep, was silently treated as empty then timeout 0 returned; phase288 timeout check kept), NULL/readable sets exact prior, local only NO IPA/push. Host test PASS incl 5 phase308 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase308_local.md.
+
+## Phase 309 local status (2026-12-28)
+WSA arg7 lpOverlapped bound (WSAIoctl/WSASendTo/WSARecvFrom non-NULL unreadable arg7 now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN), NULL/readable arg7 exact prior, local only NO IPA/push. Host test PASS incl 5 phase309 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase309_local.md.

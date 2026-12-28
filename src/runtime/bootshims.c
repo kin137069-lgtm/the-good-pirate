@@ -5126,6 +5126,15 @@ void ac4_boot_WSAIoctl(Cpu*c){
     if(arg(c,3)&&!gok(c,arg(c,2),arg(c,3))){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,SOCKET_ERROR,9); return; }
+    /* phase309: ac4_metal_wsa_overlapped_arg_ok
+     * inlined; arg7 lpOverlapped non-NULL unreadable
+     * was never checked, then WSAENETDOWN returned.
+     * NULL/readable exact prior; non-NULL unreadable
+     * WSAEFAULT before any write. Same bound on
+     * WSASendTo/WSARecvFrom arg7 below. */
+    if(arg(c,7)&&!gok(c,arg(c,7),4)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,9); return; }
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,9); return; }
     if(gok(c,arg(c,6),4)) mem_w32(c,arg(c,6),0); /* bytes returned */
     wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
@@ -5244,6 +5253,11 @@ void ac4_boot_WSASendTo(Cpu*c){
         if(elen&&!gok(c,mem_r32(c,arg(c,1)+8*i+4),elen)){
             wsa_error=10014; /* WSAEFAULT */
             ret_s(c,SOCKET_ERROR,9); return; } }
+    /* phase309: same arg7 lpOverlapped bound as
+     * WSAIoctl above, before any write. */
+    if(arg(c,7)&&!gok(c,arg(c,7),4)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,9); return; }
     if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),0); /* bytes sent */
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,9); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
@@ -5296,6 +5310,11 @@ void ac4_boot_WSARecvFrom(Cpu*c){
      * arg6 lpFromlen, before any write. */
     if(arg(c,6)&&gok(c,arg(c,6),4)&&mem_r32(c,arg(c,6))&&
        !gok(c,arg(c,5),mem_r32(c,arg(c,6)))){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,9); return; }
+    /* phase309: same arg7 lpOverlapped bound as
+     * WSAIoctl above, before any write. */
+    if(arg(c,7)&&!gok(c,arg(c,7),4)){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,SOCKET_ERROR,9); return; }
     if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),0); /* bytes recvd */

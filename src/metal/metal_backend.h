@@ -3563,6 +3563,18 @@ static inline int ac4_metal_recvfrom_from_ok(
 static inline int ac4_metal_wsa_buf_entry_ok(
         uint32_t len,int out_ok){
     return !len||out_ok; }
+/* Phase309: WSAIoctl/WSASendTo/WSARecvFrom never
+ * checked arg7 lpOverlapped: a non-NULL overlapped
+ * pointer whose first word does not fit guest memory
+ * still returned WSAENETDOWN(10050) instead of
+ * WSAEFAULT, same optional-pointer pattern phase302
+ * fixed for WSAGetOverlappedResult arg1. NULL (exact
+ * prior synchronous form) and a readable first word
+ * are exact prior; non-NULL unreadable is not ok and
+ * must fail WSAEFAULT(10014), nothing written. */
+static inline int ac4_metal_wsa_overlapped_arg_ok(
+        uint32_t ptr,int readable){
+    return !ptr||readable; }
 /* Phase308: select(nfds,readfds,writefds,exceptfds,
  * timeout) (WS2_32 ordinal18) checked the arg4 timeval
  * (phase288) but never arg1-arg3 fd_set pointers: a

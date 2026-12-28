@@ -1399,6 +1399,13 @@ int main(void){
  assert(ac4_metal_wsa_buf_entry_ok(64,1)==1);
  assert(ac4_metal_wsa_buf_entry_ok(64,0)==0);
  assert(ac4_metal_wsa_buf_entry_ok(0xffffffffu,0)==0);
+ /* phase309 wsa-overlapped-arg: NULL kept, readable
+  * ok, non-NULL unreadable not ok. */
+ assert(ac4_metal_wsa_overlapped_arg_ok(0,0)==1);
+ assert(ac4_metal_wsa_overlapped_arg_ok(0,1)==1);
+ assert(ac4_metal_wsa_overlapped_arg_ok(0x00100000u,1)==1);
+ assert(ac4_metal_wsa_overlapped_arg_ok(0x00100000u,0)==0);
+ assert(ac4_metal_wsa_overlapped_arg_ok(0xffffffffu,0)==0);
  /* phase308 select-fdset: NULL kept, readable ok,
   * non-NULL unreadable not ok. */
  assert(ac4_metal_select_fdset_ok(0,0)==1);
