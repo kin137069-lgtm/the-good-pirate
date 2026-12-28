@@ -2817,6 +2817,14 @@ static inline int ac4_metal_valid_locale_flags_ok(
 static inline int ac4_metal_free_library_ok(
         uint32_t handle){
     return handle!=0u; }
+/* Phase242: GetStringTypeW never read dwInfoType, so
+ * 0, 4 and any garbage value returned TRUE and wrote
+ * CTYPE1-style results. Documented dwInfoType is
+ * CT_CTYPE1(1), CT_CTYPE2(2) or CT_CTYPE3(3) only;
+ * valid types exact prior. */
+static inline int ac4_metal_string_type_info_ok(
+        uint32_t info_type){
+    return info_type>=1u&&info_type<=3u; }
 static inline int ac4_metal_sample_mask_class(uint32_t mask){
     if(mask==0xffffffffu) return 0;
     return mask?2:1; }

@@ -748,3 +748,6 @@ IsValidLocale flags bound (nonempty subset of LCID_INSTALLED|LCID_SUPPORTED only
 
 ## Phase 241 local status (2026-12-28)
 FreeLibrary NULL bound (NULL now FALSE/6, was TRUE via the module_name(0) exe alias), every non-NULL handle exact prior, local only NO IPA/push. Host test PASS incl 6 phase241 asserts, kernel32 syntax rc0, storage ~91.34GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase241_local.md.
+
+## Phase 242 local status (2026-12-28)
+GetStringTypeW dwInfoType bound (CT_CTYPE1/2/3 only, was dwInfoType ignored, any value TRUE + writes), valid calls exact prior, local only NO IPA/push. Host test PASS incl 6 phase242 asserts, kernel32 syntax rc0, storage ~91.35GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase242_local.md.

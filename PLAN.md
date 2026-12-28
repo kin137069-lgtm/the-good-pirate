@@ -2112,3 +2112,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 241 local (2026-12-28) - FreeLibrary NULL bound, NO IPA
 - Local only, no IPA/push. FreeLibrary(NULL) now FALSE/6 ERROR_INVALID_HANDLE (was TRUE via module_name(0) exe alias, which is GetModuleHandle semantics only; same leak GetProcAddress already bounds). Every non-NULL handle exact prior. Host metal_backend_test PASS incl 6 phase241 asserts, kernel32 syntax rc0. Storage ~91.34GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase241_local.md. (Renumbered from phase240: parallel phase240 b857c24 landed during the run.)
+
+## Phase 242 local (2026-12-28) - GetStringTypeW dwInfoType bound, NO IPA
+- Local only, no IPA/push. GetStringTypeW now requires dwInfoType CT_CTYPE1(1)/CT_CTYPE2(2)/CT_CTYPE3(3) (was dwInfoType ignored, 0/4/garbage returning TRUE and writing results; invalid now FALSE/87 before any scan or write). Valid calls exact prior. Host metal_backend_test PASS incl 6 phase242 asserts, kernel32 syntax rc0. Storage ~91.35GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase242_local.md.

@@ -3392,6 +3392,13 @@ void ac4_k32_CompareStringW(Cpu*c){ W22(lcmap_compare);
     if(r==2) r=alen<blen?1:alen>blen?3:2;
     ret_stdcall(c,r,6); }
 void ac4_k32_GetStringTypeW(Cpu*c){
+    /* phase242: ac4_metal_string_type_info_ok inlined;
+     * was dwInfoType ignored, so 0/4/garbage returned
+     * TRUE and wrote results. CT_CTYPE1/2/3 exact prior,
+     * reject before any scan or write. */
+    if(arg(c,0)<1u||arg(c,0)>3u){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,4); return; }
     uint32_t src=arg(c,1); int32_t len=(int32_t)arg(c,2); uint32_t out=arg(c,3);
     if(len<0){ len=0; /* phase172 bounded scan, ac4_metal_wide_span_ok */
         while(guest_ok(c,src,2ull*(uint32_t)len+2)&&mem_r16(c,src+2*(uint32_t)len)) len++;

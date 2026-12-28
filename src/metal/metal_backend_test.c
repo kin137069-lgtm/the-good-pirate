@@ -931,6 +931,14 @@ int main(void){
  assert(ac4_metal_free_library_ok(0xffffffffu)==1);
  assert(ac4_metal_free_library_ok(0x100u)==1);
  assert(ac4_metal_free_library_ok(0x80000000u)==1);
+ /* phase242 GetStringTypeW (dwInfoType): CT_CTYPE1/2/3
+  * only, 0/4/garbage rejected, valid exact prior. */
+ assert(ac4_metal_string_type_info_ok(1)==1);
+ assert(ac4_metal_string_type_info_ok(2)==1);
+ assert(ac4_metal_string_type_info_ok(3)==1);
+ assert(ac4_metal_string_type_info_ok(0)==0);
+ assert(ac4_metal_string_type_info_ok(4)==0);
+ assert(ac4_metal_string_type_info_ok(0xffffffffu)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);
