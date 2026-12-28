@@ -3622,6 +3622,16 @@ void ac4_k32_WriteConsoleW(Cpu*c){
                 ?ERR_INVALID_PARAMETER
                 :ERR_INVALID_HANDLE);
         ret_stdcall(c,0,5); return; }
+    /* phase269: ac4_metal_chars_written_ok inlined; was
+     * silently skipping a non-NULL unreadable
+     * lpNumberOfCharsWritten, then writing the characters
+     * and returning TRUE. NULL and readable outs exact
+     * prior; non-NULL unreadable now FALSE/87 before any
+     * character is written. Checked after the phase188
+     * handle/buffer/reserved errors so those stay exact. */
+    if(arg(c,3)&&!guest_ok(c,arg(c,3),4)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,5); return; }
     for(uint32_t i=0;i<len;i++){
         uint16_t w=mem_r16(c,buf+2*i); fputc(w<128?(char)w:'?',stderr); }
     if(guest_ok(c,arg(c,3),4)) mem_w32(c,arg(c,3),len);

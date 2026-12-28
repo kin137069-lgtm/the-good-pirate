@@ -3068,6 +3068,17 @@ static inline int ac4_metal_used_default_char_ok(
 static inline int ac4_metal_old_protect_ok(
         uint32_t oldp,int out_ok){
     return !oldp||out_ok; }
+/* Phase269: WriteConsoleW silently skipped a non-NULL
+ * lpNumberOfCharsWritten that does not fit guest memory,
+ * wrote the characters anyway and returned TRUE, so the
+ * caller never learned how many were written (same
+ * optional-out pattern phases263-268 fixed). NULL
+ * (documented optional) and a readable 4-byte out are
+ * exact prior; a non-NULL unreadable out is not ok and
+ * no characters must be written. */
+static inline int ac4_metal_chars_written_ok(
+        uint32_t writtenp,int out_ok){
+    return !writtenp||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */
