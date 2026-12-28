@@ -3000,6 +3000,17 @@ static inline uint32_t ac4_metal_exit_code_thread_error(
     if(!handle_ok) return 6u;
     if(!out_ok) return 87u;
     return 0u; }
+/* Phase263: ReleaseSemaphore silently skipped a non-NULL
+ * lpPreviousCount that does not fit guest memory, then
+ * released and returned TRUE, so the caller never got the
+ * previous count it asked for (same optional-out pattern
+ * phase180 fixed in Get/SetFileTime). NULL (documented
+ * optional) and a readable 4-byte out are exact prior;
+ * a non-NULL unreadable out is not ok and the release
+ * must not happen. */
+static inline int ac4_metal_semaphore_prev_ok(
+        uint32_t prev,int out_ok){
+    return !prev||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */

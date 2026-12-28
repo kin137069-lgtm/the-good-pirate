@@ -2803,6 +2803,16 @@ void ac4_k32_ReleaseSemaphore(Cpu*c){
             &&release<=hd->max_count-hd->count)){ gunlock();
         set_err(c,ERR_TOO_MANY_POSTS);
         ret_stdcall(c,0,3); return; }
+    /* phase263: ac4_metal_semaphore_prev_ok inlined; was
+     * silently skipping a non-NULL unreadable
+     * lpPreviousCount, then releasing with TRUE. NULL
+     * and readable outs exact prior; non-NULL unreadable
+     * now FALSE/87 before any release, count unchanged.
+     * Checked after the count bounds above so bad-count
+     * (87) and over-maximum (298) errors stay exact. */
+    if(prevp&&!guest_ok(c,prevp,4)){ gunlock();
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,3); return; }
     if(guest_ok(c,prevp,4)) mem_w32(c,prevp,(uint32_t)hd->count);
     hd->count+=release;
     wait_broadcast_locked(); gunlock(); ret_stdcall(c,1,3);
