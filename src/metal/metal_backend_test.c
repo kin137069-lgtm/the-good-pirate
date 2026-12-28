@@ -1308,6 +1308,13 @@ int main(void){
  assert(ac4_metal_recv_buf_ok(0x00100000u,16,1)==1);
  assert(ac4_metal_recv_buf_ok(0,16,0)==0);
  assert(ac4_metal_recv_buf_ok(0x00100000u,16,0)==0);
+ /* phase296 sendto-buf: len0 kept any ptr, readable
+  * span ok, nonzero span NULL/unreadable not ok. */
+ assert(ac4_metal_sendto_buf_ok(0,0,0)==1);
+ assert(ac4_metal_sendto_buf_ok(0xffffffffu,0,0)==1);
+ assert(ac4_metal_sendto_buf_ok(0x00100000u,16,1)==1);
+ assert(ac4_metal_sendto_buf_ok(0,16,0)==0);
+ assert(ac4_metal_sendto_buf_ok(0x00100000u,16,0)==0);
  /* phase294 send-buf: len0 kept any ptr, readable
   * span ok, NULL/unfitting span not ok. */
  assert(ac4_metal_send_buf_ok(0,0,0)==1);

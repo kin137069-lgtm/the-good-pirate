@@ -910,3 +910,6 @@ send buf span bound (nonzero len with NULL/unfitting buf span now WSAEFAULT 1001
 
 ## Phase 295 local status (2026-12-28)
 recv buf span bound (nonzero len with NULL/unfitting buf span now WSAEFAULT 10014 before any write, was unchecked generic WSA_FAIL then WSAENETDOWN), len 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase295 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase295_local.md.
+
+## Phase 296 local status (2026-12-28)
+sendto buf span bound (nonzero len with NULL/unfitting buf span now WSAEFAULT 10014 before any write, was unchecked generic WSA_FAIL then WSAENETDOWN), len 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase296 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase296_local.md.
