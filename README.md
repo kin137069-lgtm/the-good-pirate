@@ -1003,3 +1003,6 @@ WSACreateEvent initialisation bound (before WSAStartup/after last WSACleanup now
 
 ## Phase 326 local status (2026-12-28)
 getaddrinfo initialisation bound (before WSAStartup/after last WSACleanup now WSANOTINITIALISED 10093 before any write/alloc, was loopback success/11001), initialised exact prior, local only NO IPA/push. Host test PASS incl 5 phase326 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase326_local.md.
+
+## Phase 327 local status (2026-12-28)
+getnameinfo initialisation bound (before WSAStartup/after last WSACleanup now WSANOTINITIALISED 10093 before any write, was success 0/11001), initialised exact prior, local only NO IPA/push. Host test PASS incl 5 phase327 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase327_local.md.

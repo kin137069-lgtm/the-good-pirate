@@ -3796,6 +3796,38 @@ static inline int ac4_metal_closesocket_ready_ok(
 static inline int ac4_metal_getaddrinfo_ready_ok(
         int refcount){
     return refcount>0; }
+/* Phase327: getnameinfo(sa,salen,host,hostlen,serv,
+ * servlen,flags) checked sa/host/serv/outs/salen/
+ * flags (phases316-321) but never Winsock
+ * initialisation, unlike getaddrinfo (phase326) and
+ * the other socket ops (wsa_ready): before any
+ * successful WSAStartup (or after the last
+ * WSACleanup) it cleared/wrote host/serv and
+ * returned success 0 (or 11001), although the
+ * documented error then is WSANOTINITIALISED(10093).
+ * A positive startup refcount is exact prior;
+ * zero/negative is not ok and must fail
+ * WSANOTINITIALISED before any write (pointer and
+ * argument checks keep precedence). */
+static inline int ac4_metal_getnameinfo_ready_ok(
+        int refcount){
+    return refcount>0; }
+/* Phase327: getnameinfo(sa,salen,host,hostlen,serv,
+ * servlen,flags) checked each pointer/span/flags
+ * (phases316-321) but never Winsock initialisation,
+ * unlike getaddrinfo (phase326), gethostbyname and
+ * the other socket ops (wsa_ready): before any
+ * successful WSAStartup (or after the last
+ * WSACleanup) it cleared/wrote host/serv and
+ * returned success 0 (or 11001), although the
+ * documented error then is WSANOTINITIALISED
+ * (10093). A positive startup refcount is exact
+ * prior; zero/negative is not ok and must fail
+ * WSANOTINITIALISED before any write (pointer
+ * checks keep precedence). */
+static inline int ac4_metal_getnameinfo_ready_ok(
+        int refcount){
+    return refcount>0; }
 /* Phase325: WSACreateEvent() never checked Winsock
  * initialisation, unlike socket/closesocket and the
  * other socket ops (wsa_ready): before any successful

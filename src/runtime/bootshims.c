@@ -5215,6 +5215,15 @@ void ac4_boot_getnameinfo(Cpu*c){
     if(arg(c,6)&~0x1fu){
         wsa_error=10022; /* WSAEINVAL */
         ret_s(c,10022,7); return; }
+    /* phase327: ac4_metal_getnameinfo_ready_ok
+     * inlined; no wsa_ready check, so before
+     * WSAStartup (or after last WSACleanup) host/serv
+     * were cleared/written and success (or 11001)
+     * returned instead of WSANOTINITIALISED. Pointer
+     * checks keep precedence; initialised exact
+     * prior; uninitialised wsa_ready fails 10093
+     * before any write. */
+    if(!wsa_ready(c)){ ret_s(c,10093,7); return; }
     if(host&&hostlen) put_str(c,host,"",hostlen);
     if(serv&&servlen) put_str(c,serv,"",servlen);
     if(mem_r16(c,sa)!=2){ wsa_error=11001;
