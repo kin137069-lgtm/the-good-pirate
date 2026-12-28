@@ -4122,6 +4122,22 @@ static inline int ac4_metal_getaddrinfo_service_name_port(
 static inline int ac4_metal_getaddrinfo_node_name_ok(
         int has_node,int node_is_empty){
     return !has_node||!node_is_empty; }
+/* Phase350: getaddrinfo never distinguished an
+ * EMPTY service string from a NULL service: svc
+ * stayed empty, atoi supplied port 0 and a
+ * loopback success returned, although Microsoft
+ * docs make pServiceName either a service name
+ * alias from the services file or a port number
+ * string, with only a NULL meaning not provided;
+ * an empty string is neither and does not
+ * resolve, failing EAI_NONAME/WSAHOST_NOT_FOUND
+ * (11001), same class as the phase349 empty node.
+ * A NULL service and any non-empty service are
+ * exact prior; a present-but-empty service is
+ * not ok and must fail 11001 before any alloc. */
+static inline int ac4_metal_getaddrinfo_service_name_ok(
+        int has_service,int service_is_empty){
+    return !has_service||!service_is_empty; }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the

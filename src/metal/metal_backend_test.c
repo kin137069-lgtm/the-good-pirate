@@ -1704,6 +1704,14 @@ int main(void){
  assert(ac4_metal_getaddrinfo_node_name_ok(0,1)==1);
  assert(ac4_metal_getaddrinfo_node_name_ok(1,0)==1);
  assert(ac4_metal_getaddrinfo_node_name_ok(1,1)==0);
+ /* phase350 getaddrinfo-empty-service: NULL
+  * service and non-empty service kept,
+  * present-but-empty service not ok (empty is
+  * not the documented NULL). */
+ assert(ac4_metal_getaddrinfo_service_name_ok(0,0)==1);
+ assert(ac4_metal_getaddrinfo_service_name_ok(0,1)==1);
+ assert(ac4_metal_getaddrinfo_service_name_ok(1,0)==1);
+ assert(ac4_metal_getaddrinfo_service_name_ok(1,1)==0);
  /* phase325 wsa-create-event-ready: positive
   * refcount kept, zero/negative not ok. */
  assert(ac4_metal_wsa_create_event_ready_ok(1)==1);

@@ -1072,3 +1072,6 @@ getaddrinfo service-name port (documented alias "http"=80 etc. now resolves to i
 
 ## Phase 349 local status (2026-12-28)
 getaddrinfo empty-node bound (empty node string now EAI_NONAME 11001 instead of being treated like NULL with loopback success; NULL/non-empty node exact prior), local only NO IPA/push. Host test PASS incl 4 phase349 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase349_local.md.
+
+## Phase 350 local status (2026-12-28)
+getaddrinfo empty-service bound (empty service string now EAI_NONAME 11001 instead of being treated like NULL with atoi port 0 loopback success; NULL/non-empty service exact prior), local only NO IPA/push. Host test PASS incl 4 phase350 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase350_local.md.

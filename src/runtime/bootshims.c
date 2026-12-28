@@ -5303,6 +5303,20 @@ void ac4_boot_getaddrinfo(Cpu*c){
         mem_w32(c,arg(c,3),0);
         wsa_error=11001; /* EAI_NONAME */
         ret_s(c,11001,4); return; }
+    /* phase350: ac4_metal_getaddrinfo_service_name_ok
+     * inlined; an empty service string was treated
+     * like NULL (svc stayed empty, atoi port 0,
+     * loopback success returned), although only a
+     * NULL pServiceName means not provided and an
+     * empty string is neither a service alias nor
+     * a port number. NULL / non-empty service exact
+     * prior; empty service EAI_NONAME/
+     * WSAHOST_NOT_FOUND(11001), *res cleared (slot
+     * proven readable phase315), before alloc. */
+    if(arg(c,1)&&gok(c,arg(c,1),1)&&!c->mem[arg(c,1)]){
+        mem_w32(c,arg(c,3),0);
+        wsa_error=11001; /* EAI_NONAME */
+        ret_s(c,11001,4); return; }
     char node[128]; node[0]=0;
     if(arg(c,0)) gstr(c,arg(c,0),node,sizeof node);
     uint32_t res=arg(c,3);
