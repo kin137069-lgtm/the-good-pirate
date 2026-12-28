@@ -2145,3 +2145,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 252 local (2026-12-28) - Move/Copy/RemoveDirectory path error bound, NO IPA
 - Local only, no IPA/push. MoveFileA/CopyFileA/RemoveDirectoryA unreadable-path failure now also sets ERROR_INVALID_PARAMETER(87) (was FALSE with stale last-error); readable paths exact prior, nothing moved/copied/removed on failure. Host metal_backend_test PASS incl 4 phase252 asserts, kernel32 syntax rc0. Storage ~91.38GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase252_local.md.
+
+## Phase 253 local (2026-12-28) - GetFullPathNameA/W name error bound, NO IPA
+- Local only, no IPA/push. GetFullPathNameA/W unreadable-name failure now also sets ERROR_INVALID_PARAMETER(87) (was 0 with stale last-error); readable names exact prior, nothing written on failure. Host metal_backend_test PASS incl 4 phase253 asserts, kernel32 syntax rc0. Storage ~91.38GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase253_local.md. (Renumbered from phase252: parallel phase252 9f87d61 landed during the run.)

@@ -2894,6 +2894,14 @@ static inline uint32_t ac4_metal_timezone_info_error(
 static inline uint32_t ac4_metal_file_path_error(
         int src_readable,int dst_readable){
     return (src_readable&&dst_readable)?0u:87u; }
+/* Phase253: GetFullPathNameA/W returned 0 for an
+ * unreadable name string but never set last-error, so
+ * GetLastError reported a stale code. Documented
+ * failure is 0 plus extended error info; a readable
+ * name exact prior, no error written here. */
+static inline uint32_t ac4_metal_full_path_error(
+        int name_readable){
+    return name_readable?0u:87u; }
 /* Phase244: HeapAlloc/Free/ReAlloc/Size likewise never
  * read the heap handle; same issued-heap set as phase243
  * (ac4_metal_heap_handle_ok below) now gates all four,

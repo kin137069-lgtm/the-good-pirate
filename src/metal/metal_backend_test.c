@@ -1023,6 +1023,12 @@ int main(void){
  assert(ac4_metal_file_path_error(0,1)==87);
  assert(ac4_metal_file_path_error(1,0)==87);
  assert(ac4_metal_file_path_error(0,0)==87);
+ /* phase253 full-path error: unreadable name sets
+  * ERROR_INVALID_PARAMETER(87); readable writes none. */
+ assert(ac4_metal_full_path_error(1)==0);
+ assert(ac4_metal_full_path_error(2)==0);
+ assert(ac4_metal_full_path_error(-1)==0);
+ assert(ac4_metal_full_path_error(0)==87);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

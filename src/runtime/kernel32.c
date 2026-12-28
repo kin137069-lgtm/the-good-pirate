@@ -3666,10 +3666,18 @@ static uint32_t fullpath_common(Cpu*c,const char*name,uint32_t cap,uint32_t buf,
     return len;
 }
 void ac4_k32_GetFullPathNameA(Cpu*c){ char name[512];
-    if(guest_str(c,arg(c,0),name,sizeof name)<0){ ret_stdcall(c,0,4); return; }
+    /* phase253: ac4_metal_full_path_error inlined; was
+     * 0 with stale last-error on unreadable name.
+     * Readable names exact prior. */
+    if(guest_str(c,arg(c,0),name,sizeof name)<0){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,4); return; }
     ret_stdcall(c,fullpath_common(c,name,arg(c,1),arg(c,2),arg(c,3),0),4); }
 void ac4_k32_GetFullPathNameW(Cpu*c){ char name[512];
-    if(guest_wstr(c,arg(c,0),name,sizeof name)<0){ ret_stdcall(c,0,4); return; }
+    /* phase253: same unreadable-name error bound. */
+    if(guest_wstr(c,arg(c,0),name,sizeof name)<0){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,4); return; }
     ret_stdcall(c,fullpath_common(c,name,arg(c,1),arg(c,2),arg(c,3),1),4); }
 void ac4_k32_GetTempPathA(Cpu*c){ const char*s="C:\\AC4\\save\\";
     /* too-small buffer: return required incl. NUL (was strlen) */
