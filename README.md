@@ -1183,3 +1183,6 @@ Keep the passes, speed them up (Hamza, local only after phase380 test): set-time
 
 ## Phase 387 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, local only after phase380 test): effective-RT plan skip (effective_rt re-derived RT/DSV tex + pixelFormat class per draw -> exact ctx/targets/cache/derived-tex snapshot + res_gen, hit returns identical EffRT + replays repeat census, fill only non-fallback complete resolution, counter effplan). No pass removed, phase229/356-386 guarded, host PASS incl 10 asserts, storage ~92.63GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase387_local.md.
+
+## Phase 388 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, local only after phase380 test): CS bind-plan skip (impl_dispatch re-ran CB/SRV/sampler/UAV bind loops per dispatch -> exact ctx/CS/per-slot cached-Res/derived-identity snapshot + res_gen, live compute encoder only, hit skips four loops + replays repeat census and ring/tex-read side effects, placeholder/bufinfo/class/lens/hazard exact prior, fill only complete resolution, counter csplan). No pass removed, phase229/356-387 guarded, host PASS incl 10 asserts, storage ~92.64GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase388_local.md.

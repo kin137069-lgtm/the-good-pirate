@@ -1438,6 +1438,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t set_res_skip, set_res_miss;
                  /* phase387: effective-RT plan skip */
                  uint64_t eff_plan_skip, eff_plan_miss;
+                 /* phase388: CS bind-plan skip */
+                 uint64_t cs_plan_skip, cs_plan_miss;
                  /* phase382: bind-plan generation shortcut */
                  uint64_t bp_gen_skip, bp_gen_miss;
                  /* phase379: recorded-key cache */
@@ -5130,6 +5132,44 @@ static inline int ac4_metal_eff_plan_hit(
         uint64_t cached_gen,uint64_t gen){
     return valid&&inputs_same&&cached_gen==gen; }
 static inline int ac4_metal_eff_plan_slot_ok(
+        uint64_t h,uint64_t cached_h,int has_res,
+        int view_no_owner,int owner_is_view){
+    return !h||(cached_h==h&&has_res&&!view_no_owner&&
+                !owner_is_view); }
+/* phase388: CS bind-plan skip. Render got a bind plan
+ * (1.00) + CB plan (381); compute only got the cc_*
+ * desired-state cache (360), so impl_dispatch still
+ * re-ran all four main bind loops every dispatch
+ * (CB14 cb_latest + SRV31 srv_tex_buf + sampler16 +
+ * UAV15 cs_uav_tex_buf: ResPtr atomic copies, derived
+ * tex/buf/offset, cc_set compares, note_tex_read)
+ * although consecutive dispatches repeat the binds
+ * and the live compute encoder already holds them.
+ * Exact snapshot (ctx uid, CS Res + cb_bytes,
+ * placeholder/default-sampler identity, per-slot
+ * handle + cached Res/owner identity + derived
+ * tex/buf/sampler identity + view-offset inputs,
+ * CB ring/bind fields) + res_gen, live encoder only
+ * (cleared in end_encoders): hit skips the four
+ * loops, reuses the stored bound masks for the
+ * placeholder block (which still runs exact prior,
+ * as do bufinfo/class/lens/hazard), replays the
+ * repeat census + note_ring_bind/note_tex_read side
+ * effects from the stored bound objects. Filled
+ * only when every slot resolution is complete
+ * (slot_ok below; CB handle needs its Res and a
+ * field-derivable buffer): a null-Res / view-
+ * without-owner / owner-is-view slot still
+ * re-resolves exact prior, so a later create is
+ * picked up. Derived identity catches Res->tex/buf
+ * mutation under the same Res. cs_bind_encodes/
+ * hits + placeholder counts stay actual-encode
+ * counts, so they drop on a hit by construction. */
+static inline int ac4_metal_cs_plan_hit(
+        int valid,int inputs_same,
+        uint64_t cached_gen,uint64_t gen){
+    return valid&&inputs_same&&cached_gen==gen; }
+static inline int ac4_metal_cs_plan_slot_ok(
         uint64_t h,uint64_t cached_h,int has_res,
         int view_no_owner,int owner_is_view){
     return !h||(cached_h==h&&has_res&&!view_no_owner&&

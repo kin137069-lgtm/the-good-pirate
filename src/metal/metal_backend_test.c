@@ -3195,6 +3195,17 @@ int main(void){
  assert(ac4_metal_eff_plan_slot_ok(9,9,0,0,0)==0);
  assert(ac4_metal_eff_plan_slot_ok(9,9,1,1,0)==0);
  assert(ac4_metal_eff_plan_slot_ok(9,9,1,0,1)==0);
+ /* phase388 CS bind-plan skip + slot completeness */
+ assert(ac4_metal_cs_plan_hit(1,1,7,7)==1);
+ assert(ac4_metal_cs_plan_hit(0,1,7,7)==0);
+ assert(ac4_metal_cs_plan_hit(1,0,7,7)==0);
+ assert(ac4_metal_cs_plan_hit(1,1,7,8)==0);
+ assert(ac4_metal_cs_plan_slot_ok(0,0,0,0,0)==1);
+ assert(ac4_metal_cs_plan_slot_ok(9,9,1,0,0)==1);
+ assert(ac4_metal_cs_plan_slot_ok(9,8,1,0,0)==0);
+ assert(ac4_metal_cs_plan_slot_ok(9,9,0,0,0)==0);
+ assert(ac4_metal_cs_plan_slot_ok(9,9,1,1,0)==0);
+ assert(ac4_metal_cs_plan_slot_ok(9,9,1,0,1)==0);
  /* phase382 bind-plan generation shortcut hit */
  assert(ac4_metal_bp_gen_hit(1,1,1,1,7,7)==1);
  assert(ac4_metal_bp_gen_hit(0,1,1,1,7,7)==0);

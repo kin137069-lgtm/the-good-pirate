@@ -647,6 +647,62 @@ struct Global {
     uint64_t eff_plan_replay[2] = {};
     uint64_t eff_plan_gen = 0;
     bool eff_plan_valid = false;
+    /* phase388: last CS main-bind-loops snapshot (see
+     * header). Live compute encoder only (cleared in
+     * end_encoders with cc_valid). Tex/buf/sampler
+     * fields retain the bound objects (bounded
+     * 14+31+15+16); cb_note = buffers the CB loop
+     * note_ring_bind'ed, srv/uav tex = note_tex_read
+     * set, replay = repeat census deltas (res-cache/
+     * stale/cbshort/srv/samp/csuav hits + srv-buf/
+     * uav-tex/uav-buf logical binds). */
+    uint64_t cs_plan_ctx_uid = 0;
+    const void *cs_plan_cs = nullptr;
+    uint32_t cs_plan_cb_bytes[14] = {};
+    const void *cs_plan_ph_buf = nullptr;
+    const void *cs_plan_def_samp = nullptr;
+    Ac4MetalHandle cs_plan_cb_h[14] = {};
+    const void *cs_plan_cb_res[14] = {};
+    const void *cs_plan_cb_ring[14] = {};
+    uint32_t cs_plan_cb_ring_off[14] = {};
+    bool cs_plan_cb_ring_valid[14] = {};
+    const void *cs_plan_cb_bind_ring[14] = {};
+    uint32_t cs_plan_cb_bind_off[14] = {};
+    bool cs_plan_cb_bind_valid[14] = {};
+    id<MTLBuffer> cs_plan_cb_buf[14] = {};
+    id<MTLBuffer> cs_plan_cb_note[14] = {};
+    Ac4MetalHandle cs_plan_srv_h[31] = {};
+    Ac4MetalHandle cs_plan_srv_res_h[31] = {};
+    const void *cs_plan_srv_res[31] = {};
+    const void *cs_plan_srv_owner[31] = {};
+    id<MTLTexture> cs_plan_srv_tex[31] = {};
+    id<MTLBuffer> cs_plan_srv_buf[31] = {};
+    uint32_t cs_plan_srv_stride[31] = {};
+    uint32_t cs_plan_srv_bytes[31] = {};
+    uint32_t cs_plan_srv_va[31] = {};
+    uint32_t cs_plan_srv_vdim[31] = {};
+    uint32_t cs_plan_srv_fmt[31] = {};
+    uint32_t cs_plan_srv_kind[31] = {};
+    Ac4MetalHandle cs_plan_uav_h[15] = {};
+    Ac4MetalHandle cs_plan_uav_res_h[15] = {};
+    const void *cs_plan_uav_res[15] = {};
+    const void *cs_plan_uav_owner[15] = {};
+    id<MTLTexture> cs_plan_uav_tex[15] = {};
+    id<MTLBuffer> cs_plan_uav_buf[15] = {};
+    uint32_t cs_plan_uav_stride[15] = {};
+    uint32_t cs_plan_uav_bytes[15] = {};
+    uint32_t cs_plan_uav_va[15] = {};
+    uint32_t cs_plan_uav_vdim[15] = {};
+    uint32_t cs_plan_uav_fmt[15] = {};
+    uint32_t cs_plan_uav_kind[15] = {};
+    Ac4MetalHandle cs_plan_samp_h[16] = {};
+    Ac4MetalHandle cs_plan_samp_res_h[16] = {};
+    const void *cs_plan_samp_res[16] = {};
+    id<MTLSamplerState> cs_plan_samp_state[16] = {};
+    uint32_t cs_plan_bound[3] = {};
+    uint64_t cs_plan_replay[9] = {};
+    uint64_t cs_plan_gen = 0;
+    bool cs_plan_valid = false;
     std::atomic<uint64_t> q_keys[8]{};
     std::atomic<uint64_t> q_fault_keys[8]{};
     std::atomic<uint32_t> q_fault_n[8]{};
@@ -1363,6 +1419,7 @@ void end_encoders() {
     G.vb_plan_valid = false; /* phase380 */
     G.cb_plan_valid = false; /* phase381 */
     G.fx_plan_valid = false; /* phase383 */
+    G.cs_plan_valid = false; /* phase388 */
     @try { if (G.renc) [G.renc endEncoding]; }
     @catch (NSException *e) { fprintf(stderr,"[metal] renc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
     G.renc = nil; G.pass_nrtv = 0; G.pass_dsv = 0;
@@ -6106,6 +6163,285 @@ bool cc_set_samp(id<MTLComputeCommandEncoder> enc,
     [enc setSamplerState:ss atIndex:idx];
     return true;
 }
+
+/* Phase388 CS bind-plan helpers (see header). Derived
+ * tex/buf read straight from the held Res/owner fields
+ * (srv_tex_buf/cs_uav_tex_buf/cb_latest derivation, no
+ * ResPtr copies, no hash finds); identity compare
+ * catches Res->tex/buf mutation under the same Res. */
+static id<MTLTexture> cs_plan_derived_tex(const Res *ur,
+        const Res *uo) {
+    if (!ur) return nil;
+    return ur->kind == RK_VIEW
+        ? (ur->tex ? ur->tex : (uo ? uo->tex : nil))
+        : ur->tex;
+}
+static id<MTLBuffer> cs_plan_cb_derived_buf(
+        const CbBind &b, NSUInteger *off_out) {
+    const Res *r = b.res.get();
+    if (r && r->ring_valid && r->ring_buf) {
+        *off_out = r->ring_offset; return r->ring_buf; }
+    *off_out = b.ring_valid ? b.ring_off : 0;
+    if (b.ring_valid) return b.ring;
+    /* buf_of(b.h) field form; view Res excluded by the
+     * fill eligibility (recursion not field-derivable). */
+    return (r && r->kind != RK_VIEW) ? r->buf : nil;
+}
+static bool cs_plan_res_slot_ok(Ac4MetalHandle h,
+        Ac4MetalHandle res_h, const Res *ur,
+        const Res *uo) {
+    int vno = ur && ur->kind == RK_VIEW && ur->resource &&
+        !uo;
+    return ac4_metal_cs_plan_slot_ok(h, res_h,
+        ur != nullptr, vno,
+        uo && uo->kind == RK_VIEW) != 0;
+}
+static bool cs_plan_res_slot_same(Ac4MetalHandle h,
+        Ac4MetalHandle res_h, const Res *ur,
+        const Res *uo, Ac4MetalHandle snap_h,
+        Ac4MetalHandle snap_res_h, const void *snap_res,
+        const void *snap_owner, id<MTLTexture> snap_tex,
+        id<MTLBuffer> snap_buf, uint32_t snap_stride,
+        uint32_t snap_bytes, uint32_t snap_va,
+        uint32_t snap_vdim, uint32_t snap_fmt,
+        uint32_t snap_kind) {
+    if (!cs_plan_res_slot_ok(h, res_h, ur, uo))
+        return false;
+    return snap_h == h && snap_res_h == res_h &&
+        snap_res == (const void*)ur &&
+        snap_owner == (const void*)uo &&
+        snap_tex == (h ? cs_plan_derived_tex(ur, uo)
+                       : nil) &&
+        snap_buf == (uo ? uo->buf : nil) &&
+        snap_stride == (uo ? uo->bdesc.stride : 0) &&
+        snap_bytes == (uo ? uo->bdesc.byte_width : 0) &&
+        snap_va == (ur ? ur->vdesc.a : 0) &&
+        snap_vdim == (ur ? ur->vdesc.dimension : 0) &&
+        snap_fmt == (ur ? ur->mtl_format : 0) &&
+        snap_kind == (ur ? (uint32_t)ur->kind : 0);
+}
+static bool cs_plan_inputs_same(Ctx &c,
+        const ResPtr &cs) {
+    if (!G.cs_plan_valid ||
+        G.cs_plan_ctx_uid != c.ctx_uid ||
+        G.cs_plan_cs != (const void*)cs.get() ||
+        memcmp(G.cs_plan_cb_bytes, cs->cb_bytes,
+               sizeof G.cs_plan_cb_bytes) ||
+        G.cs_plan_ph_buf !=
+            (const void*)(__bridge void*)G.placeholder_buf ||
+        G.cs_plan_def_samp !=
+            (const void*)(__bridge void*)G.default_sampler)
+        return false;
+    for (int slot = 0; slot < 14; slot++) {
+        const CbBind &b = c.cb[AC4_STAGE_CS][slot];
+        const Res *r = b.res.get();
+        if (b.h && !r) return false;
+        NSUInteger off = 0;
+        if (G.cs_plan_cb_h[slot] != b.h ||
+            G.cs_plan_cb_res[slot] != (const void*)r ||
+            G.cs_plan_cb_ring[slot] != (r
+                ? (const void*)(__bridge void*)r->ring_buf
+                : nullptr) ||
+            G.cs_plan_cb_ring_off[slot] !=
+                (r ? r->ring_offset : 0) ||
+            G.cs_plan_cb_ring_valid[slot] !=
+                (r && r->ring_valid) ||
+            G.cs_plan_cb_bind_ring[slot] !=
+                (const void*)(__bridge void*)b.ring ||
+            G.cs_plan_cb_bind_off[slot] != b.ring_off ||
+            G.cs_plan_cb_bind_valid[slot] != b.ring_valid ||
+            G.cs_plan_cb_buf[slot] !=
+                cs_plan_cb_derived_buf(b, &off))
+            return false;
+    }
+    for (int slot = 0; slot < 31; slot++)
+        if (!cs_plan_res_slot_same(
+                c.srv[AC4_STAGE_CS][slot],
+                c.srv_res_h[AC4_STAGE_CS][slot],
+                c.srv_res[AC4_STAGE_CS][slot].get(),
+                c.srv_owner[AC4_STAGE_CS][slot].get(),
+                G.cs_plan_srv_h[slot],
+                G.cs_plan_srv_res_h[slot],
+                G.cs_plan_srv_res[slot],
+                G.cs_plan_srv_owner[slot],
+                G.cs_plan_srv_tex[slot],
+                G.cs_plan_srv_buf[slot],
+                G.cs_plan_srv_stride[slot],
+                G.cs_plan_srv_bytes[slot],
+                G.cs_plan_srv_va[slot],
+                G.cs_plan_srv_vdim[slot],
+                G.cs_plan_srv_fmt[slot],
+                G.cs_plan_srv_kind[slot]))
+            return false;
+    for (int slot = 0; slot < 15; slot++)
+        if (!cs_plan_res_slot_same(c.cs_uav[slot],
+                c.cs_uav_res_h[slot],
+                c.cs_uav_res[slot].get(),
+                c.cs_uav_owner[slot].get(),
+                G.cs_plan_uav_h[slot],
+                G.cs_plan_uav_res_h[slot],
+                G.cs_plan_uav_res[slot],
+                G.cs_plan_uav_owner[slot],
+                G.cs_plan_uav_tex[slot],
+                G.cs_plan_uav_buf[slot],
+                G.cs_plan_uav_stride[slot],
+                G.cs_plan_uav_bytes[slot],
+                G.cs_plan_uav_va[slot],
+                G.cs_plan_uav_vdim[slot],
+                G.cs_plan_uav_fmt[slot],
+                G.cs_plan_uav_kind[slot]))
+            return false;
+    for (int slot = 0; slot < 16; slot++) {
+        const Res *sr =
+            c.sampler_res[AC4_STAGE_CS][slot].get();
+        if (c.sampler_res_h[AC4_STAGE_CS][slot] !=
+                c.sampler[AC4_STAGE_CS][slot])
+            return false;
+        id<MTLSamplerState> ss = (sr && sr->sampler_state)
+            ? sr->sampler_state : G.default_sampler;
+        if (G.cs_plan_samp_h[slot] !=
+                c.sampler[AC4_STAGE_CS][slot] ||
+            G.cs_plan_samp_res_h[slot] !=
+                c.sampler_res_h[AC4_STAGE_CS][slot] ||
+            G.cs_plan_samp_res[slot] != (const void*)sr ||
+            G.cs_plan_samp_state[slot] != ss)
+            return false;
+    }
+    return true;
+}
+/* Phase388 fill: only a complete-resolution dispatch
+ * (see header); anything else leaves the plan invalid
+ * and every dispatch re-resolves exact prior. */
+static void cs_plan_fill(Ctx &c, const ResPtr &cs,
+        uint32_t buf_bound, uint32_t tex_bound,
+        uint32_t samp_bound, const uint64_t replay[9]) {
+    bool ok = true;
+    for (int slot = 0; slot < 14 && ok; slot++) {
+        const CbBind &b = c.cb[AC4_STAGE_CS][slot];
+        const Res *r = b.res.get();
+        ok = !b.h || (r && ((r->ring_valid &&
+                r->ring_buf) || b.ring_valid ||
+                r->kind != RK_VIEW));
+    }
+    for (int slot = 0; slot < 31 && ok; slot++)
+        ok = cs_plan_res_slot_ok(
+            c.srv[AC4_STAGE_CS][slot],
+            c.srv_res_h[AC4_STAGE_CS][slot],
+            c.srv_res[AC4_STAGE_CS][slot].get(),
+            c.srv_owner[AC4_STAGE_CS][slot].get());
+    for (int slot = 0; slot < 15 && ok; slot++)
+        ok = cs_plan_res_slot_ok(c.cs_uav[slot],
+            c.cs_uav_res_h[slot],
+            c.cs_uav_res[slot].get(),
+            c.cs_uav_owner[slot].get());
+    for (int slot = 0; slot < 16 && ok; slot++)
+        ok = c.sampler_res_h[AC4_STAGE_CS][slot] ==
+            c.sampler[AC4_STAGE_CS][slot];
+    if (!ok) { G.cs_plan_valid = false; return; }
+    G.cs_plan_ctx_uid = c.ctx_uid;
+    G.cs_plan_cs = (const void*)cs.get();
+    memcpy(G.cs_plan_cb_bytes, cs->cb_bytes,
+           sizeof G.cs_plan_cb_bytes);
+    G.cs_plan_ph_buf =
+        (const void*)(__bridge void*)G.placeholder_buf;
+    G.cs_plan_def_samp =
+        (const void*)(__bridge void*)G.default_sampler;
+    for (int slot = 0; slot < 14; slot++) {
+        const CbBind &b = c.cb[AC4_STAGE_CS][slot];
+        const Res *r = b.res.get();
+        NSUInteger off = 0;
+        id<MTLBuffer> buf =
+            cs_plan_cb_derived_buf(b, &off);
+        G.cs_plan_cb_h[slot] = b.h;
+        G.cs_plan_cb_res[slot] = (const void*)r;
+        G.cs_plan_cb_ring[slot] = r
+            ? (const void*)(__bridge void*)r->ring_buf
+            : nullptr;
+        G.cs_plan_cb_ring_off[slot] =
+            r ? r->ring_offset : 0;
+        G.cs_plan_cb_ring_valid[slot] =
+            r && r->ring_valid;
+        G.cs_plan_cb_bind_ring[slot] =
+            (const void*)(__bridge void*)b.ring;
+        G.cs_plan_cb_bind_off[slot] = b.ring_off;
+        G.cs_plan_cb_bind_valid[slot] = b.ring_valid;
+        G.cs_plan_cb_buf[slot] = buf;
+        /* note_ring_bind'ed iff the loop took the
+         * real-bind branch (not short, in bounds). */
+        G.cs_plan_cb_note[slot] = (b.h && buf &&
+            !ac4_metal_cb_short(cs->cb_bytes[slot],
+                off < buf.length ? buf.length - off : 0) &&
+            off + 16 <= buf.length) ? buf : nil;
+    }
+    for (int slot = 0; slot < 31; slot++) {
+        const Res *ur =
+            c.srv_res[AC4_STAGE_CS][slot].get();
+        const Res *uo =
+            c.srv_owner[AC4_STAGE_CS][slot].get();
+        G.cs_plan_srv_h[slot] = c.srv[AC4_STAGE_CS][slot];
+        G.cs_plan_srv_res_h[slot] =
+            c.srv_res_h[AC4_STAGE_CS][slot];
+        G.cs_plan_srv_res[slot] = (const void*)ur;
+        G.cs_plan_srv_owner[slot] = (const void*)uo;
+        G.cs_plan_srv_tex[slot] =
+            G.cs_plan_srv_h[slot]
+                ? cs_plan_derived_tex(ur, uo) : nil;
+        G.cs_plan_srv_buf[slot] = uo ? uo->buf : nil;
+        G.cs_plan_srv_stride[slot] =
+            uo ? uo->bdesc.stride : 0;
+        G.cs_plan_srv_bytes[slot] =
+            uo ? uo->bdesc.byte_width : 0;
+        G.cs_plan_srv_va[slot] = ur ? ur->vdesc.a : 0;
+        G.cs_plan_srv_vdim[slot] =
+            ur ? ur->vdesc.dimension : 0;
+        G.cs_plan_srv_fmt[slot] =
+            ur ? ur->mtl_format : 0;
+        G.cs_plan_srv_kind[slot] =
+            ur ? (uint32_t)ur->kind : 0;
+    }
+    for (int slot = 0; slot < 15; slot++) {
+        const Res *ur = c.cs_uav_res[slot].get();
+        const Res *uo = c.cs_uav_owner[slot].get();
+        G.cs_plan_uav_h[slot] = c.cs_uav[slot];
+        G.cs_plan_uav_res_h[slot] = c.cs_uav_res_h[slot];
+        G.cs_plan_uav_res[slot] = (const void*)ur;
+        G.cs_plan_uav_owner[slot] = (const void*)uo;
+        G.cs_plan_uav_tex[slot] =
+            G.cs_plan_uav_h[slot]
+                ? cs_plan_derived_tex(ur, uo) : nil;
+        G.cs_plan_uav_buf[slot] = uo ? uo->buf : nil;
+        G.cs_plan_uav_stride[slot] =
+            uo ? uo->bdesc.stride : 0;
+        G.cs_plan_uav_bytes[slot] =
+            uo ? uo->bdesc.byte_width : 0;
+        G.cs_plan_uav_va[slot] = ur ? ur->vdesc.a : 0;
+        G.cs_plan_uav_vdim[slot] =
+            ur ? ur->vdesc.dimension : 0;
+        G.cs_plan_uav_fmt[slot] =
+            ur ? ur->mtl_format : 0;
+        G.cs_plan_uav_kind[slot] =
+            ur ? (uint32_t)ur->kind : 0;
+    }
+    for (int slot = 0; slot < 16; slot++) {
+        const Res *sr =
+            c.sampler_res[AC4_STAGE_CS][slot].get();
+        G.cs_plan_samp_h[slot] =
+            c.sampler[AC4_STAGE_CS][slot];
+        G.cs_plan_samp_res_h[slot] =
+            c.sampler_res_h[AC4_STAGE_CS][slot];
+        G.cs_plan_samp_res[slot] = (const void*)sr;
+        G.cs_plan_samp_state[slot] =
+            (sr && sr->sampler_state)
+                ? sr->sampler_state : G.default_sampler;
+    }
+    G.cs_plan_bound[0] = buf_bound;
+    G.cs_plan_bound[1] = tex_bound;
+    G.cs_plan_bound[2] = samp_bound;
+    memcpy(G.cs_plan_replay, replay,
+           sizeof G.cs_plan_replay);
+    G.cs_plan_gen = G.res_gen;
+    G.cs_plan_valid = true;
+}
 void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     if (G.skip_encode) { G.stats.skip_draws++; return; } /* 0.99 */
     ResPtr cs = cached_res(c.shader_res[AC4_STAGE_CS],
@@ -6213,6 +6549,45 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
      * dispatch (tex_of/buf_of/find_res x~90). Same bound
      * verdicts, one resolve. */
     uint32_t buf_bound = 0, tex_bound = 0, samp_bound = 0;
+    /* Phase388 CS bind-plan skip (see header): identical
+     * main-loop inputs as the last dispatch in this live
+     * compute encoder = encoder already holds the exact
+     * binds; skip the four loops, reuse bound masks,
+     * replay repeat census + ring/tex-read side effects.
+     * Placeholder/bufinfo/class/lens/hazard below still
+     * run exact prior. Any change misses exact prior. */
+    if (ac4_metal_cs_plan_hit(G.cs_plan_valid,
+            cs_plan_inputs_same(c, cs),
+            G.cs_plan_gen, G.res_gen)) {
+        G.stats.cs_plan_skip++;
+        G.stats.res_cache_hits += G.cs_plan_replay[0];
+        G.stats.cb_stale_resolves += G.cs_plan_replay[1];
+        G.stats.cb_short_binds += G.cs_plan_replay[2];
+        G.stats.srv_res_cache_hits += G.cs_plan_replay[3];
+        G.stats.samp_res_cache_hits += G.cs_plan_replay[4];
+        G.stats.cs_uav_cache_hits += G.cs_plan_replay[5];
+        G.stats.cs_srv_buf_binds += G.cs_plan_replay[6];
+        G.stats.cs_uav_tex_binds += G.cs_plan_replay[7];
+        G.stats.cs_uav_buf_binds += G.cs_plan_replay[8];
+        for (int slot = 0; slot < 14; slot++)
+            if (G.cs_plan_cb_note[slot])
+                note_ring_bind(G.cs_plan_cb_note[slot]);
+        for (int slot = 0; slot < 31; slot++)
+            if (G.cs_plan_srv_tex[slot])
+                note_tex_read(G.cs_plan_srv_tex[slot]);
+        for (int slot = 0; slot < 15; slot++)
+            if (G.cs_plan_uav_tex[slot])
+                note_tex_read(G.cs_plan_uav_tex[slot]);
+        buf_bound = G.cs_plan_bound[0];
+        tex_bound = G.cs_plan_bound[1];
+        samp_bound = G.cs_plan_bound[2];
+    } else {
+    G.stats.cs_plan_miss++;
+    uint64_t cs388_s1 = G.stats.cb_stale_resolves,
+             cs388_s2 = G.stats.cb_short_binds,
+             cs388_s6 = G.stats.cs_srv_buf_binds,
+             cs388_s7 = G.stats.cs_uav_tex_binds,
+             cs388_s8 = G.stats.cs_uav_buf_binds;
     for (int slot = 0; slot < 14; slot++) {
         const CbBind &b = c.cb[AC4_STAGE_CS][slot]; if (!b.h) continue;
         NSUInteger off = 0;
@@ -6256,6 +6631,29 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         else if (b)
             if (24+slot<31) { G.stats.cs_uav_buf_binds++; buf_bound |= (1u << (24 + slot)); cc_set_buf(enc, b, boff, (NSUInteger)(24 + slot)); }
     }
+    { /* phase388 fill: repeat census (cache hits a
+       * repeat would produce + logical bind deltas) */
+      uint64_t replay388[9] = {};
+      for (int slot = 0; slot < 14; slot++)
+          if (c.cb[AC4_STAGE_CS][slot].h &&
+              c.cb[AC4_STAGE_CS][slot].res)
+              replay388[0]++;
+      replay388[1] = G.stats.cb_stale_resolves - cs388_s1;
+      replay388[2] = G.stats.cb_short_binds - cs388_s2;
+      for (int slot = 0; slot < 31; slot++)
+          if (c.srv[AC4_STAGE_CS][slot]) replay388[3]++;
+      for (int slot = 0; slot < 16; slot++)
+          if (c.sampler[AC4_STAGE_CS][slot])
+              replay388[4]++;
+      for (int slot = 0; slot < 15; slot++)
+          if (c.cs_uav[slot]) replay388[5]++;
+      replay388[6] = G.stats.cs_srv_buf_binds - cs388_s6;
+      replay388[7] = G.stats.cs_uav_tex_binds - cs388_s7;
+      replay388[8] = G.stats.cs_uav_buf_binds - cs388_s8;
+      cs_plan_fill(c, cs, buf_bound, tex_bound,
+                   samp_bound, replay388);
+    }
+    } /* phase388 !cs_plan_hit */
     /* 0.97 missing-only placeholders, identical final state.
      * Phase360: cs_ph_binds counts actual encodes only
      * (1.00 ph_srv lesson); cache hits are cs_bind_hits. */
@@ -7758,6 +8156,15 @@ void ac4_metal_shutdown(void) {
     G.eff_plan_valid = false; /* phase387 */
     for (int i = 0; i < 8; i++) G.eff_plan_tex[i] = nil;
     G.eff_plan_ds_tex = nil;
+    G.cs_plan_valid = false; /* phase388 */
+    for (int i = 0; i < 14; i++)
+        G.cs_plan_cb_buf[i] = G.cs_plan_cb_note[i] = nil;
+    for (int i = 0; i < 31; i++)
+        G.cs_plan_srv_tex[i] = nil, G.cs_plan_srv_buf[i] = nil;
+    for (int i = 0; i < 15; i++)
+        G.cs_plan_uav_tex[i] = nil, G.cs_plan_uav_buf[i] = nil;
+    for (int i = 0; i < 16; i++)
+        G.cs_plan_samp_state[i] = nil;
     G.state_cache.clear(); /* round20 */
     G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;
     G.ib_cache_guest_len = 0; G.ib_cache_owner.reset(); /* phase126/367 */
