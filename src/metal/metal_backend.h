@@ -3825,6 +3825,21 @@ static inline int ac4_metal_getnameinfo_ready_ok(
 static inline int ac4_metal_wsa_close_event_ready_ok(
         int refcount){
     return refcount>0; }
+/* Phase329: WSAResetEvent(hEvent) never checked
+ * Winsock initialisation, unlike WSACreateEvent
+ * (phase325), WSACloseEvent (phase328) and the
+ * other socket ops (wsa_ready): before any
+ * successful WSAStartup (or after the last
+ * WSACleanup) it still reset a live event and
+ * returned TRUE (or WSAEINVAL for a bad handle),
+ * although the documented error then is
+ * WSANOTINITIALISED(10093). A positive startup
+ * refcount is exact prior; zero/negative is not ok
+ * and must fail WSANOTINITIALISED resetting
+ * nothing. */
+static inline int ac4_metal_wsa_reset_event_ready_ok(
+        int refcount){
+    return refcount>0; }
 /* Phase325: WSACreateEvent() never checked Winsock
  * initialisation, unlike socket/closesocket and the
  * other socket ops (wsa_ready): before any successful
