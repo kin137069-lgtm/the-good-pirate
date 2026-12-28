@@ -1077,6 +1077,12 @@ int main(void){
  assert(ac4_metal_free_library_error(0x00400000u,0)==126);
  assert(ac4_metal_free_library_error(1,0)==126);
  assert(ac4_metal_free_library_error(0xffffffffu,0)==126);
+ /* phase262 exit-code-thread: bad handle 6, bad out
+  * alone 87, valid/pseudo exact prior. */
+ assert(ac4_metal_exit_code_thread_error(1,1)==0);
+ assert(ac4_metal_exit_code_thread_error(1,0)==87);
+ assert(ac4_metal_exit_code_thread_error(0,1)==6);
+ assert(ac4_metal_exit_code_thread_error(0,0)==6);
  /* phase258 set-handle-count: documented max 255. */
  assert(ac4_metal_set_handle_count(0)==0);
  assert(ac4_metal_set_handle_count(20)==20);

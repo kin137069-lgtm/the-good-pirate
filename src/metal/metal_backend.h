@@ -2986,6 +2986,20 @@ static inline uint32_t ac4_metal_free_library_error(
     if(!handle) return 6u;
     if(!known_module) return 126u;
     return 0u; }
+/* Phase262: GetExitCodeThread had the same conflation
+ * phases259/260 fixed in GetFileSizeEx/
+ * GetFileInformationByHandle: an issued thread handle
+ * (or the GetCurrentThread pseudo handle, phase257)
+ * with only the 4-byte out unreadable reported
+ * ERROR_INVALID_HANDLE(6). Bad handle stays 6 (checked
+ * first, exact prior), bad out alone is
+ * ERROR_INVALID_PARAMETER(87), both good 0; nothing is
+ * written on either failure. */
+static inline uint32_t ac4_metal_exit_code_thread_error(
+        int handle_ok,int out_ok){
+    if(!handle_ok) return 6u;
+    if(!out_ok) return 87u;
+    return 0u; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */

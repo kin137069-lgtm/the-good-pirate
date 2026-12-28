@@ -2815,9 +2815,17 @@ void ac4_k32_GetExitCodeThread(Cpu*c){
      * so pseudo writes STILL_ACTIVE(259). Issued and
      * invalid handles exact prior. */
     int issued=hd&&hd->type==H_THREAD;
-    if(!guest_ok(c,outp,4)||
-       !(arg(c,0)==0xfffffffeu||issued)){
-        set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,2); return; }
+    /* phase262: ac4_metal_exit_code_thread_error inlined;
+     * was ERROR_INVALID_HANDLE(6) for both failure modes,
+     * so a valid/pseudo handle with only the out
+     * unreadable reported a bad handle. Bad handle stays
+     * 6 checked first, bad out alone now 87, valid exact
+     * prior, nothing written on failure. */
+    int handle_ok=(arg(c,0)==0xfffffffeu||issued);
+    if(!handle_ok||!guest_ok(c,outp,4)){
+        set_err(c,handle_ok?ERR_INVALID_PARAMETER
+                           :ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,2); return; }
     mem_w32(c,outp,arg(c,0)==0xfffffffeu?259u
         :(hd->thread?ac4_thread_exit_code(hd->thread):0));
     ret_stdcall(c,1,2);
