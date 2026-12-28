@@ -385,7 +385,7 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.fn_kept_after_bake,
                (unsigned long long)st.seg_commits,
                (unsigned long long)st.seg_discards);
-        AC4Log(@"AC4CENSUS92 part=2c/9 /faultops%llu/isolate%llu/qkeys%llu/qskip%llu/stale%llu/perr%llu/csbind%llu/csph%llu/csenc%llu/cshit%llu/copybrk%llu v99=skip%llu/%llu dc%llu/%llumb/learn%llu/unlearn%llu passpix%llu quadpix%llu topps=%08llx:%llu,%08llx:%llu,%08llx:%llu,%08llx:%llu v100=storedc%llu/%llumb/learn%llu/unlearn%llu/waste%llu/%llumb stencildc%llu/%llumb/learn%llu/unlearn%llu depthdc%llu/%llumb/learn%llu/unlearn%llu cbshort%llu/%llu colordc%llu/%llumb/learn%llu/unlearn%llu genericvb%llu/%llu bindplan%llu/%llu resrepl%llu omuav%llu/%llu vbres%llu efftex%llu samp%llu/%llu srv%llu/%llu ibown%llu phhit%llu faultdist%llu/top%llu/%016llx v101=ringbind%llu/segnew%llu noovren%llu/%llumb noovbacklag%llu v103=toppsidx%08llx:%lluk,%08llx:%lluk,%08llx:%lluk,%08llx:%lluk v104=ibhit%llu/ibmiss%llu/ibsaved%llu/skiptrig%llu/skipmap%llu v105=qtop%llu/qadd%llu/opwrap%llu v107=padbuf%llu/padsavedkb%llu v108=hold%llu/rel%llu v110=holdin%llu/framegpu%llu/tinycb%llu v111=clearpend%llu/skipcb%llu/reentry%llu/holdmax%llu ",
+        AC4Log(@"AC4CENSUS92 part=2c/9 /faultops%llu/isolate%llu/qkeys%llu/qskip%llu/stale%llu/perr%llu/csbind%llu/csph%llu/csenc%llu/cshit%llu/copybrk%llu v99=skip%llu/%llu dc%llu/%llumb/learn%llu/unlearn%llu passpix%llu quadpix%llu topps=%08llx:%llu,%08llx:%llu,%08llx:%llu,%08llx:%llu v100=storedc%llu/%llumb/learn%llu/unlearn%llu/waste%llu/%llumb stencildc%llu/%llumb/learn%llu/unlearn%llu depthdc%llu/%llumb/learn%llu/unlearn%llu cbshort%llu/%llu colordc%llu/%llumb/learn%llu/unlearn%llu genericvb%llu/%llu bindplan%llu/%llu resrepl%llu omuav%llu/%llu vbres%llu efftex%llu samp%llu/%llu srv%llu/%llu ibown%llu csuav%llu/%llu phhit%llu faultdist%llu/top%llu/%016llx v101=ringbind%llu/segnew%llu noovren%llu/%llumb noovbacklag%llu v103=toppsidx%08llx:%lluk,%08llx:%lluk,%08llx:%lluk,%08llx:%lluk v104=ibhit%llu/ibmiss%llu/ibsaved%llu/skiptrig%llu/skipmap%llu v105=qtop%llu/qadd%llu/opwrap%llu v107=padbuf%llu/padsavedkb%llu v108=hold%llu/rel%llu v110=holdin%llu/framegpu%llu/tinycb%llu v111=clearpend%llu/skipcb%llu/reentry%llu/holdmax%llu ",
                (unsigned long long)st.fault_cb_ops,
                (unsigned long long)st.fault_isolate_level,
                (unsigned long long)st.quarantine_keys,
@@ -447,6 +447,8 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.srv_res_cache_hits,
                (unsigned long long)st.srv_res_cache_miss,
                (unsigned long long)st.ib_owner_cache_hits,
+               (unsigned long long)st.cs_uav_cache_hits,
+               (unsigned long long)st.cs_uav_cache_miss,
                (unsigned long long)st.ph_srv_cache_hits,
                (unsigned long long)st.fault_distinct,
                (unsigned long long)st.fault_top_repeat,

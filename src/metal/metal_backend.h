@@ -1336,6 +1336,14 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * draw even on ib_cache hit. Owner now
                   * cached with buffer, cleared same sites. */
                  uint64_t ib_owner_cache_hits;
+                 /* phase368 (appended): CS UAV Res+owner
+                  * cache. Dispatch UAV loop/bufinfo/class
+                  * loops/fog check tex_of+buf_of+
+                  * buf_view_offset per slot per dispatch;
+                  * OM UAV/SRV/sampler cached, CS UAV
+                  * never did. Cached at CT_UAV set,
+                  * cleared release/replace. */
+                 uint64_t cs_uav_cache_hits, cs_uav_cache_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4714,6 +4722,10 @@ static inline int ac4_metal_samp_cache_hit(uint64_t cached_h,
  * and owner is not itself a view (tex_of/buf_of recurse
  * past a view owner; one-level derivation would differ). */
 static inline int ac4_metal_srv_cache_usable(uint64_t h,
+        int owner_is_view){ return h && !owner_is_view; }
+/* phase368: same usable contract for cached CS UAV
+ * Res+owner (owner view -> tex_of/buf_of recursion). */
+static inline int ac4_metal_uav_cache_usable(uint64_t h,
         int owner_is_view){ return h && !owner_is_view; }
 static inline uint64_t ac4_metal_buf_view_off(
         uint32_t first_elem,uint32_t stride,uint64_t guest_len){

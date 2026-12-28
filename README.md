@@ -1124,3 +1124,6 @@ Keep the passes, speed them up (Hamza): SRV Res+owner cache (bind_srv_sampler/cl
 
 ## Phase 367 local status (2026-12-28)
 Keep the passes, speed them up (Hamza chose keep fixing locally, no IPA yet): IB owner cache (span-cache owner buf_of'd per indexed draw even on ib_cache hit; now cached at fill, cleared all invalidation sites, counter ibown). No pass removed, phase229/356-366 guarded, host PASS incl 4 asserts, apple.mm syntax rc0, storage ~91.72GB/100GB, NO IPA/push, phone unproven. See build/boot/phase367_local.md.
+
+## Phase 368 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, test IPA at phase380): CS UAV Res+owner cache (dispatch UAV loop/bufinfo/class loops/fog/lens re-resolved handles per dispatch; now cached at CT_UAV set, cleared release/replace, counter csuav). No pass removed, phase229/356-367 guarded, host PASS incl 4 asserts, storage ~91.72GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase368_local.md.
