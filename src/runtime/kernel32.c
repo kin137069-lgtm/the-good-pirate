@@ -971,6 +971,13 @@ void ac4_k32_VirtualAlloc(Cpu*c){
 void ac4_k32_VirtualFree(Cpu*c){
     uint32_t addr=arg(c,0), size=arg(c,1), type=arg(c,2);
     uint32_t ok=0, zero_base=0, zero_n=0; W22(va_free);
+    /* phase248: ac4_metal_virtual_free_type_ok inlined;
+     * was combined/unknown dwFreeType bits ignored.
+     * Exactly MEM_DECOMMIT/MEM_RELEASE exact prior, else
+     * FALSE/87, no decommit/release. */
+    if(type!=0x4000u&&type!=0x8000u){ W22(va_bad);
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,3); return; }
     glock(); Alloc*a=addr?alloc_containing(addr,1):NULL;
     if(a&&(type&0x8000u)){ /* MEM_RELEASE: whole reservation */
         if(addr==a->base&&size==0){ alloc_release(a); ok=1; }

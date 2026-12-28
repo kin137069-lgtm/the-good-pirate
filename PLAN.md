@@ -2130,3 +2130,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 247 local (2026-12-28) - LocalAlloc uFlags bound, NO IPA
 - Local only, no IPA/push. LocalAlloc now bounds uFlags to LMEM_VALID_FLAGS 0x0f72 (was only ZEROINIT read, unknown bits allocating; invalid now NULL/87, no alloc). Valid calls exact prior. Host metal_backend_test PASS incl 7 phase247 asserts, kernel32 syntax rc0. Storage ~91.58GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase247_local.md.
+
+## Phase 248 local (2026-12-28) - VirtualFree dwFreeType bound, NO IPA
+- Local only, no IPA/push. VirtualFree now bounds dwFreeType to exactly MEM_DECOMMIT(0x4000) or MEM_RELEASE(0x8000) (was combined/unknown bits ignored, still decommitting/releasing; invalid now FALSE/87, no decommit/release). Valid calls exact prior. Host metal_backend_test PASS incl 7 phase248 asserts, kernel32 syntax rc0. Storage ~91.58GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase248_local.md.

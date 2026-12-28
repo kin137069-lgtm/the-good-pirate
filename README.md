@@ -766,3 +766,6 @@ HeapAlloc/Free/ReAlloc/Size flags bound (documented dwFlags masks only, was unkn
 
 ## Phase 247 local status (2026-12-28)
 LocalAlloc uFlags bound (LMEM_VALID_FLAGS 0x0f72 only, was unknown bits ignored), valid calls exact prior, local only NO IPA/push. Host test PASS incl 7 phase247 asserts, kernel32 syntax rc0, storage ~91.58GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase247_local.md.
+
+## Phase 248 local status (2026-12-28)
+VirtualFree dwFreeType bound (exactly MEM_DECOMMIT/MEM_RELEASE, was combined/unknown bits ignored), valid calls exact prior, local only NO IPA/push. Host test PASS incl 7 phase248 asserts, kernel32 syntax rc0, storage ~91.58GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase248_local.md.

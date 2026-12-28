@@ -2847,6 +2847,14 @@ static inline int ac4_metal_heap_flags_ok(
 static inline int ac4_metal_local_alloc_flags_ok(
         uint32_t flags){
     return (flags&~0x0f72u)==0u; }
+/* Phase248: VirtualFree only ever tested the
+ * MEM_DECOMMIT(0x4000)/MEM_RELEASE(0x8000) bits, so
+ * combined or unknown dwFreeType bits still decommitted
+ * or released a real reservation. Documented dwFreeType
+ * is exactly one of those two values; valid exact prior. */
+static inline int ac4_metal_virtual_free_type_ok(
+        uint32_t type){
+    return type==0x4000u||type==0x8000u; }
 /* Phase244: HeapAlloc/Free/ReAlloc/Size likewise never
  * read the heap handle; same issued-heap set as phase243
  * (ac4_metal_heap_handle_ok below) now gates all four,

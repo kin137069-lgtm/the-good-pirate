@@ -983,6 +983,15 @@ int main(void){
  assert(ac4_metal_local_alloc_flags_ok(0x80u)==0);
  assert(ac4_metal_local_alloc_flags_ok(1)==0);
  assert(ac4_metal_local_alloc_flags_ok(0x80000000u)==0);
+ /* phase248 virtual-free type: exactly MEM_DECOMMIT or
+  * MEM_RELEASE (combined/unknown bits rejected). */
+ assert(ac4_metal_virtual_free_type_ok(0x4000u)==1);
+ assert(ac4_metal_virtual_free_type_ok(0x8000u)==1);
+ assert(ac4_metal_virtual_free_type_ok(0)==0);
+ assert(ac4_metal_virtual_free_type_ok(0xc000u)==0);
+ assert(ac4_metal_virtual_free_type_ok(0x4001u)==0);
+ assert(ac4_metal_virtual_free_type_ok(0x8001u)==0);
+ assert(ac4_metal_virtual_free_type_ok(0x1000u)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);
