@@ -1434,6 +1434,13 @@ int main(void){
  assert(ac4_metal_getaddrinfo_service_ok(0x00100000u,1)==1);
  assert(ac4_metal_getaddrinfo_service_ok(0x00100000u,0)==0);
  assert(ac4_metal_getaddrinfo_service_ok(0xffffffffu,0)==0);
+ /* phase314 getaddrinfo-hints: NULL kept, readable
+  * ok, non-NULL unreadable not ok. */
+ assert(ac4_metal_getaddrinfo_hints_ok(0,0)==1);
+ assert(ac4_metal_getaddrinfo_hints_ok(0,1)==1);
+ assert(ac4_metal_getaddrinfo_hints_ok(0x00100000u,1)==1);
+ assert(ac4_metal_getaddrinfo_hints_ok(0x00100000u,0)==0);
+ assert(ac4_metal_getaddrinfo_hints_ok(0xffffffffu,0)==0);
  /* phase308 select-fdset: NULL kept, readable ok,
   * non-NULL unreadable not ok. */
  assert(ac4_metal_select_fdset_ok(0,0)==1);

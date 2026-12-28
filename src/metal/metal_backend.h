@@ -3624,6 +3624,21 @@ static inline int ac4_metal_getaddrinfo_node_ok(
 static inline int ac4_metal_getaddrinfo_service_ok(
         uint32_t ptr,int readable){
     return !ptr||readable; }
+/* Phase314: getaddrinfo(node,service,hints,res) checked
+ * arg0 node (phase312) and arg1 service (phase313) but
+ * never arg2 hints: a non-NULL hints whose first word
+ * (ai_flags) does not fit guest memory fell through the
+ * per-field gok fallbacks to default flags/socktype/
+ * protocol and a loopback addrinfo success returned
+ * instead of WSAEFAULT, same optional-pointer pattern
+ * phase313 fixed. NULL (exact prior no-hints form) and
+ * a readable first word are exact prior (later fields
+ * keep their per-field fallbacks); non-NULL unreadable
+ * is not ok and must fail WSAEFAULT(10014), nothing
+ * written (not even *res). */
+static inline int ac4_metal_getaddrinfo_hints_ok(
+        uint32_t ptr,int readable){
+    return !ptr||readable; }
 /* Phase308: select(nfds,readfds,writefds,exceptfds,
  * timeout) (WS2_32 ordinal18) checked the arg4 timeval
  * (phase288) but never arg1-arg3 fd_set pointers: a
