@@ -4674,7 +4674,15 @@ void ac4_boot_WS2_32_Ordinal115(Cpu*c){ /* WSAStartup */
     put_str(c,data+4,"AC4 offline Winsock",257);
     /* iMaxSockets/iMaxUdpDg at +390/+392, lpVendorInfo +396 */
     mem_w16(c,data+390,0); mem_w16(c,data+392,0);
-    if((want&0xff)>2||((want&0xff)==2&&(want>>8)>2)){
+    /* phase323: ac4_metal_wsa_version_ok inlined;
+     * only major>2 / 2.minor>2 was rejected, so
+     * version 0.x (and 1.2+) succeeded and bumped
+     * the refcount. Documented 1.0/1.1/2.0-2.2
+     * exact prior; else WSAVERNOTSUPPORTED, no
+     * refcount bump (WSADATA already written with
+     * highest supported 2.2, exact prior). */
+    if(!(((want&0xff)==1&&((want>>8)&0xff)<=1)||
+         ((want&0xff)==2&&((want>>8)&0xff)<=2))){
         ret_s(c,10092,2); return; } /* WSAVERNOTSUPPORTED */
     wsa_refcount++;
     ret_s(c,0,2); }

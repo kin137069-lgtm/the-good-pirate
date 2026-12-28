@@ -3752,6 +3752,21 @@ static inline int ac4_metal_getnameinfo_flags_ok(
 static inline int ac4_metal_getaddrinfo_node_service_ok(
         uint32_t node,uint32_t service){
     return node||service; }
+/* Phase323: WSAStartup(wVersionRequested,lpWSAData)
+ * (WS2_32 ordinal115) only rejected major>2 or
+ * 2.minor>2, so version 0.x (and 1.2+) was accepted,
+ * the refcount bumped and success returned, although
+ * the documented requested versions are 1.0/1.1 and
+ * 2.0/2.1/2.2 (MAKEWORD(minor,major)). A documented
+ * version is exact prior; anything else is not ok
+ * and must fail WSAVERNOTSUPPORTED(10092) with no
+ * refcount bump (WSADATA wVersion already written
+ * as the highest supported 2.2, exact prior). */
+static inline int ac4_metal_wsa_version_ok(
+        uint32_t want){
+    uint32_t major=want&0xffu,minor=(want>>8)&0xffu;
+    return (major==1u&&minor<=1u)||
+           (major==2u&&minor<=2u); }
 /* Phase308: select(nfds,readfds,writefds,exceptfds,
  * timeout) (WS2_32 ordinal18) checked the arg4 timeval
  * (phase288) but never arg1-arg3 fd_set pointers: a

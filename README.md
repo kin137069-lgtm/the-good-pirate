@@ -991,3 +991,6 @@ getnameinfo flags bound (arg6 unknown bits outside documented NI_* mask 0x1f now
 
 ## Phase 322 local status (2026-12-28)
 getaddrinfo node/service bound (node and service both NULL now 11001 with *res cleared before any alloc, was loopback success), either pointer given exact prior, local only NO IPA/push. Host test PASS incl 5 phase322 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase322_local.md.
+
+## Phase 323 local status (2026-12-28)
+WSAStartup version bound (undocumented 0.x/1.2+/3.x+ now WSAVERNOTSUPPORTED 10092, no refcount bump, was success), documented 1.0/1.1/2.0-2.2 exact prior, local only NO IPA/push. Host test PASS incl 6 phase323 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase323_local.md.

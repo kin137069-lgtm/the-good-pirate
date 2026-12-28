@@ -1497,6 +1497,14 @@ int main(void){
  assert(ac4_metal_getaddrinfo_node_service_ok(0,0x00200000u)==1);
  assert(ac4_metal_getaddrinfo_node_service_ok(0xffffffffu,0)==1);
  assert(ac4_metal_getaddrinfo_node_service_ok(0,0)==0);
+ /* phase323 wsa-version: documented 1.0/1.1/2.0-2.2
+  * kept, 0.x/1.2+/3.x not ok. */
+ assert(ac4_metal_wsa_version_ok(0x0101)==1);
+ assert(ac4_metal_wsa_version_ok(0x0202)==1);
+ assert(ac4_metal_wsa_version_ok(0x0001)==1);
+ assert(ac4_metal_wsa_version_ok(0x0000)==0);
+ assert(ac4_metal_wsa_version_ok(0x0201)==0);
+ assert(ac4_metal_wsa_version_ok(0x0003)==0);
  /* phase308 select-fdset: NULL kept, readable ok,
   * non-NULL unreadable not ok. */
  assert(ac4_metal_select_fdset_ok(0,0)==1);
