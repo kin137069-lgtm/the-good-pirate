@@ -2748,6 +2748,14 @@ static inline int ac4_metal_raw_input_list_ok(uint32_t cb_size){
 static inline int ac4_metal_pixel_format_desc_ok(int readable,
         uint32_t n_size,uint32_t n_version){
     return readable&&n_size>=40u&&n_version==1u; }
+/* Phase234: arg2 of RegOpenKeyExA is ulOptions (0 or
+ * REG_OPTION_OPEN_LINK=8 only) and arg2 of
+ * RegCreateKeyExA is Reserved (documented must be 0);
+ * the shared shim never read it, so invalid values
+ * succeeded, created keys and issued handles. */
+static inline int ac4_metal_reg_open_arg2_ok(int create,
+        uint32_t arg2){
+    return create?arg2==0u:(arg2==0u||arg2==8u); }
 static inline int ac4_metal_sample_mask_class(uint32_t mask){
     if(mask==0xffffffffu) return 0;
     return mask?2:1; }

@@ -1128,6 +1128,13 @@ static uint32_t reg_open_common(Cpu*c,int create){
     if(!sub_ok){ B22(reg_bad); return 87; }
     if(!reg_path_of(arg(c,0),sub,path,sizeof path)){
         B22(reg_bad); return 6; }
+    /* phase234: ac4_metal_reg_open_arg2_ok inlined;
+     * was arg2 ignored (open ulOptions / create
+     * Reserved), invalid values creating keys and
+     * issuing handles. Valid calls exact prior;
+     * reject before any key/handle/disposition write. */
+    if(create?arg(c,2)!=0u:(arg(c,2)!=0u&&arg(c,2)!=8u)){
+        B22(reg_bad); return 87; }
     int existed=reg_key_exists(path);
     if(create){ B22(reg_create); reg_key_add(path); }
     else B22(reg_open);

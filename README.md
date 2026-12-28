@@ -718,3 +718,12 @@ LoadImageA fuLoad bound (bits subset of 0xb0f1 only, was fuLoad ignored), local 
 
 ## Phase 231 status (2026-12-28)
 Scene traffic decisive logging (worst-CB indices/dispatch/copy/pass-pixels/maps/ring/top-op, bind-class and Map-byte counters, AC4LOG113 v231= pf splits), counters only, zero behaviour change, local only NO IPA/push. Host test PASS, apple.mm syntax rc0, storage ~91.41GB/100GB. Phone FPS/frames unproven; next logs name the GPU hog class. See build/boot/phase231_trafficlog.md.
+
+## Phase 232 status (2026-12-28)
+Private test 1.19/119 built from phase230, Drive verified shared=false, delivered; Hamza test pending, blocks/FPS not claimed fixed. See build/boot/phase232_119.md.
+
+## Phase 233 local status (2026-12-28)
+SetPixelFormat ppfd bound (readable 40B descriptor, nSize>=40, nVersion==1 only, was ppfd ignored), local only NO IPA/push. Host test PASS, bootshims syntax rc0. Phone FPS/frames unproven. See build/boot/phase233_local.md.
+
+## Phase 234 local status (2026-12-28)
+RegOpenKeyExA ulOptions 0/8 + RegCreateKeyExA Reserved 0 bound (was arg2 ignored), valid calls exact prior, local only NO IPA/push. Host test PASS incl 9 phase234 asserts, bootshims syntax rc0, storage ~91.24GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase234_local.md.

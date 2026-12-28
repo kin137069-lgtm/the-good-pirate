@@ -2082,3 +2082,12 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 231 (2026-12-28) — scene traffic decisive logging, NO IPA
 - Local only, no IPA/push. 1.18 worst CB 111 passes/899 draws/139MB attach/11502 binds gpu7138ms with encode 4-17ms/pf: CPU bind/map encode and attach bandwidth cannot explain GPU seconds, hog class (indices vs pass-pixels vs copy/dispatch vs one shader pair) unproven, so logging only per NEVER GUESS. Worst-CB full composition + top op by indices, bind-class + Map rename/backing byte counters, AC4LOG113 v231= pf splits (passpix/empty/msaa/atlas/rt buckets, pass breaks, bind-plan, ring KB, attach ld/st). Zero behaviour change; phase229 DontCare + fault-guard stack guarded. Host metal_backend_test PASS incl 8 phase231 asserts, apple.mm syntax rc0 (AC4Perf.m shim syntax pre-existing blocked, format/args 29/29 hand-counted). Storage ~91.41GB/100GB. Phone unproven. Notes build/boot/phase231_trafficlog.md.
+
+## Phase 232 (2026-12-28) - private test 1.19/119 delivered
+- Built exactly from phase230 9da2328 + version bump on branch private-test-119 (phase231 not included, preserved on main), Drive size/MD5 verified, shared=false. Contains phase229 DontCare fix; blocks/FPS not claimed fixed, Hamza test pending. Notes build/boot/phase232_119.md.
+
+## Phase 233 local (2026-12-28) - SetPixelFormat ppfd bound, NO IPA
+- Local only, no IPA/push. SetPixelFormat now requires a readable 40B PIXELFORMATDESCRIPTOR, nSize>=40, nVersion==1 (was ppfd ignored, invalid descriptors burning the one-shot slot); valid calls exact prior, reject leaves slot unset. Host metal_backend_test PASS incl 6 phase233 asserts, bootshims syntax rc0. Phone unproven. Notes build/boot/phase233_local.md.
+
+## Phase 234 local (2026-12-28) - RegOpen/Create arg2 bound, NO IPA
+- Local only, no IPA/push. RegOpenKeyExA ulOptions now 0/8 only and RegCreateKeyExA Reserved now 0 only (was arg2 ignored, invalid values creating keys/issuing handles; reject 87 before any write). Valid calls exact prior. Host metal_backend_test PASS incl 9 phase234 asserts, bootshims syntax rc0. Storage ~91.24GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase234_local.md.

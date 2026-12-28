@@ -853,6 +853,17 @@ int main(void){
  assert(ac4_metal_pixel_format_desc_ok(1,39,1)==0);
  assert(ac4_metal_pixel_format_desc_ok(1,40,0)==0);
  assert(ac4_metal_pixel_format_desc_ok(1,40,2)==0);
+ /* phase234 RegOpen/Create arg2: open ulOptions 0/8,
+  * create Reserved 0 only. */
+ assert(ac4_metal_reg_open_arg2_ok(0,0)==1);
+ assert(ac4_metal_reg_open_arg2_ok(0,8)==1);
+ assert(ac4_metal_reg_open_arg2_ok(0,1)==0);
+ assert(ac4_metal_reg_open_arg2_ok(0,9)==0);
+ assert(ac4_metal_reg_open_arg2_ok(0,0xffffffffu)==0);
+ assert(ac4_metal_reg_open_arg2_ok(1,0)==1);
+ assert(ac4_metal_reg_open_arg2_ok(1,8)==0);
+ assert(ac4_metal_reg_open_arg2_ok(1,1)==0);
+ assert(ac4_metal_reg_open_arg2_ok(1,0xffffffffu)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);
