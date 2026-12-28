@@ -1013,6 +1013,14 @@ void ac4_k32_VirtualProtect(Cpu*c){
     if(!size||!va_protect_ok(prot)){ W22(va_bad);
         set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,4); return; }
     if(!oldp) W22(va_bad); /* Win32 requires it; counted, kept working */
+    /* phase268: ac4_metal_old_protect_ok inlined; was
+     * silently skipping a non-NULL unreadable
+     * lpflOldProtect, changing protection and returning
+     * success. NULL and readable outs exact prior;
+     * non-NULL unreadable now 0/87 before any change.
+     * Checked after bad size/prot so those stay exact. */
+    if(oldp&&!guest_ok(c,oldp,4)){ W22(va_bad);
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,4); return; }
     glock(); Alloc*a=addr?alloc_containing(addr,1):NULL;
     if(a){ if((uint64_t)addr+size>(uint64_t)a->base+a->size) W22(va_bad);
         old=a->protect?a->protect:0x04; a->protect=prot; ok=1; }

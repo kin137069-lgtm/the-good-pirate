@@ -826,3 +826,6 @@ SetFilePointer file-pointer-high in/out bound (non-NULL unreadable lpDistanceToM
 
 ## Phase 267 local status (2026-12-28)
 WideCharToMultiByte used-default-char out bound (non-NULL unreadable lpUsedDefaultChar now 0/87 before any conversion, was skipped then byte count returned as success), NULL/readable/bad-src exact prior, local only NO IPA/push. Host test PASS incl 5 phase267 asserts, kernel32 syntax rc0, storage ~91.62GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase267_local.md.
+
+## Phase 268 local status (2026-12-28)
+VirtualProtect old-protect out bound (non-NULL unreadable lpflOldProtect now 0/87 before any protection change, was skipped after changing protection then success returned), NULL/readable/bad-size/bad-prot exact prior, local only NO IPA/push. Host test PASS incl 5 phase268 asserts, kernel32 syntax rc0, storage ~91.63GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase268_local.md.

@@ -3056,6 +3056,18 @@ static inline int ac4_metal_file_pointer_high_ok(
 static inline int ac4_metal_used_default_char_ok(
         uint32_t usedp,int out_ok){
     return !usedp||out_ok; }
+/* Phase268: VirtualProtect silently skipped a non-NULL
+ * lpflOldProtect that does not fit guest memory, changed
+ * the protection anyway and returned success, so the
+ * caller never learned the previous protection it must
+ * restore (same optional-out pattern phases263-267
+ * fixed). NULL stays exact prior (counted, kept working
+ * in the shim) and a readable 4-byte out is exact prior;
+ * a non-NULL unreadable out is not ok and no protection
+ * change must run. */
+static inline int ac4_metal_old_protect_ok(
+        uint32_t oldp,int out_ok){
+    return !oldp||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */
