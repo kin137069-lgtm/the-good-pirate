@@ -779,6 +779,18 @@ int main(void){
  assert(ac4_metal_special_folder_csidl_ok(0x2005)==0);
  assert(ac4_metal_special_folder_csidl_ok(0x10000)==0);
  assert(ac4_metal_special_folder_csidl_ok(0xffffffffu)==0);
+ /* phase226 PeekMessageA: PM_/PM_QS_ flags only. */
+ assert(ac4_metal_peek_remove_msg_ok(0)==1);
+ assert(ac4_metal_peek_remove_msg_ok(1)==1);
+ assert(ac4_metal_peek_remove_msg_ok(3)==1);
+ assert(ac4_metal_peek_remove_msg_ok(0x04070001u)==1);
+ assert(ac4_metal_peek_remove_msg_ok(0x046f0003u)==1);
+ assert(ac4_metal_peek_remove_msg_ok(4)==0);
+ assert(ac4_metal_peek_remove_msg_ok(999)==0);
+ assert(ac4_metal_peek_remove_msg_ok(0x00100001u)==0);
+ assert(ac4_metal_peek_remove_msg_ok(0x00800000u)==0);
+ assert(ac4_metal_peek_remove_msg_ok(0x80000001u)==0);
+ assert(ac4_metal_peek_remove_msg_ok(0xffffffffu)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

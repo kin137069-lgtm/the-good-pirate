@@ -2070,3 +2070,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 225 local (2026-12-27) — SHGetSpecialFolderPathW csidl bound, NO IPA
 - Local only, no IPA/push. SHGetSpecialFolderPathW now rejects csidl ids past 0x3d or unknown flag bits outside 0xd800 (was TRUE+save path for any csidl); valid ids/flags + phase163 buffer bound exact prior. Host metal_backend_test PASS incl 11 phase225 asserts, bootshims syntax rc0. Storage ~91.37GB/100GB. Phone unproven. Notes build/boot/phase225_local.md.
+
+## Phase 226 local (2026-12-28) — PeekMessageA wRemoveMsg bound, NO IPA
+- Local only, no IPA/push. PeekMessageA now rejects wRemoveMsg bits outside 0x046f0003 (PM_NOREMOVE/REMOVE/NOYIELD + PM_QS_INPUT/PAINT/POSTMESSAGE/SENDMESSAGE; was any bit0-set flag removing a message); valid flags exact prior. Host metal_backend_test PASS incl 11 phase226 asserts, bootshims syntax rc0. Storage ~91.37GB/100GB. Phone unproven. Notes build/boot/phase226_local.md.

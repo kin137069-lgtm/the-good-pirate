@@ -617,6 +617,11 @@ void ac4_boot_PeekMessageA(Cpu*c){
     uint32_t lp=arg(c,0),hwnd=arg(c,1),lo=arg(c,2),hi=arg(c,3),rm=arg(c,4);
     B22(peek);
     if(!lp||!gok(c,lp,28)){ set_last_err(c,87); ret_s(c,0,5); return; }
+    /* phase226: ac4_metal_peek_remove_msg_ok inlined;
+     * was any wRemoveMsg with bit0 removing a message.
+     * Valid PM_/PM_QS_ flags exact prior. */
+    if(rm&~0x046f0003u){ set_last_err(c,87);
+        ret_s(c,0,5); return; }
     /* scan whole queue: filtered peek must find later matches;
      * hwnd=-1 = thread messages only (hwnd NULL, e.g. WM_QUIT) */
     for(int idx=msg_head;idx!=msg_tail;idx=(idx+1)%64){

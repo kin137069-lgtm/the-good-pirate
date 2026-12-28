@@ -2091,6 +2091,19 @@ static inline int ac4_metal_report_event_type_ok(
 static inline int ac4_metal_special_folder_csidl_ok(
         unsigned csidl){
     return !(csidl&~0xd8ffu)&&(csidl&0xffu)<=0x3du; }
+/* Phase226: PeekMessageA only tested wRemoveMsg&1,
+ * so any flag word with bit0 set still removed and
+ * returned a message, and the guest believed flags
+ * that do not exist had been honoured. Only
+ * PM_NOREMOVE(0), PM_REMOVE(1) and PM_NOYIELD(2)
+ * exist in the low bits, plus PM_QS_INPUT/PAINT/
+ * POSTMESSAGE/SENDMESSAGE ((QS_INPUT 0x0407 |
+ * QS_PAINT 0x0020 | QS_POSTMESSAGE 0x0008 |
+ * QS_SENDMESSAGE 0x0040) << 16 = 0x046f0000).
+ * Valid flags exact prior, anything else fails. */
+static inline int ac4_metal_peek_remove_msg_ok(
+        unsigned flags){
+    return !(flags&~0x046f0003u); }
 /* Phase204: LoadIconA/LoadCursorA/LoadImageA returned
  * a handle for every resource name, including NULL
  * and guest-unreadable/unterminated strings, so the
