@@ -883,3 +883,6 @@ recvfrom fromlen out bound (non-NULL unreadable arg5 fromlen now WSAEFAULT 10014
 
 ## Phase 286 local status (2026-12-28)
 WSARecvFrom fromlen out bound (non-NULL unreadable arg6 lpFromlen now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN), NULL/readable exact prior, local only NO IPA/push. Host test PASS incl 5 phase286 asserts, bootshims syntax rc0, storage ~91.70GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase286_local.md.
+
+## Phase 287 local status (2026-12-28)
+WSARecvFrom flags out bound (non-NULL unreadable arg4 lpFlags now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN), NULL/readable exact prior, local only NO IPA/push. Host test PASS incl 5 phase287 asserts, bootshims syntax rc0, storage ~91.70GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase287_local.md.

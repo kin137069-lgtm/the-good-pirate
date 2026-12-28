@@ -2226,3 +2226,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 286 local (2026-12-28) - WSARecvFrom fromlen out bound, NO IPA
 - Local only, no IPA/push. WSARecvFrom non-NULL unreadable arg6 lpFromlen now WSAEFAULT(10014)/SOCKET_ERROR before any write, nothing written (was never checked, then WSAENETDOWN returned, caller garbage as sender-address length, same optional-out pattern phases263-285 fixed); NULL/readable exact prior. Host metal_backend_test PASS incl 5 phase286 asserts, bootshims syntax rc0. Storage ~91.70GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase286_local.md. (Tasked as phase285; parallel phase285 ff242d2 was editing at start, waited and renumbered.)
+
+## Phase 287 local (2026-12-28) - WSARecvFrom flags out bound, NO IPA
+- Local only, no IPA/push. WSARecvFrom non-NULL unreadable arg4 lpFlags now WSAEFAULT(10014)/SOCKET_ERROR before any write, nothing written (was never checked, then WSAENETDOWN returned, caller garbage as receive flags, same optional-out pattern phases263-286 fixed); NULL/readable exact prior. Host metal_backend_test PASS incl 5 phase287 asserts, bootshims syntax rc0. Storage ~91.70GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase287_local.md. (Tasked next after phase285; parallel phase286 b552260 landed first.)
