@@ -1154,3 +1154,6 @@ Keep the passes, speed them up (Hamza, test IPA at phase380): shader class-slot 
 
 ## Phase 377 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, test IPA at phase380): overflow-chunk bind verdict cache (note_ring_bind linear-scanned up to 32 ovf_chunks per non-ring bc_set_buf; now direct-mapped 256-entry pointer verdict cache, membership-gen bumped at alloc push + pressure erase only, identical chunk gen/last_present mutation), counter ovfbind. No pass removed, phase229/356-376 guarded, host PASS incl 6 asserts, shim syntax 21->21 zero new, storage ~92.07GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase377_local.md.
+
+## Phase 378 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, test IPA at phase380): per-PS census slot cache (note_scene_draw unordered_map operator[] per encoded draw -> node pointer cached in the shader Res, gen-bumped on the >8192 clear, miss exact prior), identical census values, counter pscensus. No pass removed, phase229/356-377 guarded, host PASS incl 4 asserts, shim syntax 21->21 zero new, storage ~92.07GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase378_local.md.

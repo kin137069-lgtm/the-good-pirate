@@ -3140,5 +3140,10 @@ int main(void){
  assert(ac4_metal_tex_read_cache_hit(0x10000,0x20000,7,7)==0);
  assert(ac4_metal_tex_read_cache_hit(0x10000,0x10000,7,8)==0);
  assert(ac4_metal_tex_read_cache_hit(0,0,7,7)==0);
+ /* phase378 per-PS census slot cache hit */
+ assert(ac4_metal_ps_census_cache_hit(1,0xabc,0xabc,3,3)==1);
+ assert(ac4_metal_ps_census_cache_hit(0,0xabc,0xabc,3,3)==0);
+ assert(ac4_metal_ps_census_cache_hit(1,0xabc,0xabd,3,3)==0);
+ assert(ac4_metal_ps_census_cache_hit(1,0xabc,0xabc,3,4)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

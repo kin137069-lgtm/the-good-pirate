@@ -1419,6 +1419,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase377: overflow-chunk bind verdict cache */
                  uint64_t ovf_bind_cache_hits,
                           ovf_bind_cache_miss;
+                 /* phase378: per-PS census slot cache */
+                 uint64_t ps_census_cache_hits,
+                          ps_census_cache_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4958,6 +4961,17 @@ static inline int ac4_metal_tex_read_cache_hit(
         uint64_t cached_ptr,uint64_t ptr,
         uint64_t cached_gen,uint64_t gen){
     return ptr&&cached_ptr==ptr&&cached_gen==gen; }
+/* phase378: per-PS census slot cache hit. The cached
+ * pointer names the unordered_map node for this fnv;
+ * node pointers survive rehash, and the only erase is
+ * the >8192 clear, which bumps the shared census gen
+ * before clearing, so a gen match can never deref a
+ * cleared node. Cached fnv must match too (fnv is set
+ * at create, never mutated, grep-proven). */
+static inline int ac4_metal_ps_census_cache_hit(
+        int slot_nonnull,uint32_t cached_fnv,uint32_t fnv,
+        uint64_t cached_gen,uint64_t gen){
+    return slot_nonnull&&cached_fnv==fnv&&cached_gen==gen; }
 /* phase377: overflow-chunk bind verdict cache slot/hit.
  * Direct-mapped 256 entries keyed by buffer pointer;
  * membership gen bumps on chunk push/erase (the only

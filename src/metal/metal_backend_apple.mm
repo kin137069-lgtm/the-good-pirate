@@ -195,6 +195,13 @@ struct Res {
      * restore assign), dies with the Res. */
     uint32_t class_slot_mask[6] = {};
     bool class_mask_valid = false;
+    /* Phase378 per-PS census slot cache: pointers to the
+     * G.ps_indices/ps_pixels nodes for this fnv + the
+     * census gen they were taken in (see header). */
+    uint64_t *ps_indices_slot = nullptr;
+    uint64_t *ps_pixels_slot = nullptr;
+    uint32_t ps_census_fnv = 0;
+    uint64_t ps_census_gen = 0;
     id<MTLDepthStencilState> depth_state = nil;
     id<MTLSamplerState> sampler_state = nil;
     /* constant-buffer ring binding recorded at Unmap */
@@ -459,6 +466,7 @@ struct Global {
     uint32_t pass_first_ps = 0;
     std::unordered_map<uint32_t, uint64_t> ps_pixels;
     std::unordered_map<uint32_t, uint64_t> ps_indices; /* phase104 */
+    uint64_t ps_census_gen = 1; /* phase378: bumped on clear */
     /* Phase105 IB span cache: exact key fields stored and
      * compared (a hash collision must never serve a wrong
      * span to the OOB guard). Owner identity + content
@@ -4661,8 +4669,28 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
     if (blend && blend->blend.rt[0].enable)
         G.stats.blend_on_draws++;
     if (psh && idx) { /* phase104 per-PS drawn indices */
-        if (G.ps_indices.size() > 8192) G.ps_indices.clear();
-        G.ps_indices[psh->fnv] += idx; /* idx incl instances */
+        /* Phase378: cached node pointer in the shader Res
+         * (was unordered_map operator[] hash find on every
+         * encoded draw); miss exact prior + fill. The
+         * >8192 clear bumps gen first, exact prior order
+         * of clear-then-add preserved on the miss path. */
+        if (ac4_metal_ps_census_cache_hit(
+                psh->ps_indices_slot != nullptr,
+                psh->ps_census_fnv, psh->fnv,
+                psh->ps_census_gen, G.ps_census_gen) &&
+            G.ps_indices.size() <= 8192) {
+            G.stats.ps_census_cache_hits++;
+            *psh->ps_indices_slot += idx;
+        } else {
+            G.stats.ps_census_cache_miss++;
+            if (G.ps_indices.size() > 8192) {
+                G.ps_census_gen++; G.ps_indices.clear(); }
+            uint64_t &slot = G.ps_indices[psh->fnv];
+            slot += idx; /* idx incl instances */
+            psh->ps_indices_slot = &slot;
+            psh->ps_census_fnv = psh->fnv;
+            psh->ps_census_gen = G.ps_census_gen;
+        }
     }
     if (verts_or_indices > 0 && verts_or_indices <= 6 &&
         instances <= 1) { /* 0.99 quad fragment census */
@@ -4670,9 +4698,24 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
         if (qt) {
             uint64_t pix = (uint64_t)qt.width * qt.height;
             G.stats.quad_pixels += pix;
-            if (psh) {
-                if (G.ps_pixels.size() > 8192) G.ps_pixels.clear();
-                G.ps_pixels[psh->fnv] += pix;
+            if (psh) { /* phase378: same slot cache */
+                if (ac4_metal_ps_census_cache_hit(
+                        psh->ps_pixels_slot != nullptr,
+                        psh->ps_census_fnv, psh->fnv,
+                        psh->ps_census_gen, G.ps_census_gen) &&
+                    G.ps_pixels.size() <= 8192) {
+                    G.stats.ps_census_cache_hits++;
+                    *psh->ps_pixels_slot += pix;
+                } else {
+                    G.stats.ps_census_cache_miss++;
+                    if (G.ps_pixels.size() > 8192) {
+                        G.ps_census_gen++; G.ps_pixels.clear(); }
+                    uint64_t &slot = G.ps_pixels[psh->fnv];
+                    slot += pix;
+                    psh->ps_pixels_slot = &slot;
+                    psh->ps_census_fnv = psh->fnv;
+                    psh->ps_census_gen = G.ps_census_gen;
+                }
             }
         }
     }
