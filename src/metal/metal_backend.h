@@ -2809,6 +2809,14 @@ static inline int ac4_metal_terminate_process_ok(
 static inline int ac4_metal_valid_locale_flags_ok(
         uint32_t flags){
     return flags!=0u&&(flags&~3u)==0u; }
+/* Phase241: FreeLibrary(NULL) returned TRUE because
+ * module_name(0) aliases the exe for GetModuleHandle
+ * semantics (the leak GetProcAddress already bounds).
+ * NULL is not a loaded-module handle, so it alone is
+ * rejected; every non-NULL handle is exact prior. */
+static inline int ac4_metal_free_library_ok(
+        uint32_t handle){
+    return handle!=0u; }
 static inline int ac4_metal_sample_mask_class(uint32_t mask){
     if(mask==0xffffffffu) return 0;
     return mask?2:1; }

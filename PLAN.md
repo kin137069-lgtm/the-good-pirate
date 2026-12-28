@@ -2109,3 +2109,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 240 local (2026-12-28) - IsValidLocale flags bound, NO IPA
 - Local only, no IPA/push. IsValidLocale now requires dwFlags a nonempty combination of LCID_INSTALLED(1)|LCID_SUPPORTED(2) (was dwFlags ignored, 0/unknown bits returning TRUE for a known LCID; invalid now FALSE). Valid calls exact prior. Host metal_backend_test PASS incl 6 phase240 asserts, kernel32 syntax rc0. Storage ~91.34GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase240_local.md.
+
+## Phase 241 local (2026-12-28) - FreeLibrary NULL bound, NO IPA
+- Local only, no IPA/push. FreeLibrary(NULL) now FALSE/6 ERROR_INVALID_HANDLE (was TRUE via module_name(0) exe alias, which is GetModuleHandle semantics only; same leak GetProcAddress already bounds). Every non-NULL handle exact prior. Host metal_backend_test PASS incl 6 phase241 asserts, kernel32 syntax rc0. Storage ~91.34GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase241_local.md. (Renumbered from phase240: parallel phase240 b857c24 landed during the run.)

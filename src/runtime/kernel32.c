@@ -2881,7 +2881,14 @@ void ac4_k32_LoadLibraryW(Cpu*c){
         if(log_sample(3,4,50)) fprintf(stderr,"AC4 LoadLibraryW %s unknown module (no guest DLL loading)\n",name[0]?name:"?"); }
     ret_stdcall(c,r,1);
 }
-void ac4_k32_FreeLibrary(Cpu*c){ ret_stdcall(c,module_name(arg(c,0))?1:0,1); }
+void ac4_k32_FreeLibrary(Cpu*c){
+    /* phase241: ac4_metal_free_library_ok inlined; was
+     * TRUE for NULL via module_name(0) exe alias (that
+     * alias is GetModuleHandle semantics only). Every
+     * non-NULL handle exact prior. */
+    if(!arg(c,0)){ set_err(c,ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,1); return; }
+    ret_stdcall(c,module_name(arg(c,0))?1:0,1); }
 void ac4_k32_GetProcAddress(Cpu*c){
     uint32_t mod=arg(c,0), namep=arg(c,1); uint32_t r=0;
     const char*dll=module_name(mod);

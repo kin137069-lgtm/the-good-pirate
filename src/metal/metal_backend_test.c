@@ -923,6 +923,14 @@ int main(void){
  assert(ac4_metal_valid_locale_flags_ok(0)==0);
  assert(ac4_metal_valid_locale_flags_ok(4)==0);
  assert(ac4_metal_valid_locale_flags_ok(0xffffffffu)==0);
+ /* phase241 FreeLibrary (handle): NULL only rejected,
+  * every non-NULL handle exact prior. */
+ assert(ac4_metal_free_library_ok(0)==0);
+ assert(ac4_metal_free_library_ok(0x00400000u)==1);
+ assert(ac4_metal_free_library_ok(1)==1);
+ assert(ac4_metal_free_library_ok(0xffffffffu)==1);
+ assert(ac4_metal_free_library_ok(0x100u)==1);
+ assert(ac4_metal_free_library_ok(0x80000000u)==1);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);
