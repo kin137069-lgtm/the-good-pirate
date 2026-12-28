@@ -2097,3 +2097,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 236 local (2026-12-28) - CreateSemaphore counts bound, NO IPA
 - Local only, no IPA/push. CreateSemaphoreA now requires initial>=0, maximum>0, initial<=maximum (was any count pair issuing a handle; invalid now NULL/87, no handle). Valid calls exact prior. Host metal_backend_test PASS incl 8 phase236 asserts, kernel32 syntax rc0. Storage ~91.09GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase236_local.md.
+
+## Phase 237 local (2026-12-28) - ReleaseSemaphore count bound, NO IPA
+- Local only, no IPA/push. ReleaseSemaphore now requires lReleaseCount>0 and count+release<=maximum (was zero/negative releases shrinking the count and over-maximum releases silently clamping, both TRUE; invalid now FALSE/87 or FALSE/298 ERROR_TOO_MANY_POSTS, no writes). Valid calls exact prior. Host metal_backend_test PASS incl 10 phase237 asserts, kernel32 syntax rc0. Storage ~91.09GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase237_local.md.

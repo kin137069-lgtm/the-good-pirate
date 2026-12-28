@@ -2774,6 +2774,15 @@ static inline int ac4_metal_reg_open_arg2_ok(int create,
 static inline int ac4_metal_semaphore_counts_ok(
         int32_t initial,int32_t maximum){
     return initial>=0&&maximum>0&&initial<=maximum; }
+/* Phase237: ReleaseSemaphore never validated lReleaseCount,
+ * so zero/negative releases lowered the count and a release
+ * past the maximum was silently clamped and reported as
+ * success. Documented shape is release>0 and the resulting
+ * count must not exceed the maximum. */
+static inline int ac4_metal_semaphore_release_ok(
+        int32_t count,int32_t release,int32_t maximum){
+    return release>0&&count>=0&&maximum>0&&count<=maximum&&
+        release<=maximum-count; }
 static inline int ac4_metal_sample_mask_class(uint32_t mask){
     if(mask==0xffffffffu) return 0;
     return mask?2:1; }

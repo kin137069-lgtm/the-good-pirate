@@ -101,7 +101,8 @@ enum { ERR_SUCCESS=0, ERR_FILE_NOT_FOUND=2, ERR_PATH_NOT_FOUND=3,
        ERR_ACCESS_DENIED=5, ERR_INVALID_HANDLE=6, ERR_NOT_ENOUGH_MEMORY=8,
        ERR_INVALID_PARAMETER=87, ERR_INSUFFICIENT_BUFFER=122,
        ERR_ALREADY_EXISTS=183, ERR_FILE_EXISTS=80, ERR_PROC_NOT_FOUND=127,
-       ERR_MOD_NOT_FOUND=126, ERR_NO_MORE_FILES=18, ERR_ENVVAR_NOT_FOUND=203 };
+       ERR_MOD_NOT_FOUND=126, ERR_NO_MORE_FILES=18, ERR_ENVVAR_NOT_FOUND=203,
+       ERR_TOO_MANY_POSTS=298 };
 #define INVALID_HANDLE_VALUE 0xffffffffu
 #define WAIT_OBJECT_0 0u
 #define WAIT_TIMEOUT  0x102u
@@ -2731,12 +2732,23 @@ void ac4_k32_CreateSemaphoreA(Cpu*c){
 }
 void ac4_k32_ReleaseSemaphore(Cpu*c){
     Handle*hd=handle_get(arg(c,0)); uint32_t prevp=arg(c,2);
+    int32_t release=(int32_t)arg(c,1);
     if(!hd||hd->type!=H_SEMAPHORE){ set_err(c,ERR_INVALID_HANDLE);
         ret_stdcall(c,0,3); return; }
     glock();
+    /* phase237: ac4_metal_semaphore_release_ok inlined;
+     * was zero/negative counts shrinking the semaphore and
+     * over-maximum releases silently clamping, both TRUE.
+     * Valid releases exact prior; rejects write nothing. */
+    if(release<=0){ gunlock();
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,3); return; }
+    if(!(hd->count>=0&&hd->max_count>0
+            &&release<=hd->max_count-hd->count)){ gunlock();
+        set_err(c,ERR_TOO_MANY_POSTS);
+        ret_stdcall(c,0,3); return; }
     if(guest_ok(c,prevp,4)) mem_w32(c,prevp,(uint32_t)hd->count);
-    hd->count+=(int32_t)arg(c,1);
-    if(hd->max_count && hd->count>hd->max_count) hd->count=hd->max_count;
+    hd->count+=release;
     wait_broadcast_locked(); gunlock(); ret_stdcall(c,1,3);
 }
 void ac4_k32_GetExitCodeThread(Cpu*c){

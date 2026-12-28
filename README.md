@@ -733,3 +733,6 @@ ExtEscape buffer bound (non-negative sizes, readable buffer for nonzero size onl
 
 ## Phase 236 local status (2026-12-28)
 CreateSemaphoreA counts bound (initial>=0, maximum>0, initial<=maximum only, was any pair issuing a handle), valid calls exact prior, local only NO IPA/push. Host test PASS incl 8 phase236 asserts, kernel32 syntax rc0, storage ~91.09GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase236_local.md.
+
+## Phase 237 local status (2026-12-28)
+ReleaseSemaphore count bound (release>0, count+release<=maximum only, was negative releases shrinking the count and over-maximum clamping, both TRUE), valid calls exact prior, local only NO IPA/push. Host test PASS incl 10 phase237 asserts, kernel32 syntax rc0, storage ~91.09GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase237_local.md.

@@ -884,6 +884,19 @@ int main(void){
  assert(ac4_metal_semaphore_counts_ok(2,1)==0);
  assert(ac4_metal_semaphore_counts_ok(-2147483647-1,
         -2147483647-1)==0);
+ /* phase237 ReleaseSemaphore (count,release,maximum):
+  * release>0 and count+release<=maximum only. */
+ assert(ac4_metal_semaphore_release_ok(0,1,1)==1);
+ assert(ac4_metal_semaphore_release_ok(1,1,2)==1);
+ assert(ac4_metal_semaphore_release_ok(0,2147483647,
+        2147483647)==1);
+ assert(ac4_metal_semaphore_release_ok(0,0,1)==0);
+ assert(ac4_metal_semaphore_release_ok(0,-1,1)==0);
+ assert(ac4_metal_semaphore_release_ok(1,1,1)==0);
+ assert(ac4_metal_semaphore_release_ok(0,3,2)==0);
+ assert(ac4_metal_semaphore_release_ok(2,2147483647,2)==0);
+ assert(ac4_metal_semaphore_release_ok(-1,1,1)==0);
+ assert(ac4_metal_semaphore_release_ok(0,1,0)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);
