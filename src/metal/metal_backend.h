@@ -3492,6 +3492,20 @@ static inline int ac4_metal_wsa_recvfrom_buffers_ok(
 static inline int ac4_metal_getsockopt_val_ok(
         uint32_t lenp,uint32_t declared,int out_ok){
     return !lenp||!declared||out_ok; }
+/* Phase304: accept(s,addr,addrlen) checked arg2 addrlen
+ * itself (phase284) but never the declared arg1 addr
+ * span: when *addrlen is nonzero, an addr that is NULL
+ * or does not fit guest memory for that many bytes
+ * still returned WSAENETDOWN(10050) instead of
+ * WSAEFAULT, same span pattern phases289-303 fixed.
+ * NULL addrlen (kept phase284), *addrlen 0 (any
+ * pointer) and a fully readable declared span are exact
+ * prior; a nonzero declared span that does not fit is
+ * not ok and must fail WSAEFAULT(10014), nothing
+ * written. */
+static inline int ac4_metal_accept_addr_ok(
+        uint32_t lenp,uint32_t declared,int out_ok){
+    return !lenp||!declared||out_ok; }
 /* Phase294: send(s,buf,len,flags) was a generic WSA_FAIL
  * (WS2_32 ordinal19), so arg1/arg2 buf/len were never
  * checked: a declared buffer span that is NULL or does

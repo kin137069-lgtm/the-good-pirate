@@ -934,3 +934,6 @@ WSAGetOverlappedResult lpOverlapped bound (NULL/unreadable required arg1 now WSA
 
 ## Phase 303 local status (2026-12-28)
 getsockopt optval span bound (nonzero *optlen with NULL/unfitting optval span now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN; phase281 optlen check kept), NULL optlen/*optlen 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase303 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase303_local.md.
+
+## Phase 304 local status (2026-12-28)
+accept addr span bound (nonzero *addrlen with NULL/unfitting addr span now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN; phase284 addrlen check kept), NULL addrlen/*addrlen 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase304 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase304_local.md.
