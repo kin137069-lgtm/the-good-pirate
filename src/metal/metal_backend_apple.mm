@@ -343,6 +343,7 @@ struct Global {
     Ac4MetalHandle ib_cache_h = 0, ib_cache_res = 0;
     id<MTLBuffer> ib_cache_buf = nil;
     NSUInteger ib_cache_guest_len = 0; /* phase126 */
+    ResPtr ib_cache_owner; /* phase367 span-cache owner */
     bool present_dirty = false; /* phase93 swapchain awaits blit */
     /* Phase93 bound 1, round6 bound 2 (cadence model in
      * metal_backend_test): bound 1 caps screen updates at
@@ -612,7 +613,8 @@ void note_res_replace(Ac4MetalHandle h, const ResPtr &nw) {
     if (G.ib_cache_h == h || G.ib_cache_res == h ||
         (old && G.ib_cache_buf && old->buf == G.ib_cache_buf)) {
         G.ib_cache_h = 0; G.ib_cache_res = 0;
-        G.ib_cache_buf = nil; G.ib_cache_guest_len = 0; }
+        G.ib_cache_buf = nil; G.ib_cache_guest_len = 0;
+        G.ib_cache_owner.reset(); }
     for (auto &kv : G.ctxs) {
         Ctx &c = *kv.second;
         auto clear_slot = [&](ResPtr &slot, Ac4MetalHandle &slot_h) {
@@ -4569,6 +4571,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                 ib_owner ? ib_owner->bdesc.byte_width : 0,
                 ib.length) : 0;
             G.ib_cache_guest_len = guest_len;
+            G.ib_cache_owner = ib ? ib_owner : nullptr; /* phase367 */
         }
         if (!ib) { G.stats.skipped_no_ib++;
             logf_throttled("drawIndexed skipped: no index buffer", c.ib);
@@ -4597,6 +4600,12 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
           if (ib.storageMode != MTLStorageModePrivate &&
               ib.contents) {
               ResPtr ib_owner = ibr;
+              if (!ib_owner && ac4_metal_ib_owner_cached(
+                      G.ib_cache_h, c.ib,
+                      G.ib_cache_owner != nullptr)) {
+                  ib_owner = G.ib_cache_owner; /* phase367 */
+                  G.stats.ib_owner_cache_hits++;
+              }
               if (!ib_owner) buf_of(c.ib, &ib_owner);
               uint64_t key = 0; bool use_cache = ib_owner && ib_owner->uid;
               if (use_cache) {
@@ -6322,7 +6331,7 @@ void ac4_metal_shutdown(void) {
     G.res.clear(); G.ctxs.clear(); G.lists.clear(); G.pipelines.clear();
     G.state_cache.clear(); /* round20 */
     G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;
-    G.ib_cache_guest_len = 0; /* phase126 */
+    G.ib_cache_guest_len = 0; G.ib_cache_owner.reset(); /* phase126/367 */
     find_ctx_cache_clear();
     G.fn_by_fnv.clear(); G.archive = nil; G.layer = nil;
     for (int i = 0; i < 3; i++) G.ring[i] = nil;
@@ -6429,7 +6438,7 @@ void ac4_metal_alias_resource(Ac4MetalHandle alias, Ac4MetalHandle target) {
     note_res_replace(alias, r); G.res[alias] = r;
     if (G.ib_cache_h == alias) { /* round13 repoint */
         G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;
-    G.ib_cache_guest_len = 0; /* phase126 */ }
+    G.ib_cache_guest_len = 0; G.ib_cache_owner.reset(); /* phase126/367 */ }
 }
 void ac4_metal_alias_context(Ac4MetalHandle alias, Ac4MetalHandle target) {
     AC4_LOCK(); if (!alias || alias == target) return;
@@ -7708,7 +7717,8 @@ void ac4_metal_release(Ac4MetalHandle h) {
     if (ac4_metal_ib_cache_stale(G.ib_cache_h, G.ib_cache_res,
                                  h, clear_res)) {
         G.ib_cache_h = 0; G.ib_cache_res = 0;
-        G.ib_cache_buf = nil; G.ib_cache_guest_len = 0; } /* round13 */
+        G.ib_cache_buf = nil; G.ib_cache_guest_len = 0;
+        G.ib_cache_owner.reset(); } /* round13 */
     if (r && r->tex) { /* 1.00 pointer-reuse guard */
         for (uint64_t kind = 0; kind < 2; kind++)
             G.store_track.erase((uint64_t)(uintptr_t)r->tex ^

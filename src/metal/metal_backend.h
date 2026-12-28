@@ -1331,6 +1331,11 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * like om_uav/sampler; view-owner falls
                   * back to tex_of/buf_of recursion. */
                  uint64_t srv_res_cache_hits, srv_res_cache_miss;
+                 /* phase367 (appended): IB owner cache.
+                  * Span-cache owner buf_of'd per indexed
+                  * draw even on ib_cache hit. Owner now
+                  * cached with buffer, cleared same sites. */
+                 uint64_t ib_owner_cache_hits;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4492,6 +4497,10 @@ static inline int ac4_metal_sample_mask_class(uint32_t mask){
  * (view release / resource release both invalidate). */
 static inline int ac4_metal_ib_cache_hit(uint32_t cached_h,
         uint32_t h){ return h&&cached_h==h; }
+/* phase367: cached IB owner usable only exact handle + owner present */
+static inline int ac4_metal_ib_owner_cached(uint32_t cached_h,
+        uint32_t h,int has_owner){
+    return ac4_metal_ib_cache_hit(cached_h,h)&&has_owner; }
 static inline int ac4_metal_ib_cache_stale(uint32_t cached_h,
         uint32_t cached_res,uint32_t released_h,
         uint32_t released_res){

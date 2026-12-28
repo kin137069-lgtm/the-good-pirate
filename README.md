@@ -1121,3 +1121,6 @@ Keep the passes, speed them up (Hamza): sampler Res cache (sampler state find_re
 
 ## Phase 366 local status (2026-12-28)
 Keep the passes, speed them up (Hamza): SRV Res+owner cache (bind_srv_sampler/class loops/CS loop re-resolved SRV handles 3-5 finds/slot; now cached at CT_SRV set, cleared release/replace, owner-is-view fallback exact prior, counter srv). No pass removed, phase229/356-365 guarded, host PASS incl 4 asserts, apple.mm syntax rc0, storage ~91.71GB/100GB, NO IPA/push (choice pending), phone unproven. See build/boot/phase366_local.md.
+
+## Phase 367 local status (2026-12-28)
+Keep the passes, speed them up (Hamza chose keep fixing locally, no IPA yet): IB owner cache (span-cache owner buf_of'd per indexed draw even on ib_cache hit; now cached at fill, cleared all invalidation sites, counter ibown). No pass removed, phase229/356-366 guarded, host PASS incl 4 asserts, apple.mm syntax rc0, storage ~91.72GB/100GB, NO IPA/push, phone unproven. See build/boot/phase367_local.md.
