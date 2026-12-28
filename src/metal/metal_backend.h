@@ -3780,6 +3780,19 @@ static inline int ac4_metal_wsa_version_ok(
 static inline int ac4_metal_closesocket_ready_ok(
         int refcount){
     return refcount>0; }
+/* Phase325: WSACreateEvent() never checked Winsock
+ * initialisation, unlike socket/closesocket and the
+ * other socket ops (wsa_ready): before any successful
+ * WSAStartup (or after the last WSACleanup) it still
+ * issued an event handle and returned success,
+ * although the documented error then is
+ * WSANOTINITIALISED(10093) with WSA_INVALID_EVENT.
+ * A positive startup refcount is exact prior (event
+ * issued offline); zero/negative is not ok and must
+ * fail WSANOTINITIALISED issuing nothing. */
+static inline int ac4_metal_wsa_create_event_ready_ok(
+        int refcount){
+    return refcount>0; }
 /* Phase308: select(nfds,readfds,writefds,exceptfds,
  * timeout) (WS2_32 ordinal18) checked the arg4 timeval
  * (phase288) but never arg1-arg3 fd_set pointers: a

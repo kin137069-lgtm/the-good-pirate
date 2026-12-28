@@ -997,3 +997,6 @@ WSAStartup version bound (undocumented 0.x/1.2+/3.x+ now WSAVERNOTSUPPORTED 1009
 
 ## Phase 324 local status (2026-12-28)
 closesocket initialisation bound (before WSAStartup/after last WSACleanup now WSANOTINITIALISED 10093, was WSAENOTSOCK 10038), initialised exact prior, local only NO IPA/push. Host test PASS incl 5 phase324 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase324_local.md.
+
+## Phase 325 local status (2026-12-28)
+WSACreateEvent initialisation bound (before WSAStartup/after last WSACleanup now WSA_INVALID_EVENT/WSANOTINITIALISED 10093, nothing issued, was success), initialised exact prior, local only NO IPA/push. Host test PASS incl 5 phase325 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase325_local.md.

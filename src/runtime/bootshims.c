@@ -5292,6 +5292,13 @@ void ac4_boot_WSAGetOverlappedResult(Cpu*c){
 static struct{uint32_t h; int signaled;} wsa_events[32];
 static uint32_t wsa_event_next=0x90001;
 void ac4_boot_WSACreateEvent(Cpu*c){
+    /* phase325: ac4_metal_wsa_create_event_ready_ok
+     * inlined; no wsa_ready check, so before WSAStartup
+     * (or after last WSACleanup) an event handle was
+     * still issued instead of WSANOTINITIALISED.
+     * Initialised exact prior; uninitialised wsa_ready
+     * fails 10093 and nothing is issued. */
+    if(!wsa_ready(c)){ ret_s(c,0,0); return; }
     N24(ws_event);
     for(int i=0;i<32;i++) if(!wsa_events[i].h){
         wsa_events[i].h=wsa_event_next++;
