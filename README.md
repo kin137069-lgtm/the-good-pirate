@@ -859,3 +859,6 @@ WSAGetOverlappedResult outs bound (flags zero to arg4 lpdwFlags, was arg3 fWait/
 
 ## Phase 278 local status (2026-12-28)
 WSASendTo bytes-sent out bound (bytes-sent zero to arg3 lpNumberOfBytesSent, was arg4 dwFlags/never written; non-NULL unreadable arg3 now WSAEFAULT 10014, was skipped then WSAENETDOWN), NULL/readable exact prior, local only NO IPA/push. Host test PASS incl 5 phase278 asserts, bootshims syntax rc0, storage ~91.66GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase278_local.md.
+
+## Phase 279 local status (2026-12-28)
+WSARecvFrom bytes-recvd out bound (bytes-recvd zero to arg3 lpNumberOfBytesRecvd, was arg4 lpFlags/never written; non-NULL unreadable arg3 now WSAEFAULT 10014, was skipped then WSAENETDOWN), NULL/readable exact prior, local only NO IPA/push. Host test PASS incl 5 phase279 asserts, bootshims syntax rc0, storage ~91.70GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase279_local.md.

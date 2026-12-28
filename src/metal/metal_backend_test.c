@@ -1196,6 +1196,13 @@ int main(void){
  assert(ac4_metal_wsa_sendto_bytes_ok(0x00100000u,1)==1);
  assert(ac4_metal_wsa_sendto_bytes_ok(0x00100000u,0)==0);
  assert(ac4_metal_wsa_sendto_bytes_ok(0xffffffffu,0)==0);
+ /* phase279 wsa-recvfrom-bytes: NULL kept, readable ok,
+  * non-NULL unreadable not ok. */
+ assert(ac4_metal_wsa_recvfrom_bytes_ok(0,0)==1);
+ assert(ac4_metal_wsa_recvfrom_bytes_ok(0,1)==1);
+ assert(ac4_metal_wsa_recvfrom_bytes_ok(0x00100000u,1)==1);
+ assert(ac4_metal_wsa_recvfrom_bytes_ok(0x00100000u,0)==0);
+ assert(ac4_metal_wsa_recvfrom_bytes_ok(0xffffffffu,0)==0);
  /* phase258 set-handle-count: documented max 255. */
  assert(ac4_metal_set_handle_count(0)==0);
  assert(ac4_metal_set_handle_count(20)==20);
