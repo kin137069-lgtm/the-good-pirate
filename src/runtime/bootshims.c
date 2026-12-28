@@ -4999,6 +4999,16 @@ void ac4_boot_WS2_32_Ordinal18(Cpu*c){ /* select */
     for(int a=1;a<=3;a++){ uint32_t set=arg(c,a);
         if(gok(c,set,4)&&mem_r32(c,set)) any=1; }
     if(any){ wsa_error=10038; ret_s(c,SOCKET_ERROR,5); return; }
+    /* phase308: ac4_metal_select_fdset_ok inlined;
+     * arg1-arg3 fd_set non-NULL unreadable (fd_count
+     * word) was silently treated as empty, then timeout
+     * 0 returned. NULL/readable exact prior (nonempty
+     * readable still WSAENOTSOCK above); non-NULL
+     * unreadable WSAEFAULT before any write/sleep. */
+    for(int a=1;a<=3;a++)
+        if(arg(c,a)&&!gok(c,arg(c,a),4)){
+            wsa_error=10014; /* WSAEFAULT */
+            ret_s(c,SOCKET_ERROR,5); return; }
     /* phase288: ac4_metal_select_timeout_ok inlined;
      * arg4 timeval non-NULL unreadable (8 bytes) was
      * silently ignored, then timeout 0 returned.
@@ -5221,6 +5231,19 @@ void ac4_boot_WSASendTo(Cpu*c){
                   !gok(c,arg(c,1),arg(c,2)*8u))){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,SOCKET_ERROR,9); return; }
+    /* phase308: ac4_metal_wsa_buf_entry_ok inlined;
+     * each WSABUF entry's declared buf span (len +0,
+     * buf +4) was never checked (only the array,
+     * phase300), then WSAENETDOWN returned. Entry
+     * len 0 / fully readable span exact prior; nonzero
+     * span not fitting guest WSAEFAULT before any
+     * write (gok rejects NULL ptr and overflow).
+     * Same bound on WSARecvFrom below. */
+    for(uint32_t i=0;i<arg(c,2);i++){
+        uint32_t elen=mem_r32(c,arg(c,1)+8*i);
+        if(elen&&!gok(c,mem_r32(c,arg(c,1)+8*i+4),elen)){
+            wsa_error=10014; /* WSAEFAULT */
+            ret_s(c,SOCKET_ERROR,9); return; } }
     if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),0); /* bytes sent */
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,9); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
@@ -5261,6 +5284,13 @@ void ac4_boot_WSARecvFrom(Cpu*c){
                   !gok(c,arg(c,1),arg(c,2)*8u))){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,SOCKET_ERROR,9); return; }
+    /* phase308: same WSABUF entry buf-span bound as
+     * WSASendTo above (array checked phase301). */
+    for(uint32_t i=0;i<arg(c,2);i++){
+        uint32_t elen=mem_r32(c,arg(c,1)+8*i);
+        if(elen&&!gok(c,mem_r32(c,arg(c,1)+8*i+4),elen)){
+            wsa_error=10014; /* WSAEFAULT */
+            ret_s(c,SOCKET_ERROR,9); return; } }
     /* phase307: same recvfrom from-span bound as
      * WS2_32 ordinal17 above, on arg5 lpFrom /
      * arg6 lpFromlen, before any write. */

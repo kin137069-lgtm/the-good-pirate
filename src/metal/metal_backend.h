@@ -3549,6 +3549,35 @@ static inline int ac4_metal_getsockname_name_ok(
 static inline int ac4_metal_recvfrom_from_ok(
         uint32_t lenp,uint32_t declared,int out_ok){
     return !lenp||!declared||out_ok; }
+/* Phase308: WSASendTo/WSARecvFrom checked the lpBuffers
+ * array itself (phases300/301) but never each WSABUF
+ * entry's declared buf span (len at +0, buf at +4): an
+ * entry whose len is nonzero and whose buf is NULL or
+ * does not fit guest memory for that many bytes still
+ * returned WSAENETDOWN(10050) instead of WSAEFAULT,
+ * same span pattern phases289-307 fixed. Entry len 0
+ * (any pointer) and a fully readable declared span are
+ * exact prior; a nonzero declared span that does not
+ * fit is not ok and must fail WSAEFAULT(10014),
+ * nothing written. */
+static inline int ac4_metal_wsa_buf_entry_ok(
+        uint32_t len,int out_ok){
+    return !len||out_ok; }
+/* Phase308: select(nfds,readfds,writefds,exceptfds,
+ * timeout) (WS2_32 ordinal18) checked the arg4 timeval
+ * (phase288) but never arg1-arg3 fd_set pointers: a
+ * non-NULL fd_set whose fd_count word does not fit
+ * guest memory was silently treated as an empty set,
+ * then timeout 0 returned instead of WSAEFAULT, same
+ * optional-pointer pattern phase288 fixed. NULL (any
+ * set) and a readable fd_count word are exact prior
+ * (nonempty readable sets still WSAENOTSOCK, checked
+ * first in bootshims); a non-NULL unreadable set is
+ * not ok and must fail WSAEFAULT(10014) before any
+ * write/sleep. */
+static inline int ac4_metal_select_fdset_ok(
+        uint32_t setp,int out_ok){
+    return !setp||out_ok; }
 /* Phase294: send(s,buf,len,flags) was a generic WSA_FAIL
  * (WS2_32 ordinal19), so arg1/arg2 buf/len were never
  * checked: a declared buffer span that is NULL or does
