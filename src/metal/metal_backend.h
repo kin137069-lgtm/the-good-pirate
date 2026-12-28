@@ -3639,6 +3639,20 @@ static inline int ac4_metal_getaddrinfo_service_ok(
 static inline int ac4_metal_getaddrinfo_hints_ok(
         uint32_t ptr,int readable){
     return !ptr||readable; }
+/* Phase315: getaddrinfo(node,service,hints,res) checked
+ * arg0-arg2 (phases312-314) but never arg3 res, the
+ * required result out-pointer: a NULL res or one whose
+ * 4-byte slot does not fit guest memory fell through to
+ * the phase164 fallback and returned 11001
+ * (EAI_NONAME class) after allocating, instead of
+ * WSAEFAULT for a bad required out, same required-out
+ * pattern earlier phases fixed. A readable 4-byte slot
+ * is exact prior (local success / remote 11001 with
+ * *res written); NULL/unreadable is not ok and must
+ * fail WSAEFAULT(10014) before any write or alloc. */
+static inline int ac4_metal_getaddrinfo_res_ok(
+        uint32_t ptr,int readable){
+    return ptr&&readable; }
 /* Phase308: select(nfds,readfds,writefds,exceptfds,
  * timeout) (WS2_32 ordinal18) checked the arg4 timeval
  * (phase288) but never arg1-arg3 fd_set pointers: a

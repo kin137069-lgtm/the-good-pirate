@@ -967,3 +967,6 @@ getaddrinfo service bound (non-NULL unreadable arg1 service now WSAEFAULT 10014,
 
 ## Phase 314 local status (2026-12-28)
 getaddrinfo hints bound (non-NULL unreadable arg2 hints now WSAEFAULT 10014, nothing written, was unchecked then default-field loopback success), NULL/readable arg2 exact prior, local only NO IPA/push. Host test PASS incl 5 phase314 asserts, bootshims syntax rc0, storage ~91.78GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase314_local.md.
+
+## Phase 315 local status (2026-12-28)
+getaddrinfo res bound (NULL/unreadable arg3 res now WSAEFAULT 10014 before any write/alloc, was unchecked then phase164 11001 fallback), readable arg3 exact prior, local only NO IPA/push. Host test PASS incl 5 phase315 asserts, bootshims syntax rc0, storage ~91.78GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase315_local.md.
