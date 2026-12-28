@@ -4108,6 +4108,20 @@ static inline int ac4_metal_getaddrinfo_service_name_port(
             a++; b++; }
         if(!*a&&!*b) return services[i].port; }
     return -1; }
+/* Phase349: getaddrinfo never distinguished an
+ * EMPTY node string from a NULL node: node stayed
+ * empty, the local test (!node[0]) passed and a
+ * loopback success returned, although Microsoft
+ * docs give the NULL pNodeName its special
+ * loopback/wildcard meaning and an empty string
+ * is a host name that does not resolve, failing
+ * EAI_NONAME/WSAHOST_NOT_FOUND(11001). A NULL
+ * node and any non-empty node are exact prior;
+ * a present-but-empty node is not ok and must
+ * fail 11001 before any alloc. */
+static inline int ac4_metal_getaddrinfo_node_name_ok(
+        int has_node,int node_is_empty){
+    return !has_node||!node_is_empty; }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the

@@ -1069,3 +1069,6 @@ getaddrinfo numericserv flag mask fix (documented AI_NUMERICSERV 0x08 was outsid
 
 ## Phase 348 local status (2026-12-28)
 getaddrinfo service-name port (documented alias "http"=80 etc. now resolves to its port instead of atoi port 0; numeric/NULL/unknown-name exact prior), local only NO IPA/push. Host test PASS incl 8 phase348 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase348_local.md.
+
+## Phase 349 local status (2026-12-28)
+getaddrinfo empty-node bound (empty node string now EAI_NONAME 11001 instead of being treated like NULL with loopback success; NULL/non-empty node exact prior), local only NO IPA/push. Host test PASS incl 4 phase349 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase349_local.md.

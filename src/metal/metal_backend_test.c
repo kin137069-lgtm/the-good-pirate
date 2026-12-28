@@ -1697,6 +1697,13 @@ int main(void){
  assert(ac4_metal_getaddrinfo_service_name_port("")==-1);
  assert(ac4_metal_getaddrinfo_service_name_port("8080")==-1);
  assert(ac4_metal_getaddrinfo_service_name_port(NULL)==-1);
+ /* phase349 getaddrinfo-empty-node: NULL node and
+  * non-empty node kept, present-but-empty node
+  * not ok (empty is not the documented NULL). */
+ assert(ac4_metal_getaddrinfo_node_name_ok(0,0)==1);
+ assert(ac4_metal_getaddrinfo_node_name_ok(0,1)==1);
+ assert(ac4_metal_getaddrinfo_node_name_ok(1,0)==1);
+ assert(ac4_metal_getaddrinfo_node_name_ok(1,1)==0);
  /* phase325 wsa-create-event-ready: positive
   * refcount kept, zero/negative not ok. */
  assert(ac4_metal_wsa_create_event_ready_ok(1)==1);

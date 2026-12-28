@@ -5289,6 +5289,20 @@ void ac4_boot_getaddrinfo(Cpu*c){
             mem_w32(c,arg(c,3),0);
             wsa_error=11001; /* EAI_NONAME */
             ret_s(c,11001,4); return; } }
+    /* phase349: ac4_metal_getaddrinfo_node_name_ok
+     * inlined; an empty node string was treated
+     * like NULL (node stayed empty, local test
+     * passed, loopback success returned), although
+     * only a NULL pNodeName has the documented
+     * loopback/wildcard meaning and an empty name
+     * does not resolve. NULL / non-empty node exact
+     * prior; empty node EAI_NONAME/
+     * WSAHOST_NOT_FOUND(11001), *res cleared (slot
+     * proven readable phase315), before alloc. */
+    if(arg(c,0)&&gok(c,arg(c,0),1)&&!c->mem[arg(c,0)]){
+        mem_w32(c,arg(c,3),0);
+        wsa_error=11001; /* EAI_NONAME */
+        ret_s(c,11001,4); return; }
     char node[128]; node[0]=0;
     if(arg(c,0)) gstr(c,arg(c,0),node,sizeof node);
     uint32_t res=arg(c,3);
