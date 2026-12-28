@@ -919,3 +919,6 @@ recvfrom buf span bound (nonzero len with NULL/unfitting buf span now WSAEFAULT 
 
 ## Phase 298 local status (2026-12-28)
 sendto addr span bound (nonzero tolen with NULL/unfitting to span now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN; phase296 buf check kept), tolen 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase298 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase298_local.md.
+
+## Phase 299 local status (2026-12-28)
+WSASendTo addr span bound (nonzero iToLen with NULL/unfitting lpTo span now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN; phase278 bytes-sent check kept), iToLen 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase299 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase299_local.md.
