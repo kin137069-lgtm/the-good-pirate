@@ -939,6 +939,14 @@ int main(void){
  assert(ac4_metal_string_type_info_ok(0)==0);
  assert(ac4_metal_string_type_info_ok(4)==0);
  assert(ac4_metal_string_type_info_ok(0xffffffffu)==0);
+ /* phase243 heap handle (handle,base,next): issued
+  * process/created heaps only. */
+ assert(ac4_metal_heap_handle_ok(0x00ac4000u,0x00ac4000u,1)==1);
+ assert(ac4_metal_heap_handle_ok(0x00ac4100u,0x00ac4000u,2)==1);
+ assert(ac4_metal_heap_handle_ok(0x00ac4100u,0x00ac4000u,1)==0);
+ assert(ac4_metal_heap_handle_ok(0,0x00ac4000u,2)==0);
+ assert(ac4_metal_heap_handle_ok(0x00ac4001u,0x00ac4000u,2)==0);
+ assert(ac4_metal_heap_handle_ok(0xffffffffu,0x00ac4000u,2)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

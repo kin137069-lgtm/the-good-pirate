@@ -2817,6 +2817,16 @@ static inline int ac4_metal_valid_locale_flags_ok(
 static inline int ac4_metal_free_library_ok(
         uint32_t handle){
     return handle!=0u; }
+/* Phase243: HeapSet/QueryInformation never read the
+ * heap handle, so NULL/garbage/unissued heaps succeeded.
+ * Issued heaps are base+0x100*k for k<next_heap
+ * (process heap k=0, HeapCreate k>=1); those exact
+ * prior, everything else rejected. */
+static inline int ac4_metal_heap_handle_ok(
+        uint32_t handle,uint32_t base,uint32_t next_heap){
+    uint32_t off=handle-base;
+    return handle>=base&&(off%0x100u)==0u&&
+           (off/0x100u)<next_heap; }
 /* Phase242: GetStringTypeW never read dwInfoType, so
  * 0, 4 and any garbage value returned TRUE and wrote
  * CTYPE1-style results. Documented dwInfoType is

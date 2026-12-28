@@ -3209,9 +3209,14 @@ void ac4_k32_HeapSetInformation(Cpu*c){
      * guest_ok; was TRUE for bad class/buffer/value.
      * LFH request still accepted, arena unchanged. */
     uint32_t cls=arg(c,1),buf=arg(c,2),len=arg(c,3);
-    int ok=(cls==1 && !buf && !len) ||
+    /* phase243: ac4_metal_heap_handle_ok inlined; was
+     * heap handle ignored. Issued heaps exact prior. */
+    int heap_ok=arg(c,0)>=AC4_PROCESS_HEAP &&
+        ((arg(c,0)-AC4_PROCESS_HEAP)%0x100u)==0 &&
+        ((arg(c,0)-AC4_PROCESS_HEAP)/0x100u)<G.next_heap;
+    int ok=heap_ok && ((cls==1 && !buf && !len) ||
            (cls==0 && len>=4 && guest_ok(c,buf,4) &&
-            mem_r32(c,buf)<=2);
+            mem_r32(c,buf)<=2));
     if(!ok){ set_err(c,ERR_INVALID_PARAMETER);
         ret_stdcall(c,0,4); return; }
     ret_stdcall(c,1,4);
@@ -3220,12 +3225,16 @@ void ac4_k32_HeapQueryInformation(Cpu*c){
     /* phase173: ac4_metal_heap_query_ok inlined via
      * guest_ok; was TRUE for bad class/buffer. */
     uint32_t cls=arg(c,1),buf=arg(c,2),len=arg(c,3),ret=arg(c,4);
-    if(cls==0 && guest_ok(c,buf,4) && len>=4 &&
+    /* phase243: heap handle bound, see HeapSet above. */
+    int heap_ok=arg(c,0)>=AC4_PROCESS_HEAP &&
+        ((arg(c,0)-AC4_PROCESS_HEAP)%0x100u)==0 &&
+        ((arg(c,0)-AC4_PROCESS_HEAP)/0x100u)<G.next_heap;
+    if(heap_ok && cls==0 && guest_ok(c,buf,4) && len>=4 &&
        (!ret || guest_ok(c,ret,4))){
         mem_w32(c,buf,0);
         if(ret) mem_w32(c,ret,4);
         ret_stdcall(c,1,5); return; }
-    if(cls==0 && guest_ok(c,ret,4) && (!buf || len<4)){
+    if(heap_ok && cls==0 && guest_ok(c,ret,4) && (!buf || len<4)){
         mem_w32(c,ret,4);
         set_err(c,ERR_INSUFFICIENT_BUFFER);
         ret_stdcall(c,0,5); return; }

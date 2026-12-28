@@ -2115,3 +2115,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 242 local (2026-12-28) - GetStringTypeW dwInfoType bound, NO IPA
 - Local only, no IPA/push. GetStringTypeW now requires dwInfoType CT_CTYPE1(1)/CT_CTYPE2(2)/CT_CTYPE3(3) (was dwInfoType ignored, 0/4/garbage returning TRUE and writing results; invalid now FALSE/87 before any scan or write). Valid calls exact prior. Host metal_backend_test PASS incl 6 phase242 asserts, kernel32 syntax rc0. Storage ~91.35GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase242_local.md.
+
+## Phase 243 local (2026-12-28) - HeapSet/QueryInformation heap handle bound, NO IPA
+- Local only, no IPA/push. HeapSet/QueryInformation now require an issued heap handle (AC4_PROCESS_HEAP+0x100*k, k<next_heap; was heap handle ignored, NULL/garbage/unissued succeeding; invalid now FALSE/87). Valid issued-heap calls exact prior. Host metal_backend_test PASS incl 6 phase243 asserts, kernel32 syntax rc0. Storage ~91.35GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase243_local.md.
