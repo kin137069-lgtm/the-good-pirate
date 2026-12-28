@@ -1685,6 +1685,18 @@ int main(void){
  assert(ac4_metal_getaddrinfo_flags_ok(0x10)==0);
  assert(ac4_metal_getaddrinfo_flags_ok(0x2000a)==0);
  assert(ac4_metal_getaddrinfo_flags_ok(-1)==0);
+ /* phase348 getaddrinfo-service-name: documented
+  * aliases resolve to their ports (http=80 per
+  * Microsoft docs, case-insensitive), unknown /
+  * empty / numeric names return -1 exact prior. */
+ assert(ac4_metal_getaddrinfo_service_name_port("http")==80);
+ assert(ac4_metal_getaddrinfo_service_name_port("HTTP")==80);
+ assert(ac4_metal_getaddrinfo_service_name_port("https")==443);
+ assert(ac4_metal_getaddrinfo_service_name_port("domain")==53);
+ assert(ac4_metal_getaddrinfo_service_name_port("nosuchsvc")==-1);
+ assert(ac4_metal_getaddrinfo_service_name_port("")==-1);
+ assert(ac4_metal_getaddrinfo_service_name_port("8080")==-1);
+ assert(ac4_metal_getaddrinfo_service_name_port(NULL)==-1);
  /* phase325 wsa-create-event-ready: positive
   * refcount kept, zero/negative not ok. */
  assert(ac4_metal_wsa_create_event_ready_ok(1)==1);

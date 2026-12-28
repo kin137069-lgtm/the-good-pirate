@@ -4072,6 +4072,42 @@ static inline int ac4_metal_getaddrinfo_port_ok(
 static inline int ac4_metal_getaddrinfo_passive_wildcard(
         int32_t flags,int has_node){
     return !has_node&&(flags&0x01); }
+/* Phase348: getaddrinfo never resolved a service
+ * NAME: Microsoft docs say pServiceName may be a
+ * service name alias for a port number (\"http\" is
+ * an alias for port 80, values in the Windows
+ * services file), but the shim ran atoi on every
+ * service string, so \"http\"/\"https\"/\"domain\"
+ * all returned loopback success with port 0.
+ * Numeric and NULL services are exact prior; a
+ * known documented alias now returns its port.
+ * Unknown names return -1 here and keep the exact
+ * prior flow in the caller (not rejected yet). */
+static inline int ac4_metal_getaddrinfo_service_name_port(
+        const char *name){
+    static const struct { const char *name; int port; }
+    services[]={
+        {"echo",7},{"discard",9},{"daytime",13},
+        {"ftp",21},{"ssh",22},{"telnet",23},
+        {"smtp",25},{"domain",53},{"bootps",67},
+        {"bootpc",68},{"tftp",69},{"gopher",70},
+        {"finger",79},{"http",80},{"kerberos",88},
+        {"pop3",110},{"ntp",123},{"imap",143},
+        {"snmp",161},{"ldap",389},{"https",443},
+        {"microsoft-ds",445},{"submission",587},
+        {"ldaps",636},{"imaps",993},{"pop3s",995},
+        {"socks",1080},{"mysql",3306},{"rdp",3389} };
+    if(!name||!name[0]) return -1;
+    for(size_t i=0;i<sizeof services/sizeof services[0];i++){
+        const char *a=name,*b=services[i].name;
+        while(*a&&*b){
+            char ca=*a,cb=*b;
+            if(ca>='A'&&ca<='Z') ca=(char)(ca-'A'+'a');
+            if(cb>='A'&&cb<='Z') cb=(char)(cb-'A'+'a');
+            if(ca!=cb) break;
+            a++; b++; }
+        if(!*a&&!*b) return services[i].port; }
+    return -1; }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the

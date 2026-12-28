@@ -5315,7 +5315,43 @@ void ac4_boot_getaddrinfo(Cpu*c){
     uint16_t port=0;
     if(arg(c,1)){ char svc[32]; svc[0]=0;
         gstr(c,arg(c,1),svc,sizeof svc);
-        port=(uint16_t)atoi(svc); }
+        /* phase348: ac4_metal_getaddrinfo_service_
+         * name_port inlined; a documented service
+         * name alias ("http"=80 per Microsoft docs)
+         * went through atoi and returned port 0.
+         * Numeric/NULL/unknown-name exact prior;
+         * known alias selects its documented port. */
+        int named=-1;
+        if(ci_eq_b(svc,"echo")) named=7;
+        else if(ci_eq_b(svc,"discard")) named=9;
+        else if(ci_eq_b(svc,"daytime")) named=13;
+        else if(ci_eq_b(svc,"ftp")) named=21;
+        else if(ci_eq_b(svc,"ssh")) named=22;
+        else if(ci_eq_b(svc,"telnet")) named=23;
+        else if(ci_eq_b(svc,"smtp")) named=25;
+        else if(ci_eq_b(svc,"domain")) named=53;
+        else if(ci_eq_b(svc,"bootps")) named=67;
+        else if(ci_eq_b(svc,"bootpc")) named=68;
+        else if(ci_eq_b(svc,"tftp")) named=69;
+        else if(ci_eq_b(svc,"gopher")) named=70;
+        else if(ci_eq_b(svc,"finger")) named=79;
+        else if(ci_eq_b(svc,"http")) named=80;
+        else if(ci_eq_b(svc,"kerberos")) named=88;
+        else if(ci_eq_b(svc,"pop3")) named=110;
+        else if(ci_eq_b(svc,"ntp")) named=123;
+        else if(ci_eq_b(svc,"imap")) named=143;
+        else if(ci_eq_b(svc,"snmp")) named=161;
+        else if(ci_eq_b(svc,"ldap")) named=389;
+        else if(ci_eq_b(svc,"https")) named=443;
+        else if(ci_eq_b(svc,"microsoft-ds")) named=445;
+        else if(ci_eq_b(svc,"submission")) named=587;
+        else if(ci_eq_b(svc,"ldaps")) named=636;
+        else if(ci_eq_b(svc,"imaps")) named=993;
+        else if(ci_eq_b(svc,"pop3s")) named=995;
+        else if(ci_eq_b(svc,"socks")) named=1080;
+        else if(ci_eq_b(svc,"mysql")) named=3306;
+        else if(ci_eq_b(svc,"rdp")) named=3389;
+        port=(uint16_t)(named>=0?named:atoi(svc)); }
     if(sa){ mem_w16(c,sa,2); /* AF_INET */
         mem_w16(c,sa+2,(uint16_t)((port>>8)|((port&0xff)<<8)));
         mem_w32(c,sa+4,ip); }

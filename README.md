@@ -1066,3 +1066,6 @@ getaddrinfo passive wildcard (AI_PASSIVE with NULL node now returns wildcard 0.0
 
 ## Phase 347 local status (2026-12-28)
 getaddrinfo numericserv flag mask fix (documented AI_NUMERICSERV 0x08 was outside mask 0xfcd07 and rejected 10022, making phase343 handling unreachable; mask now 0xfcd0f, documented bit reaches phase343, unknown/FQDN+CANONNAME unchanged), local only NO IPA/push. Host test PASS incl 6 phase347 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase347_local.md.
+
+## Phase 348 local status (2026-12-28)
+getaddrinfo service-name port (documented alias "http"=80 etc. now resolves to its port instead of atoi port 0; numeric/NULL/unknown-name exact prior), local only NO IPA/push. Host test PASS incl 8 phase348 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase348_local.md.
