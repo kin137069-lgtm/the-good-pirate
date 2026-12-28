@@ -3982,6 +3982,21 @@ static inline int ac4_metal_getaddrinfo_tail_ok(
         uint32_t addrlen,uint32_t canonname,
         uint32_t addr,uint32_t next){
     return !addrlen&&!canonname&&!addr&&!next; }
+/* Phase341: getaddrinfo never checked AI_CANONNAME
+ * (0x02) / AI_FQDN (0x20000) against a NULL node:
+ * with node NULL and a service given, node stayed
+ * empty, the local test passed and loopback success
+ * returned, although Microsoft getaddrinfo docs say
+ * pNodeName cannot be NULL when either bit is set
+ * and the call fails WSANO_RECOVERY(11003). A node
+ * given, no hints, an unreadable ai_flags word and
+ * flags without either bit are exact prior (both
+ * node+service NULL keeps phase322 precedence); any
+ * other readable flags are not ok and must fail
+ * 11003 before any alloc. */
+static inline int ac4_metal_getaddrinfo_canon_node_ok(
+        int32_t flags,int has_node){
+    return has_node||!(flags&0x20002); }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the

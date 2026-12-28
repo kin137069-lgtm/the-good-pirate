@@ -5209,6 +5209,21 @@ void ac4_boot_getaddrinfo(Cpu*c){
         mem_w32(c,arg(c,3),0);
         wsa_error=10022; /* EAI_BADFLAGS */
         ret_s(c,10022,4); return; }
+    /* phase341: ac4_metal_getaddrinfo_canon_node_ok
+     * inlined; AI_CANONNAME/AI_FQDN with node NULL
+     * (service given; both-NULL keeps phase322
+     * precedence above) was never checked, so node
+     * stayed empty and loopback success returned.
+     * Node given / no hints / unreadable flags word
+     * / neither bit exact prior; other readable
+     * flags WSANO_RECOVERY(11003), *res cleared
+     * (slot proven readable phase315), before
+     * alloc. */
+    if(!arg(c,0)&&arg(c,2)&&gok(c,arg(c,2),4)&&
+       (mem_r32(c,arg(c,2))&0x20002u)){
+        mem_w32(c,arg(c,3),0);
+        wsa_error=11003; /* WSANO_RECOVERY */
+        ret_s(c,11003,4); return; }
     char node[128]; node[0]=0;
     if(arg(c,0)) gstr(c,arg(c,0),node,sizeof node);
     uint32_t res=arg(c,3);

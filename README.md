@@ -1045,3 +1045,6 @@ getaddrinfo hints flags bound (unknown AI_* bits / FQDN+CANONNAME now EAI_BADFLA
 
 ## Phase 340 local status (2026-12-28)
 getaddrinfo hints tail bound (nonzero ai_addrlen/ai_canonname/ai_addr/ai_next now EAI_BADFLAGS 10022, *res cleared, before alloc, was loopback success), no-hints/all-zero-tail exact prior, local only NO IPA/push. Host test PASS incl 5 phase340 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase340_local.md.
+
+## Phase 341 local status (2026-12-28)
+getaddrinfo canonname/fqdn node bound (AI_CANONNAME/AI_FQDN with node NULL now WSANO_RECOVERY 11003, *res cleared, before alloc, was loopback success), node-given/neither-bit exact prior, local only NO IPA/push. Host test PASS incl 6 phase341 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase341_local.md.
