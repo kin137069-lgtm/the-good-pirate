@@ -2376,3 +2376,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 336 local (2026-12-28) - getaddrinfo hints socktype bound, NO IPA
 - Local only, no IPA/push. getaddrinfo hints ai_socktype outside documented 0..5 now EAI_SOCKTYPE/WSAESOCKTNOSUPPORT(10044), *res cleared, before any alloc (was copied into result, loopback success returned); no hints / unreadable socktype word / documented socktype exact prior. Host metal_backend_test PASS incl 5 phase336 asserts, bootshims syntax rc0. Storage ~91.69GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase336_local.md. (Tasked next after phase334; parallel phase335 6fd9615 landed first, renumbered, none of its work swept.)
+
+## Phase 337 local (2026-12-28) - shutdown how bound, NO IPA
+- Local only, no IPA/push. shutdown how outside documented SD_RECEIVE(0)/SD_SEND(1)/SD_BOTH(2) now WSAEINVAL(10022) on both WS2_32 and WSOCK32 ordinal22 (was ignored, WSAENETDOWN returned); documented how and uninitialised precedence exact prior. Host metal_backend_test PASS incl 5 phase337 asserts, bootshims syntax rc0. Storage ~91.69GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase337_local.md. (Tasked as phase336; parallel phase336 cbfbd5a landed first, renumbered, none of its work swept.)

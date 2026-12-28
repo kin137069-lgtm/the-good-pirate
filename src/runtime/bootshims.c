@@ -5011,7 +5011,18 @@ void ac4_boot_WS2_32_Ordinal21(Cpu*c){ /* setsockopt */
         ret_s(c,SOCKET_ERROR,5); return; }
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,5); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,5); }
-WSA_FAIL(WS2_32_Ordinal22,2) /* shutdown */
+void ac4_boot_WS2_32_Ordinal22(Cpu*c){ /* shutdown */
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,2); return; }
+    /* phase337: ac4_metal_shutdown_how_ok inlined;
+     * how outside SD_RECEIVE(0)/SD_SEND(1)/
+     * SD_BOTH(2) was ignored, then WSAENETDOWN
+     * returned. Documented how exact prior;
+     * other how WSAEINVAL. Same bound on
+     * WSOCK32 ordinal22 below. */
+    if(!((int32_t)arg(c,1)>=0&&(int32_t)arg(c,1)<=2)){
+        wsa_error=10022; /* WSAEINVAL */
+        ret_s(c,SOCKET_ERROR,2); return; }
+    wsa_error=10050; ret_s(c,SOCKET_ERROR,2); }
 void ac4_boot_WS2_32_Ordinal18(Cpu*c){ /* select */
     N24(ws_select);
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,5); return; }
@@ -5576,6 +5587,11 @@ void ac4_boot_WSARecvFrom(Cpu*c){
     wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
 void ac4_boot_WSOCK32_Ordinal22(Cpu*c){ /* shutdown */
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,2); return; }
+    /* phase337: same shutdown how bound as WS2_32
+     * ordinal22 above, before WSAENETDOWN. */
+    if(!((int32_t)arg(c,1)>=0&&(int32_t)arg(c,1)<=2)){
+        wsa_error=10022; /* WSAEINVAL */
+        ret_s(c,SOCKET_ERROR,2); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,2); }
 void ac4_boot_WSOCK32_Ordinal101(Cpu*c){ ret_s(c,0,0); }
 void ac4_boot_WSOCK32_Ordinal5(Cpu*c){ /* getsockname */

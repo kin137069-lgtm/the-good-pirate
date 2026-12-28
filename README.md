@@ -1033,3 +1033,6 @@ getaddrinfo hints family bound (hints ai_family other than AF_UNSPEC/AF_INET now
 
 ## Phase 336 local status (2026-12-28)
 getaddrinfo hints socktype bound (hints ai_socktype outside documented 0..5 now EAI_SOCKTYPE 10044, *res cleared, before alloc, was loopback success), no-hints/documented-socktype exact prior, local only NO IPA/push. Host test PASS incl 5 phase336 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase336_local.md.
+
+## Phase 337 local status (2026-12-28)
+shutdown how bound (how outside SD_RECEIVE/SD_SEND/SD_BOTH now WSAEINVAL 10022 on WS2_32+WSOCK32 ordinal22, was WSAENETDOWN), documented how exact prior, local only NO IPA/push. Host test PASS incl 5 phase337 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase337_local.md.

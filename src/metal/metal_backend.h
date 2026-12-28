@@ -3922,6 +3922,17 @@ static inline int ac4_metal_getaddrinfo_family_ok(
 static inline int ac4_metal_getaddrinfo_socktype_ok(
         int32_t socktype){
     return socktype>=0&&socktype<=5; }
+/* Phase337: shutdown(s,how) never checked how:
+ * a how outside the documented SD_RECEIVE(0),
+ * SD_SEND(1), SD_BOTH(2) still returned
+ * WSAENETDOWN, although the documented error
+ * for an invalid how is WSAEINVAL(10022).
+ * Documented how values are exact prior; any
+ * other how is not ok and must fail WSAEINVAL
+ * (initialisation check keeps precedence). */
+static inline int ac4_metal_shutdown_how_ok(
+        int32_t how){
+    return how>=0&&how<=2; }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the

@@ -1589,6 +1589,13 @@ int main(void){
  assert(ac4_metal_getaddrinfo_socktype_ok(5)==1);
  assert(ac4_metal_getaddrinfo_socktype_ok(6)==0);
  assert(ac4_metal_getaddrinfo_socktype_ok(-1)==0);
+ /* phase337 shutdown-how: SD_RECEIVE/SEND/BOTH
+  * kept, other how values not ok. */
+ assert(ac4_metal_shutdown_how_ok(0)==1);
+ assert(ac4_metal_shutdown_how_ok(1)==1);
+ assert(ac4_metal_shutdown_how_ok(2)==1);
+ assert(ac4_metal_shutdown_how_ok(3)==0);
+ assert(ac4_metal_shutdown_how_ok(-1)==0);
  /* phase325 wsa-create-event-ready: positive
   * refcount kept, zero/negative not ok. */
  assert(ac4_metal_wsa_create_event_ready_ok(1)==1);
