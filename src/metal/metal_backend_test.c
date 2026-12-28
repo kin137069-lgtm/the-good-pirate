@@ -3218,6 +3218,16 @@ int main(void){
  assert(ac4_metal_cstail_covered(-1,31)==0);
  assert(ac4_metal_cstail_covered(15,16)==1);
  assert(ac4_metal_cstail_covered(16,16)==0);
+ /* phase390 draw clear-scan skip + slot completeness */
+ assert(ac4_metal_clr_scan_hit(1,1,7,7,9,9)==1);
+ assert(ac4_metal_clr_scan_hit(0,1,7,7,9,9)==0);
+ assert(ac4_metal_clr_scan_hit(1,0,7,7,9,9)==0);
+ assert(ac4_metal_clr_scan_hit(1,1,7,8,9,9)==0);
+ assert(ac4_metal_clr_scan_hit(1,1,7,7,9,10)==0);
+ assert(ac4_metal_clr_slot_ok(0,0,0)==1);
+ assert(ac4_metal_clr_slot_ok(9,9,1)==1);
+ assert(ac4_metal_clr_slot_ok(9,8,1)==0);
+ assert(ac4_metal_clr_slot_ok(9,9,0)==0);
  /* phase382 bind-plan generation shortcut hit */
  assert(ac4_metal_bp_gen_hit(1,1,1,1,7,7)==1);
  assert(ac4_metal_bp_gen_hit(0,1,1,1,7,7)==0);

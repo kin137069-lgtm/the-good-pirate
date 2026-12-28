@@ -760,6 +760,14 @@ struct Global {
      * so UINT UAV clears keep exact 32-bit values. */
     std::unordered_map<uint64_t, std::array<double,4>> clear_rtv;
     std::unordered_map<uint64_t, std::array<float,3>> clear_dsv; /* depth, stencil, flags */
+    /* phase390: clear_gen bumps at every clear-map
+     * insert/erase; clr_scan_* caches a no-hit draw
+     * scan (see header). */
+    uint64_t clear_gen = 1;
+    bool clr_scan_valid = false;
+    uint64_t clr_scan_ctx_uid = 0, clr_scan_input_gen = 0;
+    uint64_t clr_scan_clear_gen = 0, clr_scan_res_gen = 0;
+    uint64_t clr_scan_replay = 0;
     /* triple-buffered constant-buffer Map ring */
     id<MTLBuffer> ring[3] = {nil,nil,nil};
     uint32_t ring_seg_bytes = 0, ring_seg = 0, ring_cursor = 0;
@@ -3312,7 +3320,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             att.clearColor = MTLClearColorMake(cl->second[0], cl->second[1],
                                                cl->second[2], cl->second[3]);
             any_clear = true; /* round13 */
-            G.clear_rtv.erase(cl);
+            G.clear_rtv.erase(cl); G.clear_gen++;
             G.stats.attach_bytes -= (uint64_t)t.width * t.height *
                 bpp_for_mtl((uint32_t)t.pixelFormat);
         } else if (dc_apply) { /* 0.99 learned DontCare */
@@ -3436,7 +3444,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     pd.stencilAttachment.loadAction = MTLLoadActionClear;
                     pd.stencilAttachment.clearStencil = (uint32_t)cl->second[1];
                 }
-                G.clear_dsv.erase(cl);
+                G.clear_dsv.erase(cl); G.clear_gen++;
             } else if (G.pass_depth_dc) { /* phase356 */
                 pd.depthAttachment.loadAction =
                     MTLLoadActionDontCare;
@@ -5806,10 +5814,29 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
      * keyed (round1 exact view handle almost never matched);
      * VS/PS SRV + OM UAV are the encoded readers. */
     if (!G.clear_rtv.empty() || !G.clear_dsv.empty()) {
+      /* phase390: identical scan inputs + clear/res
+       * gens as a prior complete no-hit scan = still
+       * no hit (see header); skip 192-slot scan. */
+      bool clr_same = G.clr_scan_valid &&
+          G.clr_scan_ctx_uid == c.ctx_uid &&
+          G.clr_scan_input_gen == c.bind_input_gen;
+      if (ac4_metal_clr_scan_hit(G.clr_scan_valid,
+              clr_same, G.clr_scan_clear_gen, G.clear_gen,
+              G.clr_scan_res_gen, G.res_gen)) {
+          G.stats.clr_scan_skip++;
+          G.stats.clear_res_cache_hits +=
+              G.clr_scan_replay;
+      } else {
+        G.stats.clr_scan_miss++;
         Ac4MetalHandle hits[16]; int nh = 0;
+        bool clr_complete = true;
+        uint64_t clr_bound = 0;
         auto scan = [&](Ac4MetalHandle h, Ac4MetalHandle ch,
                         const ResPtr &r) {
             if (!h || nh >= 16) return;
+            if (!ac4_metal_clr_slot_ok(h, ch, r != nullptr))
+                clr_complete = false;
+            else clr_bound++;
             /* phase371: cached Res key, miss exact prior */
             Ac4MetalHandle k = cached_res_key(ch, h, r);
             if (any_clear_for_res(k)) hits[nh++] = k; /* round8 */
@@ -5824,7 +5851,17 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
             scan(c.om_uav[i], c.om_uav_res_h[i],
                  c.om_uav_res[i]);
         }
-        if (nh) flush_pending_clears_for(hits, nh);
+        if (nh) { flush_pending_clears_for(hits, nh);
+                  G.clr_scan_valid = false; }
+        else if (clr_complete) {
+            G.clr_scan_ctx_uid = c.ctx_uid;
+            G.clr_scan_input_gen = c.bind_input_gen;
+            G.clr_scan_clear_gen = G.clear_gen;
+            G.clr_scan_res_gen = G.res_gen;
+            G.clr_scan_replay = clr_bound;
+            G.clr_scan_valid = true;
+        } else G.clr_scan_valid = false;
+      }
     }
     ResPtr vsh = cached_res(c.shader_res[AC4_STAGE_VS],
         c.shader_res_h[AC4_STAGE_VS], c.shader[AC4_STAGE_VS]);
@@ -7241,7 +7278,7 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
     else if (rgba[2]>0.5f&&rgba[0]<0.2f&&rgba[1]<0.4f) G.stats.clear_blue++;
     else if (rgba[0]<0.05f&&rgba[1]<0.05f&&rgba[2]<0.05f) G.stats.clear_black++;
     uint64_t key = clear_key_of(rtv); /* round8 */
-    G.clear_rtv[key] = {(double)rgba[0], (double)rgba[1],
+    G.clear_gen++; G.clear_rtv[key] = {(double)rgba[0], (double)rgba[1],
                         (double)rgba[2], (double)rgba[3]};
     bool in_pass = false;
     if (G.renc) for (uint32_t i = 0; i < G.pass_nrtv && i < 8; i++)
@@ -7263,7 +7300,7 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
 }
 void impl_clear_dsv(Ctx &c, Ac4MetalHandle dsv, uint32_t flags, float depth, uint32_t stencil) {
     uint64_t key = clear_key_of(dsv); /* round8 */
-    G.clear_dsv[key] = {depth, (float)stencil,
+    G.clear_gen++; G.clear_dsv[key] = {depth, (float)stencil,
                         (float)(flags ? flags : 3u)};
     bool in_pass = G.renc && G.pass_dsv &&
                    clear_key_of(G.pass_dsv) == key;
@@ -7360,15 +7397,15 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
                     }
                 }
             }
-            if (!bind) { G.clear_rtv.erase(k);
+            if (!bind) { G.clear_rtv.erase(k); G.clear_gen++;
                          G.stats.clear_dropped++; continue; }
             id<MTLTexture> t = tex_of(bind);
             if (!t || !is_color_rt_fmt((uint32_t)t.pixelFormat)) {
-                G.clear_rtv.erase(k); G.stats.clear_dropped++;
+                G.clear_rtv.erase(k); G.clear_gen++; G.stats.clear_dropped++;
             } else {
                 Ctx saved; saved.rtv[0] = bind; saved.nrtv = 1;
                 ensure_render_encoder(saved, effective_rt(saved)); end_encoders();
-                if (G.clear_rtv.erase(k)) G.stats.clear_dropped++;
+                G.clear_gen++; if (G.clear_rtv.erase(k)) G.stats.clear_dropped++;
                 else G.stats.clear_passes++;
             }
         }
@@ -7388,15 +7425,15 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
                     }
                 }
             }
-            if (!bind) { G.clear_dsv.erase(k);
+            if (!bind) { G.clear_dsv.erase(k); G.clear_gen++;
                          G.stats.clear_dropped++; continue; }
             id<MTLTexture> t = tex_of(bind);
             if (!t || !is_depth_fmt((uint32_t)t.pixelFormat)) {
-                G.clear_dsv.erase(k); G.stats.clear_dropped++;
+                G.clear_dsv.erase(k); G.clear_gen++; G.stats.clear_dropped++;
             } else {
                 Ctx saved; saved.nrtv = 0; saved.dsv = bind;
                 ensure_render_encoder(saved, effective_rt(saved)); end_encoders();
-                if (G.clear_dsv.erase(k)) G.stats.clear_dropped++;
+                G.clear_gen++; if (G.clear_dsv.erase(k)) G.stats.clear_dropped++;
                 else G.stats.clear_passes++;
             }
         }
@@ -7743,7 +7780,7 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
             if (is_float) { float x; memcpy(&x, &v[i], 4); f[i] = x; }
             else f[i] = (double)v[i];
         Ctx saved; saved.rtv[0] = uav; saved.nrtv = 1;
-        G.clear_rtv[clear_key_of(uav)] = {f[0], f[1], f[2], f[3]};
+        G.clear_gen++; G.clear_rtv[clear_key_of(uav)] = {f[0], f[1], f[2], f[3]};
         if (G.skip_encode) { /* phase112 */
             G.stats.skip_clear_pended++; return; }
         end_encoders(); ensure_render_encoder(saved, effective_rt(saved)); end_encoders();
@@ -8391,6 +8428,7 @@ void ac4_metal_shutdown(void) {
     G.eff_plan_ds_tex = nil;
     G.cs_plan_valid = false; /* phase388 */
     G.cstail_valid = false; /* phase389 */
+    G.clr_scan_valid = false; /* phase390 */
     for (int i = 0; i < 14; i++)
         G.cs_plan_cb_buf[i] = G.cs_plan_cb_note[i] = nil;
     for (int i = 0; i < 31; i++)
@@ -9799,11 +9837,11 @@ void ac4_metal_release(Ac4MetalHandle h) {
     G.res.erase(h); G.pending_maps.erase(h);
     for (auto it = G.clear_rtv.begin(); it != G.clear_rtv.end();)
         if (ac4_metal_clear_key_for_res(it->first, clear_res))
-            it = G.clear_rtv.erase(it);
+            { it = G.clear_rtv.erase(it); G.clear_gen++; }
         else ++it;
     for (auto it = G.clear_dsv.begin(); it != G.clear_dsv.end();)
         if (ac4_metal_clear_key_for_res(it->first, clear_res))
-            it = G.clear_dsv.erase(it);
+            { it = G.clear_dsv.erase(it); G.clear_gen++; }
         else ++it;
     G.lists.erase(h);
     /* Round14: clear per-ctx Res caches naming h (or its

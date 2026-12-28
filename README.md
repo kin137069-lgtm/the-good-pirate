@@ -1189,3 +1189,6 @@ Keep the passes, speed them up (Hamza, local only after phase380 test): CS bind-
 
 ## Phase 389 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, local only after phase380 test): CS tail-plan skip (placeholder/bufinfo/class/lens tail re-ran per dispatch even on a phase388 cs-plan hit -> hit only on cs-plan hit + exact tail snapshot + res_gen, skip tail + replay repeat census, fill only pure desired-state-hit tail with covered slots and cached-owner resolution, counter cstail). No pass removed, phase229/356-388 guarded, host PASS incl 11 asserts, storage ~92.88GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase389_local.md.
+
+## Phase 390 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, local only after phase380 test): draw clear-scan skip (192 reader slots scanned per draw while any clear pending, each linear over both clear maps -> complete no-hit scan cached by ctx/bind_input_gen/clear_gen/res_gen with clear_gen bumped at all 13 mutation sites, repeat skips + replays census, counter clrscan). No pass removed, phase229/356-389 guarded, host PASS incl 9 asserts, storage ~92.88GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase390_local.md.

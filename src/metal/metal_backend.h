@@ -1442,6 +1442,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t cs_plan_skip, cs_plan_miss;
                  /* phase389: CS tail-plan skip */
                  uint64_t cstail_plan_skip, cstail_plan_miss;
+                 /* phase390: draw clear-scan skip */
+                 uint64_t clr_scan_skip, clr_scan_miss;
                  /* phase382: bind-plan generation shortcut */
                  uint64_t bp_gen_skip, bp_gen_miss;
                  /* phase379: recorded-key cache */
@@ -5207,6 +5209,33 @@ static inline int ac4_metal_cstail_plan_hit(
 static inline int ac4_metal_cstail_covered(
         int slot,int limit){
     return slot>=0&&slot<limit; }
+/* phase390: draw pending-clear scan skip. With any
+ * clear pending, impl_draw scanned all 192 reader
+ * slots (VS/PS SRV64 + OM UAV64), each any_clear_
+ * for_res linear over both clear maps, on every
+ * draw, although the scan inputs change only via
+ * bind_input_gen (VS/PS SRV + OM UAV handle sets,
+ * phase382), res_gen (release/replace slot clears)
+ * and clear-map mutations (clear_gen, bumped at
+ * every insert/erase site). A prior scan that found
+ * no hit, with every bound slot resolution-complete
+ * (slot_ok: cached Res present under its handle, so
+ * no later create/lazy-fill can change its key),
+ * proves a repeat scan finds no hit while those
+ * three gens + ctx identity are unchanged: skip it,
+ * replay the clear_res_cache_hits census. Any hit /
+ * incomplete slot / gen change re-runs exact prior
+ * scan + flush. Dispatch scan unchanged. */
+static inline int ac4_metal_clr_scan_hit(
+        int valid,int inputs_same,
+        uint64_t cached_clear_gen,uint64_t clear_gen,
+        uint64_t cached_res_gen,uint64_t res_gen){
+    return valid&&inputs_same&&
+           cached_clear_gen==clear_gen&&
+           cached_res_gen==res_gen; }
+static inline int ac4_metal_clr_slot_ok(
+        uint64_t h,uint64_t res_h,int has_res){
+    return !h||(res_h==h&&has_res); }
 static inline int ac4_metal_cs_plan_slot_ok(
         uint64_t h,uint64_t cached_h,int has_res,
         int view_no_owner,int owner_is_view){
