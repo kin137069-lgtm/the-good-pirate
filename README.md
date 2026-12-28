@@ -973,3 +973,6 @@ getaddrinfo res bound (NULL/unreadable arg3 res now WSAEFAULT 10014 before any w
 
 ## Phase 316 local status (2026-12-28)
 getnameinfo sa bound (NULL/unreadable arg0 sa now WSAEFAULT 10014 before any write, was 11001 after clearing host/serv), readable arg0 exact prior, local only NO IPA/push. Host test PASS incl 5 phase316 asserts, bootshims syntax rc0, storage ~91.78GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase316_local.md.
+
+## Phase 317 local status (2026-12-28)
+getnameinfo host bound (NULL/unfitting declared host/hostlen span now WSAEFAULT 10014 before any write, was unchecked before buffer clearing then 11001 or late WSAEFAULT), hostlen 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase317 asserts, bootshims syntax rc0, storage ~91.78GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase317_local.md.

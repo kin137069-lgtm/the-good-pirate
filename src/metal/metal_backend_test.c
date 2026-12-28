@@ -1455,6 +1455,13 @@ int main(void){
  assert(ac4_metal_getnameinfo_sa_ok(0x00100000u,1)==1);
  assert(ac4_metal_getnameinfo_sa_ok(0x00100000u,0)==0);
  assert(ac4_metal_getnameinfo_sa_ok(0xffffffffu,0)==0);
+ /* phase317 getnameinfo-host: hostlen0 kept any ptr,
+  * readable declared span ok, NULL/unfitting not ok. */
+ assert(ac4_metal_getnameinfo_host_ok(0,0,0)==1);
+ assert(ac4_metal_getnameinfo_host_ok(0xffffffffu,0,0)==1);
+ assert(ac4_metal_getnameinfo_host_ok(0x00100000u,64,1)==1);
+ assert(ac4_metal_getnameinfo_host_ok(0,64,0)==0);
+ assert(ac4_metal_getnameinfo_host_ok(0x00100000u,64,0)==0);
  /* phase308 select-fdset: NULL kept, readable ok,
   * non-NULL unreadable not ok. */
  assert(ac4_metal_select_fdset_ok(0,0)==1);
