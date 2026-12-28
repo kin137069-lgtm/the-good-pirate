@@ -952,3 +952,6 @@ select fd_set bound (non-NULL unreadable arg1-arg3 fd_set now WSAEFAULT 10014 be
 
 ## Phase 309 local status (2026-12-28)
 WSA arg7 lpOverlapped bound (WSAIoctl/WSASendTo/WSARecvFrom non-NULL unreadable arg7 now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN), NULL/readable arg7 exact prior, local only NO IPA/push. Host test PASS incl 5 phase309 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase309_local.md.
+
+## Phase 310 local status (2026-12-28)
+WSASocketA arg3 lpProtocolInfo bound (non-NULL unreadable arg3 now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN), NULL/readable arg3 exact prior, local only NO IPA/push. Host test PASS incl 5 phase310 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase310_local.md.

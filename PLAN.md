@@ -2295,3 +2295,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 309 local (2026-12-28) - WSA arg7 lpOverlapped bound, NO IPA
 - Local only, no IPA/push. WSAIoctl/WSASendTo/WSARecvFrom non-NULL arg7 lpOverlapped whose first word does not fit guest memory now WSAEFAULT(10014)/SOCKET_ERROR before any write, nothing written (arg7 never checked, then WSAENETDOWN returned, same optional-pointer pattern phase302 fixed); NULL/readable arg7 exact prior. Host metal_backend_test PASS incl 5 phase309 asserts, bootshims syntax rc0. Storage ~91.72GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase309_local.md. (Tasked next after phase306; parallel phase307/308 landed mid-work; phase308 commit also contains the WSABUF entry buf-span bound, recorded in phase309 note.)
+
+## Phase 310 local (2026-12-28) - WSASocketA arg3 lpProtocolInfo bound, NO IPA
+- Local only, no IPA/push. WSASocketA non-NULL arg3 lpProtocolInfo whose first word does not fit guest memory now WSAEFAULT(10014)/SOCKET_ERROR before any write, nothing written (arg3 never checked, then WSAENETDOWN returned, same optional-pointer pattern phase309 fixed); NULL/readable arg3 exact prior. Host metal_backend_test PASS incl 5 phase310 asserts, bootshims syntax rc0. Storage ~91.72GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase310_local.md.

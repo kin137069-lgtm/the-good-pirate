@@ -5205,6 +5205,15 @@ void ac4_boot_WSAWaitForMultipleEvents(Cpu*c){
         nanosleep(&ts,NULL); }
     ret_s(c,258,5); } /* WAIT_TIMEOUT */
 void ac4_boot_WSASocketA(Cpu*c){
+    /* phase310: ac4_metal_wsa_socket_protoinfo_ok
+     * inlined; (af,type,protocol,lpProtocolInfo,g,
+     * dwFlags): arg3 lpProtocolInfo non-NULL unreadable
+     * was never checked, then WSAENETDOWN returned.
+     * NULL/readable exact prior; non-NULL unreadable
+     * WSAEFAULT before any write. */
+    if(arg(c,3)&&!gok(c,arg(c,3),4)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,6); return; }
     N24(ws_socket_fail);
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,6); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,6); }

@@ -3575,6 +3575,19 @@ static inline int ac4_metal_wsa_buf_entry_ok(
 static inline int ac4_metal_wsa_overlapped_arg_ok(
         uint32_t ptr,int readable){
     return !ptr||readable; }
+/* Phase310: WSASocketA(af,type,protocol,lpProtocolInfo,
+ * g,dwFlags) never checked arg3 lpProtocolInfo: a
+ * non-NULL protocol-info pointer whose first word does
+ * not fit guest memory still returned WSAENETDOWN(10050)
+ * instead of WSAEFAULT, same optional-pointer pattern
+ * phase309 fixed for arg7 lpOverlapped. NULL (exact
+ * prior create-from-af/type/protocol form) and a
+ * readable first word are exact prior; non-NULL
+ * unreadable is not ok and must fail WSAEFAULT(10014),
+ * nothing written. */
+static inline int ac4_metal_wsa_socket_protoinfo_ok(
+        uint32_t ptr,int readable){
+    return !ptr||readable; }
 /* Phase308: select(nfds,readfds,writefds,exceptfds,
  * timeout) (WS2_32 ordinal18) checked the arg4 timeval
  * (phase288) but never arg1-arg3 fd_set pointers: a
