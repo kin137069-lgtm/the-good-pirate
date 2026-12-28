@@ -2298,3 +2298,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 310 local (2026-12-28) - WSASocketA arg3 lpProtocolInfo bound, NO IPA
 - Local only, no IPA/push. WSASocketA non-NULL arg3 lpProtocolInfo whose first word does not fit guest memory now WSAEFAULT(10014)/SOCKET_ERROR before any write, nothing written (arg3 never checked, then WSAENETDOWN returned, same optional-pointer pattern phase309 fixed); NULL/readable arg3 exact prior. Host metal_backend_test PASS incl 5 phase310 asserts, bootshims syntax rc0. Storage ~91.72GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase310_local.md.
+
+## Phase 311 local (2026-12-28) - gethostbyname name bound, NO IPA
+- Local only, no IPA/push. gethostbyname (WS2_32 ordinal52) non-NULL arg0 name whose first byte does not fit guest memory now WSAEFAULT(10014) returning NULL, nothing written (arg0 never checked: gstr failed, name stayed empty, local test passed and a hostent success returned, same optional-pointer pattern phase310 fixed); NULL/readable arg0 exact prior. Host metal_backend_test PASS incl 5 phase311 asserts, bootshims syntax rc0. Storage ~91.72GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase311_local.md. (Tasked as phase310; parallel phase310 f8209ed landed mid-work, waited and renumbered.)

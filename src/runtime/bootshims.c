@@ -4755,6 +4755,15 @@ void ac4_boot_WS2_32_Ordinal57(Cpu*c){ /* gethostname */
     put_str(c,arg(c,0),"iphone",arg(c,1)); ret_s(c,0,2); }
 static uint32_t hostent_local;
 void ac4_boot_WS2_32_Ordinal52(Cpu*c){ /* gethostbyname */
+    /* phase311: ac4_metal_gethostbyname_name_ok
+     * inlined; arg0 name non-NULL unreadable was never
+     * checked: gstr failed, name stayed empty, local
+     * test passed and a hostent success returned.
+     * NULL/readable exact prior; non-NULL unreadable
+     * WSAEFAULT returning NULL, nothing written. */
+    if(arg(c,0)&&!gok(c,arg(c,0),1)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,0,1); return; }
     char name[128]; name[0]=0; gstr(c,arg(c,0),name,sizeof name);
     int local=!name[0]||ci_eq_b(name,"localhost")||
               ci_eq_b(name,"iphone")||!strcmp(name,"127.0.0.1");

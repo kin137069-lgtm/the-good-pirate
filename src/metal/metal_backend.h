@@ -3588,6 +3588,18 @@ static inline int ac4_metal_wsa_overlapped_arg_ok(
 static inline int ac4_metal_wsa_socket_protoinfo_ok(
         uint32_t ptr,int readable){
     return !ptr||readable; }
+/* Phase311: gethostbyname (WS2_32 ordinal52) never
+ * checked arg0 name: gstr fails on a non-NULL name
+ * outside guest memory, leaving name empty, which the
+ * local test then treated as localhost and returned a
+ * hostent success instead of WSAEFAULT, same optional-
+ * pointer pattern phase310 fixed. NULL (exact prior
+ * local form) and a readable first byte are exact
+ * prior; non-NULL unreadable is not ok and must fail
+ * WSAEFAULT(10014) returning NULL, nothing written. */
+static inline int ac4_metal_gethostbyname_name_ok(
+        uint32_t ptr,int readable){
+    return !ptr||readable; }
 /* Phase308: select(nfds,readfds,writefds,exceptfds,
  * timeout) (WS2_32 ordinal18) checked the arg4 timeval
  * (phase288) but never arg1-arg3 fd_set pointers: a

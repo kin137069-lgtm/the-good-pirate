@@ -955,3 +955,6 @@ WSA arg7 lpOverlapped bound (WSAIoctl/WSASendTo/WSARecvFrom non-NULL unreadable 
 
 ## Phase 310 local status (2026-12-28)
 WSASocketA arg3 lpProtocolInfo bound (non-NULL unreadable arg3 now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN), NULL/readable arg3 exact prior, local only NO IPA/push. Host test PASS incl 5 phase310 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase310_local.md.
+
+## Phase 311 local status (2026-12-28)
+gethostbyname name bound (non-NULL unreadable arg0 name now WSAEFAULT 10014 returning NULL, was unchecked then empty-name local hostent success), NULL/readable arg0 exact prior, local only NO IPA/push. Host test PASS incl 5 phase311 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase311_local.md.
