@@ -791,6 +791,17 @@ int main(void){
  assert(ac4_metal_peek_remove_msg_ok(0x00800000u)==0);
  assert(ac4_metal_peek_remove_msg_ok(0x80000001u)==0);
  assert(ac4_metal_peek_remove_msg_ok(0xffffffffu)==0);
+ /* phase227 SystemParametersInfoA: SPIF_ flags only. */
+ assert(ac4_metal_spi_winini_ok(0)==1);
+ assert(ac4_metal_spi_winini_ok(1)==1);
+ assert(ac4_metal_spi_winini_ok(2)==1);
+ assert(ac4_metal_spi_winini_ok(3)==1);
+ assert(ac4_metal_spi_winini_ok(4)==0);
+ assert(ac4_metal_spi_winini_ok(7)==0);
+ assert(ac4_metal_spi_winini_ok(999)==0);
+ assert(ac4_metal_spi_winini_ok(0x10000)==0);
+ assert(ac4_metal_spi_winini_ok(0x80000000u)==0);
+ assert(ac4_metal_spi_winini_ok(0xffffffffu)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

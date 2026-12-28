@@ -747,6 +747,11 @@ void ac4_boot_AdjustWindowRect(Cpu*c){
     ret_s(c,1,3); }
 void ac4_boot_SystemParametersInfoA(Cpu*c){
     uint32_t act=arg(c,0),ui=arg(c,1),pv=arg(c,2); B22(spi);
+    /* phase227: ac4_metal_spi_winini_ok inlined;
+     * was fWinIni ignored, any flag word honoured.
+     * Valid SPIF_ flags exact prior, no pv writes. */
+    if(arg(c,3)&~0x3u){ set_last_err(c,87);
+        ret_s(c,0,4); return; }
     switch(act){
     case 0x30: /* SPI_GETWORKAREA */
         if(!gok(c,pv,16)){ set_last_err(c,87); ret_s(c,0,4); return; }

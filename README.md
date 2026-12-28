@@ -709,3 +709,6 @@ SHGetSpecialFolderPathW csidl bound (ids <=0x3d, flags subset of 0xd800 only, wa
 
 ## Phase 226 local status (2026-12-28)
 PeekMessageA wRemoveMsg bound (bits subset of 0x046f0003 only, was any bit0-set flag removing a message), local only NO IPA/push. Host test PASS, bootshims syntax rc0, storage ~91.37GB/100GB. Phone FPS/frames unproven. See build/boot/phase226_local.md.
+
+## Phase 227 local status (2026-12-28)
+SystemParametersInfoA fWinIni bound (bits subset of 0x3 only, was fWinIni ignored), local only NO IPA/push. Host test PASS, bootshims syntax rc0, storage ~91.37GB/100GB. Phone FPS/frames unproven. See build/boot/phase227_local.md.

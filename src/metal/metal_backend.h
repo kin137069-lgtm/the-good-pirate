@@ -2104,6 +2104,16 @@ static inline int ac4_metal_special_folder_csidl_ok(
 static inline int ac4_metal_peek_remove_msg_ok(
         unsigned flags){
     return !(flags&~0x046f0003u); }
+/* Phase227: SystemParametersInfoA never read
+ * fWinIni, so any flag word still returned TRUE
+ * and the guest believed profile-update/broadcast
+ * flags that do not exist had been honoured. Only
+ * SPIF_UPDATEINIFILE(0x0001) and SPIF_SENDCHANGE
+ * (0x0002, alias SPIF_SENDWININICHANGE) exist.
+ * Valid flags exact prior, anything else fails. */
+static inline int ac4_metal_spi_winini_ok(
+        unsigned flags){
+    return !(flags&~0x3u); }
 /* Phase204: LoadIconA/LoadCursorA/LoadImageA returned
  * a handle for every resource name, including NULL
  * and guest-unreadable/unterminated strings, so the
