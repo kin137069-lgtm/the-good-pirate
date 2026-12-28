@@ -3257,6 +3257,18 @@ static inline int ac4_metal_getpeername_len_ok(
 static inline int ac4_metal_accept_len_ok(
         uint32_t lenp,int out_ok){
     return !lenp||out_ok; }
+/* Phase285: recvfrom(s,buf,len,flags,from,fromlen) was a
+ * generic WSA_FAIL (WS2_32 ordinal17): a non-NULL
+ * unreadable arg5 fromlen was never checked and
+ * WSAENETDOWN(10050) still returned, so the caller read
+ * its own garbage as the sender-address length, same
+ * optional-out pattern phases263-284 fixed. NULL and a
+ * readable 4-byte out are exact prior; a non-NULL
+ * unreadable out is not ok and must fail WSAEFAULT(10014),
+ * nothing written. */
+static inline int ac4_metal_recvfrom_len_ok(
+        uint32_t lenp,int out_ok){
+    return !lenp||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */

@@ -4838,7 +4838,17 @@ void ac4_boot_WS2_32_Ordinal7(Cpu*c){ /* getsockopt */
     wsa_error=10050; ret_s(c,SOCKET_ERROR,5); }
 WSA_FAIL(WS2_32_Ordinal13,2) /* listen */
 WSA_FAIL(WS2_32_Ordinal16,4) /* recv */
-WSA_FAIL(WS2_32_Ordinal17,6) /* recvfrom */
+void ac4_boot_WS2_32_Ordinal17(Cpu*c){ /* recvfrom */
+    /* phase285: ac4_metal_recvfrom_len_ok inlined;
+     * (s,buf,len,flags,from,fromlen): a non-NULL
+     * unreadable arg5 was never checked, then
+     * WSAENETDOWN returned. NULL/readable exact prior;
+     * non-NULL unreadable WSAEFAULT. */
+    if(arg(c,5)&&!gok(c,arg(c,5),4)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,6); return; }
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,6); return; }
+    wsa_error=10050; ret_s(c,SOCKET_ERROR,6); }
 WSA_FAIL(WS2_32_Ordinal19,4) /* send */
 WSA_FAIL(WS2_32_Ordinal20,6) /* sendto */
 WSA_FAIL(WS2_32_Ordinal21,5) /* setsockopt */
