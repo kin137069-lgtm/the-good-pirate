@@ -1127,3 +1127,6 @@ Keep the passes, speed them up (Hamza chose keep fixing locally, no IPA yet): IB
 
 ## Phase 368 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, test IPA at phase380): CS UAV Res+owner cache (dispatch UAV loop/bufinfo/class loops/fog/lens re-resolved handles per dispatch; now cached at CT_UAV set, cleared release/replace, counter csuav). No pass removed, phase229/356-367 guarded, host PASS incl 4 asserts, storage ~91.72GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase368_local.md.
+
+## Phase 369 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, test IPA at phase380): fill_buf_lens SRV/OM-UAV branches + PS UAV class loop now use cached Res+owner (366/362) instead of per-draw hash finds, identical lens/tex, fallback exact prior. No pass removed, phase229/356-368 guarded, host PASS incl 5 asserts, storage ~91.72GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase369_local.md.

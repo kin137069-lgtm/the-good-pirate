@@ -4727,6 +4727,12 @@ static inline int ac4_metal_srv_cache_usable(uint64_t h,
  * Res+owner (owner view -> tex_of/buf_of recursion). */
 static inline int ac4_metal_uav_cache_usable(uint64_t h,
         int owner_is_view){ return h && !owner_is_view; }
+/* phase369: OM UAV cache hit iff live handle matches,
+ * cached Res present, and no view-without-owner entry
+ * (nil entry = set before create, re-resolve). */
+static inline int ac4_metal_om_uav_cache_hit(uint64_t cached_h,
+        uint64_t h,int has_res,int view_no_owner){
+    return h && cached_h==h && has_res && !view_no_owner; }
 static inline uint64_t ac4_metal_buf_view_off(
         uint32_t first_elem,uint32_t stride,uint64_t guest_len){
     uint64_t off=(uint64_t)first_elem*stride;

@@ -3416,6 +3416,45 @@ void cs_uav_tex_buf(Ctx &c, int slot, bool want_buf,
         }
     }
 }
+/* Phase369: OM UAV Res+owner via per-ctx cache (filled
+ * at CT_RT_UAV set phase362; lazy fill covers missed set
+ * paths). Same usable/fallback contract as phase368 CS:
+ * owner itself a view falls back to tex_of/buf_of
+ * recursion, nil entry re-resolves. Passes kept. */
+bool om_uav_res_of(Ctx &c, int slot, ResPtr &ur, ResPtr &uo) {
+    if (slot < 0 || slot >= 64) { ur.reset(); uo.reset(); return false; }
+    Ac4MetalHandle h = c.om_uav[slot];
+    int view_no_owner = c.om_uav_res[slot] &&
+        c.om_uav_res[slot]->kind == RK_VIEW &&
+        c.om_uav_res[slot]->resource &&
+        !c.om_uav_owner[slot];
+    if (ac4_metal_om_uav_cache_hit(c.om_uav_res_h[slot], h,
+            c.om_uav_res[slot] != nullptr, view_no_owner)) {
+        G.stats.om_uav_cache_hits++;
+        ur = c.om_uav_res[slot];
+        uo = c.om_uav_owner[slot];
+    } else {
+        if (h) G.stats.om_uav_cache_miss++;
+        ur = find_res(h);
+        uo = (ur && ur->kind == RK_VIEW)
+            ? find_res(ur->resource) : ur;
+        c.om_uav_res[slot] = ur;
+        c.om_uav_owner[slot] = uo;
+        c.om_uav_res_h[slot] = h;
+    }
+    return ac4_metal_uav_cache_usable(
+        h, uo && uo->kind == RK_VIEW) != 0;
+}
+id<MTLTexture> om_uav_tex_of(Ctx &c, int slot) {
+    if (slot < 0 || slot >= 64) return nil;
+    Ac4MetalHandle h = c.om_uav[slot];
+    if (!h) return nil;
+    ResPtr ur, uo;
+    if (!om_uav_res_of(c, slot, ur, uo)) return tex_of(h);
+    if (!ur) return nil;
+    return ur->kind == RK_VIEW
+        ? (ur->tex ? ur->tex : (uo ? uo->tex : nil)) : ur->tex;
+}
 /* Phase368: view_len_clamped from cached Res+owner,
  * identical num/stride/guest/offset derivation. */
 uint32_t view_len_from_res(const ResPtr &ur,
@@ -3600,7 +3639,14 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
     for (int slot = 0; slot < 15; slot++) {
         Ac4MetalHandle h = c.srv[stage][slot];
         if (h && 16 + slot < 31 && (buf_mask & (1u << (16 + slot)))) {
-            if (id<MTLBuffer> b = buf_of(h)) {
+            /* phase369: cached SRV Res+owner (366), zero
+             * finds on hit; fallback exact prior. */
+            ResPtr ur, uo;
+            if (srv_res_of(c, stage, slot, ur, uo) &&
+                uo && uo->buf)
+                lens[16 + slot] =
+                    view_len_from_res(ur, uo, uo->buf);
+            else if (id<MTLBuffer> b = buf_of(h)) {
                 lens[16 + slot] = view_len_clamped(h, b); /* round17 */
             }
         }
@@ -3618,10 +3664,18 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
                             view_len_clamped(c.cs_uav[slot], b);
                 }
             } else {
-                Ac4MetalHandle uh = c.om_uav[slot];
-                if (uh) {
-                    if (id<MTLBuffer> b = buf_of(uh)) {
-                        lens[24 + slot] = view_len_clamped(uh, b); /* round17 */
+                /* phase369: cached OM UAV Res+owner (362),
+                 * zero finds on hit; fallback exact prior. */
+                ResPtr ur, uo;
+                if (c.om_uav[slot] &&
+                    om_uav_res_of(c, slot, ur, uo) &&
+                    uo && uo->buf)
+                    lens[24 + slot] =
+                        view_len_from_res(ur, uo, uo->buf);
+                else if (c.om_uav[slot]) {
+                    if (id<MTLBuffer> b = buf_of(c.om_uav[slot])) {
+                        lens[24 + slot] =
+                            view_len_clamped(c.om_uav[slot], b);
                     }
                 }
             }
@@ -4031,7 +4085,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             if (!ph) continue;
             for (int slot : *cls_slots[cls]) {
                 if (slot < 16) continue;
-                id<MTLTexture> t = tex_of(c.om_uav[slot - 16]);
+                id<MTLTexture> t = om_uav_tex_of(c, slot - 16); /* phase369 */
                 if (tex_class_ok(t, cls)) continue;
                 count_class_bind(cls, t != nil);
                 if (!c.om_uav[slot - 16]) G.stats.uav_missing_dispatch++;
