@@ -1064,6 +1064,11 @@ int main(void){
  assert(ac4_metal_file_size_ex_error(1,0)==87);
  assert(ac4_metal_file_size_ex_error(0,1)==6);
  assert(ac4_metal_file_size_ex_error(0,0)==6);
+ /* phase260 file-info: bad handle 6, bad out alone 87. */
+ assert(ac4_metal_file_info_error(1,1)==0);
+ assert(ac4_metal_file_info_error(1,0)==87);
+ assert(ac4_metal_file_info_error(0,1)==6);
+ assert(ac4_metal_file_info_error(0,0)==6);
  /* phase258 set-handle-count: documented max 255. */
  assert(ac4_metal_set_handle_count(0)==0);
  assert(ac4_metal_set_handle_count(20)==20);

@@ -802,3 +802,6 @@ SetHandleCount cap bound (reported handles capped at documented max 255, was ech
 
 ## Phase 259 local status (2026-12-28)
 GetFileSizeEx error bound (valid handle + unreadable out now FALSE/87, was FALSE/6), bad handle/valid exact prior, local only NO IPA/push. Host test PASS incl 4 phase259 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase259_local.md.
+
+## Phase 260 local status (2026-12-28)
+GetFileInformationByHandle error bound (valid handle + unreadable out now FALSE/87, was FALSE/6), bad handle/valid exact prior, local only NO IPA/push. Host test PASS incl 4 phase260 asserts, kernel32 syntax rc0, storage ~91.62GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase260_local.md.

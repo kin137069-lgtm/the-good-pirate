@@ -2166,3 +2166,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 259 local (2026-12-28) - GetFileSizeEx error bound, NO IPA
 - Local only, no IPA/push. GetFileSizeEx valid-handle/unreadable-out failure now sets ERROR_INVALID_PARAMETER(87) (was ERROR_INVALID_HANDLE(6) for both failure modes); bad handle and valid calls exact prior, nothing written on failure. Host metal_backend_test PASS incl 4 phase259 asserts, kernel32 syntax rc0. Storage ~91.38GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase259_local.md. (Tasked as phase258; parallel phase258 8cf2193 landed during the run.)
+
+## Phase 260 local (2026-12-28) - GetFileInformationByHandle error bound, NO IPA
+- Local only, no IPA/push. GetFileInformationByHandle valid-handle/unreadable-out failure now sets ERROR_INVALID_PARAMETER(87) (was ERROR_INVALID_HANDLE(6) for both failure modes, same conflation phase259 fixed in GetFileSizeEx); bad handle and valid calls exact prior, nothing written on failure. Host metal_backend_test PASS incl 4 phase260 asserts, kernel32 syntax rc0. Storage ~91.62GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase260_local.md. (Tasked next after phase258; parallel phase259 7e6eec3 landed first.)

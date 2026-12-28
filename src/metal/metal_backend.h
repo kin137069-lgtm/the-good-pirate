@@ -2960,6 +2960,18 @@ static inline uint32_t ac4_metal_file_size_ex_error(
     if(!handle_ok) return 6u;
     if(!out_ok) return 87u;
     return 0u; }
+/* Phase260: GetFileInformationByHandle had the same
+ * conflation phase259 fixed in GetFileSizeEx: a valid
+ * file handle with only the 52-byte out struct
+ * unreadable reported ERROR_INVALID_HANDLE(6). Bad
+ * handle stays 6 (checked first, exact prior), bad out
+ * alone is ERROR_INVALID_PARAMETER(87), both good 0;
+ * nothing is written on either failure. */
+static inline uint32_t ac4_metal_file_info_error(
+        int handle_ok,int out_ok){
+    if(!handle_ok) return 6u;
+    if(!out_ok) return 87u;
+    return 0u; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */
