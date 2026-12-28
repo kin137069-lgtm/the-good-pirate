@@ -1424,6 +1424,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           ps_census_cache_miss;
                  /* phase379: PS UAV plan skip on bind-plan hit */
                  uint64_t uav_plan_skip, uav_plan_miss;
+                 /* phase380: VB plan skip on bind-plan hit */
+                 uint64_t vb_plan_skip, vb_plan_miss;
                  /* phase379: recorded-key cache */
                  uint64_t rec_key_cache_hits,
                           rec_key_cache_miss;
@@ -4980,6 +4982,17 @@ static inline int ac4_metal_tex_read_cache_hit(
  * those tex/buf/placeholder binds (bc-cache), and
  * note_tex_read repeats in one encoder are idempotent
  * (phase119). Any change = exact prior loop. */
+/* phase380: VB plan skip, mirror phase379. Only on a
+ * bind-plan hit (live encoder, SRV/CB block skipped so
+ * nothing overwrote vertex buffer indices 14-30 since)
+ * with identical layout identity, used-mask, and all 16
+ * VB handle/offset/stride/Res/ring-offset inputs as the
+ * last encoded VB block. Any change = exact prior loop
+ * (incl. round19 placeholder binds). */
+static inline int ac4_metal_vb_plan_hit(
+        int bp_hit,int valid,int inputs_same,
+        uint64_t cached_gen,uint64_t gen){
+    return bp_hit&&valid&&inputs_same&&cached_gen==gen; }
 static inline int ac4_metal_uav_plan_hit(
         int bp_hit,int valid,int ps_same,int handles_same,
         uint64_t cached_gen,uint64_t gen){

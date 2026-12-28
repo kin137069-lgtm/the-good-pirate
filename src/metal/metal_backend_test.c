@@ -3152,6 +3152,12 @@ int main(void){
  assert(ac4_metal_uav_plan_hit(1,1,0,1,7,7)==0);
  assert(ac4_metal_uav_plan_hit(1,1,1,0,7,7)==0);
  assert(ac4_metal_uav_plan_hit(1,1,1,1,7,8)==0);
+ /* phase380 VB plan skip hit */
+ assert(ac4_metal_vb_plan_hit(1,1,1,7,7)==1);
+ assert(ac4_metal_vb_plan_hit(0,1,1,7,7)==0);
+ assert(ac4_metal_vb_plan_hit(1,0,1,7,7)==0);
+ assert(ac4_metal_vb_plan_hit(1,1,0,7,7)==0);
+ assert(ac4_metal_vb_plan_hit(1,1,1,7,8)==0);
  /* phase379 recorded-key cache slot/hit */
  assert(ac4_metal_rec_key_cache_slot(0x123456789abcdef0ull)<256);
  assert(ac4_metal_rec_key_cache_slot(0x123456789abcdef0ull)==

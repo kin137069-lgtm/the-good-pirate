@@ -1160,3 +1160,6 @@ Keep the passes, speed them up (Hamza, test IPA at phase380): per-PS census slot
 
 ## Phase 379 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, test IPA at phase380): recorded-key cache (per draw/dispatch non-consecutive pipeline repeats re-hashed the 56B key inside rec_key_set.insert + set probe; now caller hashes once, direct-mapped 256-entry cache keyed by that hash, filled only post-insert, set never erased, miss exact prior), identical recorded set/order, counter reckey. No pass removed, phase229/356-378 guarded, host PASS incl 6 asserts, shim syntax 21->21 zero new, storage ~92.07GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase379_local.md.
+
+## Phase 380 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, test IPA at phase380): VB plan skip (used19+VB loop per draw -> snapshot compare on bind-plan hit, identical encoder state, miss exact prior, counter vbplan). Phase379 recorded-key + PS UAV plan skip guarded. No pass removed, phase229/356-379 guarded, host PASS incl 5 asserts, storage ~92.07GB/100GB, private test 1.20 from this phase. See build/boot/phase380_local.md.

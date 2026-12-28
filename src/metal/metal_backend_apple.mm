@@ -525,6 +525,15 @@ struct Global {
     const void *uav_plan_ps = nullptr;
     uint64_t uav_plan_gen = 0;
     bool uav_plan_valid = false;
+    /* phase380: last VB block snapshot (live encoder). */
+    Ac4MetalHandle vb_plan_h[16] = {};
+    uint32_t vb_plan_off[16] = {}, vb_plan_stride[16] = {};
+    const void *vb_plan_res[16] = {};
+    uint32_t vb_plan_ring_off[16] = {};
+    const void *vb_plan_layout = nullptr;
+    uint32_t vb_plan_used = 0;
+    uint64_t vb_plan_gen = 0;
+    bool vb_plan_valid = false;
     std::atomic<uint64_t> q_keys[8]{};
     std::atomic<uint64_t> q_fault_keys[8]{};
     std::atomic<uint32_t> q_fault_n[8]{};
@@ -1238,6 +1247,7 @@ void end_encoders() {
     G.cc_valid = false; /* phase360: compute binds likewise */
     G.bind_plan_valid = false; /* 1.00 */
     G.uav_plan_valid = false; /* phase379 */
+    G.vb_plan_valid = false; /* phase380 */
     @try { if (G.renc) [G.renc endEncoding]; }
     @catch (NSException *e) { fprintf(stderr,"[metal] renc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
     G.renc = nil; G.pass_nrtv = 0; G.pass_dsv = 0;
@@ -4378,6 +4388,44 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
     } /* phase379 !uav_plan_hit */
     }
     uint32_t used19 = 0;
+    { /* phase380 snapshot compare (layout identity via
+       * cached Res ptr; used-mask from its guard cache) */
+      ResPtr layout380 = (c.layout_res_h == c.layout)
+          ? c.layout_res : find_res(c.layout);
+      ensure_layout_guard_cache(layout380);
+      uint32_t used380 = layout380
+          ? layout380->guard_used_mask : 0;
+      bool vb_same = G.vb_plan_valid &&
+          G.vb_plan_layout == (const void*)layout380.get() &&
+          G.vb_plan_used == used380;
+      if (vb_same) for (int s380 = 0; s380 < 16; s380++) {
+          const ResPtr &vr380 = c.vb[s380].res;
+          if (G.vb_plan_h[s380] != c.vb[s380].h ||
+              G.vb_plan_off[s380] != c.vb[s380].offset ||
+              G.vb_plan_stride[s380] != c.vb[s380].stride ||
+              G.vb_plan_res[s380] != (const void*)vr380.get() ||
+              G.vb_plan_ring_off[s380] !=
+                  (vr380 ? vr380->ring_offset : 0)) {
+              vb_same = false; break; } }
+      if (ac4_metal_vb_plan_hit(bp_hit, G.vb_plan_valid,
+              vb_same, G.vb_plan_gen, G.res_gen)) {
+          G.stats.vb_plan_skip++;
+          return; /* encoder holds exact VB binds */
+      }
+      G.stats.vb_plan_miss++;
+      for (int s380 = 0; s380 < 16; s380++) {
+          G.vb_plan_h[s380] = c.vb[s380].h;
+          G.vb_plan_off[s380] = c.vb[s380].offset;
+          G.vb_plan_stride[s380] = c.vb[s380].stride;
+          G.vb_plan_res[s380] =
+              (const void*)c.vb[s380].res.get();
+          G.vb_plan_ring_off[s380] = c.vb[s380].res
+              ? c.vb[s380].res->ring_offset : 0; }
+      G.vb_plan_layout = (const void*)layout380.get();
+      G.vb_plan_used = used380;
+      G.vb_plan_gen = G.res_gen;
+      G.vb_plan_valid = true;
+    }
     { /* Round19 layout-used VB slots: an unbound/oob slot
        * left the previous draw's buffer bound in the
        * encoder (stale geometry); D3D reads 0. Bind the
