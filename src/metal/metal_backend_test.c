@@ -825,6 +825,19 @@ int main(void){
         ac4_metal_dc_sig_mix(54321,1));
  assert(ac4_metal_dc_learn_ok(0)==1);
  assert(ac4_metal_dc_learn_ok(1)==0);
+ /* phase231 top op by indices: summed per key, key0 never
+  * wins, tie keeps first-seen, empty = 0/0/0. */
+ { uint64_t k[6]={11,22,11,0,22,33};
+   uint32_t n[6]={100,300,50,999999,10,310};
+   uint64_t tk=0,ti=0;
+   assert(ac4_metal_op_top(k,n,6,&tk,&ti)==2);
+   assert(tk==22&&ti==310); /* tie 22 vs 33: first-seen */
+   n[5]=310; k[5]=22; /* 22: 300+10+310=620, 3 draws */
+   assert(ac4_metal_op_top(k,n,6,&tk,&ti)==3);
+   assert(tk==22&&ti==620);
+   assert(ac4_metal_op_top(k,n,0,&tk,&ti)==0);
+   assert(tk==0&&ti==0);
+   assert(ac4_metal_op_top(k,n,6,NULL,NULL)==3); }
  /* phase230 GetRawInputDeviceList: cbSize must be
   * sizeof(RAWINPUTDEVICELIST)=8 on 32-bit. */
  assert(ac4_metal_raw_input_list_ok(8)==1);

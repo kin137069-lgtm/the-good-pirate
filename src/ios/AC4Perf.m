@@ -1228,7 +1228,13 @@ static NSString *AC4BuildVer(void){
                  "ring=full%llu/ovf%llu/back%llu ib=hit%llu/miss%llu/saved%llu/unscan%llu oob=vb%llu/excess%llu/inst%llu "
                  "shader=built%llu/cs%llu/skip_pipe%llu census_swap=%llux%llu "
                  "sound=%s/underrun_new%llu/drift_ms%lld control=%s thermal=%ld lowpower=%d "
-                 "present=blits_new%llu/retry%llu/drawable_skip%llu/committed%llu/discarded%llu",
+                 "present=blits_new%llu/retry%llu/drawable_skip%llu/committed%llu/discarded%llu "
+                 /* phase231: traffic split pf + worst-CB full
+                  * composition; deltas vs _v113 like pf=. */
+                 "v231=passpix_kpf%llu/empty_pf%llu/msaa_pf%llu/atlas_pf%llu/rt1024_pf%llu/rt2048_pf%llu/rtgt_pf%llu "
+                 "brk=rt%llu/copy%llu/disp%llu bind=buf%llu/tex%llu/samp%llu/bpskip%llu/bpmiss%llu "
+                 "mapkb=ren%llu/back%llu ringkb_pf%llu attachld_mbpf%llu/attachst_mbpf%llu "
+                 "worst231=idx%llu/disp%llu/copy%llumb/passpix_k%llu/maps%llu/ringkb%llu/top%016llx/topdraws%llu/topidx%llu",
                  AC4BuildVer(),_fps,
                  (unsigned long long)st.frame_p50_ms,(unsigned long long)st.frame_p95_ms,
                  (unsigned long long)st.frame_max_ms,(unsigned long long)st.frame_samples,
@@ -1278,7 +1284,28 @@ static NSString *AC4BuildVer(void){
                  (int)NSProcessInfo.processInfo.lowPowerModeEnabled,
                  N113(present_blits),(unsigned long long)st.present_blit_retries,
                  (unsigned long long)st.drawable_skips,
-                 N113(log113_frame_committed),N113(log113_frame_discarded));
+                 N113(log113_frame_committed),N113(log113_frame_discarded),
+                 D113(pass_pixels)>>10,D113(pass_empty),D113(pass_msaa),
+                 D113(ds_only_atlas),D113(rt_le1024),D113(rt_le2048),
+                 D113(rt_gt2048),
+                 D113(pass_break_rt),D113(pass_break_copy),
+                 D113(pass_break_dispatch),
+                 D113(bind_buf_calls),D113(bind_tex_calls),
+                 D113(bind_samp_calls),D113(bind_plan_skip),
+                 D113(bind_plan_miss),
+                 D113(map_rename_bytes)>>10,D113(map_backing_bytes)>>10,
+                 D113(ring_alloc_bytes)>>10,
+                 (unsigned long long)(((st.attach_load_bytes>_v113.attach_load_bytes?st.attach_load_bytes-_v113.attach_load_bytes:0)>>20)/dp),
+                 (unsigned long long)(((st.attach_store_bytes>_v113.attach_store_bytes?st.attach_store_bytes-_v113.attach_store_bytes:0)>>20)/dp),
+                 (unsigned long long)st.log231_worst_indices,
+                 (unsigned long long)st.log231_worst_dispatch,
+                 (unsigned long long)st.log231_worst_copy_mb,
+                 (unsigned long long)st.log231_worst_passpix_k,
+                 (unsigned long long)st.log231_worst_maps,
+                 (unsigned long long)st.log231_worst_ring_kb,
+                 (unsigned long long)st.log231_worst_topkey,
+                 (unsigned long long)st.log231_worst_top_draws,
+                 (unsigned long long)st.log231_worst_top_indices);
           #undef D113
           #undef N113
           _v113 = st; _v113Underrun = au.underrun_frames; }

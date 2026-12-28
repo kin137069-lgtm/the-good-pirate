@@ -715,3 +715,6 @@ SystemParametersInfoA fWinIni bound (bits subset of 0x3 only, was fWinIni ignore
 
 ## Phase 228 local status (2026-12-28)
 LoadImageA fuLoad bound (bits subset of 0xb0f1 only, was fuLoad ignored), local only NO IPA/push. Host test PASS, bootshims syntax rc0, storage ~91.41GB/100GB. Phone FPS/frames unproven. See build/boot/phase228_local.md.
+
+## Phase 231 status (2026-12-28)
+Scene traffic decisive logging (worst-CB indices/dispatch/copy/pass-pixels/maps/ring/top-op, bind-class and Map-byte counters, AC4LOG113 v231= pf splits), counters only, zero behaviour change, local only NO IPA/push. Host test PASS, apple.mm syntax rc0, storage ~91.41GB/100GB. Phone FPS/frames unproven; next logs name the GPU hog class. See build/boot/phase231_trafficlog.md.

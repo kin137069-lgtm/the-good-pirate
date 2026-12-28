@@ -328,6 +328,7 @@ struct Global {
     uint64_t cb_snap_passes=0, cb_snap_draws=0, cb_snap_indices=0,
              cb_snap_dispatch=0, cb_snap_copy=0, cb_snap_attach=0,
              cb_snap_binds=0;
+    uint64_t cb_snap_maps=0, cb_snap_ring=0, cb_snap_passpix=0; /* phase231 */
     std::unordered_map<uint32_t, int> count_by_fnv; /* phase64; round17 slot */
     std::vector<uint32_t> cs_prev_uav_res; /* round17 hazard */
     CAMetalLayer *layer = nil; /* retained by app shell; assign here */
@@ -796,6 +797,9 @@ id<MTLCommandBuffer> ensure_cb() {
         G.cb_snap_copy = G.stats.copy_bytes;
         G.cb_snap_attach = G.stats.attach_bytes;
         G.cb_snap_binds = G.stats.bind_api_calls;
+        G.cb_snap_maps = G.stats.maps; /* phase231 */
+        G.cb_snap_ring = G.stats.ring_alloc_bytes;
+        G.cb_snap_passpix = G.stats.pass_pixels;
         G.op_n = 0; /* 0.97 op ring per CB segment */
         @try { G.cb = [G.queue commandBuffer]; }
         @catch (NSException *e) {
@@ -1020,6 +1024,11 @@ void commit_cb(bool wait) {
         uint64_t c_copy_mb = (G.stats.copy_bytes - G.cb_snap_copy) >> 20;
         uint64_t c_attach_mb = (G.stats.attach_bytes - G.cb_snap_attach) >> 20;
         uint64_t c_binds = G.stats.bind_api_calls - G.cb_snap_binds;
+        uint64_t c_maps = G.stats.maps - G.cb_snap_maps; /* phase231 */
+        uint64_t c_ring_kb =
+            (G.stats.ring_alloc_bytes - G.cb_snap_ring) >> 10;
+        uint64_t c_passpix_k =
+            (G.stats.pass_pixels - G.cb_snap_passpix) >> 10;
         uint64_t cb_gen = G.queue_gen.load(); /* 0.97 */
         uint32_t seg_passes_done = G.seg_passes; G.seg_passes = 0;
         (void)seg_passes_done;
@@ -1053,7 +1062,29 @@ void commit_cb(bool wait) {
                     G.stats.log113_worst_passes = c_passes;
                     G.stats.log113_worst_draws = c_draws;
                     G.stats.log113_worst_attach_mb = c_attach_mb;
-                    G.stats.log113_worst_binds = c_binds; }
+                    G.stats.log113_worst_binds = c_binds;
+                    /* phase231: full worst-CB composition +
+                     * top op key by indices (op ring). */
+                    G.stats.log231_worst_indices = c_indices;
+                    G.stats.log231_worst_dispatch = c_dispatch;
+                    G.stats.log231_worst_copy_mb = c_copy_mb;
+                    G.stats.log231_worst_passpix_k = c_passpix_k;
+                    G.stats.log231_worst_maps = c_maps;
+                    G.stats.log231_worst_ring_kb = c_ring_kb;
+                    { uint64_t keys[1024]; uint32_t ns[1024];
+                      for (uint32_t i = 0; i < ops_n; i++) {
+                          keys[i] = ops_cap.v[i].kind == 2
+                              ? (0x8000000000000000ull |
+                                 ops_cap.v[i].a)
+                              : (((uint64_t)ops_cap.v[i].a << 32) |
+                                 ops_cap.v[i].b);
+                          ns[i] = ops_cap.v[i].n; }
+                      uint64_t tk = 0, ti = 0;
+                      uint64_t td = ac4_metal_op_top(keys, ns,
+                          ops_n, &tk, &ti);
+                      G.stats.log231_worst_topkey = tk;
+                      G.stats.log231_worst_top_draws = td;
+                      G.stats.log231_worst_top_indices = ti; } }
                 if (gms > 100) { /* phase93 slow-CB composition */
                     static std::atomic<uint64_t> slow_n{0};
                     uint64_t sn = slow_n.fetch_add(1) + 1;
@@ -1062,6 +1093,7 @@ void commit_cb(bool wait) {
                             "presents=%llu gpu_ms=%llu passes=%llu "
                             "draws=%llu indices=%llu dispatch=%llu "
                             "copy_mb=%llu attach_mb=%llu binds=%llu "
+                            "passpix_k=%llu maps=%llu ring_kb=%llu "
                             "last_op=%u/%08x/%08x\n",
                             (unsigned long long)seq,
                             (unsigned long long)pres,
@@ -1073,6 +1105,9 @@ void commit_cb(bool wait) {
                             (unsigned long long)c_copy_mb,
                             (unsigned long long)c_attach_mb,
                             (unsigned long long)c_binds,
+                            (unsigned long long)c_passpix_k,
+                            (unsigned long long)c_maps,
+                            (unsigned long long)c_ring_kb,
                             lop_kind, lop_a, lop_b);
                 }
             }
@@ -2812,6 +2847,7 @@ void bc_set_buf(id<MTLRenderCommandEncoder> enc, bool vertex,
     if (*slot == buf && *soff == off) {
         G.stats.red_bind_buf++; return; } /* round13 */
     *slot = buf; *soff = off; G.stats.bind_api_calls++;
+    G.stats.bind_buf_calls++; /* phase231 */
     if (vertex) [enc setVertexBuffer:buf offset:off atIndex:idx];
     else [enc setFragmentBuffer:buf offset:off atIndex:idx];
 }
@@ -2821,6 +2857,7 @@ bool bc_set_tex(id<MTLRenderCommandEncoder> enc, bool vertex,
     id<MTLTexture> __strong *slot = vertex ? &G.bc_vtex[idx] : &G.bc_ftex[idx];
     if (*slot == tex) { G.stats.red_bind_tex++; return false; }
     *slot = tex; G.stats.bind_api_calls++;
+    G.stats.bind_tex_calls++; /* phase231 */
     if (vertex) [enc setVertexTexture:tex atIndex:idx];
     else [enc setFragmentTexture:tex atIndex:idx];
     return true; /* 1.00: actual encode, for ph verdict */
@@ -2831,6 +2868,7 @@ void bc_set_samp(id<MTLRenderCommandEncoder> enc, bool vertex,
     id<MTLSamplerState> __strong *slot = vertex ? &G.bc_vsamp[idx] : &G.bc_fsamp[idx];
     if (*slot == ss) { G.stats.red_bind_samp++; return; }
     *slot = ss; G.stats.bind_api_calls++;
+    G.stats.bind_samp_calls++; /* phase231 */
     if (vertex) [enc setVertexSamplerState:ss atIndex:idx];
     else [enc setFragmentSamplerState:ss atIndex:idx];
 }
@@ -7630,6 +7668,7 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
                 pm.bytes = bytes; pm.ring = is_seg; pm.seg = sseg;
                 if (!is_seg) pm.ovf = sb;
                 G.pending_maps[res] = pm;
+                G.stats.map_rename_bytes += bytes; /* phase231 */
                 if (map_type == 4 && !(bind & 0x4u)) {
                     if (bind & 0x1u) G.stats.dyn_discard_vb++;
                     else G.stats.dyn_discard_ib++;
@@ -7670,6 +7709,7 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
                 pm.bytes = bytes; pm.ring = is_seg; pm.seg = sseg;
                 if (!is_seg) pm.ovf = sb;
                 G.pending_maps[res] = pm;
+                G.stats.map_rename_bytes += bytes; /* phase231 */
                 G.stats.noov_rename_lag++;
                 G.stats.noov_rename_bytes += bytes;
                 return (uint8_t *)sb.contents + soff;
@@ -7701,6 +7741,7 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
                        b.length));
         }
         Global::PendingMap pm; pm.h = res; pm.bytes = bytes; pm.ring = false;
+        G.stats.map_backing_bytes += bytes; /* phase231 */
         G.pending_maps[res] = pm;
         owner->ring_valid = false;
         return b.contents;

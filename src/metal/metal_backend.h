@@ -1199,6 +1199,34 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           wg_resident_reloaded, wg_pressure_evicted,
                           map_coalesce_opp, map_coalesce_bytes,
                           bind_plan_cb_binds;
+                 /* phase231 (1.18 scene traffic, counters
+                  * only): worst-CB composition beyond
+                  * passes/draws/attach/binds (indices,
+                  * dispatch, copy, pass pixels, maps, ring
+                  * KB, top op key by indices) + bind split
+                  * by class + Map rename/backing bytes, so
+                  * one run names which traffic class the
+                  * seconds-long GPU CB actually carries.
+                  * 1.18 worst CB 111 passes/899 draws/
+                  * 139MB attach/11502 binds gpu7138ms with
+                  * encode only 4-17ms/pf: CPU bind/map
+                  * encode cannot explain GPU seconds, and
+                  * 139MB attach is ~ms of bandwidth, so
+                  * the hog class (vertex indices vs pass
+                  * pixels vs copy/dispatch vs one shader
+                  * pair) was unproven. No behaviour change. */
+                 uint64_t log231_worst_indices,
+                          log231_worst_dispatch,
+                          log231_worst_copy_mb,
+                          log231_worst_passpix_k,
+                          log231_worst_maps,
+                          log231_worst_ring_kb,
+                          log231_worst_topkey,
+                          log231_worst_top_draws,
+                          log231_worst_top_indices,
+                          bind_buf_calls, bind_tex_calls,
+                          bind_samp_calls,
+                          map_rename_bytes, map_backing_bytes;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -2683,6 +2711,28 @@ static inline uint64_t ac4_metal_dc_sig_mix(uint64_t sig,
     return sig*1099511628211ull; }
 static inline int ac4_metal_dc_learn_ok(int blacklisted){
     return !blacklisted; }
+/* Phase231: top op key by summed indices/verts in one CB
+ * (op ring, n<=1024, completion handler on new worst CB
+ * only). Key 0 = no op / unknown, never wins over a real
+ * key; ties keep the first-seen key. Returns top draws. */
+static inline uint64_t ac4_metal_op_top(const uint64_t *keys,
+        const uint32_t *ns, uint32_t n, uint64_t *top_key,
+        uint64_t *top_indices){
+    uint64_t bk=0, bi=0, bd=0;
+    for(uint32_t i=0;i<n;i++){
+        if(!keys[i]) continue;
+        int seen=0;
+        for(uint32_t j=0;j<i;j++)
+            if(keys[j]==keys[i]){ seen=1; break; }
+        if(seen) continue;
+        uint64_t idx=0, dr=0;
+        for(uint32_t j=i;j<n;j++)
+            if(keys[j]==keys[i]){ idx+=ns[j]; dr++; }
+        if(idx>bi){ bi=idx; bk=keys[i]; bd=dr; }
+    }
+    if(top_key) *top_key=bk;
+    if(top_indices) *top_indices=bi;
+    return bd; }
 /* Phase230: GetRawInputDeviceList cbSize is the size of a
  * 32-bit RAWINPUTDEVICELIST (HANDLE + DWORD = 8); the shim
  * never read it, so any cbSize succeeded with count 0 and
