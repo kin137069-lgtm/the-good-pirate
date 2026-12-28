@@ -4872,6 +4872,15 @@ void ac4_boot_WS2_32_Ordinal16(Cpu*c){ /* recv */
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,4); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,4); }
 void ac4_boot_WS2_32_Ordinal17(Cpu*c){ /* recvfrom */
+    /* phase297: ac4_metal_recvfrom_buf_ok inlined;
+     * (s,buf,len,flags,from,fromlen): declared arg1/arg2
+     * span was never checked (only arg5, phase285), then
+     * WSAENETDOWN returned. len 0 / fully readable span
+     * exact prior; nonzero span not fitting guest
+     * WSAEFAULT (gok rejects NULL ptr and overflow). */
+    if(arg(c,2)&&!gok(c,arg(c,1),arg(c,2))){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,6); return; }
     /* phase285: ac4_metal_recvfrom_len_ok inlined;
      * (s,buf,len,flags,from,fromlen): a non-NULL
      * unreadable arg5 was never checked, then

@@ -3396,6 +3396,19 @@ static inline int ac4_metal_recv_buf_ok(
 static inline int ac4_metal_sendto_buf_ok(
         uint32_t bufp,uint32_t len,int out_ok){
     (void)bufp; return !len||out_ok; }
+/* Phase297: recvfrom(s,buf,len,flags,from,fromlen)
+ * checked only arg5 fromlen (phase285), so arg1/arg2
+ * buf/len were never checked: a declared buffer span
+ * that is NULL or does not fit guest memory still
+ * returned WSAENETDOWN(10050) instead of WSAEFAULT,
+ * same span pattern phases289-296 fixed. len 0 (any
+ * pointer) and a fully readable declared span are
+ * exact prior; a nonzero declared span that does not
+ * fit is not ok and must fail WSAEFAULT(10014),
+ * nothing written. */
+static inline int ac4_metal_recvfrom_buf_ok(
+        uint32_t bufp,uint32_t len,int out_ok){
+    (void)bufp; return !len||out_ok; }
 /* Phase294: send(s,buf,len,flags) was a generic WSA_FAIL
  * (WS2_32 ordinal19), so arg1/arg2 buf/len were never
  * checked: a declared buffer span that is NULL or does
