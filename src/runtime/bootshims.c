@@ -5141,6 +5141,17 @@ void ac4_boot_getnameinfo(Cpu*c){
     if(hostlen&&!gok(c,host,hostlen)){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,10014,7); return; }
+    /* phase318: ac4_metal_getnameinfo_serv_ok inlined;
+     * arg4/arg5 serv/servlen declared span was never
+     * checked before clearing buffers, so a NULL or
+     * guest-unfitting serv span could clear host, write
+     * a partial serv prefix, then return 11001 or a late
+     * WSAEFAULT. servlen 0 / fully readable span exact
+     * prior; nonzero unfitting span WSAEFAULT before
+     * any write. */
+    if(servlen&&!gok(c,serv,servlen)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,10014,7); return; }
     if(host&&hostlen) put_str(c,host,"",hostlen);
     if(serv&&servlen) put_str(c,serv,"",servlen);
     if(mem_r16(c,sa)!=2){ wsa_error=11001;

@@ -3682,6 +3682,22 @@ static inline int ac4_metal_getnameinfo_sa_ok(
 static inline int ac4_metal_getnameinfo_host_ok(
         uint32_t ptr,uint32_t len,int readable){
     return !len||(ptr&&readable); }
+/* Phase318: getnameinfo checked arg0 sa (phase316),
+ * the declared arg2/arg3 host span (phase317) and
+ * the formatted serv string fit (phase170), but
+ * never the declared arg4/arg5 serv span before
+ * clearing buffers: a NULL serv or a servlen span
+ * not fitting guest memory could clear host first,
+ * write a partial serv prefix at the guest edge,
+ * then return 11001 for a non-AF_INET sa or
+ * WSAEFAULT only after those writes. servlen 0
+ * (any pointer) and a fully readable declared
+ * span are exact prior; a nonzero declared span
+ * that does not fit is not ok and must fail
+ * WSAEFAULT(10014) before any write. */
+static inline int ac4_metal_getnameinfo_serv_ok(
+        uint32_t ptr,uint32_t len,int readable){
+    return !len||(ptr&&readable); }
 /* Phase308: select(nfds,readfds,writefds,exceptfds,
  * timeout) (WS2_32 ordinal18) checked the arg4 timeval
  * (phase288) but never arg1-arg3 fd_set pointers: a

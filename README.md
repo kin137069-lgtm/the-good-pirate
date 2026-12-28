@@ -976,3 +976,6 @@ getnameinfo sa bound (NULL/unreadable arg0 sa now WSAEFAULT 10014 before any wri
 
 ## Phase 317 local status (2026-12-28)
 getnameinfo host bound (NULL/unfitting declared host/hostlen span now WSAEFAULT 10014 before any write, was unchecked before buffer clearing then 11001 or late WSAEFAULT), hostlen 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase317 asserts, bootshims syntax rc0, storage ~91.78GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase317_local.md.
+
+## Phase 318 local status (2026-12-28)
+getnameinfo serv bound (servlen nonzero with NULL/unfitting arg4 serv span now WSAEFAULT 10014 before any write, was unchecked then host cleared and 11001/late WSAEFAULT), servlen 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase318 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase318_local.md.
