@@ -1100,3 +1100,6 @@ Keep the passes, speed them up (Hamza): color-unused sig DontCare per RT index m
 
 ## Phase 359 local status (2026-12-28)
 Keep the passes, speed them up (Hamza): layout-less VB fetch guard mirroring generic descriptor slot0 stride attrs*16 (was unguarded, span past slot0 page-faulted; 1.19 err10-13 top_vbmin1560; 0-attr SV_VertexID exact prior). No pass removed, phase229/356/357/358 guarded, host PASS incl 8 asserts, apple.mm syntax rc0, storage ~91.70GB/100GB, NO IPA/push, phone unproven. See build/boot/phase359_local.md.
+
+## Phase 360 local status (2026-12-28)
+Keep the passes, speed them up (Hamza): compute-encoder desired-state bind cache cc_* mirroring render bc_* (dispatch re-encoded all binds + re-resolved handles x~90 for placeholder scan; final state identical, note_ring/hazard unchanged, counters csenc/cshit). No pass removed, phase229/356/357/358/359 guarded, host PASS incl 7 asserts, storage ~91.70GB/100GB, NO IPA/push, phone unproven. See build/boot/phase360_local.md.

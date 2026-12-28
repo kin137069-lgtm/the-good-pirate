@@ -2371,6 +2371,16 @@ int main(void){
  assert(ac4_metal_vb_capacity(1560,0,64,64)==24);
  assert(ac4_metal_fetch_oob(0,24,24)==0);
  assert(ac4_metal_fetch_oob(0,25,24)==1);
+ /* Phase360 CS placeholder mask: parsed = declared minus
+  * bound, unparsed = full width minus bound, width caps
+  * buf/tex 31 / sampler 16, bound-everything = none. */
+ assert(ac4_metal_cs_placeholder_mask(0x7,0x2,1,0x7fffffffu)==0x5);
+ assert(ac4_metal_cs_placeholder_mask(0x7,0x7,1,0x7fffffffu)==0);
+ assert(ac4_metal_cs_placeholder_mask(0,0,0,0xffffu)==0xffffu);
+ assert(ac4_metal_cs_placeholder_mask(0xffffffffu,0,1,0x7fffffffu)==0x7fffffffu);
+ assert(ac4_metal_cs_placeholder_mask(0x3,0x1,0,0xffffu)==0xfffeu);
+ assert(ac4_metal_cs_placeholder_mask(1u<<30,0,1,0x7fffffffu)==(1u<<30));
+ assert(ac4_metal_cs_placeholder_mask(0x5,0x5,0,0x7fffffffu)==0x7ffffffau);
  assert(ac4_metal_sample_mask_class(0xffffffffu)==0);
  assert(ac4_metal_sample_mask_class(0)==1);
  assert(ac4_metal_sample_mask_class(0x5)==2);

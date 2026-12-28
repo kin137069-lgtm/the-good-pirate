@@ -282,6 +282,21 @@ struct Global {
     double bc_vp[6] = {1e30,1e30,1e30,1e30,1e30,1e30};
     int64_t bc_sc[4] = {-1,-1,-1,-1};
     uint32_t bc_lens[2][31] = {}; bool bc_lens_valid[2] = {}; /* round3 */
+    /* Phase360 compute-encoder bind cache: impl_dispatch
+     * re-encoded every CB/SRV/sampler/UAV/placeholder bind
+     * on every dispatch although G.cenc persists across
+     * dispatches and Metal compute bindings persist with
+     * it (render got this cache in phase72/86, compute
+     * never did). Desired-state identity+offset per slot,
+     * invalidated in end_encoders with bc_valid. Exact
+     * same final binding state per dispatch. */
+    id<MTLBuffer> cc_buf[31] = {}; NSUInteger cc_buf_off[31] = {};
+    id<MTLTexture> cc_tex[31] = {};
+    id<MTLSamplerState> cc_samp[16] = {};
+    id<MTLComputePipelineState> cc_pso = nil;
+    uint32_t cc_lens[31] = {}; bool cc_lens_valid = false;
+    uint32_t cc_bufinfo = 0; bool cc_bufinfo_valid = false;
+    bool cc_valid = false;
     std::atomic<uint64_t> gpu_ms_sum{0}, gpu_cb_n{0}, gpu_ms_max{0};
     std::unordered_set<uint64_t> recipe_hashes; /* exact v1 only */
     std::unordered_set<uint64_t> recipe_seed_hashes; /* phase87 v2 */
@@ -984,6 +999,7 @@ void end_encoders() {
         G.pass_max_verts = 0; G.pass_max_inst = 0;
     }
     G.bc_valid = false; /* phase72: bindings die with the encoder */
+    G.cc_valid = false; /* phase360: compute binds likewise */
     G.bind_plan_valid = false; /* 1.00 */
     @try { if (G.renc) [G.renc endEncoding]; }
     @catch (NSException *e) { fprintf(stderr,"[metal] renc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
@@ -4512,6 +4528,53 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         if (G.cb) { G.cb = nil; G.stats.background_discards++; }
     }
 }
+/* Phase360 desired-state compute binds (see Global cc_*).
+ * Return true on an actual encode. note_ring only for CB
+ * binds, exactly as the uncached code did (phase102: the
+ * slice is read by this CB even on a cache hit). */
+void cc_reset_if_needed() {
+    if (G.cc_valid) return;
+    for (int i = 0; i < 31; i++) {
+        G.cc_buf[i] = nil; G.cc_buf_off[i] = ~(NSUInteger)0;
+        G.cc_tex[i] = nil;
+    }
+    for (int i = 0; i < 16; i++) G.cc_samp[i] = nil;
+    G.cc_pso = nil;
+    G.cc_lens_valid = G.cc_bufinfo_valid = false;
+    G.cc_valid = true;
+}
+bool cc_set_buf(id<MTLComputeCommandEncoder> enc,
+                id<MTLBuffer> buf, NSUInteger off, NSUInteger idx,
+                bool note_ring = false) {
+    if (note_ring) note_ring_bind(buf); /* phase102 */
+    cc_reset_if_needed();
+    if (G.cc_buf[idx] == buf && G.cc_buf_off[idx] == off) {
+        G.stats.cs_bind_hits++; return false; }
+    G.cc_buf[idx] = buf; G.cc_buf_off[idx] = off;
+    if (idx == 15) G.cc_lens_valid = false; /* setBytes slot */
+    if (idx == 30) G.cc_bufinfo_valid = false;
+    G.stats.cs_bind_encodes++;
+    [enc setBuffer:buf offset:off atIndex:idx];
+    return true;
+}
+bool cc_set_tex(id<MTLComputeCommandEncoder> enc,
+                id<MTLTexture> tex, NSUInteger idx) {
+    cc_reset_if_needed();
+    if (G.cc_tex[idx] == tex) {
+        G.stats.cs_bind_hits++; return false; }
+    G.cc_tex[idx] = tex; G.stats.cs_bind_encodes++;
+    [enc setTexture:tex atIndex:idx];
+    return true;
+}
+bool cc_set_samp(id<MTLComputeCommandEncoder> enc,
+                 id<MTLSamplerState> ss, NSUInteger idx) {
+    cc_reset_if_needed();
+    if (G.cc_samp[idx] == ss) {
+        G.stats.cs_bind_hits++; return false; }
+    G.cc_samp[idx] = ss; G.stats.cs_bind_encodes++;
+    [enc setSamplerState:ss atIndex:idx];
+    return true;
+}
 void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     if (G.skip_encode) { G.stats.skip_draws++; return; } /* 0.99 */
     ResPtr cs = cached_res(c.shader_res[AC4_STAGE_CS],
@@ -4591,7 +4654,11 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                    if (!G.cenc) return; }
     id<MTLComputeCommandEncoder> enc = G.cenc;
     @try {
-    [enc setComputePipelineState:pso];
+    cc_reset_if_needed(); /* phase360 */
+    if (G.cc_pso != pso) { G.cc_pso = pso;
+        [enc setComputePipelineState:pso];
+        G.stats.cs_bind_encodes++; }
+    else G.stats.cs_bind_hits++;
     /* Phase64: same unbound-slot guard as render (phase59); a CS
      * fetch from a nil binding is a GPU-fault/validation class.
      * Real binds below overwrite their slots. */
@@ -4601,6 +4668,12 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
      * missing/wrong-kind (below, after real binds); was
      * placeholder-first triple-bind every dispatch. */
     G.stats.cs_bind_calls++;
+    /* Phase360: bound masks filled by the bind loops
+     * themselves; the old placeholder scan re-resolved
+     * every CB/SRV/UAV/sampler handle a second time per
+     * dispatch (tex_of/buf_of/find_res x~90). Same bound
+     * verdicts, one resolve. */
+    uint32_t buf_bound = 0, tex_bound = 0, samp_bound = 0;
     for (int slot = 0; slot < 14; slot++) {
         const CbBind &b = c.cb[AC4_STAGE_CS][slot]; if (!b.h) continue;
         NSUInteger off = 0;
@@ -4609,80 +4682,77 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         if (buf && ac4_metal_cb_short(cs->cb_bytes[slot],
                 off < buf.length ? buf.length - off : 0)) {
             G.stats.cb_short_binds++;
+            buf_bound |= (1u << slot); /* phase357 verdict */
             if (G.placeholder_buf)
-                [enc setBuffer:G.placeholder_buf offset:0
-                        atIndex:(NSUInteger)slot];
-        } else if (buf && off + 16 <= buf.length) { note_ring_bind(buf);
-            [enc setBuffer:buf offset:off /* 0.96 */
-                        atIndex:(NSUInteger)slot]; }
+                cc_set_buf(enc, G.placeholder_buf, 0,
+                           (NSUInteger)slot);
+        } else if (buf && off + 16 <= buf.length) {
+            buf_bound |= (1u << slot);
+            cc_set_buf(enc, buf, off, (NSUInteger)slot,
+                       true); /* phase102 ring note */ }
     }
     for (int slot = 0; slot < 31; slot++) {
         Ac4MetalHandle h = c.srv[AC4_STAGE_CS][slot]; if (!h) continue;
         if (id<MTLTexture> t = tex_of(h)) { note_tex_read(t);
-            [enc setTexture:t atIndex:(NSUInteger)slot]; }
-        else if (id<MTLBuffer> b = buf_of(h)) { if (16+slot<31) { G.stats.cs_srv_buf_binds++; [enc setBuffer:b offset:buf_view_offset(h,b) atIndex:(NSUInteger)(16 + slot)]; } }
+            tex_bound |= (1u << slot);
+            cc_set_tex(enc, t, (NSUInteger)slot); }
+        else if (id<MTLBuffer> b = buf_of(h)) { if (16+slot<31) { G.stats.cs_srv_buf_binds++; buf_bound |= (1u << (16 + slot)); cc_set_buf(enc, b, buf_view_offset(h,b), (NSUInteger)(16 + slot)); } }
     }
     for (int slot = 0; slot < 16; slot++) {
         ResPtr s = find_res(c.sampler[AC4_STAGE_CS][slot]);
         id<MTLSamplerState> ss = (s && s->sampler_state) ? s->sampler_state : G.default_sampler;
-        if (ss) [enc setSamplerState:ss atIndex:(NSUInteger)slot];
+        if (ss) { samp_bound |= (1u << slot);
+            cc_set_samp(enc, ss, (NSUInteger)slot); }
     }
     for (int slot = 0; slot < 15; slot++) {
         Ac4MetalHandle h = c.cs_uav[slot]; if (!h) continue;
         if (id<MTLTexture> t = tex_of(h)) { note_tex_read(t);
-            G.stats.cs_uav_tex_binds++; [enc setTexture:t atIndex:(NSUInteger)(16 + slot)]; }
+            G.stats.cs_uav_tex_binds++; tex_bound |= (1u << (16 + slot));
+            cc_set_tex(enc, t, (NSUInteger)(16 + slot)); }
         else if (id<MTLBuffer> b = buf_of(h))
-            if (24+slot<31) { G.stats.cs_uav_buf_binds++; [enc setBuffer:b offset:buf_view_offset(h,b) atIndex:(NSUInteger)(24 + slot)]; }
+            if (24+slot<31) { G.stats.cs_uav_buf_binds++; buf_bound |= (1u << (24 + slot)); cc_set_buf(enc, b, buf_view_offset(h,b), (NSUInteger)(24 + slot)); }
     }
-    /* 0.97 missing-only placeholders, identical final state. */
+    /* 0.97 missing-only placeholders, identical final state.
+     * Phase360: cs_ph_binds counts actual encodes only
+     * (1.00 ph_srv lesson); cache hits are cs_bind_hits. */
     {
-        bool buf_bound[31] = {}, tex_bound[31] = {}, samp_bound[16] = {};
-        for (int slot = 0; slot < 14; slot++) {
-            const CbBind &b = c.cb[AC4_STAGE_CS][slot]; if (!b.h) continue;
-            NSUInteger off = 0; id<MTLBuffer> buf = cb_latest(b, &off);
-            if (buf && (off + 16 <= buf.length ||
-                ac4_metal_cb_short(cs->cb_bytes[slot],
-                    off < buf.length ? buf.length - off : 0)))
-                buf_bound[slot] = true; } /* phase357 */
-        for (int slot = 0; slot < 31; slot++) {
-            Ac4MetalHandle h = c.srv[AC4_STAGE_CS][slot]; if (!h) continue;
-            if (tex_of(h)) tex_bound[slot] = true;
-            else if (buf_of(h) && 16+slot < 31) buf_bound[16+slot] = true; }
-        for (int slot = 0; slot < 15; slot++) {
-            Ac4MetalHandle h = c.cs_uav[slot]; if (!h) continue;
-            if (tex_of(h)) tex_bound[16+slot] = true;
-            else if (buf_of(h) && 24+slot < 31) buf_bound[24+slot] = true; }
-        for (int slot = 0; slot < 16; slot++) {
-            ResPtr s = find_res(c.sampler[AC4_STAGE_CS][slot]);
-            if ((s && s->sampler_state) || G.default_sampler)
-                samp_bound[slot] = true; }
-        if (cs->bufinfo_count) buf_bound[30] = true;
-        if (cs->buf_lens) buf_bound[15] = true;
+        if (cs->bufinfo_count) buf_bound |= (1u << 30);
+        if (cs->buf_lens) buf_bound |= (1u << 15);
         auto class_owned = [&](int slot)->bool{
             return slot_in(cs->depth_tex_slots, slot) ||
                    slot_in(cs->tex3d_tex_slots, slot) ||
                    slot_in(cs->ms_tex_slots, slot) ||
                    slot_in(cs->cube_tex_slots, slot) ||
                    slot_in(cs->array_tex_slots, slot); };
-        if (G.placeholder_buf)
-            for (NSUInteger i = 0; i < 31; i++)
-                if ((!cs->slots_parsed || (cs->slot_buf_mask & (1u << i))) &&
-                    !buf_bound[i]) {
-                    [enc setBuffer:G.placeholder_buf offset:0 atIndex:i];
-                    G.stats.cs_ph_binds++; G.stats.cs_bind_calls++; }
-        if (G.placeholder_tex)
-            for (NSUInteger i = 0; i < 31; i++)
-                if ((!cs->slots_parsed || (cs->slot_tex_mask & (1u << i))) &&
-                    !tex_bound[i] && !class_owned((int)i)) {
-                    [enc setTexture:G.placeholder_tex atIndex:i];
-                    G.stats.cs_ph_binds++; G.stats.cs_bind_calls++; }
-        if (G.default_sampler)
-            for (NSUInteger i = 0; i < 16; i++)
-                if ((!cs->slots_parsed || (cs->slot_samp_mask & (1u << i))) &&
-                    !samp_bound[i] &&
-                    !slot_in(cs->cmp_sampler_slots, (int)i)) {
-                    [enc setSamplerState:G.default_sampler atIndex:i];
-                    G.stats.cs_ph_binds++; G.stats.cs_bind_calls++; }
+        if (G.placeholder_buf) {
+            uint32_t m = ac4_metal_cs_placeholder_mask(
+                cs->slot_buf_mask, buf_bound, cs->slots_parsed,
+                0x7fffffffu);
+            while (m) { int i = __builtin_ctz(m); m &= m - 1;
+                if (cc_set_buf(enc, G.placeholder_buf, 0,
+                               (NSUInteger)i)) {
+                    G.stats.cs_ph_binds++;
+                    G.stats.cs_bind_calls++; } } }
+        if (G.placeholder_tex) {
+            uint32_t m = ac4_metal_cs_placeholder_mask(
+                cs->slot_tex_mask, tex_bound, cs->slots_parsed,
+                0x7fffffffu);
+            while (m) { int i = __builtin_ctz(m); m &= m - 1;
+                if (class_owned(i)) continue;
+                if (cc_set_tex(enc, G.placeholder_tex,
+                               (NSUInteger)i)) {
+                    G.stats.cs_ph_binds++;
+                    G.stats.cs_bind_calls++; } } }
+        if (G.default_sampler) {
+            uint32_t m = ac4_metal_cs_placeholder_mask(
+                cs->slot_samp_mask, samp_bound,
+                cs->slots_parsed, 0xffffu);
+            while (m) { int i = __builtin_ctz(m); m &= m - 1;
+                if (slot_in(cs->cmp_sampler_slots, i)) continue;
+                if (cc_set_samp(enc, G.default_sampler,
+                                (NSUInteger)i)) {
+                    G.stats.cs_ph_binds++;
+                    G.stats.cs_bind_calls++; } } }
     }
     /* Phase64: bufinfo count uniform at buffer(30) (was illegal
      * 31); bind placeholder (zero count) only for shaders that
@@ -4706,7 +4776,14 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             cnt = ac4_metal_bufinfo_count(num,
                 view_len_clamped(uh, b), stride);
         }
-        [enc setBytes:&cnt length:sizeof(cnt) atIndex:30];
+        cc_reset_if_needed(); /* phase360 value cache */
+        if (!G.cc_bufinfo_valid || G.cc_bufinfo != cnt) {
+            G.cc_bufinfo = cnt; G.cc_bufinfo_valid = true;
+            G.cc_buf[30] = nil; /* setBytes owns slot 30 */
+            G.cc_buf_off[30] = ~(NSUInteger)0;
+            [enc setBytes:&cnt length:sizeof(cnt) atIndex:30];
+            G.stats.cs_bind_encodes++;
+        } else G.stats.cs_bind_hits++;
         G.stats.cs_bufinfo_real++;
     }
     /* Phase 76: compute path never got the phase63 class-correct
@@ -4727,7 +4804,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             G.stats.ph_depth++; if (t) G.stats.wrong_class_binds++;
             logf_throttled("cs depth slot placeholder bound", slot,
                            t ? (uint32_t)t.pixelFormat : 0);
-            [enc setTexture:G.placeholder_depth_tex atIndex:(NSUInteger)slot];
+            cc_set_tex(enc, G.placeholder_depth_tex, (NSUInteger)slot);
         }
         for (int slot : cs->cmp_sampler_slots) {
             ResPtr sr = find_res(c.sampler[AC4_STAGE_CS][slot]);
@@ -4736,7 +4813,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             G.stats.ph_cmp++;
             logf_throttled("cs comparison sampler placeholder bound", slot,
                            sr ? 1 : 0);
-            [enc setSamplerState:G.placeholder_cmp_sampler atIndex:(NSUInteger)slot];
+            cc_set_samp(enc, G.placeholder_cmp_sampler, (NSUInteger)slot);
         }
         for (int slot : cs->tex3d_tex_slots) {
             id<MTLTexture> t = nil;
@@ -4749,7 +4826,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                 G.stats.uav_missing_dispatch++;
             logf_throttled("cs tex3d slot placeholder bound", slot,
                            t ? (uint32_t)t.textureType : 0);
-            [enc setTexture:G.placeholder_tex3d atIndex:(NSUInteger)slot];
+            cc_set_tex(enc, G.placeholder_tex3d, (NSUInteger)slot);
         }
         /* Phase77: ms/cube/array compute classes + lens bind. */
         const std::vector<int> *cls_slots[3] = {
@@ -4767,7 +4844,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                     G.stats.uav_missing_dispatch++;
                 logf_throttled("cs class slot placeholder bound", slot,
                                (uint32_t)cls);
-                [enc setTexture:ph atIndex:(NSUInteger)slot];
+                cc_set_tex(enc, ph, (NSUInteger)slot);
             }
         }
     }
@@ -4776,7 +4853,18 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         fill_buf_lens(c, AC4_STAGE_CS, true, lens,
                       cs->slots_parsed ? cs->slot_buf_mask
                                        : 0xffffffffu);
-        [enc setBytes:lens length:sizeof(lens) atIndex:15];
+        cc_reset_if_needed(); /* phase360 value cache */
+        if (G.cc_lens_valid &&
+            !memcmp(G.cc_lens, lens, sizeof lens)) {
+            G.stats.cs_bind_hits++;
+        } else {
+            memcpy(G.cc_lens, lens, sizeof lens);
+            G.cc_lens_valid = true;
+            G.cc_buf[15] = nil; /* setBytes owns slot 15 */
+            G.cc_buf_off[15] = ~(NSUInteger)0;
+            [enc setBytes:lens length:sizeof(lens) atIndex:15];
+            G.stats.cs_bind_encodes++;
+        }
     }
     note_op(2, cs->fnv, 0);
     G.last_op_kind.store(2); G.last_op_a.store(cs->fnv);

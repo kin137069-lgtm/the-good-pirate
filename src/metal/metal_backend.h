@@ -1266,6 +1266,15 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * fault err10-13) page-faulted the queue.
                   * Guarded draws / OOB skips. */
                  uint64_t generic_vb_draws, generic_vb_skip;
+                 /* phase360 (appended): compute-encoder
+                  * desired-state bind cache (render bc
+                  * cache phase72/86, compute never had
+                  * one: every dispatch re-encoded all
+                  * CB/SRV/sampler/UAV/placeholder binds
+                  * and re-resolved every handle for the
+                  * placeholder scan). Actual encodes /
+                  * cache hits; final state identical. */
+                 uint64_t cs_bind_encodes, cs_bind_hits;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -2788,6 +2797,15 @@ static inline int ac4_metal_parse_cb_bytes(const char *src,
 /* Phase357: bound CB remaining bytes shorter than the
  * shader-declared size = constant reads past buffer end
  * (Metal page fault). Unknown declared (0) exact prior. */
+/* Phase360: declared-but-unbound compute slots needing a
+ * placeholder. Parsed shader: declared mask only; unparsed
+ * keeps exact prior full-width scan. Width caps buf/tex at
+ * 31 slots, sampler at 16. Bound mask is filled by the bind
+ * loops themselves (one handle resolve per dispatch). */
+static inline uint32_t ac4_metal_cs_placeholder_mask(
+        uint32_t declared,uint32_t bound,int parsed,
+        uint32_t width){
+    return (parsed?declared:width)&~bound&width; }
 static inline int ac4_metal_cb_short(uint32_t declared,
                                      uint64_t remaining){
     return declared && remaining < (uint64_t)declared;
