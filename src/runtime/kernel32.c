@@ -3046,8 +3046,14 @@ void ac4_k32_GetCommandLineW(Cpu*c){ ret_stdcall(c,G.cmdline_w,0); }
 void ac4_k32_GetStartupInfoW(Cpu*c){
     uint32_t buf=arg(c,0);
     if(guest_ok(c,buf,68)){ uint32_t sz=mem_r32(c,buf);
-        memset(c->mem+buf,0,68); mem_w32(c,buf,sz?sz:68);
-        mem_w32(c,buf+60,1); } /* wShowWindow = SW_SHOWNORMAL */
+        /* phase256: ac4_metal_startup_info_write_len
+         * inlined; was always writing 68 bytes even
+         * for a declared cb of 1..67, past the struct.
+         * cb==0 and cb>=68 exact prior. */
+        uint32_t len=(sz==0||sz>=68)?68:sz;
+        memset(c->mem+buf,0,len);
+        if(len>=4) mem_w32(c,buf,sz?sz:68);
+        if(len>=64) mem_w32(c,buf+60,1); }
     ret_stdcall(c,0,1);
 }
 static uint32_t env_var_common(Cpu*c,const char*name,uint32_t buf,uint32_t cap,int wide){

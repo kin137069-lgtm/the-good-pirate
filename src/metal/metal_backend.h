@@ -2928,6 +2928,17 @@ static inline int ac4_metal_system_time_ok(
     if(mo==2u&&(yr%4u)==0u&&
        ((yr%100u)!=0u||(yr%400u)==0u)) dim=29u;
     return dy>=1u&&dy<=dim; }
+/* Phase256: GetStartupInfoW always wrote the full
+ * 68-byte 32-bit STARTUPINFOW even when the guest
+ * declared a smaller cb (1..67), overwriting guest
+ * memory past the declared struct. cb==0 keeps the
+ * prior tolerant full write and cb>=68 is exact
+ * prior; a declared short struct is written only
+ * up to its declared size. */
+static inline uint32_t ac4_metal_startup_info_write_len(
+        uint32_t cb){
+    if(cb==0u||cb>=68u) return 68u;
+    return cb; }
 /* Phase244: HeapAlloc/Free/ReAlloc/Size likewise never
  * read the heap handle; same issued-heap set as phase243
  * (ac4_metal_heap_handle_ok below) now gates all four,

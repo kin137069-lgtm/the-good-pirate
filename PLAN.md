@@ -2154,3 +2154,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 255 local (2026-12-28) - SystemTimeToFileTime date bound, NO IPA
 - Local only, no IPA/push. SystemTimeToFileTime now requires a real calendar date (leap-year Feb, 30-day months, seconds 0-59; was fixed Feb=29 table + ss<=60, impossible dates converting via timegm normalisation; invalid now FALSE/87, nothing written). Valid dates exact prior. Host metal_backend_test PASS incl 8 phase255 asserts, kernel32 syntax rc0. Storage ~91.38GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase255_local.md. (Tasked next after phase252; parallel phase253/254 landed first.)
+
+## Phase 256 local (2026-12-28) - GetStartupInfoW cb bound, NO IPA
+- Local only, no IPA/push. GetStartupInfoW now writes only the declared cb when 1..67 (was always 68 bytes past a short declared struct); cb==0 and cb>=68 exact prior. Host metal_backend_test PASS incl 6 phase256 asserts, kernel32 syntax rc0. Storage ~91.38GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase256_local.md.

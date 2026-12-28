@@ -1044,6 +1044,13 @@ int main(void){
  assert(ac4_metal_system_time_ok(2026,4,31,0,0,0,0)==0);
  assert(ac4_metal_system_time_ok(2026,12,28,0,0,60,0)==0);
  assert(ac4_metal_system_time_ok(2026,13,1,0,0,0,0)==0);
+ /* phase256 startup-info: never write past declared cb. */
+ assert(ac4_metal_startup_info_write_len(0)==68);
+ assert(ac4_metal_startup_info_write_len(68)==68);
+ assert(ac4_metal_startup_info_write_len(256)==68);
+ assert(ac4_metal_startup_info_write_len(67)==67);
+ assert(ac4_metal_startup_info_write_len(4)==4);
+ assert(ac4_metal_startup_info_write_len(1)==1);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

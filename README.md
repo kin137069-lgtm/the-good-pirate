@@ -790,3 +790,6 @@ ExpandEnvironmentStringsA source error bound (unreadable source now 0 + ERROR_IN
 
 ## Phase 255 local status (2026-12-28)
 SystemTimeToFileTime date bound (real calendar dates only, was impossible dates converting), valid dates exact prior, local only NO IPA/push. Host test PASS incl 8 phase255 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase255_local.md.
+
+## Phase 256 local status (2026-12-28)
+GetStartupInfoW cb bound (short declared struct no longer overwritten past cb), cb==0/cb>=68 exact prior, local only NO IPA/push. Host test PASS incl 6 phase256 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase256_local.md.
