@@ -1257,6 +1257,15 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * without an unused-sig DontCare. */
                  uint64_t color_dc_passes, color_dc_bytes,
                           color_learned, color_unlearned;
+                 /* phase359 (appended): layout-less draw
+                  * whose VS declares attributes uses the
+                  * generic descriptor (slot0, stride
+                  * attrs*16) but fetch_oob_guard returned
+                  * unguarded with no layout elems, so a
+                  * span past slot0 (1.19 top_vbmin1560,
+                  * fault err10-13) page-faulted the queue.
+                  * Guarded draws / OOB skips. */
+                 uint64_t generic_vb_draws, generic_vb_skip;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4581,6 +4590,17 @@ static inline uint64_t ac4_metal_placeholder_vb_capacity(
         uint32_t stride,uint32_t need){
     return ac4_metal_vb_capacity(
         AC4_PLACEHOLDER_BUF_BYTES,0,stride,need); }
+/* Phase359: generic (layout-less) vertex descriptor in
+ * render_desc: n=min(elems,16) attributes at offset i*16
+ * on buffer30 (slot0), stride max(16,n*16). Need = stride
+ * (last attribute end). 0 attrs (SV_VertexID shader, guest
+ * correctly sets no layout) = no fetch, unguarded exact
+ * prior. Guard must use this stride, not the guest VB
+ * stride the descriptor ignores. */
+static inline uint32_t ac4_metal_generic_vb_stride(
+        uint32_t attr_count){
+    if(!attr_count) return 0;
+    return (attr_count<16u?attr_count:16u)*16u; }
 /* Phase122: fetch guard must mirror the vertex descriptor
  * it guards. Descriptor (render_desc) clamps elem slot to
  * 15 (buffer 30-15) and resolves append offsets

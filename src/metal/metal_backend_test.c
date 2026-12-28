@@ -2359,6 +2359,18 @@ int main(void){
  assert(ac4_metal_blend_rt_index(1,0)==0);
  assert(!ac4_metal_color_dc_learned(1));
  assert(ac4_metal_color_dc_learned(2));
+ /* Phase359 layout-less generic VB: stride attrs*16 cap16,
+  * 0 attrs = SV_VertexID no fetch; capacity mirrors slot0
+  * guest bytes (1.19 top_vbmin1560: 4 attrs stride64 holds
+  * 24 verts, span past that was unguarded page-fault). */
+ assert(ac4_metal_generic_vb_stride(0)==0);
+ assert(ac4_metal_generic_vb_stride(1)==16);
+ assert(ac4_metal_generic_vb_stride(4)==64);
+ assert(ac4_metal_generic_vb_stride(16)==256);
+ assert(ac4_metal_generic_vb_stride(31)==256);
+ assert(ac4_metal_vb_capacity(1560,0,64,64)==24);
+ assert(ac4_metal_fetch_oob(0,24,24)==0);
+ assert(ac4_metal_fetch_oob(0,25,24)==1);
  assert(ac4_metal_sample_mask_class(0xffffffffu)==0);
  assert(ac4_metal_sample_mask_class(0)==1);
  assert(ac4_metal_sample_mask_class(0x5)==2);

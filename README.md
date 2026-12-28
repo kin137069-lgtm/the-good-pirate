@@ -1097,3 +1097,6 @@ Phase357: short-CB placeholder (declared Ac4CB size parsed from MSL; bound CB sh
 
 ## Phase 358 local status (2026-12-28)
 Keep the passes, speed them up (Hamza): color-unused sig DontCare per RT index mirroring depth/stencil (write-mask-0 index never written, load+store was unconditional; clear vetoes, swapchain/MSAA excluded, x2 learn, blacklist on contradiction). No pass removed, phase229/356/357 guarded, host test PASS incl 8 phase358 asserts, storage ~91.70GB/100GB, NO IPA/push, phone unproven. See build/boot/phase358_local.md.
+
+## Phase 359 local status (2026-12-28)
+Keep the passes, speed them up (Hamza): layout-less VB fetch guard mirroring generic descriptor slot0 stride attrs*16 (was unguarded, span past slot0 page-faulted; 1.19 err10-13 top_vbmin1560; 0-attr SV_VertexID exact prior). No pass removed, phase229/356/357/358 guarded, host PASS incl 8 asserts, apple.mm syntax rc0, storage ~91.70GB/100GB, NO IPA/push, phone unproven. See build/boot/phase359_local.md.

@@ -3988,18 +3988,37 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
  * size, unbound slots at the 16MB placeholder (phase121),
  * elem geometry mirrors the descriptor (phase122). */
 bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
-                     uint32_t instances, uint32_t start_instance) {
+                     uint32_t instances, uint32_t start_instance,
+                     const ResPtr &vsh) {
     ResPtr layout = (c.layout_res_h == c.layout)
         ? c.layout_res : find_res(c.layout);
-    if (!layout || layout->elems.empty()) return false;
     uint32_t need_v[16] = {}, need_i[16] = {}, step_i[16] = {};
+    uint32_t generic_stride = 0; /* phase359 */
+    if (!layout || layout->elems.empty()) {
+        /* Phase359: no layout elems = generic descriptor
+         * (render_desc mode1): attributes on slot0 with
+         * stride attrs*16, guest VB stride ignored. Was
+         * unguarded here, so a span past slot0 fetched
+         * OOB = page-fault queue stall (1.19 err10-13,
+         * top_vbmin1560). Mirror render_desc exactly:
+         * layout elem_count wins, else VS attr count;
+         * 0 attrs (SV_VertexID) = no fetch, exact prior. */
+        uint32_t attrs = (layout && layout->elem_count)
+            ? layout->elem_count
+            : (vsh && vsh->fn
+               ? (uint32_t)vsh->fn.vertexAttributes.count : 0);
+        generic_stride = ac4_metal_generic_vb_stride(attrs);
+        if (!generic_stride) return false;
+        need_v[0] = generic_stride;
+        G.stats.generic_vb_draws++;
+    }
     /* Phase122: mirror descriptor geometry (see header):
      * slot clamped to 15, append offsets resolved in elem
      * order with the same next[] tracking as
      * ac4_metal_resolve_append (raw slot clamped to 31,
      * DXGI bytes). Was: slot>=16 skipped, append = 0. */
     uint32_t append_next[32] = {};
-    for (auto &e : layout->elems) {
+    if (!generic_stride) for (auto &e : layout->elems) {
         uint32_t bytes = vertex_format_bytes(vertex_format(e.format));
         if (!bytes) bytes = 16;
         uint32_t raw = e.slot < 32u ? e.slot : 31u;
@@ -4020,7 +4039,9 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
     }
     auto slot_cap = [&](int slot, uint32_t need) -> uint64_t {
         if (!need) return AC4_VB_UNGUARDED;
-        uint32_t stride = c.vb[slot].stride
+        uint32_t stride = (generic_stride && slot == 0)
+            ? generic_stride /* phase359 descriptor stride */
+            : c.vb[slot].stride
             ? std::min(2048u, std::max(c.vb[slot].stride, need))
             : need;
         /* Phase121: missing/failed VB binds the 16MB zero
@@ -4057,6 +4078,7 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
     }
     if (ac4_metal_fetch_oob(lo, hi, cap)) {
         G.stats.vb_oob_skip++;
+        if (generic_stride) G.stats.generic_vb_skip++;
         if (hi > (int64_t)cap)
             G.stats.vb_oob_excess += (uint64_t)(hi - (int64_t)cap);
         logf_throttled("vb fetch oob draw skipped",
@@ -4392,7 +4414,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
               if (any && fetch_oob_guard(c,
                       (int64_t)base_vertex + mn,
                       (int64_t)base_vertex + mx + 1,
-                      instances, start_instance))
+                      instances, start_instance, vsh))
                   return;
           } else G.stats.ib_unscanned++;
         }
@@ -4470,7 +4492,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         G.stats.draw_indexed++; G.pass_draws++; G.encode_epoch++; /* phase93+118 */
     } else {
         if (fetch_oob_guard(c, start, (int64_t)start + verts,
-                            instances, start_instance))
+                            instances, start_instance, vsh))
             return;
         note_pass_draw(c, verts, instances); /* round13 */
         note_scene_draw(c, vsh, psh, eff, verts, instances);
