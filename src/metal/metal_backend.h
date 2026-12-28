@@ -2666,6 +2666,23 @@ static inline int ac4_metal_store_learned(uint32_t waste_streak){
  * not consume loaded stencil, so load+store DontCare. */
 static inline int ac4_metal_stencil_dc_learned(uint32_t unused_streak){
     return unused_streak>=2; }
+/* Phase229 (1.18 pics/logs): learned DontCare thrashed in the
+ * scene (dc learn1125/unlearn1023, store learn1066/unlearn997,
+ * stencil learn2695/unlearn1063) because the load sig was the
+ * attachment set alone: a fullscreen-quad pass learned it, the
+ * next scene pass on the same RTs applied Load DontCare and
+ * lost prior contents (flat white/grey blocks in Hamza pics),
+ * then unlearned, forever. Mix first-draw identity (PS +
+ * blend/depth/raster + viewport/scissor) into the sig so a
+ * quad pass and a scene pass never share it, and blacklist a
+ * sig/texture permanently after its first contradiction
+ * (unlearn after apply = proven wrong frame, never relearn). */
+static inline uint64_t ac4_metal_dc_sig_mix(uint64_t sig,
+        uint64_t v){
+    sig^=v+0x9e3779b97f4a7c15ull+(sig<<6)+(sig>>2);
+    return sig*1099511628211ull; }
+static inline int ac4_metal_dc_learn_ok(int blacklisted){
+    return !blacklisted; }
 static inline int ac4_metal_sample_mask_class(uint32_t mask){
     if(mask==0xffffffffu) return 0;
     return mask?2:1; }

@@ -383,6 +383,7 @@ struct Global {
     std::atomic<uint64_t> gpu_ms_last{0};
     std::atomic<uint64_t> gpu_ms_frame_last{0}; /* phase111 */
     std::unordered_set<uint64_t> dc_sigs;
+    std::unordered_set<uint64_t> dc_blacklist; /* phase229 */
     uint64_t pass_sig = 0; bool pass_dc_applied = false;
     bool pass_first_blend_off = false, pass_first_depth_off = false;
     uint32_t pass_first_ps = 0;
@@ -408,10 +409,12 @@ struct Global {
      * pointer reuse, release erases. */
     struct StoreTrack { uint32_t w=0,h=0,fmt=0,streak=0;
         bool pending=false, read=false, learned=false,
-             applied=false; uint64_t bytes=0; };
+             applied=false, blacklisted=false; /* phase229 */
+        uint64_t bytes=0; };
     std::unordered_map<uint64_t, StoreTrack> store_track;
     std::unordered_map<uint64_t, uint32_t> stencil_unused_streak;
     std::unordered_set<uint64_t> stencil_dc_sigs;
+    std::unordered_set<uint64_t> stencil_dc_blacklist; /* phase229 */
     bool pass_stencil_used=false, pass_stencil_dc=false,
          pass_has_stencil=false;
     /* 1.00 bind-plan skip: last identical declared-bind hash
@@ -842,20 +845,30 @@ void end_encoders() {
                 G.pass_first_verts > 0 && G.pass_first_verts <= 6 &&
                 G.pass_first_vp_full && G.pass_first_sc_full &&
                 G.pass_first_blend_off && G.pass_first_depth_off;
-            if (ok && !G.dc_sigs.count(G.pass_sig)) {
+            if (ok && !G.dc_sigs.count(G.pass_sig) &&
+                ac4_metal_dc_learn_ok(
+                    G.dc_blacklist.count(G.pass_sig) != 0)) {
                 if (G.dc_sigs.size() > 4096) G.dc_sigs.clear();
                 G.dc_sigs.insert(G.pass_sig);
                 G.stats.dc_learned++;
             } else if (!ok && G.pass_first_seen &&
                        G.dc_sigs.erase(G.pass_sig)) {
+                /* phase229: contradiction after apply = proven
+                 * wrong frame; blacklist, never relearn. */
+                if (G.dc_blacklist.size() > 4096)
+                    G.dc_blacklist.clear();
+                G.dc_blacklist.insert(G.pass_sig);
                 G.stats.dc_unlearned++;
             }
         }
         /* 1.00 stencil-unused sig learning (x2, see header). */
         if (G.pass_sig && G.pass_has_stencil) {
             if (G.pass_stencil_used) {
-                if (G.stencil_dc_sigs.erase(G.pass_sig))
-                    G.stats.stencil_unlearned++;
+                if (G.stencil_dc_sigs.erase(G.pass_sig)) {
+                    if (G.stencil_dc_blacklist.size() > 4096)
+                        G.stencil_dc_blacklist.clear();
+                    G.stencil_dc_blacklist.insert(G.pass_sig);
+                    G.stats.stencil_unlearned++; }
                 G.stencil_unused_streak[G.pass_sig] = 0;
             } else {
                 if (G.stencil_unused_streak.size() > 4096) {
@@ -864,6 +877,9 @@ void end_encoders() {
                 }
                 uint32_t st = ++G.stencil_unused_streak[G.pass_sig];
                 if (ac4_metal_stencil_dc_learned(st) &&
+                    ac4_metal_dc_learn_ok(
+                        G.stencil_dc_blacklist.count(
+                            G.pass_sig) != 0) &&
                     !G.stencil_dc_sigs.count(G.pass_sig)) {
                     G.stencil_dc_sigs.insert(G.pass_sig);
                     G.stats.stencil_learned++;
@@ -2401,6 +2417,7 @@ void note_tex_read(id<MTLTexture> t) {
             continue;
         if (it->second.applied && it->second.learned) {
             it->second.learned = false; it->second.streak = 0;
+            it->second.blacklisted = true; /* phase229 */
             G.stats.store_unlearned++;
         }
         it->second.read = true;
@@ -2429,11 +2446,13 @@ bool store_dc_attach(id<MTLTexture> t, uint64_t kind,
         tr.streak++;
         G.stats.store_waste_passes++;
         G.stats.store_waste_bytes += tr.bytes;
-        if (!tr.learned && ac4_metal_store_learned(tr.streak)) {
+        if (!tr.learned && ac4_metal_store_learned(tr.streak) &&
+            ac4_metal_dc_learn_ok(tr.blacklisted)) {
             tr.learned = true; G.stats.store_learned++;
         }
     } else if (tr.pending) {
-        if (tr.learned) G.stats.store_unlearned++;
+        if (tr.learned) { G.stats.store_unlearned++;
+            tr.blacklisted = true; } /* phase229 */
         tr.learned = false; tr.streak = 0;
     }
     bool apply = tr.learned && eligible;
@@ -2480,7 +2499,28 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         dc_sig *= 1099511628211ull; }
     dc_sig ^= (uint64_t)(uintptr_t)(eff.dsv ? tex_of(eff.dsv) : nil)
               + eff.nrtv;
-    bool dc_apply = G.dc_sigs.count(dc_sig) != 0;
+    /* Phase229: first-draw identity in sig (see header). PS
+     * via handle-checked cache, state handles + vp/sc rects;
+     * a clear-only pass gets whatever state is current, which
+     * simply misses (Load, exact prior safe path). */
+    { ResPtr psh229 = (c.shader_res_h[AC4_STAGE_PS] ==
+                       c.shader[AC4_STAGE_PS])
+          ? c.shader_res[AC4_STAGE_PS]
+          : find_res(c.shader[AC4_STAGE_PS]);
+      dc_sig = ac4_metal_dc_sig_mix(dc_sig,
+                   psh229 ? psh229->fnv : 0);
+      dc_sig = ac4_metal_dc_sig_mix(dc_sig,
+                   ((uint64_t)c.blend << 32) | c.depth);
+      dc_sig = ac4_metal_dc_sig_mix(dc_sig,
+                   ((uint64_t)c.raster << 32) |
+                   ((uint64_t)c.nvp << 8) | c.nsc);
+      for (int i = 0; i < 4; i++) {
+          uint32_t bits; memcpy(&bits, &c.vp[0][i], 4);
+          dc_sig = ac4_metal_dc_sig_mix(dc_sig, bits);
+          dc_sig = ac4_metal_dc_sig_mix(dc_sig,
+                       (uint64_t)(uint32_t)c.sc[0][i]); } }
+    bool dc_apply = G.dc_sigs.count(dc_sig) != 0 &&
+        ac4_metal_dc_learn_ok(G.dc_blacklist.count(dc_sig) != 0);
     G.pass_has_stencil = G.pass_stencil_used =
         G.pass_stencil_dc = false; /* 1.00 */
     id<MTLTexture> attached[8] = {}; id<MTLTexture> attached_ds = nil; /* 0.96 */

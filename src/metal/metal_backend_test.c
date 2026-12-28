@@ -815,6 +815,16 @@ int main(void){
  assert(ac4_metal_load_image_flags_ok(0x4000)==0);
  assert(ac4_metal_load_image_flags_ok(0x10000)==0);
  assert(ac4_metal_load_image_flags_ok(0xffffffffu)==0);
+ /* phase229 DontCare sig: first-draw identity separates
+  * quad/scene passes on same RTs; blacklist never relearns. */
+ assert(ac4_metal_dc_sig_mix(12345,0x35bcaa61u)==
+        ac4_metal_dc_sig_mix(12345,0x35bcaa61u));
+ assert(ac4_metal_dc_sig_mix(12345,0x35bcaa61u)!=
+        ac4_metal_dc_sig_mix(12345,0xa9e2847bu));
+ assert(ac4_metal_dc_sig_mix(12345,1)!=
+        ac4_metal_dc_sig_mix(54321,1));
+ assert(ac4_metal_dc_learn_ok(0)==1);
+ assert(ac4_metal_dc_learn_ok(1)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);
