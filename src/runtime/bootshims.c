@@ -2881,8 +2881,13 @@ static void dinput_dispatch(Cpu*c,int iface,int method){
     else if(iface==1&&method==10){ /* GetDeviceData: buffered
          * path unimplemented; report 0 events truthfully instead
          * of DI_OK with the count left as guest garbage. State
-         * polling (GetDeviceState) is the proven path. */
+         * polling (GetDeviceState) is the proven path.
+         * phase275: ac4_metal_di_data_count_ok inlined; the
+         * required pdwInOut was silently skipped when it did
+         * not fit guest memory, still DI_OK. Readable count
+         * exact prior; NULL/unreadable DIERR_INVALIDPARAM. */
         if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),0);
+        else ret=0x80070057u;
     }
     else if(iface==1&&method==9){ /* GetDeviceState(cbData,lpvData) */
         N24(di_state);

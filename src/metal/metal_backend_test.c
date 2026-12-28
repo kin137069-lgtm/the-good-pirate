@@ -1167,6 +1167,13 @@ int main(void){
  assert(ac4_metal_reg_data_size_ok(0x00100000u,1)==1);
  assert(ac4_metal_reg_data_size_ok(0x00100000u,0)==0);
  assert(ac4_metal_reg_data_size_ok(0xffffffffu,0)==0);
+ /* phase275 di-data-count: required out, readable ok,
+  * NULL/unreadable not ok. */
+ assert(ac4_metal_di_data_count_ok(0,0)==0);
+ assert(ac4_metal_di_data_count_ok(0,1)==0);
+ assert(ac4_metal_di_data_count_ok(0x00100000u,1)==1);
+ assert(ac4_metal_di_data_count_ok(0x00100000u,0)==0);
+ assert(ac4_metal_di_data_count_ok(0xffffffffu,0)==0);
  /* phase258 set-handle-count: documented max 255. */
  assert(ac4_metal_set_handle_count(0)==0);
  assert(ac4_metal_set_handle_count(20)==20);

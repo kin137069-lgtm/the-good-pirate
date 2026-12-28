@@ -3137,6 +3137,17 @@ static inline int ac4_metal_reg_type_ok(
 static inline int ac4_metal_reg_data_size_ok(
         uint32_t sizep,int out_ok){
     return !sizep||out_ok; }
+/* Phase275: DirectInput GetDeviceData silently skipped
+ * its required pdwInOut count when it did not fit guest
+ * memory and still returned DI_OK, so the caller read
+ * its own garbage as the event count (same out pattern
+ * phases263-274 fixed, but this out is required, not
+ * optional). A readable 4-byte count is exact prior
+ * (0 events written); NULL/unreadable is not ok and
+ * must fail DIERR_INVALIDPARAM with nothing written. */
+static inline int ac4_metal_di_data_count_ok(
+        uint32_t countp,int out_ok){
+    return countp&&out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */
