@@ -799,3 +799,6 @@ GetExitCodeThread pseudo-handle bound (GetCurrentThread handle now TRUE/STILL_AC
 
 ## Phase 258 local status (2026-12-28)
 SetHandleCount cap bound (reported handles capped at documented max 255, was echoing any request), <=255 exact prior, local only NO IPA/push. Host test PASS incl 5 phase258 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase258_local.md.
+
+## Phase 259 local status (2026-12-28)
+GetFileSizeEx error bound (valid handle + unreadable out now FALSE/87, was FALSE/6), bad handle/valid exact prior, local only NO IPA/push. Host test PASS incl 4 phase259 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase259_local.md.

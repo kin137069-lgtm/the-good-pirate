@@ -1059,7 +1059,7 @@ int main(void){
  assert(ac4_metal_exit_code_thread_ok(0x100u,1,0)==0);
  assert(ac4_metal_exit_code_thread_ok(0,0,1)==0);
  assert(ac4_metal_exit_code_thread_ok(0xffffffffu,0,1)==0);
- /* phase258 file-size-ex: bad handle 6, bad out alone 87. */
+ /* phase259 file-size-ex: bad handle 6, bad out alone 87. */
  assert(ac4_metal_file_size_ex_error(1,1)==0);
  assert(ac4_metal_file_size_ex_error(1,0)==87);
  assert(ac4_metal_file_size_ex_error(0,1)==6);

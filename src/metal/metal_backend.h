@@ -2949,7 +2949,7 @@ static inline uint32_t ac4_metal_startup_info_write_len(
 static inline int ac4_metal_exit_code_thread_ok(
         uint32_t handle,int issued_thread,int out_ok){
     return out_ok&&(handle==0xfffffffeu||issued_thread); }
-/* Phase258: GetFileSizeEx conflated its two failures,
+/* Phase259: GetFileSizeEx conflated its two failures,
  * reporting ERROR_INVALID_HANDLE(6) even when the file
  * handle was valid and only the 8-byte out pointer was
  * unreadable. Bad handle stays 6 (checked first, exact

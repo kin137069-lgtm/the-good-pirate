@@ -1786,8 +1786,14 @@ void ac4_k32_GetFileSize(Cpu*c){
 void ac4_k32_GetFileSizeEx(Cpu*c){
     uint32_t outp=arg(c,1);
     Handle*hd=file_pin(arg(c,0),NULL,0);
+    /* phase259: ac4_metal_file_size_ex_error inlined;
+     * was ERROR_INVALID_HANDLE for a valid handle with
+     * an unreadable out pointer too. Bad handle exact
+     * prior (6, first), bad out alone now 87, nothing
+     * written either way; valid calls exact prior. */
     if(!hd || !guest_ok(c,outp,8)){ if(hd) file_unpin(hd);
-        set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,2); return; }
+        set_err(c,hd?ERR_INVALID_PARAMETER:ERR_INVALID_HANDLE);
+        ret_stdcall(c,0,2); return; }
     if(!file_lock_handle(hd)){ file_unpin(hd);
         set_err(c,ERR_INVALID_HANDLE); ret_stdcall(c,0,2); return; }
     if(hd->f&&acc_can_write(hd->access)) fflush(hd->f);
