@@ -1353,6 +1353,17 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * Lazy-filled, cleared release/replace,
                   * tex derived fresh from Res each draw. */
                  uint64_t rt_res_cache_hits, rt_res_cache_miss;
+                 /* phase371 (appended): cached res_key for
+                  * pending-clear + CS hazard scans. Draw
+                  * scan res_key'd 192 VS/PS SRV + OM UAV
+                  * slots (find_res each) whenever a clear
+                  * was pending, dispatch clear scan did
+                  * it twice per hit, CS hazard scan up to
+                  * 96 slots every dispatch, although
+                  * SRV/OM/CS UAV Res are cached (362/
+                  * 366/368). Key derived from cached Res,
+                  * miss = exact prior res_key. */
+                 uint64_t clear_res_cache_hits;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4748,6 +4759,14 @@ static inline int ac4_metal_om_uav_cache_hit(uint64_t cached_h,
 static inline int ac4_metal_rt_cache_hit(uint64_t cached_h,
         uint64_t h,int has_res,int view_no_owner){
     return h && cached_h==h && has_res && !view_no_owner; }
+/* phase371: res_key from cached Res, 0 = miss (caller
+ * falls back to exact prior res_key find). Hit view with
+ * resource -> resource, else the handle itself, exactly
+ * res_key's result for that Res. */
+static inline uint64_t ac4_metal_clear_res_key(uint64_t cached_h,
+        uint64_t h,int has_res,int is_view,uint64_t resource){
+    if(!h||cached_h!=h||!has_res) return 0;
+    return (is_view&&resource)?resource:h; }
 static inline uint64_t ac4_metal_buf_view_off(
         uint32_t first_elem,uint32_t stride,uint64_t guest_len){
     uint64_t off=(uint64_t)first_elem*stride;

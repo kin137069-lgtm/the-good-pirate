@@ -1133,3 +1133,6 @@ Keep the passes, speed them up (Hamza, test IPA at phase380): fill_buf_lens SRV/
 
 ## Phase 370 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, test IPA at phase380): RT/DSV Res+owner cache (effective_rt re-resolved up to 8 RTV + DSV handles per draw; now lazy-cached per ctx, cleared release/replace, counter rt, tex derived fresh from Res). No pass removed, phase229/356-369 guarded, host PASS incl 5 asserts, storage ~91.72GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase370_local.md.
+
+## Phase 371 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, test IPA at phase380): pending-clear draw/dispatch scans + CS hazard scan now derive res_key from cached SRV/OM/CS UAV Res (362/366/368) instead of per-slot hash finds (dispatch scan also single key per hit), identical flush/barrier verdicts, miss exact prior, counter clearres. No pass removed, phase229/356-370 guarded, host PASS incl 6 asserts, storage ~92.06GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase371_local.md.

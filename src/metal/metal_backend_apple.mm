@@ -711,6 +711,17 @@ Ac4MetalHandle res_key(Ac4MetalHandle h) {
     ResPtr r = find_res(h);
     return (r && r->kind == RK_VIEW && r->resource) ? r->resource : h;
 }
+/* Phase371: same key from the phase362/366/368 cached
+ * Res (cleared on release/phase361 replace, so never
+ * stale), zero hash finds on hit; miss exact prior. */
+Ac4MetalHandle cached_res_key(Ac4MetalHandle cached_h,
+        Ac4MetalHandle h, const ResPtr &r) {
+    uint64_t k = ac4_metal_clear_res_key(cached_h, h, r != nullptr,
+        r && r->kind == RK_VIEW, r ? r->resource : 0);
+    if (k) { G.stats.clear_res_cache_hits++;
+             return (Ac4MetalHandle)k; }
+    return res_key(h);
+}
 /* Round8 clear identity for a view/swap handle. */
 uint64_t clear_key_of(Ac4MetalHandle h) {
     ResPtr r = find_res(h);
@@ -4665,15 +4676,22 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
      * VS/PS SRV + OM UAV are the encoded readers. */
     if (!G.clear_rtv.empty() || !G.clear_dsv.empty()) {
         Ac4MetalHandle hits[16]; int nh = 0;
-        auto scan = [&](Ac4MetalHandle h) {
+        auto scan = [&](Ac4MetalHandle h, Ac4MetalHandle ch,
+                        const ResPtr &r) {
             if (!h || nh >= 16) return;
-            Ac4MetalHandle k = res_key(h);
+            /* phase371: cached Res key, miss exact prior */
+            Ac4MetalHandle k = cached_res_key(ch, h, r);
             if (any_clear_for_res(k)) hits[nh++] = k; /* round8 */
         };
         for (int i = 0; i < 64; i++) {
-            scan(c.srv[AC4_STAGE_VS][i]);
-            scan(c.srv[AC4_STAGE_PS][i]);
-            scan(c.om_uav[i]);
+            scan(c.srv[AC4_STAGE_VS][i],
+                 c.srv_res_h[AC4_STAGE_VS][i],
+                 c.srv_res[AC4_STAGE_VS][i]);
+            scan(c.srv[AC4_STAGE_PS][i],
+                 c.srv_res_h[AC4_STAGE_PS][i],
+                 c.srv_res[AC4_STAGE_PS][i]);
+            scan(c.om_uav[i], c.om_uav_res_h[i],
+                 c.om_uav_res[i]);
         }
         if (nh) flush_pending_clears_for(hits, nh);
     }
@@ -5095,8 +5113,16 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         for (int i = 0; i < 64 && nh < 16; i++) {
             Ac4MetalHandle a = c.srv[AC4_STAGE_CS][i];
             Ac4MetalHandle b = c.cs_uav[i];
-            if (a && any_clear_for_res(res_key(a))) hits[nh++] = res_key(a);
-            if (b && nh < 16 && any_clear_for_res(res_key(b))) hits[nh++] = res_key(b);
+            /* phase371: cached key once/slot (was res_key
+             * twice per hit), miss exact prior */
+            if (a) { Ac4MetalHandle k = cached_res_key(
+                    c.srv_res_h[AC4_STAGE_CS][i], a,
+                    c.srv_res[AC4_STAGE_CS][i]);
+                if (any_clear_for_res(k)) hits[nh++] = k; }
+            if (b && nh < 16) { Ac4MetalHandle k =
+                    cached_res_key(c.cs_uav_res_h[i], b,
+                                   c.cs_uav_res[i]);
+                if (any_clear_for_res(k)) hits[nh++] = k; }
         }
         if (nh) flush_pending_clears_for(hits, nh);
     }
@@ -5441,10 +5467,14 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     {
         uint32_t cur[80]; unsigned ncur = 0;
         for (int i = 0; i < 64 && ncur < 80; i++) {
-            if (c.srv[AC4_STAGE_CS][i])
-                cur[ncur++] = res_key(c.srv[AC4_STAGE_CS][i]);
+            if (c.srv[AC4_STAGE_CS][i]) /* phase371 */
+                cur[ncur++] = cached_res_key(
+                    c.srv_res_h[AC4_STAGE_CS][i],
+                    c.srv[AC4_STAGE_CS][i],
+                    c.srv_res[AC4_STAGE_CS][i]);
             if (i < 16 && c.cs_uav[i] && ncur < 80)
-                cur[ncur++] = res_key(c.cs_uav[i]);
+                cur[ncur++] = cached_res_key(c.cs_uav_res_h[i],
+                    c.cs_uav[i], c.cs_uav_res[i]);
         }
         if (!G.cs_prev_uav_res.empty() &&
             ac4_metal_hazard_overlap(G.cs_prev_uav_res.data(),
@@ -5456,8 +5486,10 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             G.stats.cs_hazard_none++;
         G.cs_prev_uav_res.clear();
         for (int i = 0; i < 16; i++)
-            if (c.cs_uav[i])
-                G.cs_prev_uav_res.push_back(res_key(c.cs_uav[i]));
+            if (c.cs_uav[i]) /* phase371 */
+                G.cs_prev_uav_res.push_back(cached_res_key(
+                    c.cs_uav_res_h[i], c.cs_uav[i],
+                    c.cs_uav_res[i]));
     }
     [enc dispatchThreadgroups:groups threadsPerThreadgroup:tg];
     { /* round17 census: encoded dispatch shape + class */
