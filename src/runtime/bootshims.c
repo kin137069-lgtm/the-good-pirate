@@ -5358,6 +5358,16 @@ void ac4_boot_WSAResetEvent(Cpu*c){
     wsa_events[i].signaled=0;
     ret_s(c,1,1); }
 void ac4_boot_WSAWaitForMultipleEvents(Cpu*c){
+    /* phase330: ac4_metal_wsa_wait_events_ready_ok
+     * inlined; no wsa_ready check, so before
+     * WSAStartup (or after last WSACleanup) the
+     * event array was still validated and
+     * WAIT_TIMEOUT returned after sleeping (bad
+     * array/handle WSAEINVAL) instead of
+     * WSANOTINITIALISED. Initialised exact prior;
+     * uninitialised wsa_ready fails 10093 without
+     * waiting. */
+    if(!wsa_ready(c)){ ret_s(c,0xffffffffu,5); return; }
     /* (count, events, waitAll, timeout, alertable): offline
      * events never signal; timeout 0/short = WAIT_TIMEOUT (258),
      * was WAIT_FAILED with no error set. Long/infinite waits are

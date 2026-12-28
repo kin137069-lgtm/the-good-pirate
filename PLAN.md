@@ -2355,3 +2355,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 329 local (2026-12-28) - WSAResetEvent initialisation bound, NO IPA
 - Local only, no IPA/push. WSAResetEvent before any successful WSAStartup (or after last WSACleanup) now FALSE/WSANOTINITIALISED(10093) via wsa_ready, nothing reset (was TRUE resetting a live event, bad handle WSAEINVAL: it never checked initialisation, unlike WSACreateEvent phase325/WSACloseEvent phase328/other ops); initialised exact prior. Host metal_backend_test PASS incl 5 phase329 asserts, bootshims syntax rc0. Storage ~91.79GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase329_local.md.
+
+## Phase 330 local (2026-12-28) - WSAWaitForMultipleEvents initialisation bound, NO IPA
+- Local only, no IPA/push. WSAWaitForMultipleEvents before any successful WSAStartup (or after last WSACleanup) now WSA_WAIT_FAILED/WSANOTINITIALISED(10093) via wsa_ready, without waiting (was WAIT_TIMEOUT after sleeping, bad array/handle WSAEINVAL: it never checked initialisation, unlike WSACreateEvent phase325/WSACloseEvent phase328/WSAResetEvent phase329/other ops); initialised exact prior. Host metal_backend_test PASS incl 5 phase330 asserts, bootshims syntax rc0. Storage ~91.72GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase330_local.md.

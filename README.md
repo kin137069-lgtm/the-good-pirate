@@ -1012,3 +1012,6 @@ WSACloseEvent initialisation bound (before WSAStartup/after last WSACleanup now 
 
 ## Phase 329 local status (2026-12-28)
 WSAResetEvent initialisation bound (before WSAStartup/after last WSACleanup now FALSE/WSANOTINITIALISED 10093, nothing reset, was TRUE/WSAEINVAL), initialised exact prior, local only NO IPA/push. Host test PASS incl 5 phase329 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase329_local.md.
+
+## Phase 330 local status (2026-12-28)
+WSAWaitForMultipleEvents initialisation bound (before WSAStartup/after last WSACleanup now WSA_WAIT_FAILED/WSANOTINITIALISED 10093 without waiting, was WAIT_TIMEOUT/WSAEINVAL), initialised exact prior, local only NO IPA/push. Host test PASS incl 5 phase330 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase330_local.md.

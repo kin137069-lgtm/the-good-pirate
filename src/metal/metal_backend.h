@@ -3825,6 +3825,23 @@ static inline int ac4_metal_getnameinfo_ready_ok(
 static inline int ac4_metal_wsa_close_event_ready_ok(
         int refcount){
     return refcount>0; }
+/* Phase330: WSAWaitForMultipleEvents never checked
+ * Winsock initialisation, unlike WSACreateEvent
+ * (phase325), WSACloseEvent (phase328),
+ * WSAResetEvent (phase329) and the other socket
+ * ops (wsa_ready): before any successful
+ * WSAStartup (or after the last WSACleanup) it
+ * still validated the event array and returned
+ * WAIT_TIMEOUT (258) after sleeping, or
+ * WSAEINVAL for a bad array/handle, although the
+ * documented error then is WSANOTINITIALISED
+ * (10093) with WSA_WAIT_FAILED. A positive
+ * startup refcount is exact prior; zero/negative
+ * is not ok and must fail WSANOTINITIALISED
+ * without waiting. */
+static inline int ac4_metal_wsa_wait_events_ready_ok(
+        int refcount){
+    return refcount>0; }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the

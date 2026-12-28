@@ -1540,6 +1540,13 @@ int main(void){
  assert(ac4_metal_wsa_reset_event_ready_ok(100)==1);
  assert(ac4_metal_wsa_reset_event_ready_ok(0)==0);
  assert(ac4_metal_wsa_reset_event_ready_ok(-1)==0);
+ /* phase330 wsa-wait-events-ready: positive
+  * refcount kept, zero/negative not ok. */
+ assert(ac4_metal_wsa_wait_events_ready_ok(1)==1);
+ assert(ac4_metal_wsa_wait_events_ready_ok(2)==1);
+ assert(ac4_metal_wsa_wait_events_ready_ok(100)==1);
+ assert(ac4_metal_wsa_wait_events_ready_ok(0)==0);
+ assert(ac4_metal_wsa_wait_events_ready_ok(-1)==0);
  /* phase325 wsa-create-event-ready: positive
   * refcount kept, zero/negative not ok. */
  assert(ac4_metal_wsa_create_event_ready_ok(1)==1);
