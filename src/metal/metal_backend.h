@@ -3997,6 +3997,21 @@ static inline int ac4_metal_getaddrinfo_tail_ok(
 static inline int ac4_metal_getaddrinfo_canon_node_ok(
         int32_t flags,int has_node){
     return has_node||!(flags&0x20002); }
+/* Phase342: getaddrinfo never checked AI_NUMERICHOST
+ * (0x04) against the node: with the bit set and node
+ * NULL, empty or a name like "localhost", the local
+ * test passed and loopback success returned, although
+ * Microsoft docs say pNodeName must contain a
+ * non-NULL numeric host address string when the bit
+ * is set, otherwise EAI_NONAME/WSAHOST_NOT_FOUND
+ * (11001) is returned and no name resolution is
+ * called. No hints, an unreadable ai_flags word,
+ * flags without the bit and a numeric node are exact
+ * prior; any other readable flags are not ok and
+ * must fail 11001 before any alloc. */
+static inline int ac4_metal_getaddrinfo_numeric_host_ok(
+        int32_t flags,int has_node,int node_is_numeric){
+    return !(flags&0x04)||(has_node&&node_is_numeric); }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the

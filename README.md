@@ -1048,3 +1048,6 @@ getaddrinfo hints tail bound (nonzero ai_addrlen/ai_canonname/ai_addr/ai_next no
 
 ## Phase 341 local status (2026-12-28)
 getaddrinfo canonname/fqdn node bound (AI_CANONNAME/AI_FQDN with node NULL now WSANO_RECOVERY 11003, *res cleared, before alloc, was loopback success), node-given/neither-bit exact prior, local only NO IPA/push. Host test PASS incl 6 phase341 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase341_local.md.
+
+## Phase 342 local status (2026-12-28)
+getaddrinfo numeric-host bound (AI_NUMERICHOST with node NULL/empty/non-numeric now EAI_NONAME 11001, *res cleared, before alloc, was loopback success), bit-clear/numeric-node exact prior, local only NO IPA/push. Host test PASS incl 6 phase342 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase342_local.md.

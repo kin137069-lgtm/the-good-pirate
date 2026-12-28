@@ -5224,6 +5224,25 @@ void ac4_boot_getaddrinfo(Cpu*c){
         mem_w32(c,arg(c,3),0);
         wsa_error=11003; /* WSANO_RECOVERY */
         ret_s(c,11003,4); return; }
+    /* phase342: ac4_metal_getaddrinfo_numeric_host_ok
+     * inlined; AI_NUMERICHOST with node NULL, empty
+     * or a name was never checked, so the local test
+     * passed and loopback success returned. No hints
+     * / unreadable flags word / bit clear / numeric
+     * node exact prior; other readable flags
+     * EAI_NONAME/WSAHOST_NOT_FOUND(11001), *res
+     * cleared (slot proven readable phase315),
+     * before alloc. */
+    if(arg(c,2)&&gok(c,arg(c,2),4)&&
+       (mem_r32(c,arg(c,2))&0x04u)){
+        char nbuf[128]; nbuf[0]=0; uint32_t ndummy=0;
+        int numeric=arg(c,0)&&
+            gstr(c,arg(c,0),nbuf,sizeof nbuf)>=0&&
+            parse_ipv4(nbuf,&ndummy);
+        if(!numeric){
+            mem_w32(c,arg(c,3),0);
+            wsa_error=11001; /* EAI_NONAME */
+            ret_s(c,11001,4); return; } }
     char node[128]; node[0]=0;
     if(arg(c,0)) gstr(c,arg(c,0),node,sizeof node);
     uint32_t res=arg(c,3);
