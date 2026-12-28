@@ -1313,6 +1313,14 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * again (~4x/draw). Resolved once, carried
                   * in EffRT; count = draws served. */
                  uint64_t eff_tex_reuse;
+                 /* phase365 (appended): sampler Res cache.
+                  * Sampler state re-resolved find_res per
+                  * declared slot on every bind-plan miss,
+                  * class-placeholder scan and dispatch
+                  * (CS loop: all 16 slots/dispatch) although
+                  * sets << draws. Cached at CT_SAMPLER set,
+                  * cleared release/replace like om_uav. */
+                 uint64_t samp_res_cache_hits, samp_res_cache_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4678,6 +4686,11 @@ static inline int ac4_metal_vb_use_cached_res(int has_res,
  * else DS tex (nil when no DSV). 0=RT0 1=DS. */
 static inline int ac4_metal_eff_first_is_ds(uint32_t nrtv){
     return nrtv==0; }
+/* phase365: sampler cache hit iff live handle matches
+ * cached handle; 0 handle never hits (default sampler
+ * path exact prior). */
+static inline int ac4_metal_samp_cache_hit(uint64_t cached_h,
+        uint64_t h){ return h && cached_h==h; }
 static inline uint64_t ac4_metal_buf_view_off(
         uint32_t first_elem,uint32_t stride,uint64_t guest_len){
     uint64_t off=(uint64_t)first_elem*stride;

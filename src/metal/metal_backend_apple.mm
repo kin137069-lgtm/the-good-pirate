@@ -212,6 +212,10 @@ struct Ctx {
      * filled at OM set, cleared on release/replace. */
     ResPtr om_uav_res[64], om_uav_owner[64];
     Ac4MetalHandle om_uav_res_h[64] = {};
+    /* Phase365 sampler Res cache: filled at CT_SAMPLER
+     * set, cleared on release/replace (phase362 class). */
+    ResPtr sampler_res[6][16];
+    Ac4MetalHandle sampler_res_h[6][16] = {};
     Ac4MetalHandle layout = 0, blend = 0, depth = 0, raster = 0;
     VbBind vb[16]; Ac4MetalHandle ib = 0; uint32_t ib_format = 42, ib_offset = 0;
     uint32_t topology = 4;
@@ -632,6 +636,12 @@ void note_res_replace(Ac4MetalHandle h, const ResPtr &nw) {
                 c.om_uav_res[i].reset();
                 c.om_uav_owner[i].reset();
                 c.om_uav_res_h[i] = 0; }
+        for (int st = 0; st < 6; st++) /* phase365 */
+            for (int i = 0; i < 16; i++)
+                if (c.sampler_res_h[st][i] == h ||
+                    (old && c.sampler_res[st][i] == old)) {
+                    c.sampler_res[st][i].reset();
+                    c.sampler_res_h[st][i] = 0; }
     }
 }
 /* Round14: handle-checked Res cache slot. Release clears
@@ -641,6 +651,21 @@ ResPtr cached_res(ResPtr &slot, Ac4MetalHandle &slot_h,
                   Ac4MetalHandle h) {
     if (h && slot_h == h) { G.stats.res_cache_hits++; return slot; }
     slot = find_res(h); slot_h = h; return slot;
+}
+/* Phase365: sampler Res via per-ctx cache (filled at set
+ * time; lazy fill here covers any missed set path, exact
+ * find_res result either way). */
+ResPtr sampler_res_of(Ctx &c, int stage, int slot) {
+    Ac4MetalHandle h = c.sampler[stage][slot];
+    if (ac4_metal_samp_cache_hit(c.sampler_res_h[stage][slot], h)) {
+        G.stats.samp_res_cache_hits++;
+        return c.sampler_res[stage][slot];
+    }
+    if (h) G.stats.samp_res_cache_miss++;
+    ResPtr s = find_res(h);
+    c.sampler_res[stage][slot] = s;
+    c.sampler_res_h[stage][slot] = h;
+    return s;
 }
 /* Phase93 round2: pending clears keyed by underlying resource;
  * RTV/SRV/UAV are distinct view handles over one resource, so
@@ -3283,7 +3308,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
     while (samp_mask) {
         int slot = __builtin_ctz(samp_mask);
         samp_mask &= samp_mask - 1;
-        ResPtr s = find_res(c.sampler[stage][slot]);
+        ResPtr s = sampler_res_of(c, stage, slot); /* phase365 */
         bool cmp_owned = sh && !sh->placeholder &&
             slot_in(sh->cmp_sampler_slots, slot) &&
             G.placeholder_cmp_sampler &&
@@ -3652,7 +3677,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             bc_set_tex(enc, vertex, G.placeholder_depth_tex, (NSUInteger)slot);
         }
         for (int slot : sh->cmp_sampler_slots) {
-            ResPtr sr = find_res(c.sampler[stage][slot]);
+            ResPtr sr = sampler_res_of(c, stage, slot); /* phase365 */
             if (sr && sr->sampler_state && sr->sampler_comparison)
                 continue;
             if (!G.placeholder_cmp_sampler) continue;
@@ -4814,7 +4839,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         else if (id<MTLBuffer> b = buf_of(h)) { if (16+slot<31) { G.stats.cs_srv_buf_binds++; buf_bound |= (1u << (16 + slot)); cc_set_buf(enc, b, buf_view_offset(h,b), (NSUInteger)(16 + slot)); } }
     }
     for (int slot = 0; slot < 16; slot++) {
-        ResPtr s = find_res(c.sampler[AC4_STAGE_CS][slot]);
+        ResPtr s = sampler_res_of(c, AC4_STAGE_CS, slot); /* phase365 */
         id<MTLSamplerState> ss = (s && s->sampler_state) ? s->sampler_state : G.default_sampler;
         if (ss) { samp_bound |= (1u << slot);
             cc_set_samp(enc, ss, (NSUInteger)slot); }
@@ -4922,7 +4947,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             cc_set_tex(enc, G.placeholder_depth_tex, (NSUInteger)slot);
         }
         for (int slot : cs->cmp_sampler_slots) {
-            ResPtr sr = find_res(c.sampler[AC4_STAGE_CS][slot]);
+            ResPtr sr = sampler_res_of(c, AC4_STAGE_CS, slot); /* phase365 */
             if (sr && sr->sampler_state && sr->sampler_comparison) continue;
             if (!G.placeholder_cmp_sampler) continue;
             G.stats.ph_cmp++;
@@ -5894,8 +5919,12 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                 c.cb[cmd.stage][slot] = b;
             } else if (cmd.type == CT_SRV && cmd.stage>=0 && cmd.stage<6 && slot < 64)
                 c.srv[cmd.stage][slot] = cmd.hs[i];
-            else if (cmd.type == CT_SAMPLER && cmd.stage>=0 && cmd.stage<6 && slot < 16)
+            else if (cmd.type == CT_SAMPLER && cmd.stage>=0 && cmd.stage<6 && slot < 16) {
                 c.sampler[cmd.stage][slot] = cmd.hs[i];
+                c.sampler_res[cmd.stage][slot] = /* phase365 */
+                    cmd.hs[i] ? find_res(cmd.hs[i]) : nullptr;
+                c.sampler_res_h[cmd.stage][slot] = cmd.hs[i];
+            }
             else if (cmd.type == CT_UAV && slot < 64) c.cs_uav[slot] = cmd.hs[i];
         } break; }
     case CT_LAYOUT: c.layout = cmd.hs.empty()?0:cmd.hs[0]; break;
@@ -7627,6 +7656,13 @@ void ac4_metal_release(Ac4MetalHandle h) {
                 c.om_uav_res[i].reset();
                 c.om_uav_owner[i].reset();
                 c.om_uav_res_h[i] = 0; }
+        for (int st = 0; st < 6; st++) /* phase365 */
+            for (int i = 0; i < 16; i++)
+                if (c.sampler_res_h[st][i] == h ||
+                    c.sampler_res_h[st][i] == clear_res ||
+                    (r && c.sampler_res[st][i] == r)) {
+                    c.sampler_res[st][i].reset();
+                    c.sampler_res_h[st][i] = 0; }
     }
     /* Encoders/pipelines retain what they use; ctx bindings to h simply
      * fail lookup and are skipped. */

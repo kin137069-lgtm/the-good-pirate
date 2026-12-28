@@ -1115,3 +1115,6 @@ Keep the passes, speed them up (Hamza): VB cached owner Res now actually used in
 
 ## Phase 364 local status (2026-12-28)
 Keep the passes, speed them up (Hamza): EffRT resolved-tex reuse (RT/DS tex_of'd ~4x/draw across effective_rt/pipeline/pass_matches/ensure/apply; now resolved once and carried in EffRT, downstream zero finds, counter efftex). No pass removed, phase229/356-363 guarded, host PASS incl 3 asserts, storage ~91.71GB/100GB, NO IPA/push (Hamza choice pending), phone unproven. See build/boot/phase364_local.md.
+
+## Phase 365 local status (2026-12-28)
+Keep the passes, speed them up (Hamza): sampler Res cache (sampler state find_res'd per slot on bind-plan misses, cmp scans and all 16 CS slots per dispatch; now cached at set time per ctx, cleared release/replace, counter samp). No pass removed, phase229/356-364 guarded, host PASS incl 4 asserts, storage ~91.71GB/100GB, NO IPA/push (Hamza choice pending), phone unproven. See build/boot/phase365_local.md.
