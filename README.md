@@ -895,3 +895,6 @@ WSAIoctl out-buffer bound (nonzero cbOutBuffer with NULL/unfitting lpvOutBuffer 
 
 ## Phase 290 local status (2026-12-28)
 setsockopt optval span bound (nonzero optlen with NULL/unfitting optval span now WSAEFAULT 10014, was unchecked generic WSA_FAIL then WSAENETDOWN), optlen 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase290 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase290_local.md.
+
+## Phase 291 local status (2026-12-28)
+WSAIoctl in-buffer bound (nonzero cbInBuffer with NULL/unfitting lpvInBuffer span now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN), cbInBuffer 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase291 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase291_local.md.

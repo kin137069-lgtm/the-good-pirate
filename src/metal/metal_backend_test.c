@@ -1280,6 +1280,13 @@ int main(void){
  assert(ac4_metal_setsockopt_val_ok(0x00100000u,4,1)==1);
  assert(ac4_metal_setsockopt_val_ok(0,4,0)==0);
  assert(ac4_metal_setsockopt_val_ok(0x00100000u,4,0)==0);
+ /* phase291 wsa-ioctl-inbuf: cb0 kept any ptr, readable
+  * span ok, nonzero span NULL/unreadable not ok. */
+ assert(ac4_metal_wsa_ioctl_inbuf_ok(0,0,0)==1);
+ assert(ac4_metal_wsa_ioctl_inbuf_ok(0xffffffffu,0,0)==1);
+ assert(ac4_metal_wsa_ioctl_inbuf_ok(0x00100000u,16,1)==1);
+ assert(ac4_metal_wsa_ioctl_inbuf_ok(0,16,0)==0);
+ assert(ac4_metal_wsa_ioctl_inbuf_ok(0x00100000u,16,0)==0);
  /* phase258 set-handle-count: documented max 255. */
  assert(ac4_metal_set_handle_count(0)==0);
  assert(ac4_metal_set_handle_count(20)==20);

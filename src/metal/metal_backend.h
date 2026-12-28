@@ -3332,6 +3332,21 @@ static inline int ac4_metal_wsa_ioctl_outbuf_ok(
 static inline int ac4_metal_setsockopt_val_ok(
         uint32_t valp,uint32_t len,int out_ok){
     (void)valp; return !len||out_ok; }
+/* Phase291: WSAIoctl(s,code,lpvInBuffer,cbInBuffer,
+ * lpvOutBuffer,cbOutBuffer,lpcbBytesReturned,...)
+ * bounded arg6 in phase280 and arg4/arg5 out span in
+ * phase289, but arg2/arg3 lpvInBuffer/cbInBuffer were
+ * never checked: a declared input span that is NULL or
+ * does not fit guest memory still returned
+ * WSAENETDOWN(10050) instead of WSAEFAULT, same span
+ * pattern phases289-290 fixed. cbInBuffer 0 (any
+ * pointer) and a fully readable declared span are exact
+ * prior; a nonzero declared span that does not fit is
+ * not ok and must fail WSAEFAULT(10014), nothing
+ * written. */
+static inline int ac4_metal_wsa_ioctl_inbuf_ok(
+        uint32_t bufp,uint32_t cb,int out_ok){
+    (void)bufp; return !cb||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */
