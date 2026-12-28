@@ -534,6 +534,23 @@ struct Global {
     uint32_t vb_plan_used = 0;
     uint64_t vb_plan_gen = 0;
     bool vb_plan_valid = false;
+    /* phase381: last CB block snapshot, VS+PS declared
+     * slots only (live encoder, cleared end_encoders).
+     * replay = res-cache/stale/cbshort/red-bind deltas
+     * a repeat of the fill would have produced. */
+    const void *cb_plan_sh[2] = {};
+    const void *cb_plan_ph = nullptr;
+    Ac4MetalHandle cb_plan_h[2][14] = {};
+    const void *cb_plan_res[2][14] = {};
+    const void *cb_plan_ring[2][14] = {};
+    uint32_t cb_plan_ring_off[2][14] = {};
+    bool cb_plan_ring_valid[2][14] = {};
+    const void *cb_plan_bind_ring[2][14] = {};
+    uint32_t cb_plan_bind_off[2][14] = {};
+    bool cb_plan_bind_valid[2][14] = {};
+    uint64_t cb_plan_replay[4] = {};
+    uint64_t cb_plan_gen = 0;
+    bool cb_plan_valid = false;
     std::atomic<uint64_t> q_keys[8]{};
     std::atomic<uint64_t> q_fault_keys[8]{};
     std::atomic<uint32_t> q_fault_n[8]{};
@@ -1248,6 +1265,7 @@ void end_encoders() {
     G.bind_plan_valid = false; /* 1.00 */
     G.uav_plan_valid = false; /* phase379 */
     G.vb_plan_valid = false; /* phase380 */
+    G.cb_plan_valid = false; /* phase381 */
     @try { if (G.renc) [G.renc endEncoding]; }
     @catch (NSException *e) { fprintf(stderr,"[metal] renc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
     G.renc = nil; G.pass_nrtv = 0; G.pass_dsv = 0;
@@ -4191,9 +4209,110 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         else G.stats.bind_plan_miss++;
     }
     /* Phase118 always bind CB (bc-cache desired state),
-     * plan hit or miss; only SRV/sampler skip on a hit. */
-    bind_cb(enc, c, AC4_STAGE_VS, true, vsh_in);
-    bind_cb(enc, c, AC4_STAGE_PS, false, psh_in);
+     * plan hit or miss; only SRV/sampler skip on a hit.
+     * Phase381: identical CB inputs as the last encoded
+     * CB block in this live encoder skip both bind_cb
+     * loops exact-state (see header); any input change
+     * (incl. ring slice) is the exact prior bind. */
+    { const ResPtr *cb_shs[2] = {&vsh_in, &psh_in};
+      int cb_stages[2] = {AC4_STAGE_VS, AC4_STAGE_PS};
+      bool cb_same = G.cb_plan_valid &&
+          G.cb_plan_ph ==
+              (const void*)(__bridge void*)G.placeholder_buf;
+      bool cb_eligible = true;
+      for (int si = 0; si < 2; si++) {
+          const ResPtr &sh = *cb_shs[si];
+          if (G.cb_plan_sh[si] != (const void*)sh.get())
+              cb_same = false;
+          uint32_t m = (sh && sh->slots_parsed)
+              ? (sh->slot_buf_mask & 0x3fffu) : 0x3fffu;
+          while (m) { int slot = __builtin_ctz(m);
+              m &= m - 1;
+              const CbBind &b = c.cb[cb_stages[si]][slot];
+              if (b.h && !b.res) cb_eligible = false;
+              if (!cb_same) continue;
+              const ResPtr &r = b.res;
+              if (G.cb_plan_h[si][slot] != b.h ||
+                  G.cb_plan_res[si][slot] !=
+                      (const void*)r.get() ||
+                  G.cb_plan_ring[si][slot] !=
+                      (r ? (const void*)(__bridge void*)
+                               r->ring_buf : nullptr) ||
+                  G.cb_plan_ring_off[si][slot] !=
+                      (r ? r->ring_offset : 0) ||
+                  G.cb_plan_ring_valid[si][slot] !=
+                      (r && r->ring_valid) ||
+                  G.cb_plan_bind_ring[si][slot] !=
+                      (const void*)(__bridge void*)b.ring ||
+                  G.cb_plan_bind_off[si][slot] != b.ring_off ||
+                  G.cb_plan_bind_valid[si][slot] !=
+                      b.ring_valid)
+                  cb_same = false;
+          }
+      }
+      if (ac4_metal_cb_plan_hit(G.cb_plan_valid, cb_same,
+              G.cb_plan_gen, G.res_gen)) {
+          G.stats.cb_plan_skip++;
+          G.stats.res_cache_hits += G.cb_plan_replay[0];
+          G.stats.cb_stale_resolves += G.cb_plan_replay[1];
+          G.stats.cb_short_binds += G.cb_plan_replay[2];
+          G.stats.red_bind_buf += G.cb_plan_replay[3];
+      } else {
+          G.stats.cb_plan_miss++;
+          uint64_t s0 = G.stats.res_cache_hits,
+                   s1 = G.stats.cb_stale_resolves,
+                   s2 = G.stats.cb_short_binds,
+                   s3 = G.stats.red_bind_buf +
+                        G.stats.bind_api_calls;
+          bind_cb(enc, c, AC4_STAGE_VS, true, vsh_in);
+          bind_cb(enc, c, AC4_STAGE_PS, false, psh_in);
+          if (cb_eligible) {
+              G.cb_plan_replay[0] =
+                  G.stats.res_cache_hits - s0;
+              G.cb_plan_replay[1] =
+                  G.stats.cb_stale_resolves - s1;
+              G.cb_plan_replay[2] =
+                  G.stats.cb_short_binds - s2;
+              /* bc calls = redundant + encoded (bind_cb
+               * touches bind_api only via bc_set_buf);
+               * a repeat is all redundant. */
+              G.cb_plan_replay[3] = G.stats.red_bind_buf +
+                  G.stats.bind_api_calls - s3;
+              G.cb_plan_ph = (const void*)(__bridge void*)
+                  G.placeholder_buf;
+              for (int si = 0; si < 2; si++) {
+                  const ResPtr &sh = *cb_shs[si];
+                  G.cb_plan_sh[si] = (const void*)sh.get();
+                  uint32_t m = (sh && sh->slots_parsed)
+                      ? (sh->slot_buf_mask & 0x3fffu)
+                      : 0x3fffu;
+                  while (m) { int slot = __builtin_ctz(m);
+                      m &= m - 1;
+                      const CbBind &b =
+                          c.cb[cb_stages[si]][slot];
+                      const ResPtr &r = b.res;
+                      G.cb_plan_h[si][slot] = b.h;
+                      G.cb_plan_res[si][slot] =
+                          (const void*)r.get();
+                      G.cb_plan_ring[si][slot] = r
+                          ? (const void*)(__bridge void*)
+                                r->ring_buf : nullptr;
+                      G.cb_plan_ring_off[si][slot] =
+                          r ? r->ring_offset : 0;
+                      G.cb_plan_ring_valid[si][slot] =
+                          r && r->ring_valid;
+                      G.cb_plan_bind_ring[si][slot] =
+                          (const void*)(__bridge void*)b.ring;
+                      G.cb_plan_bind_off[si][slot] =
+                          b.ring_off;
+                      G.cb_plan_bind_valid[si][slot] =
+                          b.ring_valid;
+                  }
+              }
+              G.cb_plan_gen = G.res_gen;
+              G.cb_plan_valid = true;
+          } else G.cb_plan_valid = false;
+      } }
     if (bp_hit) G.stats.bind_plan_cb_binds += 2;
     if (!bp_hit) {
     { const ResPtr &vsh = vsh_in; /* phase93, round3 hoist */

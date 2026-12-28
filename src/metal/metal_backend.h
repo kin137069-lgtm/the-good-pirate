@@ -1426,6 +1426,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t uav_plan_skip, uav_plan_miss;
                  /* phase380: VB plan skip on bind-plan hit */
                  uint64_t vb_plan_skip, vb_plan_miss;
+                 /* phase381: CB plan skip, identical inputs */
+                 uint64_t cb_plan_skip, cb_plan_miss;
                  /* phase379: recorded-key cache */
                  uint64_t rec_key_cache_hits,
                           rec_key_cache_miss;
@@ -4993,6 +4995,29 @@ static inline int ac4_metal_vb_plan_hit(
         int bp_hit,int valid,int inputs_same,
         uint64_t cached_gen,uint64_t gen){
     return bp_hit&&valid&&inputs_same&&cached_gen==gen; }
+/* phase381: CB plan skip. bind_cb ran both stages on
+ * every draw (phase118: CB out of the bind-plan hash
+ * because ring slices change most draws), re-resolving
+ * cb_latest + short check + bc_set_buf per declared
+ * slot even when nothing changed. Snapshot compare of
+ * exactly the inputs bind_cb reads (shader identity =
+ * declared mask + cb_bytes, per declared slot handle/
+ * Res/ring slice/CbBind snapshot, placeholder identity)
+ * in the live encoder: CB slots 0-13 are written by
+ * nothing else in-encoder (SRV/UAV/VB/lens/placeholder
+ * write 14-30), so identical inputs = encoder already
+ * holds the exact desired binds. No bp_hit needed.
+ * Ring-slice change (Map/Unmap between draws) changes
+ * the snapshot and misses exact prior. Slots with a
+ * handle but no cached Res never fill (find_res could
+ * resolve differently later). Census deltas that would
+ * repeat (res-cache/stale/cbshort/redundant-bind) are
+ * replayed on a hit; ring-note touches are idempotent
+ * state already noted at fill (phase379/380 class). */
+static inline int ac4_metal_cb_plan_hit(
+        int valid,int inputs_same,
+        uint64_t cached_gen,uint64_t gen){
+    return valid&&inputs_same&&cached_gen==gen; }
 static inline int ac4_metal_uav_plan_hit(
         int bp_hit,int valid,int ps_same,int handles_same,
         uint64_t cached_gen,uint64_t gen){

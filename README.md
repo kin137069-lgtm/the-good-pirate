@@ -1163,3 +1163,5 @@ Keep the passes, speed them up (Hamza, test IPA at phase380): recorded-key cache
 
 ## Phase 380 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, test IPA at phase380): VB plan skip (used19+VB loop per draw -> snapshot compare on bind-plan hit, identical encoder state, miss exact prior, counter vbplan). Phase379 recorded-key + PS UAV plan skip guarded. No pass removed, phase229/356-379 guarded, host PASS incl 5 asserts, storage ~92.07GB/100GB, private test 1.20 from this phase. See build/boot/phase380_local.md.
+
+Keep the passes, speed them up (Hamza, local only after phase380 test): CB plan skip (bind_cb both stages per draw -> snapshot compare of shader/placeholder + declared CB handle/Res/ring-slice inputs, identical encoder state, miss exact prior, repeat census replayed, counter cbplan). No pass removed, phase229/356-380 guarded, host PASS incl 4 asserts, apple.mm shim rc0, storage ~92.62GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase381_local.md.
