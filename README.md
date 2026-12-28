@@ -1015,3 +1015,6 @@ WSAResetEvent initialisation bound (before WSAStartup/after last WSACleanup now 
 
 ## Phase 330 local status (2026-12-28)
 WSAWaitForMultipleEvents initialisation bound (before WSAStartup/after last WSACleanup now WSA_WAIT_FAILED/WSANOTINITIALISED 10093 without waiting, was WAIT_TIMEOUT/WSAEINVAL), initialised exact prior, local only NO IPA/push. Host test PASS incl 5 phase330 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase330_local.md.
+
+## Phase 331 local status (2026-12-28)
+WSAGetOverlappedResult initialisation bound (before WSAStartup/after last WSACleanup now FALSE/WSANOTINITIALISED 10093, nothing written, was 996 after writing both outs), initialised exact prior, local only NO IPA/push. Host test PASS incl 5 phase331 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase331_local.md.

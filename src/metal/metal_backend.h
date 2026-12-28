@@ -3842,6 +3842,21 @@ static inline int ac4_metal_wsa_close_event_ready_ok(
 static inline int ac4_metal_wsa_wait_events_ready_ok(
         int refcount){
     return refcount>0; }
+/* Phase331: WSAGetOverlappedResult never checked
+ * Winsock initialisation, unlike WSAIoctl and the
+ * other socket ops (wsa_ready): before any
+ * successful WSAStartup (or after the last
+ * WSACleanup) it still wrote both outs and
+ * returned FALSE/WSA_IO_INCOMPLETE(996) (bad
+ * pointers WSAEFAULT, phases277/302 keep
+ * precedence), although the documented error
+ * then is WSANOTINITIALISED(10093). A positive
+ * startup refcount is exact prior; zero/negative
+ * is not ok and must fail WSANOTINITIALISED
+ * writing nothing. */
+static inline int ac4_metal_wsa_overlapped_ready_ok(
+        int refcount){
+    return refcount>0; }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the

@@ -5304,6 +5304,15 @@ void ac4_boot_WSAGetOverlappedResult(Cpu*c){
     if(!arg(c,1)||!gok(c,arg(c,1),4)){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,0,5); return; }
+    /* phase331: ac4_metal_wsa_overlapped_ready_ok
+     * inlined; no wsa_ready check, so before
+     * WSAStartup (or after last WSACleanup) both
+     * outs were still written and 996 returned
+     * instead of WSANOTINITIALISED (phases277/302
+     * pointer checks above keep precedence).
+     * Initialised exact prior; uninitialised
+     * wsa_ready fails 10093, nothing written. */
+    if(!wsa_ready(c)){ ret_s(c,0,5); return; }
     mem_w32(c,arg(c,2),0); /* cbTransferred */
     mem_w32(c,arg(c,4),0); /* flags */
     wsa_error=996; /* WSA_IO_INCOMPLETE */
