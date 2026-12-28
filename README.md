@@ -1054,3 +1054,6 @@ getaddrinfo numeric-host bound (AI_NUMERICHOST with node NULL/empty/non-numeric 
 
 ## Phase 343 local status (2026-12-28)
 getaddrinfo numeric-serv bound (AI_NUMERICSERV with service NULL/empty/non-numeric now EAI_NONAME 11001, *res cleared, before alloc, was atoi port 0 loopback success), numeric-service/bit-clear exact prior, local only NO IPA/push. Host test PASS incl 6 phase343 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase343_local.md.
+
+## Phase 344 local status (2026-12-28)
+getaddrinfo numeric port range bound (all-digits service above 65535 now EAI_NONAME 11001, *res cleared, before alloc, was atoi/uint16_t port wrap loopback success), non-numeric/numeric 0..65535 exact prior, local only NO IPA/push. Host test PASS incl 6 phase344 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase344_local.md.

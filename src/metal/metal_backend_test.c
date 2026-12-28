@@ -1646,6 +1646,15 @@ int main(void){
  assert(ac4_metal_getaddrinfo_numeric_serv_ok(0x08,0,0)==0);
  assert(ac4_metal_getaddrinfo_numeric_serv_ok(0x08,1,0)==0);
  assert(ac4_metal_getaddrinfo_numeric_serv_ok(0x09,1,0)==0);
+ /* phase344 getaddrinfo-port: non-numeric service and
+  * numeric 0..65535 kept, numeric above 65535 (the
+  * uint16_t wrap case) not ok. */
+ assert(ac4_metal_getaddrinfo_port_ok(0,0)==1);
+ assert(ac4_metal_getaddrinfo_port_ok(0,99999)==1);
+ assert(ac4_metal_getaddrinfo_port_ok(1,0)==1);
+ assert(ac4_metal_getaddrinfo_port_ok(1,65535)==1);
+ assert(ac4_metal_getaddrinfo_port_ok(1,65536)==0);
+ assert(ac4_metal_getaddrinfo_port_ok(1,99999)==0);
  /* phase325 wsa-create-event-ready: positive
   * refcount kept, zero/negative not ok. */
  assert(ac4_metal_wsa_create_event_ready_ok(1)==1);

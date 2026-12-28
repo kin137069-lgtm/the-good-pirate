@@ -5263,6 +5263,27 @@ void ac4_boot_getaddrinfo(Cpu*c){
             mem_w32(c,arg(c,3),0);
             wsa_error=11001; /* EAI_NONAME */
             ret_s(c,11001,4); return; } }
+    /* phase344: ac4_metal_getaddrinfo_port_ok inlined;
+     * an all-digits service above 65535 was never
+     * range-checked, so atoi plus the uint16_t cast
+     * wrapped the port and loopback success returned.
+     * Non-numeric service / numeric 0..65535 exact
+     * prior; numeric above 65535 EAI_NONAME/
+     * WSAHOST_NOT_FOUND(11001), *res cleared (slot
+     * proven readable phase315), before alloc.
+     * Accumulation caps above 65535, no overflow. */
+    if(arg(c,1)){
+        char pbuf[32]; pbuf[0]=0;
+        int numeric=gstr(c,arg(c,1),pbuf,sizeof pbuf)>=0&&pbuf[0];
+        int32_t value=0;
+        for(int i=0;numeric&&pbuf[i];i++){
+            if(pbuf[i]<'0'||pbuf[i]>'9') numeric=0;
+            else if(value<=65535)
+                value=value*10+(pbuf[i]-'0'); }
+        if(numeric&&value>65535){
+            mem_w32(c,arg(c,3),0);
+            wsa_error=11001; /* EAI_NONAME */
+            ret_s(c,11001,4); return; } }
     char node[128]; node[0]=0;
     if(arg(c,0)) gstr(c,arg(c,0),node,sizeof node);
     uint32_t res=arg(c,3);

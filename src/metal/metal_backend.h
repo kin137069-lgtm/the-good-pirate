@@ -4030,6 +4030,22 @@ static inline int ac4_metal_getaddrinfo_numeric_serv_ok(
         int service_is_numeric){
     return !(flags&0x08)||
            (has_service&&service_is_numeric); }
+/* Phase344: getaddrinfo never range-checked a numeric
+ * service: an all-digits port above 65535 went through
+ * atoi and the uint16_t cast wrapped it (65536 became
+ * port 0, 99999 became 34463) and loopback success
+ * returned, although a port number is 0..65535 and an
+ * out-of-range numeric service is EAI_NONAME/
+ * WSAHOST_NOT_FOUND(11001). A non-numeric service
+ * (name lookup, exact prior) and a numeric value in
+ * 0..65535 are exact prior; a numeric value above
+ * 65535 is not ok and must fail 11001 before any
+ * alloc. The caller caps accumulation above 65535 so
+ * long digit strings cannot overflow. */
+static inline int ac4_metal_getaddrinfo_port_ok(
+        int service_is_numeric,int32_t port_value){
+    return !service_is_numeric||
+           (port_value>=0&&port_value<=65535); }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the

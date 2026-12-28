@@ -2397,3 +2397,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 343 local (2026-12-28) - getaddrinfo numeric-serv bound, NO IPA
 - Local only, no IPA/push. getaddrinfo AI_NUMERICSERV with service NULL/empty/non-numeric now EAI_NONAME/WSAHOST_NOT_FOUND(11001), *res cleared, before any alloc (was ignored, atoi port 0 loopback success returned); numeric service / no hints / unreadable flags word / bit clear exact prior. Host metal_backend_test PASS incl 6 phase343 asserts, bootshims syntax rc0. Storage ~91.69GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase343_local.md. (Tasked as phase342; parallel phase342 201abb3 landed first, waited and renumbered, none of its work swept.)
+
+## Phase 344 local (2026-12-28) - getaddrinfo numeric port range bound, NO IPA
+- Local only, no IPA/push. getaddrinfo all-digits service above 65535 now EAI_NONAME(11001), *res cleared, before alloc (was atoi + uint16_t cast wrapping the port, loopback success returned); non-numeric service / numeric 0..65535 exact prior. Host metal_backend_test PASS incl 6 phase344 asserts, bootshims syntax rc0. Storage ~91.69GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase344_local.md. (Tasked next after phase342; parallel phase343 ef92a6f landed first, renumbered, none of its work swept.)
