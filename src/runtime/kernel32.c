@@ -3527,7 +3527,12 @@ void ac4_k32_WriteConsoleW(Cpu*c){
     ret_stdcall(c,1,5); }
 void ac4_k32_SetConsoleCtrlHandler(Cpu*c){ ret_stdcall(c,1,2); }
 void ac4_k32_GetTimeZoneInformation(Cpu*c){ uint32_t buf=arg(c,0);
-    if(!guest_ok(c,buf,172)){ ret_stdcall(c,0xffffffffu,1); return; }
+    /* phase251: ac4_metal_timezone_info_error inlined;
+     * was TIME_ZONE_ID_INVALID with stale last-error.
+     * Readable buffer exact prior, unreadable now also
+     * ERROR_INVALID_PARAMETER(87), nothing written. */
+    if(!guest_ok(c,buf,172)){ set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0xffffffffu,1); return; }
     memset(c->mem+buf,0,172);
     guest_put_wstr(c,buf+4,"UTC",32); guest_put_wstr(c,buf+84,"UTC",32);
     ret_stdcall(c,1,1); /* TIME_ZONE_ID_STANDARD, bias 0 */ }

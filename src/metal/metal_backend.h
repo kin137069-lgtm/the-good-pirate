@@ -2877,6 +2877,15 @@ static inline int ac4_metal_virtual_alloc_type_ok(
         uint32_t type){
     return (type&0x83000u)!=0u&&
            (type&~0x21783000u)==0u; }
+/* Phase251: GetTimeZoneInformation returned
+ * TIME_ZONE_ID_INVALID(0xffffffff) for an unreadable
+ * 172B buffer but never set last-error, so GetLastError
+ * reported a stale code. Documented failure is that
+ * return plus extended error info; a readable buffer
+ * (success) exact prior, no error written. */
+static inline uint32_t ac4_metal_timezone_info_error(
+        int readable){
+    return readable?0u:87u; }
 /* Phase244: HeapAlloc/Free/ReAlloc/Size likewise never
  * read the heap handle; same issued-heap set as phase243
  * (ac4_metal_heap_handle_ok below) now gates all four,
