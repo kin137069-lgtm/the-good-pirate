@@ -5149,6 +5149,17 @@ void ac4_boot_WSASendTo(Cpu*c){
     if(arg(c,6)&&!gok(c,arg(c,5),arg(c,6))){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,SOCKET_ERROR,9); return; }
+    /* phase300: ac4_metal_wsa_sendto_buffers_ok inlined;
+     * arg1/arg2 lpBuffers/dwBufferCount declared array
+     * (8-byte WSABUF entries) was never checked, then
+     * WSAENETDOWN returned. count 0 / fully readable
+     * array exact prior; nonzero count whose array does
+     * not fit guest (incl count*8 overflow) WSAEFAULT
+     * before any write (gok rejects NULL and overflow). */
+    if(arg(c,2)&&(arg(c,2)>0x1fffffffu||
+                  !gok(c,arg(c,1),arg(c,2)*8u))){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,9); return; }
     if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),0); /* bytes sent */
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,9); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
