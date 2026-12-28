@@ -3022,6 +3022,16 @@ static inline int ac4_metal_semaphore_prev_ok(
 static inline int ac4_metal_create_thread_id_ok(
         uint32_t tidp,int out_ok){
     return !tidp||out_ok; }
+/* Phase265: GetFileSize silently skipped a non-NULL
+ * lpFileSizeHigh that does not fit guest memory, then
+ * returned the low size with ERROR_SUCCESS, so the
+ * caller never got the high size it asked for (same
+ * optional-out pattern phases263/264 fixed). NULL
+ * (documented optional) and a readable 4-byte out are
+ * exact prior; a non-NULL unreadable out is not ok. */
+static inline int ac4_metal_file_size_high_ok(
+        uint32_t highp,int out_ok){
+    return !highp||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */

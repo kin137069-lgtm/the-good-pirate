@@ -817,3 +817,6 @@ ReleaseSemaphore previous-count out bound (non-NULL unreadable lpPreviousCount n
 
 ## Phase 264 local status (2026-12-28)
 CreateThread thread-id out bound (non-NULL unreadable lpThreadId now NULL/87, no thread created, was skipped then handle returned), NULL/readable/creation-failure exact prior, local only NO IPA/push. Host test PASS incl 5 phase264 asserts, kernel32 syntax rc0, storage ~91.62GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase264_local.md.
+
+## Phase 265 local status (2026-12-28)
+GetFileSize file-size-high out bound (non-NULL unreadable lpFileSizeHigh now INVALID_FILE_SIZE/87, was skipped then low size + ERROR_SUCCESS), NULL/readable/bad-handle/size-failure exact prior, local only NO IPA/push. Host test PASS incl 5 phase265 asserts, kernel32 syntax rc0, storage ~91.62GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase265_local.md.

@@ -1779,6 +1779,16 @@ void ac4_k32_GetFileSize(Cpu*c){
     int64_t sz=file_size_of(hd->f);
     pthread_mutex_unlock(hd->flock); file_unpin(hd);
     if(sz<0){ set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0xffffffffu,2); return; }
+    /* phase265: ac4_metal_file_size_high_ok inlined; was
+     * silently skipping a non-NULL unreadable
+     * lpFileSizeHigh, then returning the low size with
+     * ERROR_SUCCESS. NULL and readable outs exact prior;
+     * non-NULL unreadable now INVALID_FILE_SIZE/87.
+     * Checked after bad-handle (6) and size failure (87)
+     * so those errors stay exact; nothing written. */
+    if(highp&&!guest_ok(c,highp,4)){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0xffffffffu,2); return; }
     if(guest_ok(c,highp,4)) mem_w32(c,highp,(uint32_t)((uint64_t)sz>>32));
     set_err(c,ERR_SUCCESS);
     ret_stdcall(c,(uint32_t)sz,2);
