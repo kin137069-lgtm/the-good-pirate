@@ -2327,6 +2327,16 @@ int main(void){
  assert(ac4_metal_store_learned(5));
  assert(!ac4_metal_stencil_dc_learned(1));
  assert(ac4_metal_stencil_dc_learned(2));
+ /* Phase356 depth-unused: disabled/ALWAYS+nowrite never
+  * consume loaded depth; write or compare 2..7 does. */
+ assert(!ac4_metal_depth_used(0,1,2)); /* disabled */
+ assert(!ac4_metal_depth_used(1,0,8)); /* ALWAYS, no write */
+ assert(!ac4_metal_depth_used(1,0,0)); /* default ALWAYS */
+ assert(ac4_metal_depth_used(1,1,8));  /* writes depth */
+ assert(ac4_metal_depth_used(1,0,2));  /* LESS reads depth */
+ assert(ac4_metal_depth_used(1,0,7));  /* GEQUAL reads */
+ assert(!ac4_metal_depth_dc_learned(1));
+ assert(ac4_metal_depth_dc_learned(2));
  assert(ac4_metal_sample_mask_class(0xffffffffu)==0);
  assert(ac4_metal_sample_mask_class(0)==1);
  assert(ac4_metal_sample_mask_class(0x5)==2);

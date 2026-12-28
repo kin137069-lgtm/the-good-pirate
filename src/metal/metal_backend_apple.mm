@@ -418,6 +418,11 @@ struct Global {
     std::unordered_set<uint64_t> stencil_dc_blacklist; /* phase229 */
     bool pass_stencil_used=false, pass_stencil_dc=false,
          pass_has_stencil=false;
+    /* Phase356: depth-unused sig learning, mirror stencil. */
+    std::unordered_map<uint64_t, uint32_t> depth_unused_streak;
+    std::unordered_set<uint64_t> depth_dc_sigs;
+    std::unordered_set<uint64_t> depth_dc_blacklist;
+    bool pass_depth_used=false, pass_depth_dc=false;
     /* 1.00 bind-plan skip: last identical declared-bind hash
      * in the live encoder (cleared in end_encoders) + res
      * generation bumped on release (handle-reuse guard). */
@@ -892,6 +897,34 @@ void end_encoders() {
         }
         G.pass_has_stencil = G.pass_stencil_used =
             G.pass_stencil_dc = false;
+        /* Phase356 depth-unused sig learning (x2, mirror
+         * stencil; contradiction blacklists permanently,
+         * phase229 contract). */
+        if (G.pass_sig && G.pass_has_ds && G.pass_draws) {
+            if (G.pass_depth_used) {
+                if (G.depth_dc_sigs.erase(G.pass_sig)) {
+                    if (G.depth_dc_blacklist.size() > 4096)
+                        G.depth_dc_blacklist.clear();
+                    G.depth_dc_blacklist.insert(G.pass_sig);
+                    G.stats.depth_unlearned++; }
+                G.depth_unused_streak[G.pass_sig] = 0;
+            } else {
+                if (G.depth_unused_streak.size() > 4096) {
+                    G.depth_unused_streak.clear();
+                    G.depth_dc_sigs.clear();
+                }
+                uint32_t st = ++G.depth_unused_streak[G.pass_sig];
+                if (ac4_metal_depth_dc_learned(st) &&
+                    ac4_metal_dc_learn_ok(
+                        G.depth_dc_blacklist.count(
+                            G.pass_sig) != 0) &&
+                    !G.depth_dc_sigs.count(G.pass_sig)) {
+                    G.depth_dc_sigs.insert(G.pass_sig);
+                    G.stats.depth_learned++;
+                }
+            }
+        }
+        G.pass_depth_used = G.pass_depth_dc = false;
         G.pass_sig = 0; G.pass_dc_applied = false;
         G.pass_first_blend_off = G.pass_first_depth_off = false;
         G.pass_first_ps = 0;
@@ -2558,6 +2591,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         ac4_metal_dc_learn_ok(G.dc_blacklist.count(dc_sig) != 0);
     G.pass_has_stencil = G.pass_stencil_used =
         G.pass_stencil_dc = false; /* 1.00 */
+    G.pass_depth_used = G.pass_depth_dc = false; /* phase356 */
     id<MTLTexture> attached[8] = {}; id<MTLTexture> attached_ds = nil; /* 0.96 */
     uint32_t ncolor = 0; bool any_load = false; /* round4 */
     bool any_clear = false, has_ds = false; /* round13 */
@@ -2658,7 +2692,30 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                         std::min(G.stats.attach_bytes, sb * 2);
                 }
             }
+            /* Phase356 depth-unused sig: prior identical
+             * passes never consumed depth, so load+store of
+             * the depth plane is pure traffic. A pending
+             * depth clear vetoes (it writes depth). Pass
+             * itself is kept exactly; only attachment
+             * traffic is cut. */
             auto cl = G.clear_dsv.find(clear_key_of(eff.dsv)); /* round8 */
+            bool depth_clear = cl != G.clear_dsv.end() &&
+                ((uint32_t)cl->second[2] & 1);
+            if (depth_clear) G.pass_depth_used = true;
+            if (!depth_clear && t.sampleCount == 1 &&
+                G.depth_dc_sigs.count(dc_sig) &&
+                ac4_metal_dc_learn_ok(
+                    G.depth_dc_blacklist.count(dc_sig) != 0)) {
+                G.pass_depth_dc = true;
+                uint64_t sb = (uint64_t)t.width * t.height *
+                    bpp_for_mtl((uint32_t)t.pixelFormat);
+                G.stats.depth_dc_passes++;
+                G.stats.depth_dc_bytes += sb * 2;
+                G.stats.attach_bytes -=
+                    std::min(G.stats.attach_bytes, sb * 2);
+                G.stats.attach_store_bytes -=
+                    std::min(G.stats.attach_store_bytes, sb);
+            }
             if (cl != G.clear_dsv.end()) {
                 /* Round2: respect D3D11_CLEAR_DEPTH=1/STENCIL=2;
                  * depth-only clear must not clear stencil. */
@@ -2670,6 +2727,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     G.stats.attach_bytes -= (uint64_t)t.width *
                         t.height *
                         bpp_for_mtl((uint32_t)t.pixelFormat);
+                } else if (G.pass_depth_dc) { /* phase356 */
+                    pd.depthAttachment.loadAction =
+                        MTLLoadActionDontCare;
                 } else { pd.depthAttachment.loadAction =
                         MTLLoadActionLoad; any_load = true;
                     load_bytes += (uint64_t)t.width * t.height *
@@ -2682,13 +2742,25 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     pd.stencilAttachment.clearStencil = (uint32_t)cl->second[1];
                 }
                 G.clear_dsv.erase(cl);
+            } else if (G.pass_depth_dc) { /* phase356 */
+                pd.depthAttachment.loadAction =
+                    MTLLoadActionDontCare;
             } else { pd.depthAttachment.loadAction =
                     MTLLoadActionLoad; any_load = true;
                 load_bytes += (uint64_t)t.width * t.height *
                     bpp_for_mtl((uint32_t)t.pixelFormat);
                 G.stats.attach_load_bytes += (uint64_t)t.width *
                     t.height * bpp_for_mtl((uint32_t)t.pixelFormat); }
-            { /* 1.00 learned depth store DontCare */
+            if (G.pass_depth_dc) { /* phase356 */
+                pd.depthAttachment.storeAction =
+                    MTLStoreActionDontCare;
+                /* Still evaluate prior pending write exactly;
+                 * eligible=false so no double DontCare. */
+                store_dc_attach(t, 1, false,
+                    (uint64_t)t.width * t.height *
+                        bpp_for_mtl((uint32_t)t.pixelFormat),
+                    false);
+            } else { /* 1.00 learned depth store DontCare */
               uint64_t sb = (uint64_t)t.width * t.height *
                   bpp_for_mtl((uint32_t)t.pixelFormat);
               if (store_dc_attach(t, 1,
@@ -3178,6 +3250,10 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
     ResPtr depth = cached_res(c.depth_res, c.depth_res_h, c.depth);
     if (depth && depth->words.size() > 3 && depth->words[3])
         G.pass_stencil_used = true; /* 1.00 stencil sig learn */
+    if (!depth || depth->words.size() <= 2 ||
+        ac4_metal_depth_used(depth->words[0], depth->words[1],
+                             depth->words[2]))
+        G.pass_depth_used = true; /* phase356: unknown = used */
     { id<MTLDepthStencilState> ds = (depth && depth->depth_state)
           ? depth->depth_state : G.default_depth;
       if (G.bc_depth != ds) { G.bc_depth = ds;

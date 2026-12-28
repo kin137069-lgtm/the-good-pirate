@@ -1227,6 +1227,17 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           bind_buf_calls, bind_tex_calls,
                           bind_samp_calls,
                           map_rename_bytes, map_backing_bytes;
+                 /* phase356 (appended): depth-unused sig
+                  * DontCare, mirror of stencil-unused.
+                  * Hamza: keep the passes, speed them up.
+                  * 1.19 census cds7807 color+DS passes,
+                  * depthoff47632 draws, depth load was
+                  * unconditional Load (clear aside) while
+                  * stencil-unused DontCare already saved
+                  * 3611 passes/793MB on a 1-byte plane;
+                  * depth plane is 4 bytes. */
+                 uint64_t depth_dc_passes, depth_dc_bytes,
+                          depth_learned, depth_unlearned;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -2693,6 +2704,20 @@ static inline int ac4_metal_store_learned(uint32_t waste_streak){
  * draws never enable stencil (and no stencil clear) does
  * not consume loaded stencil, so load+store DontCare. */
 static inline int ac4_metal_stencil_dc_learned(uint32_t unused_streak){
+    return unused_streak>=2; }
+/* Phase356 depth-unused sig learning: same x2 rule as
+ * stencil. A draw consumes loaded depth iff depth test is
+ * enabled and it either writes depth or compares against
+ * the loaded value (D3D11 func 2..7; 8=ALWAYS and disabled
+ * never read it, write is gated by enable in
+ * make_depth_state). A pass whose draws never consume
+ * depth (and no depth clear) does not need the depth
+ * plane loaded or stored: load+store DontCare, every
+ * pass kept, only its attachment traffic cut. */
+static inline int ac4_metal_depth_used(uint32_t enable,
+        uint32_t write_mask, uint32_t func){
+    return enable&&(write_mask||(func>=2&&func<=7)); }
+static inline int ac4_metal_depth_dc_learned(uint32_t unused_streak){
     return unused_streak>=2; }
 /* Phase229 (1.18 pics/logs): learned DontCare thrashed in the
  * scene (dc learn1125/unlearn1023, store learn1066/unlearn997,

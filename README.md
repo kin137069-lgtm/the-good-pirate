@@ -1090,3 +1090,6 @@ gethostbyname empty-name bound (empty name string now WSAHOST_NOT_FOUND 11001 re
 
 ## Phase 355 status (2026-12-28)
 1.19 verdict: some improvement (Hamza), menu 33fps, clean UBISOFT Presents, one good scene frame, blocks/grey/torn remain scene 2-5.5fps. Logs: DontCare unlearns collapsed (dc0/storedc4/stencil0 vs 1023/997/1063 in 1.18) so phase229 KEPT/guarded, not undone; err10-13/disc37/tornskip25 worse, worst CB gpu7761ms. No code change, NO IPA/push, storage ~91.70GB/100GB. See build/boot/phase355_119verdict.md.
+
+## Phase 356 local status (2026-12-28)
+Keep the passes, speed them up (Hamza): depth-unused sig DontCare mirroring stencil-unused (depth load was unconditional Load in DS passes; 1.19 cds7807, depthoff47632, stencildc saved 793MB on 1-byte plane, depth is 4 bytes). No pass removed/merged/skipped, phase229 guarded, host test PASS incl 8 phase356 asserts, storage ~91.70GB/100GB, NO IPA/push, phone unproven. See build/boot/phase356_local.md.
