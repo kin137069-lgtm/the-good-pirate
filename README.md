@@ -1157,3 +1157,6 @@ Keep the passes, speed them up (Hamza, test IPA at phase380): overflow-chunk bin
 
 ## Phase 378 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, test IPA at phase380): per-PS census slot cache (note_scene_draw unordered_map operator[] per encoded draw -> node pointer cached in the shader Res, gen-bumped on the >8192 clear, miss exact prior), identical census values, counter pscensus. No pass removed, phase229/356-377 guarded, host PASS incl 4 asserts, shim syntax 21->21 zero new, storage ~92.07GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase378_local.md.
+
+## Phase 379 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, test IPA at phase380): recorded-key cache (per draw/dispatch non-consecutive pipeline repeats re-hashed the 56B key inside rec_key_set.insert + set probe; now caller hashes once, direct-mapped 256-entry cache keyed by that hash, filled only post-insert, set never erased, miss exact prior), identical recorded set/order, counter reckey. No pass removed, phase229/356-378 guarded, host PASS incl 6 asserts, shim syntax 21->21 zero new, storage ~92.07GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase379_local.md.

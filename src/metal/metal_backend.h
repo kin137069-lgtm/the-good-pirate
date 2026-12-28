@@ -1422,6 +1422,11 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase378: per-PS census slot cache */
                  uint64_t ps_census_cache_hits,
                           ps_census_cache_miss;
+                 /* phase379: PS UAV plan skip on bind-plan hit */
+                 uint64_t uav_plan_skip, uav_plan_miss;
+                 /* phase379: recorded-key cache */
+                 uint64_t rec_key_cache_hits,
+                          rec_key_cache_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4968,10 +4973,38 @@ static inline int ac4_metal_tex_read_cache_hit(
  * before clearing, so a gen match can never deref a
  * cleared node. Cached fnv must match too (fnv is set
  * at create, never mutated, grep-proven). */
+/* phase379: PS UAV plan skip. Only on a bind-plan hit
+ * (live encoder, res_gen unchanged) with identical PS
+ * identity + all 15 OM UAV handles as the last encoded
+ * UAV block: encoder desired state already holds exactly
+ * those tex/buf/placeholder binds (bc-cache), and
+ * note_tex_read repeats in one encoder are idempotent
+ * (phase119). Any change = exact prior loop. */
+static inline int ac4_metal_uav_plan_hit(
+        int bp_hit,int valid,int ps_same,int handles_same,
+        uint64_t cached_gen,uint64_t gen){
+    return bp_hit&&valid&&ps_same&&handles_same&&
+           cached_gen==gen; }
 static inline int ac4_metal_ps_census_cache_hit(
         int slot_nonnull,uint32_t cached_fnv,uint32_t fnv,
         uint64_t cached_gen,uint64_t gen){
     return slot_nonnull&&cached_fnv==fnv&&cached_gen==gen; }
+/* phase379: recorded pipeline-key cache slot/hit.
+ * Direct-mapped 256 entries keyed by the pipeline-key
+ * hash the caller already computed for pipelines.find;
+ * a slot is filled only after rec_key_set.insert
+ * confirms the key recorded, and that set is never
+ * erased/cleared (grep-proven: insert + reads only),
+ * so a hit key is recorded forever and skipping the
+ * insert (second hash + set probe per draw/dispatch)
+ * is exact. Full-key memcmp guards hash collisions. */
+static inline uint32_t ac4_metal_rec_key_cache_slot(
+        uint64_t h){
+    return (uint32_t)((h^(h>>16))&255u); }
+static inline int ac4_metal_rec_key_cache_hit(
+        int valid,uint64_t cached_hash,uint64_t hash,
+        int key_eq){
+    return valid&&cached_hash==hash&&key_eq; }
 /* phase377: overflow-chunk bind verdict cache slot/hit.
  * Direct-mapped 256 entries keyed by buffer pointer;
  * membership gen bumps on chunk push/erase (the only

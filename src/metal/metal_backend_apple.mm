@@ -519,6 +519,12 @@ struct Global {
      * generation bumped on release (handle-reuse guard). */
     uint64_t bind_plan_hash=0, res_gen=1, bind_plan_gen=0;
     bool bind_plan_valid=false;
+    /* phase379: last PS UAV block snapshot (live encoder
+     * only, cleared with bind_plan in end_encoders). */
+    Ac4MetalHandle uav_plan_h[15] = {};
+    const void *uav_plan_ps = nullptr;
+    uint64_t uav_plan_gen = 0;
+    bool uav_plan_valid = false;
     std::atomic<uint64_t> q_keys[8]{};
     std::atomic<uint64_t> q_fault_keys[8]{};
     std::atomic<uint32_t> q_fault_n[8]{};
@@ -542,6 +548,12 @@ struct Global {
         const Ac4PipelineKey &b) const {
         return !memcmp(&a, &b, sizeof a); } };
     std::unordered_set<Ac4PipelineKey, PipeKeyHash, PipeKeyEq> rec_key_set;
+    /* phase379: direct-mapped recorded-key cache in front
+     * of rec_key_set (filled only post-insert, set never
+     * erased, so hits are recorded forever). */
+    Ac4PipelineKey rec_key_cache[256] = {};
+    uint64_t rec_key_cache_hash[256] = {};
+    bool rec_key_cache_valid[256] = {};
     uint64_t pipe_tick = 0, evictions = 0;
     /* pending clears, keyed by view/swap handle */
     /* Round8: key = resource+mip+slice (was resource alone:
@@ -872,16 +884,35 @@ uint32_t hash_words(const uint32_t *w, size_t n, uint32_t seed = 2166136261u) {
     for (size_t i = 0; i < n; i++) { h ^= w[i]; h *= 16777619u; h ^= h >> 13; }
     return h ? h : 1;
 }
-void record_pipeline_key(const Ac4PipelineKey &k) {
+void record_pipeline_key(const Ac4PipelineKey &k, uint64_t h) {
     /* Phase88 O(1) exact dedup (see rec_key_set); same recorded
      * set/order/cap as the old linear scan, no behaviour change.
      * Round3: consecutive draws repeat the same key; last-key
-     * memcmp skips the set insert attempt (hash+probe/draw). */
+     * memcmp skips the set insert attempt (hash+probe/draw).
+     * Phase379: non-consecutive repeats (alternating pipelines
+     * every draw/dispatch) still paid a second full key hash
+     * inside insert plus a set probe, although the caller
+     * already hashed the key for pipelines.find and recorded
+     * keys are never erased. Direct-mapped slot cache keyed
+     * by that hash; hit skips insert exactly, miss is exact
+     * prior insert + slot fill. Cap check stays first. */
     if (G.rec_keys.size() >= 8192) return;
     static Ac4PipelineKey last{}; static bool last_valid = false;
     if (last_valid && !memcmp(&last, &k, sizeof k)) return;
     last = k; last_valid = true;
+    uint32_t slot = ac4_metal_rec_key_cache_slot(h);
+    int key_eq = G.rec_key_cache_valid[slot] &&
+        G.rec_key_cache_hash[slot] == h &&
+        !memcmp(&G.rec_key_cache[slot], &k, sizeof k);
+    if (ac4_metal_rec_key_cache_hit(
+            G.rec_key_cache_valid[slot],
+            G.rec_key_cache_hash[slot], h, key_eq)) {
+        G.stats.rec_key_cache_hits++; return; }
+    G.stats.rec_key_cache_miss++;
     if (G.rec_key_set.insert(k).second) G.rec_keys.push_back(k);
+    G.rec_key_cache[slot] = k;
+    G.rec_key_cache_hash[slot] = h;
+    G.rec_key_cache_valid[slot] = true;
 }
 uint32_t bpp_for_mtl(uint32_t fmt) {
     switch (fmt) {
@@ -1206,6 +1237,7 @@ void end_encoders() {
     G.bc_valid = false; /* phase72: bindings die with the encoder */
     G.cc_valid = false; /* phase360: compute binds likewise */
     G.bind_plan_valid = false; /* 1.00 */
+    G.uav_plan_valid = false; /* phase379 */
     @try { if (G.renc) [G.renc endEncoding]; }
     @catch (NSException *e) { fprintf(stderr,"[metal] renc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
     G.renc = nil; G.pass_nrtv = 0; G.pass_dsv = 0;
@@ -2533,8 +2565,8 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
         id<MTLFunction> vs, id<MTLFunction> ps, const BlendParsed *blend,
         uint32_t sample_count, const VtxLayout *vl,
         bool sync_compile = false, bool from_bake = false) {
-    record_pipeline_key(key); /* phase 29 */
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
+    record_pipeline_key(key, h); /* phase 29/379 */
     auto it = G.pipelines.find(h);
     if (it != G.pipelines.end() && it->second.rps) {
         it->second.last_use = ++G.pipe_tick;
@@ -2618,8 +2650,8 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
 id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn,
         bool sync_compile = false) {
     Ac4PipelineKey key{}; key.cs_fnv = cs_fnv;
-    record_pipeline_key(key); /* phase 29 */
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
+    record_pipeline_key(key, h); /* phase 29/379 */
     auto it = G.pipelines.find(h);
     if (it != G.pipelines.end() && it->second.cps) {
         it->second.last_use = ++G.pipe_tick; return it->second.cps;
@@ -4239,6 +4271,19 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         G.bind_plan_gen = G.res_gen; G.bind_plan_valid = true; }
     } /* !bp_hit */
     { const ResPtr &psh = psh_in; /* phase93, round3 hoist */
+    /* phase379: identical PS + OM UAV handles on a
+     * bind-plan hit = encoder already holds these binds;
+     * skip the 15-slot loop + class scan exact-state. */
+    bool uav_same = G.uav_plan_valid;
+    if (uav_same) for (int s379 = 0; s379 < 15; s379++)
+        if (G.uav_plan_h[s379] != c.om_uav[s379]) {
+            uav_same = false; break; }
+    if (ac4_metal_uav_plan_hit(bp_hit, G.uav_plan_valid,
+            G.uav_plan_ps == (const void*)psh.get(),
+            uav_same, G.uav_plan_gen, G.res_gen)) {
+        G.stats.uav_plan_skip++;
+    } else {
+    G.stats.uav_plan_miss++;
     for (int slot = 0; slot < 15; slot++) { /* PS UAVs: tex idx<31 */
         if (psh && psh->slots_parsed &&
             !(psh->slot_tex_mask & (1u << (16 + slot))) &&
@@ -4325,6 +4370,12 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             }
         }
       } }
+    for (int s379 = 0; s379 < 15; s379++)
+        G.uav_plan_h[s379] = c.om_uav[s379];
+    G.uav_plan_ps = (const void*)psh.get();
+    G.uav_plan_gen = G.res_gen;
+    G.uav_plan_valid = true;
+    } /* phase379 !uav_plan_hit */
     }
     uint32_t used19 = 0;
     { /* Round19 layout-used VB slots: an unbound/oob slot
