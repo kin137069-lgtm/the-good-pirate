@@ -1148,3 +1148,6 @@ Keep the passes, speed them up (Hamza, test IPA at phase380): layout guard/used 
 
 ## Phase 375 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, test IPA at phase380): GS/HS shader Res cache (per GS-bound draw find_res x2 -> round14 shader_res[6] direct slot read, cleared release/replace; raster first-draw via raster_res), identical fnv/census, counter gshs. No pass removed, phase229/356-374 guarded, host PASS incl 4 asserts, storage ~92.06GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase375_local.md.
+
+## Phase 376 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, test IPA at phase380): shader class-slot mask cache (class_tex_owned/bind_srv_sampler/CS scan linear-scanned up to 5 class vectors + cmp per slot per draw/dispatch; now depth/cmp/tex3d/ms/cube/array masks lazy-cached in the shader Res, invalidated at parse/restore, placeholder checks fresh), identical verdicts/binds, counter classmask. No pass removed, phase229/356-375 guarded, host PASS incl 8 asserts, shim syntax 21->21 zero new, storage ~92.06GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase376_local.md.

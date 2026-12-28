@@ -1410,6 +1410,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase375: GS/HS shader Res cache */
                  uint64_t gshs_cache_hits,
                           gshs_cache_miss;
+                 /* phase376: shader class-slot mask cache */
+                 uint64_t class_mask_cache_hits,
+                          class_mask_cache_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4924,6 +4927,17 @@ static inline uint32_t ac4_metal_guard_append_next(
 static inline uint32_t ac4_metal_guard_used_update(
         uint32_t mask,uint32_t slot){
     return mask|(1u<<ac4_metal_guard_slot(slot)); }
+/* phase376: shader class-slot mask add/has. Parse bounds
+ * tex class slots to 0..30 and cmp sampler slots to
+ * 0..15, restore copies parse output, so every vector
+ * entry fits a uint32 mask bit; out-of-range add/query
+ * is a no-op/0, exact for every reachable slot. */
+static inline uint32_t ac4_metal_class_mask_add(
+        uint32_t mask,int slot){
+    return (slot>=0&&slot<32)?mask|(1u<<(uint32_t)slot):mask; }
+static inline int ac4_metal_class_mask_has(
+        uint32_t mask,int slot){
+    return slot>=0&&slot<32&&((mask>>(uint32_t)slot)&1u); }
 static inline int ac4_metal_fetch_oob(
         int64_t lo,int64_t hi,uint64_t capacity){
     /* hi exclusive */

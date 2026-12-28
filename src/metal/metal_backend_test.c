@@ -3116,5 +3116,14 @@ int main(void){
  assert(ac4_metal_stage_res_hit(7,8)==0);
  assert(ac4_metal_stage_res_hit(0,0)==0);
  assert(ac4_metal_stage_res_hit(7,0)==0);
+ /* phase376 class-slot mask add/has */
+ assert(ac4_metal_class_mask_add(0,15)==(1u<<15));
+ assert(ac4_metal_class_mask_add(1u<<15,30)==((1u<<15)|(1u<<30)));
+ assert(ac4_metal_class_mask_add(0,-1)==0);
+ assert(ac4_metal_class_mask_add(0,32)==0);
+ assert(ac4_metal_class_mask_has((1u<<15)|(1u<<30),30)==1);
+ assert(ac4_metal_class_mask_has(1u<<15,14)==0);
+ assert(ac4_metal_class_mask_has(0xffffffffu,-1)==0);
+ assert(ac4_metal_class_mask_has(0xffffffffu,32)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

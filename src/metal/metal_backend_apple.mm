@@ -188,6 +188,13 @@ struct Res {
     uint32_t guard_need_v[16] = {}, guard_need_i[16] = {},
              guard_step_i[16] = {}, guard_used_mask = 0;
     bool guard_valid = false;
+    /* Phase376 class-slot mask cache (372 class):
+     * depth/cmp/tex3d/ms/cube/array slot masks derived
+     * from the class vectors; invalidated at the only
+     * two vector-mutation sites (parse clear, meta
+     * restore assign), dies with the Res. */
+    uint32_t class_slot_mask[6] = {};
+    bool class_mask_valid = false;
     id<MTLDepthStencilState> depth_state = nil;
     id<MTLSamplerState> sampler_state = nil;
     /* constant-buffer ring binding recorded at Unmap */
@@ -1834,6 +1841,7 @@ bool load_shader_function(ResPtr r) {
              * The BGRA placeholder + default sampler at a used
              * depth slot is a Metal validation-abort class, newly
              * reachable now that sample_compare shaders compile. */
+            r->class_mask_valid = false; /* phase376 */
             r->depth_tex_slots.clear(); r->cmp_sampler_slots.clear();
             r->tex3d_tex_slots.clear(); /* phase76 */
             r->ms_tex_slots.clear(); r->cube_tex_slots.clear();
@@ -1970,6 +1978,7 @@ void restore_shader_meta(ResPtr r) {
     if (r->meta_restored_once) return;
     r->meta_restored_once = true;
     r->placeholder = G.fn_is_placeholder[r->fnv];
+    r->class_mask_valid = false; /* phase376 */
     r->depth_tex_slots = G.depth_slots_by_fnv[r->fnv];
     r->cmp_sampler_slots = G.cmp_slots_by_fnv[r->fnv];
     r->tex3d_tex_slots = G.tex3d_slots_by_fnv[r->fnv];
@@ -3336,21 +3345,44 @@ NSUInteger buf_view_offset(Ac4MetalHandle h, id<MTLBuffer> b) {
  * placeholder first only churned the bc-cache (2 encodes/draw/
  * slot, never cache-stable). Skip generic there; final bound
  * state identical, fault guard intact. */
-bool slot_in(const std::vector<int> &v, int slot) {
-    for (int x : v) if (x == slot) return true;
-    return false;
+/* Phase376: class-slot masks lazy-cached in the shader
+ * Res (was up to 5 linear vector scans per unbound/
+ * wrong-class slot per draw/dispatch in class_tex_owned,
+ * bind_srv_sampler and the CS placeholder scan).
+ * Placeholder existence still read fresh per call, so
+ * verdicts are identical; fill invalidated at parse
+ * clear + meta restore, the only vector mutations. */
+const uint32_t *ensure_class_masks(const ResPtr &sh) {
+    if (!sh) return nullptr;
+    if (ac4_metal_derived_cache_hit(sh->class_mask_valid)) {
+        G.stats.class_mask_cache_hits++;
+        return sh->class_slot_mask; }
+    G.stats.class_mask_cache_miss++;
+    const std::vector<int> *vecs[6] = {
+        &sh->depth_tex_slots, &sh->cmp_sampler_slots,
+        &sh->tex3d_tex_slots, &sh->ms_tex_slots,
+        &sh->cube_tex_slots, &sh->array_tex_slots};
+    for (int i = 0; i < 6; i++) {
+        uint32_t m = 0;
+        for (int slot : *vecs[i])
+            m = ac4_metal_class_mask_add(m, slot);
+        sh->class_slot_mask[i] = m;
+    }
+    sh->class_mask_valid = true;
+    return sh->class_slot_mask;
 }
 bool class_tex_owned(const ResPtr &sh, int slot) {
     if (!sh || sh->placeholder) return false;
-    if (slot_in(sh->depth_tex_slots, slot) && G.placeholder_depth_tex)
+    const uint32_t *m = ensure_class_masks(sh);
+    if (ac4_metal_class_mask_has(m[0], slot) && G.placeholder_depth_tex)
         return true;
-    if (slot_in(sh->tex3d_tex_slots, slot) && G.placeholder_tex3d)
+    if (ac4_metal_class_mask_has(m[2], slot) && G.placeholder_tex3d)
         return true;
-    if (slot_in(sh->ms_tex_slots, slot) && G.placeholder_ms_tex)
+    if (ac4_metal_class_mask_has(m[3], slot) && G.placeholder_ms_tex)
         return true;
-    if (slot_in(sh->cube_tex_slots, slot) && G.placeholder_cube_tex)
+    if (ac4_metal_class_mask_has(m[4], slot) && G.placeholder_cube_tex)
         return true;
-    if (slot_in(sh->array_tex_slots, slot) && G.placeholder_array_tex)
+    if (ac4_metal_class_mask_has(m[5], slot) && G.placeholder_array_tex)
         return true;
     return false;
 }
@@ -3582,6 +3614,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
      * prior encoder state there cannot fault. Unparsed shader
      * keeps exact prior full scan. */
     bool parsed = sh && sh->slots_parsed;
+    const uint32_t *cmask = ensure_class_masks(sh); /* phase376 */
     /* 0.93 bind plan: declared-slot iteration only. */
     /* 0.95: tex bits 16-30 are PS UAVs, owned by the UAV loop
      * below; leaking them here bound placeholder then real UAV
@@ -3604,17 +3637,17 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
              * class placeholder loop; skip guest bind, same final. */
             bool wrong_class = false;
             if (t && sh && !sh->placeholder) {
-                if (slot_in(sh->depth_tex_slots, slot) &&
+                if (ac4_metal_class_mask_has(cmask[0], slot) &&
                     !is_depth_fmt((uint32_t)t.pixelFormat)) wrong_class = true;
-                else if (slot_in(sh->tex3d_tex_slots, slot) &&
+                else if (ac4_metal_class_mask_has(cmask[2], slot) &&
                     t.textureType != MTLTextureType3D) wrong_class = true;
-                else if (slot_in(sh->ms_tex_slots, slot) &&
+                else if (ac4_metal_class_mask_has(cmask[3], slot) &&
                     t.textureType != MTLTextureType2DMultisample &&
                     t.textureType != MTLTextureType2DMultisampleArray) wrong_class = true;
-                else if (slot_in(sh->cube_tex_slots, slot) &&
+                else if (ac4_metal_class_mask_has(cmask[4], slot) &&
                     t.textureType != MTLTextureTypeCube &&
                     t.textureType != MTLTextureTypeCubeArray) wrong_class = true;
-                else if (slot_in(sh->array_tex_slots, slot) &&
+                else if (ac4_metal_class_mask_has(cmask[5], slot) &&
                     t.textureType != MTLTextureType2DArray &&
                     t.textureType != MTLTextureType2DMultisampleArray) wrong_class = true;
             }
@@ -3646,7 +3679,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
         samp_mask &= samp_mask - 1;
         ResPtr s = sampler_res_of(c, stage, slot); /* phase365 */
         bool cmp_owned = sh && !sh->placeholder &&
-            slot_in(sh->cmp_sampler_slots, slot) &&
+            ac4_metal_class_mask_has(cmask[1], slot) &&
             G.placeholder_cmp_sampler &&
             !(s && s->sampler_state && s->sampler_comparison);
         if (cmp_owned) continue; /* 0.96 class loop binds it */
@@ -5327,12 +5360,13 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     {
         if (cs->bufinfo_count) buf_bound |= (1u << 30);
         if (cs->buf_lens) buf_bound |= (1u << 15);
-        auto class_owned = [&](int slot)->bool{
-            return slot_in(cs->depth_tex_slots, slot) ||
-                   slot_in(cs->tex3d_tex_slots, slot) ||
-                   slot_in(cs->ms_tex_slots, slot) ||
-                   slot_in(cs->cube_tex_slots, slot) ||
-                   slot_in(cs->array_tex_slots, slot); };
+        const uint32_t *cmask = ensure_class_masks(cs);
+        auto class_owned = [&](int slot)->bool{ /* phase376 */
+            return ac4_metal_class_mask_has(cmask[0], slot) ||
+                   ac4_metal_class_mask_has(cmask[2], slot) ||
+                   ac4_metal_class_mask_has(cmask[3], slot) ||
+                   ac4_metal_class_mask_has(cmask[4], slot) ||
+                   ac4_metal_class_mask_has(cmask[5], slot); };
         if (G.placeholder_buf) {
             uint32_t m = ac4_metal_cs_placeholder_mask(
                 cs->slot_buf_mask, buf_bound, cs->slots_parsed,
@@ -5357,7 +5391,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                 cs->slot_samp_mask, samp_bound,
                 cs->slots_parsed, 0xffffu);
             while (m) { int i = __builtin_ctz(m); m &= m - 1;
-                if (slot_in(cs->cmp_sampler_slots, i)) continue;
+                if (ac4_metal_class_mask_has(cmask[1], i)) continue;
                 if (cc_set_samp(enc, G.default_sampler,
                                 (NSUInteger)i)) {
                     G.stats.cs_ph_binds++;
