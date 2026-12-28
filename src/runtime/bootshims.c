@@ -5458,8 +5458,15 @@ void ac4_boot_WSASendTo(Cpu*c){
     if(arg(c,7)&&!gok(c,arg(c,7),4)){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,SOCKET_ERROR,9); return; }
-    if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),0); /* bytes sent */
+    /* phase332: ac4_metal_wsa_sendrecv_ready_ok
+     * inlined; bytes-sent zero was written before
+     * wsa_ready, so uninitialised still wrote the
+     * out then failed 10093 (pointer checks above
+     * keep precedence). Initialised exact prior;
+     * uninitialised fails 10093, nothing written.
+     * Same bound on WSARecvFrom below. */
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,9); return; }
+    if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),0); /* bytes sent */
     wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
 void ac4_boot_WSARecvFrom(Cpu*c){
     /* phase279: ac4_metal_wsa_recvfrom_bytes_ok inlined;
@@ -5517,8 +5524,10 @@ void ac4_boot_WSARecvFrom(Cpu*c){
     if(arg(c,7)&&!gok(c,arg(c,7),4)){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,SOCKET_ERROR,9); return; }
-    if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),0); /* bytes recvd */
+    /* phase332: same sendrecv-ready bound as
+     * WSASendTo above, before any write. */
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,9); return; }
+    if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),0); /* bytes recvd */
     wsa_error=10050; ret_s(c,SOCKET_ERROR,9); }
 void ac4_boot_WSOCK32_Ordinal22(Cpu*c){ /* shutdown */
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,2); return; }

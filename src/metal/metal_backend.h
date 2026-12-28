@@ -3857,6 +3857,19 @@ static inline int ac4_metal_wsa_wait_events_ready_ok(
 static inline int ac4_metal_wsa_overlapped_ready_ok(
         int refcount){
     return refcount>0; }
+/* Phase332: WSASendTo/WSARecvFrom wrote the
+ * bytes-sent/received zero BEFORE wsa_ready, so
+ * before any successful WSAStartup (or after the
+ * last WSACleanup) the out was still written and
+ * only then WSANOTINITIALISED(10093) returned
+ * (pointer checks phases278-309 keep precedence),
+ * although nothing may be written then. A
+ * positive startup refcount is exact prior;
+ * zero/negative is not ok and must fail
+ * WSANOTINITIALISED writing nothing. */
+static inline int ac4_metal_wsa_sendrecv_ready_ok(
+        int refcount){
+    return refcount>0; }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the
