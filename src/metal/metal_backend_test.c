@@ -947,6 +947,15 @@ int main(void){
  assert(ac4_metal_heap_handle_ok(0,0x00ac4000u,2)==0);
  assert(ac4_metal_heap_handle_ok(0x00ac4001u,0x00ac4000u,2)==0);
  assert(ac4_metal_heap_handle_ok(0xffffffffu,0x00ac4000u,2)==0);
+ /* phase244 heap-op handle: same issued set gates
+  * Alloc/Free/ReAlloc/Size; later created heap ok,
+  * next unissued / below-base / misaligned rejected. */
+ assert(ac4_metal_heap_handle_ok(0x00ac4500u,0x00ac4000u,6)==1);
+ assert(ac4_metal_heap_handle_ok(0x00ac4600u,0x00ac4000u,6)==0);
+ assert(ac4_metal_heap_handle_ok(0x00ac3f00u,0x00ac4000u,6)==0);
+ assert(ac4_metal_heap_handle_ok(0x00ac4080u,0x00ac4000u,6)==0);
+ assert(ac4_metal_heap_handle_ok(0x00ac4000u,0x00ac4000u,0)==0);
+ assert(ac4_metal_heap_handle_ok(0x00ac4000u,0x00ac4000u,6)==1);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

@@ -754,3 +754,6 @@ GetStringTypeW dwInfoType bound (CT_CTYPE1/2/3 only, was dwInfoType ignored, any
 
 ## Phase 243 local status (2026-12-28)
 HeapSet/QueryInformation heap handle bound (issued heaps only, was handle ignored), valid calls exact prior, local only NO IPA/push. Host test PASS incl 6 phase243 asserts, kernel32 syntax rc0, storage ~91.35GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase243_local.md.
+
+## Phase 244 local status (2026-12-28)
+HeapAlloc/Free/ReAlloc/Size heap handle bound (issued heaps only, was handle ignored), valid calls exact prior, local only NO IPA/push. Host test PASS incl 6 phase244 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase244_local.md.

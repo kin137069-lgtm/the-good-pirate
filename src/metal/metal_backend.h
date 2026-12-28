@@ -2817,6 +2817,10 @@ static inline int ac4_metal_valid_locale_flags_ok(
 static inline int ac4_metal_free_library_ok(
         uint32_t handle){
     return handle!=0u; }
+/* Phase244: HeapAlloc/Free/ReAlloc/Size likewise never
+ * read the heap handle; same issued-heap set as phase243
+ * (ac4_metal_heap_handle_ok below) now gates all four,
+ * valid issued-heap calls exact prior. */
 /* Phase243: HeapSet/QueryInformation never read the
  * heap handle, so NULL/garbage/unissued heaps succeeded.
  * Issued heaps are base+0x100*k for k<next_heap
