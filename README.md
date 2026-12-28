@@ -757,3 +757,6 @@ HeapSet/QueryInformation heap handle bound (issued heaps only, was handle ignore
 
 ## Phase 244 local status (2026-12-28)
 HeapAlloc/Free/ReAlloc/Size heap handle bound (issued heaps only, was handle ignored), valid calls exact prior, local only NO IPA/push. Host test PASS incl 6 phase244 asserts, kernel32 syntax rc0, storage ~91.38GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase244_local.md.
+
+## Phase 245 local status (2026-12-28)
+HeapCreate args bound (documented flOptions only, initial<=nonzero maximum; was all args ignored), valid calls exact prior, local only NO IPA/push. Host test PASS incl 6 phase245 asserts, kernel32 syntax rc0, storage ~91.37GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase245_local.md.

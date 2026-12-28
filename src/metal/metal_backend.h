@@ -2817,6 +2817,18 @@ static inline int ac4_metal_valid_locale_flags_ok(
 static inline int ac4_metal_free_library_ok(
         uint32_t handle){
     return handle!=0u; }
+/* Phase245: HeapCreate never read any argument, so
+ * unknown flOptions bits and dwInitialSize greater than
+ * a nonzero dwMaximumSize issued a heap anyway.
+ * Documented flOptions are HEAP_NO_SERIALIZE(1),
+ * HEAP_GENERATE_EXCEPTIONS(4) and
+ * HEAP_CREATE_ENABLE_EXECUTE(0x40000); a fixed-size
+ * heap (maximum nonzero) cannot start larger than its
+ * maximum. Valid calls exact prior. */
+static inline int ac4_metal_heap_create_ok(
+        uint32_t flags,uint32_t initial,uint32_t maximum){
+    return (flags&~0x00040005u)==0u&&
+           (maximum==0u||initial<=maximum); }
 /* Phase244: HeapAlloc/Free/ReAlloc/Size likewise never
  * read the heap handle; same issued-heap set as phase243
  * (ac4_metal_heap_handle_ok below) now gates all four,

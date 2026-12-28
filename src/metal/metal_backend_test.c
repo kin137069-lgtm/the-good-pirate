@@ -956,6 +956,14 @@ int main(void){
  assert(ac4_metal_heap_handle_ok(0x00ac4080u,0x00ac4000u,6)==0);
  assert(ac4_metal_heap_handle_ok(0x00ac4000u,0x00ac4000u,0)==0);
  assert(ac4_metal_heap_handle_ok(0x00ac4000u,0x00ac4000u,6)==1);
+ /* phase245 heap-create (flags,initial,maximum):
+  * documented flags only, initial<=nonzero maximum. */
+ assert(ac4_metal_heap_create_ok(0,0,0)==1);
+ assert(ac4_metal_heap_create_ok(1,0x1000u,0)==1);
+ assert(ac4_metal_heap_create_ok(0x40005u,0x1000u,0x1000u)==1);
+ assert(ac4_metal_heap_create_ok(0,0x2000u,0x1000u)==0);
+ assert(ac4_metal_heap_create_ok(2,0,0)==0);
+ assert(ac4_metal_heap_create_ok(0x80000000u,0,0)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

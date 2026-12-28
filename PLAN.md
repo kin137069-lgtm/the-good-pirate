@@ -2121,3 +2121,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 244 local (2026-12-28) - HeapAlloc/Free/ReAlloc/Size heap handle bound, NO IPA
 - Local only, no IPA/push. HeapAlloc/Free/ReAlloc/Size now require an issued heap handle (phase243 set; was heap handle ignored, NULL/garbage/unissued operating on real arena blocks; invalid now NULL/FALSE/-1 with 87, no alloc/free). Valid issued-heap calls exact prior. Host metal_backend_test PASS incl 6 phase244 asserts, kernel32 syntax rc0. Storage ~91.38GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase244_local.md.
+
+## Phase 245 local (2026-12-28) - HeapCreate args bound, NO IPA
+- Local only, no IPA/push. HeapCreate now bounds flOptions (documented 1/4/0x40000 only) and dwInitialSize<=nonzero dwMaximumSize (was all args ignored, invalid issuing a handle; invalid now NULL/87, no handle issued). Valid calls exact prior. Host metal_backend_test PASS incl 6 phase245 asserts, kernel32 syntax rc0. Storage ~91.37GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase245_local.md.

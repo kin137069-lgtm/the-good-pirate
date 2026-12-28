@@ -773,6 +773,14 @@ void ac4_arena_stats_dump(void){
 /* ---- heap ---- */
 void ac4_k32_GetProcessHeap(Cpu*c){ ret_stdcall(c,AC4_PROCESS_HEAP,0); }
 void ac4_k32_HeapCreate(Cpu*c){ /* all heaps share the one guest arena */
+    /* phase245: ac4_metal_heap_create_ok inlined; was
+     * flOptions/dwInitialSize/dwMaximumSize all ignored.
+     * Valid calls exact prior, invalid NULL/87 and no
+     * heap handle issued (next_heap unchanged). */
+    if((arg(c,0)&~0x00040005u)!=0u||
+       (arg(c,2)!=0u&&arg(c,1)>arg(c,2))){
+        set_err(c,ERR_INVALID_PARAMETER);
+        ret_stdcall(c,0,3); return; }
     ret_stdcall(c,AC4_PROCESS_HEAP+0x100u*(G.next_heap++),3); }
 /* phase244: ac4_metal_heap_handle_ok inlined; HeapAlloc/
  * Free/ReAlloc/Size never read arg(c,0), so NULL/garbage/
