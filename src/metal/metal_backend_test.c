@@ -1294,6 +1294,13 @@ int main(void){
  assert(ac4_metal_bind_addr_ok(0x00100000u,16,1)==1);
  assert(ac4_metal_bind_addr_ok(0,16,0)==0);
  assert(ac4_metal_bind_addr_ok(0x00100000u,16,0)==0);
+ /* phase293 connect-addr: len0 kept any ptr, readable
+  * span ok, nonzero span NULL/unreadable not ok. */
+ assert(ac4_metal_connect_addr_ok(0,0,0)==1);
+ assert(ac4_metal_connect_addr_ok(0xffffffffu,0,0)==1);
+ assert(ac4_metal_connect_addr_ok(0x00100000u,16,1)==1);
+ assert(ac4_metal_connect_addr_ok(0,16,0)==0);
+ assert(ac4_metal_connect_addr_ok(0x00100000u,16,0)==0);
  /* phase258 set-handle-count: documented max 255. */
  assert(ac4_metal_set_handle_count(0)==0);
  assert(ac4_metal_set_handle_count(20)==20);
