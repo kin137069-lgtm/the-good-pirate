@@ -227,7 +227,14 @@ struct Cmd { /* recorded context command (deferred replay) */
     std::vector<uint8_t> bytes; int32_t i0 = 0;
 };
 
+static std::atomic<uint64_t> g_next_ctx_uid{1};
 struct Ctx {
+    /* phase382: unique per Ctx object (clear-state /
+     * deferred reset assign a fresh Ctx{} = fresh uid);
+     * bind_input_gen bumps only on actual VS/PS SRV/
+     * sampler or OM UAV handle change in replay. */
+    uint64_t ctx_uid = g_next_ctx_uid.fetch_add(1);
+    uint64_t bind_input_gen = 0;
     Ac4MetalHandle shader[6] = {};
     CbBind cb[6][14];
     Ac4MetalHandle srv[6][64] = {}, sampler[6][16] = {};
@@ -519,6 +526,11 @@ struct Global {
      * generation bumped on release (handle-reuse guard). */
     uint64_t bind_plan_hash=0, res_gen=1, bind_plan_gen=0;
     bool bind_plan_valid=false;
+    /* phase382: filled-plan identity for the generation
+     * shortcut (cleared with bind_plan in end_encoders
+     * via bind_plan_valid). */
+    uint64_t bp_ctx_uid=0, bp_input_gen=0;
+    const void *bp_vs=nullptr, *bp_ps=nullptr;
     /* phase379: last PS UAV block snapshot (live encoder
      * only, cleared with bind_plan in end_encoders). */
     Ac4MetalHandle uav_plan_h[15] = {};
@@ -4176,6 +4188,19 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
     if (vsh_in && psh_in && vsh_in->slots_parsed &&
         psh_in->slots_parsed && !vsh_in->placeholder &&
         !psh_in->placeholder) {
+      /* phase382: generation shortcut, exact prior hash
+       * on any mismatch (see metal_backend.h). */
+      if (ac4_metal_bp_gen_hit(G.bind_plan_valid,
+              G.bp_ctx_uid == c.ctx_uid,
+              G.bp_input_gen == c.bind_input_gen,
+              G.bp_vs == (const void*)vsh_in.get() &&
+              G.bp_ps == (const void*)psh_in.get(),
+              G.bind_plan_gen, G.res_gen)) {
+        G.stats.bp_gen_skip++;
+        bp_hash = G.bind_plan_hash; bp_ok = true;
+        bp_hit = true; G.stats.bind_plan_skip++;
+      } else {
+        G.stats.bp_gen_miss++;
         uint64_t h = 1469598103934665603ull;
         auto mix = [&](uint64_t v) {
             h ^= v + 0x9e3779b97f4a7c15ull; h *= 1099511628211ull; };
@@ -4205,8 +4230,17 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         bp_hash = h; bp_ok = true;
         bp_hit = G.bind_plan_valid && G.bind_plan_hash == h &&
                  G.bind_plan_gen == G.res_gen;
-        if (bp_hit) G.stats.bind_plan_skip++;
+        if (bp_hit) { G.stats.bind_plan_skip++;
+            /* phase382: declared inputs proven identical
+             * by hash; refresh shortcut identity so an
+             * undeclared-slot change does not force the
+             * hash again next draw. */
+            G.bp_ctx_uid = c.ctx_uid;
+            G.bp_input_gen = c.bind_input_gen;
+            G.bp_vs = (const void*)vsh_in.get();
+            G.bp_ps = (const void*)psh_in.get(); }
         else G.stats.bind_plan_miss++;
+      }
     }
     /* Phase118 always bind CB (bc-cache desired state),
      * plan hit or miss; only SRV/sampler skip on a hit.
@@ -4397,7 +4431,11 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         }
     }
     if (bp_ok) { G.bind_plan_hash = bp_hash;
-        G.bind_plan_gen = G.res_gen; G.bind_plan_valid = true; }
+        G.bind_plan_gen = G.res_gen; G.bind_plan_valid = true;
+        G.bp_ctx_uid = c.ctx_uid; /* phase382 */
+        G.bp_input_gen = c.bind_input_gen;
+        G.bp_vs = (const void*)vsh_in.get();
+        G.bp_ps = (const void*)psh_in.get(); }
     } /* !bp_hit */
     { const ResPtr &psh = psh_in; /* phase93, round3 hoist */
     /* phase379: identical PS + OM UAV handles on a
@@ -6765,6 +6803,10 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                 if (r && r->ring_valid) { b.ring=r->ring_buf; b.ring_off=r->ring_offset; b.ring_valid=true; }
                 c.cb[cmd.stage][slot] = b;
             } else if (cmd.type == CT_SRV && cmd.stage>=0 && cmd.stage<6 && slot < 64) {
+                if ((cmd.stage == AC4_STAGE_VS ||
+                     cmd.stage == AC4_STAGE_PS) &&
+                    c.srv[cmd.stage][slot] != cmd.hs[i])
+                    c.bind_input_gen++; /* phase382 */
                 c.srv[cmd.stage][slot] = cmd.hs[i];
                 ResPtr ur = cmd.hs[i] ? find_res(cmd.hs[i])
                                       : nullptr; /* phase366 */
@@ -6775,6 +6817,10 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                 c.srv_res_h[cmd.stage][slot] = cmd.hs[i];
             }
             else if (cmd.type == CT_SAMPLER && cmd.stage>=0 && cmd.stage<6 && slot < 16) {
+                if ((cmd.stage == AC4_STAGE_VS ||
+                     cmd.stage == AC4_STAGE_PS) &&
+                    c.sampler[cmd.stage][slot] != cmd.hs[i])
+                    c.bind_input_gen++; /* phase382 */
                 c.sampler[cmd.stage][slot] = cmd.hs[i];
                 c.sampler_res[cmd.stage][slot] = /* phase365 */
                     cmd.hs[i] ? find_res(cmd.hs[i]) : nullptr;
@@ -6879,6 +6925,8 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
              * a live CS UAV in the old shared array? */
             if (c.cs_uav[cmd.a[1] + i] && c.cs_uav[cmd.a[1] + i] != nu)
                 G.stats.om_uav_would_clobber_cs++;
+            if (c.om_uav[cmd.a[1] + i] != nu)
+                c.bind_input_gen++; /* phase382 */
             c.om_uav[cmd.a[1] + i] = nu;
             { /* phase362 cache fill at set time */
               ResPtr ur = nu ? find_res(nu) : nullptr;

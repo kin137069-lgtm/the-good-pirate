@@ -1428,6 +1428,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t vb_plan_skip, vb_plan_miss;
                  /* phase381: CB plan skip, identical inputs */
                  uint64_t cb_plan_skip, cb_plan_miss;
+                 /* phase382: bind-plan generation shortcut */
+                 uint64_t bp_gen_skip, bp_gen_miss;
                  /* phase379: recorded-key cache */
                  uint64_t rec_key_cache_hits,
                           rec_key_cache_miss;
@@ -5018,6 +5020,23 @@ static inline int ac4_metal_cb_plan_hit(
         int valid,int inputs_same,
         uint64_t cached_gen,uint64_t gen){
     return valid&&inputs_same&&cached_gen==gen; }
+/* phase382: bind-plan generation shortcut. The bind-plan
+ * hash mixed every declared VS/PS SRV/sampler handle +
+ * lens-feeding OM UAV handle on every draw (up to ~90
+ * mixes/draw, 1084 draws worst 1.19 CB) although those
+ * handles mutate only in replay CT_SRV/CT_SAMPLER (VS/PS)
+ * and CT_RT_UAV, each actual change bumping the per-ctx
+ * bind_input_gen, and shader slot masks are set once at
+ * create. Same ctx uid + gen + VS/PS shader identity +
+ * res_gen as the filled plan = declared inputs identical,
+ * hash skipped, bp_hit exact. Any change (incl. clear
+ * state, which mints a fresh ctx uid) misses to the
+ * exact prior hash path. */
+static inline int ac4_metal_bp_gen_hit(
+        int valid,int uid_same,int gen_same,int shaders_same,
+        uint64_t cached_res_gen,uint64_t res_gen){
+    return valid&&uid_same&&gen_same&&shaders_same&&
+           cached_res_gen==res_gen; }
 static inline int ac4_metal_uav_plan_hit(
         int bp_hit,int valid,int ps_same,int handles_same,
         uint64_t cached_gen,uint64_t gen){
