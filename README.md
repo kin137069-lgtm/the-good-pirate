@@ -1106,3 +1106,6 @@ Keep the passes, speed them up (Hamza): compute-encoder desired-state bind cache
 
 ## Phase 361 local status (2026-12-28)
 Keep the passes, speed them up (Hamza): res-replace stale-cache guard (create/alias overwriting a live handle bumped no res_gen, bind plan hit on handle values and kept stale/wrong-class texture bound, err10-13 class; now res_gen++ + IB/per-ctx Res caches dropped, fresh-handle creates exact prior, counter resrepl). No pass removed, phase229/356/357/358/359/360 guarded, host PASS incl 4 asserts, apple.mm syntax rc0, storage ~91.76GB/100GB, NO IPA/push, phone unproven. See build/boot/phase361_local.md.
+
+## Phase 362 local status (2026-12-28)
+Keep the passes, speed them up (Hamza): OM UAV Res+owner cache (PS UAV loop every draw did 3-5 hash finds/slot x15; now filled at set time, cleared on release/replace, zero finds on hit, miss exact prior, counters omuav). No pass removed, phase229/356-361 guarded, host PASS incl 6 asserts, storage ~91.74GB/100GB, NO IPA/push (Hamza choice pending), phone unproven. See build/boot/phase362_local.md.

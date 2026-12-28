@@ -1286,6 +1286,17 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * Res slots likewise served the old
                   * object. Count of such replaces. */
                  uint64_t res_replaces;
+                 /* phase362 (appended): OM UAV Res cache.
+                  * PS UAV loop runs every draw (bind-plan
+                  * hit or miss) and tex_of+buf_of+
+                  * buf_view_offset did 3-5 unordered_map
+                  * finds per slot x15 slots/draw (~1084
+                  * draws worst 1.19 CB). Res+owner cached
+                  * at OM set time like VB/CB round14,
+                  * cleared on release/replace; draw
+                  * derives tex/buf/offset with no finds.
+                  * Cache hits / fallback misses. */
+                 uint64_t om_uav_cache_hits, om_uav_cache_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4637,6 +4648,14 @@ static inline uint32_t ac4_metal_generic_vb_stride(
         uint32_t attr_count){
     if(!attr_count) return 0;
     return (attr_count<16u?attr_count:16u)*16u; }
+/* Phase362: buffer-view FirstElement offset calc shared
+ * by buf_view_offset and the OM UAV Res cache path:
+ * off=first*stride, bound by guest len (phase127: pad
+ * bytes are not guest), OOB binds 0. 64-bit product. */
+static inline uint64_t ac4_metal_buf_view_off(
+        uint32_t first_elem,uint32_t stride,uint64_t guest_len){
+    uint64_t off=(uint64_t)first_elem*stride;
+    return off>=guest_len?0:off; }
 /* Phase122: fetch guard must mirror the vertex descriptor
  * it guards. Descriptor (render_desc) clamps elem slot to
  * 15 (buffer 30-15) and resolves append offsets

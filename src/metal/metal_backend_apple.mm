@@ -208,6 +208,10 @@ struct Ctx {
      * CS fog UAV: 0.81 dispatch#15/16 uav empty, placeholder
      * bound, GPU hang, tout/present, black. Split them. */
     Ac4MetalHandle om_uav[64] = {}, cs_uav[64] = {};
+    /* Phase362 OM UAV Res+owner cache (round14 class):
+     * filled at OM set, cleared on release/replace. */
+    ResPtr om_uav_res[64], om_uav_owner[64];
+    Ac4MetalHandle om_uav_res_h[64] = {};
     Ac4MetalHandle layout = 0, blend = 0, depth = 0, raster = 0;
     VbBind vb[16]; Ac4MetalHandle ib = 0; uint32_t ib_format = 42, ib_offset = 0;
     uint32_t topology = 4;
@@ -621,6 +625,13 @@ void note_res_replace(Ac4MetalHandle h, const ResPtr &nw) {
         for (int i = 0; i < 16; i++)
             if (c.vb[i].h == h || (old && c.vb[i].res == old))
                 c.vb[i].res.reset();
+        for (int i = 0; i < 64; i++) /* phase362 */
+            if (c.om_uav_res_h[i] == h ||
+                (old && (c.om_uav_res[i] == old ||
+                         c.om_uav_owner[i] == old))) {
+                c.om_uav_res[i].reset();
+                c.om_uav_owner[i].reset();
+                c.om_uav_res_h[i] = 0; }
     }
 }
 /* Round14: handle-checked Res cache slot. Release clears
@@ -3704,12 +3715,49 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             !(slot < 7 && (psh->slot_buf_mask & (1u << (24 + slot)))))
             continue;
         Ac4MetalHandle h = c.om_uav[slot];
-        id<MTLTexture> t = h ? tex_of(h) : nil;
-        id<MTLBuffer> b = h ? buf_of(h) : nil;
+        /* Phase362: cached Res+owner, no hash finds on hit;
+         * miss resolves exactly as tex_of/buf_of did and
+         * fills the cache. Same tex/buf/offset bound. */
+        ResPtr ur, uo;
+        if (h && c.om_uav_res_h[slot] == h) {
+            ur = c.om_uav_res[slot]; uo = c.om_uav_owner[slot];
+            G.stats.om_uav_cache_hits++;
+        } else if (h) {
+            G.stats.om_uav_cache_miss++;
+            ur = find_res(h);
+            uo = (ur && ur->kind == RK_VIEW)
+                ? find_res(ur->resource) : ur;
+            c.om_uav_res[slot] = ur; c.om_uav_owner[slot] = uo;
+            c.om_uav_res_h[slot] = h;
+        }
+        id<MTLTexture> t = !ur ? nil
+            : ur->kind == RK_VIEW
+                ? (ur->tex ? ur->tex : (uo ? uo->tex : nil))
+                : ur->tex;
+        id<MTLBuffer> b = uo ? uo->buf : nil;
         if (t) { note_tex_read(t);
             bc_set_tex(enc, false, t, (NSUInteger)(16 + slot)); }
-        if (b && 24+slot<31) bc_set_buf(enc, false, b,
-            buf_view_offset(h, b), (NSUInteger)(24 + slot));
+        if (b && 24+slot<31) {
+            NSUInteger uoff = 0;
+            if (ur && ur->kind == RK_VIEW &&
+                ur->vdesc.dimension == 1) {
+                uint32_t stride = (uo && uo->bdesc.stride)
+                    ? uo->bdesc.stride
+                    : bpp_for_mtl(ur->mtl_format);
+                uint64_t guest = (uo && uo->bdesc.byte_width)
+                    ? std::min<uint64_t>(uo->bdesc.byte_width,
+                                         b.length)
+                    : (uint64_t)b.length;
+                uoff = (NSUInteger)ac4_metal_buf_view_off(
+                    ur->vdesc.a, stride, guest);
+                if (ur->vdesc.a && !uoff)
+                    logf_throttled(
+                        "buffer view offset oob, bind 0",
+                        ur->vdesc.a, stride);
+            }
+            bc_set_buf(enc, false, b, uoff,
+                       (NSUInteger)(24 + slot));
+        }
         /* Round2: declared-but-unbound/wrong-kind PS UAV gets
          * placeholder (was stale encoder binding). Class
          * placeholders below overwrite typed classes. */
@@ -5924,6 +5972,13 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
             if (c.cs_uav[cmd.a[1] + i] && c.cs_uav[cmd.a[1] + i] != nu)
                 G.stats.om_uav_would_clobber_cs++;
             c.om_uav[cmd.a[1] + i] = nu;
+            { /* phase362 cache fill at set time */
+              ResPtr ur = nu ? find_res(nu) : nullptr;
+              c.om_uav_res[cmd.a[1] + i] = ur;
+              c.om_uav_owner[cmd.a[1] + i] =
+                  (ur && ur->kind == RK_VIEW)
+                      ? find_res(ur->resource) : ur;
+              c.om_uav_res_h[cmd.a[1] + i] = nu; }
         }
         break; }
     case CT_CLEAR_STATE: {
@@ -7549,6 +7604,14 @@ void ac4_metal_release(Ac4MetalHandle h) {
             if (c.vb[i].h == h || c.vb[i].h == clear_res ||
                 (r && c.vb[i].res == r))
                 c.vb[i].res.reset();
+        for (int i = 0; i < 64; i++) /* phase362 */
+            if (c.om_uav_res_h[i] == h ||
+                c.om_uav_res_h[i] == clear_res ||
+                (r && (c.om_uav_res[i] == r ||
+                       c.om_uav_owner[i] == r))) {
+                c.om_uav_res[i].reset();
+                c.om_uav_owner[i].reset();
+                c.om_uav_res_h[i] = 0; }
     }
     /* Encoders/pipelines retain what they use; ctx bindings to h simply
      * fail lookup and are skipped. */

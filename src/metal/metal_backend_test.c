@@ -2387,6 +2387,15 @@ int main(void){
  assert(ac4_metal_res_replace_stale(0,1)==0);
  assert(ac4_metal_res_replace_stale(1,1)==0);
  assert(ac4_metal_res_replace_stale(1,0)==1);
+ /* Phase362 buf-view offset: in-bounds exact, at/past
+  * guest len binds 0, 64-bit product no wrap. */
+ assert(ac4_metal_buf_view_off(0,16,1024)==0);
+ assert(ac4_metal_buf_view_off(10,16,1024)==160);
+ assert(ac4_metal_buf_view_off(64,16,1024)==0);
+ assert(ac4_metal_buf_view_off(100,16,1024)==0);
+ assert(ac4_metal_buf_view_off(0xffffffffu,16,~0ull)==
+        0xffffffffull*16ull);
+ assert(ac4_metal_buf_view_off(5,0,1024)==0);
  assert(ac4_metal_sample_mask_class(0xffffffffu)==0);
  assert(ac4_metal_sample_mask_class(0)==1);
  assert(ac4_metal_sample_mask_class(0x5)==2);
