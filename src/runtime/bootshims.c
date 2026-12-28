@@ -4793,7 +4793,17 @@ void ac4_boot_WS2_32_Ordinal151(Cpu*c){ /* __WSAFDIsSet(fd,fd_set*) */
 WSA_FAIL(WS2_32_Ordinal1,3)  /* accept */
 WSA_FAIL(WS2_32_Ordinal2,3)  /* bind */
 WSA_FAIL(WS2_32_Ordinal4,3)  /* connect */
-WSA_FAIL(WS2_32_Ordinal5,3)  /* getpeername */
+void ac4_boot_WS2_32_Ordinal5(Cpu*c){ /* getpeername */
+    /* phase283: ac4_metal_getpeername_len_ok inlined;
+     * (s,name,namelen): a non-NULL unreadable arg2 was
+     * never checked, then WSAENETDOWN returned.
+     * NULL/readable exact prior; non-NULL unreadable
+     * WSAEFAULT. */
+    if(arg(c,2)&&!gok(c,arg(c,2),4)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,3); return; }
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,3); return; }
+    wsa_error=10050; ret_s(c,SOCKET_ERROR,3); }
 void ac4_boot_WS2_32_Ordinal6(Cpu*c){ /* getsockname */
     /* phase282: ac4_metal_getsockname_len_ok inlined;
      * (s,name,namelen): a non-NULL unreadable arg2 was
