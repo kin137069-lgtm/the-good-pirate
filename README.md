@@ -1180,3 +1180,6 @@ Keep the passes, speed them up (Hamza, local only after phase380 test): fetch-gu
 
 ## Phase 386 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, local only after phase380 test): set-time re-resolve skip (replay CB/SRV/sampler/UAV/VB/IB/OM-UAV sets re-ran find_res/buf_of per slot even for identical already-resolved handles -> skip only same handle + complete cached Res/owner, null-cache exact prior, sweeps guard handle reuse, ring/stride/offset still write, counter setres). No pass removed, phase229/356-385 guarded, host PASS incl 5 asserts, storage ~92.63GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase386_local.md.
+
+## Phase 387 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, local only after phase380 test): effective-RT plan skip (effective_rt re-derived RT/DSV tex + pixelFormat class per draw -> exact ctx/targets/cache/derived-tex snapshot + res_gen, hit returns identical EffRT + replays repeat census, fill only non-fallback complete resolution, counter effplan). No pass removed, phase229/356-386 guarded, host PASS incl 10 asserts, storage ~92.63GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase387_local.md.

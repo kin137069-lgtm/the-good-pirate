@@ -1436,6 +1436,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t guard_plan_skip, guard_plan_miss;
                  /* phase386: set-time re-resolve skip */
                  uint64_t set_res_skip, set_res_miss;
+                 /* phase387: effective-RT plan skip */
+                 uint64_t eff_plan_skip, eff_plan_miss;
                  /* phase382: bind-plan generation shortcut */
                  uint64_t bp_gen_skip, bp_gen_miss;
                  /* phase379: recorded-key cache */
@@ -5104,6 +5106,34 @@ static inline int ac4_metal_guard_plan_hit(
 static inline int ac4_metal_set_res_skip(
         int same_handle,int resolved,int owner_ok){
     return same_handle&&resolved&&owner_ok; }
+/* phase387: effective-RT plan skip. effective_rt ran on
+ * every draw (1084 worst 1.19 CB): rt_tex_of per RTV/DSV
+ * slot (ResPtr atomic copies) + an ObjC pixelFormat call
+ * + format-class switch per bound target, although the
+ * targets repeat across consecutive draws in a pass
+ * (phase370: targets change per pass, not per draw).
+ * Exact snapshot (ctx uid, rtv[8]/nrtv/dsv handles,
+ * per-called-slot rt cache handle + Res/owner identity +
+ * derived tex identity) + res_gen: hit returns the
+ * identical EffRT and replays the repeat census
+ * (rt-cache hits + eff-tex-reuse). Filled only when no
+ * swapchain fallback was taken, some color/DS target
+ * resolved (fallback verdict cannot flip under identical
+ * inputs), and every called slot's resolution is
+ * complete (slot_ok below): a null-Res / view-without-
+ * owner / owner-is-view slot still re-resolves exact
+ * prior, so a later create is picked up. Derived tex
+ * identity in the snapshot catches Res->tex mutation
+ * (wg adopt / view re-derive) under the same Res. */
+static inline int ac4_metal_eff_plan_hit(
+        int valid,int inputs_same,
+        uint64_t cached_gen,uint64_t gen){
+    return valid&&inputs_same&&cached_gen==gen; }
+static inline int ac4_metal_eff_plan_slot_ok(
+        uint64_t h,uint64_t cached_h,int has_res,
+        int view_no_owner,int owner_is_view){
+    return !h||(cached_h==h&&has_res&&!view_no_owner&&
+                !owner_is_view); }
 static inline int ac4_metal_cb_plan_hit(
         int valid,int inputs_same,
         uint64_t cached_gen,uint64_t gen){

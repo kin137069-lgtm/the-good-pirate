@@ -630,6 +630,23 @@ struct Global {
     uint64_t guard_plan_replay_i[16] = {};
     uint64_t guard_plan_gen = 0;
     bool guard_plan_valid = false;
+    /* phase387: last effective-RT snapshot (see header).
+     * Not encoder-bound: exact inputs + res_gen prove the
+     * EffRT; replay = rt-cache-hit / eff-tex-reuse deltas
+     * a repeat of the fill would produce. Tex fields
+     * retain the attachments (bounded 9). */
+    uint64_t eff_plan_ctx_uid = 0;
+    Ac4MetalHandle eff_plan_rtv[8] = {};
+    uint32_t eff_plan_nrtv = 0;
+    Ac4MetalHandle eff_plan_dsv = 0;
+    Ac4MetalHandle eff_plan_res_h[9] = {};
+    const void *eff_plan_res[9] = {};
+    const void *eff_plan_owner[9] = {};
+    id<MTLTexture> eff_plan_tex[8] = {};
+    id<MTLTexture> eff_plan_ds_tex = nil;
+    uint64_t eff_plan_replay[2] = {};
+    uint64_t eff_plan_gen = 0;
+    bool eff_plan_valid = false;
     std::atomic<uint64_t> q_keys[8]{};
     std::atomic<uint64_t> q_fault_keys[8]{};
     std::atomic<uint32_t> q_fault_n[8]{};
@@ -2852,6 +2869,57 @@ id<MTLTexture> rt_tex_of(Ctx &c, int slot, Ac4MetalHandle h) {
         ? (ur->tex ? ur->tex : (uo ? uo->tex : nil)) : ur->tex;
 }
 EffRT effective_rt(Ctx &c) {
+    /* Phase387 eff-RT plan skip (see header): identical
+     * ctx/targets/cache/derived-tex inputs + res_gen =
+     * identical EffRT, repeat census replayed. Derived
+     * tex re-read from the held Res/owner fields (no
+     * ResPtr copies, no pixelFormat calls on a hit). */
+    { uint32_t nrtv387 = std::min(c.nrtv, 8u);
+      bool same387 = G.eff_plan_valid &&
+          G.eff_plan_ctx_uid == c.ctx_uid &&
+          G.eff_plan_nrtv == nrtv387 &&
+          G.eff_plan_dsv == c.dsv;
+      if (same387) for (int i = 0; i < 8; i++)
+          if (G.eff_plan_rtv[i] != c.rtv[i]) {
+              same387 = false; break; }
+      if (same387) for (int i = 0; i < 9; i++) {
+          Ac4MetalHandle h387 = i < 8
+              ? (i < (int)nrtv387 ? c.rtv[i] : 0) : c.dsv;
+          if (!h387) continue;
+          const Res *ur387 = c.rt_res[i].get();
+          const Res *uo387 = c.rt_owner[i].get();
+          int vno387 = ur387 && ur387->kind == RK_VIEW &&
+              ur387->resource && !uo387;
+          if (!ac4_metal_eff_plan_slot_ok(h387,
+                  c.rt_res_h[i], ur387 != nullptr, vno387,
+                  uo387 && uo387->kind == RK_VIEW) ||
+              G.eff_plan_res_h[i] != c.rt_res_h[i] ||
+              G.eff_plan_res[i] != (const void*)ur387 ||
+              G.eff_plan_owner[i] != (const void*)uo387) {
+              same387 = false; break; }
+          id<MTLTexture> t387 = ur387->kind == RK_VIEW
+              ? (ur387->tex ? ur387->tex
+                            : (uo387 ? uo387->tex : nil))
+              : ur387->tex;
+          id<MTLTexture> plan387 = i < 8
+              ? G.eff_plan_tex[i] : G.eff_plan_ds_tex;
+          if (t387 != plan387) { same387 = false; break; }
+      }
+      if (ac4_metal_eff_plan_hit(G.eff_plan_valid, same387,
+              G.eff_plan_gen, G.res_gen)) {
+          G.stats.eff_plan_skip++;
+          G.stats.rt_res_cache_hits += G.eff_plan_replay[0];
+          G.stats.eff_tex_reuse += G.eff_plan_replay[1];
+          EffRT e; e.nrtv = G.eff_plan_nrtv;
+          e.dsv = G.eff_plan_dsv; e.fallback = false;
+          for (int i = 0; i < 8; i++) {
+              e.rtv[i] = G.eff_plan_rtv[i];
+              e.tex[i] = G.eff_plan_tex[i]; }
+          e.ds_tex = G.eff_plan_ds_tex;
+          return e;
+      }
+      G.stats.eff_plan_miss++;
+    }
     EffRT e; e.nrtv = std::min(c.nrtv, 8u); e.dsv = c.dsv;
     for (uint32_t i = 0; i < 8; i++) e.rtv[i] = c.rtv[i];
     bool any_color = false;
@@ -2874,6 +2942,45 @@ EffRT effective_rt(Ctx &c) {
             e.fallback = true;
         }
     }
+    /* Phase387 fill: only a non-fallback result with a
+     * resolved color/DS target and complete resolution
+     * on every called slot (see header). */
+    if (!e.fallback && (any_color || any_ds)) {
+        bool ok387 = true; uint64_t hits387 = 0;
+        for (int i = 0; i < 9 && ok387; i++) {
+            Ac4MetalHandle h387 = i < 8
+                ? (i < (int)e.nrtv ? e.rtv[i] : 0) : e.dsv;
+            if (!h387) continue;
+            hits387++;
+            const Res *ur387 = c.rt_res[i].get();
+            const Res *uo387 = c.rt_owner[i].get();
+            int vno387 = ur387 && ur387->kind == RK_VIEW &&
+                ur387->resource && !uo387;
+            ok387 = ac4_metal_eff_plan_slot_ok(h387,
+                c.rt_res_h[i], ur387 != nullptr, vno387,
+                uo387 && uo387->kind == RK_VIEW);
+        }
+        if (ok387) {
+            G.eff_plan_ctx_uid = c.ctx_uid;
+            for (int i = 0; i < 8; i++) {
+                G.eff_plan_rtv[i] = e.rtv[i];
+                G.eff_plan_tex[i] = e.tex[i]; }
+            G.eff_plan_nrtv = e.nrtv;
+            G.eff_plan_dsv = e.dsv;
+            G.eff_plan_ds_tex = e.ds_tex;
+            for (int i = 0; i < 9; i++) {
+                G.eff_plan_res_h[i] = c.rt_res_h[i];
+                G.eff_plan_res[i] =
+                    (const void*)c.rt_res[i].get();
+                G.eff_plan_owner[i] =
+                    (const void*)c.rt_owner[i].get(); }
+            G.eff_plan_replay[0] = hits387;
+            G.eff_plan_replay[1] =
+                (e.nrtv || e.dsv) ? 1 : 0;
+            G.eff_plan_gen = G.res_gen;
+            G.eff_plan_valid = true;
+        } else G.eff_plan_valid = false;
+    } else G.eff_plan_valid = false;
     return e;
 }
 
@@ -7648,6 +7755,9 @@ void ac4_metal_shutdown(void) {
     G.res.clear(); G.ctxs.clear(); G.lists.clear(); G.pipelines.clear();
     G.pso_plan_valid = false; G.pso_plan_pso = nil; /* phase384 */
     G.guard_plan_valid = false; /* phase385 */
+    G.eff_plan_valid = false; /* phase387 */
+    for (int i = 0; i < 8; i++) G.eff_plan_tex[i] = nil;
+    G.eff_plan_ds_tex = nil;
     G.state_cache.clear(); /* round20 */
     G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;
     G.ib_cache_guest_len = 0; G.ib_cache_owner.reset(); /* phase126/367 */
