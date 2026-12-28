@@ -1582,6 +1582,13 @@ int main(void){
  assert(ac4_metal_getaddrinfo_family_ok(23)==0);
  assert(ac4_metal_getaddrinfo_family_ok(17)==0);
  assert(ac4_metal_getaddrinfo_family_ok(-1)==0);
+ /* phase336 getaddrinfo-socktype: documented
+  * 0..5 kept, other socktypes not ok. */
+ assert(ac4_metal_getaddrinfo_socktype_ok(0)==1);
+ assert(ac4_metal_getaddrinfo_socktype_ok(1)==1);
+ assert(ac4_metal_getaddrinfo_socktype_ok(5)==1);
+ assert(ac4_metal_getaddrinfo_socktype_ok(6)==0);
+ assert(ac4_metal_getaddrinfo_socktype_ok(-1)==0);
  /* phase325 wsa-create-event-ready: positive
   * refcount kept, zero/negative not ok. */
  assert(ac4_metal_wsa_create_event_ready_ok(1)==1);

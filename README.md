@@ -1030,3 +1030,6 @@ select timeout value bound (negative tv_sec/tv_usec now SOCKET_ERROR/WSAEINVAL 1
 
 ## Phase 335 local status (2026-12-28)
 getaddrinfo hints family bound (hints ai_family other than AF_UNSPEC/AF_INET now EAI_FAMILY 10047, *res cleared, before alloc, was AF_INET loopback success), no-hints/AF_UNSPEC/AF_INET exact prior, local only NO IPA/push. Host test PASS incl 5 phase335 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase335_local.md.
+
+## Phase 336 local status (2026-12-28)
+getaddrinfo hints socktype bound (hints ai_socktype outside documented 0..5 now EAI_SOCKTYPE 10044, *res cleared, before alloc, was loopback success), no-hints/documented-socktype exact prior, local only NO IPA/push. Host test PASS incl 5 phase336 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase336_local.md.

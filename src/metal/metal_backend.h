@@ -3907,6 +3907,21 @@ static inline int ac4_metal_select_timeout_value_ok(
 static inline int ac4_metal_getaddrinfo_family_ok(
         int32_t family){
     return family==0||family==2; }
+/* Phase336: getaddrinfo never checked hints
+ * ai_socktype: a hints socktype outside the
+ * documented set (0 unspecified, SOCK_STREAM 1,
+ * SOCK_DGRAM 2, SOCK_RAW 3, SOCK_RDM 4,
+ * SOCK_SEQPACKET 5) was copied into the result
+ * and a loopback success returned, although the
+ * documented error for an unsupported socket
+ * type is EAI_SOCKTYPE/WSAESOCKTNOSUPPORT
+ * (10044). No hints, an unreadable ai_socktype
+ * word and documented socktypes are exact
+ * prior; any other readable socktype is not ok
+ * and must fail 10044 before any alloc. */
+static inline int ac4_metal_getaddrinfo_socktype_ok(
+        int32_t socktype){
+    return socktype>=0&&socktype<=5; }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the

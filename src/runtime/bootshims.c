@@ -5135,6 +5135,20 @@ void ac4_boot_getaddrinfo(Cpu*c){
         mem_w32(c,arg(c,3),0);
         wsa_error=10047; /* EAI_FAMILY */
         ret_s(c,10047,4); return; }
+    /* phase336: ac4_metal_getaddrinfo_socktype_ok
+     * inlined; hints ai_socktype outside documented
+     * 0..5 was copied into the result and loopback
+     * success returned. No hints / unreadable
+     * socktype word / documented socktype exact
+     * prior; other readable socktype
+     * EAI_SOCKTYPE(10044), *res cleared (slot
+     * proven readable phase315), before alloc. */
+    if(arg(c,2)&&gok(c,arg(c,2),12)&&
+       !((int32_t)mem_r32(c,arg(c,2)+8)>=0&&
+         (int32_t)mem_r32(c,arg(c,2)+8)<=5)){
+        mem_w32(c,arg(c,3),0);
+        wsa_error=10044; /* EAI_SOCKTYPE */
+        ret_s(c,10044,4); return; }
     char node[128]; node[0]=0;
     if(arg(c,0)) gstr(c,arg(c,0),node,sizeof node);
     uint32_t res=arg(c,3);
