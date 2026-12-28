@@ -971,6 +971,11 @@ void ac4_boot_MessageBoxW(Cpu*c){ char t[512]={0},cap[128]={0};
 void ac4_boot_GetRawInputDeviceInfoA(Cpu*c){
     set_last_err(c,87); ret_s(c,0xffffffffu,4); }
 void ac4_boot_GetRawInputDeviceList(Cpu*c){
+    /* phase230: ac4_metal_raw_input_list_ok inlined;
+     * was any cbSize succeeding with count 0. Only
+     * sizeof(RAWINPUTDEVICELIST)=8 exact prior. */
+    if(arg(c,2)!=8u){ set_last_err(c,87);
+        ret_s(c,0xffffffffu,3); return; }
     if(!gok(c,arg(c,1),4)){ set_last_err(c,87);
         ret_s(c,0xffffffffu,3); return; }
     mem_w32(c,arg(c,1),0); ret_s(c,0,3); }

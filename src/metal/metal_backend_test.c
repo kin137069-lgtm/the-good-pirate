@@ -825,6 +825,13 @@ int main(void){
         ac4_metal_dc_sig_mix(54321,1));
  assert(ac4_metal_dc_learn_ok(0)==1);
  assert(ac4_metal_dc_learn_ok(1)==0);
+ /* phase230 GetRawInputDeviceList: cbSize must be
+  * sizeof(RAWINPUTDEVICELIST)=8 on 32-bit. */
+ assert(ac4_metal_raw_input_list_ok(8)==1);
+ assert(ac4_metal_raw_input_list_ok(0)==0);
+ assert(ac4_metal_raw_input_list_ok(4)==0);
+ assert(ac4_metal_raw_input_list_ok(16)==0);
+ assert(ac4_metal_raw_input_list_ok(0xffffffffu)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

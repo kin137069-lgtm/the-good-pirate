@@ -2683,6 +2683,13 @@ static inline uint64_t ac4_metal_dc_sig_mix(uint64_t sig,
     return sig*1099511628211ull; }
 static inline int ac4_metal_dc_learn_ok(int blacklisted){
     return !blacklisted; }
+/* Phase230: GetRawInputDeviceList cbSize is the size of a
+ * 32-bit RAWINPUTDEVICELIST (HANDLE + DWORD = 8); the shim
+ * never read it, so any cbSize succeeded with count 0 and
+ * the guest believed a device list of a shape that does
+ * not exist had been enumerated. Only cbSize==8 succeeds. */
+static inline int ac4_metal_raw_input_list_ok(uint32_t cb_size){
+    return cb_size==8u; }
 static inline int ac4_metal_sample_mask_class(uint32_t mask){
     if(mask==0xffffffffu) return 0;
     return mask?2:1; }
