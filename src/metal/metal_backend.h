@@ -1428,6 +1428,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t vb_plan_skip, vb_plan_miss;
                  /* phase381: CB plan skip, identical inputs */
                  uint64_t cb_plan_skip, cb_plan_miss;
+                 /* phase383: fixed-state plan skip */
+                 uint64_t fx_plan_skip, fx_plan_miss;
                  /* phase382: bind-plan generation shortcut */
                  uint64_t bp_gen_skip, bp_gen_miss;
                  /* phase379: recorded-key cache */
@@ -5016,6 +5018,21 @@ static inline int ac4_metal_vb_plan_hit(
  * repeat (res-cache/stale/cbshort/redundant-bind) are
  * replayed on a hit; ring-note touches are idempotent
  * state already noted at fill (phase379/380 class). */
+/* phase383: fixed-state plan skip. Depth/blend/raster
+ * resolves + pass-used learning + stencil/cull/winding/
+ * fill/depth-bias/blend-colour/viewport/scissor compares
+ * ran every draw; bc_* fixed state is written nowhere
+ * else in-encoder, so an exact input snapshot (state
+ * handles + cached Res, stencil/blend-factor/vp/sc,
+ * attachment identity+size) in the live encoder means
+ * the encoder already holds the desired state. Cleared
+ * in end_encoders; any input/res_gen change misses to
+ * the exact prior block. Placeholder slots 14/15 stay
+ * outside (VB15/lens overwrite vertex slot 15). */
+static inline int ac4_metal_fx_plan_hit(
+        int valid,int inputs_same,
+        uint64_t cached_gen,uint64_t gen){
+    return valid&&inputs_same&&cached_gen==gen; }
 static inline int ac4_metal_cb_plan_hit(
         int valid,int inputs_same,
         uint64_t cached_gen,uint64_t gen){

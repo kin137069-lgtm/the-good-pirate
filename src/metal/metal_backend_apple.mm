@@ -563,6 +563,25 @@ struct Global {
     uint64_t cb_plan_replay[4] = {};
     uint64_t cb_plan_gen = 0;
     bool cb_plan_valid = false;
+    /* phase383: last fixed-state block snapshot (live
+     * encoder, cleared end_encoders). replay = census
+     * deltas a repeat of the fill would produce. */
+    Ac4MetalHandle fx_plan_h[3] = {};
+    Ac4MetalHandle fx_plan_res_h[3] = {};
+    const void *fx_plan_res[3] = {};
+    const void *fx_plan_att = nullptr;
+    const void *fx_plan_def_depth = nullptr;
+    uint32_t fx_plan_att_w = 0, fx_plan_att_h = 0;
+    uint32_t fx_plan_stencil = 0, fx_plan_nvp = 0;
+    uint32_t fx_plan_nsc = 0;
+    uint32_t fx_plan_bf[4] = {}, fx_plan_vp[6] = {};
+    int32_t fx_plan_sc[4] = {};
+    bool fx_plan_used_stencil = false;
+    bool fx_plan_used_depth = false;
+    uint32_t fx_plan_used_color = 0;
+    uint64_t fx_plan_replay[11] = {};
+    uint64_t fx_plan_gen = 0;
+    bool fx_plan_valid = false;
     std::atomic<uint64_t> q_keys[8]{};
     std::atomic<uint64_t> q_fault_keys[8]{};
     std::atomic<uint32_t> q_fault_n[8]{};
@@ -1278,6 +1297,7 @@ void end_encoders() {
     G.uav_plan_valid = false; /* phase379 */
     G.vb_plan_valid = false; /* phase380 */
     G.cb_plan_valid = false; /* phase381 */
+    G.fx_plan_valid = false; /* phase383 */
     @try { if (G.renc) [G.renc endEncoding]; }
     @catch (NSException *e) { fprintf(stderr,"[metal] renc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
     G.renc = nil; G.pass_nrtv = 0; G.pass_dsv = 0;
@@ -4036,6 +4056,73 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                                (NSUInteger)slot);
         }
     }
+    /* Phase383 fixed-state plan skip: the depth/blend/
+     * raster resolves + pass-used learning + stencil/
+     * cull/winding/fill/depth-bias/blend-colour/viewport/
+     * scissor compares below ran on every draw although
+     * bc_* fixed state is written nowhere else in-encoder
+     * (grep-proven) and consecutive draws repeat it. Exact
+     * input snapshot (state handles + cached Res/slot-h,
+     * stencil, blend factor, vp/sc, attachment identity+
+     * size, default depth) + res_gen: hit = encoder
+     * already holds the exact desired state, pass-used
+     * ORs re-applied, repeat census replayed. Any change
+     * misses to the exact prior block. Placeholder 14/15
+     * above stays outside (VB15/lens overwrite slot 15). */
+    { id<MTLTexture> fx_att = eff_first_tex(eff_in);
+      bool fx_same = G.fx_plan_valid &&
+          G.fx_plan_h[0] == c.depth &&
+          G.fx_plan_h[1] == c.blend &&
+          G.fx_plan_h[2] == c.raster &&
+          G.fx_plan_res_h[0] == c.depth_res_h &&
+          G.fx_plan_res_h[1] == c.blend_res_h &&
+          G.fx_plan_res_h[2] == c.raster_res_h &&
+          G.fx_plan_res[0] == (const void*)c.depth_res.get() &&
+          G.fx_plan_res[1] == (const void*)c.blend_res.get() &&
+          G.fx_plan_res[2] == (const void*)c.raster_res.get() &&
+          G.fx_plan_att ==
+              (const void*)(__bridge void*)fx_att &&
+          G.fx_plan_att_w == (fx_att ? (uint32_t)fx_att.width : 0) &&
+          G.fx_plan_att_h == (fx_att ? (uint32_t)fx_att.height : 0) &&
+          G.fx_plan_def_depth ==
+              (const void*)(__bridge void*)G.default_depth &&
+          G.fx_plan_stencil == c.stencil_ref &&
+          G.fx_plan_nvp == c.nvp && G.fx_plan_nsc == c.nsc &&
+          !memcmp(G.fx_plan_bf, c.blend_factor, sizeof G.fx_plan_bf) &&
+          !memcmp(G.fx_plan_vp, c.vp[0], sizeof G.fx_plan_vp) &&
+          !memcmp(G.fx_plan_sc, c.sc[0], sizeof G.fx_plan_sc);
+      if (ac4_metal_fx_plan_hit(G.fx_plan_valid, fx_same,
+              G.fx_plan_gen, G.res_gen)) {
+          G.stats.fx_plan_skip++;
+          if (G.fx_plan_used_stencil) G.pass_stencil_used = true;
+          if (G.fx_plan_used_depth) G.pass_depth_used = true;
+          G.pass_color_used_mask |= G.fx_plan_used_color;
+          G.stats.res_cache_hits += G.fx_plan_replay[0];
+          G.stats.red_depth += G.fx_plan_replay[1];
+          G.stats.red_blend_vp_sc += G.fx_plan_replay[2];
+          G.stats.red_raster += G.fx_plan_replay[3];
+          G.stats.depthclip_off_draws += G.fx_plan_replay[4];
+          G.stats.depth_bias_draws += G.fx_plan_replay[5];
+          G.stats.vp_multi += G.fx_plan_replay[6];
+          G.stats.vp_neg += G.fx_plan_replay[7];
+          G.stats.vp_zpartial += G.fx_plan_replay[8];
+          G.stats.sc_multi += G.fx_plan_replay[9];
+          G.stats.sc_partial += G.fx_plan_replay[10];
+      } else {
+          G.stats.fx_plan_miss++;
+          uint64_t fx_s[11] = { G.stats.res_cache_hits,
+              G.stats.red_depth + G.stats.bind_api_calls,
+              G.stats.red_blend_vp_sc, G.stats.red_raster,
+              G.stats.depthclip_off_draws,
+              G.stats.depth_bias_draws, G.stats.vp_multi,
+              G.stats.vp_neg, G.stats.vp_zpartial,
+              G.stats.sc_multi, G.stats.sc_partial };
+          uint32_t fx_bc_stencil = G.bc_stencil_ref;
+          float fx_bc_blend[4]; double fx_bc_vp[6];
+          int64_t fx_bc_sc[4];
+          memcpy(fx_bc_blend, G.bc_blend, sizeof fx_bc_blend);
+          memcpy(fx_bc_vp, G.bc_vp, sizeof fx_bc_vp);
+          memcpy(fx_bc_sc, G.bc_sc, sizeof fx_bc_sc);
     ResPtr depth = cached_res(c.depth_res, c.depth_res_h, c.depth);
     if (depth && depth->words.size() > 3 && depth->words[3])
         G.pass_stencil_used = true; /* 1.00 stencil sig learn */
@@ -4161,6 +4248,52 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             }
         }
     }
+          /* phase383 fill: snapshot post-block cache
+           * state; replay[1] folds the depth encode into
+           * red_depth, replay[2] adds uncounted encodes
+           * (bc changed) to the redundant count, replay[3]
+           * is the 4 always-performed raster compares. */
+          G.fx_plan_replay[0] = G.stats.res_cache_hits - fx_s[0];
+          G.fx_plan_replay[1] = G.stats.red_depth +
+              G.stats.bind_api_calls - fx_s[1];
+          G.fx_plan_replay[2] = G.stats.red_blend_vp_sc - fx_s[2] +
+              (G.bc_stencil_ref != fx_bc_stencil) +
+              !!memcmp(G.bc_blend, fx_bc_blend, sizeof fx_bc_blend) +
+              !!memcmp(G.bc_vp, fx_bc_vp, sizeof fx_bc_vp) +
+              !!memcmp(G.bc_sc, fx_bc_sc, sizeof fx_bc_sc);
+          G.fx_plan_replay[3] = 4;
+          G.fx_plan_replay[4] =
+              G.stats.depthclip_off_draws - fx_s[4];
+          G.fx_plan_replay[5] = G.stats.depth_bias_draws - fx_s[5];
+          G.fx_plan_replay[6] = G.stats.vp_multi - fx_s[6];
+          G.fx_plan_replay[7] = G.stats.vp_neg - fx_s[7];
+          G.fx_plan_replay[8] = G.stats.vp_zpartial - fx_s[8];
+          G.fx_plan_replay[9] = G.stats.sc_multi - fx_s[9];
+          G.fx_plan_replay[10] = G.stats.sc_partial - fx_s[10];
+          G.fx_plan_h[0] = c.depth; G.fx_plan_h[1] = c.blend;
+          G.fx_plan_h[2] = c.raster;
+          G.fx_plan_res_h[0] = c.depth_res_h;
+          G.fx_plan_res_h[1] = c.blend_res_h;
+          G.fx_plan_res_h[2] = c.raster_res_h;
+          G.fx_plan_res[0] = (const void*)c.depth_res.get();
+          G.fx_plan_res[1] = (const void*)c.blend_res.get();
+          G.fx_plan_res[2] = (const void*)c.raster_res.get();
+          G.fx_plan_att = (const void*)(__bridge void*)fx_att;
+          G.fx_plan_att_w = fx_att ? (uint32_t)fx_att.width : 0;
+          G.fx_plan_att_h = fx_att ? (uint32_t)fx_att.height : 0;
+          G.fx_plan_def_depth =
+              (const void*)(__bridge void*)G.default_depth;
+          G.fx_plan_stencil = c.stencil_ref;
+          G.fx_plan_nvp = c.nvp; G.fx_plan_nsc = c.nsc;
+          memcpy(G.fx_plan_bf, c.blend_factor, sizeof G.fx_plan_bf);
+          memcpy(G.fx_plan_vp, c.vp[0], sizeof G.fx_plan_vp);
+          memcpy(G.fx_plan_sc, c.sc[0], sizeof G.fx_plan_sc);
+          G.fx_plan_used_stencil = G.pass_stencil_used;
+          G.fx_plan_used_depth = G.pass_depth_used;
+          G.fx_plan_used_color = G.pass_color_used_mask;
+          G.fx_plan_gen = G.res_gen;
+          G.fx_plan_valid = true;
+      } }
     /* 1.00 bind-plan skip, phase118 CB split: CB ring slice
      * changes most draws, so including CB in the hash made
      * the plan miss and redo SRV/sampler/class scans. CB is
