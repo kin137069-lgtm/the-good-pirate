@@ -582,6 +582,27 @@ struct Global {
     uint64_t fx_plan_replay[11] = {};
     uint64_t fx_plan_gen = 0;
     bool fx_plan_valid = false;
+    /* phase384: last-PSO snapshot (see header). Cleared
+     * by any render/compute pipeline call + shutdown;
+     * replay = res-cache/eff-hash/stride/pipe-hit deltas
+     * a repeat of the fill would produce. */
+    id<MTLRenderPipelineState> pso_plan_pso = nil;
+    uint64_t pso_plan_ctx_uid = 0;
+    const void *pso_plan_vs = nullptr, *pso_plan_ps = nullptr;
+    const void *pso_plan_vs_fn = nullptr;
+    const void *pso_plan_ps_fn = nullptr;
+    Ac4MetalHandle pso_plan_layout_h = 0, pso_plan_blend_h = 0;
+    Ac4MetalHandle pso_plan_layout_res_h = 0;
+    Ac4MetalHandle pso_plan_blend_res_h = 0;
+    const void *pso_plan_layout_res = nullptr;
+    const void *pso_plan_blend_res = nullptr;
+    uint32_t pso_plan_strides[16] = {};
+    const void *pso_plan_tex[8] = {};
+    const void *pso_plan_ds_tex = nullptr;
+    uint32_t pso_plan_nrtv = 0;
+    uint64_t pso_plan_replay[6] = {};
+    uint64_t pso_plan_gen = 0;
+    bool pso_plan_valid = false;
     std::atomic<uint64_t> q_keys[8]{};
     std::atomic<uint64_t> q_fault_keys[8]{};
     std::atomic<uint32_t> q_fault_n[8]{};
@@ -2170,6 +2191,7 @@ void evict_pipelines_to(size_t cap) {
         for (auto it = G.pipelines.begin(); it != G.pipelines.end(); ++it)
             if (it->second.last_use < oldest->second.last_use) oldest = it;
         G.pipelines.erase(oldest); G.evictions++;
+        G.pso_plan_valid = false; /* phase384: map entry gone */
     }
 }
 void evict_pipelines() {
@@ -2625,6 +2647,7 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
         id<MTLFunction> vs, id<MTLFunction> ps, const BlendParsed *blend,
         uint32_t sample_count, const VtxLayout *vl,
         bool sync_compile = false, bool from_bake = false) {
+    G.pso_plan_valid = false; /* phase384: record/map state moves */
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
     record_pipeline_key(key, h); /* phase 29/379 */
     auto it = G.pipelines.find(h);
@@ -2709,6 +2732,7 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
 }
 id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn,
         bool sync_compile = false) {
+    G.pso_plan_valid = false; /* phase384: record/map state moves */
     Ac4PipelineKey key{}; key.cs_fnv = cs_fnv;
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
     record_pipeline_key(key, h); /* phase 29/379 */
@@ -4775,6 +4799,96 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         const ResPtr &vs_in, const ResPtr &ps_in, const EffRT &eff_in) {
     const ResPtr &vs = vs_in; /* round3 hoist */
     const ResPtr &ps = ps_in;
+    /* phase384: last-PSO plan (see header). Identical
+     * pipeline inputs as the last filled draw return the
+     * identical PSO; any change misses exact prior. */
+    { bool pso_same = G.pso_plan_valid && G.pso_plan_pso &&
+          G.pso_plan_ctx_uid == c.ctx_uid &&
+          G.pso_plan_vs == (const void*)vs.get() &&
+          G.pso_plan_ps == (const void*)ps.get() &&
+          vs && vs->fn && vs->meta_restored_once &&
+          G.pso_plan_vs_fn ==
+              (const void*)(__bridge void*)vs->fn &&
+          (!ps || (ps->fn && ps->meta_restored_once)) &&
+          G.pso_plan_ps_fn == (ps
+              ? (const void*)(__bridge void*)ps->fn : nullptr) &&
+          G.pso_plan_layout_h == c.layout &&
+          G.pso_plan_blend_h == c.blend &&
+          G.pso_plan_layout_res_h == c.layout_res_h &&
+          G.pso_plan_blend_res_h == c.blend_res_h &&
+          G.pso_plan_layout_res ==
+              (const void*)c.layout_res.get() &&
+          G.pso_plan_blend_res ==
+              (const void*)c.blend_res.get() &&
+          G.pso_plan_nrtv == eff_in.nrtv &&
+          G.pso_plan_ds_tex ==
+              (const void*)(__bridge void*)eff_in.ds_tex;
+      if (pso_same && G.pso_plan_layout_res)
+          for (int i = 0; i < 16; i++)
+              if (G.pso_plan_strides[i] != c.vb[i].stride) {
+                  pso_same = false; break; }
+      if (pso_same)
+          for (int i = 0; i < 8; i++)
+              if (G.pso_plan_tex[i] !=
+                  (const void*)(__bridge void*)eff_in.tex[i]) {
+                  pso_same = false; break; }
+      if (ac4_metal_pso_plan_hit(G.pso_plan_valid, pso_same,
+              G.pso_plan_gen, G.res_gen)) {
+          G.stats.pso_plan_skip++;
+          G.stats.res_cache_hits += G.pso_plan_replay[0];
+          G.stats.eff_hash_cache_hits += G.pso_plan_replay[1];
+          G.stats.stride_zero += G.pso_plan_replay[2];
+          G.stats.stride_big += G.pso_plan_replay[3];
+          G.stats.stride_lt_need += G.pso_plan_replay[4];
+          G.stats.pipe_cache_hits += G.pso_plan_replay[5];
+          return G.pso_plan_pso;
+      }
+      G.stats.pso_plan_miss++; }
+    auto pso_finish = [&](id<MTLRenderPipelineState> p)
+            -> id<MTLRenderPipelineState> {
+        /* phase384 fill: only a repeatable exact state. */
+        if (p && vs && vs->fn && vs->meta_restored_once &&
+            (!ps || (ps->fn && ps->meta_restored_once)) &&
+            (!c.layout_res || c.eff_valid)) {
+            G.pso_plan_pso = p;
+            G.pso_plan_ctx_uid = c.ctx_uid;
+            G.pso_plan_vs = (const void*)vs.get();
+            G.pso_plan_ps = (const void*)ps.get();
+            G.pso_plan_vs_fn =
+                (const void*)(__bridge void*)vs->fn;
+            G.pso_plan_ps_fn = ps
+                ? (const void*)(__bridge void*)ps->fn : nullptr;
+            G.pso_plan_layout_h = c.layout;
+            G.pso_plan_blend_h = c.blend;
+            G.pso_plan_layout_res_h = c.layout_res_h;
+            G.pso_plan_blend_res_h = c.blend_res_h;
+            G.pso_plan_layout_res =
+                (const void*)c.layout_res.get();
+            G.pso_plan_blend_res =
+                (const void*)c.blend_res.get();
+            for (int i = 0; i < 16; i++)
+                G.pso_plan_strides[i] = c.vb[i].stride;
+            for (int i = 0; i < 8; i++)
+                G.pso_plan_tex[i] =
+                    (const void*)(__bridge void*)eff_in.tex[i];
+            G.pso_plan_ds_tex =
+                (const void*)(__bridge void*)eff_in.ds_tex;
+            G.pso_plan_nrtv = eff_in.nrtv;
+            G.pso_plan_replay[0] =
+                (c.layout ? 1 : 0) + (c.blend ? 1 : 0);
+            G.pso_plan_replay[1] = c.layout_res ? 1 : 0;
+            G.pso_plan_replay[2] =
+                c.layout_res ? c.eff_census[0] : 0;
+            G.pso_plan_replay[3] =
+                c.layout_res ? c.eff_census[1] : 0;
+            G.pso_plan_replay[4] =
+                c.layout_res ? c.eff_census[2] : 0;
+            G.pso_plan_replay[5] = 1; /* pipe_cache_hits */
+            G.pso_plan_gen = G.res_gen;
+            G.pso_plan_valid = true;
+        }
+        return p;
+    };
     if (!vs || !ensure_shader_fn(vs)) return nil;
     if (ps) ensure_shader_fn(ps);
     Ac4PipelineKey key{};
@@ -4833,9 +4947,10 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         G.stats.stride_big += c.eff_census[1];
         G.stats.stride_lt_need += c.eff_census[2];
         key.state_fnv = c.eff_state_fnv;
-        return render_pipeline(key, vs->fn, ps ? ps->fn : nil,
+        return pso_finish(render_pipeline(key, vs->fn,
+                               ps ? ps->fn : nil,
                                blend ? &blend->blend : nullptr,
-                               sample_count, &vl);
+                               sample_count, &vl));
     }
     if (layout) G.stats.eff_hash_cache_miss++;
     uint64_t census0[3] = { G.stats.stride_zero,
@@ -4904,9 +5019,10 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         c.eff_valid = true;
     }
     key.state_fnv = words_hash;
-    return render_pipeline(key, vs->fn, ps ? ps->fn : nil,
+    return pso_finish(render_pipeline(key, vs->fn,
+                           ps ? ps->fn : nil,
                            blend ? &blend->blend : nullptr, sample_count,
-                           layout ? &vl : nullptr);
+                           layout ? &vl : nullptr));
 }
 
 /* ---- context command implementations (mutex held; also replayed) ---- */
@@ -7263,6 +7379,7 @@ void ac4_metal_shutdown(void) {
     commit_cb(true);
     archive_serialize();
     G.res.clear(); G.ctxs.clear(); G.lists.clear(); G.pipelines.clear();
+    G.pso_plan_valid = false; G.pso_plan_pso = nil; /* phase384 */
     G.state_cache.clear(); /* round20 */
     G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;
     G.ib_cache_guest_len = 0; G.ib_cache_owner.reset(); /* phase126/367 */

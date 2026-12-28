@@ -1430,6 +1430,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t cb_plan_skip, cb_plan_miss;
                  /* phase383: fixed-state plan skip */
                  uint64_t fx_plan_skip, fx_plan_miss;
+                 /* phase384: last-PSO plan skip */
+                 uint64_t pso_plan_skip, pso_plan_miss;
                  /* phase382: bind-plan generation shortcut */
                  uint64_t bp_gen_skip, bp_gen_miss;
                  /* phase379: recorded-key cache */
@@ -5030,6 +5032,26 @@ static inline int ac4_metal_vb_plan_hit(
  * the exact prior block. Placeholder slots 14/15 stay
  * outside (VB15/lens overwrite vertex slot 15). */
 static inline int ac4_metal_fx_plan_hit(
+        int valid,int inputs_same,
+        uint64_t cached_gen,uint64_t gen){
+    return valid&&inputs_same&&cached_gen==gen; }
+/* phase384: last-PSO plan skip. pipeline_for_ctx rebuilt
+ * the pipeline key on every draw (layout/blend cached_res,
+ * 8-RT format loop, eff-hash memcmp) then render_pipeline
+ * hashed the 56B key + record_pipeline_key + pipelines
+ * map find, although consecutive draws repeat the exact
+ * pipeline inputs. Exact snapshot (ctx uid, VS/PS Res+fn,
+ * layout/blend handle+Res slot, VB strides, eff tex/ds
+ * identity+nrtv) + res_gen: hit returns the identical
+ * PSO object the map would return. Filled only for a
+ * non-nil PSO with VS/PS fn present and shader meta
+ * already restored (ensure_shader_fn repeat is then a
+ * no-op); any render/compute pipeline call (dispatch,
+ * bake, compile, eviction insert) clears the plan, so
+ * record_pipeline_key's last-key state and the map entry
+ * are exactly as at fill. Repeat census (res-cache,
+ * eff-hash + stride census, pipe-cache hit) replayed. */
+static inline int ac4_metal_pso_plan_hit(
         int valid,int inputs_same,
         uint64_t cached_gen,uint64_t gen){
     return valid&&inputs_same&&cached_gen==gen; }

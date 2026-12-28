@@ -1171,3 +1171,6 @@ Keep the passes, speed them up (Hamza, local only after phase380 test): bind-pla
 
 ## Phase 383 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, local only after phase380 test): fixed-state plan skip (depth/blend/raster resolves + pass-used learning + stencil/cull/winding/fill/depth-bias/blend-colour/viewport/scissor compares per draw -> exact input snapshot in live encoder, hit re-applies pass-used ORs + replays repeat census, miss exact prior, placeholder 14/15 outside, counter fxplan). No pass removed, phase229/356-382 guarded, host PASS incl 4 asserts, apple.mm shim rc0, storage ~92.62GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase383_local.md.
+
+## Phase 384 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, local only after phase380 test): last-PSO plan skip (pipeline key rebuild + 56B hash/record/map find per draw -> exact input snapshot ctx uid/VS-PS Res+fn/layout-blend/VB strides/eff tex-ds, hit returns identical PSO + replays repeat census, any pipeline call/eviction clears, miss exact prior, counter psoplan). No pass removed, phase229/356-383 guarded, host PASS incl 4 asserts, apple.mm shim zero new errors, storage ~92.62GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase384_local.md.
