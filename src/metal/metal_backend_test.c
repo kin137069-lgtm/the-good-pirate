@@ -1712,6 +1712,14 @@ int main(void){
  assert(ac4_metal_getaddrinfo_service_name_ok(0,1)==1);
  assert(ac4_metal_getaddrinfo_service_name_ok(1,0)==1);
  assert(ac4_metal_getaddrinfo_service_name_ok(1,1)==0);
+ /* phase351 getaddrinfo-dash-service: NULL
+  * service and non-dash service kept, present
+  * dash-leading service not ok (neither alias
+  * nor non-negative port; atoi wrapped -1). */
+ assert(ac4_metal_getaddrinfo_service_sign_ok(0,0)==1);
+ assert(ac4_metal_getaddrinfo_service_sign_ok(0,1)==1);
+ assert(ac4_metal_getaddrinfo_service_sign_ok(1,0)==1);
+ assert(ac4_metal_getaddrinfo_service_sign_ok(1,1)==0);
  /* phase325 wsa-create-event-ready: positive
   * refcount kept, zero/negative not ok. */
  assert(ac4_metal_wsa_create_event_ready_ok(1)==1);

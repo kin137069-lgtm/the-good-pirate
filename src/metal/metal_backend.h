@@ -4138,6 +4138,25 @@ static inline int ac4_metal_getaddrinfo_node_name_ok(
 static inline int ac4_metal_getaddrinfo_service_name_ok(
         int has_service,int service_is_empty){
     return !has_service||!service_is_empty; }
+/* Phase351: getaddrinfo never bounded a service
+ * string starting with '-': it is not all-digits
+ * so the phase344 range check passed it, no
+ * documented alias begins with '-', atoi("-1")
+ * gave -1 and the uint16_t cast wrapped it to
+ * port 65535 with a loopback success returned,
+ * although Microsoft docs make pServiceName
+ * either a service name alias from the services
+ * file or a (non-negative) port number string;
+ * a leading '-' is neither and does not resolve,
+ * failing EAI_NONAME/WSAHOST_NOT_FOUND(11001),
+ * same class as the phase344/349/350 bounds.
+ * A NULL service and any service not starting
+ * with '-' are exact prior; a present service
+ * starting with '-' is not ok and must fail
+ * 11001 before any alloc. */
+static inline int ac4_metal_getaddrinfo_service_sign_ok(
+        int has_service,int service_starts_dash){
+    return !has_service||!service_starts_dash; }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the

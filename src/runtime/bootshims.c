@@ -5317,6 +5317,21 @@ void ac4_boot_getaddrinfo(Cpu*c){
         mem_w32(c,arg(c,3),0);
         wsa_error=11001; /* EAI_NONAME */
         ret_s(c,11001,4); return; }
+    /* phase351: ac4_metal_getaddrinfo_service_sign_ok
+     * inlined; a service starting with '-' escaped
+     * the phase344 all-digits range check, matched
+     * no documented alias, and atoi plus the
+     * uint16_t cast wrapped "-1" to port 65535
+     * with loopback success returned, although a
+     * service is an alias or a non-negative port
+     * number. NULL / non-dash service exact prior;
+     * dash-leading service EAI_NONAME/
+     * WSAHOST_NOT_FOUND(11001), *res cleared (slot
+     * proven readable phase315), before alloc. */
+    if(arg(c,1)&&gok(c,arg(c,1),1)&&c->mem[arg(c,1)]=='-'){
+        mem_w32(c,arg(c,3),0);
+        wsa_error=11001; /* EAI_NONAME */
+        ret_s(c,11001,4); return; }
     char node[128]; node[0]=0;
     if(arg(c,0)) gstr(c,arg(c,0),node,sizeof node);
     uint32_t res=arg(c,3);

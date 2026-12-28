@@ -1075,3 +1075,6 @@ getaddrinfo empty-node bound (empty node string now EAI_NONAME 11001 instead of 
 
 ## Phase 350 local status (2026-12-28)
 getaddrinfo empty-service bound (empty service string now EAI_NONAME 11001 instead of being treated like NULL with atoi port 0 loopback success; NULL/non-empty service exact prior), local only NO IPA/push. Host test PASS incl 4 phase350 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase350_local.md.
+
+## Phase 351 local status (2026-12-28)
+getaddrinfo dash-service bound (dash-leading service string now EAI_NONAME 11001 instead of atoi wrapping "-1" to port 65535 loopback success; NULL/non-dash service exact prior), local only NO IPA/push. Host test PASS incl 4 phase351 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase351_local.md.
