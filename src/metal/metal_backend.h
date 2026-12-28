@@ -2802,6 +2802,13 @@ static inline int ac4_metal_lockfileex_args_ok(
 static inline int ac4_metal_terminate_process_ok(
         uint32_t handle){
     return handle==0xffffffffu; }
+/* Phase240: IsValidLocale never read dwFlags, so flags
+ * 0 or with unknown bits returned TRUE for a known LCID.
+ * Documented shape is a combination of LCID_INSTALLED(1)
+ * and LCID_SUPPORTED(2) only, at least one set. */
+static inline int ac4_metal_valid_locale_flags_ok(
+        uint32_t flags){
+    return flags!=0u&&(flags&~3u)==0u; }
 static inline int ac4_metal_sample_mask_class(uint32_t mask){
     if(mask==0xffffffffu) return 0;
     return mask?2:1; }

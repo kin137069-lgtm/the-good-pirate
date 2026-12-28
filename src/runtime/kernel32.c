@@ -3557,7 +3557,12 @@ void ac4_k32_IsWow64Process(Cpu*c){
         set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,2); return; }
     mem_w32(c,arg(c,1),0); ret_stdcall(c,1,2); }
 void ac4_k32_IsValidLocale(Cpu*c){
-    uint32_t ok=locale_lcid_ok(arg(c,0))?1:0;
+    /* phase240: ac4_metal_valid_locale_flags_ok inlined;
+     * was dwFlags ignored, so 0/unknown bits returned
+     * TRUE for a known LCID. Valid flags exact prior. */
+    uint32_t flags=arg(c,1);
+    uint32_t ok=(locale_lcid_ok(arg(c,0))
+        &&flags!=0u&&(flags&~3u)==0u)?1:0;
     if(!ok) W22(locale_bad_lcid);
     ret_stdcall(c,ok,2); }
 void ac4_k32_GetUserDefaultLCID(Cpu*c){ ret_stdcall(c,0x409,0); }

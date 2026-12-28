@@ -915,6 +915,14 @@ int main(void){
  assert(ac4_metal_terminate_process_ok(0x100u)==0);
  assert(ac4_metal_terminate_process_ok(0x80000000u)==0);
  assert(ac4_metal_terminate_process_ok(0xffffff00u)==0);
+ /* phase240 IsValidLocale (flags): nonempty subset
+  * of LCID_INSTALLED(1)|LCID_SUPPORTED(2) only. */
+ assert(ac4_metal_valid_locale_flags_ok(1)==1);
+ assert(ac4_metal_valid_locale_flags_ok(2)==1);
+ assert(ac4_metal_valid_locale_flags_ok(3)==1);
+ assert(ac4_metal_valid_locale_flags_ok(0)==0);
+ assert(ac4_metal_valid_locale_flags_ok(4)==0);
+ assert(ac4_metal_valid_locale_flags_ok(0xffffffffu)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

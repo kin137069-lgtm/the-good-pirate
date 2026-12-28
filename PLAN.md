@@ -2106,3 +2106,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 239 local (2026-12-28) - TerminateProcess handle bound, NO IPA
 - Local only, no IPA/push. TerminateProcess now requires the GetCurrentProcess pseudo handle (was any handle incl NULL/garbage exiting this process; invalid now FALSE/6 ERROR_INVALID_HANDLE, no exit). Valid pseudo-handle call exact prior. Host metal_backend_test PASS incl 6 phase239 asserts, kernel32 syntax rc0. Storage ~91.10GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase239_local.md.
+
+## Phase 240 local (2026-12-28) - IsValidLocale flags bound, NO IPA
+- Local only, no IPA/push. IsValidLocale now requires dwFlags a nonempty combination of LCID_INSTALLED(1)|LCID_SUPPORTED(2) (was dwFlags ignored, 0/unknown bits returning TRUE for a known LCID; invalid now FALSE). Valid calls exact prior. Host metal_backend_test PASS incl 6 phase240 asserts, kernel32 syntax rc0. Storage ~91.34GB/100GB. Phone unproven, 1.19 test pending. Notes build/boot/phase240_local.md.

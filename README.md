@@ -742,3 +742,6 @@ LockFileEx flags/reserved bound (flags subset of 1|2, dwReserved==0 only, was un
 
 ## Phase 239 local status (2026-12-28)
 TerminateProcess handle bound (GetCurrentProcess pseudo handle only, was any handle incl NULL/garbage exiting this process), valid call exact prior, local only NO IPA/push. Host test PASS incl 6 phase239 asserts, kernel32 syntax rc0, storage ~91.10GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase239_local.md.
+
+## Phase 240 local status (2026-12-28)
+IsValidLocale flags bound (nonempty subset of LCID_INSTALLED|LCID_SUPPORTED only, was dwFlags ignored), valid calls exact prior, local only NO IPA/push. Host test PASS incl 6 phase240 asserts, kernel32 syntax rc0, storage ~91.34GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase240_local.md.
