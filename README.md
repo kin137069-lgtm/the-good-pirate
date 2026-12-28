@@ -886,3 +886,9 @@ WSARecvFrom fromlen out bound (non-NULL unreadable arg6 lpFromlen now WSAEFAULT 
 
 ## Phase 287 local status (2026-12-28)
 WSARecvFrom flags out bound (non-NULL unreadable arg4 lpFlags now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN), NULL/readable exact prior, local only NO IPA/push. Host test PASS incl 5 phase287 asserts, bootshims syntax rc0, storage ~91.70GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase287_local.md.
+
+## Phase 288 local status (2026-12-28)
+select timeval out bound (non-NULL unreadable arg4 timeval now WSAEFAULT 10014 before any write/sleep, was silently ignored then timeout 0), NULL/readable exact prior, local only NO IPA/push. Host test PASS incl 5 phase288 asserts, bootshims syntax rc0, storage ~91.70GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase288_local.md.
+
+## Phase 289 local status (2026-12-28)
+WSAIoctl out-buffer bound (nonzero cbOutBuffer with NULL/unfitting lpvOutBuffer span now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN), cbOutBuffer 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase289 asserts, bootshims syntax rc0, storage ~91.70GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase289_local.md.

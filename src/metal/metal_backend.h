@@ -3306,6 +3306,20 @@ static inline int ac4_metal_wsa_recvfrom_flags_ok(
 static inline int ac4_metal_select_timeout_ok(
         uint32_t tvp,int out_ok){
     return !tvp||out_ok; }
+/* Phase289: WSAIoctl(s,code,lpvInBuffer,cbInBuffer,
+ * lpvOutBuffer,cbOutBuffer,lpcbBytesReturned,...)
+ * bounded arg6 bytes-returned in phase280 but arg4/arg5
+ * lpvOutBuffer/cbOutBuffer were never checked: a declared
+ * output span that is NULL or does not fit guest memory
+ * still returned WSAENETDOWN(10050), caller garbage as
+ * the ioctl output, same optional-out pattern phases
+ * 263-288 fixed. cbOutBuffer 0 (any pointer) and a fully
+ * readable declared span are exact prior; a nonzero
+ * declared span that does not fit is not ok and must
+ * fail WSAEFAULT(10014), nothing written. */
+static inline int ac4_metal_wsa_ioctl_outbuf_ok(
+        uint32_t bufp,uint32_t cb,int out_ok){
+    (void)bufp; return !cb||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */
