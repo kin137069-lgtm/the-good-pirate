@@ -3045,6 +3045,17 @@ static inline int ac4_metal_file_size_high_ok(
 static inline int ac4_metal_file_pointer_high_ok(
         uint32_t highp,int inout_ok){
     return !highp||inout_ok; }
+/* Phase267: WideCharToMultiByte silently skipped a
+ * non-NULL lpUsedDefaultChar that does not fit guest
+ * memory, then returned the converted byte count as
+ * success, so the caller never learned whether a default
+ * character was substituted (same optional-out pattern
+ * phases263-266 fixed). NULL (documented optional) and a
+ * readable 4-byte out are exact prior; a non-NULL
+ * unreadable out is not ok and no conversion must run. */
+static inline int ac4_metal_used_default_char_ok(
+        uint32_t usedp,int out_ok){
+    return !usedp||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */

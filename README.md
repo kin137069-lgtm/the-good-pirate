@@ -823,3 +823,6 @@ GetFileSize file-size-high out bound (non-NULL unreadable lpFileSizeHigh now INV
 
 ## Phase 266 local status (2026-12-28)
 SetFilePointer file-pointer-high in/out bound (non-NULL unreadable lpDistanceToMoveHigh now INVALID_SET_FILE_POINTER/87 before any seek, was ignored both sides and seek ran low-dword-only with ERROR_SUCCESS), NULL/readable/bad-handle/dir/bad-method exact prior, local only NO IPA/push. Host test PASS incl 5 phase266 asserts, kernel32 syntax rc0, storage ~91.62GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase266_local.md.
+
+## Phase 267 local status (2026-12-28)
+WideCharToMultiByte used-default-char out bound (non-NULL unreadable lpUsedDefaultChar now 0/87 before any conversion, was skipped then byte count returned as success), NULL/readable/bad-src exact prior, local only NO IPA/push. Host test PASS incl 5 phase267 asserts, kernel32 syntax rc0, storage ~91.62GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase267_local.md.

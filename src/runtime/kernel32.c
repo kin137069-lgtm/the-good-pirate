@@ -3242,6 +3242,16 @@ void ac4_k32_WideCharToMultiByte(Cpu*c){
                               &&mem_r16(c,src+2*inlen)) inlen++; inlen++; }
     if(!guest_ok(c,src,2*(uint32_t)inlen)){
         set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,8); return; }
+    /* phase267: ac4_metal_used_default_char_ok inlined;
+     * was silently skipping a non-NULL unreadable
+     * lpUsedDefaultChar, then returning the converted
+     * byte count as success. NULL and readable outs
+     * exact prior; non-NULL unreadable now 0/87 before
+     * any conversion, nothing written. Checked after
+     * the bad-src/srclen/dstcap errors so those stay
+     * exact. */
+    if(useddef&&!guest_ok(c,useddef,4)){
+        set_err(c,ERR_INVALID_PARAMETER); ret_stdcall(c,0,8); return; }
     int utf8=cp_is_utf8(cp), any_default=0;
     uint32_t need=0; int32_t i=0;
     while(i<inlen){ uint16_t w=mem_r16(c,src+2*i); i++; uint32_t cpv=w;
