@@ -1476,6 +1476,13 @@ int main(void){
  assert(ac4_metal_getnameinfo_outs_ok(0,32)==1);
  assert(ac4_metal_getnameinfo_outs_ok(1,0)==1);
  assert(ac4_metal_getnameinfo_outs_ok(0,0)==0);
+ /* phase320 getnameinfo-salen: sockaddr_in size or
+  * larger kept, truncated declared length not ok. */
+ assert(ac4_metal_getnameinfo_salen_ok(16)==1);
+ assert(ac4_metal_getnameinfo_salen_ok(28)==1);
+ assert(ac4_metal_getnameinfo_salen_ok(128)==1);
+ assert(ac4_metal_getnameinfo_salen_ok(15)==0);
+ assert(ac4_metal_getnameinfo_salen_ok(0)==0);
  /* phase308 select-fdset: NULL kept, readable ok,
   * non-NULL unreadable not ok. */
  assert(ac4_metal_select_fdset_ok(0,0)==1);

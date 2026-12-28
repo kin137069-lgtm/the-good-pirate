@@ -982,3 +982,6 @@ getnameinfo serv bound (servlen nonzero with NULL/unfitting arg4 serv span now W
 
 ## Phase 319 local status (2026-12-28)
 getnameinfo outs bound (hostlen 0 and servlen 0, neither output requested, now WSAEINVAL 10022 before any write, was success 0), either length nonzero exact prior, local only NO IPA/push. Host test PASS incl 5 phase319 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase319_local.md.
+
+## Phase 320 local status (2026-12-28)
+getnameinfo salen bound (arg1 salen<16 now WSAEINVAL 10022 before any write, was ignored then success 0/11001 from bytes beyond the declared sockaddr), salen>=16 exact prior, local only NO IPA/push. Host test PASS incl 5 phase320 asserts, bootshims syntax rc0, storage ~91.79GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase320_local.md.

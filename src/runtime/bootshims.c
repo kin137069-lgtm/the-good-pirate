@@ -5161,6 +5161,16 @@ void ac4_boot_getnameinfo(Cpu*c){
     if(!hostlen&&!servlen){
         wsa_error=10022; /* WSAEINVAL */
         ret_s(c,10022,7); return; }
+    /* phase320: ac4_metal_getnameinfo_salen_ok inlined;
+     * arg1 salen was ignored, so a declared length
+     * below sizeof(sockaddr_in)=16 still read the
+     * 16-byte sa, cleared/wrote host/serv and returned
+     * success or 11001 from bytes beyond the declared
+     * sockaddr. salen>=16 exact prior; salen<16
+     * WSAEINVAL before any write. */
+    if(arg(c,1)<16){
+        wsa_error=10022; /* WSAEINVAL */
+        ret_s(c,10022,7); return; }
     if(host&&hostlen) put_str(c,host,"",hostlen);
     if(serv&&servlen) put_str(c,serv,"",servlen);
     if(mem_r16(c,sa)!=2){ wsa_error=11001;

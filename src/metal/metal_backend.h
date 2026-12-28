@@ -3711,6 +3711,20 @@ static inline int ac4_metal_getnameinfo_serv_ok(
 static inline int ac4_metal_getnameinfo_outs_ok(
         uint32_t hostlen,uint32_t servlen){
     return hostlen||servlen; }
+/* Phase320: getnameinfo checked arg0 sa (phase316),
+ * the declared host/serv spans (phases317-318) and
+ * that an output was requested (phase319), but never
+ * arg1 salen: it was ignored, so a declared length
+ * below sizeof(sockaddr_in)=16 (even 0) still read
+ * family/port/address from the 16-byte sa, cleared
+ * and wrote host/serv and returned success 0 (or
+ * 11001) from bytes beyond the declared sockaddr.
+ * salen>=16 (sockaddr_in/in6/storage) is exact
+ * prior; salen<16 is not ok and must fail
+ * WSAEINVAL(10022) before any write. */
+static inline int ac4_metal_getnameinfo_salen_ok(
+        uint32_t salen){
+    return salen>=16; }
 /* Phase308: select(nfds,readfds,writefds,exceptfds,
  * timeout) (WS2_32 ordinal18) checked the arg4 timeval
  * (phase288) but never arg1-arg3 fd_set pointers: a
