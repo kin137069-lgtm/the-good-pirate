@@ -1434,6 +1434,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  uint64_t pso_plan_skip, pso_plan_miss;
                  /* phase385: fetch-guard cap plan skip */
                  uint64_t guard_plan_skip, guard_plan_miss;
+                 /* phase386: set-time re-resolve skip */
+                 uint64_t set_res_skip, set_res_miss;
                  /* phase382: bind-plan generation shortcut */
                  uint64_t bp_gen_skip, bp_gen_miss;
                  /* phase379: recorded-key cache */
@@ -5079,6 +5081,29 @@ static inline int ac4_metal_guard_plan_hit(
         int valid,int inputs_same,
         uint64_t cached_gen,uint64_t gen){
     return valid&&inputs_same&&cached_gen==gen; }
+/* phase386: set-time re-resolve skip. replay CT_CB/SRV/
+ * SAMPLER/UAV/VB/IB/RT_UAV re-ran find_res (1-2 hash
+ * finds + ResPtr copies) or buf_of (find + view
+ * recursion) for every slot of every set, even when the
+ * guest re-set the identical handle already resolved in
+ * the per-ctx cache (guest state-cache applies max-size
+ * arrays; phase382 already proves VS/PS SRV/sampler/OM
+ * handles usually do not change). Skip only when the
+ * handle is unchanged AND the cached resolution is
+ * complete: resolved = Res present, or handle 0 with a
+ * clean (null) cache; owner_ok = non-view Res, owner
+ * present, or view with no resource handle. A handle
+ * whose Res/owner did not exist at first set (null
+ * cache) still re-resolves exact prior, so a later
+ * create is picked up; release/phase361-replace sweeps
+ * null the cached Res/owner, so a reused handle value
+ * can never skip on the stale object. CB ring fields
+ * still refresh from the held Res, VB stride/offset and
+ * IB format/offset still write, bind_input_gen logic
+ * unchanged: final ctx state identical. */
+static inline int ac4_metal_set_res_skip(
+        int same_handle,int resolved,int owner_ok){
+    return same_handle&&resolved&&owner_ok; }
 static inline int ac4_metal_cb_plan_hit(
         int valid,int inputs_same,
         uint64_t cached_gen,uint64_t gen){

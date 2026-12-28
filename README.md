@@ -1177,3 +1177,6 @@ Keep the passes, speed them up (Hamza, local only after phase380 test): last-PSO
 
 ## Phase 385 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, local only after phase380 test): fetch-guard cap plan skip (16 slot caps recomputed per draw -> exact layout/VS/VB snapshot, hit re-checks spans against identical caps, fill only full pass cached-Res, repeat census replayed, counter guardplan). No pass removed, phase229/356-384 guarded, host PASS incl 4 asserts, storage ~92.63GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase385_local.md.
+
+## Phase 386 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, local only after phase380 test): set-time re-resolve skip (replay CB/SRV/sampler/UAV/VB/IB/OM-UAV sets re-ran find_res/buf_of per slot even for identical already-resolved handles -> skip only same handle + complete cached Res/owner, null-cache exact prior, sweeps guard handle reuse, ring/stride/offset still write, counter setres). No pass removed, phase229/356-385 guarded, host PASS incl 5 asserts, storage ~92.63GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase386_local.md.

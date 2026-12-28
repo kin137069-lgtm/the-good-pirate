@@ -7233,16 +7233,47 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
         for (size_t i = 0; i < cmd.hs.size(); i++) {
             uint32_t slot = cmd.slot + (uint32_t)i;
             if (cmd.type == CT_CB && cmd.stage>=0 && cmd.stage<6 && slot < 14) {
+                CbBind &cur = c.cb[cmd.stage][slot];
+                /* phase386: identical handle already resolved
+                 * = keep Res, refresh ring fields only. */
+                if (ac4_metal_set_res_skip(cur.h == cmd.hs[i],
+                        cur.res != nullptr ||
+                            (!cmd.hs[i] && !cur.res), 1)) {
+                    G.stats.set_res_skip++;
+                    if (cur.res && cur.res->ring_valid) {
+                        cur.ring = cur.res->ring_buf;
+                        cur.ring_off = cur.res->ring_offset;
+                        cur.ring_valid = true;
+                    } else { cur.ring = nil; cur.ring_off = 0;
+                             cur.ring_valid = false; }
+                    continue;
+                }
+                G.stats.set_res_miss++;
                 CbBind b; b.h = cmd.hs[i];
                 ResPtr r = find_res(b.h);
                 b.res = r; /* round14 */
                 if (r && r->ring_valid) { b.ring=r->ring_buf; b.ring_off=r->ring_offset; b.ring_valid=true; }
-                c.cb[cmd.stage][slot] = b;
+                cur = b;
             } else if (cmd.type == CT_SRV && cmd.stage>=0 && cmd.stage<6 && slot < 64) {
                 if ((cmd.stage == AC4_STAGE_VS ||
                      cmd.stage == AC4_STAGE_PS) &&
                     c.srv[cmd.stage][slot] != cmd.hs[i])
                     c.bind_input_gen++; /* phase382 */
+                /* phase386: identical handle, complete cached
+                 * Res+owner = no re-resolve (see header). */
+                { const ResPtr &ur0 = c.srv_res[cmd.stage][slot];
+                  if (ac4_metal_set_res_skip(
+                          c.srv[cmd.stage][slot] == cmd.hs[i] &&
+                              c.srv_res_h[cmd.stage][slot] ==
+                                  cmd.hs[i],
+                          ur0 != nullptr ||
+                              (!cmd.hs[i] && !ur0 &&
+                               !c.srv_owner[cmd.stage][slot]),
+                          !ur0 || ur0->kind != RK_VIEW ||
+                              c.srv_owner[cmd.stage][slot] ||
+                              !ur0->resource)) {
+                      G.stats.set_res_skip++; continue; } }
+                G.stats.set_res_miss++;
                 c.srv[cmd.stage][slot] = cmd.hs[i];
                 ResPtr ur = cmd.hs[i] ? find_res(cmd.hs[i])
                                       : nullptr; /* phase366 */
@@ -7257,12 +7288,33 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                      cmd.stage == AC4_STAGE_PS) &&
                     c.sampler[cmd.stage][slot] != cmd.hs[i])
                     c.bind_input_gen++; /* phase382 */
+                if (ac4_metal_set_res_skip( /* phase386 */
+                        c.sampler[cmd.stage][slot] == cmd.hs[i] &&
+                            c.sampler_res_h[cmd.stage][slot] ==
+                                cmd.hs[i],
+                        c.sampler_res[cmd.stage][slot] != nullptr ||
+                            (!cmd.hs[i] &&
+                             !c.sampler_res[cmd.stage][slot]), 1)) {
+                    G.stats.set_res_skip++; continue; }
+                G.stats.set_res_miss++;
                 c.sampler[cmd.stage][slot] = cmd.hs[i];
                 c.sampler_res[cmd.stage][slot] = /* phase365 */
                     cmd.hs[i] ? find_res(cmd.hs[i]) : nullptr;
                 c.sampler_res_h[cmd.stage][slot] = cmd.hs[i];
             }
             else if (cmd.type == CT_UAV && slot < 64) {
+                { const ResPtr &ur0 = c.cs_uav_res[slot];
+                  if (ac4_metal_set_res_skip( /* phase386 */
+                          c.cs_uav[slot] == cmd.hs[i] &&
+                              c.cs_uav_res_h[slot] == cmd.hs[i],
+                          ur0 != nullptr ||
+                              (!cmd.hs[i] && !ur0 &&
+                               !c.cs_uav_owner[slot]),
+                          !ur0 || ur0->kind != RK_VIEW ||
+                              c.cs_uav_owner[slot] ||
+                              !ur0->resource)) {
+                      G.stats.set_res_skip++; continue; } }
+                G.stats.set_res_miss++;
                 c.cs_uav[slot] = cmd.hs[i];
                 ResPtr ur = cmd.hs[i] ? find_res(cmd.hs[i])
                                       : nullptr; /* phase368 */
@@ -7276,16 +7328,32 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
     case CT_LAYOUT: c.layout = cmd.hs.empty()?0:cmd.hs[0]; break;
     case CT_VB:
         for (size_t i = 0; i < cmd.hs.size() && cmd.slot + i < 16; i++) {
-            c.vb[cmd.slot+i].h = cmd.hs[i];
-            { ResPtr owner; buf_of(cmd.hs[i], &owner);
-              c.vb[cmd.slot+i].res = owner; } /* round14 */
+            /* phase386: identical handle + held owner Res =
+             * keep Res, stride/offset still write below. */
+            if (ac4_metal_set_res_skip(
+                    c.vb[cmd.slot+i].h == cmd.hs[i],
+                    c.vb[cmd.slot+i].res != nullptr ||
+                        (!cmd.hs[i] && !c.vb[cmd.slot+i].res), 1))
+                G.stats.set_res_skip++;
+            else { G.stats.set_res_miss++;
+                c.vb[cmd.slot+i].h = cmd.hs[i];
+                ResPtr owner; buf_of(cmd.hs[i], &owner);
+                c.vb[cmd.slot+i].res = owner; } /* round14 */
             c.vb[cmd.slot+i].stride = i < cmd.words.size()/2 ? cmd.words[i] : 0;
             c.vb[cmd.slot+i].offset = cmd.words.size()/2 + i < cmd.words.size()
                 ? cmd.words[cmd.words.size()/2 + i] : 0;
         } break;
-    case CT_IB: c.ib = cmd.hs.empty()?0:cmd.hs[0]; c.ib_format = cmd.a[0]; c.ib_offset = cmd.a[1];
-        { ResPtr owner; buf_of(c.ib, &owner);
-          c.ib_res = owner; c.ib_res_h = c.ib; } /* round14 */ break;
+    case CT_IB: { Ac4MetalHandle nih = cmd.hs.empty()?0:cmd.hs[0];
+        /* phase386: identical handle + held owner Res. */
+        if (ac4_metal_set_res_skip(c.ib == nih &&
+                c.ib_res_h == nih,
+                c.ib_res != nullptr || (!nih && !c.ib_res), 1))
+            G.stats.set_res_skip++;
+        else { G.stats.set_res_miss++;
+            c.ib = nih;
+            ResPtr owner; buf_of(c.ib, &owner);
+            c.ib_res = owner; c.ib_res_h = c.ib; } /* round14 */
+        c.ib_format = cmd.a[0]; c.ib_offset = cmd.a[1]; } break;
     case CT_TOPO: c.topology = cmd.a[0]; break;
     case CT_RT: {
         /* Round3 OM dedup: guest re-sets identical targets
@@ -7363,6 +7431,18 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                 G.stats.om_uav_would_clobber_cs++;
             if (c.om_uav[cmd.a[1] + i] != nu)
                 c.bind_input_gen++; /* phase382 */
+            { const ResPtr &ur0 = c.om_uav_res[cmd.a[1] + i];
+              if (ac4_metal_set_res_skip( /* phase386 */
+                      c.om_uav[cmd.a[1] + i] == nu &&
+                          c.om_uav_res_h[cmd.a[1] + i] == nu,
+                      ur0 != nullptr ||
+                          (!nu && !ur0 &&
+                           !c.om_uav_owner[cmd.a[1] + i]),
+                      !ur0 || ur0->kind != RK_VIEW ||
+                          c.om_uav_owner[cmd.a[1] + i] ||
+                          !ur0->resource)) {
+                  G.stats.set_res_skip++; continue; } }
+            G.stats.set_res_miss++;
             c.om_uav[cmd.a[1] + i] = nu;
             { /* phase362 cache fill at set time */
               ResPtr ur = nu ? find_res(nu) : nullptr;
