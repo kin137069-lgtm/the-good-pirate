@@ -844,3 +844,6 @@ WriteFile bytes-written out bound (non-NULL unreadable lpNumberOfBytesWritten no
 
 ## Phase 273 local status (2026-12-28)
 RegQueryValueExA type out bound (non-NULL unreadable lpType now 87 before any size/data write on hit, was skipped then ERROR_SUCCESS/MORE_DATA returned), NULL/readable/bad-handle/name/not-found exact prior, local only NO IPA/push. Host test PASS incl 5 phase273 asserts, bootshims syntax rc0, storage ~91.63GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase273_local.md.
+
+## Phase 274 local status (2026-12-28)
+RegQueryValueExA data-size out bound (non-NULL unreadable lpcbData now 87 before any type/size/data write on hit, was skipped with capacity 0 then ERROR_SUCCESS on size query/zero-length value), NULL/readable/bad-handle/name/not-found exact prior, local only NO IPA/push. Host test PASS incl 5 phase274 asserts, bootshims syntax rc0, storage ~91.63GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase274_local.md.

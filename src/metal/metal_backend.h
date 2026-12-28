@@ -3124,6 +3124,19 @@ static inline int ac4_metal_bytes_written_ok(
 static inline int ac4_metal_reg_type_ok(
         uint32_t typep,int out_ok){
     return !typep||out_ok; }
+/* Phase274: RegQueryValueExA silently skipped a
+ * non-NULL lpcbData that does not fit guest memory on
+ * a value hit, treated capacity as 0, still wrote the
+ * type and returned ERROR_SUCCESS on a size query
+ * (lpData NULL) or a zero-length value, so the caller
+ * never learned the value size (same optional-out
+ * pattern phases263-273 fixed). NULL and a readable
+ * 4-byte out are exact prior; a non-NULL unreadable
+ * out is not ok and no type/size/data write must run
+ * on the hit path. */
+static inline int ac4_metal_reg_data_size_ok(
+        uint32_t sizep,int out_ok){
+    return !sizep||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */

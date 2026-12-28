@@ -1177,6 +1177,17 @@ void ac4_boot_RegQueryValueExA(Cpu*c){
          * Bad-handle/name and not-found exact prior. */
         if(arg(c,3)&&!gok(c,arg(c,3),4)){
             B22(reg_bad); ret_s(c,87,6); return; }
+        /* phase274: ac4_metal_reg_data_size_ok inlined;
+         * was silently skipping a non-NULL unreadable
+         * lpcbData, treating capacity as 0, still
+         * writing the type and returning ERROR_SUCCESS
+         * on a size query / zero-length value, so caller
+         * never learned the value size. NULL and
+         * readable outs exact prior; non-NULL unreadable
+         * now 87 before any type/size/data write on hit
+         * path. Bad-handle/name/not-found exact prior. */
+        if(arg(c,5)&&!gok(c,arg(c,5),4)){
+            B22(reg_bad); ret_s(c,87,6); return; }
         if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),v->type);
         uint32_t cap=gok(c,arg(c,5),4)?mem_r32(c,arg(c,5)):0;
         if(gok(c,arg(c,5),4)) mem_w32(c,arg(c,5),v->len);
