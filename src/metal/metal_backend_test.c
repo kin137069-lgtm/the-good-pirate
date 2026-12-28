@@ -1385,6 +1385,13 @@ int main(void){
  assert(ac4_metal_getsockname_name_ok(0x00100000u,16,1)==1);
  assert(ac4_metal_getsockname_name_ok(0x00100000u,16,0)==0);
  assert(ac4_metal_getsockname_name_ok(0x00100000u,0xffffffffu,0)==0);
+ /* phase307 recvfrom-from: NULL fromlen / declared 0
+  * kept, readable span ok, nonzero unfitting not ok. */
+ assert(ac4_metal_recvfrom_from_ok(0,16,0)==1);
+ assert(ac4_metal_recvfrom_from_ok(0x00100000u,0,0)==1);
+ assert(ac4_metal_recvfrom_from_ok(0x00100000u,16,1)==1);
+ assert(ac4_metal_recvfrom_from_ok(0x00100000u,16,0)==0);
+ assert(ac4_metal_recvfrom_from_ok(0x00100000u,0xffffffffu,0)==0);
  /* phase294 send-buf: len0 kept any ptr, readable
   * span ok, NULL/unfitting span not ok. */
  assert(ac4_metal_send_buf_ok(0,0,0)==1);

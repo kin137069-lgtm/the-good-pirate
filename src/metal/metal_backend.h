@@ -3534,6 +3534,21 @@ static inline int ac4_metal_getpeername_name_ok(
 static inline int ac4_metal_getsockname_name_ok(
         uint32_t lenp,uint32_t declared,int out_ok){
     return !lenp||!declared||out_ok; }
+/* Phase307: recvfrom(s,buf,len,flags,from,fromlen)
+ * (WS2_32 ordinal17) and WSARecvFrom(...,lpFrom,
+ * lpFromlen,...) checked the fromlen pointer itself
+ * (phases285/286) but never the declared from span:
+ * when *fromlen is nonzero, a from that is NULL or
+ * does not fit guest memory for that many bytes still
+ * returned WSAENETDOWN(10050) instead of WSAEFAULT,
+ * same span pattern phases289-306 fixed. NULL fromlen
+ * (kept phases285/286), *fromlen 0 (any pointer) and a
+ * fully readable declared span are exact prior; a
+ * nonzero declared span that does not fit is not ok
+ * and must fail WSAEFAULT(10014), nothing written. */
+static inline int ac4_metal_recvfrom_from_ok(
+        uint32_t lenp,uint32_t declared,int out_ok){
+    return !lenp||!declared||out_ok; }
 /* Phase294: send(s,buf,len,flags) was a generic WSA_FAIL
  * (WS2_32 ordinal19), so arg1/arg2 buf/len were never
  * checked: a declared buffer span that is NULL or does

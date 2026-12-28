@@ -943,3 +943,6 @@ getpeername name span bound (nonzero *namelen with NULL/unfitting name span now 
 
 ## Phase 306 local status (2026-12-28)
 getsockname name span bound (nonzero *namelen with NULL/unfitting name span now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN; phase282 namelen check kept), NULL namelen/*namelen 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase306 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase306_local.md.
+
+## Phase 307 local status (2026-12-28)
+recvfrom/WSARecvFrom from span bound (nonzero *fromlen with NULL/unfitting from span now WSAEFAULT 10014 before any write, was unchecked then WSAENETDOWN; phases285/286 fromlen checks kept), NULL fromlen/*fromlen 0/readable span exact prior, local only NO IPA/push. Host test PASS incl 5 phase307 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase307_local.md.

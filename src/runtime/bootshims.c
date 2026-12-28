@@ -4930,6 +4930,17 @@ void ac4_boot_WS2_32_Ordinal17(Cpu*c){ /* recvfrom */
     if(arg(c,5)&&!gok(c,arg(c,5),4)){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,SOCKET_ERROR,6); return; }
+    /* phase307: ac4_metal_recvfrom_from_ok inlined;
+     * declared arg4 from span (*arg5 bytes) was never
+     * checked, then WSAENETDOWN returned. NULL fromlen /
+     * *fromlen 0 / fully readable span exact prior;
+     * nonzero span not fitting guest WSAEFAULT (gok
+     * rejects NULL ptr and overflow). Same bound on
+     * WSARecvFrom arg5/arg6 below. */
+    if(arg(c,5)&&gok(c,arg(c,5),4)&&mem_r32(c,arg(c,5))&&
+       !gok(c,arg(c,4),mem_r32(c,arg(c,5)))){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,6); return; }
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,6); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,6); }
 void ac4_boot_WS2_32_Ordinal19(Cpu*c){ /* send */
@@ -5248,6 +5259,13 @@ void ac4_boot_WSARecvFrom(Cpu*c){
      * before any write (gok rejects NULL and overflow). */
     if(arg(c,2)&&(arg(c,2)>0x1fffffffu||
                   !gok(c,arg(c,1),arg(c,2)*8u))){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,9); return; }
+    /* phase307: same recvfrom from-span bound as
+     * WS2_32 ordinal17 above, on arg5 lpFrom /
+     * arg6 lpFromlen, before any write. */
+    if(arg(c,6)&&gok(c,arg(c,6),4)&&mem_r32(c,arg(c,6))&&
+       !gok(c,arg(c,5),mem_r32(c,arg(c,6)))){
         wsa_error=10014; /* WSAEFAULT */
         ret_s(c,SOCKET_ERROR,9); return; }
     if(gok(c,arg(c,3),4)) mem_w32(c,arg(c,3),0); /* bytes recvd */
