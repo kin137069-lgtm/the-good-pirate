@@ -2114,6 +2114,20 @@ static inline int ac4_metal_peek_remove_msg_ok(
 static inline int ac4_metal_spi_winini_ok(
         unsigned flags){
     return !(flags&~0x3u); }
+/* Phase228: LoadImageA never read arg(c,5) fuLoad,
+ * so any flag word still returned a handle and the
+ * guest believed load flags that do not exist had
+ * been honoured. Documented fuLoad values are only
+ * LR_MONOCHROME(0x0001), LR_LOADFROMFILE(0x0010),
+ * LR_LOADTRANSPARENT(0x0020), LR_DEFAULTSIZE(0x0040),
+ * LR_VGACOLOR(0x0080), LR_LOADMAP3DCOLORS(0x1000),
+ * LR_CREATEDIBSECTION(0x2000) and LR_SHARED(0x8000)
+ * (LR_DEFAULTCOLOR is 0); LR_COLOR/COPY* are
+ * CopyImage flags, not LoadImage. Mask 0xb0f1.
+ * Valid flags exact prior, anything else fails. */
+static inline int ac4_metal_load_image_flags_ok(
+        unsigned flags){
+    return !(flags&~0xb0f1u); }
 /* Phase204: LoadIconA/LoadCursorA/LoadImageA returned
  * a handle for every resource name, including NULL
  * and guest-unreadable/unterminated strings, so the

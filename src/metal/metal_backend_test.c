@@ -802,6 +802,19 @@ int main(void){
  assert(ac4_metal_spi_winini_ok(0x10000)==0);
  assert(ac4_metal_spi_winini_ok(0x80000000u)==0);
  assert(ac4_metal_spi_winini_ok(0xffffffffu)==0);
+ /* phase228 LoadImageA: documented LR_ flags only. */
+ assert(ac4_metal_load_image_flags_ok(0)==1);
+ assert(ac4_metal_load_image_flags_ok(1)==1);
+ assert(ac4_metal_load_image_flags_ok(0x10)==1);
+ assert(ac4_metal_load_image_flags_ok(0x40)==1);
+ assert(ac4_metal_load_image_flags_ok(0x8000)==1);
+ assert(ac4_metal_load_image_flags_ok(0xb0f1)==1);
+ assert(ac4_metal_load_image_flags_ok(2)==0);
+ assert(ac4_metal_load_image_flags_ok(4)==0);
+ assert(ac4_metal_load_image_flags_ok(0x100)==0);
+ assert(ac4_metal_load_image_flags_ok(0x4000)==0);
+ assert(ac4_metal_load_image_flags_ok(0x10000)==0);
+ assert(ac4_metal_load_image_flags_ok(0xffffffffu)==0);
  /* phase199 create-dir: readable terminated path only. */
  assert(ac4_metal_create_dir_path_ok(11,1)==1);
  assert(ac4_metal_create_dir_path_ok(511,1)==1);

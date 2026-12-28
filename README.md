@@ -712,3 +712,6 @@ PeekMessageA wRemoveMsg bound (bits subset of 0x046f0003 only, was any bit0-set 
 
 ## Phase 227 local status (2026-12-28)
 SystemParametersInfoA fWinIni bound (bits subset of 0x3 only, was fWinIni ignored), local only NO IPA/push. Host test PASS, bootshims syntax rc0, storage ~91.37GB/100GB. Phone FPS/frames unproven. See build/boot/phase227_local.md.
+
+## Phase 228 local status (2026-12-28)
+LoadImageA fuLoad bound (bits subset of 0xb0f1 only, was fuLoad ignored), local only NO IPA/push. Host test PASS, bootshims syntax rc0, storage ~91.41GB/100GB. Phone FPS/frames unproven. See build/boot/phase228_local.md.

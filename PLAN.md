@@ -2076,3 +2076,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 227 local (2026-12-28) — SystemParametersInfoA fWinIni bound, NO IPA
 - Local only, no IPA/push. SystemParametersInfoA now rejects fWinIni bits outside 0x3 (SPIF_UPDATEINIFILE/SPIF_SENDCHANGE; was fWinIni ignored, any flag word honoured); valid flags exact prior, no pv writes on reject. Host metal_backend_test PASS incl 10 phase227 asserts, bootshims syntax rc0. Storage ~91.37GB/100GB. Phone unproven. Notes build/boot/phase227_local.md.
+
+## Phase 228 local (2026-12-28) — LoadImageA fuLoad bound, NO IPA
+- Local only, no IPA/push. LoadImageA now rejects fuLoad bits outside 0xb0f1 (documented LR_MONOCHROME/LOADFROMFILE/LOADTRANSPARENT/DEFAULTSIZE/VGACOLOR/LOADMAP3DCOLORS/CREATEDIBSECTION/SHARED; was fuLoad ignored, any flag word honoured); valid flags + type/name bounds exact prior. Host metal_backend_test PASS incl 12 phase228 asserts, bootshims syntax rc0. Storage ~91.41GB/100GB. Phone unproven. Notes build/boot/phase228_local.md.

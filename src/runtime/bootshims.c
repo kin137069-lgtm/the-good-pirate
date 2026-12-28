@@ -726,7 +726,11 @@ void ac4_boot_LoadCursorA(Cpu*c){
         set_last_err(c,87); ret_s(c,0,2); return; }
     ret_s(c,0x30002,2); }
 void ac4_boot_LoadImageA(Cpu*c){
-    if(arg(c,2)>2||!load_name_ok(c,arg(c,1))){
+    /* phase228: ac4_metal_load_image_flags_ok inlined;
+     * was fuLoad ignored, any flag word honoured.
+     * Valid documented LR_ flags exact prior. */
+    if(arg(c,2)>2||(arg(c,5)&~0xb0f1u)||
+       !load_name_ok(c,arg(c,1))){
         B22(gdi_bad); set_last_err(c,87);
         ret_s(c,0,6); return; }
     ret_s(c,0x30010u+arg(c,2),6); }
