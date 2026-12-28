@@ -847,3 +847,9 @@ RegQueryValueExA type out bound (non-NULL unreadable lpType now 87 before any si
 
 ## Phase 274 local status (2026-12-28)
 RegQueryValueExA data-size out bound (non-NULL unreadable lpcbData now 87 before any type/size/data write on hit, was skipped with capacity 0 then ERROR_SUCCESS on size query/zero-length value), NULL/readable/bad-handle/name/not-found exact prior, local only NO IPA/push. Host test PASS incl 5 phase274 asserts, bootshims syntax rc0, storage ~91.63GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase274_local.md.
+
+## Phase 275 local status (2026-12-28)
+GetDeviceData count out bound (NULL/unreadable required pdwInOut now DIERR_INVALIDPARAM, was skipped then DI_OK returned), readable count exact prior, local only NO IPA/push. Host test PASS incl 5 phase275 asserts, bootshims syntax rc0, storage ~91.63GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase275_local.md.
+
+## Phase 276 local status (2026-12-28)
+GetAdaptersAddresses size out bound (NULL/unreadable required SizePointer now 87, was skipped then ERROR_NO_DATA returned), readable size exact prior, local only NO IPA/push. Host test PASS incl 5 phase276 asserts, bootshims syntax rc0, storage ~91.63GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase276_local.md.

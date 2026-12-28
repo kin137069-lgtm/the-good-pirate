@@ -4970,7 +4970,12 @@ void ac4_boot_WSOCK32_Ordinal112(Cpu*c){ /* WSASetLastError */
     wsa_error=arg(c,0); ret_s(c,0,1); }
 void ac4_boot_GetAdaptersAddresses(Cpu*c){
     N24(ws_iphlp);
-    if(gok(c,arg(c,4),4)) mem_w32(c,arg(c,4),0);
+    /* phase276: ac4_metal_adapters_size_ok inlined; the
+     * required SizePointer was silently skipped when it
+     * did not fit guest memory, still ERROR_NO_DATA.
+     * Readable size exact prior; NULL/unreadable 87. */
+    if(!arg(c,4)||!gok(c,arg(c,4),4)){ ret_s(c,87,5); return; }
+    mem_w32(c,arg(c,4),0);
     /* No adapters offline: ERROR_NO_DATA, not BUFFER_OVERFLOW
      * with size 0 (guest retry-with-0 loop). */
     ret_s(c,232,5); }

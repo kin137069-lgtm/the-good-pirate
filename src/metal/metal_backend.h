@@ -3148,6 +3148,17 @@ static inline int ac4_metal_reg_data_size_ok(
 static inline int ac4_metal_di_data_count_ok(
         uint32_t countp,int out_ok){
     return countp&&out_ok; }
+/* Phase276: GetAdaptersAddresses silently skipped its
+ * required SizePointer when it did not fit guest memory
+ * and still returned ERROR_NO_DATA(232), so the caller
+ * read its own garbage as the required size (same
+ * required-out pattern phase275 fixed). A readable
+ * 4-byte size is exact prior (0 written, 232 offline);
+ * NULL/unreadable is not ok and must fail
+ * ERROR_INVALID_PARAMETER(87) with nothing written. */
+static inline int ac4_metal_adapters_size_ok(
+        uint32_t sizep,int out_ok){
+    return sizep&&out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */
