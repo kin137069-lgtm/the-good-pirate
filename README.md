@@ -868,3 +868,6 @@ WSAIoctl bytes-returned out bound (non-NULL unreadable arg6 lpcbBytesReturned no
 
 ## Phase 281 local status (2026-12-28)
 getsockopt optlen out bound (non-NULL unreadable arg4 optlen now WSAEFAULT 10014, was unchecked then WSAENETDOWN), NULL/readable exact prior, local only NO IPA/push. Host test PASS incl 5 phase281 asserts, bootshims syntax rc0, storage ~91.70GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase281_local.md.
+
+## Phase 282 local status (2026-12-28)
+getsockname namelen out bound (non-NULL unreadable arg2 namelen now WSAEFAULT 10014 at WS2_32 ordinal6 + WSOCK32 ordinal5, was unchecked then WSAENETDOWN), NULL/readable exact prior, local only NO IPA/push. Host test PASS incl 5 phase282 asserts, bootshims syntax rc0, storage ~91.70GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase282_local.md.

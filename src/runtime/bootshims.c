@@ -4794,7 +4794,17 @@ WSA_FAIL(WS2_32_Ordinal1,3)  /* accept */
 WSA_FAIL(WS2_32_Ordinal2,3)  /* bind */
 WSA_FAIL(WS2_32_Ordinal4,3)  /* connect */
 WSA_FAIL(WS2_32_Ordinal5,3)  /* getpeername */
-WSA_FAIL(WS2_32_Ordinal6,3)  /* getsockname */
+void ac4_boot_WS2_32_Ordinal6(Cpu*c){ /* getsockname */
+    /* phase282: ac4_metal_getsockname_len_ok inlined;
+     * (s,name,namelen): a non-NULL unreadable arg2 was
+     * never checked, then WSAENETDOWN returned.
+     * NULL/readable exact prior; non-NULL unreadable
+     * WSAEFAULT. Same bound on WSOCK32 ordinal5 below. */
+    if(arg(c,2)&&!gok(c,arg(c,2),4)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,3); return; }
+    if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,3); return; }
+    wsa_error=10050; ret_s(c,SOCKET_ERROR,3); }
 void ac4_boot_WS2_32_Ordinal7(Cpu*c){ /* getsockopt */
     /* phase281: ac4_metal_getsockopt_len_ok inlined;
      * (s,level,optname,optval,optlen): a non-NULL
@@ -5009,6 +5019,11 @@ void ac4_boot_WSOCK32_Ordinal22(Cpu*c){ /* shutdown */
     wsa_error=10050; ret_s(c,SOCKET_ERROR,2); }
 void ac4_boot_WSOCK32_Ordinal101(Cpu*c){ ret_s(c,0,0); }
 void ac4_boot_WSOCK32_Ordinal5(Cpu*c){ /* getsockname */
+    /* phase282: same getsockname namelen bound as
+     * WS2_32 ordinal6 above. */
+    if(arg(c,2)&&!gok(c,arg(c,2),4)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,SOCKET_ERROR,3); return; }
     if(!wsa_ready(c)){ ret_s(c,SOCKET_ERROR,3); return; }
     wsa_error=10050; ret_s(c,SOCKET_ERROR,3); }
 void ac4_boot_WSOCK32_Ordinal112(Cpu*c){ /* WSASetLastError */
