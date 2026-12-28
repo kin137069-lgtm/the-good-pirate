@@ -3600,6 +3600,18 @@ static inline int ac4_metal_wsa_socket_protoinfo_ok(
 static inline int ac4_metal_gethostbyname_name_ok(
         uint32_t ptr,int readable){
     return !ptr||readable; }
+/* Phase312: getaddrinfo(node,service,hints,res) never
+ * checked arg0 node: gstr fails on a non-NULL node
+ * outside guest memory, leaving node empty, which the
+ * local test then treated as localhost and returned a
+ * loopback addrinfo success instead of WSAEFAULT, same
+ * optional-pointer pattern phase311 fixed. NULL (exact
+ * prior local form) and a readable first byte are exact
+ * prior; non-NULL unreadable is not ok and must fail
+ * WSAEFAULT(10014), nothing written (not even *res). */
+static inline int ac4_metal_getaddrinfo_node_ok(
+        uint32_t ptr,int readable){
+    return !ptr||readable; }
 /* Phase308: select(nfds,readfds,writefds,exceptfds,
  * timeout) (WS2_32 ordinal18) checked the arg4 timeval
  * (phase288) but never arg1-arg3 fd_set pointers: a

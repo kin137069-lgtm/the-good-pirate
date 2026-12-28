@@ -958,3 +958,6 @@ WSASocketA arg3 lpProtocolInfo bound (non-NULL unreadable arg3 now WSAEFAULT 100
 
 ## Phase 311 local status (2026-12-28)
 gethostbyname name bound (non-NULL unreadable arg0 name now WSAEFAULT 10014 returning NULL, was unchecked then empty-name local hostent success), NULL/readable arg0 exact prior, local only NO IPA/push. Host test PASS incl 5 phase311 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase311_local.md.
+
+## Phase 312 local status (2026-12-28)
+getaddrinfo node bound (non-NULL unreadable arg0 node now WSAEFAULT 10014, nothing written, was unchecked then empty-node loopback success), NULL/readable arg0 exact prior, local only NO IPA/push. Host test PASS incl 5 phase312 asserts, bootshims syntax rc0, storage ~91.72GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase312_local.md.

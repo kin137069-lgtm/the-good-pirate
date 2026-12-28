@@ -5040,6 +5040,15 @@ void ac4_boot_WS2_32_Ordinal18(Cpu*c){ /* select */
     ret_s(c,0,5); }
 void ac4_boot_WS2_32_Ordinal101(Cpu*c){ ret_s(c,0,0); }
 void ac4_boot_getaddrinfo(Cpu*c){
+    /* phase312: ac4_metal_getaddrinfo_node_ok inlined;
+     * arg0 node non-NULL unreadable was never checked:
+     * gstr failed, node stayed empty, local test passed
+     * and a loopback success returned. NULL/readable
+     * exact prior; non-NULL unreadable WSAEFAULT,
+     * nothing written (not even *res). */
+    if(arg(c,0)&&!gok(c,arg(c,0),1)){
+        wsa_error=10014; /* WSAEFAULT */
+        ret_s(c,10014,4); return; }
     /* (node, service, hints, res): localhost/numeric resolves to
      * loopback offline; anything else EAI_NONAME with *res=NULL
      * (was garbage for the guest's freeaddrinfo). */
