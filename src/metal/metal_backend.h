@@ -4012,6 +4012,24 @@ static inline int ac4_metal_getaddrinfo_canon_node_ok(
 static inline int ac4_metal_getaddrinfo_numeric_host_ok(
         int32_t flags,int has_node,int node_is_numeric){
     return !(flags&0x04)||(has_node&&node_is_numeric); }
+/* Phase343: getaddrinfo never checked AI_NUMERICSERV
+ * (0x08) against the service: with the bit set and
+ * service NULL, empty or a name like "http", atoi
+ * supplied port 0 and loopback success returned,
+ * although Microsoft docs say pServiceName must
+ * contain a non-NULL numeric port number when the
+ * bit is set, otherwise EAI_NONAME/
+ * WSAHOST_NOT_FOUND(11001) is returned and no name
+ * resolution is called. No hints, an unreadable
+ * ai_flags word, flags without the bit and a
+ * numeric service are exact prior; any other
+ * readable flags are not ok and must fail 11001
+ * before any alloc. */
+static inline int ac4_metal_getaddrinfo_numeric_serv_ok(
+        int32_t flags,int has_service,
+        int service_is_numeric){
+    return !(flags&0x08)||
+           (has_service&&service_is_numeric); }
 /* Phase329: WSAResetEvent(hEvent) never checked
  * Winsock initialisation, unlike WSACreateEvent
  * (phase325), WSACloseEvent (phase328) and the

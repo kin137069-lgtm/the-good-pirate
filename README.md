@@ -1051,3 +1051,6 @@ getaddrinfo canonname/fqdn node bound (AI_CANONNAME/AI_FQDN with node NULL now W
 
 ## Phase 342 local status (2026-12-28)
 getaddrinfo numeric-host bound (AI_NUMERICHOST with node NULL/empty/non-numeric now EAI_NONAME 11001, *res cleared, before alloc, was loopback success), bit-clear/numeric-node exact prior, local only NO IPA/push. Host test PASS incl 6 phase342 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase342_local.md.
+
+## Phase 343 local status (2026-12-28)
+getaddrinfo numeric-serv bound (AI_NUMERICSERV with service NULL/empty/non-numeric now EAI_NONAME 11001, *res cleared, before alloc, was atoi port 0 loopback success), numeric-service/bit-clear exact prior, local only NO IPA/push. Host test PASS incl 6 phase343 asserts, bootshims syntax rc0, storage ~91.69GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase343_local.md.

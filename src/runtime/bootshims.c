@@ -5243,6 +5243,26 @@ void ac4_boot_getaddrinfo(Cpu*c){
             mem_w32(c,arg(c,3),0);
             wsa_error=11001; /* EAI_NONAME */
             ret_s(c,11001,4); return; } }
+    /* phase343: ac4_metal_getaddrinfo_numeric_serv_ok
+     * inlined; AI_NUMERICSERV with service NULL,
+     * empty or a name was never checked, so atoi
+     * supplied port 0 and loopback success returned.
+     * No hints / unreadable flags word / bit clear /
+     * numeric service exact prior; other readable
+     * flags EAI_NONAME/WSAHOST_NOT_FOUND(11001),
+     * *res cleared (slot proven readable phase315),
+     * before alloc. */
+    if(arg(c,2)&&gok(c,arg(c,2),4)&&
+       (mem_r32(c,arg(c,2))&0x08u)){
+        char sbuf[32]; sbuf[0]=0;
+        int numeric=arg(c,1)&&
+            gstr(c,arg(c,1),sbuf,sizeof sbuf)>=0&&sbuf[0];
+        for(int i=0;numeric&&sbuf[i];i++)
+            if(sbuf[i]<'0'||sbuf[i]>'9') numeric=0;
+        if(!numeric){
+            mem_w32(c,arg(c,3),0);
+            wsa_error=11001; /* EAI_NONAME */
+            ret_s(c,11001,4); return; } }
     char node[128]; node[0]=0;
     if(arg(c,0)) gstr(c,arg(c,0),node,sizeof node);
     uint32_t res=arg(c,3);
