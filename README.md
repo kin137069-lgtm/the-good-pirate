@@ -1145,3 +1145,6 @@ Keep the passes, speed them up (Hamza, test IPA at phase380): eff-stride state_f
 
 ## Phase 374 local status (2026-12-28)
 Keep the passes, speed them up (Hamza, test IPA at phase380): layout guard/used derived cache (apply_render_state used19 walk + fetch_oob_guard need_v/need_i/step_i derivation per draw; now lazy-cached in the layout Res itself, identical verdicts/binds, slot caps per draw exact, counter guard). No pass removed, phase229/356-373 guarded, host PASS incl 6 asserts, shim syntax 0 errors, storage ~92.06GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase374_local.md.
+
+## Phase 375 local status (2026-12-28)
+Keep the passes, speed them up (Hamza, test IPA at phase380): GS/HS shader Res cache (per GS-bound draw find_res x2 -> round14 shader_res[6] direct slot read, cleared release/replace; raster first-draw via raster_res), identical fnv/census, counter gshs. No pass removed, phase229/356-374 guarded, host PASS incl 4 asserts, storage ~92.06GB/100GB, NO IPA before 380, phone unproven. See build/boot/phase375_local.md.

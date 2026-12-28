@@ -727,6 +727,23 @@ ResPtr sampler_res_of(Ctx &c, int stage, int slot) {
     c.sampler_res_h[stage][slot] = h;
     return s;
 }
+/* Phase375: GS/HS shader Res via the round14 shader_res[6]
+ * cache (cleared on release + phase361 replace for every
+ * stage) instead of find_res per GS-bound draw; lazy fill
+ * miss is the exact prior find_res result. Direct slot
+ * read, so round14 res_cache_hits is not inflated. */
+ResPtr stage_res_of(Ctx &c, int stage) {
+    Ac4MetalHandle h = c.shader[stage];
+    if (ac4_metal_stage_res_hit(c.shader_res_h[stage], h)) {
+        G.stats.gshs_cache_hits++;
+        return c.shader_res[stage];
+    }
+    if (h) G.stats.gshs_cache_miss++;
+    ResPtr s = find_res(h);
+    c.shader_res[stage] = s;
+    c.shader_res_h[stage] = h;
+    return s;
+}
 /* Phase93 round2: pending clears keyed by underlying resource;
  * RTV/SRV/UAV are distinct view handles over one resource, so
  * exact-handle keying missed alias reads and rebinds. */
@@ -4449,7 +4466,8 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
         (c.vp[0][0] == 0 && c.vp[0][1] == 0 &&
          c.vp[0][2] == (float)G.pass_w &&
          c.vp[0][3] == (float)G.pass_h);
-    ResPtr raster = find_res(c.raster);
+    ResPtr raster = (c.raster_res_h == c.raster) /* phase375 */
+        ? c.raster_res : find_res(c.raster);
     bool scissor = raster && raster->raster.scissor;
     { /* 0.99 DontCare learn inputs (first draw only) */
       ResPtr bl = (c.blend_res_h == c.blend) ? c.blend_res
@@ -4732,8 +4750,8 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
          * renders the scene content instead of dropping it whole;
          * particle/vegetation expansion is degraded, not black.
          * HS/DS tessellation likewise falls back to the base mesh. */
-        ResPtr gs = find_res(c.shader[AC4_STAGE_GS]);
-        ResPtr hs = find_res(c.shader[AC4_STAGE_HS]);
+        ResPtr gs = stage_res_of(c, AC4_STAGE_GS); /* phase375 */
+        ResPtr hs = stage_res_of(c, AC4_STAGE_HS);
         /* Round10: split fallback counters + first fnv (the old
          * skipped_gs_hs_ds name claimed a skip; draws proceed). */
         if (gs) { G.stats.gs_fallback_draws++;

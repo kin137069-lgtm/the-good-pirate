@@ -1407,6 +1407,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                   * verdicts still per draw exact. */
                  uint64_t guard_cache_hits,
                           guard_cache_miss;
+                 /* phase375: GS/HS shader Res cache */
+                 uint64_t gshs_cache_hits,
+                          gshs_cache_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -4780,6 +4783,12 @@ static inline int ac4_metal_eff_first_is_ds(uint32_t nrtv){
  * cached handle; 0 handle never hits (default sampler
  * path exact prior). */
 static inline int ac4_metal_samp_cache_hit(uint64_t cached_h,
+        uint64_t h){ return h && cached_h==h; }
+/* phase375: GS/HS shader Res cache hit iff live handle
+ * matches cached handle; 0 never hits (unbound stage
+ * exact prior find_res miss). Slots cleared on release
+ * and phase361 replace for all 6 stages. */
+static inline int ac4_metal_stage_res_hit(uint64_t cached_h,
         uint64_t h){ return h && cached_h==h; }
 /* phase366: cached SRV Res+owner usable iff handle live
  * and owner is not itself a view (tex_of/buf_of recurse

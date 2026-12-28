@@ -3111,5 +3111,10 @@ int main(void){
  assert(ac4_metal_guard_append_next(16,12,28)==28);
  assert(ac4_metal_guard_used_update(0,3)==(1u<<3));
  assert(ac4_metal_guard_used_update(1u<<3,20)==((1u<<3)|(1u<<15)));
+ /* phase375 GS/HS stage Res cache hit contract */
+ assert(ac4_metal_stage_res_hit(7,7)==1);
+ assert(ac4_metal_stage_res_hit(7,8)==0);
+ assert(ac4_metal_stage_res_hit(0,0)==0);
+ assert(ac4_metal_stage_res_hit(7,0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
