@@ -1618,7 +1618,12 @@ static int64_t overlapped_offset_checked(Cpu*c,uint32_t ov,int*bad){
 void ac4_k32_ReadFile(Cpu*c){
     uint32_t h=arg(c,0), buf=arg(c,1), count=arg(c,2), outp=arg(c,3);
     if(guest_ok(c,outp,4)) mem_w32(c,outp,0);
-    if(h==STD_IN_HANDLE){ ret_stdcall(c,1,5); return; } /* no stdin: EOF */
+    if(h==STD_IN_HANDLE){
+        /* phase271: see below; stdin EOF path too. */
+        if(outp&&!guest_ok(c,outp,4)){
+            set_err(c,ERR_INVALID_PARAMETER);
+            ret_stdcall(c,0,5); return; }
+        ret_stdcall(c,1,5); return; } /* no stdin: EOF */
     if(count && !guest_ok(c,buf,count)){ set_err(c,ERR_INVALID_PARAMETER);
         ret_stdcall(c,0,5); return; }
     /* Phase68 use-after-close guard, round6 per-handle: pin
@@ -1638,6 +1643,19 @@ void ac4_k32_ReadFile(Cpu*c){
         if(ov_bad) IO28(ov_bad); else IO28(read_denied);
         pthread_mutex_unlock(hd->flock); file_unpin(hd);
         set_err(c,ov_bad?ERR_INVALID_PARAMETER:ERR_ACCESS_DENIED);
+        ret_stdcall(c,0,5); return; }
+    /* phase271: ac4_metal_bytes_read_ok inlined; was
+     * silently skipping a non-NULL unreadable
+     * lpNumberOfBytesRead, then transferring and
+     * returning TRUE, so the caller never learned how
+     * many bytes were read (file pointer still moved).
+     * NULL and readable outs exact prior; non-NULL
+     * unreadable now FALSE/87 before any transfer.
+     * Checked after bad-buffer/handle/dir/access/ov
+     * errors so those stay exact. */
+    if(outp&&!guest_ok(c,outp,4)){
+        pthread_mutex_unlock(hd->flock); file_unpin(hd);
+        set_err(c,ERR_INVALID_PARAMETER);
         ret_stdcall(c,0,5); return; }
     if(!ov&&(hd->flags&FLG_OVERLAPPED)) IO28(ov_no_ov_on_ov_handle);
     uint64_t t0=mono_us();

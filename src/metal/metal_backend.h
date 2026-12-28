@@ -3091,6 +3091,17 @@ static inline int ac4_metal_chars_written_ok(
 static inline int ac4_metal_reg_disposition_ok(
         uint32_t dispp,int out_ok){
     return !dispp||out_ok; }
+/* Phase271: ReadFile silently skipped a non-NULL
+ * lpNumberOfBytesRead that does not fit guest memory,
+ * transferred anyway and returned TRUE, so the caller
+ * never learned how many bytes were read while the
+ * file pointer still moved (same optional-out pattern
+ * phases263-270 fixed). NULL and a readable 4-byte out
+ * are exact prior; a non-NULL unreadable out is not
+ * ok and no transfer must run. */
+static inline int ac4_metal_bytes_read_ok(
+        uint32_t outp,int out_ok){
+    return !outp||out_ok; }
 /* Phase258: SetHandleCount echoed any requested count;
  * documented maximum file handles is 255, so requests
  * above that report 255 available. <=255 exact prior. */

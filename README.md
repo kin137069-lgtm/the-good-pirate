@@ -835,3 +835,6 @@ WriteConsoleW chars-written out bound (non-NULL unreadable lpNumberOfCharsWritte
 
 ## Phase 270 local status (2026-12-28)
 RegCreateKeyExA disposition out bound (non-NULL unreadable lpdwDisposition now 87 before any key/handle creation, was skipped then key created, handle issued and ERROR_SUCCESS returned), NULL/readable/open/bad-out/subkey/path/arg2 exact prior, local only NO IPA/push. Host test PASS incl 5 phase270 asserts, bootshims syntax rc0, storage ~91.63GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase270_local.md.
+
+## Phase 271 local status (2026-12-28)
+ReadFile bytes-read out bound (non-NULL unreadable lpNumberOfBytesRead now FALSE/87 before any transfer, was skipped then transferred and TRUE returned), NULL/readable/bad-buffer/handle/dir/access/overlapped exact prior, local only NO IPA/push. Host test PASS incl 5 phase271 asserts, kernel32 syntax rc0, storage ~91.63GB/100GB. Phone FPS/frames unproven; 1.19 test pending. See build/boot/phase271_local.md.
