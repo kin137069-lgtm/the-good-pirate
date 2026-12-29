@@ -1598,6 +1598,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase447: tex/buf/owner 1-walk batch */
                  uint64_t tb_raw_nocopy,
                           tb_raw_miss;
+                 /* phase448: dc verdict cache */
+                 uint64_t dc_vcache_hits,
+                          dc_vcache_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6147,6 +6150,26 @@ static inline int ac4_metal_miss_raw_nocopy(
 static inline int ac4_metal_tb_raw_nocopy(
         int has_res){
     return has_res != 0; }
+/* phase448 HARDER pass-begin batch: ensure_render_
+ * encoder ran up to 5 unordered_set counts on
+ * dc_sig (color/stencil/depth DontCare + blacklists,
+ * phase229/356/1.00) + clear_key_of hash find per
+ * RTV + clear_key_of(dsv) and clear_dsv.find twice
+ * per pass. Verdicts cached direct-mapped by sig,
+ * gen bumped on every learn mutation (sole mutation
+ * site end_encoders learn block, grep-proven; streak
+ * clears bump explicitly), identical apply/stencil/
+ * depth verdicts. DSV clear key+find once, RTV/DSV
+ * key from held rt_res slot when handle matches
+ * (clear_key census replayed), else exact prior. */
+static inline int ac4_metal_dc_vcache_hit(
+        int valid, uint64_t cached_sig, uint64_t sig,
+        uint64_t cached_gen, uint64_t gen){
+    return valid && cached_sig == sig &&
+           cached_gen == gen; }
+static inline uint32_t ac4_metal_dc_vcache_slot(
+        uint64_t sig){
+    return (uint32_t)((sig ^ (sig >> 33)) & 255u); }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

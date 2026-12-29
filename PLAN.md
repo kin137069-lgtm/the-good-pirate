@@ -2706,3 +2706,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 447 local (2026-12-29) - HARDER tex/buf/owner 1-walk batch, NO IPA
 - ~15 multi-walk sites (SRV/CS/OM fallbacks, fill_buf_lens x3, bufinfo, clearUAV, VB x2, IB, resolve x2, dispatch log x2) -> single raw walks exact tex/buf/offset/len/owner, census replayed, counter tbrawnc part2e 14->16. No pass removed, phase229/368-446 guarded. Host PASS, census 2c91/2d150/2e16, shim 94=HEAD, storage ~93.55GB, no IPA/push, phone unproven. Notes build/boot/phase447_local.md.
+
+## Phase 448 local (2026-12-29) - HARDER pass-begin batch, NO IPA
+- dc verdict cache (5 set counts/pass -> sig+gen hit, gen on learn mutation), DSV clear key+find once, RTV/DSV key from rt_res slot, counter dcvnc part2e 16->18. No pass removed, phase229/368-447 guarded. Host PASS, census 2c91/2d150/2e18, shim 94=HEAD, storage ~93.55GB, no IPA/push, phone unproven. Notes build/boot/phase448_local.md.

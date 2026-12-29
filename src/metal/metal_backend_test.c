@@ -3585,5 +3585,11 @@ int main(void){
  assert(ac4_metal_tb_raw_nocopy(1)==1);
  assert(ac4_metal_tb_raw_nocopy(0)==0);
  assert(ac4_metal_tb_raw_nocopy(2)==1);
+ /* phase448: dc verdict cache exact */
+ assert(ac4_metal_dc_vcache_hit(1,7,7,3,3)==1);
+ assert(ac4_metal_dc_vcache_hit(1,7,8,3,3)==0);
+ assert(ac4_metal_dc_vcache_hit(1,7,7,3,4)==0);
+ assert(ac4_metal_dc_vcache_hit(0,7,7,3,3)==0);
+ assert(ac4_metal_dc_vcache_slot(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

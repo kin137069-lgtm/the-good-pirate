@@ -495,6 +495,11 @@ struct Global {
     std::atomic<uint64_t> gpu_ms_frame_last{0}; /* phase111 */
     std::unordered_set<uint64_t> dc_sigs;
     std::unordered_set<uint64_t> dc_blacklist; /* phase229 */
+    uint64_t dc_gen = 1; /* phase448 verdict cache */
+    struct DcVerdict { bool valid=false, apply=false,
+        stencil=false, depth=false;
+        uint64_t sig=0, gen=0; };
+    DcVerdict dc_vcache[256];
     uint64_t pass_sig = 0; bool pass_dc_applied = false;
     bool pass_first_blend_off = false, pass_first_depth_off = false;
     uint32_t pass_first_ps = 0;
@@ -1685,6 +1690,10 @@ void end_encoders() {
          * has no discard: loaded color is overwritten unread
          * on every pixel, so next identical pass loads
          * DontCare. Any shape change unlearns. DS load kept. */
+        uint64_t dc448_learn0 = G.stats.dc_learned +
+            G.stats.dc_unlearned + G.stats.stencil_learned +
+            G.stats.stencil_unlearned + G.stats.depth_learned +
+            G.stats.depth_unlearned; /* phase448 */
         if (G.pass_sig && G.pass_ncolor) {
             bool ok = G.pass_first_seen &&
                 G.pass_first_verts > 0 && G.pass_first_verts <= 6 &&
@@ -1719,6 +1728,7 @@ void end_encoders() {
                 if (G.stencil_unused_streak.size() > 4096) {
                     G.stencil_unused_streak.clear();
                     G.stencil_dc_sigs.clear();
+                    G.dc_gen++; /* phase448 */
                 }
                 uint32_t st = ++G.stencil_unused_streak[G.pass_sig];
                 if (ac4_metal_stencil_dc_learned(st) &&
@@ -1748,6 +1758,7 @@ void end_encoders() {
                 if (G.depth_unused_streak.size() > 4096) {
                     G.depth_unused_streak.clear();
                     G.depth_dc_sigs.clear();
+                    G.dc_gen++; /* phase448 */
                 }
                 uint32_t st = ++G.depth_unused_streak[G.pass_sig];
                 if (ac4_metal_depth_dc_learned(st) &&
@@ -1761,6 +1772,12 @@ void end_encoders() {
             }
         }
         G.pass_depth_used = G.pass_depth_dc = false;
+        if (G.stats.dc_learned + G.stats.dc_unlearned +
+                G.stats.stencil_learned +
+                G.stats.stencil_unlearned +
+                G.stats.depth_learned +
+                G.stats.depth_unlearned != dc448_learn0)
+            G.dc_gen++; /* phase448 learn mutation */
         G.pass_sig = 0; G.pass_dc_applied = false;
         G.pass_first_blend_off = G.pass_first_depth_off = false;
         G.pass_first_ps = 0;
@@ -3646,8 +3663,30 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           dc_sig = ac4_metal_dc_sig_mix(dc_sig, bits);
           dc_sig = ac4_metal_dc_sig_mix(dc_sig,
                        (uint64_t)(uint32_t)c.sc[0][i]); } }
-    bool dc_apply = G.dc_sigs.count(dc_sig) != 0 &&
-        ac4_metal_dc_learn_ok(G.dc_blacklist.count(dc_sig) != 0);
+    bool dc_apply, dc_stencil448, dc_depth448;
+    { /* phase448 verdict cache (see header) */
+      Global::DcVerdict &dv = G.dc_vcache[
+          ac4_metal_dc_vcache_slot(dc_sig)];
+      if (ac4_metal_dc_vcache_hit(dv.valid, dv.sig,
+              dc_sig, dv.gen, G.dc_gen)) {
+          G.stats.dc_vcache_hits++;
+      } else {
+          G.stats.dc_vcache_miss++;
+          dv.apply = G.dc_sigs.count(dc_sig) != 0 &&
+              ac4_metal_dc_learn_ok(
+                  G.dc_blacklist.count(dc_sig) != 0);
+          dv.stencil =
+              G.stencil_dc_sigs.count(dc_sig) != 0;
+          dv.depth = G.depth_dc_sigs.count(dc_sig) &&
+              ac4_metal_dc_learn_ok(
+                  G.depth_dc_blacklist.count(dc_sig) != 0);
+          dv.sig = dc_sig; dv.gen = G.dc_gen;
+          dv.valid = true;
+      }
+      dc_apply = dv.apply;
+      dc_stencil448 = dv.stencil;
+      dc_depth448 = dv.depth;
+    }
     G.pass_has_stencil = G.pass_stencil_used =
         G.pass_stencil_dc = false; /* 1.00 */
     G.pass_depth_used = G.pass_depth_dc = false; /* phase356 */
@@ -3671,7 +3710,15 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
          * only, adjusted below via clear hit). */
         G.stats.attach_bytes += (uint64_t)t.width * t.height *
             bpp_for_mtl((uint32_t)t.pixelFormat) * 2 * t.sampleCount;
-        auto cl = G.clear_rtv.find(clear_key_of(eff.rtv[i])); /* round8 */
+        uint64_t clr_key448; /* phase448 slot key */
+        if (c.rt_res_h[i] == eff.rtv[i]) {
+            Res *rr448 = c.rt_res[i].get();
+            if (ac4_metal_clear_key_nocopy(rr448 != nullptr))
+                G.stats.clear_key_nocopy++;
+            else G.stats.clear_key_miss++;
+            clr_key448 = clear_key_of_res(eff.rtv[i], rr448);
+        } else clr_key448 = clear_key_of(eff.rtv[i]);
+        auto cl = G.clear_rtv.find(clr_key448); /* round8 */
         if (cl != G.clear_rtv.end()) {
             att.loadAction = MTLLoadActionClear;
             attached_la[i] = att.loadAction;
@@ -3744,6 +3791,22 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 (uint32_t)t.pixelFormat);
             G.pass_stencil_used = false;
             G.pass_stencil_dc = false;
+            uint64_t dsv_key448; /* phase448 once */
+            bool dsv_res448 = false;
+            if (c.rt_res_h[8] == eff.dsv) {
+                Res *rr448 = c.rt_res[8].get();
+                dsv_res448 = rr448 != nullptr;
+                if (ac4_metal_clear_key_nocopy(
+                        rr448 != nullptr))
+                    G.stats.clear_key_nocopy++;
+                else G.stats.clear_key_miss++;
+                dsv_key448 = clear_key_of_res(eff.dsv, rr448);
+            } else { dsv_key448 = clear_key_of(eff.dsv);
+                dsv_res448 = true; /* census class only:
+                 * clear_key_of counted nocopy iff Res
+                 * found; unknown here, replayed below
+                 * as nocopy only on slot path */ }
+            auto cl448 = G.clear_dsv.find(dsv_key448);
             if (G.pass_has_stencil) {
                 pd.stencilAttachment.texture = t;
                 pd.stencilAttachment.storeAction = MTLStoreActionStore;
@@ -3752,12 +3815,18 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                  * passes never enabled stencil, so load+store
                  * of the stencil plane is pure traffic. A
                  * pending stencil clear vetoes (it writes). */
-                auto clp = G.clear_dsv.find(clear_key_of(eff.dsv));
-                bool st_clear = clp != G.clear_dsv.end() &&
-                    ((uint32_t)clp->second[2] & 2);
+                if (c.rt_res_h[8] == eff.dsv) {
+                    /* phase448 replay 2nd clear_key_of
+                     * census exact on slot path */
+                    if (ac4_metal_clear_key_nocopy(dsv_res448))
+                        G.stats.clear_key_nocopy++;
+                    else G.stats.clear_key_miss++;
+                }
+                bool st_clear = cl448 != G.clear_dsv.end() &&
+                    ((uint32_t)cl448->second[2] & 2);
                 if (st_clear) G.pass_stencil_used = true;
                 if (!st_clear && t.sampleCount == 1 &&
-                    G.stencil_dc_sigs.count(dc_sig)) {
+                    dc_stencil448) { /* phase448 */
                     pd.stencilAttachment.loadAction =
                         MTLLoadActionDontCare;
                     pd.stencilAttachment.storeAction =
@@ -3778,14 +3847,12 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
              * depth clear vetoes (it writes depth). Pass
              * itself is kept exactly; only attachment
              * traffic is cut. */
-            auto cl = G.clear_dsv.find(clear_key_of(eff.dsv)); /* round8 */
+            auto cl = cl448; /* phase448 single find */
             bool depth_clear = cl != G.clear_dsv.end() &&
                 ((uint32_t)cl->second[2] & 1);
             if (depth_clear) G.pass_depth_used = true;
             if (!depth_clear && t.sampleCount == 1 &&
-                G.depth_dc_sigs.count(dc_sig) &&
-                ac4_metal_dc_learn_ok(
-                    G.depth_dc_blacklist.count(dc_sig) != 0)) {
+                dc_depth448) { /* phase448 */
                 G.pass_depth_dc = true;
                 uint64_t sb = (uint64_t)t.width * t.height *
                     bpp_for_mtl((uint32_t)t.pixelFormat);
