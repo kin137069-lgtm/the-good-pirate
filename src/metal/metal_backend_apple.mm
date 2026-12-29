@@ -4192,43 +4192,57 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
 id<MTLBuffer> cb_latest(const CbBind &b, NSUInteger *off_out) {
     /* phase402: held Res read in place (see header);
      * miss exact prior find_res held in local. */
+    auto &st492 = G.stats; /* phase492 */
+    if (ac4_metal_cblatest_local_nocopy(b.res != nullptr))
+        st492.cblatest_local_nocopy++;
+    else st492.cblatest_local_miss++;
+    bool b_ring_valid492 = b.ring_valid;
+    id<MTLBuffer> b_ring492 = b.ring;
+    NSUInteger b_ring_off492 = b.ring_off;
     const Res *r; /* phase446 raw miss */
     if (ac4_metal_cb_latest_cached(b.res != nullptr)) {
-        G.stats.cb_latest_nocopy++;
-        G.stats.res_cache_hits++;
+        st492.cb_latest_nocopy++;
+        st492.res_cache_hits++;
         r = b.res.get();
     } else {
-        G.stats.cb_latest_miss++;
+        st492.cb_latest_miss++;
         r = find_res_raw(b.h);
         if (ac4_metal_miss_raw_nocopy(r != nullptr))
-            G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
+            st492.miss_raw_nocopy++; else st492.miss_raw_miss++;
     }
-    if (r && r->ring_valid && r->ring_buf) {
-        if (!b.ring_valid || b.ring != r->ring_buf ||
-            b.ring_off != r->ring_offset) {
+    id<MTLBuffer> r_ring_buf492 = r ? r->ring_buf : nil;
+    if (r && r->ring_valid && r_ring_buf492) {
+        if (!b_ring_valid492 || b_ring492 != r_ring_buf492 ||
+            b_ring_off492 != r->ring_offset) {
             /* Round3: aggregate in verdict (cb_stale); 0.90
              * stderr x2.57M proved rate, lines now first 3. */
-            if (++G.stats.cb_stale_resolves <= 3)
+            if (++st492.cb_stale_resolves <= 3)
                 fprintf(stderr, "[ac4-metal] cb stale snapshot "
                         "resolved latest x%llu presents=%llu\n",
-                        (unsigned long long)G.stats.cb_stale_resolves,
-                        (unsigned long long)G.stats.presents);
+                        (unsigned long long)st492.cb_stale_resolves,
+                        (unsigned long long)st492.presents);
         }
         *off_out = r->ring_offset;
-        return r->ring_buf;
+        return r_ring_buf492;
     }
-    *off_out = b.ring_valid ? b.ring_off : 0;
-    return b.ring_valid ? b.ring : buf_of(b.h);
+    *off_out = b_ring_valid492 ? b_ring_off492 : 0;
+    return b_ring_valid492 ? b_ring492 : buf_of(b.h);
 }
 /* Phase 72 cached encoder binds (see Global bc_*). */
 void bc_reset_if_needed() {
     if (G.bc_valid) return;
+    /* phase492: array bases once per reset. */
+    auto *vbuf492 = G.bc_vbuf; auto *fbuf492 = G.bc_fbuf;
+    auto *vbuf_off492 = G.bc_vbuf_off;
+    auto *fbuf_off492 = G.bc_fbuf_off;
+    auto *vtex492 = G.bc_vtex; auto *ftex492 = G.bc_ftex;
+    auto *vsamp492 = G.bc_vsamp; auto *fsamp492 = G.bc_fsamp;
     for (int i = 0; i < 31; i++) {
-        G.bc_vbuf[i] = nil; G.bc_fbuf[i] = nil;
-        G.bc_vbuf_off[i] = G.bc_fbuf_off[i] = ~(NSUInteger)0;
-        G.bc_vtex[i] = nil; G.bc_ftex[i] = nil;
+        vbuf492[i] = nil; fbuf492[i] = nil;
+        vbuf_off492[i] = fbuf_off492[i] = ~(NSUInteger)0;
+        vtex492[i] = nil; ftex492[i] = nil;
     }
-    for (int i = 0; i < 16; i++) G.bc_vsamp[i] = G.bc_fsamp[i] = nil;
+    for (int i = 0; i < 16; i++) vsamp492[i] = fsamp492[i] = nil;
     G.bc_pso = nil; G.bc_depth = nil; G.bc_stencil_ref = 0xffffffffu;
     G.bc_sample_mask_valid = false; /* round13 */
     G.bc_cull = G.bc_winding = G.bc_fill = -1;
@@ -4319,10 +4333,11 @@ void bc_set_buf(id<MTLRenderCommandEncoder> enc, bool vertex,
     bc_reset_if_needed();
     id<MTLBuffer> __strong *slot = vertex ? &G.bc_vbuf[idx] : &G.bc_fbuf[idx];
     NSUInteger *soff = vertex ? &G.bc_vbuf_off[idx] : &G.bc_fbuf_off[idx];
+    auto &st492 = G.stats; /* phase492 */
     if (*slot == buf && *soff == off) {
-        G.stats.red_bind_buf++; return; } /* round13 */
-    *slot = buf; *soff = off; G.stats.bind_api_calls++;
-    G.stats.bind_buf_calls++; /* phase231 */
+        st492.red_bind_buf++; return; } /* round13 */
+    *slot = buf; *soff = off; st492.bind_api_calls++;
+    st492.bind_buf_calls++; /* phase231 */
     if (vertex) [enc setVertexBuffer:buf offset:off atIndex:idx];
     else [enc setFragmentBuffer:buf offset:off atIndex:idx];
 }
@@ -4330,9 +4345,10 @@ bool bc_set_tex(id<MTLRenderCommandEncoder> enc, bool vertex,
                 id<MTLTexture> tex, NSUInteger idx) {
     bc_reset_if_needed();
     id<MTLTexture> __strong *slot = vertex ? &G.bc_vtex[idx] : &G.bc_ftex[idx];
-    if (*slot == tex) { G.stats.red_bind_tex++; return false; }
-    *slot = tex; G.stats.bind_api_calls++;
-    G.stats.bind_tex_calls++; /* phase231 */
+    auto &st492 = G.stats; /* phase492 */
+    if (*slot == tex) { st492.red_bind_tex++; return false; }
+    *slot = tex; st492.bind_api_calls++;
+    st492.bind_tex_calls++; /* phase231 */
     if (vertex) [enc setVertexTexture:tex atIndex:idx];
     else [enc setFragmentTexture:tex atIndex:idx];
     return true; /* 1.00: actual encode, for ph verdict */
@@ -4341,9 +4357,10 @@ void bc_set_samp(id<MTLRenderCommandEncoder> enc, bool vertex,
                  id<MTLSamplerState> ss, NSUInteger idx) {
     bc_reset_if_needed();
     id<MTLSamplerState> __strong *slot = vertex ? &G.bc_vsamp[idx] : &G.bc_fsamp[idx];
-    if (*slot == ss) { G.stats.red_bind_samp++; return; }
-    *slot = ss; G.stats.bind_api_calls++;
-    G.stats.bind_samp_calls++; /* phase231 */
+    auto &st492 = G.stats; /* phase492 */
+    if (*slot == ss) { st492.red_bind_samp++; return; }
+    *slot = ss; st492.bind_api_calls++;
+    st492.bind_samp_calls++; /* phase231 */
     if (vertex) [enc setVertexSamplerState:ss atIndex:idx];
     else [enc setFragmentSamplerState:ss atIndex:idx];
 }
@@ -10287,10 +10304,12 @@ void ac4_metal_ctx_set_deferred(Ac4MetalHandle ctx, int deferred) {
  * current segment (overflow pool takes the excess). */
 void rotate_ring() {
     uint32_t mask = 0;
+    auto *inflight492 = G.ring_inflight; /* phase492 */
     for (int i = 0; i < 3; i++)
-        if (G.ring_inflight[i].load() > 0) mask |= (1u << i);
-    int pick = ac4_metal_ring_pick_seg((int)G.ring_seg, mask);
-    if (pick != (int)G.ring_seg) {
+        if (inflight492[i].load() > 0) mask |= (1u << i);
+    int seg492 = (int)G.ring_seg;
+    int pick = ac4_metal_ring_pick_seg(seg492, mask);
+    if (pick != seg492) {
         G.ring_seg = (uint32_t)pick; G.ring_cursor = 0;
     }
 }

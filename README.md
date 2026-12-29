@@ -1497,3 +1497,6 @@ HARDER batch, NO IPA: res-cache/tex-buf walk locals, counter rescachenc part2e. 
 
 ## Phase 491 local status (2026-12-29)
 HARDER batch, NO IPA: shader-meta/fnv publish locals, counter shmetanc part2e. No pass removed/merged/skipped, phase229/368-490 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase491_local.md.
+
+## Phase 492 local status (2026-12-29)
+HARDER batch, NO IPA: cb-latest/bc-set/rotate locals, counter cblatestnc part2e. No pass removed/merged/skipped, phase229/368-491 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase492_local.md.

@@ -2841,3 +2841,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 491 local (2026-12-29) - HARDER shader-meta/fnv publish locals, NO IPA
 - function_for_fnv/restore/ensure r->fnv x13 + r field re-walks per publish/restore, operator[] insertion semantics kept -> locals once, identical verdicts/order, counter shmetanc part2e 106->108. No pass removed/merged/skipped, phase229/368-490 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase491_local.md.
+
+## Phase 492 local (2026-12-29) - HARDER cb-latest/bc-set/rotate locals, NO IPA
+- cb_latest b/r ring fields + stats per CB slot/draw, bc_set_* stats, bc_reset array bases, rotate_ring seg/inflight re-walks -> locals once, identical verdicts/order, counter cblatestnc part2e 108->110. No pass removed/merged/skipped, phase229/368-491 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase492_local.md.
