@@ -8272,7 +8272,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
          * IB / huge strip: count only, exact prior draw. */
         bool strip = strip_top; /* phase461: same expr */
         uint32_t ranges_stack[2*AC4_STRIP_RANGE_STACK_CAP];
-        std::vector<uint32_t> ranges_heap;
+        std::unique_ptr<uint32_t[]> ranges_heap; if (ac4_metal_striprangehot_local_nocopy(1)) st500.striprangehot_local_nocopy++; else st500.striprangehot_local_miss++; /*756*/
         const uint32_t *ranges = nullptr; size_t ranges_n = 0;
         if (strip && indices > (1u<<20)) st500.strip_huge++;
         if (strip && !ib_priv461 &&
@@ -8331,17 +8331,17 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                     ranges = ranges_stack; ranges_n = 2*nr;
                     st500.strip_range_stack++;
                 } else {
-                    ranges_heap.resize(2*nr);
+                    if (ac4_metal_striprangehot_maybe(1)) ranges_heap.reset(new uint32_t[2*nr]); /*756 helper writes read ranges*/
                     nr = isz == 2
                         ? ac4_metal_strip_ranges16(
                               (const uint16_t *)src, indices,
                               topo500 == 5 ? 3 : 2,
-                              ranges_heap.data(), nr)
+                              ranges_heap.get(), nr)
                         : ac4_metal_strip_ranges(
                               (const uint32_t *)src, indices,
                               cut, topo500 == 5 ? 3 : 2,
-                              ranges_heap.data(), nr);
-                    ranges = ranges_heap.data();
+                              ranges_heap.get(), nr);
+                    ranges = ranges_heap.get();
                     ranges_n = 2*nr;
                     st500.strip_range_heap++;
                 }
