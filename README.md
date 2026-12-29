@@ -2322,3 +2322,6 @@ HARDER batch, NO IPA: frame percentile trivial skip, counter frametrivhot census
 
 ## Phase 763 local status (2026-12-29)
 HARDER batch, NO IPA: recipe dedupe in-place compaction, counter recipededuphot census. No pass removed/merged/skipped, phase229/368-762 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase763_local.md.
+
+## Phase 764 local status (2026-12-29)
+HARDER batch, NO IPA: state-cache entry in-place emplace, counter stateenthot census. No pass removed/merged/skipped, phase229/368-763 guarded, host PASS, storage ~93.97GB/100GB, phone unproven. See build/boot/phase764_local.md.

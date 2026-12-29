@@ -5193,5 +5193,10 @@ int main(void){
  assert(ac4_metal_recipededuphot_maybe(0)==0);
  assert(ac4_metal_recipededuphot_local_nocopy(1)==1);
  assert(ac4_metal_recipededuphot_local_nocopy(0)==0);
+ /* phase764: stateenthot exact */
+ assert(ac4_metal_stateenthot_maybe(1)==1);
+ assert(ac4_metal_stateenthot_maybe(0)==0);
+ assert(ac4_metal_stateenthot_local_nocopy(1)==1);
+ assert(ac4_metal_stateenthot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

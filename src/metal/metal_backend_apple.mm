@@ -2766,10 +2766,10 @@ id<MTLDepthStencilState> cached_depth_state(
     st513.state_cache_miss++;
     id<MTLDepthStencilState> st = make_depth_state(w);
     if (st513.state_cache_distinct < 4096) {
-        Global::StateCacheEnt e; e.kind = 1; e.words = w;
-        e.depth = st;
         if (ac4_metal_statemvhot_local_nocopy(1)) st513.statemvhot_local_nocopy++; else st513.statemvhot_local_miss++;
-        bucket479.push_back(std::move(e)); /* phase592 */
+        if (ac4_metal_stateenthot_local_nocopy(1)) st513.stateenthot_local_nocopy++; else st513.stateenthot_local_miss++; /*764*/
+        if (ac4_metal_stateenthot_maybe(1)) { auto &e764 = bucket479.emplace_back(); e764.kind = 1; e764.words = w; e764.depth = st; }
+        else { Global::StateCacheEnt e; e.kind = 1; e.words = w; e.depth = st; bucket479.push_back(std::move(e)); } /*764 in-place, was local+move*/
         st513.state_cache_distinct++;
     } else st513.state_cache_bypass++;
     return st;
@@ -2788,10 +2788,10 @@ id<MTLSamplerState> cached_sampler_state(
     st513.state_cache_miss++;
     id<MTLSamplerState> st = make_sampler_state(w);
     if (st513.state_cache_distinct < 4096) {
-        Global::StateCacheEnt e; e.kind = 3; e.words = w;
-        e.sampler = st;
         if (ac4_metal_statemvhot_local_nocopy(1)) st513.statemvhot_local_nocopy++; else st513.statemvhot_local_miss++;
-        bucket479.push_back(std::move(e)); /* phase592 */
+        if (ac4_metal_stateenthot_local_nocopy(1)) st513.stateenthot_local_nocopy++; else st513.stateenthot_local_miss++; /*764*/
+        if (ac4_metal_stateenthot_maybe(1)) { auto &e764 = bucket479.emplace_back(); e764.kind = 3; e764.words = w; e764.sampler = st; }
+        else { Global::StateCacheEnt e; e.kind = 3; e.words = w; e.sampler = st; bucket479.push_back(std::move(e)); } /*764 in-place, was local+move*/
         st513.state_cache_distinct++;
     } else st513.state_cache_bypass++;
     return st;
@@ -3582,8 +3582,11 @@ BlendParsed blend_decode(const uint32_t w[59]) {
 std::string recipes_path() {
     auto &g579 = G; /* phase579: refs once */
     if (ac4_metal_tailbindhot_local_nocopy(1)) g579.stats.tailbindhot_local_nocopy++; else g579.stats.tailbindhot_local_miss++;
-    return g579.archive_path.empty() ? std::string()
-                                  : g579.archive_path + ".recipes";
+    if (ac4_metal_recpathhot_local_nocopy(1)) g579.stats.recpathhot_local_nocopy++; else g579.stats.recpathhot_local_miss++; /*764*/
+    if (g579.archive_path.empty()) return std::string();
+    std::string rp764; rp764.reserve(g579.archive_path.size() + 8);
+    if (ac4_metal_recpathhot_maybe(1)) { rp764.append(g579.archive_path); rp764.append(".recipes", 8); }
+    return rp764;
 }
 void recipes_load_hashes() {
     auto &g579 = G; /* phase579: refs once */
