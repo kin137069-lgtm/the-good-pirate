@@ -4875,5 +4875,10 @@ int main(void){
  assert(ac4_metal_clear_find_maybe(0)==1);
  assert(ac4_metal_clrfindhot_local_nocopy(1)==1);
  assert(ac4_metal_clrfindhot_local_nocopy(0)==0);
+ /* phase701: fnfindhot exact */
+ assert(ac4_metal_fn_find_maybe(1)==0);
+ assert(ac4_metal_fn_find_maybe(0)==1);
+ assert(ac4_metal_fnfindhot_local_nocopy(1)==1);
+ assert(ac4_metal_fnfindhot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

@@ -3477,3 +3477,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 700 local (2026-12-29) - HARDER clear find empty-skip, NO IPA
 - render_desc ran clear_rtv/clear_dsv find hash lookup per colour/depth attachment even when no pending clear existed (empty find exactly end, Load/DontCare path unchanged) -> empty check first via header verdict at both find sites, identical clear/load/store/pass verdicts. Identical verdicts/order, counter clrfindhotnc census part2k. No pass removed/merged/skipped, phase229/368-699 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase700_local.md.
+
+## Phase 701 local (2026-12-29) - HARDER shader fn find empty-skip, NO IPA
+- function_for_fnv ran fn_by_fnv find hash lookup on entry and again under the publish lock even when the cache was empty (empty find exactly end, compile/publish path unchanged) -> empty check first via header verdict at both find sites, identical function/cache/meta verdicts. Identical verdicts/order, counter fnfindhotnc census part2k. No pass removed/merged/skipped, phase229/368-700 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase701_local.md.

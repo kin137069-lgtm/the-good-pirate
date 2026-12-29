@@ -2133,3 +2133,6 @@ HARDER batch, NO IPA: dc sig erase empty-skip, counter dcerasehotnc census. No p
 
 ## Phase 700 local status (2026-12-29)
 HARDER batch, NO IPA: clear find empty-skip, counter clrfindhotnc census. No pass removed/merged/skipped, phase229/368-699 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase700_local.md.
+
+## Phase 701 local status (2026-12-29)
+HARDER batch, NO IPA: shader fn find empty-skip, counter fnfindhotnc census. No pass removed/merged/skipped, phase229/368-700 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase701_local.md.

@@ -3077,12 +3077,12 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
      * touched only under brief locks; MTLDevice library compile
      * is thread-safe, so workers compile in parallel. */
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
-      auto it = g554.fn_by_fnv.find(fnv);
+      if (ac4_metal_fnfindhot_local_nocopy(1)) st526.fnfindhot_local_nocopy++; else st526.fnfindhot_local_miss++; auto it = ac4_metal_fn_find_maybe(g554.fn_by_fnv.empty() ? 1 : 0) ? g554.fn_by_fnv.find(fnv) : g554.fn_by_fnv.end(); /*701*/
       if (it != g554.fn_by_fnv.end()) return it->second; }
     auto r = std::make_shared<Res>(); r->kind = RK_SHADER; r->stage = stage; r->fnv = fnv;
     if (!load_shader_function(r)) return nil;
     std::lock_guard<std::recursive_mutex> _l(g_mu);
-    auto it = g554.fn_by_fnv.find(fnv);
+    if (ac4_metal_fnfindhot_local_nocopy(1)) st526.fnfindhot_local_nocopy++; else st526.fnfindhot_local_miss++; auto it = ac4_metal_fn_find_maybe(g554.fn_by_fnv.empty() ? 1 : 0) ? g554.fn_by_fnv.find(fnv) : g554.fn_by_fnv.end(); /*701*/
     if (it != g554.fn_by_fnv.end()) return it->second;
     if (g554.fn_by_fnv.size() > 8192) g554.fn_by_fnv.clear(); /* phase81: keep slot metadata */
     /* phase491: r fields once per publish. */
