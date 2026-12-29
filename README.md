@@ -2574,3 +2574,6 @@ HARDER batch, NO IPA: slot masks assign, counter maskassignhot census. No pass r
 
 ## Phase 847 local status (2026-12-29)
 HARDER batch, NO IPA: depth slots assign, counter depthassignhot census. No pass removed/merged/skipped, phase229/368-846 guarded, host PASS, storage ~93.69GB/100GB, phone unproven. See build/boot/phase847_local.md.
+
+## Phase 848 local status (2026-12-29)
+HARDER batch, NO IPA: cmp slots assign, counter cmpassignhot census. No pass removed/merged/skipped, phase229/368-847 guarded, host PASS, storage ~93.70GB/100GB, phone unproven. See build/boot/phase848_local.md.

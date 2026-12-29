@@ -5611,5 +5611,10 @@ int main(void){
  assert(ac4_metal_depthassignhot_maybe(0)==0);
  assert(ac4_metal_depthassignhot_local_nocopy(1)==1);
  assert(ac4_metal_depthassignhot_local_nocopy(0)==0);
+ /* phase848: cmpassignhot exact */
+ assert(ac4_metal_cmpassignhot_maybe(1)==1);
+ assert(ac4_metal_cmpassignhot_maybe(0)==0);
+ assert(ac4_metal_cmpassignhot_local_nocopy(1)==1);
+ assert(ac4_metal_cmpassignhot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

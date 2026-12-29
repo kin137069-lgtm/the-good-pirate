@@ -3918,3 +3918,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 847 local (2026-12-29) - HARDER depth slots assign, NO IPA
 - shader depth-slots meta store used insert_or_assign per shader (operator[] move-assignment stores the identical depth slot vector under the identical fnv key, identical depth_slots_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter depthassignhot census part2o fmt/args exact (92). No pass removed/merged/skipped, phase229/368-846 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (92), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase847_local.md.
+
+## Phase 848 local (2026-12-29) - HARDER cmp slots assign, NO IPA
+- shader cmp slots meta store used insert_or_assign per shader (operator[] move-assignment stores the identical cmp slots vector under the identical fnv key, identical cmp_slots_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter cmpassignhot census part2o fmt/args exact (94). No pass removed/merged/skipped, phase229/368-847 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (94), storage ~93.70GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase848_local.md.
