@@ -2226,3 +2226,6 @@ HARDER batch, NO IPA: clear-UAV words resize, counter clruavwordshot census. No 
 
 ## Phase 731 local status (2026-12-29)
 HARDER batch, NO IPA: map staging resize+memset, counter mapstagehot census. No pass removed/merged/skipped, phase229/368-730 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase731_local.md.
+
+## Phase 732 local status (2026-12-29)
+HARDER batch, NO IPA: state words resize+memcpy, counter statewordshot census. No pass removed/merged/skipped, phase229/368-731 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase732_local.md.

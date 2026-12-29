@@ -3570,3 +3570,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 731 local (2026-12-29) - HARDER map staging resize+memset, NO IPA
 - texture map staged via vector assign fill (resize+memset writes the same zero bytes at the same size, identical staging/pending verdicts) -> resize+memset via header verdict, identical map verdicts. Identical verdicts/order, counter mapstagehot census part2l. No pass removed/merged/skipped, phase229/368-730 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase731_local.md.
+
+## Phase 732 local (2026-12-29) - HARDER state words resize+memcpy, NO IPA
+- create-state copied desc words via vector assign on a fresh Res (resize+memcpy writes the same words in the same order, identical state verdicts) -> resize+memcpy via header verdict, identical create-state verdicts. Identical verdicts/order, counter statewordshot census part2l. No pass removed/merged/skipped, phase229/368-731 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase732_local.md.
