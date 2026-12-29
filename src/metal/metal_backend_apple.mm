@@ -3015,21 +3015,26 @@ id<MTLTexture> eff_first_tex(const EffRT &e) {
  * kept, sped up: targets change per pass, not per draw. */
 id<MTLTexture> rt_tex_of(Ctx &c, int slot, Ac4MetalHandle h) {
     if (!h || slot < 0 || slot >= 9) return nil;
-    ResPtr ur, uo;
+    Res *ur, *uo; /* phase428 raw, no ResPtr copy */
     int view_no_owner = c.rt_res[slot] &&
         c.rt_res[slot]->kind == RK_VIEW &&
         c.rt_res[slot]->resource && !c.rt_owner[slot];
-    if (ac4_metal_rt_cache_hit(c.rt_res_h[slot], h,
+    if (ac4_metal_rt_res_nocopy(c.rt_res_h[slot], h,
             c.rt_res[slot] != nullptr, view_no_owner)) {
         G.stats.rt_res_cache_hits++;
-        ur = c.rt_res[slot]; uo = c.rt_owner[slot];
+        G.stats.rt_res_nocopy++;
+        ur = c.rt_res[slot].get();
+        uo = c.rt_owner[slot].get();
     } else {
         G.stats.rt_res_cache_miss++;
-        ur = find_res(h);
-        uo = (ur && ur->kind == RK_VIEW)
-            ? find_res(ur->resource) : ur;
-        c.rt_res[slot] = ur; c.rt_owner[slot] = uo;
+        G.stats.rt_res_nocopy_miss++;
+        ResPtr fr = find_res(h);
+        ResPtr fo = (fr && fr->kind == RK_VIEW)
+            ? find_res(fr->resource) : fr;
+        c.rt_res[slot] = fr; c.rt_owner[slot] = fo;
         c.rt_res_h[slot] = h;
+        ur = c.rt_res[slot].get();
+        uo = c.rt_owner[slot].get();
     }
     if (uo && uo->kind == RK_VIEW) return tex_of(h);
     if (!ur) return nil;

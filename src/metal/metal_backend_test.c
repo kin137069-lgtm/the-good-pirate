@@ -3475,5 +3475,14 @@ int main(void){
  assert(ac4_metal_dc_sig_res_cached(0,0)==1);
  assert(ac4_metal_dc_sig_res_cached(7,0)==0);
  assert(ac4_metal_dc_sig_res_cached(0,7)==0);
+ /* phase428: RT Res+owner no-copy hit exact
+  * (phase370 condition: h, cached==h, has Res,
+  * owner present for a view) */
+ assert(ac4_metal_rt_res_nocopy(7,7,1,0)==1);
+ assert(ac4_metal_rt_res_nocopy(7,8,1,0)==0);
+ assert(ac4_metal_rt_res_nocopy(0,0,1,0)==0);
+ assert(ac4_metal_rt_res_nocopy(7,7,0,0)==0);
+ assert(ac4_metal_rt_res_nocopy(7,7,1,1)==0);
+ assert(ac4_metal_rt_res_nocopy(0,7,1,0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

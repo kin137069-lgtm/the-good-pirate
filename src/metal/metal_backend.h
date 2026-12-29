@@ -1538,6 +1538,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase427: dc-sig PS Res no-copy */
                  uint64_t dc_sig_res_nocopy,
                           dc_sig_res_miss;
+                 /* phase428: RT Res+owner no-copy */
+                 uint64_t rt_res_nocopy,
+                          rt_res_nocopy_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5758,6 +5761,24 @@ static inline int ac4_metal_pass_first_res_cached(
 static inline int ac4_metal_dc_sig_res_cached(
         uint64_t slot_h,uint64_t h){
     return slot_h==h; }
+/* phase428: RT/DSV Res+owner no-copy in rt_tex_of.
+ * Every eff-plan-miss target slot copied rt_res/
+ * rt_owner ResPtr slots BY VALUE (two shared_ptr
+ * atomic refcount pairs per slot, rt749856 in 1.20)
+ * only to read kind/tex, under g_mu; slots are
+ * written only by this lazy fill and release/replace
+ * reset in every ctx (grep-proven), so no use can
+ * race a slot reset. Hit = exact phase370
+ * rt_cache_hit condition: raw Res* into the slots,
+ * rt_res_cache_hits exact. Miss = exact prior
+ * find_res fill, then point at the filled slots.
+ * Identical Res/owner identity and tex either way;
+ * owner-itself-a-view still falls back to tex_of. */
+static inline int ac4_metal_rt_res_nocopy(
+        uint64_t cached_h,uint64_t h,int has_res,
+        int view_no_owner){
+    return h && cached_h==h && has_res &&
+           !view_no_owner; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,
