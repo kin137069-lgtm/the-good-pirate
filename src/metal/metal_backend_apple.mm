@@ -3571,19 +3571,27 @@ void recipes_load_hashes() {
     std::string raw607 = read_file(p);
     size_t nrec607 = ac4_metal_record_count(raw607.size(),
                                             sizeof(PipeRecipe));
+    if (ac4_metal_recloadkeyhot_local_nocopy(nrec607 > 0)) g579.stats.recloadkeyhot_local_nocopy++; else g579.stats.recloadkeyhot_local_miss++; /*651*/
     for (size_t ri607 = 0; ri607 < nrec607; ri607++) {
-        PipeRecipe r;
-        memcpy(&r, raw607.data() + ri607 * sizeof r, sizeof r);
-        if (r.magic != 0xAC4E8601u) continue;
+        /*651 magic/version/key only, no full-record copy*/
+        const char *rec651 = raw607.data() +
+            ri607 * sizeof(PipeRecipe);
+        uint32_t magic651, version651; Ac4PipelineKey key651;
+        memcpy(&magic651, rec651, sizeof magic651);
+        if (magic651 != 0xAC4E8601u) continue;
+        memcpy(&version651, rec651 + sizeof magic651,
+               sizeof version651);
+        memcpy(&key651, rec651 + offsetof(PipeRecipe, key),
+               sizeof key651);
         /* Phase87: v1 = exact runtime recipe (dedup set for
          * record_recipe); v2 = seeded generic entry. A seeded
          * hash must NOT block exact recording later, so the
          * sets stay separate. */
-        if (r.version == 2)
+        if (version651 == 2)
             recipe_seed_hashes553.insert(
-                ac4_metal_pipeline_key_hash(&r.key));
+                ac4_metal_pipeline_key_hash(&key651));
         else
-            recipe_hashes553.insert(ac4_metal_pipeline_key_hash(&r.key));
+            recipe_hashes553.insert(ac4_metal_pipeline_key_hash(&key651));
     }
 }
 void record_recipe(const Ac4PipelineKey &key, const BlendParsed *blend,

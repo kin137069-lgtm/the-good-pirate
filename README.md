@@ -1980,3 +1980,6 @@ HARDER batch, NO IPA: render pipeline key locals bug fix (self-init vs/ps/ds/rt0
 
 ## Phase 650 local status (2026-12-29)
 HARDER batch, NO IPA: pipeline eviction batch select (one scan + nth_element exact k oldest), counter evictbatchhotnc census. No pass removed/merged/skipped, phase229/368-649 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase650_local.md.
+
+## Phase 651 local status (2026-12-29)
+HARDER batch, NO IPA: recipes load key-only read (magic/version/key, no full-record copy), counter recloadkeyhotnc census. No pass removed/merged/skipped, phase229/368-650 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase651_local.md.

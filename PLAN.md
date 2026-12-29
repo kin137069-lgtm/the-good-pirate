@@ -3324,3 +3324,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 650 local (2026-12-29) - HARDER pipeline eviction batch select, NO IPA
 - pipeline eviction rescanned the whole live map for every evicted entry (O(n*k) on trim/memory-pressure) -> k>1 collects iterators once and nth_element-selects the exact k oldest by (last_use, iteration index), identical evicted set/order and eviction count; k<=1 keeps the exact prior scan. Identical verdicts/order, counter evictbatchhotnc census part2i 140->142. No pass removed/merged/skipped, phase229/368-649 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase650_local.md.
+
+## Phase 651 local (2026-12-29) - HARDER recipes load key-only read, NO IPA
+- recipes_load_hashes copied each full ~1KB PipeRecipe record just to read magic/version/key hash -> magic+version+key memcpy only at record offsets (phase612 twin), identical hash sets and record order. Identical verdicts/order, counter recloadkeyhotnc census part2i 142->144. No pass removed/merged/skipped, phase229/368-650 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase651_local.md.
