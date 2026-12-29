@@ -11551,7 +11551,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
         usleep(33000);
         rotate_ring(); /* round2 */
         for (auto &kv : g567.ctxs)
-            if (!kv.second->deferred) kv.second->log.clear();
+            if (!kv.second->deferred && ac4_metal_ctxlog_clear_maybe(kv.second->log.empty() ? 1 : 0)) kv.second->log.clear(); /*721*/
         return;
     }
     end_encoders();
@@ -11831,7 +11831,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
     /* Frame boundary: immediate logs are replay scratch, but a
      * deferred log is a command list still being recorded. */
     for (auto &kv : g567.ctxs)
-        if (!kv.second->deferred) kv.second->log.clear();
+        if (!kv.second->deferred && ac4_metal_ctxlog_clear_maybe(kv.second->log.empty() ? 1 : 0)) kv.second->log.clear(); /*721*/
     } /* autoreleasepool */
 }
 void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
@@ -13479,7 +13479,8 @@ void ac4_metal_ctx_flush(Ac4MetalHandle ctx) {
     st527.flush_calls++; /* round20 */
     commit_cb();
     Ctx *c = find_ctx_raw(ctx); /* phase433 */
-    if (!c->deferred) c->log.clear();
+    if (ac4_metal_ctxlogclearhot_local_nocopy(1)) st527.ctxlogclearhot_local_nocopy++; else st527.ctxlogclearhot_local_miss++; /*721*/
+    if (!c->deferred && ac4_metal_ctxlog_clear_maybe(c->log.empty() ? 1 : 0)) c->log.clear(); /*721*/
 }
 void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list) {
     auto &g579 = G; /* phase579: refs once */
@@ -14956,7 +14957,7 @@ void ac4_metal_memory_pressure(int level) {
     uint32_t cap478 = g564.cfg.max_live_pipelines; /*478*/
     evict_pipelines_to(ac4_metal_pipe_live_cap(cap478)); /*686*/
     for (auto &kv : g564.ctxs)
-        if (!kv.second->deferred) kv.second->log.clear();
+        if (!kv.second->deferred && ac4_metal_ctxlog_clear_maybe(kv.second->log.empty() ? 1 : 0)) kv.second->log.clear(); /*721*/
     /* Round7: pressure did ~nothing (evict-to-cap no-op under
      * cap, immediate logs already empty since round1) while
      * proven-dead retention sat resident: overflow chunks
