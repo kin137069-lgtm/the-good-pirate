@@ -2176,6 +2176,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase636: wgprogfmthot locals */
                                                               uint64_t wgprogfmthot_local_nocopy,
                                                                        wgprogfmthot_local_miss;
+                                                              /* phase637: wgidxfmthot locals */
+                                                              uint64_t wgidxfmthot_local_nocopy,
+                                                                       wgidxfmthot_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7773,16 +7776,50 @@ static inline int ac4_metal_shnamehot_local_nocopy(
     return has_obj != 0; }
 /* phase603: whole-game index line, byte-identical to the
  * prior chained ofstream << formatting (hex fnv/checksum
- * lowercase, no leading zeros, same labels/newline). */
+ * lowercase, no leading zeros, same labels/newline).
+ * phase637: manual digits (was snprintf, 9 conversions per
+ * texture, 10279 whole-game writes); snprintf cap verdict
+ * kept exactly: return would-be length, copy cap-1 bytes
+ * + NUL when cap>0, write nothing when cap<=0. */
+static inline char *ac4_metal_idx_dec(char *o, uint64_t v){
+    char rev[20]; int n=0;
+    if(!v) rev[n++]='0';
+    while(v){ rev[n++]=(char)('0'+v%10u); v/=10u; }
+    while(n) *o++=rev[--n];
+    return o; }
+static inline char *ac4_metal_idx_hex(char *o, uint64_t v){
+    char rev[16]; int n=0;
+    if(!v) rev[n++]='0';
+    while(v){ rev[n++]="0123456789abcdef"[v&0xfu]; v>>=4; }
+    while(n) *o++=rev[--n];
+    return o; }
 static inline int ac4_metal_wg_index_line(
         char *buf, int cap, uint32_t i, uint64_t fnv,
         uint64_t h, uint32_t w, uint32_t ht, uint32_t mips,
         uint32_t slices, uint32_t fmt, uint64_t kept){
-    return snprintf(buf, (size_t)cap,
-        "%u %llx %llx %ux%u mips=%u slices=%u fmt=%u bytes=%llu\n",
-        i, (unsigned long long)fnv, (unsigned long long)h,
-        w, ht, mips, slices, fmt,
-        (unsigned long long)kept); }
+    char tmp[192]; char *o=tmp;
+    o=ac4_metal_idx_dec(o,i); *o++=' ';
+    o=ac4_metal_idx_hex(o,fnv); *o++=' ';
+    o=ac4_metal_idx_hex(o,h); *o++=' ';
+    o=ac4_metal_idx_dec(o,w); *o++='x';
+    o=ac4_metal_idx_dec(o,ht);
+    { const char *s=" mips="; while(*s) *o++=*s++; }
+    o=ac4_metal_idx_dec(o,mips);
+    { const char *s=" slices="; while(*s) *o++=*s++; }
+    o=ac4_metal_idx_dec(o,slices);
+    { const char *s=" fmt="; while(*s) *o++=*s++; }
+    o=ac4_metal_idx_dec(o,fmt);
+    { const char *s=" bytes="; while(*s) *o++=*s++; }
+    o=ac4_metal_idx_dec(o,kept); *o++='\n';
+    int len=(int)(o-tmp);
+    if(cap>0){ int c=len<cap-1?len:cap-1;
+        for(int k=0;k<c;k++) buf[k]=tmp[k];
+        buf[c]=0; }
+    return len; }
+/* phase637 HARDER wgidxfmthot: identical verdicts/bytes/order. */
+static inline int ac4_metal_wgidxfmthot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
 /* phase603 HARDER whole-game index line snprintf: identical verdicts/bytes/order. */
 static inline int ac4_metal_wgindexhot_local_nocopy(
         int has_obj){

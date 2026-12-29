@@ -3282,3 +3282,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 636 local (2026-12-29) - HARDER whole-game progress line manual format, NO IPA
 - whole-game progress write (every 64 textures) ran snprintf with 2 conversions for the v116 resume line -> manual dec format via header helper, byte-identical line incl UINT32_MAX (host-asserted), same tmp+rename order and resume sscanf verdict. Identical verdicts/order, counter wgprogfmthotnc census part2i 112->114. No pass removed/merged/skipped, phase229/368-635 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase636_local.md.
+
+## Phase 637 local (2026-12-29) - HARDER whole-game index line manual format, NO IPA
+- whole-game index write (per texture, 10279) ran snprintf with 9 conversions -> manual dec/hex digits, byte-identical line incl 0 and UINT32/UINT64_MAX and snprintf cap/truncation verdict (host-asserted), same fwrite/fallback order. Identical verdicts/order, counter wgidxfmthotnc census part2i 114->116. No pass removed/merged/skipped, phase229/368-636 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase637_local.md.

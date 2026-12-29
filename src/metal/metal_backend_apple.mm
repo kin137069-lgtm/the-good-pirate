@@ -14583,7 +14583,8 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
         free(blob);
         if (!ok || off != blob478) { bad++; continue; }
         built++; up_bytes += kept;
-        if (index620) { /*603 one snprintf, same bytes; 620 fwrite*/
+        if (index620) { /*603 index line; 620 fwrite; 637 manual*/
+            if (ac4_metal_wgidxfmthot_local_nocopy(1)) st524.wgidxfmthot_local_nocopy++; else st524.wgidxfmthot_local_miss++;
             char line603[192];
             int len603 = ac4_metal_wg_index_line(line603,
                 (int)sizeof line603, i, fnv478, h, ew478, eh478,

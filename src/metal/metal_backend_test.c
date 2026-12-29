@@ -4461,5 +4461,38 @@ int main(void){
        4294967295u);
    assert(!strcmp(b636,"v116 tex_done=4294967295 "
           "tex_total=4294967295\n")); }
+ /* phase637: wgidxfmthot locals exact */
+ assert(ac4_metal_wgidxfmthot_local_nocopy(1)==1);
+ assert(ac4_metal_wgidxfmthot_local_nocopy(0)==0);
+ assert(ac4_metal_wgidxfmthot_local_nocopy(2)==1);
+ { char b637[192]; int n637;
+   n637=ac4_metal_wg_index_line(b637,(int)sizeof b637,
+       0,0,0,0,0,0,0,0,0);
+   assert(!strcmp(b637,"0 0 0 0x0 mips=0 slices=0 "
+          "fmt=0 bytes=0\n"));
+   assert(n637==(int)strlen(b637));
+   n637=ac4_metal_wg_index_line(b637,(int)sizeof b637,
+       10278,0xdeadbeefcafeull,0x123456789abcdef0ull,
+       2048,1024,11,6,208,123456789ull);
+   assert(!strcmp(b637,"10278 deadbeefcafe "
+          "123456789abcdef0 2048x1024 mips=11 slices=6 "
+          "fmt=208 bytes=123456789\n"));
+   assert(n637==(int)strlen(b637));
+   n637=ac4_metal_wg_index_line(b637,(int)sizeof b637,
+       4294967295u,18446744073709551615ull,
+       18446744073709551615ull,4294967295u,4294967295u,
+       4294967295u,4294967295u,4294967295u,
+       18446744073709551615ull);
+   assert(!strcmp(b637,"4294967295 ffffffffffffffff "
+          "ffffffffffffffff 4294967295x4294967295 "
+          "mips=4294967295 slices=4294967295 "
+          "fmt=4294967295 bytes=18446744073709551615\n"));
+   assert(n637==(int)strlen(b637)&&n637<192);
+   /* snprintf cap verdict: truncate + would-be length */
+   { char t637[8]; int m637=ac4_metal_wg_index_line(
+         t637,8,10278,0xdeadbeefcafeull,0,2048,1024,
+         11,6,208,123456789ull);
+     assert(!strcmp(t637,"10278 d"));
+     assert(m637>8); } }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

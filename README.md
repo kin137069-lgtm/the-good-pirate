@@ -1938,3 +1938,6 @@ HARDER batch, NO IPA: shader-build progress line manual format, counter shprogfm
 
 ## Phase 636 local status (2026-12-29)
 HARDER batch, NO IPA: whole-game progress line manual format, counter wgprogfmthotnc census. No pass removed/merged/skipped, phase229/368-635 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase636_local.md.
+
+## Phase 637 local status (2026-12-29)
+HARDER batch, NO IPA: whole-game index line manual format, counter wgidxfmthotnc census. No pass removed/merged/skipped, phase229/368-636 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase637_local.md.
