@@ -14432,7 +14432,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     uint32_t start = 0, ok0 = 0, fail0 = 0, cs_ok0 = 0, cs_fail0 = 0;
     if (!g570.archive_path.empty()) {
         std::string line = read_file(prog_path); /*621 was ifstream+getline*/
-        { size_t nl621 = line.find('\n');
+        { if (ac4_metal_proglinehot_local_nocopy(1)) st524.proglinehot_local_nocopy++; else st524.proglinehot_local_miss++; const char *nlp803 = ac4_metal_proglinehot_maybe(1) ? (const char *)memchr(line.data(), '\n', line.size()) : nullptr; size_t nl621 = nlp803 ? (size_t)(nlp803 - line.data()) : line.find('\n'); /*803*/
           if (nl621 != std::string::npos) line.resize(nl621); }
         unsigned long long idr = 0; uint32_t nr = 0;
         /* Round26: resume proof is the archive, not the
@@ -14626,7 +14626,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
     if (!resident_only && !g564.archive_path.empty()) {
         if (ac4_metal_wgpathshot_local_nocopy(1)) st524.wgpathshot_local_nocopy++; else st524.wgpathshot_local_miss++; if (ac4_metal_wgpathshot_maybe(1)) { prog_path.reserve(g564.archive_path.size() + 22); prog_path.append(g564.archive_path); prog_path.append(".wholegame116-progress", 22); index_path.reserve(g564.archive_path.size() + 19); index_path.append(g564.archive_path); index_path.append(".wholegame116-index", 19); } /*774*/
         std::string line = read_file(prog_path); /*621*/
-        { size_t nl621 = line.find('\n');
+        { if (ac4_metal_proglinehot_local_nocopy(1)) st524.proglinehot_local_nocopy++; else st524.proglinehot_local_miss++; const char *nlp803 = ac4_metal_proglinehot_maybe(1) ? (const char *)memchr(line.data(), '\n', line.size()) : nullptr; size_t nl621 = nlp803 ? (size_t)(nlp803 - line.data()) : line.find('\n'); /*803*/
           if (nl621 != std::string::npos) line.resize(nl621); }
         unsigned d = 0, t = 0;
         int n641 = ac4_metal_parse_wg_progress(

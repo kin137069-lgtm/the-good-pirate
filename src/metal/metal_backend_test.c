@@ -5387,5 +5387,10 @@ int main(void){
  assert(ac4_metal_pipefailfindhot_maybe(0)==0);
  assert(ac4_metal_pipefailfindhot_local_nocopy(1)==1);
  assert(ac4_metal_pipefailfindhot_local_nocopy(0)==0);
+ /* phase803: proglinehot exact */
+ assert(ac4_metal_proglinehot_maybe(1)==1);
+ assert(ac4_metal_proglinehot_maybe(0)==0);
+ assert(ac4_metal_proglinehot_local_nocopy(1)==1);
+ assert(ac4_metal_proglinehot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
