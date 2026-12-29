@@ -14847,8 +14847,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
           }
       const uint32_t filters[] = {0x00, 0x01, 0x04, 0x05, 0x10,
                                   0x11, 0x14, 0x15, 0x55, 0x95};
-      std::vector<uint32_t> sw623(13, 0); /*623 reused*/
-      sw623[5] = 1; sw623[6] = 2; sw623[12] = 0x447a0000u;
+      std::vector<uint32_t> sw623; if (ac4_metal_wgsamplerwordshot_local_nocopy(1)) st524.wgsamplerwordshot_local_nocopy++; else st524.wgsamplerwordshot_local_miss++; if (ac4_metal_wgsamplerwordshot_maybe(1)) { static const uint32_t sw748t[13] = {0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0x447a0000u}; sw623.resize(13); memcpy(sw623.data(), sw748t, sizeof sw748t); } /*748 623 reused, identical words*/
       for (uint32_t f : filters)
         for (uint32_t addr = 1; addr <= 5; addr++) {
             sw623[0] = f; sw623[1] = sw623[2] = sw623[3] = addr;
