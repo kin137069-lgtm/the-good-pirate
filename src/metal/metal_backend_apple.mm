@@ -2927,6 +2927,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
             r->slots_parsed = ac4_metal_parse_slot_masks(src.c_str(),
                 &r->slot_buf_mask, &r->slot_tex_mask,
                 &r->slot_samp_mask) != 0; /* phase93 */
+            if (ac4_metal_rdefhot_local_nocopy(1)) g573.stats.rdefhot_local_nocopy++; else g573.stats.rdefhot_local_miss++; /*613*/
             r->class_flags =
                 ac4_metal_shader_class_flags(src.c_str());
             if (src.find("discard_fragment") != std::string::npos)

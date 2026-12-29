@@ -1866,3 +1866,6 @@ HARDER batch, NO IPA: progress tmp path precompute, counter progtmphotnc part2h.
 
 ## Phase 612 local status (2026-12-29)
 HARDER batch, NO IPA: recipe split emplace-in-place + seed key-only read, counter recipeemplacehotnc part2h. No pass removed/merged/skipped, phase229/368-611 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase612_local.md.
+
+## Phase 613 local status (2026-12-29)
+HARDER batch, NO IPA: shader RDEF class single-pass scan, counter rdefhotnc part2h. No pass removed/merged/skipped, phase229/368-612 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase613_local.md.

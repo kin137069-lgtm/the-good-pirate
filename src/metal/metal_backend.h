@@ -2104,6 +2104,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase612: recipeemplacehot locals */
                                                               uint64_t recipeemplacehot_local_nocopy,
                                                                        recipeemplacehot_local_miss;
+                                                              /* phase613: rdefhot locals */
+                                                              uint64_t rdefhot_local_nocopy,
+                                                                       rdefhot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7745,6 +7748,10 @@ static inline int ac4_metal_progtmphot_local_nocopy(
 static inline int ac4_metal_recipeemplacehot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
+/* phase613 HARDER shader RDEF class single-pass scan: identical verdicts/bytes/order. */
+static inline int ac4_metal_rdefhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,
@@ -8379,40 +8386,50 @@ static inline int ac4_metal_topology_class(uint32_t topo){
  * normal/depth MSAA resolve inputs ~350, terrain 18. */
 enum { AC4_CLS_WATER=1, AC4_CLS_CLUTTER=2, AC4_CLS_PARTICLE=4,
        AC4_CLS_REFLECT=8, AC4_CLS_GBUFFER=16, AC4_CLS_TERRAIN=32 };
-static inline int ac4_metal_rdef_has(const char *line,
-        const char *end, const char *word){
-    size_t wl=0; while(word[wl]) wl++;
-    for(const char *p=line;p+wl<=end;p++)
-        if(strncmp(p,word,wl)==0) return 1;
-    return 0; }
+/* phase613: single pass over the RDEF line with a word/flag
+ * table (known lengths, first-char gate + memcmp) instead of
+ * 16 rdef_has scans, each re-walking the line with strncmp
+ * at every position and re-measuring its word, per shader
+ * of 14194 at first-launch load. Identical flags: a word
+ * matches iff it occurs as a substring of [line,end),
+ * exactly the old per-word verdict; early exit only once
+ * every class bit is already set. */
 static inline uint32_t ac4_metal_shader_class_flags(const char *src){
     if(!src) return 0;
     const char *line=strstr(src,"// RDEF bindings:");
     if(!line) return 0;
     const char *end=strchr(line,'\n');
     if(!end) end=line+strlen(line);
+    static const struct { const char *w; uint8_t n; uint32_t f; }
+    tab613[]={
+        {"WaterNormal",sizeof("WaterNormal")-1,AC4_CLS_WATER},
+        {"OceanConsts",sizeof("OceanConsts")-1,AC4_CLS_WATER},
+        {"OceanComp",sizeof("OceanComp")-1,AC4_CLS_WATER},
+        {"FlowMap",sizeof("FlowMap")-1,AC4_CLS_WATER},
+        {"ClutterParams",sizeof("ClutterParams")-1,AC4_CLS_CLUTTER},
+        {"Particle",sizeof("Particle")-1,AC4_CLS_PARTICLE},
+        {"SpritesConsts",sizeof("SpritesConsts")-1,AC4_CLS_PARTICLE},
+        {"ReflectionCubemap",sizeof("ReflectionCubemap")-1,AC4_CLS_REFLECT},
+        {"WeatherReflection",sizeof("WeatherReflection")-1,AC4_CLS_REFLECT},
+        {"ScreenSpaceReflection",sizeof("ScreenSpaceReflection")-1,AC4_CLS_REFLECT},
+        {"Gbuffer",sizeof("Gbuffer")-1,AC4_CLS_GBUFFER},
+        {"GBuffer",sizeof("GBuffer")-1,AC4_CLS_GBUFFER},
+        {"TextureNormalDX11",sizeof("TextureNormalDX11")-1,AC4_CLS_GBUFFER},
+        {"TextureDepthDX11",sizeof("TextureDepthDX11")-1,AC4_CLS_GBUFFER},
+        {"TerrainDiffuse",sizeof("TerrainDiffuse")-1,AC4_CLS_TERRAIN},
+        {"TerrainNormal",sizeof("TerrainNormal")-1,AC4_CLS_TERRAIN}};
     uint32_t f=0;
-    if(ac4_metal_rdef_has(line,end,"WaterNormal")||
-       ac4_metal_rdef_has(line,end,"OceanConsts")||
-       ac4_metal_rdef_has(line,end,"OceanComp")||
-       ac4_metal_rdef_has(line,end,"FlowMap")) f|=AC4_CLS_WATER;
-    if(ac4_metal_rdef_has(line,end,"ClutterParams"))
-        f|=AC4_CLS_CLUTTER;
-    if(ac4_metal_rdef_has(line,end,"Particle")||
-       ac4_metal_rdef_has(line,end,"SpritesConsts"))
-        f|=AC4_CLS_PARTICLE;
-    if(ac4_metal_rdef_has(line,end,"ReflectionCubemap")||
-       ac4_metal_rdef_has(line,end,"WeatherReflection")||
-       ac4_metal_rdef_has(line,end,"ScreenSpaceReflection"))
-        f|=AC4_CLS_REFLECT;
-    if(ac4_metal_rdef_has(line,end,"Gbuffer")||
-       ac4_metal_rdef_has(line,end,"GBuffer")||
-       ac4_metal_rdef_has(line,end,"TextureNormalDX11")||
-       ac4_metal_rdef_has(line,end,"TextureDepthDX11"))
-        f|=AC4_CLS_GBUFFER;
-    if(ac4_metal_rdef_has(line,end,"TerrainDiffuse")||
-       ac4_metal_rdef_has(line,end,"TerrainNormal"))
-        f|=AC4_CLS_TERRAIN;
+    for(const char *p=line;p<end;p++){
+        for(size_t k=0;k<sizeof(tab613)/sizeof(tab613[0]);k++){
+            if(f&tab613[k].f) continue;
+            if(p[0]!=tab613[k].w[0]) continue;
+            if((size_t)(end-p)<tab613[k].n) continue;
+            if(!memcmp(p,tab613[k].w,tab613[k].n)) f|=tab613[k].f;
+        }
+        if(f==(AC4_CLS_WATER|AC4_CLS_CLUTTER|AC4_CLS_PARTICLE|
+               AC4_CLS_REFLECT|AC4_CLS_GBUFFER|AC4_CLS_TERRAIN))
+            break;
+    }
     return f; }
 /* PS color outputs declared in MSL: max [[color(n)]]+1.
  * Census: 1x2244 2x2365 3x13 4x964 (G-buffer MRT class). */
