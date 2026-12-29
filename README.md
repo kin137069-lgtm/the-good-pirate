@@ -2265,3 +2265,6 @@ HARDER batch, NO IPA: update bytes assign, counter updbyteshot census. No pass r
 
 ## Phase 744 local status (2026-12-29)
 HARDER batch, NO IPA: clear-UAV values assign, counter clruavvalhot census. No pass removed/merged/skipped, phase229/368-743 guarded, host PASS, storage ~93.95GB/100GB, phone unproven. See build/boot/phase744_local.md.
+
+## Phase 745 local status (2026-12-29)
+HARDER batch, NO IPA: copy-region words resize+memcpy, counter cpyregwordshot census. No pass removed/merged/skipped, phase229/368-744 guarded, host PASS, storage ~93.95GB/100GB, phone unproven. See build/boot/phase745_local.md.
