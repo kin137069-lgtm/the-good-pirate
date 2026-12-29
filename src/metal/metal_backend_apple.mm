@@ -14077,24 +14077,28 @@ int ac4_metal_prebuild_recipes(void) {
     /* phase605: one bulk fread of the whole recipes file
      * (was per-record fread, ~1000B/record); same record
      * order/magic/version split, partial tail ignored. */
-    std::string raw605;
+    std::unique_ptr<char[]> raw605; size_t raw605_n = 0;
+    if (ac4_metal_rawrecipehot_local_nocopy(1)) st514.rawrecipehot_local_nocopy++; else st514.rawrecipehot_local_miss++; /*757*/
     if (fseek(fp, 0, SEEK_END) == 0) {
         long sz605 = ftell(fp);
-        if (sz605 > 0 && fseek(fp, 0, SEEK_SET) == 0) {
-            raw605.resize((size_t)sz605);
-            { size_t got736 = fread(&raw605[0], 1, raw605.size(), fp); if (ac4_metal_recipereadhot_local_nocopy(1)) st514.recipereadhot_local_nocopy++; else st514.recipereadhot_local_miss++; if (ac4_metal_recipereadhot_maybe((long)raw605.size(), (long)got736)) raw605.resize(got736); } /*736*/
+        if (sz605 > 0 && fseek(fp, 0, SEEK_SET) == 0 &&
+            ac4_metal_rawrecipehot_maybe(1)) {
+            raw605.reset(new char[(size_t)sz605]);
+            size_t got736 = fread(raw605.get(), 1, (size_t)sz605, fp);
+            if (ac4_metal_recipereadhot_local_nocopy(1)) st514.recipereadhot_local_nocopy++; else st514.recipereadhot_local_miss++;
+            raw605_n = got736; /*757 got-size, was resize trim*/
         }
     }
     fclose(fp);
-    { size_t nrec605 = ac4_metal_record_count(raw605.size(),
+    { size_t nrec605 = ac4_metal_record_count(raw605_n,
                                               sizeof(PipeRecipe));
       for (size_t ri605 = 0; ri605 < nrec605; ri605++) {
           /* phase612: emplace destination, memcpy straight
            * into it (was local memcpy + vector copy of the
            * 1000B record); magic/version read first so bad
            * records never enter either vector. */
-          const char *rec612 = raw605.data() +
-              ri605 * sizeof(PipeRecipe);
+          const char *rec612 = raw605.get() +
+              ri605 * sizeof(PipeRecipe); /*757*/
           uint32_t magic612, version612;
           memcpy(&magic612, rec612, sizeof magic612);
           if (magic612 != 0xAC4E8601u) continue;
@@ -15036,6 +15040,9 @@ void ac4_metal_stats(Ac4MetalStats *out) {
         if (ac4_metal_census2ksplit_local_nocopy(1)) /* phase718 */
             g555.stats.census2ksplit_local_nocopy++;
         else g555.stats.census2ksplit_local_miss++;
+        if (ac4_metal_census2lsplit_local_nocopy(1)) /* phase757 */
+            g555.stats.census2lsplit_local_nocopy++;
+        else g555.stats.census2lsplit_local_miss++;
         last = g555.stats;
         last.wg_cache_count = g555.wg_cache.size(); /* phase116 */
         last.wg_cache_mb = g555.wg_cache_bytes >> 20;

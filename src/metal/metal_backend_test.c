@@ -5154,5 +5154,14 @@ int main(void){
  assert(ac4_metal_striprangehot_maybe(0)==0);
  assert(ac4_metal_striprangehot_local_nocopy(1)==1);
  assert(ac4_metal_striprangehot_local_nocopy(0)==0);
+ /* phase757: census2lsplit exact */
+ assert(ac4_metal_census2lsplit_local_nocopy(1)==1);
+ assert(ac4_metal_census2lsplit_local_nocopy(0)==0);
+ assert(ac4_metal_census2lsplit_local_nocopy(2)==1);
+ /* phase757: rawrecipehot exact (parallel worker, integrated) */
+ assert(ac4_metal_rawrecipehot_maybe(1)==1);
+ assert(ac4_metal_rawrecipehot_maybe(0)==0);
+ assert(ac4_metal_rawrecipehot_local_nocopy(1)==1);
+ assert(ac4_metal_rawrecipehot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

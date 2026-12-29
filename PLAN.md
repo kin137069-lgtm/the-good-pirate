@@ -3645,3 +3645,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 756 local (2026-12-29) - HARDER strip ranges heap uninit alloc, NO IPA
 - strip-cut heap ranges vector resize zero-filled 2*nr words then strip_ranges wrote the ranges actually read via ranges_n=2*nr (uninitialized unique_ptr array holds the same written ranges, identical draw splits/order) -> uninit alloc via header verdict. Identical verdicts/order, counter striprangehot census part2l. No pass removed/merged/skipped, phase229/368-755 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (142), storage ~93.96GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase756_local.md.
+
+## Phase 757 local (2026-12-29) - HARDER census part2l split, NO IPA
+- Census part2l 142 args split into part2l 72/72 and part2m 72/72 (70 carried + split counter pair), identical counters/order, before FORMAT-NIL limit. Identical verdicts/order, counter census2lsplit + parallel rawrecipehot integrated/reconciled, part2l 72/72 and part2m 74/74. No pass removed/merged/skipped, phase229/368-756 guarded, zero undos stay undone. Host PASS incl asserts, census part2l 142 split into part2l 72/72 and part2m 72/72, storage ~93.96GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase757_local.md.

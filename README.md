@@ -2301,3 +2301,6 @@ HARDER batch, NO IPA: budget downsample buf uninit alloc, counter downsamplehot 
 
 ## Phase 756 local status (2026-12-29)
 HARDER batch, NO IPA: strip ranges heap uninit alloc, counter striprangehot census. No pass removed/merged/skipped, phase229/368-755 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase756_local.md.
+
+## Phase 757 local status (2026-12-29)
+HARDER batch, NO IPA: census part2l split, counters census2lsplit + rawrecipehot census. No pass removed/merged/skipped, phase229/368-756 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase757_local.md.
