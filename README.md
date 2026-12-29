@@ -1926,3 +1926,6 @@ HARDER batch, NO IPA: slot-mask name first-char dispatch, counter slotdispatchho
 
 ## Phase 632 local status (2026-12-29)
 HARDER batch, NO IPA: color-outputs saturated early exit, counter coloroutshotnc census. No pass removed/merged/skipped, phase229/368-631 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase632_local.md.
+
+## Phase 633 local status (2026-12-29)
+HARDER batch, NO IPA: build-all manifest path buffer reuse, counter manpathhotnc census. No pass removed/merged/skipped, phase229/368-632 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase633_local.md.

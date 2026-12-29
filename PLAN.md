@@ -3270,3 +3270,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 632 local (2026-12-29) - HARDER color-outputs saturated early exit, NO IPA
 - color_outputs scanned the whole MSL source for [[color( even after mx saturated at 8 (v<8 caps mx, MRT class per shader, 14194 loads) -> break at mx==8, identical output count. Identical verdicts/order, counter coloroutshotnc census part2i 104->106. No pass removed/merged/skipped, phase229/368-631 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase632_local.md.
+
+## Phase 633 local (2026-12-29) - HARDER build-all manifest path buffer reuse, NO IPA
+- build-all identity allocated a fresh concat string for the shader_manifest.txt path (msl_dir + suffix) after the 14194-name ident loop -> reuse the reserved p601 ident path buffer (cleared/refilled, same path bytes, read_file verdict and ident fold unchanged). Identical verdicts/order, counter manpathhotnc census part2i 106->108. No pass removed/merged/skipped, phase229/368-632 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase633_local.md.

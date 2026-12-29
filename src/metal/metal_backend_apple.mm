@@ -14227,7 +14227,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     if (ac4_metal_identstagehot_local_nocopy(n > 0)) st524.identstagehot_local_nocopy++; else st524.identstagehot_local_miss++; /*625*/
     if (ac4_metal_progreadhot_local_nocopy(n > 0)) st524.progreadhot_local_nocopy++; else st524.progreadhot_local_miss++; /*621*/
     if (ac4_metal_identfnvhot_local_nocopy(n > 0)) st524.identfnvhot_local_nocopy++; else st524.identfnvhot_local_miss++; /*622*/
-    if (ac4_metal_manpathhot_local_nocopy(n > 0)) st524.manpathhot_local_nocopy++; else st524.manpathhot_local_miss++; /*631*/
+    if (ac4_metal_manpathhot_local_nocopy(n > 0)) st524.manpathhot_local_nocopy++; else st524.manpathhot_local_miss++; /*633*/
     std::string p601; p601.reserve(g570.msl_dir.size() + 32); /*601 reused ident path*/
     for (NSString *f in msl) {
         const char *b = f.UTF8String; /*477 suffix via cstr*/
@@ -14265,7 +14265,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
      * the set, written by translate_all_msl.py) into ident when
      * present; absent = exact prior identity. */
     { p601.clear(); p601 += g570.msl_dir;
-        p601 += "/shader_manifest.txt"; /*631 reuse ident path buffer, same bytes*/
+        p601 += "/shader_manifest.txt"; /*633 reuse ident path buffer, same bytes*/
         std::string man = read_file(p601);
       { const uint8_t *mp622 = (const uint8_t *)man.data(),
             *me622 = mp622 + man.size(); /*622*/
