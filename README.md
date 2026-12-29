@@ -1740,3 +1740,6 @@ HARDER batch, NO IPA: note-ring-bind + bc-set buf/tex/samp remaining bind hot lo
 
 ## Phase 570 local status (2026-12-29)
 HARDER batch, NO IPA: prebuild-recipes + bake-pipelines + build-all-shaders remaining first-launch hot locals, counter prebuild2hot part2g. No pass removed/merged/skipped, phase229/368-569 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase570_local.md.
+
+## Phase 571 local status (2026-12-29)
+HARDER batch, NO IPA: record-pipeline-key + quarantine + cb-done/blit remaining hot locals, counter reckeyhotnc part2g. No pass removed/merged/skipped, phase229/368-570 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase571_local.md.

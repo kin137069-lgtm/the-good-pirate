@@ -3084,3 +3084,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 570 local (2026-12-29) - HARDER prebuild-recipes + bake-pipelines + build-all-shaders remaining first-launch hot locals, NO IPA
 - ac4_metal_prebuild_recipes/ac4_metal_bake_pipelines/ac4_metal_build_all_shaders per first-launch build remaining G.* x35 re-walks -> local g570 ref once per fn, handler lines excluded where present. Identical verdicts/order, counter prebuild2hot part2g 122->124. No pass removed/merged/skipped, phase229/368-569 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase570_local.md.
+
+## Phase 571 local (2026-12-29) - HARDER record-pipeline-key + quarantine + cb-done/blit remaining hot locals, NO IPA
+- record_pipeline_key/quarantined/discard_cb_after_exception/mark_cb_done/ensure_blit per key/cb/blit G.* x32 re-walks -> local g571 ref once per fn, no handler/lambda capture, order unchanged, identical verdicts/order, counter reckeyhotnc part2g 124->126. No pass removed/merged/skipped, phase229/368-570 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase571_local.md.

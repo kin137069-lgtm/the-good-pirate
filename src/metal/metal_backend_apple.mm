@@ -1422,7 +1422,9 @@ uint32_t hash_words(const uint32_t *w, size_t n, uint32_t seed = 2166136261u) {
     return h ? h : 1;
 }
 void record_pipeline_key(const Ac4PipelineKey &k, uint64_t h) {
-    auto &st525 = G.stats; /* phase525 */
+    auto &g571 = G; /* phase571: refs once */
+    if (ac4_metal_reckeyhot_local_nocopy(1)) g571.stats.reckeyhot_local_nocopy++; else g571.stats.reckeyhot_local_miss++;
+    auto &st525 = g571.stats; /* phase525 */
     /* Phase88 O(1) exact dedup (see rec_key_set); same recorded
      * set/order/cap as the old linear scan, no behaviour change.
      * Round3: consecutive draws repeat the same key; last-key
@@ -1434,23 +1436,23 @@ void record_pipeline_key(const Ac4PipelineKey &k, uint64_t h) {
      * keys are never erased. Direct-mapped slot cache keyed
      * by that hash; hit skips insert exactly, miss is exact
      * prior insert + slot fill. Cap check stays first. */
-    if (G.rec_keys.size() >= 8192) return;
+    if (g571.rec_keys.size() >= 8192) return;
     static Ac4PipelineKey last{}; static bool last_valid = false;
     if (last_valid && !memcmp(&last, &k, sizeof k)) return;
     last = k; last_valid = true;
     uint32_t slot = ac4_metal_rec_key_cache_slot(h);
-    int key_eq = G.rec_key_cache_valid[slot] &&
-        G.rec_key_cache_hash[slot] == h &&
-        !memcmp(&G.rec_key_cache[slot], &k, sizeof k);
+    int key_eq = g571.rec_key_cache_valid[slot] &&
+        g571.rec_key_cache_hash[slot] == h &&
+        !memcmp(&g571.rec_key_cache[slot], &k, sizeof k);
     if (ac4_metal_rec_key_cache_hit(
-            G.rec_key_cache_valid[slot],
-            G.rec_key_cache_hash[slot], h, key_eq)) {
+            g571.rec_key_cache_valid[slot],
+            g571.rec_key_cache_hash[slot], h, key_eq)) {
         st525.rec_key_cache_hits++; return; }
     st525.rec_key_cache_miss++;
-    if (G.rec_key_set.insert(k).second) G.rec_keys.push_back(k);
-    G.rec_key_cache[slot] = k;
-    G.rec_key_cache_hash[slot] = h;
-    G.rec_key_cache_valid[slot] = true;
+    if (g571.rec_key_set.insert(k).second) g571.rec_keys.push_back(k);
+    g571.rec_key_cache[slot] = k;
+    g571.rec_key_cache_hash[slot] = h;
+    g571.rec_key_cache_valid[slot] = true;
 }
 uint32_t bpp_for_mtl(uint32_t fmt) {
     switch (fmt) {
@@ -1705,11 +1707,13 @@ uint32_t normalize_ds_fmt(uint32_t fmt) {
 void end_encoders(); /* phase74: queue recovery in ensure_cb */
 void commit_cb(bool wait = false);
 bool quarantined(uint64_t key) {
-    auto &st525 = G.stats; /* phase525 */
+    auto &g571 = G; /* phase571: refs once */
+    if (ac4_metal_reckeyhot_local_nocopy(1)) g571.stats.reckeyhot_local_nocopy++; else g571.stats.reckeyhot_local_miss++;
+    auto &st525 = g571.stats; /* phase525 */
     if (!key) return false;
     /* phase394: verdict cache (see header); miss exact prior */
-    uint64_t gen = G.q_gen.load();
-    Global::QPlan &qp = G.q_plan[ac4_metal_q_plan_slot(key)];
+    uint64_t gen = g571.q_gen.load();
+    Global::QPlan &qp = g571.q_plan[ac4_metal_q_plan_slot(key)];
     if (ac4_metal_q_plan_hit(qp.valid, qp.key, key,
             qp.gen, gen)) {
         st525.q_plan_skip++;
@@ -1717,7 +1721,7 @@ bool quarantined(uint64_t key) {
     }
     st525.q_plan_miss++;
     bool v = false;
-    for (int i=0;i<8;i++) if (G.q_keys[i].load()==key) { v = true; break; }
+    for (int i=0;i<8;i++) if (g571.q_keys[i].load()==key) { v = true; break; }
     qp.key = key; qp.gen = gen; qp.verdict = v; qp.valid = true;
     return v;
 }
@@ -2060,7 +2064,9 @@ void end_encoders() {
     benc543 = nil;
 }
 void discard_cb_after_exception(const char *where, NSException *e) {
-    auto &st525 = G.stats; /* phase525 */
+    auto &g571 = G; /* phase571: refs once */
+    if (ac4_metal_reckeyhot_local_nocopy(1)) g571.stats.reckeyhot_local_nocopy++; else g571.stats.reckeyhot_local_miss++;
+    auto &st525 = g571.stats; /* phase525 */
     AC4Marker("[ac4-metal] stage %s encode exception skipped "
               "presents=%llu draws=%llu indexed=%llu: %s\n",
               where, (unsigned long long)st525.presents,
@@ -2068,7 +2074,7 @@ void discard_cb_after_exception(const char *where, NSException *e) {
               (unsigned long long)st525.draw_indexed,
               e.reason ? e.reason.UTF8String : "?");
     end_encoders();
-    if (G.cb) { G.cb = nil; G.seg_passes = 0; G.op_n = 0;
+    if (g571.cb) { g571.cb = nil; g571.seg_passes = 0; g571.op_n = 0;
                  st525.background_discards++; }
 }
 /* 0.92 contiguous CB-done watermark (see Global). Called
@@ -2076,14 +2082,16 @@ void discard_cb_after_exception(const char *where, NSException *e) {
  * path (handler never fires there; without this the
  * watermark would stall and overflow recycling stop). */
 void mark_cb_done(uint64_t commit_seq) {
-    std::lock_guard<std::mutex> lk(G.cb_done_mu);
-    uint64_t done = G.cb_done_upto.load();
+    auto &g571 = G; /* phase571: refs once */
+    if (ac4_metal_reckeyhot_local_nocopy(1)) g571.stats.reckeyhot_local_nocopy++; else g571.stats.reckeyhot_local_miss++;
+    std::lock_guard<std::mutex> lk(g571.cb_done_mu);
+    uint64_t done = g571.cb_done_upto.load();
     if (commit_seq <= done) return;
     if (commit_seq > done + 1) {
-        G.cb_done_ahead.insert(commit_seq); return; }
+        g571.cb_done_ahead.insert(commit_seq); return; }
     done = commit_seq;
-    while (G.cb_done_ahead.erase(done + 1)) done++;
-    G.cb_done_upto.store(done);
+    while (g571.cb_done_ahead.erase(done + 1)) done++;
+    g571.cb_done_upto.store(done);
 }
 void commit_cb(bool wait) {
     auto &g559 = G; /* phase559 */
@@ -2472,20 +2480,22 @@ void commit_cb(bool wait) {
     }
 }
 id<MTLBlitCommandEncoder> ensure_blit() {
-    auto &st527 = G.stats; /* phase527 */
+    auto &g571 = G; /* phase571: refs once */
+    if (ac4_metal_reckeyhot_local_nocopy(1)) g571.stats.reckeyhot_local_nocopy++; else g571.stats.reckeyhot_local_miss++;
+    auto &st527 = g571.stats; /* phase527 */
     /* phase470: benc local, refreshed after the
      * maybe-commit exactly as the prior re-read. */
-    id<MTLBlitCommandEncoder> benc470 = G.benc;
+    id<MTLBlitCommandEncoder> benc470 = g571.benc;
     if (!benc470) { maybe_commit_segment(); /* 0.97 */
-                    benc470 = G.benc; }
-    if (!benc470) { if (G.renc) st527.pass_break_copy++;
+                    benc470 = g571.benc; }
+    if (!benc470) { if (g571.renc) st527.pass_break_copy++;
                    end_encoders(); id<MTLCommandBuffer> cb = ensure_cb();
                    if (cb) { @try { benc470 = [cb blitCommandEncoder];
-                                    G.benc = benc470; }
+                                    g571.benc = benc470; }
                        @catch (NSException *e) {
                            fprintf(stderr,"[metal] blit encoder exception %s\n",
                                    e.reason?e.reason.UTF8String:"?");
-                           G.benc = nil; benc470 = nil; } } }
+                           g571.benc = nil; benc470 = nil; } } }
     return benc470;
 }
 
