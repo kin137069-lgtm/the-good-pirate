@@ -3363,10 +3363,21 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
      * via handle-checked cache, state handles + vp/sc rects;
      * a clear-only pass gets whatever state is current, which
      * simply misses (Load, exact prior safe path). */
-    { ResPtr psh229 = (c.shader_res_h[AC4_STAGE_PS] ==
-                       c.shader[AC4_STAGE_PS])
-          ? c.shader_res[AC4_STAGE_PS]
-          : find_res(c.shader[AC4_STAGE_PS]);
+    { /* phase427: dc-sig PS Res no-copy (see header);
+       * miss exact prior find_res held in a local. */
+      ResPtr psh229_store;
+      const ResPtr *psh229_p;
+      if (ac4_metal_dc_sig_res_cached(
+              c.shader_res_h[AC4_STAGE_PS],
+              c.shader[AC4_STAGE_PS])) {
+          G.stats.dc_sig_res_nocopy++;
+          psh229_p = &c.shader_res[AC4_STAGE_PS];
+      } else {
+          G.stats.dc_sig_res_miss++;
+          psh229_store = find_res(c.shader[AC4_STAGE_PS]);
+          psh229_p = &psh229_store;
+      }
+      const ResPtr &psh229 = *psh229_p;
       dc_sig = ac4_metal_dc_sig_mix(dc_sig,
                    psh229 ? psh229->fnv : 0);
       dc_sig = ac4_metal_dc_sig_mix(dc_sig,

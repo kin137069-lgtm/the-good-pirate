@@ -1535,6 +1535,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase426: pass-first Res no-copy */
                  uint64_t pass_first_res_nocopy,
                           pass_first_res_miss;
+                 /* phase427: dc-sig PS Res no-copy */
+                 uint64_t dc_sig_res_nocopy,
+                          dc_sig_res_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5734,6 +5737,25 @@ static inline int ac4_metal_stage_res_nocopy(
  * Identical Res identity and DontCare-learn verdicts
  * either way; no other counter touched. */
 static inline int ac4_metal_pass_first_res_cached(
+        uint64_t slot_h,uint64_t h){
+    return slot_h==h; }
+/* phase427: dc-sig PS Res no-copy in
+ * ensure_render_encoder. Every new pass (pass break,
+ * not encoder reuse) copied shader_res[PS] ResPtr
+ * slot BY VALUE (shared_ptr atomic refcount pair per
+ * pass) only to read fnv for the phase229 dc_sig,
+ * under g_mu; shader_res slots are written only by
+ * cached_res fills (VS/PS/CS paths), stage_res_of
+ * lazy fill, and release/replace clear_slot in every
+ * ctx (grep-proven), so no use can race a slot
+ * reset. Hit = exact prior ternary condition
+ * slot_h==h (incl. 0==0, whose slot value is
+ * referenced as-is): reference slot in place. Miss =
+ * exact prior find_res held in a local. Identical
+ * Res identity, fnv and dc_sig either way, so the
+ * phase229 DontCare-learn verdict is unchanged; no
+ * other counter touched. */
+static inline int ac4_metal_dc_sig_res_cached(
         uint64_t slot_h,uint64_t h){
     return slot_h==h; }
 static inline int ac4_metal_pso_gen_hit(

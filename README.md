@@ -1300,3 +1300,6 @@ Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixe
 
 ## Phase 426 local status (2026-12-29)
 Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): pass-first Res no-copy (note_pass_draw copied raster/blend/PS/depth ResPtr slots by value per pass first draw -> reference slot in place on exact prior slot_h==h incl 0==0, miss exact prior find_res, counter pass1nc part2d; tasked 425, parallel 425 landed, renumbered, none swept). No pass removed, phase229/368-425 guarded, zero undos stay undone, host PASS incl 5 asserts, storage ~93.40GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase426_local.md.
+
+## Phase 427 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): dc-sig PS Res no-copy (ensure_render_encoder copied shader_res[PS] ResPtr slot by value per new pass -> reference slot in place on exact prior slot_h==h incl 0==0, miss exact prior find_res, identical fnv/dc_sig, counter dcsignc part2d). No pass removed, phase229/368-426 guarded, zero undos stay undone, host PASS incl 5 asserts, storage ~93.40GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase427_local.md.
