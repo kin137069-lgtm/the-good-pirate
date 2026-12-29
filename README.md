@@ -1416,3 +1416,6 @@ HARDER batch, NO IPA: present swap/layer/drawable property locals, counter presn
 
 ## Phase 465 local status (2026-12-29)
 HARDER batch, NO IPA: buffer + texture1D/3D create descriptor locals, counter createrestnc part2e. No pass removed, phase229/368-464 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase465_local.md.
+
+## Phase 466 local status (2026-12-29)
+HARDER batch, NO IPA: map/unmap/readback staging locals, counter maprestnc part2e. No pass removed, phase229/368-465 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase466_local.md.

@@ -2760,3 +2760,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 465 local (2026-12-29) - HARDER buffer/1D/3D create locals, NO IPA
 - buffer contents 2x/byte_width 3x/bind_flags 2x, tex1d/3d td.* readbacks (w/h/depth 2x), format18 d->format 3x -> locals first, identical descriptor/bytes, counter createrestnc part2e 50->52. No pass removed, phase229/368-464 guarded, zero undos stay undone. Host PASS incl 3 asserts, census 2e52, shim zero new vs local baseline, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase465_local.md.
+
+## Phase 466 local (2026-12-29) - HARDER map/unmap/readback locals, NO IPA
+- Map b.contents re-read, tex Map pitch 3x/staging.size 3x, Unmap size 2x, UnmapData size 4x/pitch 3x/data per row, readback pitch*h 3x -> locals once, identical bytes/pitch, counter maprestnc part2e 52->54. No pass removed, phase229/368-465 guarded, zero undos stay undone. Host PASS incl 3 asserts, census 2e54, shim zero new vs local baseline, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase466_local.md.

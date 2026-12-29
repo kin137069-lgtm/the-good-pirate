@@ -12135,7 +12135,12 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
         G.stats.map_backing_bytes += bytes; /* phase231 */
         G.pending_maps[res] = pm;
         owner->ring_valid = false; G.ring_gen++; /*410*/
-        return b.contents;
+        /* phase466: b.contents already read above
+         * when a ring slice existed. */
+        if (ac4_metal_map_rest_local_nocopy(b_c461 != nullptr))
+            G.stats.map_rest_local_nocopy++;
+        else G.stats.map_rest_local_miss++;
+        return b_c461 ? b_c461 : b.contents;
     }
     id<MTLTexture> t = map_tex_raw(res, &owner); /*451*/
     if (t && owner && owner->kind == RK_TEXTURE) {
@@ -12150,13 +12155,17 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
         /* phase135: mip_dim, guest mip_levels raw (shift UB) */
         uint32_t w = ac4_metal_mip_dim(owner->tdesc.width, mip);
         uint32_t hgt = ac4_metal_mip_dim(owner->tdesc.height, mip);
-        owner->map_row_pitch = w * bpp_for_mtl(owner->mtl_format);
-        if ((uint64_t)owner->map_row_pitch * hgt > (256ull<<20)) { logf_throttled("map texture too large",res); return nullptr; }
-        owner->map_staging.assign((size_t)owner->map_row_pitch * hgt, 0);
+        /* phase466: pitch/staging size locals once
+         * (was map_row_pitch 3x, staging.size 3x). */
+        uint32_t pitch466 = w * bpp_for_mtl(owner->mtl_format);
+        owner->map_row_pitch = pitch466;
+        size_t stage466 = (size_t)pitch466 * hgt;
+        if ((uint64_t)stage466 > (256ull<<20)) { logf_throttled("map texture too large",res); return nullptr; }
+        owner->map_staging.assign(stage466, 0);
         G.stats.tex_map++;
-        G.stats.tex_map_bytes += owner->map_staging.size();
-        if (row_pitch) *row_pitch = owner->map_row_pitch;
-        Global::PendingMap pm; pm.h = res; pm.bytes = (uint32_t)owner->map_staging.size();
+        G.stats.tex_map_bytes += stage466;
+        if (row_pitch) *row_pitch = pitch466;
+        Global::PendingMap pm; pm.h = res; pm.bytes = (uint32_t)stage466;
         G.pending_maps[res] = pm;
         return owner->map_staging.data();
     }
@@ -12191,10 +12200,11 @@ void ac4_metal_unmap(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub) {
         return;
     }
     Res *tex_owner; id<MTLTexture> t = map_tex_raw(res, &tex_owner); /*451*/
-    if (t && tex_owner && !pm.uploaded &&
-        !tex_owner->map_staging.empty())
+    size_t stage466 = tex_owner
+        ? tex_owner->map_staging.size() : 0; /* phase466 */
+    if (t && tex_owner && !pm.uploaded && stage466)
         impl_update(res, sub, tex_owner->map_staging.data(),
-                    tex_owner->map_staging.size(), tex_owner->map_row_pitch);
+                    stage466, tex_owner->map_row_pitch);
 }
 
 void ac4_metal_unmap_data(Ac4MetalHandle ctx, Ac4MetalHandle res,
@@ -12220,18 +12230,22 @@ void ac4_metal_unmap_data(Ac4MetalHandle ctx, Ac4MetalHandle res,
         } else {
             Res *tex_owner;
             id<MTLTexture> t = map_tex_raw(res, &tex_owner); /*451*/
+            /* phase466: staging size/pitch once
+             * (was size 4x, pitch 3x, data 2x). */
+            size_t stage466 = tex_owner
+                ? tex_owner->map_staging.size() : 0;
+            uint32_t pitch466 = tex_owner
+                ? tex_owner->map_row_pitch : 0;
             if (t && tex_owner &&
-                (!row_pitch || row_pitch == tex_owner->map_row_pitch) &&
-                bytes >= tex_owner->map_staging.size() &&
-                !tex_owner->map_staging.empty()) {
+                (!row_pitch || row_pitch == pitch466) &&
+                bytes >= stage466 && stage466) {
                 /* Round14 direct upload: pitch matches and the
                  * guest span covers the whole staging image,
                  * so staging copy + replaceRegion double-copy
                  * becomes one replaceRegion of identical bytes/
                  * pitch. Partial/strided maps keep staging. */
                 impl_update(res, sub, data, bytes,
-                            row_pitch ? row_pitch
-                                      : tex_owner->map_row_pitch);
+                            row_pitch ? row_pitch : pitch466);
                 it->second.uploaded = true;
                 G.stats.tex_map_direct++;
             } else if (t && tex_owner) {
@@ -12239,20 +12253,21 @@ void ac4_metal_unmap_data(Ac4MetalHandle ctx, Ac4MetalHandle res,
                  * differs from the staging pitch instead of
                  * memcpy + overwriting map_row_pitch (which
                  * reinterpreted strided rows as tight). */
-                uint32_t dst_pitch = tex_owner->map_row_pitch;
+                uint32_t dst_pitch = pitch466;
+                uint8_t *dst466 = tex_owner->map_staging.data();
                 if (row_pitch && dst_pitch && row_pitch != dst_pitch &&
-                    !tex_owner->map_staging.empty()) {
-                    size_t rows = tex_owner->map_staging.size() / dst_pitch;
+                    stage466) {
+                    size_t rows = stage466 / dst_pitch;
                     size_t row_bytes = std::min<size_t>(row_pitch, dst_pitch);
                     for (size_t r = 0; r < rows; r++) {
                         size_t src_off = r * (size_t)row_pitch;
                         if (src_off + row_bytes > bytes) break;
-                        memcpy(tex_owner->map_staging.data() + r * dst_pitch,
+                        memcpy(dst466 + r * dst_pitch,
                                (const uint8_t *)data + src_off, row_bytes);
                     }
                 } else {
-                    size_t n = std::min(bytes, tex_owner->map_staging.size());
-                    if (n) memcpy(tex_owner->map_staging.data(), data, n);
+                    size_t n = std::min(bytes, stage466);
+                    if (n) memcpy(dst466, data, n);
                 }
             }
         }
@@ -12329,10 +12344,11 @@ size_t ac4_metal_readback_data(Ac4MetalHandle res, uint32_t sub,
         NSUInteger w = std::max<NSUInteger>(1, t.width >> mip);
         NSUInteger h = std::max<NSUInteger>(1, t.height >> mip);
         NSUInteger pitch = w * bpp_for_mtl(t_fmt461);
-        if (pitch * h > bytes) return 0;
+        NSUInteger pitch_h466 = pitch * h; /* phase466 */
+        if (pitch_h466 > bytes) return 0;
         @try {
             [t getBytes:dst bytesPerRow:pitch
-             bytesPerImage:pitch * h
+             bytesPerImage:pitch_h466
                 fromRegion:MTLRegionMake2D(0, 0, w, h)
                mipmapLevel:mip slice:slice];
         } @catch (NSException *e) {
@@ -12340,7 +12356,7 @@ size_t ac4_metal_readback_data(Ac4MetalHandle res, uint32_t sub,
             return 0;
         }
         if (row_pitch) *row_pitch = (uint32_t)pitch;
-        return pitch * h;
+        return pitch_h466;
     }
     return 0;
 }
