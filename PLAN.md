@@ -3735,3 +3735,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 786 local (2026-12-29) - HARDER recipe hash emplace, NO IPA
 - recipe hash load/record inserted pipeline-key hashes into recipe/seed unordered_sets via insert (emplace constructs the same uint64 hash in place at all 3 sites, identical set contents and dedupe/record verdicts) -> via header verdict. Identical verdicts/order, counter recipehashemplacehot census part2m. No pass removed/merged/skipped, phase229/368-785 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (132), storage ~93.91GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase786_local.md.
+
+## Phase 787 local (2026-12-29) - HARDER pipe-failed emplace, NO IPA
+- render/compute pipeline failure inserted h into pipe_failed unordered_set via insert (emplace constructs the same uint64 hash in place at both sites, identical set contents and failure/skip verdicts) -> via header verdict. Identical verdicts/order, counter pipefailemplacehot census part2m. No pass removed/merged/skipped, phase229/368-786 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (134), storage ~93.91GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase787_local.md.

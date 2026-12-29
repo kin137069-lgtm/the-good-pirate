@@ -3950,7 +3950,7 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
     }
     stat_time_add(st498.sync_pipe_us, st498.sync_pipe_max_us,
                   mono_us_now() - pipe_t0);
-    g562.pipe_failed.insert(h); st498.pipe_failures++;
+    if (ac4_metal_pipefailemplacehot_local_nocopy(1)) st498.pipefailemplacehot_local_nocopy++; else st498.pipefailemplacehot_local_miss++; if (ac4_metal_pipefailemplacehot_maybe(1)) g562.pipe_failed.emplace(h); else g562.pipe_failed.insert(h); /*787*/ st498.pipe_failures++;
     if (!st498.first_pipe_fail_vs && !st498.first_pipe_fail_ps) {
         st498.first_pipe_fail_vs = vs_fnv498; /* round7 */
         st498.first_pipe_fail_ps = ps_fnv498; }
@@ -3995,7 +3995,7 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
     if (!pso && err) ac4_bake_log("compute pipeline error cs=%08x err=%s",cs_fnv,err.localizedDescription.UTF8String);
     stat_time_add(st498.sync_pipe_us, st498.sync_pipe_max_us,
                   mono_us_now() - pipe_t0);
-    if (!pso) { g562.pipe_failed.insert(h); st498.pipe_failures++;
+    if (!pso) { if (ac4_metal_pipefailemplacehot_local_nocopy(1)) st498.pipefailemplacehot_local_nocopy++; else st498.pipefailemplacehot_local_miss++; if (ac4_metal_pipefailemplacehot_maybe(1)) g562.pipe_failed.emplace(h); else g562.pipe_failed.insert(h); /*787*/ st498.pipe_failures++;
         if (!st498.first_pipe_fail_vs && !st498.first_pipe_fail_ps)
             st498.first_pipe_fail_ps = cs_fnv; /* round7 cs fail */
         AC4Marker("[ac4-metal] stage compute pipeline FAILED "
