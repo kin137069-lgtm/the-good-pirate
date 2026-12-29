@@ -3126,3 +3126,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 584 local (2026-12-29) - HARDER tb/map/owner/buf-len raw helpers remaining hot locals, NO IPA
 - tb_count447/buf_owner_raw/tex_owner_raw/map_count451/map_buf_raw/map_tex_raw/tex_buf_raw447/buf_len_raw447 per lookup G.* x8 re-walks -> local g584 ref once per fn, handler/lambda lines excluded where present, order unchanged, identical verdicts/order, counter rawownhotnc part2h 80->82. No pass removed/merged/skipped, phase229/368-583 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase584_local.md.
+
+## Phase 585 local (2026-12-29) - HARDER rt-tex/cb-latest/class-masks/srv+cs+om-uav res helpers remaining hot locals, NO IPA
+- rt_tex_of/cb_latest/ensure_class_masks/srv_res_of/cs_uav_res_of/om_uav_res_of/om_uav_tex_buf/view_len_from_res per bind G.* x8 re-walks -> local g585 ref once per fn, handler/lambda lines excluded where present, order unchanged, identical verdicts/order, counter srvuavhotnc part2h 82->84. No pass removed/merged/skipped, phase229/368-584 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase585_local.md.

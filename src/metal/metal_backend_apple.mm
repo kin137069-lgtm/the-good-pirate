@@ -3793,7 +3793,9 @@ id<MTLTexture> eff_first_tex(const EffRT &e) {
  * Res so a wg-adopted texture is never stale. Passes
  * kept, sped up: targets change per pass, not per draw. */
 id<MTLTexture> rt_tex_of(Ctx &c, int slot, Ac4MetalHandle h) {
-    auto &st519 = G.stats; /* phase519 */
+    auto &g585 = G; /* phase585: refs once */
+    if (ac4_metal_srvuavhot_local_nocopy(1)) g585.stats.srvuavhot_local_nocopy++; else g585.stats.srvuavhot_local_miss++;
+    auto &st519 = g585.stats; /* phase519 */
     if (ac4_metal_rthot_local_nocopy(h != 0))
         st519.rthot_local_nocopy++;
     else st519.rthot_local_miss++;
@@ -4607,9 +4609,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
  * re-snapshotted at execute time, so this is no worse there.
  * Verdict counter logs how often the set-time snapshot was stale. */
 id<MTLBuffer> cb_latest(const CbBind &b, NSUInteger *off_out) {
+    auto &g585 = G; /* phase585: refs once */
+    if (ac4_metal_srvuavhot_local_nocopy(1)) g585.stats.srvuavhot_local_nocopy++; else g585.stats.srvuavhot_local_miss++;
     /* phase402: held Res read in place (see header);
      * miss exact prior find_res held in local. */
-    auto &st492 = G.stats; /* phase492 */
+    auto &st492 = g585.stats; /* phase492 */
     if (ac4_metal_cblatest_local_nocopy(b.res != nullptr))
         st492.cblatest_local_nocopy++;
     else st492.cblatest_local_miss++;
@@ -4866,8 +4870,10 @@ NSUInteger buf_view_offset(Ac4MetalHandle h, id<MTLBuffer> b) {
  * verdicts are identical; fill invalidated at parse
  * clear + meta restore, the only vector mutations. */
 const uint32_t *ensure_class_masks(const ResPtr &sh) {
+    auto &g585 = G; /* phase585: refs once */
+    if (ac4_metal_srvuavhot_local_nocopy(1)) g585.stats.srvuavhot_local_nocopy++; else g585.stats.srvuavhot_local_miss++;
     if (!sh) return nullptr;
-    auto &st489 = G.stats; /* phase489 */
+    auto &st489 = g585.stats; /* phase489 */
     if (ac4_metal_derived_cache_hit(sh->class_mask_valid)) {
         st489.class_mask_cache_hits++;
         return sh->class_slot_mask; }
@@ -4920,7 +4926,9 @@ bool class_tex_owned(const ResPtr &sh, int slot) {
  * buf_view_offset. */
 bool srv_res_of(Ctx &c, int stage, int slot,
                 Res* &ur, Res* &uo) { /* phase419 raw */
-    auto &st522 = G.stats; /* phase522 */
+    auto &g585 = G; /* phase585: refs once */
+    if (ac4_metal_srvuavhot_local_nocopy(1)) g585.stats.srvuavhot_local_nocopy++; else g585.stats.srvuavhot_local_miss++;
+    auto &st522 = g585.stats; /* phase522 */
     if (ac4_metal_srvreshot_local_nocopy(slot >= 0))
         st522.srvreshot_local_nocopy++;
     else st522.srvreshot_local_miss++;
@@ -5011,7 +5019,9 @@ void srv_tex_buf(Ctx &c, int stage, int slot, bool want_buf,
  * nil entry re-resolves. Passes kept, sped up. */
 bool cs_uav_res_of(Ctx &c, int slot,
                    Res* &ur, Res* &uo) { /* phase422 raw */
-    auto &st522 = G.stats; /* phase522 */
+    auto &g585 = G; /* phase585: refs once */
+    if (ac4_metal_srvuavhot_local_nocopy(1)) g585.stats.srvuavhot_local_nocopy++; else g585.stats.srvuavhot_local_miss++;
+    auto &st522 = g585.stats; /* phase522 */
     if (slot < 0 || slot >= 64) { ur = nullptr; uo = nullptr; return false; }
     Ac4MetalHandle h = c.cs_uav[slot];
     const Res *slot422 = c.cs_uav_res[slot].get();
@@ -5099,7 +5109,9 @@ void cs_uav_tex_buf(Ctx &c, int slot, bool want_buf,
  * falls back to tex_of/buf_of recursion). */
 bool om_uav_res_of(Ctx &c, int slot,
                    Res* &ur, Res* &uo) { /* phase437 raw */
-    auto &st522 = G.stats; /* phase522 */
+    auto &g585 = G; /* phase585: refs once */
+    if (ac4_metal_srvuavhot_local_nocopy(1)) g585.stats.srvuavhot_local_nocopy++; else g585.stats.srvuavhot_local_miss++;
+    auto &st522 = g585.stats; /* phase522 */
     if (slot < 0 || slot >= 64) { ur = nullptr; uo = nullptr; return false; }
     Ac4MetalHandle h = c.om_uav[slot];
     ur = find_res_raw(h);
@@ -5117,7 +5129,9 @@ void om_uav_tex_buf(Ctx &c, int slot,
                     __strong id<MTLTexture> &t,
                     __strong id<MTLBuffer> &b,
                     NSUInteger &boff) {
-    auto &st522 = G.stats; /* phase522 */
+    auto &g585 = G; /* phase585: refs once */
+    if (ac4_metal_srvuavhot_local_nocopy(1)) g585.stats.srvuavhot_local_nocopy++; else g585.stats.srvuavhot_local_miss++;
+    auto &st522 = g585.stats; /* phase522 */
     t = nil; b = nil; boff = 0;
     Ac4MetalHandle h = c.om_uav[slot];
     if (!h) return;
@@ -5167,7 +5181,9 @@ id<MTLTexture> om_uav_tex_of(Ctx &c, int slot) {
 uint32_t view_len_from_res(const Res *ur, /* 419 */
                            const Res *uo,
                            id<MTLBuffer> b) {
-    auto &st527 = G.stats; /* phase527 */
+    auto &g585 = G; /* phase585: refs once */
+    if (ac4_metal_srvuavhot_local_nocopy(1)) g585.stats.srvuavhot_local_nocopy++; else g585.stats.srvuavhot_local_miss++;
+    auto &st527 = g585.stats; /* phase527 */
     uint32_t num = 0, stride = 0;
     if (ur && ur->kind == RK_VIEW && ur->vdesc.dimension == 1) {
         num = ur->vdesc.b;

@@ -2018,6 +2018,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase584: rawownhot locals */
                                                               uint64_t rawownhot_local_nocopy,
                                                                        rawownhot_local_miss;
+                                                              /* phase585: srvuavhot locals */
+                                                              uint64_t srvuavhot_local_nocopy,
+                                                                       srvuavhot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7450,6 +7453,11 @@ static inline int ac4_metal_lookup2hot_local_nocopy(
 /* phase584 HARDER tb/map/owner/buf-len raw helpers remaining hot locals: G.* re-walks -> local refs once per fn.
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_rawownhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase585 HARDER rt-tex/cb-latest/class-masks/srv+cs+om-uav res helpers remaining hot locals: G.* re-walks -> local refs once per fn.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_srvuavhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
