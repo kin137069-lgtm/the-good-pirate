@@ -1986,3 +1986,6 @@ HARDER batch, NO IPA: recipes load key-only read (magic/version/key, no full-rec
 
 ## Phase 652 local status (2026-12-29)
 HARDER batch, NO IPA: stats top-4 early skip (at/below 4th value never enters), counter statstop4hotnc census. No pass removed/merged/skipped, phase229/368-651 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase652_local.md.
+
+## Phase 653 local status (2026-12-29)
+HARDER batch, NO IPA: census part2i split 72 + part2j 76, counter census2isplitnc census. No pass removed/merged/skipped, phase229/368-652 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase653_local.md.

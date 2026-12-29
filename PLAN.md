@@ -3330,3 +3330,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 652 local (2026-12-29) - HARDER stats top-4 early skip, NO IPA
 - stats snapshot top-4 PS loops ran the 4-deep insertion scan for every ps_pixels/ps_indices entry -> entries at or below the current 4th value skip before the scan (bp stays descending, so they could never enter), identical top-4 fnv/pixel/index values. Identical verdicts/order, counter statstop4hotnc census part2i 144->146. No pass removed/merged/skipped, phase229/368-651 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase652_local.md.
+
+## Phase 653 local (2026-12-29) - HARDER census part2i split, NO IPA
+- census part2i reached 146 format args approaching the 159 FORMAT-NIL that hit 1.21 -> split logging-only into part2i 72/72 and new part2j 76/76 including census2isplitnc, incremented in the stats snapshot under its owned lock before the copy, identical counters and order otherwise. No pass removed/merged/skipped, phase229/368-652 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i/part2j fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase653_local.md.
