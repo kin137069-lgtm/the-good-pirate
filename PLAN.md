@@ -3807,3 +3807,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 810 local (2026-12-29) - HARDER seed keys path append, NO IPA
 - seed-load keys path appended archive_path via append(string) (append with explicit data/size writes identical path bytes before the known-length .keys suffix, identical seed read verdicts) -> via header verdict. Identical verdicts/order, counter seedkeysappendhot census part2n fmt/args exact (104). No pass removed/merged/skipped, phase229/368-809 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (104), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase810_local.md.
+
+## Phase 811 local (2026-12-29) - HARDER shader progress path append, NO IPA
+- shader-build progress and tmp paths appended via append(string) (append with explicit data/size writes identical path bytes before the known-length suffixes, identical progress resume verdicts) -> via header verdict. Identical verdicts/order, counter progappendhot census part2n fmt/args exact (106). No pass removed/merged/skipped, phase229/368-810 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (106), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase811_local.md.

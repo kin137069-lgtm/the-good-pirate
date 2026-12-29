@@ -2463,3 +2463,6 @@ HARDER batch, NO IPA: keys tmp path append, counter keystmpappendhot census. No 
 
 ## Phase 810 local status (2026-12-29)
 HARDER batch, NO IPA: seed keys path append, counter seedkeysappendhot census. No pass removed/merged/skipped, phase229/368-809 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase810_local.md.
+
+## Phase 811 local status (2026-12-29)
+HARDER batch, NO IPA: shader progress path append, counter progappendhot census. No pass removed/merged/skipped, phase229/368-810 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase811_local.md.
