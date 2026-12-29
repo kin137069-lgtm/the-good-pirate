@@ -2796,18 +2796,18 @@ void ac4_bake_log(const char *fmt,...){
     va_list ap;va_start(ap,fmt);vfprintf(f,fmt,ap);va_end(ap);
     fputc('\n',f);fflush(f);fsync(fileno(f));fclose(f);}
 std::string read_file(const std::string &path) {
-    /* phase591: sized single read; ostringstream<<rdbuf streamed
+    /* phase594: sized single read; ostringstream<<rdbuf streamed
      * every MSL source (14194 first-launch) through streambuf
      * chunks + a second copy in ss.str(). Identical bytes. */
     std::ifstream in(path, std::ios::binary | std::ios::ate);
     if (!in) return std::string();
-    std::streamoff n591 = in.tellg();
-    if (n591 <= 0) return std::string();
-    std::string s591((size_t)n591, '\0');
+    std::streamoff n594 = in.tellg();
+    if (n594 <= 0) return std::string();
+    std::string s594((size_t)n594, '\0');
     in.seekg(0, std::ios::beg);
-    in.read(&s591[0], n591);
-    s591.resize((size_t)in.gcount());
-    return s591;
+    in.read(&s594[0], n594);
+    s594.resize((size_t)in.gcount());
+    return s594;
 }
 id<MTLFunction> compile_msl(const std::string &src, const std::string &entry) {
     auto &g573 = G; /* phase573: refs once */
@@ -2864,18 +2864,18 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
     entry += "ac4_"; entry += stage_name(r->stage);
     entry += "_"; entry += fnv8;
     if (!g573.msl_dir.empty()) {
-        /* phase591: build each candidate path only when reached;
+        /* phase594: build each candidate path only when reached;
          * first-hit shaders previously paid 3 dead path builds
          * (each 4-5 string concats) per load. Same paths/order. */
-        for (int ci591 = 0; ci591 < 4; ci591++) {
+        for (int ci594 = 0; ci594 < 4; ci594++) {
             std::string p;
             p.reserve(g573.msl_dir.size() + 24);
             p += g573.msl_dir; p += "/";
-            if (ci591 == 0) { p += fnv8; p += "_";
+            if (ci594 == 0) { p += fnv8; p += "_";
                 p += stage_name(r->stage); }
-            else if (ci591 == 1) { p += std::to_string(r->fnv);
+            else if (ci594 == 1) { p += std::to_string(r->fnv);
                 p += "_"; p += stage_name(r->stage); }
-            else if (ci591 == 2) { p += stage_name(r->stage);
+            else if (ci594 == 2) { p += stage_name(r->stage);
                 p += "_"; p += fnv8; }
             else p += fnv8;
             p += ".msl";
