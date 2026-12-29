@@ -2190,3 +2190,6 @@ HARDER batch, NO IPA: census part2k split (part2k 64 + part2l 64), counter censu
 
 ## Phase 719 local status (2026-12-29)
 HARDER batch, NO IPA: store-track find empty-skip, counter trackfindhotnc census part2l. No pass removed/merged/skipped, phase229/368-718 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase719_local.md.
+
+## Phase 720 local status (2026-12-29)
+HARDER batch, NO IPA: clear-keys vector clear empty-skip, counter clrkeyclearhotnc census part2l. No pass removed/merged/skipped, phase229/368-719 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase720_local.md.

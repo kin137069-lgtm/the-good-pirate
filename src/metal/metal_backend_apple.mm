@@ -2103,7 +2103,7 @@ void end_encoders() {
     renc543 = nil; pass_nrtv543 = 0; pass_dsv543 = 0;
     @try { if (cenc468) [cenc468 endEncoding]; }
     @catch (NSException *e) { fprintf(stderr,"[metal] cenc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
-    cenc543 = nil; cs_prev_uav_res543.clear(); /* round17 */
+    cenc543 = nil; if (ac4_metal_csprevclearhot_local_nocopy(1)) st507.csprevclearhot_local_nocopy++; else st507.csprevclearhot_local_miss++; if (ac4_metal_csprevclearhot_maybe(cs_prev_uav_res543.empty() ? 1 : 0)) cs_prev_uav_res543.clear(); /*718 round17*/
     @try { if (benc468) [benc468 endEncoding]; }
     @catch (NSException *e) { fprintf(stderr,"[metal] benc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
     benc543 = nil;
@@ -9893,7 +9893,8 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
     for (int i = 0; i < n; i++) {
         Ac4MetalHandle hi481 = hs[i]; /*481*/
         Ac4MetalHandle res = res_key(hi481);
-        keys.clear();
+        if (ac4_metal_clrkeyclearhot_local_nocopy(1)) st512.clrkeyclearhot_local_nocopy++; else st512.clrkeyclearhot_local_miss++; /*720*/
+        if (ac4_metal_clrkey_clear_maybe(keys.empty() ? 1 : 0)) keys.clear(); /*720*/
         if (ac4_metal_vecassignhot_local_nocopy(1)) st512.vecassignhot_local_nocopy++; else st512.vecassignhot_local_miss++;
         for (auto &kv : clear_rtv545)
             if (ac4_metal_clear_key_res(kv.first) == res)
@@ -9930,7 +9931,7 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
                 else st512.clear_passes++;
             }
         }
-        keys.clear();
+        if (ac4_metal_clrkey_clear_maybe(keys.empty() ? 1 : 0)) keys.clear(); /*720*/
         for (auto &kv : clear_dsv545)
             if (ac4_metal_clear_key_res(kv.first) == res)
                 keys.push_back(kv.first);
