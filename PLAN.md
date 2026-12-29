@@ -3363,3 +3363,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 663 local (2026-12-29) - HARDER render-target pad resize, NO IPA
 - set_render_targets push_back-looped zero pads up to 8 RTV slots -> single hs.resize(8) (hs holds min(n,8) RTVs, so resize only zero-pads or no-ops), identical hs contents/order incl DSV push after. Identical verdicts/order, counter rtpadresizehotnc census part2j 94->96. No pass removed/merged/skipped, phase229/368-662 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase663_local.md.
+
+## Phase 664 local (2026-12-29) - HARDER render-target/UAV handles bulk insert, NO IPA
+- set_render_targets_uavs push_back-looped RTVs, zero pads and UAVs one handle at a time -> range insert + resize(8) pad + range/fill insert for UAVs, identical hs contents/order and cmd.a verdicts. Identical verdicts/order, counter rtuavbulkhotnc census part2j 96->98. No pass removed/merged/skipped, phase229/368-663 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase664_local.md.

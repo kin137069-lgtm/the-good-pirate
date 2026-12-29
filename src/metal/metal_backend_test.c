@@ -4685,5 +4685,10 @@ int main(void){
  assert(ac4_metal_rt_pad_count(3)==5);
  assert(ac4_metal_rt_pad_count(8)==0);
  assert(ac4_metal_rtpadresizehot_local_nocopy(1)==1);
+ /* phase664: rtuavbulkhot exact */
+ assert(ac4_metal_rtuav_hs_total(0)==9);
+ assert(ac4_metal_rtuav_hs_total(4)==13);
+ assert(ac4_metal_rtuav_hs_total(100)==73);
+ assert(ac4_metal_rtuavbulkhot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

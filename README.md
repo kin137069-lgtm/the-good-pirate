@@ -2019,3 +2019,6 @@ HARDER batch, NO IPA: vertex-buffer words bulk insert, counter vbwordsbulkhotnc 
 
 ## Phase 663 local status (2026-12-29)
 HARDER batch, NO IPA: render-target pad resize, counter rtpadresizehotnc census. No pass removed/merged/skipped, phase229/368-662 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase663_local.md.
+
+## Phase 664 local status (2026-12-29)
+HARDER batch, NO IPA: render-target/UAV handles bulk insert, counter rtuavbulkhotnc census. No pass removed/merged/skipped, phase229/368-663 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase664_local.md.

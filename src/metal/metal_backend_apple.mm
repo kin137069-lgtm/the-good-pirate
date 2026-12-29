@@ -13377,19 +13377,15 @@ void ac4_metal_ctx_set_render_targets_uavs(Ac4MetalHandle ctx,
     if (ac4_metal_cmdrec_local_nocopy(rtvs != nullptr))
         st527.cmdrec_local_nocopy++;
     else st527.cmdrec_local_miss++;
+    if (ac4_metal_rtuavbulkhot_local_nocopy(1)) g588.stats.rtuavbulkhot_local_nocopy++; else g588.stats.rtuavbulkhot_local_miss++; /*664*/
     if (!keep && rtvs) {
         uint32_t nrtv474 = std::min(nrtv, 8u);
-        for (uint32_t i = 0; i < nrtv474; i++)
-            cmd.hs.push_back(rtvs[i]);
-        for (uint32_t i = nrtv474; i < 8; i++)
-            cmd.hs.push_back(0);
-    } else for (uint32_t i = 0; i < 8; i++)
-        cmd.hs.push_back(0);
+        cmd.hs.insert(cmd.hs.end(), rtvs, rtvs + nrtv474);
+    }
+    cmd.hs.resize(8); /*664 zero-pad RTV slots*/
     cmd.hs.push_back(dsv);
-    if (uavs) for (uint32_t i = 0; i < nuav474; i++)
-        cmd.hs.push_back(uavs[i]);
-    else for (uint32_t i = 0; i < nuav474; i++)
-        cmd.hs.push_back(0);
+    if (uavs) cmd.hs.insert(cmd.hs.end(), uavs, uavs + nuav474);
+    else cmd.hs.insert(cmd.hs.end(), nuav474, (Ac4MetalHandle)0);
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_clear_state(Ac4MetalHandle ctx) {
