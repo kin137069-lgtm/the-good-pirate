@@ -1577,6 +1577,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase440: OM UAV bind 1-resolve */
                  uint64_t om_uav_bind_nocopy,
                           om_uav_bind_miss;
+                 /* phase441: cgen bump Res raw */
+                 uint64_t cgen_res_nocopy,
+                          cgen_res_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6007,6 +6010,21 @@ static inline int ac4_metal_sc19_res_nocopy(
 static inline int ac4_metal_om_uav_bind_nocopy(
         int has_res){
     return has_res != 0; }
+/* phase441: content_gen bump Res raw read, no
+ * ResPtr copy. impl_copy_inner/copy_region_inner/
+ * clear_uav_inner each did buf_of(dst,&o) (owner
+ * ResPtr copy out of G.res) only to bump
+ * o->content_gen when buf_of returned a buffer,
+ * under g_mu - raw contract of 419/422/437-440.
+ * Raw walk mirrors buf_of exactly: follow RK_VIEW
+ * resource links via find_res_raw to the leaf
+ * owner (missing/null link = no owner, exact prior
+ * untouched *owner), bump iff leaf exists and
+ * leaf->buf non-nil (exact prior buf_of return).
+ * Following buf_of/tex_of calls untouched. */
+static inline int ac4_metal_cgen_bump_nocopy(
+        int has_owner,int has_buf){
+    return has_owner != 0 && has_buf != 0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

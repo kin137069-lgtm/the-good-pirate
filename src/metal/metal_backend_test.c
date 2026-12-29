@@ -3545,5 +3545,12 @@ int main(void){
  assert(ac4_metal_om_uav_bind_nocopy(1)==1);
  assert(ac4_metal_om_uav_bind_nocopy(0)==0);
  assert(ac4_metal_om_uav_bind_nocopy(2)==1);
+ /* phase441: cgen bump raw exact (bump iff leaf
+  * owner exists and its buf non-nil, exact prior
+  * buf_of(dst,&o) && o condition) */
+ assert(ac4_metal_cgen_bump_nocopy(1,1)==1);
+ assert(ac4_metal_cgen_bump_nocopy(1,0)==0);
+ assert(ac4_metal_cgen_bump_nocopy(0,1)==0);
+ assert(ac4_metal_cgen_bump_nocopy(0,0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

@@ -1233,6 +1233,18 @@ NSUInteger guest_buf_len(Ac4MetalHandle h, id<MTLBuffer> b) {
         return std::min<NSUInteger>(owner->bdesc.byte_width, b.length);
     return b.length;
 }
+/* phase441: raw content_gen bump (see header);
+ * caller holds g_mu, owner read/mutated in-call. */
+void bump_content_gen_raw(Ac4MetalHandle h) {
+    Res *owner = find_res_raw(h);
+    while (owner && owner->kind == RK_VIEW)
+        owner = find_res_raw(owner->resource);
+    if (ac4_metal_cgen_bump_nocopy(owner != nullptr,
+            owner && owner->buf != nil)) {
+        owner->content_gen++;
+        G.stats.cgen_res_nocopy++;
+    } else G.stats.cgen_res_miss++;
+}
 uint32_t hash_words(const uint32_t *w, size_t n, uint32_t seed = 2166136261u) {
     uint32_t h = seed;
     for (size_t i = 0; i < n; i++) { h ^= w[i]; h *= 16777619u; h ^= h >> 13; }
@@ -8303,7 +8315,7 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
     }
 }
 void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
-    { ResPtr o; if (buf_of(dst_h, &o) && o) o->content_gen++; }
+    bump_content_gen_raw(dst_h); /* phase441 */
     id<MTLBuffer> db = buf_of(dst_h), sb = buf_of(src_h);
     id<MTLTexture> dt = tex_of(dst_h), st = tex_of(src_h);
     note_tex_read(st); /* 1.00 */
@@ -8429,7 +8441,7 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
                       uint32_t dx, uint32_t dy, uint32_t dz,
                       Ac4MetalHandle src_h, uint32_t src_sub,
                       const uint32_t box[6], bool has_box) {
-    { ResPtr o; if (buf_of(dst_h, &o) && o) o->content_gen++; }
+    bump_content_gen_raw(dst_h); /* phase441 */
     G.stats.copy_regions++;
     ResPtr downer, sowner;
     id<MTLTexture> dt = tex_of(dst_h, nullptr, &downer);
@@ -8636,7 +8648,7 @@ void impl_generate_mips_inner(Ac4MetalHandle srv) {
     G.stats.genmips_encoded++;
 }
 void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float) {
-    { ResPtr o; if (buf_of(uav, &o) && o) o->content_gen++; }
+    bump_content_gen_raw(uav); /* phase441 */
     id<MTLTexture> t = tex_of(uav);
     if (t && !is_depth_fmt((uint32_t)t.pixelFormat) &&
         !is_astc_fmt((uint32_t)t.pixelFormat) && t.sampleCount == 1) {

@@ -1342,3 +1342,6 @@ Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixe
 
 ## Phase 440 local status (2026-12-29)
 Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): OM UAV bind single resolve (tex_of+buf_of+buf_view_offset up to 4 hash finds/slot -> one phase437 raw Res+owner resolve deriving t/b/boff exact, owner-view exact prior, counter omuavbindnc part2d; parallel cgen hunks left unswept). No pass removed, phase229/368-439 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.42GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase440_local.md.
+
+## Phase 441 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): cgen bump Res raw read (copy/copyRegion/clearUAV owner ResPtr copy via buf_of only to bump content_gen -> raw RK_VIEW walk via find_res_raw mirroring buf_of exactly, bump iff leaf owner+buf, counter cgennc part2d; tasked 440, parallel 440 landed, renumbered, none swept). No pass removed, phase229/368-440 guarded, zero undos stay undone, host PASS incl 4 asserts, storage ~93.42GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase441_local.md.
