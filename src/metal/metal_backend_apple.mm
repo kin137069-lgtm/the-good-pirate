@@ -3040,8 +3040,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                 int slot = ac4_metal_parse_slot_num(srcp643 + a + 10); /*615*/
                 if (slot >= 0 && slot < 31) r->cube_tex_slots.emplace_back(slot); /*776*/
             }
-            for (size_t pos = 0; (pos = src.find("texture2d_array",pos,15)) !=
-                     std::string::npos; pos += 15) {
+            if (ac4_metal_arrayfindhot_local_nocopy(1)) g573.stats.arrayfindhot_local_nocopy++; else g573.stats.arrayfindhot_local_miss++; for (size_t pos = 0; (pos = ac4_metal_arrayfindhot_maybe(1) ? ac4_metal_find_within_n(srcp643, srcn643, pos, "texture2d_array", 15, srcn643) : src.find("texture2d_array",pos,15)) != std::string::npos; pos += 15) { /*822*/
                 size_t a = ac4_metal_find_within_n(srcp643, srcn643, pos, "[[texture(", 10, 64); /*599*/
                 if (a == std::string::npos) continue;
                 int slot = ac4_metal_parse_slot_num(srcp643 + a + 10); /*615*/
