@@ -3627,3 +3627,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 750 local (2026-12-29) - HARDER default state words resize+memcpy, NO IPA
 - init built default depth/sampler words via vector initializer-lists (resize+memcpy from static templates writes the same 14/13 words, identical default-state verdicts) -> resize+memcpy via header verdict. Identical verdicts/order, counter defstatewordshot census part2l. No pass removed/merged/skipped, phase229/368-749 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (130), storage ~93.96GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase750_local.md.
+
+## Phase 751 local (2026-12-29) - HARDER recipe elems resize+memcpy, NO IPA
+- prebuild exact-recipe loop range-constructed layout elems per recipe (resize+memcpy writes the same elems in the same order, identical layout/pipeline verdicts) -> resize+memcpy via header verdict. Identical verdicts/order, counter recipeelemshot census part2l. No pass removed/merged/skipped, phase229/368-750 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (132), storage ~93.96GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase751_local.md.

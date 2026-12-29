@@ -2283,3 +2283,6 @@ HARDER batch, NO IPA: meta slot copy resize+memcpy, counter metaslotcopyhot cens
 
 ## Phase 750 local status (2026-12-29)
 HARDER batch, NO IPA: default state words resize+memcpy, counter defstatewordshot census. No pass removed/merged/skipped, phase229/368-749 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase750_local.md.
+
+## Phase 751 local status (2026-12-29)
+HARDER batch, NO IPA: recipe elems resize+memcpy, counter recipeelemshot census. No pass removed/merged/skipped, phase229/368-750 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase751_local.md.

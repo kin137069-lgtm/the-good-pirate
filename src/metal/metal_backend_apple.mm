@@ -14164,8 +14164,7 @@ int ac4_metal_prebuild_recipes(void) {
             ? function_for_fnv(ps476, AC4_STAGE_PS) : nil;
         if (!vs) continue;
         BlendParsed blend = blend_decode(e.blend_words);
-        std::vector<Ac4InputElem> elems(e.elems, e.elems +
-            std::min(e.elem_count, 31u));
+        std::vector<Ac4InputElem> elems; if (ac4_metal_recipeelemshot_local_nocopy(1)) st514.recipeelemshot_local_nocopy++; else st514.recipeelemshot_local_miss++; if (ac4_metal_recipeelemshot_maybe(1)) { uint32_t ne751 = std::min(e.elem_count, 31u); elems.resize(ne751); if (ne751) memcpy(elems.data(), e.elems, (size_t)ne751 * sizeof(Ac4InputElem)); } /*751 identical elems*/
         VtxLayout vl; vl.elems = elems.empty() ? nullptr : &elems;
         vl.elem_count = (uint32_t)elems.size();
         memcpy(vl.strides, e.strides, sizeof vl.strides);
