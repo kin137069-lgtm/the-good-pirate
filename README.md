@@ -2259,3 +2259,6 @@ HARDER batch, NO IPA: vertex-descriptor key reserve+append, counter vdkeyapphot 
 
 ## Phase 742 local status (2026-12-29)
 HARDER batch, NO IPA: scissor words assign, counter scwordshot census. No pass removed/merged/skipped, phase229/368-741 guarded, host PASS, storage ~93.95GB/100GB, phone unproven. See build/boot/phase742_local.md.
+
+## Phase 743 local status (2026-12-29)
+HARDER batch, NO IPA: update bytes assign, counter updbyteshot census. No pass removed/merged/skipped, phase229/368-742 guarded, host PASS, storage ~93.95GB/100GB, phone unproven. See build/boot/phase743_local.md.

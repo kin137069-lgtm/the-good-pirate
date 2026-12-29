@@ -13325,9 +13325,7 @@ void ac4_metal_ctx_update_subresource(Ac4MetalHandle ctx, Ac4MetalHandle dst,
     Cmd cmd = make_cmd(CT_UPDATE, 0, 0, &dst, 1);
     cmd.a = {sub, row_pitch, 0, 0};
     if (data && bytes) {
-        const uint8_t *p = (const uint8_t *)data;
-        cmd.bytes.resize(bytes); /*475*/
-        memcpy(cmd.bytes.data(), p, bytes);
+        const uint8_t *p = (const uint8_t *)data; if (ac4_metal_updbyteshot_local_nocopy(1)) g589.stats.updbyteshot_local_nocopy++; else g589.stats.updbyteshot_local_miss++; if (ac4_metal_updbyteshot_maybe(1)) cmd.bytes.assign(p, p + bytes); /*743 identical bytes*/
     }
     apply_and_record(ctx, std::move(cmd));
 }

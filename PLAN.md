@@ -3603,3 +3603,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 742 local (2026-12-29) - HARDER scissor words assign, NO IPA
 - set-scissors built command words via resize zero-fill then memcpy overwrote every word (range assign copies/converts the same rect words directly, identical words/order) -> assign via header verdict, identical scissor verdicts. Identical verdicts/order, counter scwordshot census part2l. No pass removed/merged/skipped, phase229/368-741 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (114), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase742_local.md.
+
+## Phase 743 local (2026-12-29) - HARDER update bytes assign, NO IPA
+- update-subresource built command bytes via resize zero-fill then memcpy overwrote every byte (range assign copies the same bytes directly, identical bytes/order) -> assign via header verdict, identical update verdicts. Identical verdicts/order, counter updbyteshot census part2l. No pass removed/merged/skipped, phase229/368-742 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (116), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase743_local.md.
