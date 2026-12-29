@@ -486,6 +486,12 @@ struct Global {
         bool strip=false, any=false, has_cut=false;
         uint32_t mn=0, mx=0; };
     std::unordered_map<uint64_t, IbSpan> ib_span_cache;
+    /* phase392 front cache (see header); cache_gen
+     * bumped when the backing map clears. */
+    struct IbSpanFront { bool valid=false;
+        uint64_t key=0, cache_gen=0; IbSpan e; };
+    IbSpanFront ib_span_front[256];
+    uint64_t ib_span_cache_gen = 1;
     uint64_t skip_timeout_seen = 0, next_res_uid = 0; /* phase105 */
     /* 1.00 learned store DontCare: per-texture pending-write
      * track (kind 0 color, 1 depth; stencil has its own sig
@@ -5821,18 +5827,45 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
               uint32_t mn = 0xffffffffu, mx = 0; bool any = false;
               bool hit = false;
               if (use_cache) {
-                  auto it = G.ib_span_cache.find(key);
-                  if (it != G.ib_span_cache.end() &&
-                      it->second.uid == ib_owner->uid &&
-                      it->second.gen == ib_owner->content_gen &&
-                      it->second.guest_off == guest_off &&
-                      it->second.indices == indices &&
-                      it->second.isz == isz &&
-                      it->second.strip == strip_top) {
-                      mn = it->second.mn; mx = it->second.mx;
-                      any = it->second.any;
-                      ib_has_cut = it->second.has_cut;
+                  /* phase392: front cache first, exact
+                   * fields; miss = exact prior map find. */
+                  Global::IbSpanFront &fr = G.ib_span_front[
+                      ac4_metal_ib_span_front_slot(key)];
+                  if (ac4_metal_ib_span_front_hit(fr.valid,
+                          fr.cache_gen, G.ib_span_cache_gen,
+                          fr.key, key, fr.e.uid,
+                          ib_owner->uid, fr.e.gen,
+                          ib_owner->content_gen,
+                          fr.e.guest_off, guest_off,
+                          fr.e.indices, indices,
+                          fr.e.isz, (uint32_t)isz,
+                          fr.e.strip, strip_top)) {
+                      G.stats.ib_span_front_hits++;
+                      mn = fr.e.mn; mx = fr.e.mx;
+                      any = fr.e.any;
+                      ib_has_cut = fr.e.has_cut;
                       hit = true;
+                  } else {
+                      G.stats.ib_span_front_miss++;
+                      auto it = G.ib_span_cache.find(key);
+                      if (it != G.ib_span_cache.end() &&
+                          it->second.uid == ib_owner->uid &&
+                          it->second.gen ==
+                              ib_owner->content_gen &&
+                          it->second.guest_off == guest_off &&
+                          it->second.indices == indices &&
+                          it->second.isz == isz &&
+                          it->second.strip == strip_top) {
+                          mn = it->second.mn;
+                          mx = it->second.mx;
+                          any = it->second.any;
+                          ib_has_cut = it->second.has_cut;
+                          hit = true;
+                          fr.valid = true; fr.key = key;
+                          fr.cache_gen =
+                              G.ib_span_cache_gen;
+                          fr.e = it->second;
+                      }
                   }
               }
               if (hit) {
@@ -5855,8 +5888,10 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                   G.stats.ib_scan_indices += indices;
                   if (use_cache) {
                       G.stats.ib_span_miss++;
-                      if (G.ib_span_cache.size() > 16384)
+                      if (G.ib_span_cache.size() > 16384) {
                           G.ib_span_cache.clear();
+                          G.ib_span_cache_gen++; /* 392 */
+                      }
                       Global::IbSpan e;
                       e.uid = ib_owner->uid;
                       e.gen = ib_owner->content_gen;
@@ -5866,6 +5901,12 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                       e.has_cut = ib_has_cut;
                       e.mn = mn; e.mx = mx;
                       G.ib_span_cache[key] = e;
+                      Global::IbSpanFront &fr =
+                          G.ib_span_front[
+                          ac4_metal_ib_span_front_slot(key)];
+                      fr.valid = true; fr.key = key;
+                      fr.cache_gen = G.ib_span_cache_gen;
+                      fr.e = e;
                   }
               }
               ib_span_known = true;

@@ -1417,6 +1417,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           pres_src_last_h, pres_src_last_uid,
                           pres_src_last_fmt, pres_src_last_w,
                           pres_src_last_hgt;
+                 /* phase392: IB span front cache */
+                 uint64_t ib_span_front_hits,
+                          ib_span_front_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5130,6 +5133,32 @@ static inline int ac4_metal_clr_scan_hit(
 static inline int ac4_metal_clr_slot_ok(
         uint64_t h,uint64_t res_h,int has_res){
     return !h||(res_h==h&&has_res); }
+/* phase392: IB span front cache. Every indexed draw did
+ * an unordered_map find on the phase105 span cache
+ * (1084 draws worst 1.19 CB) although the span verdict
+ * is fully named by owner uid + content gen + guest
+ * offset/count/index size/strip, all stored exact in
+ * the entry. A direct-mapped 256-entry front cache
+ * keyed by the same key serves the identical entry
+ * only on exact field match + cache-gen match (bumped
+ * when the backing map is cleared); any mismatch takes
+ * the exact prior map find/scan/insert and refills. */
+static inline uint32_t ac4_metal_ib_span_front_slot(
+        uint64_t key){ return (uint32_t)((key>>8)&255u); }
+static inline int ac4_metal_ib_span_front_hit(
+        int valid,uint64_t cached_cache_gen,
+        uint64_t cache_gen,uint64_t cached_key,
+        uint64_t key,uint64_t cached_uid,uint64_t uid,
+        uint64_t cached_gen,uint64_t gen,
+        uint64_t cached_off,uint64_t off,
+        uint32_t cached_indices,uint32_t indices,
+        uint32_t cached_isz,uint32_t isz,
+        int cached_strip,int strip){
+    return valid&&cached_cache_gen==cache_gen&&
+           cached_key==key&&cached_uid==uid&&
+           cached_gen==gen&&cached_off==off&&
+           cached_indices==indices&&cached_isz==isz&&
+           cached_strip==strip; }
 /* phase391: present-source log gate (logging only).
  * Reason mask: 1=sample (first 4 presents, then every
  * 128th), 2=source identity changed, 4=torn/discarded

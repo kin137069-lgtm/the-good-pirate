@@ -3173,6 +3173,18 @@ int main(void){
  assert(ac4_metal_clr_scan_hit(1,0,7,7,9,9)==0);
  assert(ac4_metal_clr_scan_hit(1,1,7,8,9,9)==0);
  assert(ac4_metal_clr_scan_hit(1,1,7,7,9,10)==0);
+ /* phase392 IB span front cache: exact fields only */
+ assert(ac4_metal_ib_span_front_slot(0x1234)==0x12);
+ assert(ac4_metal_ib_span_front_hit(1,3,3,99,99,7,7,5,5,64,64,36,36,2,2,1,1)==1);
+ assert(ac4_metal_ib_span_front_hit(0,3,3,99,99,7,7,5,5,64,64,36,36,2,2,1,1)==0);
+ assert(ac4_metal_ib_span_front_hit(1,2,3,99,99,7,7,5,5,64,64,36,36,2,2,1,1)==0);
+ assert(ac4_metal_ib_span_front_hit(1,3,3,98,99,7,7,5,5,64,64,36,36,2,2,1,1)==0);
+ assert(ac4_metal_ib_span_front_hit(1,3,3,99,99,7,8,5,5,64,64,36,36,2,2,1,1)==0);
+ assert(ac4_metal_ib_span_front_hit(1,3,3,99,99,7,7,5,6,64,64,36,36,2,2,1,1)==0);
+ assert(ac4_metal_ib_span_front_hit(1,3,3,99,99,7,7,5,5,64,128,36,36,2,2,1,1)==0);
+ assert(ac4_metal_ib_span_front_hit(1,3,3,99,99,7,7,5,5,64,64,36,37,2,2,1,1)==0);
+ assert(ac4_metal_ib_span_front_hit(1,3,3,99,99,7,7,5,5,64,64,36,36,2,4,1,1)==0);
+ assert(ac4_metal_ib_span_front_hit(1,3,3,99,99,7,7,5,5,64,64,36,36,2,2,1,0)==0);
  assert(ac4_metal_clr_slot_ok(0,0,0)==1);
  assert(ac4_metal_clr_slot_ok(9,9,1)==1);
  assert(ac4_metal_clr_slot_ok(9,8,1)==0);
