@@ -2562,3 +2562,6 @@ HARDER batch, NO IPA: class assign, counter classassignhot census. No pass remov
 
 ## Phase 843 local status (2026-12-29)
 HARDER batch, NO IPA: function assign, counter fnassignhot census. No pass removed/merged/skipped, phase229/368-842 guarded, host PASS, storage ~93.69GB/100GB, phone unproven. See build/boot/phase843_local.md.
+
+## Phase 844 local status (2026-12-29)
+HARDER batch, NO IPA: census part2n split, counter census2nsplit census. No pass removed/merged/skipped, phase229/368-843 guarded, host PASS, storage ~93.69GB/100GB, phone unproven. See build/boot/phase844_local.md.
