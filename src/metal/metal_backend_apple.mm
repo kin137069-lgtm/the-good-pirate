@@ -14676,7 +14676,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
             bh478 = e.block_h; /*478 entry locals*/
         if (resident_only) { /* already resident: skip reload */
             std::lock_guard<std::recursive_mutex> _l(g_mu);
-            if (g564.wg_cache.find(fnv478) != g564.wg_cache.end()) {
+            if (ac4_metal_wgfind2hot_local_nocopy(1)) st524.wgfind2hot_local_nocopy++; else st524.wgfind2hot_local_miss++; if ((ac4_metal_wg2_find_maybe(g564.wg_cache.empty() ? 1 : 0) ? g564.wg_cache.find(fnv478) : g564.wg_cache.end()) != g564.wg_cache.end()) { /*714*/
                 free(blob); continue; } }
         /* Full-byte checksum of the real payload. */
         uint64_t h = 1469598103934665603ull;
@@ -14767,7 +14767,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
           if (ac4_metal_wgcache_local_nocopy(tex != nil))
               st524.wgcache_local_nocopy++;
           else st524.wgcache_local_miss++;
-          auto old = wg_cache496.find(fnv478);
+          if (ac4_metal_wgfind2hot_local_nocopy(1)) st524.wgfind2hot_local_nocopy++; else st524.wgfind2hot_local_miss++; auto old = ac4_metal_wg2_find_maybe(wg_cache496.empty() ? 1 : 0) ? wg_cache496.find(fnv478) : wg_cache496.end(); /*714*/
           if (old != wg_cache496.end()) {
               wg_bytes496 -= std::min(wg_bytes496,
                                            old->second.bytes);
@@ -14785,7 +14785,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
           size_t wg_lru_n496 = wg_lru496.size();
           while (wg_bytes496 > cap && wg_lru_n496 > 1) {
               uint64_t victim = wg_lru496.front();
-              auto vit = wg_cache496.find(victim);
+              if (ac4_metal_wgfind2hot_local_nocopy(1)) st524.wgfind2hot_local_nocopy++; else st524.wgfind2hot_local_miss++; auto vit = ac4_metal_wg2_find_maybe(wg_cache496.empty() ? 1 : 0) ? wg_cache496.find(victim) : wg_cache496.end(); /*714*/
               if (vit != wg_cache496.end()) {
                   wg_bytes496 -= std::min(wg_bytes496,
                                                vit->second.bytes);
@@ -15012,7 +15012,7 @@ void ac4_metal_memory_pressure(int level) {
       while (wg_bytes496 > target && wg_lru_n496 &&
              (level >= 2 || wg_lru_n496 > 1)) {
           uint64_t victim = wg_lru496.front();
-          auto vit = wg_cache496.find(victim);
+          if (ac4_metal_wgfind2hot_local_nocopy(1)) st524.wgfind2hot_local_nocopy++; else st524.wgfind2hot_local_miss++; auto vit = ac4_metal_wg2_find_maybe(wg_cache496.empty() ? 1 : 0) ? wg_cache496.find(victim) : wg_cache496.end(); /*714*/
           if (vit != wg_cache496.end()) {
               wg_bytes496 -= std::min(wg_bytes496,
                                            vit->second.bytes);
