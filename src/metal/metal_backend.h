@@ -2167,6 +2167,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase633: manpathhot locals */
                                                               uint64_t manpathhot_local_nocopy,
                                                                        manpathhot_local_miss;
+                                                              /* phase634: sidecarhot locals */
+                                                              uint64_t sidecarhot_local_nocopy,
+                                                                       sidecarhot_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7886,6 +7889,19 @@ static inline int ac4_metal_coloroutshot_local_nocopy(
     return has_obj != 0; }
 /* phase633 HARDER manpathhot: identical verdicts/bytes/order. */
 static inline int ac4_metal_manpathhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase634 HARDER sidecarhot helper: "%u\n" manual
+ * digits, byte-identical for every uint32 (buf>=12). */
+static inline int ac4_metal_format_u32_nl(char *buf,
+        uint32_t v){
+    char rev[10]; int n=0;
+    if(!v) rev[n++]='0';
+    while(v){ rev[n++]=(char)('0'+v%10u); v/=10u; }
+    int o=0; while(n) buf[o++]=rev[--n];
+    buf[o++]='\n'; buf[o]=0; return o; }
+/* phase634 HARDER sidecarhot: identical verdicts/bytes/order. */
+static inline int ac4_metal_sidecarhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase620 HARDER wgfilehot: identical verdicts/bytes/order. */

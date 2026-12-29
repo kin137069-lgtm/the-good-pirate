@@ -1929,3 +1929,6 @@ HARDER batch, NO IPA: color-outputs saturated early exit, counter coloroutshotnc
 
 ## Phase 633 local status (2026-12-29)
 HARDER batch, NO IPA: build-all manifest path buffer reuse, counter manpathhotnc census. No pass removed/merged/skipped, phase229/368-632 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase633_local.md.
+
+## Phase 634 local status (2026-12-29)
+HARDER batch, NO IPA: bake sidecar manual decimal digits, counter sidecarhotnc census. No pass removed/merged/skipped, phase229/368-633 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase634_local.md.

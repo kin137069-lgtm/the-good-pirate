@@ -14165,8 +14165,9 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
             @catch (NSException *e) { ac4_bake_log("bake archive serialize EXCEPTION %s %s",e.name.UTF8String,e.reason.UTF8String); }
             ac4_bake_log("bake archive serialized at %u",done);
             if (arch477) { /*477*/
-                char b600[32]; snprintf(b600, sizeof b600,
-                    "%u\n", done); /*600*/
+                char b600[32]; /*634 manual %u\n, same bytes*/
+                ac4_metal_format_u32_nl(b600, done);
+                if (ac4_metal_sidecarhot_local_nocopy(1)) st524.sidecarhot_local_nocopy++; else st524.sidecarhot_local_miss++;
                 ac4_metal_write_small_file(sidecar.c_str(), b600);
             }
             if (progress) progress(n ? (float)done / (float)n : 1.0f, ctx);

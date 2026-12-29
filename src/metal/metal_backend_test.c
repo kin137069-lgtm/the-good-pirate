@@ -4419,5 +4419,14 @@ int main(void){
  assert(ac4_metal_manpathhot_local_nocopy(1)==1);
  assert(ac4_metal_manpathhot_local_nocopy(0)==0);
  assert(ac4_metal_manpathhot_local_nocopy(2)==1);
+ /* phase634: sidecarhot locals exact */
+ assert(ac4_metal_sidecarhot_local_nocopy(1)==1);
+ assert(ac4_metal_sidecarhot_local_nocopy(0)==0);
+ assert(ac4_metal_sidecarhot_local_nocopy(2)==1);
+ { char b634[32];
+   assert(ac4_metal_format_u32_nl(b634,0)==2&&!strcmp(b634,"0\n"));
+   assert(ac4_metal_format_u32_nl(b634,32)==3&&!strcmp(b634,"32\n"));
+   assert(ac4_metal_format_u32_nl(b634,4294967295u)==11&&
+          !strcmp(b634,"4294967295\n")); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
