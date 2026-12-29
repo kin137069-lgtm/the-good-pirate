@@ -1432,6 +1432,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase396: scene-census state no-copy */
                  uint64_t scene_state_nocopy,
                           scene_state_miss;
+                 /* phase397: eff pending-clear verdict cache */
+                 uint64_t eff_clr_plan_skip,
+                          eff_clr_plan_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5219,6 +5222,33 @@ static inline int ac4_metal_vbmin_plan_hit(
 static inline int ac4_metal_scene_state_cached(
         uint64_t cached_h,uint64_t h){
     return cached_h==h; }
+/* phase397: eff pending-clear verdict cache. Tasked as
+ * phase396; parallel phase396 scene-census landed
+ * mid-inspection, waited/renumbered, none swept.
+ * ensure_render_encoder calls eff_has_pending_clear on
+ * every draw (twice when the pass breaks); while any
+ * clear was pending each call re-derived up to 9 clear
+ * keys (clear_key_of did find_res + res_key re-find,
+ * 2 hash finds/slot) + map counts, although the verdict
+ * is fully named by the exact RTV[8]/nrtv/DSV handles,
+ * clear_gen (bumped at every clear-map insert/erase,
+ * grep-proven) and res_gen (release/replace; view
+ * resource/vdesc/view_kind written only on a fresh Res
+ * at create/alias). Cached verdict keyed by those:
+ * repeat skips key derivation, any change re-runs the
+ * exact prior scan. Fill only when every consulted
+ * nonzero handle resolved to a Res, so a later create
+ * under a previously-unknown handle is never masked
+ * (phase390 completeness class). clear_key_of now
+ * derives its key from the single find_res result
+ * (res_key re-find removed, identical key). */
+static inline int ac4_metal_eff_clr_plan_hit(
+        int valid,int inputs_same,
+        uint64_t cached_clear_gen,uint64_t clear_gen,
+        uint64_t cached_res_gen,uint64_t res_gen){
+    return valid&&inputs_same&&
+           cached_clear_gen==clear_gen&&
+           cached_res_gen==res_gen; }
 /* phase392: IB span front cache. Every indexed draw did
  * an unordered_map find on the phase105 span cache
  * (1084 draws worst 1.19 CB) although the span verdict

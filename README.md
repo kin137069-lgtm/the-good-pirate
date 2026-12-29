@@ -1210,3 +1210,6 @@ Keep the passes, speed them up (local only after phase380 test): VB-min scan ski
 
 ## Phase 396 local status (2026-12-29)
 Keep the passes, speed them up (local only after phase380 test): scene-census state no-copy (raster/depth/blend ResPtr copied per encoded draw only to read cull/depth/blend -> matching cached handle reads Res in place, mismatch exact prior find_res, counter scenestate). No pass removed, phase229/390-395 guarded, host PASS incl 5 asserts, storage ~92.88GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase396_local.md.
+
+## Phase 397 local status (2026-12-29)
+Keep the passes, speed them up (local only after phase380 test): eff pending-clear verdict cache (eff_has_pending_clear re-derived up to 9 clear keys per draw while a clear pending -> cached verdict keyed exact RTV/DSV handles + clear_gen + res_gen, complete-resolution fill only, clear_key_of single-find, counter effclr). Tasked as 396, parallel 396 landed, renumbered. No pass removed, phase229/390-396 guarded, host PASS incl 6 asserts, storage ~92.88GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase397_local.md.

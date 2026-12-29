@@ -788,6 +788,13 @@ struct Global {
              vbmin_plan_input_gen = 0;
     uint64_t vbmin_plan_res_gen = 0;
     uint32_t vbmin_plan_value = 0;
+    /* phase397: cached eff pending-clear verdict. */
+    bool eff_clr_valid = false;
+    Ac4MetalHandle eff_clr_rtv[8] = {};
+    uint32_t eff_clr_nrtv = 0;
+    Ac4MetalHandle eff_clr_dsv = 0;
+    uint64_t eff_clr_clear_gen = 0, eff_clr_res_gen = 0;
+    bool eff_clr_value = false;
     /* triple-buffered constant-buffer Map ring */
     id<MTLBuffer> ring[3] = {nil,nil,nil};
     uint32_t ring_seg_bytes = 0, ring_seg = 0, ring_cursor = 0;
@@ -1022,15 +1029,22 @@ Ac4MetalHandle cached_res_key(Ac4MetalHandle cached_h,
              return (Ac4MetalHandle)k; }
     return res_key(h);
 }
-/* Round8 clear identity for a view/swap handle. */
-uint64_t clear_key_of(Ac4MetalHandle h) {
-    ResPtr r = find_res(h);
+/* Round8 clear identity for a view/swap handle.
+ * phase397: key derived from the caller's single
+ * find_res result; clear_key_of was find_res +
+ * res_key(h) re-find, identical key by construction. */
+uint64_t clear_key_of_res(Ac4MetalHandle h, const ResPtr &r) {
     uint32_t mip0=0, levels=0, slice0=0, slices=1;
     if (r && r->kind == RK_VIEW)
         ac4_metal_view_subset(r->view_kind, r->vdesc.dimension,
             r->vdesc.a, r->vdesc.b, r->vdesc.c, r->vdesc.d,
             &mip0, &levels, &slice0, &slices);
-    return ac4_metal_clear_key(res_key(h), mip0, slice0);
+    Ac4MetalHandle res = (r && r->kind == RK_VIEW &&
+                          r->resource) ? r->resource : h;
+    return ac4_metal_clear_key(res, mip0, slice0);
+}
+uint64_t clear_key_of(Ac4MetalHandle h) {
+    return clear_key_of_res(h, find_res(h));
 }
 bool any_clear_for_res(Ac4MetalHandle res) {
     for (auto &kv : G.clear_rtv)
@@ -3096,10 +3110,44 @@ MTLRenderPassDescriptor *pass_desc_template() {
 }
 bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
     if (G.clear_rtv.empty() && G.clear_dsv.empty()) return false;
+    /* phase397: identical handles + clear/res gens =
+     * identical verdict (see header); skip key scan. */
+    bool eff_clr_same = G.eff_clr_valid &&
+        G.eff_clr_nrtv == e.nrtv && G.eff_clr_dsv == e.dsv;
+    for (int i = 0; eff_clr_same && i < 8; i++)
+        if (G.eff_clr_rtv[i] != e.rtv[i])
+            eff_clr_same = false;
+    if (ac4_metal_eff_clr_plan_hit(G.eff_clr_valid,
+            eff_clr_same, G.eff_clr_clear_gen, G.clear_gen,
+            G.eff_clr_res_gen, G.res_gen)) {
+        G.stats.eff_clr_plan_skip++;
+        return G.eff_clr_value;
+    }
+    G.stats.eff_clr_plan_miss++;
+    bool hit = false, complete = true;
     for (uint32_t i = 0; i < e.nrtv && i < 8; i++)
-        if (e.rtv[i] && G.clear_rtv.count(clear_key_of(e.rtv[i])))
-            return true;
-    return e.dsv && G.clear_dsv.count(clear_key_of(e.dsv));
+        if (e.rtv[i]) {
+            ResPtr r = find_res(e.rtv[i]);
+            if (!r) complete = false;
+            if (G.clear_rtv.count(
+                    clear_key_of_res(e.rtv[i], r)))
+                hit = true;
+        }
+    if (e.dsv) {
+        ResPtr r = find_res(e.dsv);
+        if (!r) complete = false;
+        if (G.clear_dsv.count(clear_key_of_res(e.dsv, r)))
+            hit = true;
+    }
+    if (complete) {
+        for (int i = 0; i < 8; i++)
+            G.eff_clr_rtv[i] = e.rtv[i];
+        G.eff_clr_nrtv = e.nrtv; G.eff_clr_dsv = e.dsv;
+        G.eff_clr_clear_gen = G.clear_gen;
+        G.eff_clr_res_gen = G.res_gen;
+        G.eff_clr_value = hit; G.eff_clr_valid = true;
+    } else G.eff_clr_valid = false;
+    return hit;
 }
 /* 1.00: mark a texture read (SRV/UAV/copy/resolve/present/
  * mips). A read of a DontCare-stored pending write unlearns
@@ -8366,6 +8414,7 @@ void ac4_metal_shutdown(void) {
     G.clr_scan_valid = false; /* phase390 */
     G.cs_clr_scan_valid = false; /* phase393 */
     G.vbmin_plan_valid = false; /* phase395 */
+    G.eff_clr_valid = false; /* phase397 */
     for (int i = 0; i < 14; i++)
         G.cs_plan_cb_buf[i] = G.cs_plan_cb_note[i] = nil;
     for (int i = 0; i < 31; i++)

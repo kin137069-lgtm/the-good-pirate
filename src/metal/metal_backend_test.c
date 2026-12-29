@@ -3215,6 +3215,13 @@ int main(void){
  assert(ac4_metal_scene_state_cached(41,42)==0);
  assert(ac4_metal_scene_state_cached(42,0)==0);
  assert(ac4_metal_scene_state_cached(0,42)==0);
+ /* phase397 eff pending-clear verdict cache */
+ assert(ac4_metal_eff_clr_plan_hit(1,1,7,7,9,9)==1);
+ assert(ac4_metal_eff_clr_plan_hit(0,1,7,7,9,9)==0);
+ assert(ac4_metal_eff_clr_plan_hit(1,0,7,7,9,9)==0);
+ assert(ac4_metal_eff_clr_plan_hit(1,1,7,8,9,9)==0);
+ assert(ac4_metal_eff_clr_plan_hit(1,1,7,7,9,10)==0);
+ assert(ac4_metal_eff_clr_plan_hit(1,1,8,7,10,9)==0);
  /* phase382 bind-plan generation shortcut hit */
  assert(ac4_metal_bp_gen_hit(1,1,1,1,7,7)==1);
  assert(ac4_metal_bp_gen_hit(0,1,1,1,7,7)==0);
