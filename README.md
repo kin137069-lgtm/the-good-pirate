@@ -1818,3 +1818,6 @@ HARDER batch, NO IPA: shader-meta publish insert-or-assign/move + find-only rest
 
 ## Phase 596 local status (2026-12-29)
 HARDER batch, NO IPA: parse-slot-masks single-pass scan, counter shparsehotnc part2h. No pass removed/merged/skipped, phase229/368-595 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase596_local.md.
+
+## Phase 597 local status (2026-12-29)
+HARDER batch, NO IPA: build-all-shaders ident stat + msl capacity, counter buildidenthotnc part2h. No pass removed/merged/skipped, phase229/368-596 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase597_local.md.

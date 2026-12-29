@@ -17,6 +17,7 @@
 #include <cstdio>
 #include <cstdarg>
 #include <unistd.h>
+#include <sys/stat.h> /* phase597 build ident stat */
 #include <time.h> /* phase85 pacing clock (already in TBD) */
 #include <cstring>
 #include <fstream>
@@ -14082,14 +14083,15 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     NSString *dir = [NSString stringWithUTF8String:g570.msl_dir.c_str()];
     NSArray<NSString *> *files = [[NSFileManager defaultManager]
         contentsOfDirectoryAtPath:dir error:nil];
-    NSMutableArray<NSString *> *msl = [NSMutableArray array];
+    NSMutableArray<NSString *> *msl =
+        [NSMutableArray arrayWithCapacity:files.count]; /*597*/
     for (NSString *f in files)
         if ([f hasSuffix:@".msl"]) [msl addObject:f];
     [msl sortUsingSelector:@selector(compare:)];
     uint32_t n = (uint32_t)msl.count;
     uint32_t nvs = 0, nps = 0, ncs = 0;
     uint64_t ident = 1469598103934665603ull;
-    NSFileManager *fm477 = [NSFileManager defaultManager]; /*477*/
+    if (ac4_metal_buildidenthot_local_nocopy(n > 0)) st524.buildidenthot_local_nocopy++; else st524.buildidenthot_local_miss++;
     for (NSString *f in msl) {
         const char *b = f.UTF8String; /*477 suffix via cstr*/
         size_t bl477 = strlen(b);
@@ -14097,9 +14099,18 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
         else if (bl477 >= 7 && !strcmp(b + bl477 - 7, "_ps.msl")) nps++;
         else if (bl477 >= 7 && !strcmp(b + bl477 - 7, "_cs.msl")) ncs++;
         for (size_t i = 0; i < bl477; i++) { ident ^= (uint8_t)b[i]; ident *= 1099511628211ull; }
-        unsigned long long sz = [fm477
-            attributesOfItemAtPath:[dir stringByAppendingPathComponent:f]
-                             error:nil].fileSize;
+        /* phase597: stat() for size only; attributesOfItemAtPath
+         * built an NSDictionary + path NSString per file
+         * (14194) just to read fileSize. Same sz for the
+         * regular MSL files in the bundle (0 on failure, as
+         * nil attributes gave); ident is resume identity, so
+         * any exotic mismatch only forces a rebuild. */
+        unsigned long long sz = 0;
+        { std::string p597; p597.reserve(g570.msl_dir.size() + bl477 + 1);
+          p597 += g570.msl_dir; p597 += "/"; p597 += b;
+          struct stat sb597;
+          if (::stat(p597.c_str(), &sb597) == 0)
+              sz = (unsigned long long)sb597.st_size; }
         ident ^= sz + 0x9e3779b97f4a7c15ull; ident *= 1099511628211ull;
     }
     /* Round10: names+sizes identity misses same-size MSL content

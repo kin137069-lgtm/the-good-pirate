@@ -4229,5 +4229,9 @@ int main(void){
    assert(ac4_metal_parse_slot_masks(
      "[[buffer(31)]] [[sampler(16)]]",&bm,&tm,&sm)==0);
    assert(bm==0&&tm==0&&sm==0); }
+ /* phase597: buildidenthot locals exact */
+ assert(ac4_metal_buildidenthot_local_nocopy(1)==1);
+ assert(ac4_metal_buildidenthot_local_nocopy(0)==0);
+ assert(ac4_metal_buildidenthot_local_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
