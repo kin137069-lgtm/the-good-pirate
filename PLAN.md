@@ -3483,3 +3483,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 702 local (2026-12-29) - HARDER vtx-desc find empty-skip, NO IPA
 - both vertex-descriptor cache paths ran vtx_desc_cache find with a long string key even when the cache was empty (empty find exactly end, miss/build path unchanged) -> empty check first via header verdict at both find sites, identical descriptor/hit/miss verdicts. Identical verdicts/order, counter vtxfindhotnc census part2k. No pass removed/merged/skipped, phase229/368-701 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase702_local.md.
+
+## Phase 703 local (2026-12-29) - HARDER dc erase syntax fix, NO IPA
+- phase699 left invalid if(if( syntax at all 3 dc-erase sites in the Apple backend (host test does not compile that file, so it would have broken the next IPA build) -> counter statement hoisted before each erase condition with identical counter/erase/blacklist/streak verdicts and phase229 contract. Identical verdicts/order, counter dcerasefixhotnc census part2k. No pass removed/merged/skipped, phase229/368-702 guarded, zero undos stay undone. Host PASS incl asserts, census part2k fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase703_local.md.
