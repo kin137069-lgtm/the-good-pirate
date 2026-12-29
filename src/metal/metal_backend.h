@@ -1748,6 +1748,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase495: maphot locals */
                  uint64_t maphot_local_nocopy,
                           maphot_local_miss;
+                 /* phase496: wgcache locals */
+                 uint64_t wgcache_local_nocopy,
+                          wgcache_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6711,6 +6714,11 @@ static inline int ac4_metal_pressrc_local_nocopy(
 /* phase495 HARDER map/unmap hot locals: Map rename verdict x3 + skip_encode x3 + G.stats x29 across Map/Unmap/UnmapData (Map/Unmap x883k host) per call
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_maphot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase496 HARDER whole-game cache/pressure locals: whole-game wg_cache/lru/bytes/size re-walks per texture (10279) + pressure ovf/wg re-walks per eviction, bytes write-back once
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_wgcache_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

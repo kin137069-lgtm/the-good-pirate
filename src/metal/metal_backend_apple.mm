@@ -13373,30 +13373,40 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
                   << " slices=" << slices << " fmt=" << fmt
                   << " bytes=" << kept << "\n";
         { std::lock_guard<std::recursive_mutex> _l(g_mu);
-          auto old = G.wg_cache.find(fnv478);
-          if (old != G.wg_cache.end()) {
-              G.wg_cache_bytes -= std::min(G.wg_cache_bytes,
+          /* phase496: cache/lru/bytes locals per texture,
+           * bytes written back once at block end. */
+          auto &wg_cache496 = G.wg_cache;
+          auto &wg_lru496 = G.wg_lru;
+          uint64_t wg_bytes496 = G.wg_cache_bytes;
+          if (ac4_metal_wgcache_local_nocopy(tex != nil))
+              G.stats.wgcache_local_nocopy++;
+          else G.stats.wgcache_local_miss++;
+          auto old = wg_cache496.find(fnv478);
+          if (old != wg_cache496.end()) {
+              wg_bytes496 -= std::min(wg_bytes496,
                                            old->second.bytes);
-              G.wg_lru.erase(old->second.lru);
-              G.wg_cache.erase(old);
+              wg_lru496.erase(old->second.lru);
+              wg_cache496.erase(old);
           }
-          G.wg_lru.push_back(fnv478);
+          wg_lru496.push_back(fnv478);
           Global::WgTex wt; wt.tex = tex; wt.w = w; wt.h = ht;
           wt.mips = mips; wt.slices = slices; wt.fmt = fmt;
-          wt.bytes = kept; wt.lru = std::prev(G.wg_lru.end());
-          G.wg_cache[fnv478] = wt;
-          G.wg_cache_bytes += kept;
-          while (G.wg_cache_bytes > cap && G.wg_lru.size() > 1) {
-              uint64_t victim = G.wg_lru.front();
-              auto vit = G.wg_cache.find(victim);
-              if (vit != G.wg_cache.end()) {
-                  G.wg_cache_bytes -= std::min(G.wg_cache_bytes,
+          wt.bytes = kept; wt.lru = std::prev(wg_lru496.end());
+          wg_cache496[fnv478] = wt;
+          wg_bytes496 += kept;
+          size_t wg_lru_n496 = wg_lru496.size();
+          while (wg_bytes496 > cap && wg_lru_n496 > 1) {
+              uint64_t victim = wg_lru496.front();
+              auto vit = wg_cache496.find(victim);
+              if (vit != wg_cache496.end()) {
+                  wg_bytes496 -= std::min(wg_bytes496,
                                                vit->second.bytes);
-                  G.wg_cache.erase(vit);
+                  wg_cache496.erase(vit);
                   G.wg_evicted++;
               }
-              G.wg_lru.pop_front();
+              wg_lru496.pop_front(); wg_lru_n496--;
           }
+          G.wg_cache_bytes = wg_bytes496;
         }
         }
         if ((i & 63) == 0 || i + 1 == total) {
@@ -13553,12 +13563,15 @@ void ac4_metal_memory_pressure(int level) {
      * Guest resources/pipelines/clears untouched. */
     uint64_t freed = 0;
     { uint64_t done = G.cb_done_upto.load();
-      for (size_t i = 0; i < G.ovf_chunks.size();) {
-          auto &ch = G.ovf_chunks[i];
-          if (ch.gen < G.commit_seq_next && ch.gen <= done) {
+      auto &ovf496 = G.ovf_chunks; /* phase496 */
+      uint64_t csn496 = G.commit_seq_next;
+      for (size_t i = 0; i < ovf496.size();) {
+          auto &ch = ovf496[i];
+          uint64_t ch_gen496 = ch.gen;
+          if (ch_gen496 < csn496 && ch_gen496 <= done) {
               freed += ch.cap; G.ovf_live_bytes -=
                   std::min(G.ovf_live_bytes, (uint64_t)ch.cap);
-              G.ovf_chunks.erase(G.ovf_chunks.begin() + i);
+              ovf496.erase(ovf496.begin() + i);
               G.ovf_membership_gen++; /* phase377 */
           } else i++;
       } }
@@ -13578,22 +13591,27 @@ void ac4_metal_memory_pressure(int level) {
      * clear unless still over the floor (single huge entry).
      * Guest textures already adopted are separate Res
      * objects, untouched; pipeline policy above unchanged. */
-    { uint64_t target = ac4_metal_wg_pressure_target(
-          level, G.wg_cache_bytes);
-      uint64_t wg_before = G.wg_cache_bytes;
-      while (G.wg_cache_bytes > target && !G.wg_lru.empty() &&
-             (level >= 2 || G.wg_lru.size() > 1)) {
-          uint64_t victim = G.wg_lru.front();
-          auto vit = G.wg_cache.find(victim);
-          if (vit != G.wg_cache.end()) {
-              G.wg_cache_bytes -= std::min(G.wg_cache_bytes,
+    { auto &wg_cache496 = G.wg_cache; /* phase496 */
+      auto &wg_lru496 = G.wg_lru;
+      uint64_t wg_bytes496 = G.wg_cache_bytes;
+      uint64_t target = ac4_metal_wg_pressure_target(
+          level, wg_bytes496);
+      uint64_t wg_before = wg_bytes496;
+      size_t wg_lru_n496 = wg_lru496.size();
+      while (wg_bytes496 > target && wg_lru_n496 &&
+             (level >= 2 || wg_lru_n496 > 1)) {
+          uint64_t victim = wg_lru496.front();
+          auto vit = wg_cache496.find(victim);
+          if (vit != wg_cache496.end()) {
+              wg_bytes496 -= std::min(wg_bytes496,
                                            vit->second.bytes);
-              G.wg_cache.erase(vit);
+              wg_cache496.erase(vit);
               G.wg_evicted++; G.wg_pressure_evicted++;
           }
-          G.wg_lru.pop_front();
+          wg_lru496.pop_front(); wg_lru_n496--;
       }
-      freed += wg_before - G.wg_cache_bytes; }
+      G.wg_cache_bytes = wg_bytes496;
+      freed += wg_before - wg_bytes496; }
     G.stats.pressure_freed_mb += freed >> 20;
     fprintf(stderr,
         "[ac4-metal] memory pressure level=%d pipelines %zu->%zu "

@@ -2853,3 +2853,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 495 local (2026-12-29) - HARDER map/unmap hot locals, NO IPA
 - Map rename verdict x3 + skip_encode x3 + G.stats x29 across Map/Unmap/UnmapData (Map/Unmap x883k host) per call -> locals once, identical verdicts/order, counter maphotnc part2e 114->116. No pass removed/merged/skipped, phase229/368-494 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase495_local.md.
+
+## Phase 496 local (2026-12-29) - HARDER whole-game cache/pressure locals, NO IPA
+- whole-game wg_cache/lru/bytes/size re-walks per texture (10279) + pressure ovf/wg re-walks per eviction, bytes write-back once -> locals once, identical verdicts/order, counter wgcachenc part2e 116->118. No pass removed/merged/skipped, phase229/368-495 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase496_local.md.

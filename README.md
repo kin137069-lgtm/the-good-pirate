@@ -1509,3 +1509,6 @@ HARDER batch, NO IPA: present-source census locals, counter pressrcnc part2e. No
 
 ## Phase 495 local status (2026-12-29)
 HARDER batch, NO IPA: map/unmap hot locals, counter maphotnc part2e. No pass removed/merged/skipped, phase229/368-494 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase495_local.md.
+
+## Phase 496 local status (2026-12-29)
+HARDER batch, NO IPA: whole-game cache/pressure locals, counter wgcachenc part2e. No pass removed/merged/skipped, phase229/368-495 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase496_local.md.
