@@ -12005,7 +12005,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                       kept_base += subs[s2].bytes; }
           uint64_t wg_have = 0; int will_adopt = 0;
           if (d->astc_fnv) {
-              auto wit = g558.wg_cache.find(d->astc_fnv);
+              if (ac4_metal_wgfindhot_local_nocopy(1)) g558.stats.wgfindhot_local_nocopy++; else g558.stats.wgfindhot_local_miss++; auto wit = ac4_metal_wg_find_maybe(g558.wg_cache.empty() ? 1 : 0) ? g558.wg_cache.find(d->astc_fnv) : g558.wg_cache.end(); /*707*/
               if (wit != g558.wg_cache.end() && wit->second.tex) {
                   wg_have = wit->second.bytes;
                   uint32_t pw = w, ph = ht;
@@ -12186,7 +12186,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     if (astc_upload_valid && d->astc_fnv && samples == 1 &&
         td_storage462 == MTLStorageModeShared &&
         td_ty462 != MTLTextureTypeCubeArray) {
-        auto it = g558.wg_cache.find(d->astc_fnv);
+        if (ac4_metal_wgfindhot_local_nocopy(1)) g558.stats.wgfindhot_local_nocopy++; else g558.stats.wgfindhot_local_miss++; auto it = ac4_metal_wg_find_maybe(g558.wg_cache.empty() ? 1 : 0) ? g558.wg_cache.find(d->astc_fnv) : g558.wg_cache.end(); /*707*/
         /* Phase118 miss-reason counters: one count per
          * adoptable create, first mismatch wins. */
         int miss = ac4_metal_wg_miss_reason(
