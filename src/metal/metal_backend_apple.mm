@@ -3130,9 +3130,13 @@ void record_recipe(const Ac4PipelineKey &key, const BlendParsed *blend,
 MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
         const Ac4PipelineKey &key, const BlendParsed *blend, uint32_t sample_count,
         const VtxLayout *vl, int vtx_mode) { /* 0 exact 1 generic 2 none */
+    auto &st521 = G.stats; /* phase521 */
+    if (ac4_metal_renderdeschot_local_nocopy(vl != nullptr))
+        st521.renderdeschot_local_nocopy++;
+    else st521.renderdeschot_local_miss++;
     uint32_t layout_elems = vl ? vl->elem_count : 0;
     if (ac4_metal_desc_prop_local_nocopy(1))
-        G.stats.desc_prop_local_nocopy++; /* phase457 */
+        st521.desc_prop_local_nocopy++; /* phase457 */
     MTLRenderPipelineDescriptor *d = [[MTLRenderPipelineDescriptor alloc] init];
     d.vertexFunction = vs; d.fragmentFunction = ps;
     uint32_t rsc457 = sample_count ? sample_count : 1;
@@ -3167,8 +3171,8 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
              * written (0.76 teal; magenta placeholder -> blue). */
             att.writeMask = (MTLColorWriteMask)
                 ac4_metal_color_write_mask(rt.mask);
-            if (rt.mask != 0xf) G.stats.write_mask_remaps++;
-            if (rt.mask == 0x1) G.stats.mask_red_only++; /* phase83 red probe */
+            if (rt.mask != 0xf) st521.write_mask_remaps++;
+            if (rt.mask == 0x1) st521.mask_red_only++; /* phase83 red probe */
         }
     }
     if (key.ds_format) {
@@ -3194,10 +3198,10 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
                vl->strides, sizeof vl->strides);
         auto vd_it = G.vtx_desc_cache.find(vd_key);
         if (vd_it != G.vtx_desc_cache.end()) {
-            G.stats.vtx_desc_hit++;
+            st521.vtx_desc_hit++;
             d.vertexDescriptor = vd_it->second;
         } else {
-        G.stats.vtx_desc_miss++;
+        st521.vtx_desc_miss++;
         MTLVertexDescriptor *vd = [MTLVertexDescriptor vertexDescriptor];
         /* Round19: recipe elems recorded before append
          * resolution may carry 0xffffffff; resolve a copy
@@ -3255,10 +3259,10 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             std::string vd_key(vd_buf);
             auto vd_it = G.vtx_desc_cache.find(vd_key);
             if (vd_it != G.vtx_desc_cache.end()) {
-                G.stats.vtx_desc_hit++;
+                st521.vtx_desc_hit++;
                 d.vertexDescriptor = vd_it->second;
             } else {
-            G.stats.vtx_desc_miss++;
+            st521.vtx_desc_miss++;
             MTLVertexDescriptor *vd = [MTLVertexDescriptor vertexDescriptor];
             auto vs_atts457 = vs ? vs.vertexAttributes : nil;
             NSUInteger vs_att_n457 =
