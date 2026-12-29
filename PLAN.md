@@ -3462,3 +3462,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 695 local (2026-12-29) - HARDER dc learn count empty-skip, NO IPA
 - color/stencil/depth DontCare learning ran sig+blacklist count hash lookups per candidate pass even when a set was empty (count exactly 0, empty blacklist = learn ok) -> empty check first per set via header verdict at all 3 learn sites, identical learn/blacklist verdicts and phase229 contract. Identical verdicts/order, counter dclearncounthotnc census. No pass removed/merged/skipped, phase229/368-694 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.90GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase695_local.md.
+
+## Phase 696 local (2026-12-29) - HARDER overflow chunk move push, NO IPA
+- ring overflow chunk creation copied the OvfChunk (buffer id retain) into ovf_chunks although the local chunk is dead after the push -> push_back(std::move(ch)) with cap validity via header helper, identical chunk contents/cursor/gen and overflow verdicts. Identical verdicts/order, counter ovfmovehotnc census. No pass removed/merged/skipped, phase229/368-695 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.90GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase696_local.md.

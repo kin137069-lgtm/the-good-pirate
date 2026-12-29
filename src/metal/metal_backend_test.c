@@ -4850,5 +4850,10 @@ int main(void){
  assert(ac4_metal_dc_learn_count_needed(0)==1);
  assert(ac4_metal_dclearncounthot_local_nocopy(1)==1);
  assert(ac4_metal_dclearncounthot_local_nocopy(0)==0);
+ /* phase696: ovfmovehot exact */
+ assert(ac4_metal_ovf_chunk_ok(0)==0);
+ assert(ac4_metal_ovf_chunk_ok(2097152)==1);
+ assert(ac4_metal_ovfmovehot_local_nocopy(1)==1);
+ assert(ac4_metal_ovfmovehot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

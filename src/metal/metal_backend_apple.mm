@@ -10502,10 +10502,11 @@ bool alloc_ring_slice(uint32_t bytes, id<MTLBuffer> *out_buf,
         id<MTLBuffer> nb = [g548.device newBufferWithLength:cap
             options:MTLResourceStorageModeShared |
                     MTLResourceHazardTrackingModeUntracked]; /* phase114 */
-        if (nb) {
+        if (nb && ac4_metal_ovf_chunk_ok(cap)) { /*696*/
             Global::OvfChunk ch; ch.buf = nb; ch.cap = cap;
             ch.gen = csn484;
-            g548.ovf_chunks.push_back(ch);
+            if (ac4_metal_ovfmovehot_local_nocopy(1)) st484.ovfmovehot_local_nocopy++; else st484.ovfmovehot_local_miss++; /*696*/
+            g548.ovf_chunks.push_back(std::move(ch)); /*696 ch dead after*/
             g548.ovf_membership_gen++; /* phase377 */
             g548.ovf_live_bytes += cap;
             chunk = &g548.ovf_chunks.back();
