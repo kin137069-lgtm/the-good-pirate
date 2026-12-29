@@ -1803,3 +1803,6 @@ HARDER batch, NO IPA: commit-cb completion-handler remaining direct-G field alia
 
 ## Phase 591 local status (2026-12-29)
 HARDER batch, NO IPA: dispatch cs-prev assign + clear-flush keys reserve vector realloc avoidance, counter vecassignhotnc part2h. No pass removed/merged/skipped, phase229/368-590 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase591_local.md.
+
+## Phase 592 local status (2026-12-29)
+HARDER batch, NO IPA: state-cache entry move + whole-game wg-cache insert-or-assign move, counter statemvhotnc part2h. No pass removed/merged/skipped, phase229/368-591 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase592_local.md.

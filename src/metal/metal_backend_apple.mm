@@ -2750,7 +2750,9 @@ id<MTLDepthStencilState> cached_depth_state(
     id<MTLDepthStencilState> st = make_depth_state(w);
     if (st513.state_cache_distinct < 4096) {
         Global::StateCacheEnt e; e.kind = 1; e.words = w;
-        e.depth = st; bucket479.push_back(e);
+        e.depth = st;
+        if (ac4_metal_statemvhot_local_nocopy(1)) st513.statemvhot_local_nocopy++; else st513.statemvhot_local_miss++;
+        bucket479.push_back(std::move(e)); /* phase592 */
         st513.state_cache_distinct++;
     } else st513.state_cache_bypass++;
     return st;
@@ -2770,7 +2772,9 @@ id<MTLSamplerState> cached_sampler_state(
     id<MTLSamplerState> st = make_sampler_state(w);
     if (st513.state_cache_distinct < 4096) {
         Global::StateCacheEnt e; e.kind = 3; e.words = w;
-        e.sampler = st; bucket479.push_back(e);
+        e.sampler = st;
+        if (ac4_metal_statemvhot_local_nocopy(1)) st513.statemvhot_local_nocopy++; else st513.statemvhot_local_miss++;
+        bucket479.push_back(std::move(e)); /* phase592 */
         st513.state_cache_distinct++;
     } else st513.state_cache_bypass++;
     return st;
@@ -2792,9 +2796,18 @@ void ac4_bake_log(const char *fmt,...){
     va_list ap;va_start(ap,fmt);vfprintf(f,fmt,ap);va_end(ap);
     fputc('\n',f);fflush(f);fsync(fileno(f));fclose(f);}
 std::string read_file(const std::string &path) {
-    std::ifstream in(path, std::ios::binary);
+    /* phase591: sized single read; ostringstream<<rdbuf streamed
+     * every MSL source (14194 first-launch) through streambuf
+     * chunks + a second copy in ss.str(). Identical bytes. */
+    std::ifstream in(path, std::ios::binary | std::ios::ate);
     if (!in) return std::string();
-    std::ostringstream ss; ss << in.rdbuf(); return ss.str();
+    std::streamoff n591 = in.tellg();
+    if (n591 <= 0) return std::string();
+    std::string s591((size_t)n591, '\0');
+    in.seekg(0, std::ios::beg);
+    in.read(&s591[0], n591);
+    s591.resize((size_t)in.gcount());
+    return s591;
 }
 id<MTLFunction> compile_msl(const std::string &src, const std::string &entry) {
     auto &g573 = G; /* phase573: refs once */
@@ -2846,14 +2859,26 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
     if (r->stage == AC4_STAGE_GS || r->stage == AC4_STAGE_HS || r->stage == AC4_STAGE_DS)
         return false; /* recorded only; draws counted + skipped */
     char fnv8[16]; snprintf(fnv8, sizeof fnv8, "%08x", r->fnv);
-    std::string entry = std::string("ac4_") + stage_name(r->stage) + "_" + fnv8;
+    if (ac4_metal_shaderloadhot_local_nocopy(!g573.msl_dir.empty())) g573.stats.shaderloadhot_local_nocopy++; else g573.stats.shaderloadhot_local_miss++;
+    std::string entry; entry.reserve(16);
+    entry += "ac4_"; entry += stage_name(r->stage);
+    entry += "_"; entry += fnv8;
     if (!g573.msl_dir.empty()) {
-        std::string cand[4] = {
-            g573.msl_dir + "/" + fnv8 + "_" + stage_name(r->stage) + ".msl",
-            g573.msl_dir + "/" + std::to_string(r->fnv) + "_" + stage_name(r->stage) + ".msl",
-            g573.msl_dir + "/" + stage_name(r->stage) + "_" + fnv8 + ".msl",
-            g573.msl_dir + "/" + fnv8 + ".msl" };
-        for (auto &p : cand) {
+        /* phase591: build each candidate path only when reached;
+         * first-hit shaders previously paid 3 dead path builds
+         * (each 4-5 string concats) per load. Same paths/order. */
+        for (int ci591 = 0; ci591 < 4; ci591++) {
+            std::string p;
+            p.reserve(g573.msl_dir.size() + 24);
+            p += g573.msl_dir; p += "/";
+            if (ci591 == 0) { p += fnv8; p += "_";
+                p += stage_name(r->stage); }
+            else if (ci591 == 1) { p += std::to_string(r->fnv);
+                p += "_"; p += stage_name(r->stage); }
+            else if (ci591 == 2) { p += stage_name(r->stage);
+                p += "_"; p += fnv8; }
+            else p += fnv8;
+            p += ".msl";
             std::string src = read_file(p);
             if (src.empty()) continue;
             unsigned x=0,y=0,z=0;
@@ -14357,7 +14382,9 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
           Global::WgTex wt; wt.tex = tex; wt.w = w; wt.h = ht;
           wt.mips = mips; wt.slices = slices; wt.fmt = fmt;
           wt.bytes = kept; wt.lru = std::prev(wg_lru496.end());
-          wg_cache496[fnv478] = wt;
+          if (ac4_metal_statemvhot_local_nocopy(1)) st524.statemvhot_local_nocopy++; else st524.statemvhot_local_miss++;
+          wg_cache496.insert_or_assign(fnv478,
+                                       std::move(wt)); /*592*/
           wg_bytes496 += kept;
           size_t wg_lru_n496 = wg_lru496.size();
           while (wg_bytes496 > cap && wg_lru_n496 > 1) {
