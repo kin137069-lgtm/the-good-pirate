@@ -3621,3 +3621,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 748 local (2026-12-29) - HARDER wholegame sampler words resize+memcpy, NO IPA
 - wholegame state grid built its reused sampler-state words via fill-construct plus three slot writes (resize+memcpy from a static template writes the same 13 words before the filter/address loop overwrites slots 0-3, identical state verdicts) -> resize+memcpy via header verdict. Identical verdicts/order, counter wgsamplerwordshot census part2l. No pass removed/merged/skipped, phase229/368-747 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (126), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase748_local.md.
+
+## Phase 749 local (2026-12-29) - HARDER meta slot copy resize+memcpy, NO IPA
+- meta restore copy-assigned all 6 class slot vectors per shader (resize+memcpy writes the same ints in the same order reusing capacity, identical slot/class verdicts) -> resize+memcpy via header verdict. Identical verdicts/order, counter metaslotcopyhot census part2l. No pass removed/merged/skipped, phase229/368-748 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (128), storage ~93.96GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase749_local.md.

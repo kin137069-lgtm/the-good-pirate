@@ -3158,32 +3158,32 @@ void restore_shader_meta(const ResPtr &r) { /* phase430 */
     r->class_mask_valid = false; /* phase376 */
     { auto it595 = (ac4_metal_meta_find_maybe(g554.depth_slots_by_fnv.empty() ? 1 : 0) ? g554.depth_slots_by_fnv.find(fnv491) : g554.depth_slots_by_fnv.end());
       if (it595 != g554.depth_slots_by_fnv.end())
-          r->depth_tex_slots = it595->second;
+          { if (ac4_metal_metaslotcopyhot_local_nocopy(1)) st526.metaslotcopyhot_local_nocopy++; else st526.metaslotcopyhot_local_miss++; if (ac4_metal_metaslotcopyhot_maybe(1)) { r->depth_tex_slots.resize(it595->second.size()); if (!it595->second.empty()) memcpy(r->depth_tex_slots.data(), it595->second.data(), it595->second.size() * sizeof(int)); } } /*749*/
       else if (!r->depth_tex_slots.empty())
           r->depth_tex_slots.clear(); } /*657*/
     { auto it595 = (ac4_metal_meta_find_maybe(g554.cmp_slots_by_fnv.empty() ? 1 : 0) ? g554.cmp_slots_by_fnv.find(fnv491) : g554.cmp_slots_by_fnv.end());
       if (it595 != g554.cmp_slots_by_fnv.end())
-          r->cmp_sampler_slots = it595->second;
+          { if (ac4_metal_metaslotcopyhot_local_nocopy(1)) st526.metaslotcopyhot_local_nocopy++; else st526.metaslotcopyhot_local_miss++; if (ac4_metal_metaslotcopyhot_maybe(1)) { r->cmp_sampler_slots.resize(it595->second.size()); if (!it595->second.empty()) memcpy(r->cmp_sampler_slots.data(), it595->second.data(), it595->second.size() * sizeof(int)); } } /*749*/
       else if (!r->cmp_sampler_slots.empty())
           r->cmp_sampler_slots.clear(); } /*657*/
     { auto it595 = (ac4_metal_meta_find_maybe(g554.tex3d_slots_by_fnv.empty() ? 1 : 0) ? g554.tex3d_slots_by_fnv.find(fnv491) : g554.tex3d_slots_by_fnv.end());
       if (it595 != g554.tex3d_slots_by_fnv.end())
-          r->tex3d_tex_slots = it595->second;
+          { if (ac4_metal_metaslotcopyhot_local_nocopy(1)) st526.metaslotcopyhot_local_nocopy++; else st526.metaslotcopyhot_local_miss++; if (ac4_metal_metaslotcopyhot_maybe(1)) { r->tex3d_tex_slots.resize(it595->second.size()); if (!it595->second.empty()) memcpy(r->tex3d_tex_slots.data(), it595->second.data(), it595->second.size() * sizeof(int)); } } /*749*/
       else if (!r->tex3d_tex_slots.empty())
           r->tex3d_tex_slots.clear(); } /*657*/
     { auto it595 = (ac4_metal_meta_find_maybe(g554.ms_slots_by_fnv.empty() ? 1 : 0) ? g554.ms_slots_by_fnv.find(fnv491) : g554.ms_slots_by_fnv.end());
       if (it595 != g554.ms_slots_by_fnv.end())
-          r->ms_tex_slots = it595->second;
+          { if (ac4_metal_metaslotcopyhot_local_nocopy(1)) st526.metaslotcopyhot_local_nocopy++; else st526.metaslotcopyhot_local_miss++; if (ac4_metal_metaslotcopyhot_maybe(1)) { r->ms_tex_slots.resize(it595->second.size()); if (!it595->second.empty()) memcpy(r->ms_tex_slots.data(), it595->second.data(), it595->second.size() * sizeof(int)); } } /*749*/
       else if (!r->ms_tex_slots.empty())
           r->ms_tex_slots.clear(); } /*657*/
     { auto it595 = (ac4_metal_meta_find_maybe(g554.cube_slots_by_fnv.empty() ? 1 : 0) ? g554.cube_slots_by_fnv.find(fnv491) : g554.cube_slots_by_fnv.end());
       if (it595 != g554.cube_slots_by_fnv.end())
-          r->cube_tex_slots = it595->second;
+          { if (ac4_metal_metaslotcopyhot_local_nocopy(1)) st526.metaslotcopyhot_local_nocopy++; else st526.metaslotcopyhot_local_miss++; if (ac4_metal_metaslotcopyhot_maybe(1)) { r->cube_tex_slots.resize(it595->second.size()); if (!it595->second.empty()) memcpy(r->cube_tex_slots.data(), it595->second.data(), it595->second.size() * sizeof(int)); } } /*749*/
       else if (!r->cube_tex_slots.empty())
           r->cube_tex_slots.clear(); } /*657*/
     { auto it595 = (ac4_metal_meta_find_maybe(g554.array_slots_by_fnv.empty() ? 1 : 0) ? g554.array_slots_by_fnv.find(fnv491) : g554.array_slots_by_fnv.end());
       if (it595 != g554.array_slots_by_fnv.end())
-          r->array_tex_slots = it595->second;
+          { if (ac4_metal_metaslotcopyhot_local_nocopy(1)) st526.metaslotcopyhot_local_nocopy++; else st526.metaslotcopyhot_local_miss++; if (ac4_metal_metaslotcopyhot_maybe(1)) { r->array_tex_slots.resize(it595->second.size()); if (!it595->second.empty()) memcpy(r->array_tex_slots.data(), it595->second.data(), it595->second.size() * sizeof(int)); } } /*749*/
       else if (!r->array_tex_slots.empty())
           r->array_tex_slots.clear(); } /*657*/
     { auto it595 = (ac4_metal_meta_find_maybe(g554.lens_by_fnv.empty() ? 1 : 0) ? g554.lens_by_fnv.find(fnv491) : g554.lens_by_fnv.end());
