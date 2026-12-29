@@ -1234,3 +1234,6 @@ Keep the passes, speed them up (local only after phase400 test 1.21): fx-plan ge
 
 ## Phase 404 local status (2026-12-29)
 Keep the passes, speed them up (local only after phase400 test 1.21): shader Res no-copy at draw (VS+PS cached_res by-value shared_ptr copies per draw -> slot referenced in place on exact cache hit, miss exact prior cached_res in a local, counter shres). No pass removed, phase229/390-403 guarded, zero undos stay undone, host PASS incl 5 asserts, storage ~93.26GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase404_local.md.
+
+## Phase 405 local status (2026-12-29)
+Keep the passes, speed them up (local only after phase400 test 1.21): UAV-plan generation shortcut (15 OM UAV handles re-compared per draw -> ctx uid + bind_input_gen bumped only on actual CT_RT_UAV change + PS/res_gen on bind-plan hit, mismatch exact prior compare, counter uavgen). Tasked as 404, parallel 404 landed, renumbered. No pass removed, phase229/390-404 guarded, zero undos stay undone, host PASS incl 7 asserts, storage ~93.26GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase405_local.md.

@@ -1456,6 +1456,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase404: shader Res no-copy at draw */
                  uint64_t sh_res_nocopy,
                           sh_res_miss;
+                 /* phase405: UAV-plan generation shortcut */
+                 uint64_t uav_gen_skip,
+                          uav_gen_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5416,6 +5419,24 @@ static inline int ac4_metal_fx_gen_hit(
 static inline int ac4_metal_shader_res_cached(
         uint64_t slot_h,uint64_t h){
     return h&&slot_h==h; }
+/* phase405: UAV-plan generation shortcut. The phase379
+ * plan re-compared all 15 OM UAV handles on every draw
+ * although om_uav mutates only in replay CT_RT_UAV
+ * (grep-proven sole assignment site), where every actual
+ * handle change bumps bind_input_gen (phase382), and
+ * clear-state mints a fresh ctx uid. Same ctx uid +
+ * bind_input_gen + PS identity + res_gen on a bind-plan
+ * hit = handles identical to the filled plan, compare
+ * skipped, phase379 hit exact. Any mismatch (incl. an
+ * SRV/sampler-only gen bump) runs the exact prior
+ * 15-handle compare, and an exact hit refreshes the
+ * recorded identity. */
+static inline int ac4_metal_uav_gen_hit(
+        int bp_hit,int valid,int uid_same,int gen_same,
+        int ps_same,uint64_t cached_res_gen,
+        uint64_t res_gen){
+    return bp_hit&&valid&&uid_same&&gen_same&&ps_same&&
+           cached_res_gen==res_gen; }
 /* phase392: IB span front cache. Every indexed draw did
  * an unordered_map find on the phase105 span cache
  * (1084 draws worst 1.19 CB) although the span verdict

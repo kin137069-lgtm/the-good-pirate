@@ -548,6 +548,9 @@ struct Global {
     const void *uav_plan_ps = nullptr;
     uint64_t uav_plan_gen = 0;
     bool uav_plan_valid = false;
+    /* phase405: filled-plan identity for the generation
+     * shortcut (cleared via uav_plan_valid). */
+    uint64_t uav_gen_ctx_uid = 0, uav_gen_input_gen = 0;
     /* phase380: last VB block snapshot (live encoder). */
     Ac4MetalHandle vb_plan_h[16] = {};
     uint32_t vb_plan_off[16] = {}, vb_plan_stride[16] = {};
@@ -4883,14 +4886,30 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
     /* phase379: identical PS + OM UAV handles on a
      * bind-plan hit = encoder already holds these binds;
      * skip the 15-slot loop + class scan exact-state. */
-    bool uav_same = G.uav_plan_valid;
-    if (uav_same) for (int s379 = 0; s379 < 15; s379++)
-        if (G.uav_plan_h[s379] != c.om_uav[s379]) {
-            uav_same = false; break; }
+    /* phase405: identical ctx/bind-gen/PS/res-gen on a
+     * bind-plan hit = identical handles (see header);
+     * skip the 15-handle compare. */
+    bool uav_gen_hit = ac4_metal_uav_gen_hit(bp_hit,
+        G.uav_plan_valid,
+        G.uav_gen_ctx_uid == c.ctx_uid,
+        G.uav_gen_input_gen == c.bind_input_gen,
+        G.uav_plan_ps == (const void*)psh.get(),
+        G.uav_plan_gen, G.res_gen);
+    if (uav_gen_hit) G.stats.uav_gen_skip++;
+    else G.stats.uav_gen_miss++;
+    bool uav_same = uav_gen_hit || G.uav_plan_valid;
+    if (!uav_gen_hit && uav_same)
+        for (int s379 = 0; s379 < 15; s379++)
+            if (G.uav_plan_h[s379] != c.om_uav[s379]) {
+                uav_same = false; break; }
     if (ac4_metal_uav_plan_hit(bp_hit, G.uav_plan_valid,
             G.uav_plan_ps == (const void*)psh.get(),
             uav_same, G.uav_plan_gen, G.res_gen)) {
         G.stats.uav_plan_skip++;
+        /* phase405: handles proven identical; refresh
+         * identity so the next draw gen-hits. */
+        G.uav_gen_ctx_uid = c.ctx_uid;
+        G.uav_gen_input_gen = c.bind_input_gen;
     } else {
     G.stats.uav_plan_miss++;
     for (int slot = 0; slot < 15; slot++) { /* PS UAVs: tex idx<31 */
@@ -4947,6 +4966,8 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
     G.uav_plan_ps = (const void*)psh.get();
     G.uav_plan_gen = G.res_gen;
     G.uav_plan_valid = true;
+    G.uav_gen_ctx_uid = c.ctx_uid; /* phase405 */
+    G.uav_gen_input_gen = c.bind_input_gen;
     } /* phase379 !uav_plan_hit */
     }
     uint32_t used19 = 0;
