@@ -2304,3 +2304,6 @@ HARDER batch, NO IPA: strip ranges heap uninit alloc, counter striprangehot cens
 
 ## Phase 757 local status (2026-12-29)
 HARDER batch, NO IPA: census part2l split, counters census2lsplit + rawrecipehot census. No pass removed/merged/skipped, phase229/368-756 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase757_local.md.
+
+## Phase 758 local status (2026-12-29)
+HARDER batch, NO IPA: vertex descriptor key explicit length, counter vdkeylenhot census. No pass removed/merged/skipped, phase229/368-757 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase758_local.md.

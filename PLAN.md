@@ -3648,3 +3648,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 757 local (2026-12-29) - HARDER census part2l split, NO IPA
 - Census part2l 142 args split into part2l 72/72 and part2m 72/72 (70 carried + split counter pair), identical counters/order, before FORMAT-NIL limit. Identical verdicts/order, counter census2lsplit + parallel rawrecipehot integrated/reconciled, part2l 72/72 and part2m 74/74. No pass removed/merged/skipped, phase229/368-756 guarded, zero undos stay undone. Host PASS incl asserts, census part2l 142 split into part2l 72/72 and part2m 72/72, storage ~93.96GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase757_local.md.
+
+## Phase 758 local (2026-12-29) - HARDER vertex descriptor key explicit length, NO IPA
+- Vertex-descriptor cache key string was constructed from vd_buf via strlen scan though its length is known exactly (11, or 12 when n>=10, NUL at 11/12); assign with explicit length writes identical key bytes, identical descriptor-cache verdicts/order. Identical verdicts/order, counter vdkeylenhot census part2m fmt/args exact (76). No pass removed/merged/skipped, phase229/368-757 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (76), storage ~93.96GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase758_local.md.

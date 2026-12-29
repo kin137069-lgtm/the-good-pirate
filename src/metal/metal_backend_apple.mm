@@ -3795,7 +3795,7 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
                 else { vd_buf[10] = (char)('0' + n);
                     vd_buf[11] = 0; } }
             if (ac4_metal_vdkeyhot_local_nocopy(1)) st521.vdkeyhot_local_nocopy++; else st521.vdkeyhot_local_miss++; /*628*/
-            std::string vd_key(vd_buf);
+            std::string vd_key; if (ac4_metal_vdkeylenhot_local_nocopy(1)) st521.vdkeylenhot_local_nocopy++; else st521.vdkeylenhot_local_miss++; if (ac4_metal_vdkeylenhot_maybe(1)) vd_key.assign(vd_buf, n >= 10 ? 12 : 11); /*758 explicit len, was strlen*/
             if (ac4_metal_vtxfindhot_local_nocopy(1)) st521.vtxfindhot_local_nocopy++; else st521.vtxfindhot_local_miss++; auto vd_it = ac4_metal_vtx_find_maybe(g562.vtx_desc_cache.empty() ? 1 : 0) ? g562.vtx_desc_cache.find(vd_key) : g562.vtx_desc_cache.end(); /*702*/
             if (vd_it != g562.vtx_desc_cache.end()) {
                 st521.vtx_desc_hit++;
