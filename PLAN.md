@@ -3234,3 +3234,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 620 local (2026-12-29) - HARDER whole-game index FILE write, NO IPA
 - whole-game build wrote each of 10279 index lines through std::ofstream write/flush/close streambuf machinery -> fopen append/trunc + fwrite/fflush/fclose with identical bytes, modes and flush points, truncation fallback fprintf byte-identical to prior stream line. Identical verdicts/order, counter wgfilehotnc census part2i 80->82. No pass removed/merged/skipped, phase229/368-619 guarded, zero undos stay undone. Host PASS incl 3 asserts, census fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase620_local.md.
+
+## Phase 621 local (2026-12-29) - HARDER progress resume read_file first line, NO IPA
+- shader-build and whole-game resume each constructed std::ifstream + getline for one progress line -> read_file (phase616 fopen/fread) truncated at first newline, identical first line (missing file = empty as ifstream gave) and identical sscanf resume verdicts. Identical verdicts/order, counter progreadhotnc census part2i 82->84. No pass removed/merged/skipped, phase229/368-620 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase621_local.md.

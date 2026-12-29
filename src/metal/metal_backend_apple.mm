@@ -14189,6 +14189,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     if (ac4_metal_shnamehot_local_nocopy(n > 0)) st524.shnamehot_local_nocopy++; else st524.shnamehot_local_miss++; /*602*/
     if (ac4_metal_buildnamehot_local_nocopy(n > 0)) st524.buildnamehot_local_nocopy++; else st524.buildnamehot_local_miss++; /*610*/
     if (ac4_metal_buildsuffixhot_local_nocopy(n > 0)) st524.buildsuffixhot_local_nocopy++; else st524.buildsuffixhot_local_miss++; /*619*/
+    if (ac4_metal_progreadhot_local_nocopy(n > 0)) st524.progreadhot_local_nocopy++; else st524.progreadhot_local_miss++; /*621*/
     std::string p601; p601.reserve(g570.msl_dir.size() + 32); /*601 reused ident path*/
     for (NSString *f in msl) {
         const char *b = f.UTF8String; /*477 suffix via cstr*/
@@ -14230,8 +14231,9 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     std::string prog_tmp611 = prog_path + ".tmp"; /*611 once*/
     uint32_t start = 0, ok0 = 0, fail0 = 0, cs_ok0 = 0, cs_fail0 = 0;
     if (!g570.archive_path.empty()) {
-        std::ifstream in(prog_path);
-        std::string line; std::getline(in, line);
+        std::string line = read_file(prog_path); /*621 was ifstream+getline*/
+        { size_t nl621 = line.find('\n');
+          if (nl621 != std::string::npos) line.resize(nl621); }
         unsigned long long idr = 0; uint32_t nr = 0;
         /* Round26: resume proof is the archive, not the
          * progress file alone. A deleted/corrupt-removed
@@ -14413,6 +14415,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
     if (ac4_metal_wholegamehot_local_nocopy(progress != nullptr)) g564.stats.wholegamehot_local_nocopy++; else g564.stats.wholegamehot_local_miss++;
     if (ac4_metal_wgindexhot_local_nocopy(progress != nullptr)) g564.stats.wgindexhot_local_nocopy++; else g564.stats.wgindexhot_local_miss++; /*603*/
     if (ac4_metal_wgfilehot_local_nocopy(progress != nullptr)) g564.stats.wgfilehot_local_nocopy++; else g564.stats.wgfilehot_local_miss++; /*620*/
+    if (ac4_metal_progreadhot_local_nocopy(progress != nullptr)) g564.stats.progreadhot_local_nocopy++; else g564.stats.progreadhot_local_miss++; /*621*/
     if (ac4_metal_progtmphot_local_nocopy(progress != nullptr)) g564.stats.progtmphot_local_nocopy++; else g564.stats.progtmphot_local_miss++; /*611*/
     auto &st524 = g564.stats; /* phase524 */
     if (!g564.inited || !g564.device) return 0;
@@ -14422,8 +14425,9 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
     if (!resident_only && !g564.archive_path.empty()) {
         prog_path = g564.archive_path + ".wholegame116-progress";
         index_path = g564.archive_path + ".wholegame116-index";
-        std::ifstream in(prog_path); std::string line;
-        std::getline(in, line);
+        std::string line = read_file(prog_path); /*621*/
+        { size_t nl621 = line.find('\n');
+          if (nl621 != std::string::npos) line.resize(nl621); }
         unsigned d = 0, t = 0;
         if (sscanf(line.c_str(), "v116 tex_done=%u tex_total=%u",
                    &d, &t) == 2 && t && d <= t) {
