@@ -4392,10 +4392,11 @@ NSUInteger buf_view_offset(Ac4MetalHandle h, id<MTLBuffer> b) {
  * clear + meta restore, the only vector mutations. */
 const uint32_t *ensure_class_masks(const ResPtr &sh) {
     if (!sh) return nullptr;
+    auto &st489 = G.stats; /* phase489 */
     if (ac4_metal_derived_cache_hit(sh->class_mask_valid)) {
-        G.stats.class_mask_cache_hits++;
+        st489.class_mask_cache_hits++;
         return sh->class_slot_mask; }
-    G.stats.class_mask_cache_miss++;
+    st489.class_mask_cache_miss++;
     const std::vector<int> *vecs[6] = {
         &sh->depth_tex_slots, &sh->cmp_sampler_slots,
         &sh->tex3d_tex_slots, &sh->ms_tex_slots,
@@ -4410,17 +4411,26 @@ const uint32_t *ensure_class_masks(const ResPtr &sh) {
     return sh->class_slot_mask;
 }
 bool class_tex_owned(const ResPtr &sh, int slot) {
+    /* phase489: mask words locals once; placeholder
+     * existence still read fresh only on mask hit,
+     * exact prior short-circuit order. */
+    auto &st489 = G.stats;
+    if (ac4_metal_classbind_local_nocopy(sh != nullptr))
+        st489.classbind_local_nocopy++;
+    else st489.classbind_local_miss++;
     if (!sh || sh->placeholder) return false;
     const uint32_t *m = ensure_class_masks(sh);
-    if (ac4_metal_class_mask_has(m[0], slot) && G.placeholder_depth_tex)
+    uint32_t m0_489 = m[0], m2_489 = m[2], m3_489 = m[3],
+             m4_489 = m[4], m5_489 = m[5];
+    if (ac4_metal_class_mask_has(m0_489, slot) && G.placeholder_depth_tex)
         return true;
-    if (ac4_metal_class_mask_has(m[2], slot) && G.placeholder_tex3d)
+    if (ac4_metal_class_mask_has(m2_489, slot) && G.placeholder_tex3d)
         return true;
-    if (ac4_metal_class_mask_has(m[3], slot) && G.placeholder_ms_tex)
+    if (ac4_metal_class_mask_has(m3_489, slot) && G.placeholder_ms_tex)
         return true;
-    if (ac4_metal_class_mask_has(m[4], slot) && G.placeholder_cube_tex)
+    if (ac4_metal_class_mask_has(m4_489, slot) && G.placeholder_cube_tex)
         return true;
-    if (ac4_metal_class_mask_has(m[5], slot) && G.placeholder_array_tex)
+    if (ac4_metal_class_mask_has(m5_489, slot) && G.placeholder_array_tex)
         return true;
     return false;
 }
@@ -4806,7 +4816,8 @@ MTLPrimitiveType primitive_type(uint32_t topo) { /* D3D11_PRIMITIVE_TOPOLOGY */
     }
 }
 bool gs_hs_ds_bound(Ctx &c) {
-    return c.shader[AC4_STAGE_GS] || c.shader[AC4_STAGE_HS] || c.shader[AC4_STAGE_DS];
+    const Ac4MetalHandle *sh489 = c.shader; /* phase489 row local */
+    return sh489[AC4_STAGE_GS] || sh489[AC4_STAGE_HS] || sh489[AC4_STAGE_DS];
 }
 /* Phase77 verdict/class helpers. tex_class_ok: guest texture type
  * matches the shader-declared class (0=ms 1=cube 2=array 3=3d). */
@@ -4832,12 +4843,13 @@ id<MTLTexture> class_placeholder(int cls) {
     }
 }
 void count_class_bind(int cls, bool guest_present) {
-    if (guest_present) G.stats.wrong_class_binds++;
+    auto &st489 = G.stats; /* phase489 */
+    if (guest_present) st489.wrong_class_binds++;
     switch (cls) {
-    case 0: G.stats.ph_ms++; break;
-    case 1: G.stats.ph_cube++; break;
-    case 2: G.stats.ph_array++; break;
-    default: G.stats.ph_tex3d++; break;
+    case 0: st489.ph_ms++; break;
+    case 1: st489.ph_cube++; break;
+    case 2: st489.ph_array++; break;
+    default: st489.ph_tex3d++; break;
     }
 }
 /* Phase77: guest byte lengths of structured/raw SRV (16+slot) and
