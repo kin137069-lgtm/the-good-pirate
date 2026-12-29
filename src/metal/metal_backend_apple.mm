@@ -14864,16 +14864,23 @@ void ac4_metal_memory_pressure(int level) {
     { uint64_t done = g564.cb_done_upto.load();
       auto &ovf496 = g564.ovf_chunks; /* phase496 */
       uint64_t csn496 = g564.commit_seq_next;
-      for (size_t i = 0; i < ovf496.size();) {
-          auto &ch = ovf496[i];
-          uint64_t ch_gen496 = ch.gen;
-          if (ch_gen496 < csn496 && ch_gen496 <= done) {
-              freed += ch.cap; g564.ovf_live_bytes -=
-                  std::min(g564.ovf_live_bytes, (uint64_t)ch.cap);
-              ovf496.erase(ovf496.begin() + i);
+      /* phase655: single-pass compaction, was erase(begin+i)
+       * shifting the tail per freed chunk (O(n^2)); survivors
+       * keep exact order, freed/membership counts identical. */
+      if (ac4_metal_ovfcompacthot_local_nocopy(1)) st524.ovfcompacthot_local_nocopy++; else st524.ovfcompacthot_local_miss++;
+      size_t w655 = 0, n655 = ovf496.size();
+      for (size_t i = 0; i < n655; i++) {
+          uint64_t ch_gen496 = ovf496[i].gen;
+          if (!ac4_metal_ovf_chunk_keep(ch_gen496, csn496, done)) {
+              freed += ovf496[i].cap; g564.ovf_live_bytes -=
+                  std::min(g564.ovf_live_bytes,
+                           (uint64_t)ovf496[i].cap);
               g564.ovf_membership_gen++; /* phase377 */
-          } else i++;
-      } }
+          } else {
+              if (w655 != i) ovf496[w655] = ovf496[i];
+              w655++; }
+      }
+      ovf496.resize(w655); }
     for (auto &kv : g564.res) {
         ResPtr &r = kv.second;
         size_t stag478 = r ? r->map_staging.capacity() : 0; /*478*/

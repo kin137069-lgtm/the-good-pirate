@@ -4640,5 +4640,10 @@ int main(void){
  assert(ac4_metal_census2jarghot_local_nocopy(1)==1);
  assert(ac4_metal_census2jarghot_local_nocopy(0)==0);
  assert(ac4_metal_census2jarghot_local_nocopy(2)==1);
+ /* phase655: ovfcompacthot exact */
+ assert(ac4_metal_ovf_chunk_keep(5,10,5)==0);
+ assert(ac4_metal_ovf_chunk_keep(10,10,99)==1);
+ assert(ac4_metal_ovf_chunk_keep(5,10,4)==1);
+ assert(ac4_metal_ovfcompacthot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

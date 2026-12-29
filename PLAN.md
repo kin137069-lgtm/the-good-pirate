@@ -3336,3 +3336,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 654 local (2026-12-29) - HARDER census part2j arg bug fix, NO IPA
 - phase653 split left a stray ), closing AC4Log before the census2isplit args, so part2j fmt had 76 conversions but only 74 args passed (values fell into a comma expression, FORMAT-NIL/UB risk exactly as 1.21) -> stray paren removed, all part2j args now inside the call, identical counters/order. Identical verdicts/order, counter census2jarghotnc census part2j 76->78. No pass removed/merged/skipped, phase229/368-653 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase654_local.md.
+
+## Phase 655 local (2026-12-29) - HARDER ovf chunk single-pass compaction, NO IPA
+- memory-pressure ovf chunk free erased vector element i per freed chunk, shifting the tail each time O(n^2) -> single-pass write-index compaction, survivors keep exact order, freed bytes and membership-gen increments identical. Identical verdicts/order, counter ovfcompacthotnc census part2j 78->80. No pass removed/merged/skipped, phase229/368-654 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase655_local.md.
