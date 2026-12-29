@@ -2925,3 +2925,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 519 local (2026-12-29) - HARDER rt-tex-of hot locals, NO IPA
 - rt_tex_of G.stats x6 re-walks per draw-target resolve outside phase370/428 scope, no handler/lambda in scope -> locals once, identical verdicts/order, counter rthotnc part2f 90->92. No pass removed/merged/skipped, phase229/368-518 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase519_local.md.
+
+## Phase 520 local (2026-12-29) - HARDER effective-rt hot locals, NO IPA
+- effective_rt G.stats x7 re-walks per pass target resolve outside phase364/387/407 scope, no handler/lambda in scope -> locals once, identical verdicts/order, counter effrthotnc part2f 92->94. No pass removed/merged/skipped, phase229/368-519 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase520_local.md.

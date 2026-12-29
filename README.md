@@ -1581,3 +1581,6 @@ HARDER batch, NO IPA: create-state remaining hot locals, counter statehotnc part
 
 ## Phase 519 local status (2026-12-29)
 HARDER batch, NO IPA: rt-tex-of hot locals, counter rthotnc part2f. No pass removed/merged/skipped, phase229/368-518 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase519_local.md.
+
+## Phase 520 local status (2026-12-29)
+HARDER batch, NO IPA: effective-rt hot locals, counter effrthotnc part2f. No pass removed/merged/skipped, phase229/368-519 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase520_local.md.

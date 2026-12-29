@@ -3517,6 +3517,10 @@ id<MTLTexture> rt_tex_of(Ctx &c, int slot, Ac4MetalHandle h) {
         ? (ur->tex ? ur->tex : (uo ? uo->tex : nil)) : ur->tex;
 }
 EffRT effective_rt(Ctx &c) {
+    auto &st520 = G.stats; /* phase520 */
+    if (ac4_metal_effrthot_local_nocopy(1))
+        st520.effrthot_local_nocopy++;
+    else st520.effrthot_local_miss++;
     /* Phase387 eff-RT plan skip (see header): identical
      * ctx/targets/cache/derived-tex inputs + res_gen =
      * identical EffRT, repeat census replayed. Derived
@@ -3531,8 +3535,8 @@ EffRT effective_rt(Ctx &c) {
           G.eff_plan_ctx_uid == c.ctx_uid,
           G.eff_gen_input_gen == c.rt_input_gen,
           G.eff_plan_gen, G.res_gen);
-      if (eff_gen_hit) G.stats.eff_gen_skip++;
-      else G.stats.eff_gen_miss++;
+      if (eff_gen_hit) st520.eff_gen_skip++;
+      else st520.eff_gen_miss++;
       bool same387 = eff_gen_hit || (G.eff_plan_valid &&
           G.eff_plan_ctx_uid == c.ctx_uid &&
           G.eff_plan_nrtv == nrtv387 &&
@@ -3565,12 +3569,12 @@ EffRT effective_rt(Ctx &c) {
       }
       if (ac4_metal_eff_plan_hit(G.eff_plan_valid, same387,
               G.eff_plan_gen, G.res_gen)) {
-          G.stats.eff_plan_skip++;
+          st520.eff_plan_skip++;
           /* phase407: inputs proven identical; refresh
            * identity so the next draw gen-hits. */
           G.eff_gen_input_gen = c.rt_input_gen;
-          G.stats.rt_res_cache_hits += G.eff_plan_replay[0];
-          G.stats.eff_tex_reuse += G.eff_plan_replay[1];
+          st520.rt_res_cache_hits += G.eff_plan_replay[0];
+          st520.eff_tex_reuse += G.eff_plan_replay[1];
           EffRT e; e.nrtv = G.eff_plan_nrtv;
           e.dsv = G.eff_plan_dsv; e.fallback = false;
           for (int i = 0; i < 8; i++) {
@@ -3579,7 +3583,7 @@ EffRT effective_rt(Ctx &c) {
           e.ds_tex = G.eff_plan_ds_tex;
           return e;
       }
-      G.stats.eff_plan_miss++;
+      st520.eff_plan_miss++;
     }
     EffRT e; e.nrtv = std::min(c.nrtv, 8u); e.dsv = c.dsv;
     for (uint32_t i = 0; i < 8; i++) e.rtv[i] = c.rtv[i];
@@ -3593,7 +3597,7 @@ EffRT effective_rt(Ctx &c) {
     if (e.dsv) { id<MTLTexture> t = rt_tex_of(c, 8, e.dsv);
         e.ds_tex = t; /* phase370 */
         any_ds = t && is_depth_fmt((uint32_t)t.pixelFormat); }
-    if (e.nrtv || e.dsv) G.stats.eff_tex_reuse++; /* phase364 */
+    if (e.nrtv || e.dsv) st520.eff_tex_reuse++; /* phase364 */
     if (!any_color && !any_ds && G.swapchain_h) {
         id<MTLTexture> t = tex_of(G.swapchain_h);
         if (t && is_color_rt_fmt((uint32_t)t.pixelFormat)) {
