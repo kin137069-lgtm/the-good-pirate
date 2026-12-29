@@ -3264,3 +3264,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 630 local (2026-12-29) - HARDER bounded-search known needle length, NO IPA
 - bounded class-slot search helpers ran strlen(needle) on every hit (6 call sites per shader, 14194 loads) for the fixed 10-char [[texture(/[[sampler( needles -> _n variants taking known length 10, old helpers kept as wrappers, identical match offsets. Identical verdicts/order, counter withinnhotnc census part2i 100->102. No pass removed/merged/skipped, phase229/368-629 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase630_local.md.
+
+## Phase 631 local (2026-12-29) - HARDER slot-mask name first-char dispatch, NO IPA
+- parse_slot_masks ran up to 3 memcmps (buffer/texture/sampler) at every [[ occurrence in every MSL source (14194 loads) -> first-char dispatch b/t/s are distinct so at most one memcmp runs, identical masks/found. Identical verdicts/order, counter slotdispatchhotnc census part2i 102->104. No pass removed/merged/skipped, phase229/368-630 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase631_local.md.

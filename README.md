@@ -1920,3 +1920,6 @@ HARDER batch, NO IPA: shader-load find explicit lengths, counter findlenhotnc ce
 
 ## Phase 630 local status (2026-12-29)
 HARDER batch, NO IPA: bounded-search known needle length, counter withinnhotnc census. No pass removed/merged/skipped, phase229/368-629 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase630_local.md.
+
+## Phase 631 local status (2026-12-29)
+HARDER batch, NO IPA: slot-mask name first-char dispatch, counter slotdispatchhotnc census. No pass removed/merged/skipped, phase229/368-630 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase631_local.md.

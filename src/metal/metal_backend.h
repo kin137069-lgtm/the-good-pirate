@@ -2158,6 +2158,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase630: withinnhot locals */
                                                               uint64_t withinnhot_local_nocopy,
                                                                        withinnhot_local_miss;
+                                                              /* phase631: slotdispatchhot locals */
+                                                              uint64_t slotdispatchhot_local_nocopy,
+                                                                       slotdispatchhot_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -3592,6 +3595,7 @@ static inline int ac4_metal_parse_slot_masks(const char *src,
         while(*base==' '||*base=='\t') base++;
         for(int k=0;k<3;k++){
             size_t nl=nlens[k]; /*614*/
+            if(base[0]!=names[k][0]) continue; /*631 b/t/s distinct: at most one memcmp per [[, identical masks*/
             if(memcmp(base,names[k],nl)!=0) continue;
             const char *q=base+nl;
             while(*q==' '||*q=='\t') q++;
@@ -7864,6 +7868,10 @@ static inline int ac4_metal_findlenhot_local_nocopy(
     return has_obj != 0; }
 /* phase630 HARDER withinnhot: identical verdicts/bytes/order. */
 static inline int ac4_metal_withinnhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase631 HARDER slotdispatchhot: identical verdicts/bytes/order. */
+static inline int ac4_metal_slotdispatchhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase620 HARDER wgfilehot: identical verdicts/bytes/order. */

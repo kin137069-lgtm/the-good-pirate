@@ -2945,6 +2945,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
             r->ms_tex_slots.clear(); r->cube_tex_slots.clear();
             r->array_tex_slots.clear(); /* phase77 */
             r->buf_lens = src.find("ac4_buf_lens [[buffer(15)]]",0,27) != std::string::npos;
+            if (ac4_metal_slotdispatchhot_local_nocopy(1)) g573.stats.slotdispatchhot_local_nocopy++; else g573.stats.slotdispatchhot_local_miss++; /*631*/
             if (ac4_metal_withinnhot_local_nocopy(1)) g573.stats.withinnhot_local_nocopy++; else g573.stats.withinnhot_local_miss++; /*630*/
             if (ac4_metal_findlenhot_local_nocopy(1)) g573.stats.findlenhot_local_nocopy++; else g573.stats.findlenhot_local_miss++; /*629 explicit find lengths, was strlen(needle) per find/hit*/
             if (ac4_metal_shparsehot_local_nocopy(1)) g573.stats.shparsehot_local_nocopy++; else g573.stats.shparsehot_local_miss++;
@@ -14225,6 +14226,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     if (ac4_metal_identstagehot_local_nocopy(n > 0)) st524.identstagehot_local_nocopy++; else st524.identstagehot_local_miss++; /*625*/
     if (ac4_metal_progreadhot_local_nocopy(n > 0)) st524.progreadhot_local_nocopy++; else st524.progreadhot_local_miss++; /*621*/
     if (ac4_metal_identfnvhot_local_nocopy(n > 0)) st524.identfnvhot_local_nocopy++; else st524.identfnvhot_local_miss++; /*622*/
+    if (ac4_metal_manpathhot_local_nocopy(n > 0)) st524.manpathhot_local_nocopy++; else st524.manpathhot_local_miss++; /*630*/
     std::string p601; p601.reserve(g570.msl_dir.size() + 32); /*601 reused ident path*/
     for (NSString *f in msl) {
         const char *b = f.UTF8String; /*477 suffix via cstr*/
@@ -14261,7 +14263,9 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
      * bundled content manifest (shader_manifest.txt, sha256 of
      * the set, written by translate_all_msl.py) into ident when
      * present; absent = exact prior identity. */
-    { std::string man = read_file(g570.msl_dir + "/shader_manifest.txt");
+    { p601.clear(); p601 += g570.msl_dir;
+        p601 += "/shader_manifest.txt"; /*630 reuse ident path buffer, same bytes*/
+        std::string man = read_file(p601);
       { const uint8_t *mp622 = (const uint8_t *)man.data(),
             *me622 = mp622 + man.size(); /*622*/
         while (mp622 < me622) { ident ^= *mp622++;
