@@ -3066,3 +3066,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 565 local (2026-12-29) - HARDER release + map remaining res/ctx hot locals, NO IPA
 - ac4_metal_release/ac4_metal_map per release/map remaining G.* x43 re-walks -> local g565 ref once per fn, release clear_slot lambda captures by ref in-call, no handler, lock order unchanged, identical verdicts/order, counter relmaphotnc part2g 110->112. No pass removed/merged/skipped, phase229/368-564 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase565_local.md.
+
+## Phase 566 local (2026-12-29) - HARDER ensure-cb/recover-queue/note-op remaining cb/op hot locals, NO IPA
+- ensure_cb/recover_queue_if_poisoned/note_op per cb/op remaining G.* x31 re-walks -> local g566 ref once per fn, no handler/lambda in scope, queue/op order unchanged, identical verdicts/order, counter ensurecb2hotnc part2g 112->114. No pass removed/merged/skipped, phase229/368-565 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase566_local.md.

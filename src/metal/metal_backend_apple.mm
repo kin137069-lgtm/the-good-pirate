@@ -1707,20 +1707,22 @@ bool quarantined(uint64_t key) {
 }
 void note_op(uint32_t kind, uint32_t a, uint32_t b,
              uint32_t n = 0, uint32_t vbmin = 0) {
-    auto &st525 = G.stats; /* phase525 */
+    auto &g566 = G; /* phase566: refs once */
+    if (ac4_metal_ensurecb2hot_local_nocopy(kind != 0)) g566.stats.ensurecb2hot_local_nocopy++; else g566.stats.ensurecb2hot_local_miss++;
+    auto &st525 = g566.stats; /* phase525 */
     /* phase106: was memmove of 1023 entries on every op once
      * full (~1000 draws/frame); circular overwrite instead.
      * Phase121: n/vbmin name the faulting draw shape. */
     /* phase470: op_n/op_head locals (was 2x/3x). */
-    const uint32_t op_n470 = G.op_n;
-    const uint32_t op_head470 = G.op_head;
+    const uint32_t op_n470 = g566.op_n;
+    const uint32_t op_head470 = g566.op_head;
     if (op_n470 < 1024) {
-        G.op_ring[(op_head470 + op_n470) & 1023] =
+        g566.op_ring[(op_head470 + op_n470) & 1023] =
             {kind,a,b,n,vbmin};
-        G.op_n = op_n470 + 1;
+        g566.op_n = op_n470 + 1;
     } else {
-        G.op_ring[op_head470] = {kind,a,b,n,vbmin};
-        G.op_head = (op_head470 + 1) & 1023;
+        g566.op_ring[op_head470] = {kind,a,b,n,vbmin};
+        g566.op_head = (op_head470 + 1) & 1023;
         st525.op_ring_wraps++;
     }
 }
@@ -1736,35 +1738,39 @@ void maybe_commit_segment() {
     return;
 }
 void recover_queue_if_poisoned() {
-    auto &st525 = G.stats; /* phase525 */
-    const bool poisoned470 = G.queue_poisoned.exchange(0);
-    id<MTLDevice> dev470 = G.device; /* phase470 */
+    auto &g566 = G; /* phase566: refs once */
+    if (ac4_metal_ensurecb2hot_local_nocopy(1)) g566.stats.ensurecb2hot_local_nocopy++; else g566.stats.ensurecb2hot_local_miss++;
+    auto &st525 = g566.stats; /* phase525 */
+    const bool poisoned470 = g566.queue_poisoned.exchange(0);
+    id<MTLDevice> dev470 = g566.device; /* phase470 */
     if (poisoned470 && dev470) {
-        end_encoders(); G.cb = nil; G.seg_passes = 0; G.op_n = 0;
-        G.queue = [dev470 newCommandQueue];
-        G.queue_gen.fetch_add(1);
+        end_encoders(); g566.cb = nil; g566.seg_passes = 0; g566.op_n = 0;
+        g566.queue = [dev470 newCommandQueue];
+        g566.queue_gen.fetch_add(1);
         fprintf(stderr, "[ac4-metal] command queue recreated after "
                 "cb error presents=%llu err=%llu gen=%llu\n",
                 (unsigned long long)st525.presents,
-                (unsigned long long)G.cb_errors.load(),
-                (unsigned long long)G.queue_gen.load());
+                (unsigned long long)g566.cb_errors.load(),
+                (unsigned long long)g566.queue_gen.load());
     }
 }
 id<MTLCommandBuffer> ensure_cb() {
-    auto &st511 = G.stats; /* phase511 */
-    auto &cb545 = G.cb;
-    auto &queue545 = G.queue;
-    auto &cb_snap_passes545 = G.cb_snap_passes;
-    auto &cb_snap_draws545 = G.cb_snap_draws;
-    auto &cb_snap_indices545 = G.cb_snap_indices;
-    auto &cb_snap_dispatch545 = G.cb_snap_dispatch;
-    auto &cb_snap_copy545 = G.cb_snap_copy;
-    auto &cb_snap_attach545 = G.cb_snap_attach;
-    auto &cb_snap_binds545 = G.cb_snap_binds;
-    auto &cb_snap_maps545 = G.cb_snap_maps;
-    auto &cb_snap_ring545 = G.cb_snap_ring;
-    auto &cb_snap_passpix545 = G.cb_snap_passpix;
-    auto &op_n545 = G.op_n;
+    auto &g566 = G; /* phase566: refs once */
+    if (ac4_metal_ensurecb2hot_local_nocopy(1)) g566.stats.ensurecb2hot_local_nocopy++; else g566.stats.ensurecb2hot_local_miss++;
+    auto &st511 = g566.stats; /* phase511 */
+    auto &cb545 = g566.cb;
+    auto &queue545 = g566.queue;
+    auto &cb_snap_passes545 = g566.cb_snap_passes;
+    auto &cb_snap_draws545 = g566.cb_snap_draws;
+    auto &cb_snap_indices545 = g566.cb_snap_indices;
+    auto &cb_snap_dispatch545 = g566.cb_snap_dispatch;
+    auto &cb_snap_copy545 = g566.cb_snap_copy;
+    auto &cb_snap_attach545 = g566.cb_snap_attach;
+    auto &cb_snap_binds545 = g566.cb_snap_binds;
+    auto &cb_snap_maps545 = g566.cb_snap_maps;
+    auto &cb_snap_ring545 = g566.cb_snap_ring;
+    auto &cb_snap_passpix545 = g566.cb_snap_passpix;
+    auto &op_n545 = g566.op_n;
     if (ac4_metal_ensureflushhot_local_nocopy(cb545 != nil || queue545 != nil))
         st511.ensureflushhot_local_nocopy++;
     else st511.ensureflushhot_local_miss++;
