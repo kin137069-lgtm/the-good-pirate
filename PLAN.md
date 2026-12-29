@@ -2889,3 +2889,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 507 local (2026-12-29) - HARDER end-encoders remaining hot locals, NO IPA
 - end_encoders remaining G.stats x25 re-walks per pass end outside phase468 scope, no completion handler in scope -> locals once, identical verdicts/order, counter endenchotnc part2e 138->140. No pass removed/merged/skipped, phase229/368-506 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase507_local.md.
+
+## Phase 508 local (2026-12-29) - HARDER census part2e split, NO IPA
+- Census part2e 140 format args approaching 159 FORMAT-NIL (1.21/phase414) -> split at cmdrecnc into 2e70/2f70 identical counters/order logging only, new counters in 2f, part2d 150 untouched. No pass removed/merged/skipped, phase229/368-507 guarded, zero undos stay undone. Host PASS incl 3 asserts, census 2e70/2f70 fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase508_local.md.

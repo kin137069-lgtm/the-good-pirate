@@ -6809,6 +6809,13 @@ static inline int ac4_metal_replayhot_local_nocopy(
 static inline int ac4_metal_endenchot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
+/* phase508 HARDER census part2e split: part2e reached 140 format
+ * args, approaching the 159 that returned FORMAT-NIL in 1.21
+ * (phase414); split at cmdrecnc into 2e70/2f70, identical
+ * counters/order, logging only, new counters land in 2f. */
+static inline int ac4_metal_census2e_split_needed(
+        int fmt_args){
+    return fmt_args > 100; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

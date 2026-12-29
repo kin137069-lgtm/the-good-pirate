@@ -1545,3 +1545,6 @@ HARDER batch, NO IPA: replay hot locals, counter replayhotnc part2e. No pass rem
 
 ## Phase 507 local status (2026-12-29)
 HARDER batch, NO IPA: end-encoders remaining hot locals, counter endenchotnc part2e. No pass removed/merged/skipped, phase229/368-506 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase507_local.md.
+
+## Phase 508 local status (2026-12-29)
+HARDER batch, NO IPA: census part2e split into 2e70/2f70 logging only. No pass removed/merged/skipped, phase229/368-507 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase508_local.md.
