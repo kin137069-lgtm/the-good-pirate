@@ -12412,7 +12412,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
          * uploaded a top-left crop at original pitch (zoomed
          * wrong content). Nearest-downsample uncompressed subs
          * to the downgraded size instead. */
-        std::vector<uint8_t> down;
+        std::unique_ptr<uint8_t[]> down; size_t down755sz = 0; if (ac4_metal_downsamplehot_local_nocopy(1)) st516.downsamplehot_local_nocopy++; else st516.downsamplehot_local_miss++; /*755*/
         const void *up_data = subs[sub].data;
         uint32_t up_pitch = pitch;
         if (budget_downgrade && !blk) {
@@ -12422,7 +12422,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
             if ((bpp==1||bpp==2||bpp==4||bpp==8||bpp==16) &&
                 (sw > mw || sh > mh) &&
                 subs[sub].bytes >= (size_t)pitch*(sh-1)+(size_t)sw*bpp) {
-                down.resize((size_t)mw*mh*bpp);
+                down755sz = (size_t)mw*mh*bpp; if (ac4_metal_downsamplehot_maybe(1)) down.reset(new uint8_t[down755sz]); /*755 pixels overwrite all*/
                 const uint8_t *srcp = (const uint8_t *)subs[sub].data;
                 for (uint32_t y = 0; y < mh; y++) {
                     uint32_t sy = (uint32_t)(((uint64_t)y*2+1)*sh/(2*mh));
@@ -12430,23 +12430,23 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                     for (uint32_t x = 0; x < mw; x++) {
                         uint32_t sx = (uint32_t)(((uint64_t)x*2+1)*sw/(2*mw));
                         if (sx >= sw) sx = sw-1;
-                        memcpy(down.data()+((size_t)y*mw+x)*bpp,
+                        memcpy(down.get()+((size_t)y*mw+x)*bpp,
                                srcp+(size_t)sy*pitch+(size_t)sx*bpp, bpp);
                     }
                 }
-                up_data = down.data(); up_pitch = mw*bpp;
+                up_data = down.get(); up_pitch = mw*bpp;
             }
         }
         /* phase133: declared image bytes bound by the
          * validated sub span / downsampled buffer size. */
         size_t init_image_bytes = (size_t)ac4_metal_init_image_bytes(
-            down.empty()
+            down755sz == 0
                 ? (uint64_t)(subs[sub].slice_pitch ? subs[sub].slice_pitch
                              : blk ? pitch * ((mh + blk - 1) / blk)
                                    : pitch * mh)
                 : (uint64_t)up_pitch * mh,
-            down.empty() ? (uint64_t)subs[sub].bytes
-                         : (uint64_t)down.size());
+            down755sz == 0 ? (uint64_t)subs[sub].bytes
+                         : (uint64_t)down755sz);
         @try {
         [r->tex replaceRegion:MTLRegionMake2D(0, 0, mw, mh)
                   mipmapLevel:mip slice:slice withBytes:up_data

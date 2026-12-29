@@ -2295,3 +2295,6 @@ HARDER batch, NO IPA: clear-UAV staging uninit alloc, counter uavstage2hot censu
 
 ## Phase 754 local status (2026-12-29)
 HARDER batch, NO IPA: ASTC grey placeholder buf uninit alloc, counter greybufhot census. No pass removed/merged/skipped, phase229/368-753 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase754_local.md.
+
+## Phase 755 local status (2026-12-29)
+HARDER batch, NO IPA: budget downsample buf uninit alloc, counter downsamplehot census. No pass removed/merged/skipped, phase229/368-754 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase755_local.md.
