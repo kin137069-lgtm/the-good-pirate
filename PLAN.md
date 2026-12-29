@@ -3909,3 +3909,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 844 local (2026-12-29) - HARDER census part2n split, NO IPA
 - Census part2n 170 args split into part2n 86/86 and part2o 86/86 (84 carried + split counter pair), identical counters/order, over FORMAT-NIL limit fixed first -> via header verdict. Identical verdicts/order, counter census2nsplit census part2n 170 split into part2n 86/86 and part2o 86/86. No pass removed/merged/skipped, phase229/368-843 guarded, zero undos stay undone. Host PASS incl asserts, census part2n 170 split into part2n 86/86 and part2o 86/86, storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase844_local.md.
+
+## Phase 845 local (2026-12-29) - HARDER tg assign, NO IPA
+- shader thread-group meta store used insert_or_assign per shader (operator[] assignment stores the identical tg array under the identical fnv key, identical tg_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter tgassignhot census part2o fmt/args exact (88). No pass removed/merged/skipped, phase229/368-844 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (88), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase845_local.md.
