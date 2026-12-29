@@ -5984,6 +5984,10 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
 }
 id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         const ResPtr &vs_in, const ResPtr &ps_in, const EffRT &eff_in) {
+    auto &st505 = G.stats; /* phase505 */
+    if (ac4_metal_pipectx_local_nocopy(vs_in != nullptr))
+        st505.pipectx_local_nocopy++;
+    else st505.pipectx_local_miss++;
     const ResPtr &vs = vs_in; /* round3 hoist */
     const ResPtr &ps = ps_in;
     /* phase384: last-PSO plan (see header). Identical
@@ -6019,8 +6023,8 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
               G.pso_gen_vb_input_gen == c.vb_input_gen,
               G.pso_gen_rt_input_gen == c.rt_input_gen,
               G.pso_plan_gen, G.res_gen);
-      if (pso_gen_hit) G.stats.pso_gen_skip++;
-      else G.stats.pso_gen_miss++;
+      if (pso_gen_hit) st505.pso_gen_skip++;
+      else st505.pso_gen_miss++;
       if (!pso_gen_hit && pso_same && G.pso_plan_layout_res)
           for (int i = 0; i < 16; i++)
               if (G.pso_plan_strides[i] != c.vb[i].stride) {
@@ -6032,20 +6036,20 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
                   pso_same = false; break; }
       if (ac4_metal_pso_plan_hit(G.pso_plan_valid, pso_same,
               G.pso_plan_gen, G.res_gen)) {
-          G.stats.pso_plan_skip++;
+          st505.pso_plan_skip++;
           /* phase409: inputs proven identical; refresh
            * gens so the next draw gen-hits. */
           G.pso_gen_vb_input_gen = c.vb_input_gen;
           G.pso_gen_rt_input_gen = c.rt_input_gen;
-          G.stats.res_cache_hits += G.pso_plan_replay[0];
-          G.stats.eff_hash_cache_hits += G.pso_plan_replay[1];
-          G.stats.stride_zero += G.pso_plan_replay[2];
-          G.stats.stride_big += G.pso_plan_replay[3];
-          G.stats.stride_lt_need += G.pso_plan_replay[4];
-          G.stats.pipe_cache_hits += G.pso_plan_replay[5];
+          st505.res_cache_hits += G.pso_plan_replay[0];
+          st505.eff_hash_cache_hits += G.pso_plan_replay[1];
+          st505.stride_zero += G.pso_plan_replay[2];
+          st505.stride_big += G.pso_plan_replay[3];
+          st505.stride_lt_need += G.pso_plan_replay[4];
+          st505.pipe_cache_hits += G.pso_plan_replay[5];
           return G.pso_plan_pso;
       }
-      G.stats.pso_plan_miss++; }
+      st505.pso_plan_miss++; }
     auto pso_finish = [&](id<MTLRenderPipelineState> p)
             -> id<MTLRenderPipelineState> {
         /* phase384 fill: only a repeatable exact state. */
@@ -6102,11 +6106,11 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     const ResPtr *layout_p; /* phase446 slot */
     if (ac4_metal_pso_res_cached(c.layout_res_h,
             c.layout)) {
-        G.stats.pso_res_nocopy++;
-        G.stats.res_cache_hits++;
+        st505.pso_res_nocopy++;
+        st505.res_cache_hits++;
         layout_p = &c.layout_res;
     } else {
-        G.stats.pso_res_miss++;
+        st505.pso_res_miss++;
         layout_p = &cached_res(c.layout_res,
             c.layout_res_h, c.layout);
     }
@@ -6125,8 +6129,8 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         /* phase454: properties once (see header) */
         uint32_t t_fmt454 = t ? (uint32_t)t.pixelFormat : 0;
         if (ac4_metal_key_prop_local_nocopy(t != nil))
-            G.stats.key_prop_local_nocopy++;
-        else G.stats.key_prop_local_miss++;
+            st505.key_prop_local_nocopy++;
+        else st505.key_prop_local_miss++;
         if (!t || !is_color_rt_fmt(t_fmt454)) continue;
         NSUInteger tw454 = t.width, th454 = t.height,
                    tsc454 = t.sampleCount;
@@ -6144,8 +6148,8 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         id<MTLTexture> t = eff.ds_tex; /* phase364 */
         uint32_t t_fmt454 = t ? (uint32_t)t.pixelFormat : 0;
         if (ac4_metal_key_prop_local_nocopy(t != nil))
-            G.stats.key_prop_local_nocopy++;
-        else G.stats.key_prop_local_miss++;
+            st505.key_prop_local_nocopy++;
+        else st505.key_prop_local_miss++;
         if (t && is_depth_fmt(t_fmt454) &&
             (!aw || (t.width == aw && t.height == ah))) {
             NSUInteger tsc454 = t.sampleCount;
@@ -6160,11 +6164,11 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     const ResPtr *blend_p; /* phase446 slot */
     if (ac4_metal_pso_res_cached(c.blend_res_h,
             c.blend)) {
-        G.stats.pso_res_nocopy++;
-        G.stats.res_cache_hits++;
+        st505.pso_res_nocopy++;
+        st505.res_cache_hits++;
         blend_p = &c.blend_res;
     } else {
-        G.stats.pso_res_miss++;
+        st505.pso_res_miss++;
         blend_p = &cached_res(c.blend_res,
             c.blend_res_h, c.blend);
     }
@@ -6184,25 +6188,25 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
             c.eff_layout_res == layout,
             !memcmp(c.eff_strides, vl.strides,
                     sizeof vl.strides))) {
-        G.stats.eff_hash_cache_hits++;
-        G.stats.stride_zero += c.eff_census[0];
-        G.stats.stride_big += c.eff_census[1];
-        G.stats.stride_lt_need += c.eff_census[2];
+        st505.eff_hash_cache_hits++;
+        st505.stride_zero += c.eff_census[0];
+        st505.stride_big += c.eff_census[1];
+        st505.stride_lt_need += c.eff_census[2];
         key.state_fnv = c.eff_state_fnv;
         return pso_finish(render_pipeline(key, vs->fn,
                                ps ? ps->fn : nil,
                                blend ? &blend->blend : nullptr,
                                sample_count, &vl));
     }
-    if (layout) G.stats.eff_hash_cache_miss++;
-    uint64_t census0[3] = { G.stats.stride_zero,
-        G.stats.stride_big, G.stats.stride_lt_need };
+    if (layout) st505.eff_hash_cache_miss++;
+    uint64_t census0[3] = { st505.stride_zero,
+        st505.stride_big, st505.stride_lt_need };
     if (blend) { /* phase372: identical hash, cached in Res */
         if (ac4_metal_derived_cache_hit(
                 blend->blend_words_hash_valid)) {
-            G.stats.pipe_hash_cache_hits++;
+            st505.pipe_hash_cache_hits++;
         } else {
-            G.stats.pipe_hash_cache_miss++;
+            st505.pipe_hash_cache_miss++;
             blend->blend_words_hash = hash_words(
                 blend->words.data(), blend->words.size(),
                 words_hash ^ 0xB1);
@@ -6223,9 +6227,9 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
          * result in Ctx, this miss path exact prior. */
         if (ac4_metal_derived_cache_hit(
                 layout->layout_need_valid)) {
-            G.stats.pipe_hash_cache_hits++;
+            st505.pipe_hash_cache_hits++;
         } else {
-            G.stats.pipe_hash_cache_miss++;
+            st505.pipe_hash_cache_miss++;
             for (auto &e : layout->elems) {
                 uint32_t slot = std::min(e.slot, 15u);
                 layout->layout_need[slot] =
@@ -6243,10 +6247,10 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
             /* Round19 stride census: 0 (descriptor raises
              * to need: constant-vertex semantics lost),
              * >2048 (Metal stride clamp), <need (raised). */
-            if (!vl.strides[i]) G.stats.stride_zero++;
-            else if (vl.strides[i] > 2048) G.stats.stride_big++;
+            if (!vl.strides[i]) st505.stride_zero++;
+            else if (vl.strides[i] > 2048) st505.stride_big++;
             else if (vl.strides[i] < need[i])
-                G.stats.stride_lt_need++;
+                st505.stride_lt_need++;
             eff[i] = std::min(2048u, std::max(st, need[i]));
         }
         words_hash = hash_words(eff, 16, words_hash ^ 0x58);
@@ -6255,9 +6259,9 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         c.eff_blend_res = blend; c.eff_layout_res = layout;
         memcpy(c.eff_strides, vl.strides, sizeof vl.strides);
         c.eff_state_fnv = words_hash;
-        c.eff_census[0] = G.stats.stride_zero - census0[0];
-        c.eff_census[1] = G.stats.stride_big - census0[1];
-        c.eff_census[2] = G.stats.stride_lt_need - census0[2];
+        c.eff_census[0] = st505.stride_zero - census0[0];
+        c.eff_census[1] = st505.stride_big - census0[1];
+        c.eff_census[2] = st505.stride_lt_need - census0[2];
         c.eff_valid = true;
     }
     key.state_fnv = words_hash;
