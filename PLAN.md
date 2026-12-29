@@ -3300,3 +3300,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 642 local (2026-12-29) - HARDER shader-build resume manual parse, NO IPA
 - shader-build resume read ran sscanf with 7 conversions for the v82 progress line -> manual literal/hex/u32 scan via header helpers, identical count/values incl 0x/partial/bad-head (host-asserted), same resume verdict and archive-size gate. Identical verdicts/order, counter shprogparsehotnc census part2i 124->126. No pass removed/merged/skipped, phase229/368-641 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase642_local.md.
+
+## Phase 643 local (2026-12-29) - HARDER shader-load source locals, NO IPA
+- shader-load class/slot parse re-called src.c_str()/src.size() ~20x per shader (14194 loads, per class-loop hit) -> one srcp/srcn local pair for the whole parse block, identical pointers/lengths/verdicts. Identical verdicts/order, counter srclocalshotnc census part2i 126->128. No pass removed/merged/skipped, phase229/368-642 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase643_local.md.

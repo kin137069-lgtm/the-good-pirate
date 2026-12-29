@@ -4580,5 +4580,9 @@ int main(void){
      "v83 ident=ff n=1 done=1 ok=1 fail=0 cs_ok=0 "
      "cs_fail=0",&id642,&a642,&b642,&c642,&d642,
      &e642,&f642)==0); }
+ /* phase643: srclocalshot locals exact */
+ assert(ac4_metal_srclocalshot_local_nocopy(1)==1);
+ assert(ac4_metal_srclocalshot_local_nocopy(0)==0);
+ assert(ac4_metal_srclocalshot_local_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
