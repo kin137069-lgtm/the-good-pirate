@@ -3096,3 +3096,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 574 local (2026-12-29) - HARDER clear-rtv/dsv + flush-pending-clears-for + clear-uav-inner remaining hot locals, NO IPA
 - impl_clear_rtv/impl_clear_dsv/flush_pending_clears_for/impl_clear_uav_inner per clear G.* x23 re-walks -> local g574 ref once per fn, no handler/lambda capture, order unchanged, identical verdicts/order, counter clear2hotnc part2g 130->132. No pass removed/merged/skipped, phase229/368-573 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase574_local.md.
+
+## Phase 575 local (2026-12-29) - HARDER create-tex1d/3d + state/view/shader/layout remaining hot locals, NO IPA
+- ac4_metal_create_texture1d/create_texture3d/create_state/view_mtl_format/create_shader/create_input_layout(_elems)/create_view per create G.* x27 re-walks -> local g575 ref once per fn, handler/lambda lines excluded where present, order unchanged, identical verdicts/order, counter tex13dstatehotnc part2g 132->134. No pass removed/merged/skipped, phase229/368-574 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase575_local.md.

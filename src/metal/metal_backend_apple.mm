@@ -12042,7 +12042,9 @@ void ac4_metal_create_texture2d(Ac4MetalHandle h, const Ac4Tex2DDesc *d,
 }
 void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
                            const Ac4ViewDesc *d, int view_kind) {
-    auto &st515 = G.stats; /* phase515 */
+    auto &g575 = G; /* phase575: refs once */
+    if (ac4_metal_tex13dstatehot_local_nocopy(1)) g575.stats.tex13dstatehot_local_nocopy++; else g575.stats.tex13dstatehot_local_miss++;
+    auto &st515 = g575.stats; /* phase515 */
     if (ac4_metal_viewcreatehot_local_nocopy(resource != 0))
         st515.viewcreatehot_local_nocopy++;
     else st515.viewcreatehot_local_miss++;
@@ -12223,25 +12225,29 @@ void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
     /* Wrapper object holding texture/buffer + desc; resolution follows
      * the resource handle, so swapchain resize is picked up live.
      * (ASTC-override views hold their MTL view in r->tex instead.) */
-    note_res_replace(h, r); G.res[h] = r; st515.views++;
+    note_res_replace(h, r); g575.res[h] = r; st515.views++;
 }
 uint32_t ac4_metal_view_mtl_format(Ac4MetalHandle h) {
+    auto &g575 = G; /* phase575: refs once */
+    if (ac4_metal_tex13dstatehot_local_nocopy(1)) g575.stats.tex13dstatehot_local_nocopy++; else g575.stats.tex13dstatehot_local_miss++;
     AC4_LOCK();
     ResPtr r = find_res(h);
     return (r && r->kind == RK_VIEW) ? r->mtl_format : 0;
 }
 void ac4_metal_create_shader(Ac4MetalHandle h, int stage, uint32_t dxbc_fnv,
                              uint32_t dxbc_bytes) {
-    auto &st527 = G.stats; /* phase527 */
+    auto &g575 = G; /* phase575: refs once */
+    if (ac4_metal_tex13dstatehot_local_nocopy(1)) g575.stats.tex13dstatehot_local_nocopy++; else g575.stats.tex13dstatehot_local_miss++;
+    auto &st527 = g575.stats; /* phase527 */
     AC4_LOCK(); (void)dxbc_bytes;
     auto r = std::make_shared<Res>(); r->kind = RK_SHADER;
     r->stage = stage; r->fnv = dxbc_fnv;
     /* Phase 58 lazy: record only. ensure_shader_fn compiles on
      * first bind-to-draw/dispatch (or bake). Eager compile of
      * hundreds of PS at Create blocked first Present ~80 s. */
-    auto cached = G.fn_by_fnv.find(dxbc_fnv);
+    auto cached = g575.fn_by_fnv.find(dxbc_fnv);
     /* phase472: cached->second read once. */
-    auto fn472 = cached != G.fn_by_fnv.end()
+    auto fn472 = cached != g575.fn_by_fnv.end()
         ? cached->second : decltype(cached->second){};
     if (fn472) {
         r->fn = fn472;
@@ -12249,18 +12255,22 @@ void ac4_metal_create_shader(Ac4MetalHandle h, int stage, uint32_t dxbc_fnv,
     }
     if (stage == AC4_STAGE_PS && ac4_metal_is_big_ps(dxbc_fnv))
         st527.shadow_ps_creates++; /* round5 */
-    note_res_replace(h, r); G.res[h] = r; st527.shaders++;
+    note_res_replace(h, r); g575.res[h] = r; st527.shaders++;
 }
 void ac4_metal_create_input_layout(Ac4MetalHandle h, uint32_t elem_count,
                                    uint32_t desc_fnv) {
+    auto &g575 = G; /* phase575: refs once */
+    if (ac4_metal_tex13dstatehot_local_nocopy(1)) g575.stats.tex13dstatehot_local_nocopy++; else g575.stats.tex13dstatehot_local_miss++;
     AC4_LOCK();
     auto r = std::make_shared<Res>(); r->kind = RK_LAYOUT;
     r->elem_count = elem_count; r->desc_fnv = desc_fnv;
-    note_res_replace(h, r); G.res[h] = r;
+    note_res_replace(h, r); g575.res[h] = r;
 }
 void ac4_metal_create_input_layout_elems(Ac4MetalHandle h,
     const Ac4InputElem *elems, uint32_t elem_count, uint32_t desc_fnv) {
-    auto &st517 = G.stats; /* phase517 */
+    auto &g575 = G; /* phase575: refs once */
+    if (ac4_metal_tex13dstatehot_local_nocopy(1)) g575.stats.tex13dstatehot_local_nocopy++; else g575.stats.tex13dstatehot_local_miss++;
+    auto &st517 = g575.stats; /* phase517 */
     if (ac4_metal_layouthot_local_nocopy(elems != nullptr))
         st517.layouthot_local_nocopy++;
     else st517.layouthot_local_miss++;
@@ -12307,11 +12317,13 @@ void ac4_metal_create_input_layout_elems(Ac4MetalHandle h,
       }
       r->layout_step_max = step_max472;
       if (mixed) st517.layout_mixed_class++; }
-    note_res_replace(h, r); G.res[h] = r;
+    note_res_replace(h, r); g575.res[h] = r;
 }
 void ac4_metal_create_texture1d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
-    auto &st527 = G.stats; /* phase527 */
-    AC4_LOCK(); if (!G.inited || !d) return;
+    auto &g575 = G; /* phase575: refs once */
+    if (ac4_metal_tex13dstatehot_local_nocopy(1)) g575.stats.tex13dstatehot_local_nocopy++; else g575.stats.tex13dstatehot_local_miss++;
+    auto &st527 = g575.stats; /* phase527 */
+    AC4_LOCK(); if (!g575.inited || !d) return;
     auto r = std::make_shared<Res>(); r->kind = RK_TEXTURE; r->tdesc = *d;
     int astc = 0;
     r->mtl_format = ac4_metal_format_map(d->format, &astc);
@@ -12340,7 +12352,7 @@ void ac4_metal_create_texture1d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
     td.usage = MTLTextureUsageShaderRead;
     if (d->bind_flags & 0x80) td.usage |= MTLTextureUsageShaderWrite;
     td.storageMode = MTLStorageModeShared;
-    @try { r->tex = [G.device newTextureWithDescriptor:td]; }
+    @try { r->tex = [g575.device newTextureWithDescriptor:td]; }
     @catch (NSException *e) {
         fprintf(stderr, "[metal] tex1d exception %s\n",
                 e.reason ? e.reason.UTF8String : "?");
@@ -12351,14 +12363,16 @@ void ac4_metal_create_texture1d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
         mips465, al465, 1, bpp_for_mtl(r->mtl_format));
     { ResPtr old = find_res(h);
       if (old && old->kind == RK_TEXTURE)
-          G.tex_resident_bytes -= std::min(G.tex_resident_bytes,
+          g575.tex_resident_bytes -= std::min(g575.tex_resident_bytes,
                                            old->tex_bytes); }
-    if (r->tex) G.tex_resident_bytes += r->tex_bytes;
-    note_res_replace(h, r); G.res[h] = r; st527.textures++;
+    if (r->tex) g575.tex_resident_bytes += r->tex_bytes;
+    note_res_replace(h, r); g575.res[h] = r; st527.textures++;
 }
 void ac4_metal_create_texture3d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
-    auto &st527 = G.stats; /* phase527 */
-    AC4_LOCK(); if (!G.inited || !d) return;
+    auto &g575 = G; /* phase575: refs once */
+    if (ac4_metal_tex13dstatehot_local_nocopy(1)) g575.stats.tex13dstatehot_local_nocopy++; else g575.stats.tex13dstatehot_local_miss++;
+    auto &st527 = g575.stats; /* phase527 */
+    AC4_LOCK(); if (!g575.inited || !d) return;
     auto r = std::make_shared<Res>(); r->kind = RK_TEXTURE; r->tdesc = *d;
     int astc = 0;
     r->mtl_format = ac4_metal_format_map(d->format, &astc);
@@ -12386,7 +12400,7 @@ void ac4_metal_create_texture3d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
     if (d->bind_flags & 0x80) td.usage |= MTLTextureUsageShaderWrite;
     if (d->bind_flags & 0x20) td.usage |= MTLTextureUsageRenderTarget;
     td.storageMode = MTLStorageModeShared;
-    @try { r->tex = [G.device newTextureWithDescriptor:td]; }
+    @try { r->tex = [g575.device newTextureWithDescriptor:td]; }
     @catch (NSException *e) {
         fprintf(stderr, "[metal] tex3d exception %s\n",
                 e.reason ? e.reason.UTF8String : "?");
@@ -12399,14 +12413,16 @@ void ac4_metal_create_texture3d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
         bpp_for_mtl(r->mtl_format));
     { ResPtr old = find_res(h);
       if (old && old->kind == RK_TEXTURE)
-          G.tex_resident_bytes -= std::min(G.tex_resident_bytes,
+          g575.tex_resident_bytes -= std::min(g575.tex_resident_bytes,
                                            old->tex_bytes); }
-    if (r->tex) G.tex_resident_bytes += r->tex_bytes;
-    note_res_replace(h, r); G.res[h] = r; st527.textures++;
+    if (r->tex) g575.tex_resident_bytes += r->tex_bytes;
+    note_res_replace(h, r); g575.res[h] = r; st527.textures++;
 }
 void ac4_metal_create_state(Ac4MetalHandle h, int kind,
                             const uint32_t *desc_words, uint32_t nwords) {
-    auto &st518 = G.stats; /* phase518 */
+    auto &g575 = G; /* phase575: refs once */
+    if (ac4_metal_tex13dstatehot_local_nocopy(1)) g575.stats.tex13dstatehot_local_nocopy++; else g575.stats.tex13dstatehot_local_miss++;
+    auto &st518 = g575.stats; /* phase518 */
     if (ac4_metal_statehot_local_nocopy(desc_words != nullptr))
         st518.statehot_local_nocopy++;
     else st518.statehot_local_miss++;
@@ -12420,11 +12436,11 @@ void ac4_metal_create_state(Ac4MetalHandle h, int kind,
     if (ac4_metal_statecre_local_nocopy(nwords472 != 0))
         st518.statecre_local_nocopy++;
     else st518.statecre_local_miss++;
-    if (G.inited) {
+    if (g575.inited) {
         switch (kind) {
         case 0: { auto blend472 = parse_blend(r->words);
                 r->blend = blend472;
-                G.blend_by_state_fnv[hash_words(words472, nwords472, 0xB1)]
+                g575.blend_by_state_fnv[hash_words(words472, nwords472, 0xB1)]
                     = blend472; } break;
         case 1: r->depth_state = cached_depth_state(r->words); break;
         case 2: r->raster = parse_raster(r->words); break;
@@ -12451,7 +12467,7 @@ void ac4_metal_create_state(Ac4MetalHandle h, int kind,
           if (m19 & 8) st518.raster_scissor++;
           if (m19 & 16) st518.raster_msaa_line++;
       } }
-    note_res_replace(h, r); G.res[h] = r; st518.states++;
+    note_res_replace(h, r); g575.res[h] = r; st518.states++;
 }
 void ac4_metal_release(Ac4MetalHandle h) {
     auto &g565 = G; /* phase565: refs once */

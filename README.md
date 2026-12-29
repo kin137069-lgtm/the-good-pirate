@@ -1752,3 +1752,6 @@ HARDER batch, NO IPA: shader compile/load + pipeline evict + archive remaining h
 
 ## Phase 574 local status (2026-12-29)
 HARDER batch, NO IPA: clear-rtv/dsv + flush-pending-clears-for + clear-uav-inner remaining hot locals, counter clear2hotnc part2g. No pass removed/merged/skipped, phase229/368-573 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase574_local.md.
+
+## Phase 575 local status (2026-12-29)
+HARDER batch, NO IPA: create-tex1d/3d + state/view/shader/layout remaining hot locals, counter tex13dstatehotnc part2g. No pass removed/merged/skipped, phase229/368-574 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase575_local.md.
