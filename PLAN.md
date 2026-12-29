@@ -2703,3 +2703,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 446 local (2026-12-29) - HARDER batch: miss-path raw, local only, NO IPA
 - Hamza harder/full order: 20 sites one phase. cached_res by-value return at 7 miss callers -> slot const&; 13 find_res/buf_of miss stores -> find_res_raw/raw IB walk, identical identity, null exact, IB census replayed, per-site counters exact, counter missrawnc part2e 12->14. No pass removed, phase229/368-445 guarded, zero undos stay undone. Host PASS incl 3 asserts, census 2c91/2d150/2e14, shim 94 = HEAD, storage ~93.55GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase446_local.md.
+
+## Phase 447 local (2026-12-29) - HARDER tex/buf/owner 1-walk batch, NO IPA
+- ~15 multi-walk sites (SRV/CS/OM fallbacks, fill_buf_lens x3, bufinfo, clearUAV, VB x2, IB, resolve x2, dispatch log x2) -> single raw walks exact tex/buf/offset/len/owner, census replayed, counter tbrawnc part2e 14->16. No pass removed, phase229/368-446 guarded. Host PASS, census 2c91/2d150/2e16, shim 94=HEAD, storage ~93.55GB, no IPA/push, phone unproven. Notes build/boot/phase447_local.md.

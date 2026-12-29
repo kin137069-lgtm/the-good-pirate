@@ -1595,6 +1595,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase446: miss-path raw batch */
                  uint64_t miss_raw_nocopy,
                           miss_raw_miss;
+                 /* phase447: tex/buf/owner 1-walk batch */
+                 uint64_t tb_raw_nocopy,
+                          tb_raw_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6125,6 +6128,23 @@ static inline int ac4_metal_clear_res_nocopy(
  * Per-site counters unchanged; miss_raw counts
  * each converted raw read. */
 static inline int ac4_metal_miss_raw_nocopy(
+        int has_res){
+    return has_res != 0; }
+/* phase447 HARDER batch: remaining multi-walk
+ * tex_of+buf_of+buf_view_offset / buf_of(&owner) /
+ * tex_of(&owner) / buf_of+view_len_clamped sites
+ * (~15: SRV/CS/OM tex_buf fallbacks, fill_buf_lens
+ * x3, bufinfo, clearUAV buf, VB x2, IB, resolve x2,
+ * dispatch log x2) each re-walked the RK_VIEW chain
+ * 2-4x with hash finds + owner ResPtr copies.
+ * Single raw walks mirror tex_of/buf_of/
+ * buf_view_offset/view_len_clamped exactly (ASTC
+ * view tex stop, leaf buf/owner even when buf nil,
+ * stride from resource Res, guest from leaf,
+ * oob offset 0 + throttled log, clamp census),
+ * res_raw census replayed per prior walk level,
+ * null/missing exact. */
+static inline int ac4_metal_tb_raw_nocopy(
         int has_res){
     return has_res != 0; }
 static inline int ac4_metal_pso_gen_hit(

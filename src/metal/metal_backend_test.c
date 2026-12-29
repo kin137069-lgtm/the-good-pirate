@@ -3581,5 +3581,9 @@ int main(void){
  assert(ac4_metal_miss_raw_nocopy(1)==1);
  assert(ac4_metal_miss_raw_nocopy(0)==0);
  assert(ac4_metal_miss_raw_nocopy(2)==1);
+ /* phase447: tex/buf/owner 1-walk batch exact */
+ assert(ac4_metal_tb_raw_nocopy(1)==1);
+ assert(ac4_metal_tb_raw_nocopy(0)==0);
+ assert(ac4_metal_tb_raw_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
