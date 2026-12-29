@@ -3654,3 +3654,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 759 local (2026-12-29) - HARDER recorded key emplace_back, NO IPA
 - Recorded pipeline key was push_back copy-constructed into rec_keys on first insert; emplace_back(k) copy-constructs the same key in place, identical recorded keys/order and dedupe verdicts. Identical verdicts/order, counter recemplacehot census part2m fmt/args exact (78). No pass removed/merged/skipped, phase229/368-758 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (78), storage ~93.96GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase759_local.md.
+
+## Phase 760 local (2026-12-29) - HARDER shader-build progress path reserve+append, NO IPA
+- Shader-build progress and tmp paths were built by string operator+ concatenation (temporary plus strlen of suffix); reserve plus append with explicit suffix lengths (22 and 4) writes identical path bytes, identical resume/progress verdicts/order. Identical verdicts/order, counter progpathhot census part2m fmt/args exact (80). No pass removed/merged/skipped, phase229/368-759 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (80), storage ~93.96GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase760_local.md.

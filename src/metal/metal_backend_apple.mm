@@ -14409,8 +14409,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
             ident *= 1099511628211ull; } }
       if (!man.empty())
           ac4_bake_log("shader build manifest %s", man.c_str()); }
-    std::string prog_path = g570.archive_path + ".shader-build-progress";
-    std::string prog_tmp611 = prog_path + ".tmp"; /*611 once*/
+    std::string prog_path, prog_tmp611; if (ac4_metal_progpathhot_local_nocopy(1)) st524.progpathhot_local_nocopy++; else st524.progpathhot_local_miss++; if (ac4_metal_progpathhot_maybe(1)) { prog_path.reserve(g570.archive_path.size() + 22); prog_path.append(g570.archive_path); prog_path.append(".shader-build-progress", 22); prog_tmp611.reserve(prog_path.size() + 4); prog_tmp611.append(prog_path); prog_tmp611.append(".tmp", 4); } /*760 reserve+explicit-len append, identical bytes; 611 once*/
     uint32_t start = 0, ok0 = 0, fail0 = 0, cs_ok0 = 0, cs_fail0 = 0;
     if (!g570.archive_path.empty()) {
         std::string line = read_file(prog_path); /*621 was ifstream+getline*/

@@ -2310,3 +2310,6 @@ HARDER batch, NO IPA: vertex descriptor key explicit length, counter vdkeylenhot
 
 ## Phase 759 local status (2026-12-29)
 HARDER batch, NO IPA: recorded key emplace_back, counter recemplacehot census. No pass removed/merged/skipped, phase229/368-758 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase759_local.md.
+
+## Phase 760 local status (2026-12-29)
+HARDER batch, NO IPA: shader-build progress path reserve+append, counter progpathhot census. No pass removed/merged/skipped, phase229/368-759 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase760_local.md.
