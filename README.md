@@ -2580,3 +2580,6 @@ HARDER batch, NO IPA: cmp slots assign, counter cmpassignhot census. No pass rem
 
 ## Phase 849 local status (2026-12-29)
 HARDER batch, NO IPA: tex3d slots assign, counter tex3dassignhot census. No pass removed/merged/skipped, phase229/368-848 guarded, host PASS, storage ~93.70GB/100GB, phone unproven. See build/boot/phase849_local.md.
+
+## Phase 850 local status (2026-12-29)
+HARDER batch, NO IPA: ms slots assign, counter msassignhot census. No pass removed/merged/skipped, phase229/368-849 guarded, host PASS, storage ~93.70GB/100GB, phone unproven. See build/boot/phase850_local.md.

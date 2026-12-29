@@ -1376,7 +1376,7 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.dclearnfindhot_local_miss,
                (unsigned long long)st.recfindhot_local_nocopy,
                (unsigned long long)st.recfindhot_local_miss);
-        AC4Log(@"AC4CENSUS92 part=2o/9 pipefailfindhotnc%llu/%llu proglinehotnc%llu/%llu recpathappendhotnc%llu/%llu keyspathappendhotnc%llu/%llu rectmpappendhotnc%llu/%llu sidecarappendhotnc%llu/%llu bakelogappendhotnc%llu/%llu keystmpappendhotnc%llu/%llu seedkeysappendhotnc%llu/%llu progappendhotnc%llu/%llu wgpathsappendhotnc%llu/%llu wgtmpappendhotnc%llu/%llu buflensfindhotnc%llu/%llu discardfindhotnc%llu/%llu countfindhotnc%llu/%llu depthfindhotnc%llu/%llu cmpfindhotnc%llu/%llu tex3dfindhotnc%llu/%llu msfindhotnc%llu/%llu cubefindhotnc%llu/%llu arrayfindhotnc%llu/%llu tgstrfindhotnc%llu/%llu cmpslotemplacehotnc%llu/%llu tex3dslotemplacehotnc%llu/%llu msslotemplacehotnc%llu/%llu cubeslotemplacehotnc%llu/%llu seedrecfindhotnc%llu/%llu hsresizehotnc%llu/%llu archpathstrhotnc%llu/%llu dirpathstrhotnc%llu/%llu archloadpathstrhotnc%llu/%llu mslsorthotnc%llu/%llu msllenhotnc%llu/%llu fnfirsthotnc%llu/%llu arrayslotemplacehotnc%llu/%llu clrdsvkeyemplacehotnc%llu/%llu recipedstemplacehotnc%llu/%llu countassignhotnc%llu/%llu lensassignhotnc%llu/%llu placeassignhotnc%llu/%llu classassignhotnc%llu/%llu fnassignhotnc%llu/%llu census2nsplitnc%llu/%llu tgassignhotnc%llu/%llu maskassignhotnc%llu/%llu depthassignhotnc%llu/%llu cmpassignhotnc%llu/%llu tex3dassignhotnc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2o/9 pipefailfindhotnc%llu/%llu proglinehotnc%llu/%llu recpathappendhotnc%llu/%llu keyspathappendhotnc%llu/%llu rectmpappendhotnc%llu/%llu sidecarappendhotnc%llu/%llu bakelogappendhotnc%llu/%llu keystmpappendhotnc%llu/%llu seedkeysappendhotnc%llu/%llu progappendhotnc%llu/%llu wgpathsappendhotnc%llu/%llu wgtmpappendhotnc%llu/%llu buflensfindhotnc%llu/%llu discardfindhotnc%llu/%llu countfindhotnc%llu/%llu depthfindhotnc%llu/%llu cmpfindhotnc%llu/%llu tex3dfindhotnc%llu/%llu msfindhotnc%llu/%llu cubefindhotnc%llu/%llu arrayfindhotnc%llu/%llu tgstrfindhotnc%llu/%llu cmpslotemplacehotnc%llu/%llu tex3dslotemplacehotnc%llu/%llu msslotemplacehotnc%llu/%llu cubeslotemplacehotnc%llu/%llu seedrecfindhotnc%llu/%llu hsresizehotnc%llu/%llu archpathstrhotnc%llu/%llu dirpathstrhotnc%llu/%llu archloadpathstrhotnc%llu/%llu mslsorthotnc%llu/%llu msllenhotnc%llu/%llu fnfirsthotnc%llu/%llu arrayslotemplacehotnc%llu/%llu clrdsvkeyemplacehotnc%llu/%llu recipedstemplacehotnc%llu/%llu countassignhotnc%llu/%llu lensassignhotnc%llu/%llu placeassignhotnc%llu/%llu classassignhotnc%llu/%llu fnassignhotnc%llu/%llu census2nsplitnc%llu/%llu tgassignhotnc%llu/%llu maskassignhotnc%llu/%llu depthassignhotnc%llu/%llu cmpassignhotnc%llu/%llu tex3dassignhotnc%llu/%llu msassignhotnc%llu/%llu",
                (unsigned long long)st.pipefailfindhot_local_nocopy,
                (unsigned long long)st.pipefailfindhot_local_miss,
                (unsigned long long)st.proglinehot_local_nocopy,
@@ -1472,7 +1472,9 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.cmpassignhot_local_nocopy,
                (unsigned long long)st.cmpassignhot_local_miss,
                (unsigned long long)st.tex3dassignhot_local_nocopy,
-               (unsigned long long)st.tex3dassignhot_local_miss);
+               (unsigned long long)st.tex3dassignhot_local_miss,
+               (unsigned long long)st.msassignhot_local_nocopy,
+               (unsigned long long)st.msassignhot_local_miss);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "

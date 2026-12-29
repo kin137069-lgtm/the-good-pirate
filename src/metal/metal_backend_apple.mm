@@ -3101,8 +3101,7 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
     if (ac4_metal_depthassignhot_local_nocopy(1)) st526.depthassignhot_local_nocopy++; else st526.depthassignhot_local_miss++; if (ac4_metal_depthassignhot_maybe(1)) g554.depth_slots_by_fnv[fnv] = std::move(rp491->depth_tex_slots); else g554.depth_slots_by_fnv.insert_or_assign(fnv, std::move(rp491->depth_tex_slots)); /*847 identical move store*/
     if (ac4_metal_cmpassignhot_local_nocopy(1)) st526.cmpassignhot_local_nocopy++; else st526.cmpassignhot_local_miss++; if (ac4_metal_cmpassignhot_maybe(1)) g554.cmp_slots_by_fnv[fnv] = std::move(rp491->cmp_sampler_slots); else g554.cmp_slots_by_fnv.insert_or_assign(fnv, std::move(rp491->cmp_sampler_slots)); /*848 identical move store*/
     if (ac4_metal_tex3dassignhot_local_nocopy(1)) st526.tex3dassignhot_local_nocopy++; else st526.tex3dassignhot_local_miss++; if (ac4_metal_tex3dassignhot_maybe(1)) g554.tex3d_slots_by_fnv[fnv] = std::move(rp491->tex3d_tex_slots); else g554.tex3d_slots_by_fnv.insert_or_assign(fnv, std::move(rp491->tex3d_tex_slots)); /*849 identical move store*/
-    g554.ms_slots_by_fnv.insert_or_assign(fnv,
-        std::move(rp491->ms_tex_slots));
+    if (ac4_metal_msassignhot_local_nocopy(1)) st526.msassignhot_local_nocopy++; else st526.msassignhot_local_miss++; if (ac4_metal_msassignhot_maybe(1)) g554.ms_slots_by_fnv[fnv] = std::move(rp491->ms_tex_slots); else g554.ms_slots_by_fnv.insert_or_assign(fnv, std::move(rp491->ms_tex_slots)); /*850 identical move store*/
     g554.cube_slots_by_fnv.insert_or_assign(fnv,
         std::move(rp491->cube_tex_slots));
     g554.array_slots_by_fnv.insert_or_assign(fnv,
