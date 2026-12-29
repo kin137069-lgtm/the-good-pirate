@@ -3717,3 +3717,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 780 local (2026-12-29) - HARDER overflow chunk emplace_back, NO IPA
 - overflow ring push_back move-constructed every new OvfChunk into ovf_chunks (emplace_back move-constructs the same chunk in place, identical chunks/order, back() identity and ring verdicts) -> via header verdict. Identical verdicts/order, counter ovfchunkemplacehot census part2m. No pass removed/merged/skipped, phase229/368-779 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (120), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase780_local.md.
+
+## Phase 781 local (2026-12-29) - HARDER candidate path append, NO IPA
+- MSL candidate path built via operator+= plus push_back('/') per candidate (append with explicit data/size and suffix length 1 writes identical path bytes, identical candidate order and read verdicts) -> via header verdict. Identical verdicts/order, counter candpathappendhot census part2m. No pass removed/merged/skipped, phase229/368-780 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (122), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase781_local.md.

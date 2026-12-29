@@ -2373,3 +2373,6 @@ HARDER batch, NO IPA: render-target DSV emplace_back, counter rtdsvemplacehot ce
 
 ## Phase 780 local status (2026-12-29)
 HARDER batch, NO IPA: overflow chunk emplace_back, counter ovfchunkemplacehot census. No pass removed/merged/skipped, phase229/368-779 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase780_local.md.
+
+## Phase 781 local status (2026-12-29)
+HARDER batch, NO IPA: candidate path append, counter candpathappendhot census. No pass removed/merged/skipped, phase229/368-780 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase781_local.md.

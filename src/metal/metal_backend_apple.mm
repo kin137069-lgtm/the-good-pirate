@@ -2945,7 +2945,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
         if (ac4_metal_candpathhot_local_nocopy(1)) g573.stats.candpathhot_local_nocopy++; else g573.stats.candpathhot_local_miss++; /*639*/
         for (int ci594 = 0; ci594 < 4; ci594++) {
             if (ac4_metal_candpclearhot_local_nocopy(1)) g573.stats.candpclearhot_local_nocopy++; else g573.stats.candpclearhot_local_miss++; if (ac4_metal_candpclearhot_maybe(p.empty() ? 1 : 0)) p.clear(); /*724*/
-            p += g573.msl_dir; p.push_back('/');
+            if (ac4_metal_candpathappendhot_local_nocopy(1)) g573.stats.candpathappendhot_local_nocopy++; else g573.stats.candpathappendhot_local_miss++; if (ac4_metal_candpathappendhot_maybe(1)) { p.append(g573.msl_dir.data(), g573.msl_dir.size()); p.append("/", 1); } else { p += g573.msl_dir; p.push_back('/'); } /*781*/
             char suf639[32]; /*639 manual suffix, same bytes*/
             int sl639 = ac4_metal_candidate_suffix(suf639,
                 ci594, fnv8, fnvdec604, declen639, stg604);
