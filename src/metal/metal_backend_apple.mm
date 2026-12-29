@@ -5586,27 +5586,65 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
         (c.vp[0][0] == 0 && c.vp[0][1] == 0 &&
          c.vp[0][2] == (float)G.pass_w &&
          c.vp[0][3] == (float)G.pass_h);
-    ResPtr raster = (c.raster_res_h == c.raster) /* phase375 */
-        ? c.raster_res : find_res(c.raster);
+    /* phase426: pass-first Res no-copy (see header);
+     * miss exact prior find_res held in a local. */
+    ResPtr raster_store, bl_store, psh99_store, dp_store;
+    const ResPtr *raster_p;
+    if (ac4_metal_pass_first_res_cached(c.raster_res_h,
+                                        c.raster)) {
+        G.stats.pass_first_res_nocopy++;
+        raster_p = &c.raster_res;
+    } else {
+        G.stats.pass_first_res_miss++;
+        raster_store = find_res(c.raster);
+        raster_p = &raster_store;
+    }
+    const ResPtr &raster = *raster_p;
     bool scissor = raster && raster->raster.scissor;
     { /* 0.99 DontCare learn inputs (first draw only) */
-      ResPtr bl = (c.blend_res_h == c.blend) ? c.blend_res
-                  : find_res(c.blend);
+      const ResPtr *bl_p; /* phase426 no-copy */
+      if (ac4_metal_pass_first_res_cached(c.blend_res_h,
+                                          c.blend)) {
+          G.stats.pass_first_res_nocopy++;
+          bl_p = &c.blend_res;
+      } else {
+          G.stats.pass_first_res_miss++;
+          bl_store = find_res(c.blend);
+          bl_p = &bl_store;
+      }
+      const ResPtr &bl = *bl_p;
       bool boff = !c.blend || (bl && !bl->blend.alpha_to_coverage);
       if (boff && bl) for (uint32_t i = 0; i < G.pass_ncolor && i < 8; i++)
           if (bl->blend.rt[i].enable || bl->blend.rt[i].mask != 0xf)
               boff = false;
-      ResPtr psh99 = (c.shader_res_h[AC4_STAGE_PS] ==
-                      c.shader[AC4_STAGE_PS])
-          ? c.shader_res[AC4_STAGE_PS]
-          : find_res(c.shader[AC4_STAGE_PS]);
+      const ResPtr *psh99_p; /* phase426 no-copy */
+      if (ac4_metal_pass_first_res_cached(
+              c.shader_res_h[AC4_STAGE_PS],
+              c.shader[AC4_STAGE_PS])) {
+          G.stats.pass_first_res_nocopy++;
+          psh99_p = &c.shader_res[AC4_STAGE_PS];
+      } else {
+          G.stats.pass_first_res_miss++;
+          psh99_store = find_res(c.shader[AC4_STAGE_PS]);
+          psh99_p = &psh99_store;
+      }
+      const ResPtr &psh99 = *psh99_p;
       if (psh99 && (psh99->class_flags & 0x10000u)) boff = false;
       G.pass_first_ps = psh99 ? psh99->fnv : 0;
       G.pass_first_blend_off = boff;
       bool doff = !G.pass_has_ds;
       if (!doff) {
-          ResPtr dp = (c.depth_res_h == c.depth) ? c.depth_res
-                      : find_res(c.depth);
+          const ResPtr *dp_p; /* phase426 no-copy */
+          if (ac4_metal_pass_first_res_cached(
+                  c.depth_res_h, c.depth)) {
+              G.stats.pass_first_res_nocopy++;
+              dp_p = &c.depth_res;
+          } else {
+              G.stats.pass_first_res_miss++;
+              dp_store = find_res(c.depth);
+              dp_p = &dp_store;
+          }
+          const ResPtr &dp = *dp_p;
           if (dp && dp->words.size() > 3)
               doff = (!dp->words[0] || dp->words[2] == 8) &&
                      !dp->words[3];

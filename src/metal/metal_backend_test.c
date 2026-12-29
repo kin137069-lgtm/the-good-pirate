@@ -3461,5 +3461,12 @@ int main(void){
  assert(ac4_metal_stage_res_nocopy(0,0)==0);
  assert(ac4_metal_stage_res_nocopy(7,0)==0);
  assert(ac4_metal_stage_res_nocopy(0,7)==0);
+ /* phase426: pass-first Res no-copy hit exact
+  * (incl. 0==0, exact prior ternary condition) */
+ assert(ac4_metal_pass_first_res_cached(7,7)==1);
+ assert(ac4_metal_pass_first_res_cached(7,8)==0);
+ assert(ac4_metal_pass_first_res_cached(0,0)==1);
+ assert(ac4_metal_pass_first_res_cached(7,0)==0);
+ assert(ac4_metal_pass_first_res_cached(0,7)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

@@ -1532,6 +1532,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase425: GS/HS stage Res no-copy */
                  uint64_t gshs_res_nocopy,
                           gshs_res_nocopy_miss;
+                 /* phase426: pass-first Res no-copy */
+                 uint64_t pass_first_res_nocopy,
+                          pass_first_res_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5715,6 +5718,24 @@ static inline int ac4_metal_cs_shader_res_cached(
 static inline int ac4_metal_stage_res_nocopy(
         uint64_t cached_h,uint64_t h){
     return h&&cached_h==h; }
+/* phase426: pass-first Res no-copy in note_pass_draw.
+ * First encoded draw of each pass copied raster_res,
+ * blend_res, shader_res[PS] and (with DS) depth_res
+ * ResPtr slots BY VALUE (up to 4 shared_ptr atomic
+ * refcount pairs per pass) only to read
+ * scissor/blend/class_flags/fnv/words, under g_mu;
+ * slots written only by cached_res fills (fx/PSO/
+ * VS-PS paths), stage_res_of, and release/replace
+ * clear_slot in every ctx (grep-proven), so no use
+ * can race a slot reset. Hit = exact prior ternary
+ * condition slot_h==h (incl. 0==0, whose slot value
+ * is referenced as-is): reference slot in place.
+ * Miss = exact prior find_res held in a local.
+ * Identical Res identity and DontCare-learn verdicts
+ * either way; no other counter touched. */
+static inline int ac4_metal_pass_first_res_cached(
+        uint64_t slot_h,uint64_t h){
+    return slot_h==h; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,
