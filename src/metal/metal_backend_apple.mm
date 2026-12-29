@@ -13806,6 +13806,7 @@ int ac4_metal_prebuild_recipes(void) {
         st514.prebuildhot_local_nocopy++;
     else st514.prebuildhot_local_miss++;
     if (ac4_metal_recipebulkhot_local_nocopy(g570.inited)) st514.recipebulkhot_local_nocopy++; else st514.recipebulkhot_local_miss++; /*605*/
+    if (ac4_metal_dedupehashhot_local_nocopy(g570.inited)) st514.dedupehashhot_local_nocopy++; else st514.dedupehashhot_local_miss++; /*608*/
     if (!g570.inited) return 0;
     uint64_t pre_t0 = mono_us_now(); /* round10 */
     std::string p;
@@ -13830,13 +13831,14 @@ int ac4_metal_prebuild_recipes(void) {
       auto add_seed_key = [&](const Ac4PipelineKey &k) {
           if (!k.vs_fnv && !k.cs_fnv) return;
           uint64_t h = ac4_metal_pipeline_key_hash(&k);
-          if (g570.recipe_seed_hashes.count(h)) return;
+          /* phase608: one hash (was count+insert); insert
+           * under the same g_mu, set contents identical. */
+          if (!g570.recipe_seed_hashes.insert(h).second) return;
           PipeRecipe r{}; r.magic = 0xAC4E8601u;
           r.version = 2; r.key = k; r.sample_count = 1;
           r.mode = 1; /* generic descriptor */
           if (ac4_metal_recipemvhot_local_nocopy(1)) st514.recipemvhot_local_nocopy++; else st514.recipemvhot_local_miss++;
           seed.push_back(std::move(r)); /* phase593 */
-          g570.recipe_seed_hashes.insert(h);
       };
       /* phase605: bulk-read seed/keys once (was per-record
        * fread); missing/empty/unreadable = no seed, exactly
@@ -13923,8 +13925,8 @@ int ac4_metal_prebuild_recipes(void) {
             std::vector<PipeRecipe> keep; keep.reserve(v.size()); /*476*/
             for (auto &e : v) {
                 uint64_t h = ac4_metal_pipeline_key_hash(&e.key) ^ tag;
-                if (seen.count(h)) { st514.recipes_dupes++; continue; }
-                seen.insert(h);
+                /* phase608: one hash (was count+insert). */
+                if (!seen.insert(h).second) { st514.recipes_dupes++; continue; }
                 keep.push_back(std::move(e)); /* phase593 */
             }
             v.swap(keep);

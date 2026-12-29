@@ -3195,3 +3195,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 607 local (2026-12-29) - HARDER recipes-load-hashes bulk read, NO IPA
 - recipes_load_hashes still read the recipes file one 1000B record per fread (the phase605 bulk twin it missed, ~2.3MB on first record/prebuild) -> bulk read_file once and walk records in memory, same magic/version split into seed/exact hash sets, partial tail ignored, missing file = no hashes as fopen failure gave. Identical verdicts/order, counter recloadbulkhotnc part2h 126->128. No pass removed/merged/skipped, phase229/368-606 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase607_local.md.
+
+## Phase 608 local (2026-12-29) - HARDER recipe seed/dedupe single-hash insert, NO IPA
+- add_seed_key and the compaction dedupe lambda each hashed every recipe key twice (count then insert, ~2300 keys per prebuild) -> single insert().second verdict, identical kept order/dupes/seed set. Identical verdicts/order, counter dedupehashhotnc part2h 128->130. No pass removed/merged/skipped, phase229/368-607 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase608_local.md.

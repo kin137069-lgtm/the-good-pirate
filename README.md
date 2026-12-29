@@ -1851,3 +1851,6 @@ HARDER batch, NO IPA: bake-log cached append handle, counter bakeloghotnc part2h
 
 ## Phase 607 local status (2026-12-29)
 HARDER batch, NO IPA: recipes-load-hashes bulk read, counter recloadbulkhotnc part2h. No pass removed/merged/skipped, phase229/368-606 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase607_local.md.
+
+## Phase 608 local status (2026-12-29)
+HARDER batch, NO IPA: recipe seed/dedupe single-hash insert, counter dedupehashhotnc part2h. No pass removed/merged/skipped, phase229/368-607 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase608_local.md.
