@@ -3423,5 +3423,25 @@ int main(void){
  assert(ac4_metal_cs_uav_res_nocopy(7,7,0,0)==0);
  assert(ac4_metal_cs_uav_res_nocopy(7,7,1,1)==0);
  assert(ac4_metal_cs_uav_res_nocopy(0,7,0,1)==0);
+ /* phase421 stack-first strip ranges: fit boundary +
+  * truncated stack fill then exact heap refill equals
+  * one full fill (16-bit and 32-bit) */
+ assert(AC4_STRIP_RANGE_STACK_CAP==64);
+ assert(ac4_metal_strip_ranges_fit(0,64));
+ assert(ac4_metal_strip_ranges_fit(64,64));
+ assert(!ac4_metal_strip_ranges_fit(65,64));
+ { const uint16_t s421[]={1,2,3,0xffff,4,5,6,0xffff,7,8,9,0xffff,10,11,12};
+   const uint32_t w421[]={1,2,3,0xffffffffu,4,5,6,0xffffffffu,7,8,9,0xffffffffu,10,11,12};
+   uint32_t stk[4]={0},full[8]={0},refill[8]={0};
+   assert(ac4_metal_strip_ranges16(s421,15,3,stk,2)==4);
+   assert(!ac4_metal_strip_ranges_fit(4,2));
+   assert(ac4_metal_strip_ranges16(s421,15,3,full,4)==4);
+   assert(!memcmp(stk,full,sizeof stk));
+   assert(ac4_metal_strip_ranges16(s421,15,3,refill,4)==4);
+   assert(!memcmp(refill,full,sizeof full));
+   memset(stk,0,sizeof stk);
+   assert(ac4_metal_strip_ranges(w421,15,0xffffffffu,3,stk,2)==4);
+   assert(ac4_metal_strip_ranges(w421,15,0xffffffffu,3,refill,4)==4);
+   assert(!memcmp(refill,full,sizeof full)); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

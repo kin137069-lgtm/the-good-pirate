@@ -6596,7 +6596,9 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
          * triangles. Scan shared IB, split into runs. Private
          * IB / huge strip: count only, exact prior draw. */
         bool strip = (c.topology == 5 || c.topology == 3);
-        std::vector<uint32_t> ranges;
+        uint32_t ranges_stack[2*AC4_STRIP_RANGE_STACK_CAP];
+        std::vector<uint32_t> ranges_heap;
+        const uint32_t *ranges = nullptr; size_t ranges_n = 0;
         if (strip && indices > (1u<<20)) G.stats.strip_huge++;
         if (strip && ib.storageMode != MTLStorageModePrivate &&
             ib.contents && indices <= (1u<<20)) {
@@ -6628,28 +6630,47 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                  * (was alloc + widening copy of the whole
                  * run into a uint32 vector per strip-cut
                  * draw); identical ranges/splits. */
-                ranges.resize(2 * (indices / 2 + 2));
+                /* phase421: stack-first (was heap alloc +
+                 * zero-fill of ~indices uint32 per cut
+                 * draw); identical ranges/splits. */
                 uint32_t nr = isz == 2
                     ? ac4_metal_strip_ranges16(
                           (const uint16_t *)src, indices,
                           c.topology == 5 ? 3 : 2,
-                          ranges.data(),
-                          (uint32_t)ranges.size() / 2)
+                          ranges_stack,
+                          AC4_STRIP_RANGE_STACK_CAP)
                     : ac4_metal_strip_ranges(
                           (const uint32_t *)src, indices,
                           cut, c.topology == 5 ? 3 : 2,
-                          ranges.data(),
-                          (uint32_t)ranges.size() / 2);
+                          ranges_stack,
+                          AC4_STRIP_RANGE_STACK_CAP);
+                if (ac4_metal_strip_ranges_fit(nr,
+                        AC4_STRIP_RANGE_STACK_CAP)) {
+                    ranges = ranges_stack; ranges_n = 2*nr;
+                    G.stats.strip_range_stack++;
+                } else {
+                    ranges_heap.resize(2*nr);
+                    nr = isz == 2
+                        ? ac4_metal_strip_ranges16(
+                              (const uint16_t *)src, indices,
+                              c.topology == 5 ? 3 : 2,
+                              ranges_heap.data(), nr)
+                        : ac4_metal_strip_ranges(
+                              (const uint32_t *)src, indices,
+                              cut, c.topology == 5 ? 3 : 2,
+                              ranges_heap.data(), nr);
+                    ranges = ranges_heap.data();
+                    ranges_n = 2*nr;
+                    G.stats.strip_range_heap++;
+                }
                 G.stats.strip_nocopy++;
                 G.stats.strip_nocopy_idx += indices;
-                ranges.resize(2 * std::min<uint32_t>(nr,
-                    (uint32_t)ranges.size() / 2));
                 G.stats.strip_cut_draws++;
                 G.stats.strip_cut_splits += nr;
             }
         }
-        if (!ranges.empty()) {
-            for (size_t ri = 0; ri + 1 < ranges.size(); ri += 2)
+        if (ranges_n) {
+            for (size_t ri = 0; ri + 1 < ranges_n; ri += 2)
                 [enc drawIndexedPrimitives:prim
                     indexCount:ranges[ri+1] indexType:it
                     indexBuffer:ib

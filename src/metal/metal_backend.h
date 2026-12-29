@@ -1517,6 +1517,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase420: strip-cut ranges no-copy */
                  uint64_t strip_nocopy,
                           strip_nocopy_idx;
+                 /* phase421: strip ranges stack-first */
+                 uint64_t strip_range_stack,
+                          strip_range_heap;
                  /* phase422: CS UAV Res+owner no-copy */
                  uint64_t cs_uav_res_nocopy,
                           cs_uav_res_nocopy_miss;
@@ -6255,6 +6258,16 @@ static inline uint32_t ac4_metal_strip_ranges16(
     }
     return total;
 }
+/* phase421: stack-first strip ranges. The range helpers
+ * write only the first max_ranges runs and return the
+ * total, so filling a small stack buffer first is exact
+ * when total<=cap (one scan, no heap); only total>cap
+ * needs an exact-size heap refill. Prior code heap-
+ * allocated + zero-filled 2*(indices/2+2) uint32 (about
+ * 4 bytes/index) on every strip-cut draw. */
+#define AC4_STRIP_RANGE_STACK_CAP 64u
+static inline int ac4_metal_strip_ranges_fit(uint32_t total,
+        uint32_t cap){ return total<=cap; }
 /* Topology class: 0 normal, 1 adjacency (10-13), 2 patch
  * (33+). Adjacency/patch indices drawn as plain triangles in
  * the GS/HS fallback are garbage geometry, not content. */

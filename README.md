@@ -1285,3 +1285,6 @@ Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixe
 
 ## Phase 422 local status (2026-12-29)
 Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): CS UAV Res+owner no-copy (cs_uav_res/cs_uav_owner ResPtr slots copied per declared CS UAV slot per dispatch -> raw Res* into slots on exact phase368 hit, miss exact prior find_res fill, counter csuavnc part2d; tasked 421, parallel 421 uncommitted, renumbered, none swept). No pass removed, phase229/368-421 guarded, zero undos stay undone, host PASS incl 6 asserts, storage ~93.35GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase422_local.md.
+
+## Phase 421 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): strip ranges stack-first (strip-cut draw heap-allocated + zero-filled ~4 bytes/index of ranges -> 64-range stack fill, exact heap refill only nr>64, identical splits, counter striprng part2d; parallel 422 landed mid-work, waited, none swept). No pass removed, phase229/368-420+422 guarded, zero undos stay undone, host PASS incl 12 asserts, storage ~93.16GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase421_local.md.
