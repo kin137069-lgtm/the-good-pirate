@@ -2313,3 +2313,6 @@ HARDER batch, NO IPA: recorded key emplace_back, counter recemplacehot census. N
 
 ## Phase 760 local status (2026-12-29)
 HARDER batch, NO IPA: shader-build progress path reserve+append, counter progpathhot census. No pass removed/merged/skipped, phase229/368-759 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase760_local.md.
+
+## Phase 761 local status (2026-12-29)
+HARDER batch, NO IPA: fault keys sort skip when all same, counter faultsorthot census. No pass removed/merged/skipped, phase229/368-760 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase761_local.md.

@@ -2429,7 +2429,9 @@ void commit_cb(bool wait) {
                       for (uint32_t i=1;i<ops_n;i++) {
                           keys[i]=key_of(ops_cap.v[i]);
                           if (keys[i] != k0) same = false; }
-                      std::sort(keys, keys+ops_n);
+                      if (ac4_metal_faultsorthot_local_nocopy(1)) st530.faultsorthot_local_nocopy++; else st530.faultsorthot_local_miss++; /*761*/
+                      if (ac4_metal_faultsorthot_maybe((same || ops_n < 2) ? 1 : 0))
+                          std::sort(keys, keys+ops_n); /*758 all-same/trivial: sorted==filled*/
                       uint32_t dk=0, run=0;
                       for (uint32_t i=0;i<ops_n;i++) {
                           run = (i && keys[i]==keys[i-1]) ? run+1 : 1;
