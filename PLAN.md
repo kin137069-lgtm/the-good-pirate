@@ -3813,3 +3813,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 812 local (2026-12-29) - HARDER wholegame paths append, NO IPA
 - wholegame progress and index paths appended archive_path via append(string) (append with explicit data/size writes identical path bytes before the known-length suffixes, identical wholegame resume verdicts) -> via header verdict. Identical verdicts/order, counter wgpathsappendhot census part2n fmt/args exact (108). No pass removed/merged/skipped, phase229/368-811 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (108), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase812_local.md.
+
+## Phase 813 local (2026-12-29) - HARDER wholegame tmp path append, NO IPA
+- wholegame progress tmp path appended prog_path via append(string) (append with explicit data/size writes identical path bytes before the known-length .tmp suffix, identical wholegame progress verdicts) -> via header verdict. Identical verdicts/order, counter wgtmpappendhot census part2n fmt/args exact (110). No pass removed/merged/skipped, phase229/368-812 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (110), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase813_local.md.

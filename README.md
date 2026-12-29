@@ -2469,3 +2469,6 @@ HARDER batch, NO IPA: shader progress path append, counter progappendhot census.
 
 ## Phase 812 local status (2026-12-29)
 HARDER batch, NO IPA: wholegame paths append, counter wgpathsappendhot census. No pass removed/merged/skipped, phase229/368-811 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase812_local.md.
+
+## Phase 813 local status (2026-12-29)
+HARDER batch, NO IPA: wholegame tmp path append, counter wgtmpappendhot census. No pass removed/merged/skipped, phase229/368-812 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase813_local.md.

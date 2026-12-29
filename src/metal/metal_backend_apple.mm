@@ -14649,7 +14649,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
         ac4_bake_log("wholegame116 textures UNAVAILABLE (no sidecar manifest)");
         return 0;
     }
-    if (ac4_metal_wgtmppathhot_local_nocopy(1)) st524.wgtmppathhot_local_nocopy++; else st524.wgtmppathhot_local_miss++; std::string prog_tmp611wg; prog_tmp611wg.reserve(prog_path.size() + 4); if (ac4_metal_wgtmppathhot_maybe(1)) { prog_tmp611wg.append(prog_path); prog_tmp611wg.append(".tmp", 4); } /*775 611 once*/
+    if (ac4_metal_wgtmppathhot_local_nocopy(1)) st524.wgtmppathhot_local_nocopy++; else st524.wgtmppathhot_local_miss++; std::string prog_tmp611wg; prog_tmp611wg.reserve(prog_path.size() + 4); if (ac4_metal_wgtmppathhot_maybe(1)) { if (ac4_metal_wgtmpappendhot_local_nocopy(1)) st524.wgtmpappendhot_local_nocopy++; else st524.wgtmpappendhot_local_miss++; if (ac4_metal_wgtmpappendhot_maybe(1)) prog_tmp611wg.append(prog_path.data(), prog_path.size()); else prog_tmp611wg.append(prog_path); prog_tmp611wg.append(".tmp", 4); } /*813 611 once*/
     uint64_t cap = g564.cfg.texture_budget_mb
         ? (uint64_t)g564.cfg.texture_budget_mb << 20 : (640ull << 20);
     uint32_t built = 0, bad = 0, evicted0 = (uint32_t)g564.wg_evicted;
