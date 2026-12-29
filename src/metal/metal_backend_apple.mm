@@ -11461,6 +11461,10 @@ void ac4_metal_create_texture2d(Ac4MetalHandle h, const Ac4Tex2DDesc *d,
 }
 void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
                            const Ac4ViewDesc *d, int view_kind) {
+    auto &st515 = G.stats; /* phase515 */
+    if (ac4_metal_viewcreatehot_local_nocopy(resource != 0))
+        st515.viewcreatehot_local_nocopy++;
+    else st515.viewcreatehot_local_miss++;
     AC4_LOCK();
     auto r = std::make_shared<Res>(); r->kind = RK_VIEW;
     r->resource = resource; r->view_kind = view_kind;
@@ -11488,22 +11492,22 @@ void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
          * in addition to the applied format override. */
         if (o && o->tex) @try { r->tex = [o->tex newTextureViewWithPixelFormat:(MTLPixelFormat)resolved]; }
             @catch(NSException*e){ fprintf(stderr,"[metal] tex view exception %s\n",e.reason?e.reason.UTF8String:"?"); r->tex=nil; }
-        G.stats.astc_view_overrides++;
-        if (view_kind == 0) G.stats.astc_view_override_srv++;
-        else if (view_kind == 1) G.stats.astc_view_override_uav++;
-        else if (view_kind == 2) G.stats.astc_view_override_rtv++;
-        else if (view_kind == 3) G.stats.astc_view_override_dsv++;
+        st515.astc_view_overrides++;
+        if (view_kind == 0) st515.astc_view_override_srv++;
+        else if (view_kind == 1) st515.astc_view_override_uav++;
+        else if (view_kind == 2) st515.astc_view_override_rtv++;
+        else if (view_kind == 3) st515.astc_view_override_dsv++;
         if (!r->tex) {
-            G.stats.astc_view_override_rejects++;
+            st515.astc_view_override_rejects++;
             logf_throttled("astc texture view creation failed, "
                            "resource texture bound", h, resolved);
         }
     } else if (outcome == AC4_VIEW_FMT_REJECT) {
-        G.stats.astc_view_override_rejects++;
+        st515.astc_view_override_rejects++;
         logf_throttled("astc view override reject, prior format",
                        h, d ? d->astc_mtl_format_override : 0);
     } else if (outcome == AC4_VIEW_FMT_FALLBACK) {
-        G.stats.astc_view_fallback++;
+        st515.astc_view_fallback++;
     }
     /* Phase 69 mip/slice views + round8 generalization. Guest
      * creates SRV/RTV/UAV/DSV on individual mips/slices; ignoring
@@ -11520,8 +11524,8 @@ void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
      * view create incl A8 swizzle block below). */
     id<MTLTexture> ot463 = o ? o->tex : nil;
     if (ac4_metal_view_create_local_nocopy(ot463 != nil))
-        G.stats.view_create_local_nocopy++;
-    else G.stats.view_create_local_miss++;
+        st515.view_create_local_nocopy++;
+    else st515.view_create_local_miss++;
     if (ot463 && d && !o->astc_placeholder &&
         (!r->tex || o->astc_uploaded)) {
         uint32_t mip0=0, levels=0, slice0=0, slices=1;
@@ -11634,11 +11638,11 @@ void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
         }
     }
     if (r->tex && ac4_metal_astc_is_srgb((uint32_t)r->tex.pixelFormat))
-        G.stats.astc_srgb_views++; /* round18 actually bound */
+        st515.astc_srgb_views++; /* round18 actually bound */
     /* Wrapper object holding texture/buffer + desc; resolution follows
      * the resource handle, so swapchain resize is picked up live.
      * (ASTC-override views hold their MTL view in r->tex instead.) */
-    note_res_replace(h, r); G.res[h] = r; G.stats.views++;
+    note_res_replace(h, r); G.res[h] = r; st515.views++;
 }
 uint32_t ac4_metal_view_mtl_format(Ac4MetalHandle h) {
     AC4_LOCK();

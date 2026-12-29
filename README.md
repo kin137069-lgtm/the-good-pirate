@@ -1566,3 +1566,6 @@ HARDER batch, NO IPA: genmips/sampler/state-cache hot locals, counter genmipshot
 
 ## Phase 514 local status (2026-12-29)
 HARDER batch, NO IPA: prebuild-recipes remaining hot locals, counter prebuildhotnc part2f. No pass removed/merged/skipped, phase229/368-513 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase514_local.md.
+
+## Phase 515 local status (2026-12-29)
+HARDER batch, NO IPA: create-view hot locals, counter viewcreatehotnc part2f. No pass removed/merged/skipped, phase229/368-514 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase515_local.md.

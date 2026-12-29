@@ -2910,3 +2910,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 514 local (2026-12-29) - HARDER prebuild-recipes remaining hot locals, NO IPA
 - prebuild_recipes remaining G.stats re-walks per whole-game recipe prebuild outside phase476 scope, in-scope lambdas capture by reference -> locals once, identical verdicts/order, counter prebuildhotnc part2f 80->82. No pass removed/merged/skipped, phase229/368-513 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase514_local.md.
+
+## Phase 515 local (2026-12-29) - HARDER create-view hot locals, NO IPA
+- create_view G.stats x12 re-walks per view create outside phase463 scope, no handler/lambda in scope -> locals once, identical verdicts/order, counter viewcreatehotnc part2f 82->84. No pass removed/merged/skipped, phase229/368-514 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase515_local.md.

@@ -1802,6 +1802,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase514: prebuildhot locals */
                                                               uint64_t prebuildhot_local_nocopy,
                                                                        prebuildhot_local_miss;
+                                                              /* phase515: viewcreatehot locals */
+                                                              uint64_t viewcreatehot_local_nocopy,
+                                                                       viewcreatehot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6862,6 +6865,11 @@ static inline int ac4_metal_genmipshot_local_nocopy(
 /* phase514 HARDER prebuild-recipes remaining hot locals: prebuild_recipes remaining G.stats re-walks per whole-game recipe prebuild outside phase476 scope, in-scope lambdas capture by reference
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_prebuildhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase515 HARDER create-view hot locals: create_view G.stats x12 re-walks per view create outside phase463 scope, no handler/lambda in scope
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_viewcreatehot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
