@@ -1580,6 +1580,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase441: cgen bump Res raw */
                  uint64_t cgen_res_nocopy,
                           cgen_res_miss;
+                 /* phase442: copy tex+buf 1-resolve */
+                 uint64_t copy_res_nocopy,
+                          copy_res_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6025,6 +6028,22 @@ static inline int ac4_metal_om_uav_bind_nocopy(
 static inline int ac4_metal_cgen_bump_nocopy(
         int has_owner,int has_buf){
     return has_owner != 0 && has_buf != 0; }
+/* phase442: copy/copyRegion tex+buf single resolve.
+ * impl_copy_inner ran buf_of+tex_of per handle and
+ * impl_copy_region_inner tex_of(owner copy)+buf_of
+ * per handle: 2 G.res hash finds + view recursion
+ * twice (+ owner ResPtr copy in copyRegion) to get
+ * tex/buf/owner of the same Res, under g_mu.
+ * One raw walk mirrors tex_of/buf_of exactly: tex
+ * stops at an RK_VIEW with its own tex (ASTC view,
+ * owner = its resource Res) else leaf tex/owner;
+ * buf always walks RK_VIEW links to the leaf buf;
+ * missing/null link = nil tex/buf, null owner
+ * (exact prior untouched owner). res_raw census
+ * replayed exact per tex/buf walk level. */
+static inline int ac4_metal_copy_res_nocopy(
+        int has_res){
+    return has_res != 0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

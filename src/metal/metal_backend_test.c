@@ -3552,5 +3552,11 @@ int main(void){
  assert(ac4_metal_cgen_bump_nocopy(1,0)==0);
  assert(ac4_metal_cgen_bump_nocopy(0,1)==0);
  assert(ac4_metal_cgen_bump_nocopy(0,0)==0);
+ /* phase442: copy tex+buf 1-resolve exact (raw
+  * walk iff handle Res found, else exact prior
+  * nil tex/buf + untouched null owner) */
+ assert(ac4_metal_copy_res_nocopy(1)==1);
+ assert(ac4_metal_copy_res_nocopy(0)==0);
+ assert(ac4_metal_copy_res_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

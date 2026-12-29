@@ -1218,6 +1218,33 @@ id<MTLBuffer> buf_of(Ac4MetalHandle h, ResPtr *owner = nullptr) {
     if (owner) *owner = it->second;
     return r->buf;
 }
+/* phase442: tex+buf+tex-owner of one handle in a
+ * single raw walk (see header); want_owner selects
+ * the exact prior tex_of owner census class. */
+struct TexBufRes { id<MTLTexture> tex; id<MTLBuffer> buf;
+                   Res *owner; };
+TexBufRes tex_buf_of(Ac4MetalHandle h, bool want_owner) {
+    TexBufRes out{nil, nil, nullptr};
+    Res *r = find_res_raw(h);
+    if (ac4_metal_copy_res_nocopy(r != nullptr))
+        G.stats.copy_res_nocopy++;
+    else { G.stats.copy_res_miss++; return out; }
+    uint64_t tex_levels = 0, buf_levels = 0;
+    Res *cur = r; /* tex_of walk */
+    while (cur && cur->kind == RK_VIEW && !cur->tex) {
+        tex_levels++; cur = find_res_raw(cur->resource); }
+    if (cur) { tex_levels++; out.tex = cur->tex;
+        out.owner = cur->kind == RK_VIEW
+            ? find_res_raw(cur->resource) : cur; }
+    cur = r; /* buf_of walk */
+    while (cur && cur->kind == RK_VIEW) {
+        buf_levels++; cur = find_res_raw(cur->resource); }
+    if (cur) { buf_levels++; out.buf = cur->buf; }
+    G.stats.res_raw_nocopy += buf_levels +
+        (want_owner ? 0 : tex_levels);
+    if (want_owner) G.stats.res_raw_owner += tex_levels;
+    return out;
+}
 /* Phase 75: small SRV/UAV buffers are allocated padded to 64KB
  * (see create_buffer) so a shader index a few elements past the
  * guest end reads/writes zeros instead of GPU page-faulting the
@@ -8316,8 +8343,10 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
 }
 void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
     bump_content_gen_raw(dst_h); /* phase441 */
-    id<MTLBuffer> db = buf_of(dst_h), sb = buf_of(src_h);
-    id<MTLTexture> dt = tex_of(dst_h), st = tex_of(src_h);
+    TexBufRes d442 = tex_buf_of(dst_h, false); /* phase442 */
+    TexBufRes s442 = tex_buf_of(src_h, false);
+    id<MTLBuffer> db = d442.buf, sb = s442.buf;
+    id<MTLTexture> dt = d442.tex, st = s442.tex;
     note_tex_read(st); /* 1.00 */
     /* 0.97 validate before ensure_blit: skipped copy must not
      * break render pass (Store+Load+rebind). */
@@ -8364,7 +8393,7 @@ void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
     } else logf_throttled("copyResource: mismatched kinds", dst_h, src_h);
 }
 /* Phase 58: subresource index -> mip/slice for copy/resolve/update. */
-void sub_mip_slice(const ResPtr &owner, /* phase432 */
+void sub_mip_slice(const Res *owner, /* phase432/442 */
                    id<MTLTexture> t, uint32_t sub,
                    uint32_t *mip, uint32_t *slice) {
     if (ac4_metal_sub_mip_nocopy(owner != nullptr))
@@ -8443,11 +8472,12 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
                       const uint32_t box[6], bool has_box) {
     bump_content_gen_raw(dst_h); /* phase441 */
     G.stats.copy_regions++;
-    ResPtr downer, sowner;
-    id<MTLTexture> dt = tex_of(dst_h, nullptr, &downer);
-    id<MTLTexture> st = tex_of(src_h, nullptr, &sowner);
+    TexBufRes d442 = tex_buf_of(dst_h, true); /* phase442 */
+    TexBufRes s442 = tex_buf_of(src_h, true);
+    Res *downer = d442.owner, *sowner = s442.owner;
+    id<MTLTexture> dt = d442.tex, st = s442.tex;
     note_tex_read(st); /* 1.00 copy/resolve source */
-    id<MTLBuffer> db = buf_of(dst_h), sb = buf_of(src_h);
+    id<MTLBuffer> db = d442.buf, sb = s442.buf;
     if (dt && st) {
         uint32_t dmip, dslice, smip, sslice;
         sub_mip_slice(downer, dt, dst_sub, &dmip, &dslice);
@@ -8615,8 +8645,8 @@ void impl_resolve(Ac4MetalHandle dst_h, uint32_t dst_sub,
         logf_throttled("resolve: no texture", dst_h, src_h); return;
     }
     uint32_t dmip, dslice, smip, sslice;
-    sub_mip_slice(downer, dt, dst_sub, &dmip, &dslice);
-    sub_mip_slice(sowner, st, src_sub, &smip, &sslice);
+    sub_mip_slice(downer.get(), dt, dst_sub, &dmip, &dslice);
+    sub_mip_slice(sowner.get(), st, src_sub, &smip, &sslice);
     if (impl_resolve_tex(dt, dmip, dslice, st)) return;
     /* Non-MSAA resolve = plain copy in D3D11 terms. */
     impl_copy_region(dst_h, dst_sub, 0, 0, 0, src_h, src_sub,
@@ -8821,7 +8851,7 @@ void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
         return;
     }
     uint32_t mip, slice;
-    sub_mip_slice(owner, t, sub, &mip, &slice);
+    sub_mip_slice(owner.get(), t, sub, &mip, &slice);
     if (slice >= tex_slice_count(t)) {
         logf_throttled("update slice oob skipped", dst_h, sub); return; }
     /* phase135: mip_dim, guest mip_levels raw (shift UB) */
@@ -11738,7 +11768,7 @@ size_t ac4_metal_readback_data(Ac4MetalHandle res, uint32_t sub,
         t.storageMode == MTLStorageModeShared && t.sampleCount == 1 &&
         !is_depth_fmt((uint32_t)t.pixelFormat) &&
         !is_astc_fmt((uint32_t)t.pixelFormat)) {
-        uint32_t mip, slice; sub_mip_slice(owner, t, sub, &mip, &slice);
+        uint32_t mip, slice; sub_mip_slice(owner.get(), t, sub, &mip, &slice);
         /* Phase134: readback was the last subresource path
          * without a range check (update/copyRegion/resolve
          * all guard): sub_mip_slice decodes against the
