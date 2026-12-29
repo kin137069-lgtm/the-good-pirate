@@ -1586,6 +1586,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase443: genmips Res raw */
                  uint64_t genmip_res_nocopy,
                           genmip_res_miss;
+                 /* phase445: update Res raw */
+                 uint64_t upd_res_nocopy,
+                          upd_res_miss;
                  /* phase444: clear tex+key 1-resolve */
                  uint64_t clear_res_nocopy,
                           clear_res_miss;
@@ -6063,6 +6066,24 @@ static inline int ac4_metal_copy_res_nocopy(
  * owner); vr = start Res identity. res_raw owner
  * census replayed exact per visited level. */
 static inline int ac4_metal_genmip_res_nocopy(
+        int has_res){
+    return has_res != 0; }
+/* phase445: updateSubresource Res raw read, no
+ * owner ResPtr copy. impl_update_inner ran
+ * buf_of(dst,&owner) (owner ResPtr copy) per call
+ * and, on the texture path, tex_of(dst,nullptr,
+ * &owner) re-walking the same RK_VIEW chain with
+ * a second owner copy, under g_mu. One raw walk
+ * mirrors both exactly: buf/owner from the leaf
+ * Res, tex stops at first RK_VIEW with its own
+ * tex (owner = its resource Res) else leaf
+ * tex/owner; owner = buf owner iff buf non-nil
+ * (exact prior early return) else tex owner;
+ * missing/null link = nil buf/tex, null owner.
+ * res_raw owner census replayed exact: buf walk
+ * levels always, tex walk levels only when buf
+ * nil (exact prior conditional tex_of call). */
+static inline int ac4_metal_upd_res_nocopy(
         int has_res){
     return has_res != 0; }
 /* phase444: clearRTV/clearUAV tex+key single raw

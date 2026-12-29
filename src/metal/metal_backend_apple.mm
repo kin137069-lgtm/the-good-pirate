@@ -1257,6 +1257,40 @@ id<MTLTexture> tex_of_raw(Res *r) {
     }
     return nil;
 }
+/* phase445: update buf/tex/owner in one raw walk
+ * (see header); census replay exact prior. */
+struct UpdRes { id<MTLTexture> tex; id<MTLBuffer> buf;
+                Res *owner; };
+UpdRes upd_res_of(Ac4MetalHandle h) {
+    UpdRes out{nil, nil, nullptr};
+    Res *r = find_res_raw(h);
+    if (!ac4_metal_upd_res_nocopy(r != nullptr)) {
+        G.stats.upd_res_miss++; return out; }
+    G.stats.upd_res_nocopy++;
+    uint64_t buf_levels = 0, tex_levels = 0;
+    Res *tex_owner = nullptr; bool tex_done = false;
+    Res *cur = r;
+    while (cur) {
+        buf_levels++;
+        if (!tex_done) {
+            tex_levels++;
+            if (cur->kind == RK_VIEW && cur->tex) {
+                out.tex = cur->tex;
+                tex_owner = find_res_raw(cur->resource);
+                tex_done = true;
+            } else if (cur->kind != RK_VIEW) {
+                out.tex = cur->tex; tex_owner = cur;
+                tex_done = true; }
+        }
+        if (cur->kind != RK_VIEW) break;
+        cur = find_res_raw(cur->resource);
+    }
+    if (cur) out.buf = cur->buf;
+    out.owner = out.buf ? cur : tex_owner;
+    G.stats.res_raw_owner += buf_levels +
+        (out.buf ? 0 : tex_levels);
+    return out;
+}
 /* Phase 75: small SRV/UAV buffers are allocated padded to 64KB
  * (see create_buffer) so a shader index a few elements past the
  * guest end reads/writes zeros instead of GPU page-faulting the
@@ -8857,7 +8891,10 @@ bool alloc_ring_slice(uint32_t bytes, id<MTLBuffer> *out_buf,
 void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
                  size_t bytes, uint32_t row_pitch) {
     if (!data || !bytes) return;
-    ResPtr owner; id<MTLBuffer> b = buf_of(dst_h, &owner);
+    /* phase445: one raw walk, no owner ResPtr copy
+     * (see header); b/t/owner exact prior. */
+    UpdRes u445 = upd_res_of(dst_h);
+    Res *owner = u445.owner; id<MTLBuffer> b = u445.buf;
     if (b) {
         if (owner) owner->content_gen++; /* phase105 */
         G.stats.upd_buf++; G.stats.upd_buf_bytes += bytes;
@@ -8886,7 +8923,7 @@ void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
         if (owner) { owner->ring_valid = false;
                      G.ring_gen++; } /* phase410 */
         return; }
-    id<MTLTexture> t = tex_of(dst_h, nullptr, &owner);
+    id<MTLTexture> t = u445.tex; /* phase445 */
     if (t) { G.stats.upd_tex++; G.stats.upd_tex_bytes += bytes; }
     if (!t || !owner || owner->astc_placeholder) return;
     if (owner->tdesc.astc_mtl_format_override) {
@@ -8898,7 +8935,7 @@ void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
         return;
     }
     uint32_t mip, slice;
-    sub_mip_slice(owner.get(), t, sub, &mip, &slice);
+    sub_mip_slice(owner, t, sub, &mip, &slice); /*445*/
     if (slice >= tex_slice_count(t)) {
         logf_throttled("update slice oob skipped", dst_h, sub); return; }
     /* phase135: mip_dim, guest mip_levels raw (shift UB) */

@@ -3564,6 +3564,12 @@ int main(void){
  assert(ac4_metal_genmip_res_nocopy(1)==1);
  assert(ac4_metal_genmip_res_nocopy(0)==0);
  assert(ac4_metal_genmip_res_nocopy(2)==1);
+ /* phase445: update Res raw exact (raw walk iff
+  * dst Res found, else exact prior nil buf/tex
+  * + untouched null owner, early return) */
+ assert(ac4_metal_upd_res_nocopy(1)==1);
+ assert(ac4_metal_upd_res_nocopy(0)==0);
+ assert(ac4_metal_upd_res_nocopy(2)==1);
  /* phase444: clear tex+key 1-resolve exact (raw
   * walk iff handle Res found, else exact prior
   * nil tex + handle-as-key) */
