@@ -3222,3 +3222,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 616 local (2026-12-29) - HARDER read_file fopen/fread instead of ifstream, NO IPA
 - read_file constructed std::ifstream (locale/streambuf machinery) per file for 14194 MSL sources plus recipes/manifest -> fopen/fseek/ftell/single fread; identical bytes, missing/empty = empty, short read trimmed to bytes read. Identical verdicts/order, counter readfilehotnc part2h 144->146. No pass removed/merged/skipped, phase229/368-615 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase616_local.md.
+
+## Phase 617 local (2026-12-29) - HARDER census part2h split logging-only, NO IPA
+- census part2h reached 146 format args approaching the 159 FORMAT-NIL that hit 1.21 -> split into part2h 72/72 and new part2i 76/76 including census2hsplitnc, incremented in the stats snapshot under its owned lock before the copy, identical counters and order otherwise. Identical verdicts/order, counter census2hsplitnc census part2h 72 + part2i 76. No pass removed/merged/skipped, phase229/368-616 guarded, zero undos stay undone. Host PASS incl 3 asserts, census fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase617_local.md.
