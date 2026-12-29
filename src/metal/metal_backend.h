@@ -2107,6 +2107,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase613: rdefhot locals */
                                                               uint64_t rdefhot_local_nocopy,
                                                                        rdefhot_local_miss;
+                                                              /* phase614: slotnamehot locals */
+                                                              uint64_t slotnamehot_local_nocopy,
+                                                                       slotnamehot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -3521,7 +3524,10 @@ static inline int ac4_metal_parse_slot_masks(const char *src,
      * per-name scan consumed past "[[" (spaces, name letters,
      * '(', digits) contains no '[', so no "[[" occurrence the
      * old scans examined is skipped here. */
+    /* phase614: known name lengths + memcmp; was a strlen
+     * loop per name per "[[" occurrence plus strncmp. */
     const char *names[3]={"buffer","texture","sampler"};
+    const size_t nlens[3]={6,7,7};
     uint32_t *outs[3]={buf_mask,tex_mask,samp_mask};
     int lims[3]={31,31,16};
     const char *p=src;
@@ -3529,8 +3535,8 @@ static inline int ac4_metal_parse_slot_masks(const char *src,
         const char *base=p+2;
         while(*base==' '||*base=='\t') base++;
         for(int k=0;k<3;k++){
-            size_t nl=0; while(names[k][nl]) nl++;
-            if(strncmp(base,names[k],nl)!=0) continue;
+            size_t nl=nlens[k]; /*614*/
+            if(memcmp(base,names[k],nl)!=0) continue;
             const char *q=base+nl;
             while(*q==' '||*q=='\t') q++;
             if(*q!='(') continue;
@@ -7750,6 +7756,10 @@ static inline int ac4_metal_recipeemplacehot_local_nocopy(
     return has_obj != 0; }
 /* phase613 HARDER shader RDEF class single-pass scan: identical verdicts/bytes/order. */
 static inline int ac4_metal_rdefhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase614 HARDER parse-slot-masks known name lengths + memcmp: identical verdicts/bytes/order. */
+static inline int ac4_metal_slotnamehot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

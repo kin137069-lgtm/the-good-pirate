@@ -2923,6 +2923,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
             r->array_tex_slots.clear(); /* phase77 */
             r->buf_lens = src.find("ac4_buf_lens [[buffer(15)]]") != std::string::npos;
             if (ac4_metal_shparsehot_local_nocopy(1)) g573.stats.shparsehot_local_nocopy++; else g573.stats.shparsehot_local_miss++;
+            if (ac4_metal_slotnamehot_local_nocopy(1)) g573.stats.slotnamehot_local_nocopy++; else g573.stats.slotnamehot_local_miss++; /*614*/
             if (ac4_metal_classscanboundhot_local_nocopy(1)) g573.stats.classscanboundhot_local_nocopy++; else g573.stats.classscanboundhot_local_miss++; /*599*/
             r->slots_parsed = ac4_metal_parse_slot_masks(src.c_str(),
                 &r->slot_buf_mask, &r->slot_tex_mask,

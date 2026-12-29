@@ -4318,5 +4318,12 @@ int main(void){
  assert(ac4_metal_shader_class_flags("// RDEF bindings: WaterNorma, GBufferX, SpritesConsts\n")==(AC4_CLS_GBUFFER|AC4_CLS_PARTICLE));
  assert(ac4_metal_shader_class_flags("// RDEF bindings: x\nWaterNormal TerrainDiffuse")==0);
  assert(ac4_metal_shader_class_flags("// RDEF bindings: TextureDepthDX11 WeatherReflection")==(AC4_CLS_GBUFFER|AC4_CLS_REFLECT));
+ /* phase614: slotnamehot locals exact */
+ assert(ac4_metal_slotnamehot_local_nocopy(1)==1);
+ assert(ac4_metal_slotnamehot_local_nocopy(0)==0);
+ assert(ac4_metal_slotnamehot_local_nocopy(2)==1);
+ { uint32_t bm=0,tm=0,sm=0; /*614 exact masks kept*/
+   assert(ac4_metal_parse_slot_masks("[[buffer(3)]] [[texture(4)]] [[sampler(5)]] [[bufferx(6)]]",&bm,&tm,&sm)==1);
+   assert(bm==(1u<<3)&&tm==(1u<<4)&&sm==(1u<<5)); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
