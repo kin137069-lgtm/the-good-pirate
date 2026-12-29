@@ -1905,3 +1905,6 @@ HARDER batch, NO IPA: clear-UAV staging pattern doubling fill, counter uavstageh
 
 ## Phase 625 local status (2026-12-29)
 HARDER batch, NO IPA: build-all ident stage single guard, counter identstagehotnc census. No pass removed/merged/skipped, phase229/368-624 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase625_local.md.
+
+## Phase 626 local status (2026-12-29)
+HARDER batch, NO IPA: shader-load fnv hex manual digits, counter fnvhexhotnc census. No pass removed/merged/skipped, phase229/368-625 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase626_local.md.

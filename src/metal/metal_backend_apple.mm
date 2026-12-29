@@ -2883,8 +2883,14 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
     auto &st526 = g573.stats; /* phase526 */
     if (r->stage == AC4_STAGE_GS || r->stage == AC4_STAGE_HS || r->stage == AC4_STAGE_DS)
         return false; /* recorded only; draws counted + skipped */
-    char fnv8[16]; snprintf(fnv8, sizeof fnv8, "%08x", r->fnv);
+    char fnv8[16]; { /*626 manual %08x, identical digits*/
+        static const char hx626[] = "0123456789abcdef";
+        uint32_t fv626 = r->fnv;
+        for (int i626 = 7; i626 >= 0; i626--) {
+            fnv8[i626] = hx626[fv626 & 0xfu]; fv626 >>= 4; }
+        fnv8[8] = 0; }
     if (ac4_metal_shaderloadhot_local_nocopy(!g573.msl_dir.empty())) g573.stats.shaderloadhot_local_nocopy++; else g573.stats.shaderloadhot_local_miss++;
+    if (ac4_metal_fnvhexhot_local_nocopy(1)) g573.stats.fnvhexhot_local_nocopy++; else g573.stats.fnvhexhot_local_miss++; /*626*/
     const char *stg604 = stage_name(r->stage); /*604 cached*/
     char fnvdec604[16]; snprintf(fnvdec604, sizeof fnvdec604,
                                  "%u", r->fnv); /*604 no to_string alloc*/

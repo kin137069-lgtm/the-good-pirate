@@ -3249,3 +3249,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 625 local (2026-12-29) - HARDER build-all ident stage single guard, NO IPA
 - build-all ident loop rechecked bl>=7, '_' and 's' up to 3x per name (14194 names) across vs/ps/cs branches -> one guard then stage char dispatch, identical vs/ps/cs counts and ident. Identical verdicts/order, counter identstagehotnc census part2i 90->92. No pass removed/merged/skipped, phase229/368-624 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase625_local.md.
+
+## Phase 626 local (2026-12-29) - HARDER shader-load fnv hex manual digits, NO IPA
+- shader load ran snprintf %08x format machinery per shader (14194 build-all loads) for the candidate filename/entry -> manual 8-digit lowercase hex, byte-identical fnv8 for every uint32 fnv. Identical verdicts/order, counter fnvhexhotnc census part2i 92->94. No pass removed/merged/skipped, phase229/368-625 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase626_local.md.
