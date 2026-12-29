@@ -3045,3 +3045,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 558 local (2026-12-29) - HARDER create-texture2d-subs remaining cfg/budget/astc hot locals, NO IPA
 - ac4_metal_create_texture2d_subs remaining G.* x46 re-walks per texture create -> local g558 ref once, no handler in scope, identical verdicts/order, counter texcreate2hotnc part2g 96->98. No pass removed/merged/skipped, phase229/368-557 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase558_local.md.
+
+## Phase 559 local (2026-12-29) - HARDER end-encoders + commit-cb remaining + gpu-end decl repair hot locals, NO IPA
+- end_encoders/commit_cb remaining per pass/commit plus phase544 split gpu_end469 + cached_depth/sampler_state signature declarations repaired exact; shim syntax errors 116->100, zero new G.* x83 re-walks -> local g559 ref once per fn, handler lines excluded where present. Identical verdicts/order, counter endcommit2hotnc part2g 98->100. No pass removed/merged/skipped, phase229/368-558 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase559_local.md.

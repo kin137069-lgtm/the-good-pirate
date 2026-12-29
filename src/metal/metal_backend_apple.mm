@@ -1809,56 +1809,60 @@ id<MTLCommandBuffer> ensure_cb() {
     return cb470;
 }
 void end_encoders() {
-    auto &st507 = G.stats; /* phase507 */
-    auto &pass_any_clear543 = G.pass_any_clear;
-    auto &pass_ncolor543 = G.pass_ncolor;
-    auto &pass_max_verts543 = G.pass_max_verts;
-    auto &pass_max_inst543 = G.pass_max_inst;
-    auto &pass_ds_atlas543 = G.pass_ds_atlas;
-    auto &pass_indices543 = G.pass_indices;
-    auto &pass_any_load543 = G.pass_any_load;
-    auto &pass_first_verts543 = G.pass_first_verts;
-    auto &pass_first_vp_full543 = G.pass_first_vp_full;
-    auto &pass_first_sc_full543 = G.pass_first_sc_full;
-    auto &pass_load_bytes543 = G.pass_load_bytes;
-    auto &pass_first_seen543 = G.pass_first_seen;
-    auto &pass_first_blend_off543 = G.pass_first_blend_off;
-    auto &pass_first_depth_off543 = G.pass_first_depth_off;
-    auto &dc_sigs543 = G.dc_sigs;
-    auto &dc_blacklist543 = G.dc_blacklist;
-    auto &pass_has_stencil543 = G.pass_has_stencil;
-    auto &pass_stencil_used543 = G.pass_stencil_used;
-    auto &pass_stencil_dc543 = G.pass_stencil_dc;
-    auto &stencil_dc_sigs543 = G.stencil_dc_sigs;
-    auto &stencil_dc_blacklist543 = G.stencil_dc_blacklist;
-    auto &stencil_unused_streak543 = G.stencil_unused_streak;
-    auto &pass_has_ds543 = G.pass_has_ds;
-    auto &pass_depth_used543 = G.pass_depth_used;
-    auto &pass_depth_dc543 = G.pass_depth_dc;
-    auto &depth_dc_sigs543 = G.depth_dc_sigs;
-    auto &depth_dc_blacklist543 = G.depth_dc_blacklist;
-    auto &depth_unused_streak543 = G.depth_unused_streak;
-    auto &dc_gen543 = G.dc_gen;
-    auto &pass_sig543 = G.pass_sig;
-    auto &pass_dc_applied543 = G.pass_dc_applied;
-    auto &pass_first_ps543 = G.pass_first_ps;
-    auto &pass_w543 = G.pass_w;
-    auto &pass_h543 = G.pass_h;
-    auto &bc_valid543 = G.bc_valid;
-    auto &cc_valid543 = G.cc_valid;
-    auto &bind_plan_valid543 = G.bind_plan_valid;
-    auto &uav_plan_valid543 = G.uav_plan_valid;
-    auto &vb_plan_valid543 = G.vb_plan_valid;
-    auto &cb_plan_valid543 = G.cb_plan_valid;
-    auto &fx_plan_valid543 = G.fx_plan_valid;
-    auto &cs_plan_valid543 = G.cs_plan_valid;
-    auto &cstail_valid543 = G.cstail_valid;
-    auto &renc543 = G.renc;
-    auto &pass_nrtv543 = G.pass_nrtv;
-    auto &pass_dsv543 = G.pass_dsv;
-    auto &cenc543 = G.cenc;
-    auto &cs_prev_uav_res543 = G.cs_prev_uav_res;
-    auto &benc543 = G.benc;
+    auto &g559 = G; /* phase559 */
+    if (ac4_metal_endcommit2hot_local_nocopy(1))
+        g559.stats.endcommit2hot_local_nocopy++;
+    else g559.stats.endcommit2hot_local_miss++;
+    auto &st507 = g559.stats; /* phase507 */
+    auto &pass_any_clear543 = g559.pass_any_clear;
+    auto &pass_ncolor543 = g559.pass_ncolor;
+    auto &pass_max_verts543 = g559.pass_max_verts;
+    auto &pass_max_inst543 = g559.pass_max_inst;
+    auto &pass_ds_atlas543 = g559.pass_ds_atlas;
+    auto &pass_indices543 = g559.pass_indices;
+    auto &pass_any_load543 = g559.pass_any_load;
+    auto &pass_first_verts543 = g559.pass_first_verts;
+    auto &pass_first_vp_full543 = g559.pass_first_vp_full;
+    auto &pass_first_sc_full543 = g559.pass_first_sc_full;
+    auto &pass_load_bytes543 = g559.pass_load_bytes;
+    auto &pass_first_seen543 = g559.pass_first_seen;
+    auto &pass_first_blend_off543 = g559.pass_first_blend_off;
+    auto &pass_first_depth_off543 = g559.pass_first_depth_off;
+    auto &dc_sigs543 = g559.dc_sigs;
+    auto &dc_blacklist543 = g559.dc_blacklist;
+    auto &pass_has_stencil543 = g559.pass_has_stencil;
+    auto &pass_stencil_used543 = g559.pass_stencil_used;
+    auto &pass_stencil_dc543 = g559.pass_stencil_dc;
+    auto &stencil_dc_sigs543 = g559.stencil_dc_sigs;
+    auto &stencil_dc_blacklist543 = g559.stencil_dc_blacklist;
+    auto &stencil_unused_streak543 = g559.stencil_unused_streak;
+    auto &pass_has_ds543 = g559.pass_has_ds;
+    auto &pass_depth_used543 = g559.pass_depth_used;
+    auto &pass_depth_dc543 = g559.pass_depth_dc;
+    auto &depth_dc_sigs543 = g559.depth_dc_sigs;
+    auto &depth_dc_blacklist543 = g559.depth_dc_blacklist;
+    auto &depth_unused_streak543 = g559.depth_unused_streak;
+    auto &dc_gen543 = g559.dc_gen;
+    auto &pass_sig543 = g559.pass_sig;
+    auto &pass_dc_applied543 = g559.pass_dc_applied;
+    auto &pass_first_ps543 = g559.pass_first_ps;
+    auto &pass_w543 = g559.pass_w;
+    auto &pass_h543 = g559.pass_h;
+    auto &bc_valid543 = g559.bc_valid;
+    auto &cc_valid543 = g559.cc_valid;
+    auto &bind_plan_valid543 = g559.bind_plan_valid;
+    auto &uav_plan_valid543 = g559.uav_plan_valid;
+    auto &vb_plan_valid543 = g559.vb_plan_valid;
+    auto &cb_plan_valid543 = g559.cb_plan_valid;
+    auto &fx_plan_valid543 = g559.fx_plan_valid;
+    auto &cs_plan_valid543 = g559.cs_plan_valid;
+    auto &cstail_valid543 = g559.cstail_valid;
+    auto &renc543 = g559.renc;
+    auto &pass_nrtv543 = g559.pass_nrtv;
+    auto &pass_dsv543 = g559.pass_dsv;
+    auto &cenc543 = g559.cenc;
+    auto &cs_prev_uav_res543 = g559.cs_prev_uav_res;
+    auto &benc543 = g559.benc;
     if (ac4_metal_endencpasshot_local_nocopy(renc543 != nil))
         st507.endencpasshot_local_nocopy++;
     else st507.endencpasshot_local_miss++;
@@ -1870,7 +1874,7 @@ void end_encoders() {
      * DontCare-candidate are only known once the pass ends).
      * Clear-restart passes end empty with a consumed clear. */
     /* phase468 HARDER end_encoders locals:
-     * pass_sig543 ~23x, G.pass_draws 6x, dc-learn
+     * pass_sig543 ~23x, g559.pass_draws 6x, dc-learn
      * 6-field sum computed twice, each encoder
      * checked then messaged then nilled. Hoist;
      * sig/draws unmutated until reset below. */
@@ -1884,7 +1888,7 @@ void end_encoders() {
     else st507.endenc_local_miss++;
     if (renc468) {
         const uint64_t sig468 = pass_sig543; /*468s*/
-        const uint64_t draws468 = G.pass_draws; /*468d*/
+        const uint64_t draws468 = g559.pass_draws; /*468d*/
         switch (ac4_metal_pass_draw_bucket(draws468)) {
         case 0: st507.pass_empty++;
             if (pass_any_clear543) st507.pass_clear_only++;
@@ -2060,37 +2064,41 @@ void mark_cb_done(uint64_t commit_seq) {
     G.cb_done_upto.store(done);
 }
 void commit_cb(bool wait) {
-    auto &st509 = G.stats; /* phase509 */
-    auto &cb544 = G.cb;
-    auto &background544 = G.background;
-    auto &ring_touched_mask544 = G.ring_touched_mask;
-    auto &seg_passes544 = G.seg_passes;
-    auto &op_n544 = G.op_n;
-    auto &frame_commit_state544 = G.frame_commit_state;
-    auto &skip_encode544 = G.skip_encode;
-    auto &cb_snap_draws544 = G.cb_snap_draws;
-    auto &cb_snap_dispatch544 = G.cb_snap_dispatch;
-    auto &cb_sem544 = G.cb_sem;
-    auto &cb_timeouts544 = G.cb_timeouts;
-    auto &cb_inflight544 = G.cb_inflight;
-    auto &ring_seg544 = G.ring_seg;
-    auto &commit_seq_next544 = G.commit_seq_next;
-    auto &ring_inflight544 = G.ring_inflight;
-    auto &cb_snap_passes544 = G.cb_snap_passes;
-    auto &cb_snap_indices544 = G.cb_snap_indices;
-    auto &cb_snap_copy544 = G.cb_snap_copy;
-    auto &cb_snap_attach544 = G.cb_snap_attach;
-    auto &cb_snap_binds544 = G.cb_snap_binds;
-    auto &cb_snap_maps544 = G.cb_snap_maps;
-    auto &cb_snap_ring544 = G.cb_snap_ring;
-    auto &cb_snap_passpix544 = G.cb_snap_passpix;
-    auto &queue_gen544 = G.queue_gen;
-    auto &op_ring544 = G.op_ring;
-    auto &op_head544 = G.op_head;
-    auto &last_op_kind544 = G.last_op_kind;
-    auto &last_op_a544 = G.last_op_a;
-    auto &last_op_b544 = G.last_op_b;
-    auto &last_op_presents544 = G.last_op_presents;
+    auto &g559 = G; /* phase559 */
+    if (ac4_metal_endcommit2hot_local_nocopy(1))
+        g559.stats.endcommit2hot_local_nocopy++;
+    else g559.stats.endcommit2hot_local_miss++;
+    auto &st509 = g559.stats; /* phase509 */
+    auto &cb544 = g559.cb;
+    auto &background544 = g559.background;
+    auto &ring_touched_mask544 = g559.ring_touched_mask;
+    auto &seg_passes544 = g559.seg_passes;
+    auto &op_n544 = g559.op_n;
+    auto &frame_commit_state544 = g559.frame_commit_state;
+    auto &skip_encode544 = g559.skip_encode;
+    auto &cb_snap_draws544 = g559.cb_snap_draws;
+    auto &cb_snap_dispatch544 = g559.cb_snap_dispatch;
+    auto &cb_sem544 = g559.cb_sem;
+    auto &cb_timeouts544 = g559.cb_timeouts;
+    auto &cb_inflight544 = g559.cb_inflight;
+    auto &ring_seg544 = g559.ring_seg;
+    auto &commit_seq_next544 = g559.commit_seq_next;
+    auto &ring_inflight544 = g559.ring_inflight;
+    auto &cb_snap_passes544 = g559.cb_snap_passes;
+    auto &cb_snap_indices544 = g559.cb_snap_indices;
+    auto &cb_snap_copy544 = g559.cb_snap_copy;
+    auto &cb_snap_attach544 = g559.cb_snap_attach;
+    auto &cb_snap_binds544 = g559.cb_snap_binds;
+    auto &cb_snap_maps544 = g559.cb_snap_maps;
+    auto &cb_snap_ring544 = g559.cb_snap_ring;
+    auto &cb_snap_passpix544 = g559.cb_snap_passpix;
+    auto &queue_gen544 = g559.queue_gen;
+    auto &op_ring544 = g559.op_ring;
+    auto &op_head544 = g559.op_head;
+    auto &last_op_kind544 = g559.last_op_kind;
+    auto &last_op_a544 = g559.last_op_a;
+    auto &last_op_b544 = g559.last_op_b;
+    auto &last_op_presents544 = g559.last_op_presents;
     if (ac4_metal_cbcommithot_local_nocopy(cb544 != nil))
         st509.cbcommithot_local_nocopy++;
     else st509.cbcommithot_local_miss++;
@@ -2209,7 +2217,8 @@ void commit_cb(bool wait) {
         uint64_t lop_pres = last_op_presents544.load();
         [cb469 addCompletedHandler:^(id<MTLCommandBuffer> buf) {
             auto &st530 = G.stats; /* phase530 in-handler */
-            const double gpu_end469            auto &gpu_ms_sum544h = G.gpu_ms_sum;
+            const double gpu_end469 = buf.GPUEndTime;
+            auto &gpu_ms_sum544h = G.gpu_ms_sum;
             auto &gpu_cb_n544h = G.gpu_cb_n;
             auto &gpu_ms_last544h = G.gpu_ms_last;
             auto &gpu_ms_frame_last544h = G.gpu_ms_frame_last;
@@ -2228,7 +2237,6 @@ void commit_cb(bool wait) {
             auto &cb_inflight544h = G.cb_inflight;
             auto &ring_inflight544h = G.ring_inflight;
             auto &cb_sem544h = G.cb_sem;
- = buf.GPUEndTime;
             const double gpu_start469 = buf.GPUStartTime;
             NSError *err469 = buf.error; /*469e*/
             if (gpu_end469 > gpu_start469 &&
@@ -2654,8 +2662,8 @@ void note_sampler_create(const std::vector<uint32_t> &w) {
  * duplicates and every one made a new MTL state. Exact
  * words compared; cap 4096 distinct, beyond = bypass. */
 id<MTLDepthStencilState> cached_depth_state(
-    auto &st513 = G.stats; /* phase513 */
         const std::vector<uint32_t> &w) {
+    auto &st513 = G.stats; /* phase513 */
     uint64_t key = ac4_metal_state_key_hash(1, w.data(),
                                             (uint32_t)w.size());
     auto &bucket479 = G.state_cache[key]; /*479: 1 hash*/
@@ -2672,8 +2680,8 @@ id<MTLDepthStencilState> cached_depth_state(
     return st;
 }
 id<MTLSamplerState> cached_sampler_state(
-    auto &st513 = G.stats; /* phase513 */
         const std::vector<uint32_t> &w) {
+    auto &st513 = G.stats; /* phase513 */
     uint64_t key = ac4_metal_state_key_hash(3, w.data(),
                                             (uint32_t)w.size());
     auto &bucket479 = G.state_cache[key]; /*479: 1 hash*/

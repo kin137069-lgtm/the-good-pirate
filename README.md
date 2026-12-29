@@ -1701,3 +1701,6 @@ HARDER batch, NO IPA: fetch-oob-guard remaining guard-plan/cap hot locals, count
 
 ## Phase 558 local status (2026-12-29)
 HARDER batch, NO IPA: create-texture2d-subs remaining cfg/budget/astc hot locals, counter texcreate2hotnc part2g. No pass removed/merged/skipped, phase229/368-557 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase558_local.md.
+
+## Phase 559 local status (2026-12-29)
+HARDER batch, NO IPA: end-encoders + commit-cb remaining + gpu-end decl repair hot locals, counter endcommit2hotnc part2g. No pass removed/merged/skipped, phase229/368-558 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase559_local.md.

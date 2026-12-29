@@ -776,7 +776,7 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.endenchot_local_miss,
                (unsigned long long)st.commithot_local_nocopy,
                (unsigned long long)st.commithot_local_miss);
-        AC4Log(@"AC4CENSUS92 part=2g/9 fmt18hotnc%llu/%llu ensurecbhotnc%llu/%llu clearflushhotnc%llu/%llu genmipshotnc%llu/%llu prebuildhotnc%llu/%llu viewcreatehotnc%llu/%llu texcreatehotnc%llu/%llu layouthotnc%llu/%llu statehotnc%llu/%llu rthotnc%llu/%llu effrthotnc%llu/%llu renderdeschotnc%llu/%llu srvreshotnc%llu/%llu clearhotnc%llu/%llu buildallhotnc%llu/%llu reswalkhotnc%llu/%llu shaderhotnc%llu/%llu ctxhotnc%llu/%llu updwalkhotnc%llu/%llu anyclrnc%llu/%llu cbhandhotnc%llu/%llu fxplanhotnc%llu/%llu cstailhotnc%llu/%llu psoplanhotnc%llu/%llu preskiphotnc%llu/%llu drawscanhotnc%llu/%llu effplanhotnc%llu/%llu scenehotnc%llu/%llu guardplanhotnc%llu/%llu rencpasshotnc%llu/%llu applybchotnc%llu/%llu csphhotnc%llu/%llu drawplanhotnc%llu/%llu endencpasshotnc%llu/%llu cbcommithotnc%llu/%llu ensureflushhotnc%llu/%llu presdirtyhotnc%llu/%llu ringalloc2hotnc%llu/%llu effclrhotnc%llu/%llu ccbindhotnc%llu/%llu csplanhotnc%llu/%llu dispatchhot2nc%llu/%llu applyhot2nc%llu/%llu recipehotnc%llu/%llu shmetahotnc%llu/%llu statshotnc%llu/%llu pipectx2hotnc%llu/%llu guard2hotnc%llu/%llu texcreate2hotnc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2g/9 fmt18hotnc%llu/%llu ensurecbhotnc%llu/%llu clearflushhotnc%llu/%llu genmipshotnc%llu/%llu prebuildhotnc%llu/%llu viewcreatehotnc%llu/%llu texcreatehotnc%llu/%llu layouthotnc%llu/%llu statehotnc%llu/%llu rthotnc%llu/%llu effrthotnc%llu/%llu renderdeschotnc%llu/%llu srvreshotnc%llu/%llu clearhotnc%llu/%llu buildallhotnc%llu/%llu reswalkhotnc%llu/%llu shaderhotnc%llu/%llu ctxhotnc%llu/%llu updwalkhotnc%llu/%llu anyclrnc%llu/%llu cbhandhotnc%llu/%llu fxplanhotnc%llu/%llu cstailhotnc%llu/%llu psoplanhotnc%llu/%llu preskiphotnc%llu/%llu drawscanhotnc%llu/%llu effplanhotnc%llu/%llu scenehotnc%llu/%llu guardplanhotnc%llu/%llu rencpasshotnc%llu/%llu applybchotnc%llu/%llu csphhotnc%llu/%llu drawplanhotnc%llu/%llu endencpasshotnc%llu/%llu cbcommithotnc%llu/%llu ensureflushhotnc%llu/%llu presdirtyhotnc%llu/%llu ringalloc2hotnc%llu/%llu effclrhotnc%llu/%llu ccbindhotnc%llu/%llu csplanhotnc%llu/%llu dispatchhot2nc%llu/%llu applyhot2nc%llu/%llu recipehotnc%llu/%llu shmetahotnc%llu/%llu statshotnc%llu/%llu pipectx2hotnc%llu/%llu guard2hotnc%llu/%llu texcreate2hotnc%llu/%llu endcommit2hotnc%llu/%llu",
                (unsigned long long)st.fmt18hot_local_nocopy,
                (unsigned long long)st.fmt18hot_local_miss,
                (unsigned long long)st.ensurecbhot_local_nocopy,
@@ -874,7 +874,9 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.guard2hot_local_nocopy,
                (unsigned long long)st.guard2hot_local_miss,
                (unsigned long long)st.texcreate2hot_local_nocopy,
-               (unsigned long long)st.texcreate2hot_local_miss);
+               (unsigned long long)st.texcreate2hot_local_miss,
+               (unsigned long long)st.endcommit2hot_local_nocopy,
+               (unsigned long long)st.endcommit2hot_local_miss);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
