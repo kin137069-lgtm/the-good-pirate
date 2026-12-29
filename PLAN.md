@@ -3150,3 +3150,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 592 local (2026-12-29) - HARDER state-cache entry move + whole-game wg-cache insert-or-assign move, NO IPA
 - cached_depth/sampler_state copied StateCacheEnt (incl words vector) into bucket via push_back(e) after e.words=w; wg cache copied WgTex via operator[]+assign per built texture -> push_back(std::move(e)) + insert_or_assign(move), identical entries/order. Identical verdicts/order, counter statemvhotnc part2h 96->98. No pass removed/merged/skipped, phase229/368-591 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase592_local.md.
+
+## Phase 593 local (2026-12-29) - HARDER recipe dedupe seen-set reserve + seed/keep move push, NO IPA
+- prebuild dedupe unordered_set seen rehashed growing to exact+seeded size and keep/seed push_back copied each PipeRecipe -> seen.reserve(exact+seeded) once + move push (r/e dead after), identical kept order/dupes. Identical verdicts/order, counter recipemvhotnc part2h 98->100. No pass removed/merged/skipped, phase229/368-592 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase593_local.md.

@@ -1806,3 +1806,6 @@ HARDER batch, NO IPA: dispatch cs-prev assign + clear-flush keys reserve vector 
 
 ## Phase 592 local status (2026-12-29)
 HARDER batch, NO IPA: state-cache entry move + whole-game wg-cache insert-or-assign move, counter statemvhotnc part2h. No pass removed/merged/skipped, phase229/368-591 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase592_local.md.
+
+## Phase 593 local status (2026-12-29)
+HARDER batch, NO IPA: recipe dedupe seen-set reserve + seed/keep move push, counter recipemvhotnc part2h. No pass removed/merged/skipped, phase229/368-592 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase593_local.md.

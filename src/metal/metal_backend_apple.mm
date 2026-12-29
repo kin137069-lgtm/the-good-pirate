@@ -13754,7 +13754,8 @@ int ac4_metal_prebuild_recipes(void) {
           PipeRecipe r{}; r.magic = 0xAC4E8601u;
           r.version = 2; r.key = k; r.sample_count = 1;
           r.mode = 1; /* generic descriptor */
-          seed.push_back(r);
+          if (ac4_metal_recipemvhot_local_nocopy(1)) st514.recipemvhot_local_nocopy++; else st514.recipemvhot_local_miss++;
+          seed.push_back(std::move(r)); /* phase593 */
           g570.recipe_seed_hashes.insert(h);
       };
       if (!g570.recipes_seed_path.empty()) {
@@ -13815,12 +13816,15 @@ int ac4_metal_prebuild_recipes(void) {
      * mostly empty) needs a v3 format: design only, open. */
     {
         std::unordered_set<uint64_t> seen;
+        seen.reserve(exact.size() + seeded.size()); /*593*/
+        if (ac4_metal_recipemvhot_local_nocopy(1)) st514.recipemvhot_local_nocopy++; else st514.recipemvhot_local_miss++;
         auto dedupe = [&](std::vector<PipeRecipe> &v, uint64_t tag) {
             std::vector<PipeRecipe> keep; keep.reserve(v.size()); /*476*/
             for (auto &e : v) {
                 uint64_t h = ac4_metal_pipeline_key_hash(&e.key) ^ tag;
                 if (seen.count(h)) { st514.recipes_dupes++; continue; }
-                seen.insert(h); keep.push_back(e);
+                seen.insert(h);
+                keep.push_back(std::move(e)); /* phase593 */
             }
             v.swap(keep);
         };
