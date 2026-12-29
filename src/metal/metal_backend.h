@@ -1508,6 +1508,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase417: scene-census verdict cache */
                  uint64_t scene_verdict_skip,
                           scene_verdict_miss;
+                 /* phase418: CS-plan generation shortcut */
+                 uint64_t cs_gen_skip,
+                          cs_gen_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5763,6 +5766,39 @@ static inline int ac4_metal_cb_gen_hit(
         uint64_t ring_gen,uint64_t cached_res_gen,
         uint64_t res_gen){
     return valid&&uid_same&&cb_gen_same&&head_same&&
+           cached_ring_gen==ring_gen&&
+           cached_res_gen==res_gen; }
+/* phase418: CS-plan generation shortcut. The phase388
+ * CS plan re-compared all 76 slots (CB14 + SRV31 +
+ * UAV15 + sampler16, handle/Res/owner/derived tex/buf/
+ * view inputs per slot) on every dispatch after the
+ * head matched, although every Ctx field it reads is
+ * written only in replay CT_CB/CT_SRV/CT_SAMPLER/
+ * CT_UAV (grep-proven sole assignment sites; lazy
+ * srv/cs-uav/sampler fills are no-ops on a filled
+ * plan's complete slots, phase388 slot_ok), where
+ * every actual CS write now bumps cs_input_gen
+ * (handle change phase393, plus any CS re-resolve
+ * write and any CS CB ring-snapshot change, so a
+ * same-handle re-set after a later create is named),
+ * Res tex/buf/desc/format/kind/sampler_state fields
+ * are written only on a fresh Res before registration
+ * (grep-proven), Res ring fields only at the phase410
+ * ring_gen sites, and release/replace reset the ctx
+ * Res caches and bump res_gen. Same ctx uid + CS Res
+ * + placeholder/default-sampler head + cs_input_gen
+ * + ring_gen + res_gen as the filled plan = identical
+ * compare inputs, so the 76-slot loop is skipped and
+ * the identical phase388 hit path (same census replay
+ * + note side effects) is taken; any mismatch runs
+ * the exact prior compare, and an exact hit or fill
+ * refreshes the recorded gens. Extra gen bumps only
+ * force exact-prior compares. */
+static inline int ac4_metal_cs_gen_hit(
+        int valid,int head_same,int cs_gen_same,
+        uint64_t cached_ring_gen,uint64_t ring_gen,
+        uint64_t cached_res_gen,uint64_t res_gen){
+    return valid&&head_same&&cs_gen_same&&
            cached_ring_gen==ring_gen&&
            cached_res_gen==res_gen; }
 /* phase382: bind-plan generation shortcut. The bind-plan

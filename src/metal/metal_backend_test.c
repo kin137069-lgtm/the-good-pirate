@@ -3335,6 +3335,16 @@ int main(void){
  assert(ac4_metal_scene_verdict_hit(1,0,9,9)==0);
  assert(ac4_metal_scene_verdict_hit(1,1,9,10)==0);
  assert(ac4_metal_scene_verdict_hit(1,1,0,0)==1);
+ /* phase418 CS-plan generation shortcut: identical
+  * head/cs-gen/ring-gen/res-gen skips 76-slot
+  * compare, any mismatch exact prior compare */
+ assert(ac4_metal_cs_gen_hit(1,1,1,7,7,9,9)==1);
+ assert(ac4_metal_cs_gen_hit(0,1,1,7,7,9,9)==0);
+ assert(ac4_metal_cs_gen_hit(1,0,1,7,7,9,9)==0);
+ assert(ac4_metal_cs_gen_hit(1,1,0,7,7,9,9)==0);
+ assert(ac4_metal_cs_gen_hit(1,1,1,7,8,9,9)==0);
+ assert(ac4_metal_cs_gen_hit(1,1,1,7,7,9,10)==0);
+ assert(ac4_metal_cs_gen_hit(1,1,1,0,0,0,0)==1);
  /* phase409 PSO-plan generation shortcut */
  assert(ac4_metal_pso_gen_hit(1,1,1,1,7,7)==1);
  assert(ac4_metal_pso_gen_hit(0,1,1,1,7,7)==0);

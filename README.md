@@ -1273,3 +1273,6 @@ Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixe
 
 ## Phase 417 local status (2026-12-29)
 Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): scene-census verdict cache (raster/depth/blend re-resolved + cull/depth/blend verdicts re-derived per draw -> identical handle/slot/res_gen replays verdict + exact scene_state census, mismatch exact prior, counter scenegen part2d). No pass removed, phase229/368-416 guarded, zero undos stay undone, host PASS incl 5 asserts, storage ~93.28GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase417_local.md.
+
+## Phase 418 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): CS-plan generation shortcut (phase388 plan re-compared 76 CB/SRV/UAV/sampler slots per dispatch -> ctx uid/CS Res/placeholder/default-sampler head + cs_input_gen/ring_gen/res_gen skips compare, mismatch exact prior compare, counter csgen part2d). Tasked as 417, parallel 417 landed, renumbered. No pass removed, phase229/368-417 guarded, zero undos stay undone, host PASS incl 7 asserts, storage ~93.18GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase418_local.md.

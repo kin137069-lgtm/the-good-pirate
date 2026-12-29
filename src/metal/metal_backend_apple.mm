@@ -235,7 +235,10 @@ struct Ctx {
     uint64_t ctx_uid = g_next_ctx_uid.fetch_add(1);
     uint64_t bind_input_gen = 0;
     /* phase393: bumps only on actual CS SRV / CS UAV
-     * handle change in replay (sole assignment sites). */
+     * handle change in replay (sole assignment sites).
+     * phase418: also bumps on any CS CB/SRV/sampler/UAV
+     * re-resolve write or CS CB ring-snapshot change
+     * in replay, naming every CS-plan compare input. */
     uint64_t cs_input_gen = 0;
     /* phase395: bumps on every CT_VB re-resolve (sole
      * VB h/res assignment site; phase386 skip = no
@@ -763,6 +766,9 @@ struct Global {
     uint64_t cs_plan_replay[8] = {};
     uint64_t cs_plan_gen = 0;
     bool cs_plan_valid = false;
+    /* phase418: gen identity of the cs snapshot
+     * (cleared via cs_plan_valid). */
+    uint64_t cs_gen_input_gen = 0, cs_gen_ring_gen = 0;
     /* phase389: last CS tail snapshot (see header).
      * Live compute encoder only, hit only on a cs-plan
      * hit; replay = repeat census deltas of the tail
@@ -6976,6 +6982,8 @@ static void cs_plan_fill(Ctx &c, const ResPtr &cs,
     memcpy(G.cs_plan_replay, replay,
            sizeof G.cs_plan_replay);
     G.cs_plan_gen = G.res_gen;
+    G.cs_gen_input_gen = c.cs_input_gen; /* phase418 */
+    G.cs_gen_ring_gen = G.ring_gen;
     G.cs_plan_valid = true;
 }
 void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
@@ -7133,11 +7141,29 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
      * Placeholder/bufinfo/class/lens/hazard below still
      * run exact prior. Any change misses exact prior. */
     bool cs_plan_hit389 = false; /* phase389 tail gate */
+    /* phase418: generation shortcut (see header);
+     * mismatch runs the exact prior compare below. */
+    bool cs_head_same418 = G.cs_plan_valid &&
+        G.cs_plan_ctx_uid == c.ctx_uid &&
+        G.cs_plan_cs == (const void*)cs.get() &&
+        G.cs_plan_ph_buf ==
+            (const void*)(__bridge void*)G.placeholder_buf &&
+        G.cs_plan_def_samp ==
+            (const void*)(__bridge void*)G.default_sampler;
+    bool cs_gen_hit418 = ac4_metal_cs_gen_hit(
+        G.cs_plan_valid, cs_head_same418,
+        G.cs_gen_input_gen == c.cs_input_gen,
+        G.cs_gen_ring_gen, G.ring_gen,
+        G.cs_plan_gen, G.res_gen);
+    if (cs_gen_hit418) G.stats.cs_gen_skip++;
+    else if (G.cs_plan_valid) G.stats.cs_gen_miss++;
     if (ac4_metal_cs_plan_hit(G.cs_plan_valid,
-            cs_plan_inputs_same(c, cs),
+            cs_gen_hit418 || cs_plan_inputs_same(c, cs),
             G.cs_plan_gen, G.res_gen)) {
         cs_plan_hit389 = true;
         G.stats.cs_plan_skip++;
+        G.cs_gen_input_gen = c.cs_input_gen; /* 418 */
+        G.cs_gen_ring_gen = G.ring_gen;
         G.stats.res_cache_hits += G.cs_plan_replay[0];
         G.stats.cb_stale_resolves += G.cs_plan_replay[1];
         G.stats.srv_res_cache_hits += G.cs_plan_replay[2];
@@ -8622,6 +8648,12 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                            cur.ring_off != no416 ||
                            cur.ring_valid != nv416))
                           c.cb_input_gen++;
+                      /* phase418: CS twin for cs plan. */
+                      if (cmd.stage == AC4_STAGE_CS &&
+                          (cur.ring != nr416 ||
+                           cur.ring_off != no416 ||
+                           cur.ring_valid != nv416))
+                          c.cs_input_gen++;
                       cur.ring = nr416; cur.ring_off = no416;
                       cur.ring_valid = nv416; }
                     continue;
@@ -8630,6 +8662,8 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                 if (cmd.stage == AC4_STAGE_VS ||
                     cmd.stage == AC4_STAGE_PS)
                     c.cb_input_gen++; /* phase416 */
+                if (cmd.stage == AC4_STAGE_CS)
+                    c.cs_input_gen++; /* phase418 */
                 CbBind b; b.h = cmd.hs[i];
                 ResPtr r = find_res(b.h);
                 b.res = r; /* round14 */
@@ -8658,6 +8692,8 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                               !ur0->resource)) {
                       G.stats.set_res_skip++; continue; } }
                 G.stats.set_res_miss++;
+                if (cmd.stage == AC4_STAGE_CS)
+                    c.cs_input_gen++; /* phase418 */
                 c.srv[cmd.stage][slot] = cmd.hs[i];
                 ResPtr ur = cmd.hs[i] ? find_res(cmd.hs[i])
                                       : nullptr; /* phase366 */
@@ -8672,6 +8708,9 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                      cmd.stage == AC4_STAGE_PS) &&
                     c.sampler[cmd.stage][slot] != cmd.hs[i])
                     c.bind_input_gen++; /* phase382 */
+                if (cmd.stage == AC4_STAGE_CS &&
+                    c.sampler[cmd.stage][slot] != cmd.hs[i])
+                    c.cs_input_gen++; /* phase418 */
                 if (ac4_metal_set_res_skip( /* phase386 */
                         c.sampler[cmd.stage][slot] == cmd.hs[i] &&
                             c.sampler_res_h[cmd.stage][slot] ==
@@ -8681,6 +8720,8 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                              !c.sampler_res[cmd.stage][slot]), 1)) {
                     G.stats.set_res_skip++; continue; }
                 G.stats.set_res_miss++;
+                if (cmd.stage == AC4_STAGE_CS)
+                    c.cs_input_gen++; /* phase418 */
                 c.sampler[cmd.stage][slot] = cmd.hs[i];
                 c.sampler_res[cmd.stage][slot] = /* phase365 */
                     cmd.hs[i] ? find_res(cmd.hs[i]) : nullptr;
@@ -8701,6 +8742,7 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                               !ur0->resource)) {
                       G.stats.set_res_skip++; continue; } }
                 G.stats.set_res_miss++;
+                c.cs_input_gen++; /* phase418 re-resolve */
                 c.cs_uav[slot] = cmd.hs[i];
                 ResPtr ur = cmd.hs[i] ? find_res(cmd.hs[i])
                                       : nullptr; /* phase368 */
