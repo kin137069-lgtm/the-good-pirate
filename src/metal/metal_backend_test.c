@@ -3647,5 +3647,9 @@ int main(void){
  assert(ac4_metal_region_fmt_local_nocopy(1)==1);
  assert(ac4_metal_region_fmt_local_nocopy(0)==0);
  assert(ac4_metal_region_fmt_local_nocopy(2)==1);
+ /* phase460: texprop locals exact */
+ assert(ac4_metal_tex_prop_local_nocopy(1)==1);
+ assert(ac4_metal_tex_prop_local_nocopy(0)==0);
+ assert(ac4_metal_tex_prop_local_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

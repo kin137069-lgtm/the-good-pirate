@@ -2742,3 +2742,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 459 local (2026-12-29) - HARDER copyRegion fmt locals, NO IPA
 - copyRegion dt/st pixelFormat 4x/3x/3x per branch -> one fmt local per branch, identical verdicts/extents/pitch/bytes, counter regionfmtnc part2e 38->40. No pass removed, phase229/368-458 guarded, zero undos stay undone. Host PASS incl 3 asserts, census 2e40, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase459_local.md.
+
+## Phase 460 local (2026-12-29) - HARDER tex prop locals, NO IPA
+- tex_slice_count/copy/copyRegion/genmips/clear_uav/update/tex->buf property+bpp re-reads -> locals once, identical verdicts/extents, counter texpropnc part2e 40->42. Tasked 456, parallel 456-459 landed, renumbered. No pass removed, phase229/368-459 guarded. Host PASS incl 3 asserts, census 2e42, shim 80=baseline, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase460_local.md.

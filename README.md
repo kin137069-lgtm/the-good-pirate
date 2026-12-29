@@ -1398,3 +1398,6 @@ HARDER batch, NO IPA: copy/resolve format locals, counter copyfmtnc part2e. No p
 
 ## Phase 459 local status (2026-12-29)
 HARDER batch, NO IPA: copyRegion format locals, counter regionfmtnc part2e. No pass removed, phase229/368-458 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase459_local.md.
+
+## Phase 460 local status (2026-12-29)
+HARDER batch, NO IPA: tex property locals remainder, counter texpropnc part2e. No pass removed, phase229/368-459 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase460_local.md.

@@ -8631,10 +8631,12 @@ void impl_update(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
  * by the slice bound (device copyRegion skipped x3 early). */
 NSUInteger tex_slice_count(id<MTLTexture> t) {
     if (!t) return 0;
-    if (t.textureType == MTLTextureTypeCube) return 6;
-    if (t.textureType == MTLTextureTypeCubeArray)
-        return (t.arrayLength ? t.arrayLength : 1) * 6; /* round8 */
-    return t.arrayLength ? t.arrayLength : 1;
+    MTLTextureType ty460 = t.textureType; /* phase460 */
+    if (ty460 == MTLTextureTypeCube) return 6;
+    NSUInteger al460 = t.arrayLength;
+    if (ty460 == MTLTextureTypeCubeArray)
+        return (al460 ? al460 : 1) * 6; /* round8 */
+    return al460 ? al460 : 1;
 }
 /* Same-bpp format-family copy (D3D typeless families: R8<->A8,
  * RGBA8<->BGRA8, UNORM<->SNORM...): Metal blit needs identical
@@ -8757,7 +8759,11 @@ void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
     if (!(db && sb)) {
         if (dt && st) {
             sv = tex_reinterpret(st, (uint32_t)dt.pixelFormat);
-            if (!sv || dt.sampleCount!=st.sampleCount || dt.sampleCount>1) {
+            NSUInteger dt_sc460 = dt.sampleCount; /* phase460 */
+            if (ac4_metal_tex_prop_local_nocopy(dt != nil))
+                G.stats.tex_prop_local_nocopy++;
+            else G.stats.tex_prop_local_miss++;
+            if (!sv || dt_sc460!=st.sampleCount || dt_sc460>1) {
                 G.stats.copy_break_skipped++;
                 logf_throttled("copyResource format/sample skipped",dst_h,src_h);
                 return; }
@@ -8895,7 +8901,9 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         uint32_t dmip, dslice, smip, sslice;
         sub_mip_slice(downer, dt, dst_sub, &dmip, &dslice);
         sub_mip_slice(sowner, st, src_sub, &smip, &sslice);
-        if (st.sampleCount > 1 && dt.sampleCount == 1) {
+        NSUInteger dt_sc460 = dt.sampleCount; /* phase460 */
+        NSUInteger st_sc460 = st.sampleCount;
+        if (st_sc460 > 1 && dt_sc460 == 1) {
             impl_resolve_tex(dt, dmip, dslice, st); return;
         }
         uint32_t dt_fmt459 = (uint32_t)dt.pixelFormat;
@@ -8904,7 +8912,7 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         else G.stats.region_fmt_local_miss++;
         id<MTLTexture> sv = tex_reinterpret(st, dt_fmt459);
         if (!sv ||
-            dt.sampleCount != st.sampleCount || dt.sampleCount > 1 ||
+            dt_sc460 != st_sc460 || dt_sc460 > 1 ||
             is_astc_fmt(dt_fmt459) ||
             dmip >= dt.mipmapLevelCount || smip >= st.mipmapLevelCount ||
             dslice >= tex_slice_count(dt) ||
@@ -9029,7 +9037,8 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         NSUInteger h = ac4_metal_copy_extent(has_box, y0,
             has_box ? box[4] : 0, (uint32_t)th);
         if (!w || !h || x0 >= tw || y0 >= th) return; /* phase130 */
-        if (st.textureType == MTLTextureType3D && has_box &&
+        MTLTextureType st_ty460 = st.textureType; /* phase460 */
+        if (st_ty460 == MTLTextureType3D && has_box &&
             box[2] >= std::max<NSUInteger>(1, st.depth >> smip))
             return; /* phase130 */
         w = std::min<NSUInteger>(w, tw - x0);
@@ -9043,7 +9052,7 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         G.stats.copy_bytes += pitch * h;
         [enc copyFromTexture:st sourceSlice:sslice sourceLevel:smip
                 sourceOrigin:MTLOriginMake(x0, y0,
-                    st.textureType == MTLTextureType3D && has_box
+                    st_ty460 == MTLTextureType3D && has_box
                         ? box[2] : 0) /* phase130 */
                   sourceSize:MTLSizeMake(w, h, 1)
                     toBuffer:db destinationOffset:dx
@@ -9095,17 +9104,19 @@ void impl_generate_mips_inner(Ac4MetalHandle srv) {
                 ? find_res_raw(cur->resource) : cur; }
     } else G.stats.genmip_res_miss++;
     note_tex_read(t); /* 1.00 */
-    if (vr && vr->kind == RK_VIEW && vr->tex && owner && owner->tex &&
-        (vr->tex.mipmapLevelCount < owner->tex.mipmapLevelCount ||
-         vr->tex.width < owner->tex.width))
-        G.stats.genmips_view_subset++;
+    if (vr && vr->kind == RK_VIEW && vr->tex && owner && owner->tex) {
+        id<MTLTexture> vt460 = vr->tex, ot460 = owner->tex;
+        if (vt460.mipmapLevelCount < ot460.mipmapLevelCount ||
+            vt460.width < ot460.width)
+            G.stats.genmips_view_subset++; }
+    uint32_t t_fmt460 = t ? (uint32_t)t.pixelFormat : 0;
     if (!t || t.mipmapLevelCount <= 1 || t.sampleCount > 1 ||
-        is_depth_fmt((uint32_t)t.pixelFormat) ||
-        is_astc_fmt((uint32_t)t.pixelFormat) ||
-        ac4_metal_mtl_is_integer((uint32_t)t.pixelFormat)) {
+        is_depth_fmt(t_fmt460) ||
+        is_astc_fmt(t_fmt460) ||
+        ac4_metal_mtl_is_integer(t_fmt460)) {
         G.stats.genmips_skip++; return; }
-    if ((uint32_t)t.pixelFormat == AC4_MTL_RGBA8_UNORM_SRGB ||
-        (uint32_t)t.pixelFormat == AC4_MTL_BGRA8_UNORM_SRGB)
+    if (t_fmt460 == AC4_MTL_RGBA8_UNORM_SRGB ||
+        t_fmt460 == AC4_MTL_BGRA8_UNORM_SRGB)
         G.stats.genmips_srgb++;
     id<MTLBlitCommandEncoder> enc = ensure_blit();
     if (!enc) { G.stats.genmips_skip++; return; }
@@ -9119,8 +9130,9 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
         G.stats.clear_res_nocopy++;
     else G.stats.clear_res_miss++;
     id<MTLTexture> t = tex_of_raw(clr_r);
-    if (t && !is_depth_fmt((uint32_t)t.pixelFormat) &&
-        !is_astc_fmt((uint32_t)t.pixelFormat) && t.sampleCount == 1) {
+    uint32_t t_fmt460 = t ? (uint32_t)t.pixelFormat : 0;
+    if (t && !is_depth_fmt(t_fmt460) &&
+        !is_astc_fmt(t_fmt460) && t.sampleCount == 1) {
         /* Round8: double keeps UINT clear values exact (float
          * lost bits above 2^24). */
         double f[4];
@@ -9306,9 +9318,10 @@ void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
     uint32_t hgt = std::min<uint32_t>(ac4_metal_mip_dim(owner->tdesc.height, mip),
                                       ac4_metal_mip_dim((uint32_t)t.height, mip));
     if (t.sampleCount>1 || is_depth_fmt((uint32_t)t.pixelFormat) || mip>=t.mipmapLevelCount) { logf_throttled("update msaa/depth/mip skipped",dst_h,sub); return; }
-    uint32_t pitch = row_pitch ? row_pitch : w * bpp_for_mtl(owner->mtl_format);
-    if (pitch < w * bpp_for_mtl(owner->mtl_format) ||
-        bytes < (size_t)pitch*(hgt-1)+(size_t)w*bpp_for_mtl(owner->mtl_format)) { logf_throttled("update pitch/bytes skipped",dst_h,sub); return; }
+    uint32_t bpp460 = bpp_for_mtl(owner->mtl_format); /* phase460 */
+    uint32_t pitch = row_pitch ? row_pitch : w * bpp460;
+    if (pitch < w * bpp460 ||
+        bytes < (size_t)pitch*(hgt-1)+(size_t)w*bpp460) { logf_throttled("update pitch/bytes skipped",dst_h,sub); return; }
     MTLRegion region = MTLRegionMake2D(0, 0, w, hgt);
     if (t.storageMode == MTLStorageModePrivate) {
         id<MTLBuffer> staging = [G.device newBufferWithBytes:data length:bytes
