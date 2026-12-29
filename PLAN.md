@@ -3684,3 +3684,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 769 local (2026-12-29) - HARDER recorded-keys path reserve+append, NO IPA
 - recorded-keys dump built archive_path + ".keys" and kp + ".tmp" via operator+ (temporaries plus strlen of suffixes); reserve plus append with explicit suffix lengths 5 and 4 writes identical path bytes, identical dump/rename verdicts -> via header verdict. Identical verdicts/order, counter keyspathhot census part2m. No pass removed/merged/skipped, phase229/368-768 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (98), storage ~93.97GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase769_local.md.
+
+## Phase 770 local (2026-12-29) - HARDER recipe compaction tmp path reserve+append, NO IPA
+- recipe compaction built p + ".tmp" via operator+ (temporary plus strlen of suffix); reserve plus append with explicit suffix length 4 writes identical path bytes, identical write/rename verdicts -> via header verdict. Identical verdicts/order, counter rectmppathhot census part2m. No pass removed/merged/skipped, phase229/368-769 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (100), storage ~93.97GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase770_local.md.
