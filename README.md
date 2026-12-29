@@ -1758,3 +1758,6 @@ HARDER batch, NO IPA: create-tex1d/3d + state/view/shader/layout remaining hot l
 
 ## Phase 576 local status (2026-12-29)
 HARDER batch, NO IPA: unmap + unmap-data remaining hot locals, counter unmaphotnc part2g. No pass removed/merged/skipped, phase229/368-575 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase576_local.md.
+
+## Phase 577 local status (2026-12-29)
+HARDER batch, NO IPA: note-tex-read + store-dc-attach + pass-desc-template remaining hot locals, counter texreadhotnc part2g. No pass removed/merged/skipped, phase229/368-576 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase577_local.md.

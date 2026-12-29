@@ -3102,3 +3102,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 576 local (2026-12-29) - HARDER unmap + unmap-data remaining hot locals, NO IPA
 - ac4_metal_unmap/unmap_data per unmap G.* x13 re-walks -> local g576 ref once per fn, handler/lambda lines excluded where present, order unchanged, identical verdicts/order, counter unmaphotnc part2g 134->136. No pass removed/merged/skipped, phase229/368-575 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase576_local.md.
+
+## Phase 577 local (2026-12-29) - HARDER note-tex-read + store-dc-attach + pass-desc-template remaining hot locals, NO IPA
+- note_tex_read/store_dc_attach/pass_desc_template per bind/pass (phase229 dc-learn logic untouched, only G. alias) G.* x0 re-walks -> local g577 ref once per fn, handler/lambda lines excluded where present, order unchanged, identical verdicts/order, counter texreadhotnc part2g 136->138. No pass removed/merged/skipped, phase229/368-576 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase577_local.md.

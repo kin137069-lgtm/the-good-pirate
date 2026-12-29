@@ -3946,13 +3946,17 @@ EffRT effective_rt(Ctx &c) {
  * ever sets is cleared here, so reuse cannot leak a stale
  * texture/resolve/clear into the next pass. */
 MTLRenderPassDescriptor *pass_desc_template() {
-    auto &st522 = G.stats; /* phase522 */
-    if (!G.pass_desc_template) {
-        G.pass_desc_template =
+    auto &g577 = G; /* phase577: refs once */
+    if (ac4_metal_texreadhot_local_nocopy(1)) g577.stats.texreadhot_local_nocopy++; else g577.stats.texreadhot_local_miss++;
+    auto &g575 = G; /* phase575: refs once */
+    if (ac4_metal_passphhot_local_nocopy(1)) g575.stats.passphhot_local_nocopy++; else g575.stats.passphhot_local_miss++;
+    auto &st522 = g575.stats; /* phase522 */
+    if (!g575.pass_desc_template) {
+        g575.pass_desc_template =
             [MTLRenderPassDescriptor renderPassDescriptor];
         st522.pass_desc_new++;
     } else st522.pass_desc_reuse++;
-    MTLRenderPassDescriptor *pd = G.pass_desc_template;
+    MTLRenderPassDescriptor *pd = g575.pass_desc_template;
     auto *da456 = pd.depthAttachment; /* phase456 */
     auto *sa456 = pd.stencilAttachment;
     if (ac4_metal_ds_att_local_nocopy(pd != nil))
@@ -4045,8 +4049,12 @@ bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
  * same contract as 0.99 dc load). Cheap: map empty/small,
  * only called for declared guest binds + copy sources. */
 void note_tex_read(id<MTLTexture> t) {
-    auto &st482 = G.stats; /* phase482 */
-    auto &track482 = G.store_track;
+    auto &g577 = G; /* phase577: refs once */
+    if (ac4_metal_texreadhot_local_nocopy(1)) g577.stats.texreadhot_local_nocopy++; else g577.stats.texreadhot_local_miss++;
+    auto &g575 = G; /* phase575: refs once */
+    if (ac4_metal_passphhot_local_nocopy(1)) g575.stats.passphhot_local_nocopy++; else g575.stats.passphhot_local_miss++;
+    auto &st482 = g575.stats; /* phase482 */
+    auto &track482 = g575.store_track;
     if (ac4_metal_storetrack_local_nocopy(t != nil && !track482.empty()))
         st482.storetrack_local_nocopy++;
     else st482.storetrack_local_miss++;
@@ -4056,9 +4064,9 @@ void note_tex_read(id<MTLTexture> t) {
      * tex per draw/dispatch, PS UAV loop outside the
      * bind plan every draw). Miss runs exact prior. */
     uint64_t tptr = (uint64_t)(uintptr_t)t;
-    auto &trc = G.tex_read_cache[
+    auto &trc = g575.tex_read_cache[
         ac4_metal_tex_read_cache_slot(tptr)];
-    uint64_t gen482 = G.store_track_gen;
+    uint64_t gen482 = g575.store_track_gen;
     if (ac4_metal_tex_read_cache_hit(trc.ptr, tptr,
             trc.gen, gen482)) {
         st482.tex_read_cache_hits++; return; }
@@ -4085,10 +4093,14 @@ void note_tex_read(id<MTLTexture> t) {
 bool store_dc_attach(id<MTLTexture> t, uint64_t kind,
                      bool next_load_is_load, uint64_t bytes,
                      bool eligible) {
-    auto &st522 = G.stats; /* phase522 */
+    auto &g577 = G; /* phase577: refs once */
+    if (ac4_metal_texreadhot_local_nocopy(1)) g577.stats.texreadhot_local_nocopy++; else g577.stats.texreadhot_local_miss++;
+    auto &g575 = G; /* phase575: refs once */
+    if (ac4_metal_passphhot_local_nocopy(1)) g575.stats.passphhot_local_nocopy++; else g575.stats.passphhot_local_miss++;
+    auto &st522 = g575.stats; /* phase522 */
     if (!t) return false;
-    auto &st482 = G.stats; auto &track482 = G.store_track;
-    G.store_track_gen++; /* phase377: pending/read reset */
+    auto &st482 = g575.stats; auto &track482 = g575.store_track;
+    g575.store_track_gen++; /* phase377: pending/read reset */
     if (track482.size() > 4096) track482.clear();
     uint64_t key = (uint64_t)(uintptr_t)t ^
                    (kind * 0x9e3779b97f4a7c15ull);
@@ -4834,10 +4846,12 @@ const uint32_t *ensure_class_masks(const ResPtr &sh) {
     return sh->class_slot_mask;
 }
 bool class_tex_owned(const ResPtr &sh, int slot) {
+    auto &g575 = G; /* phase575: refs once */
+    if (ac4_metal_passphhot_local_nocopy(1)) g575.stats.passphhot_local_nocopy++; else g575.stats.passphhot_local_miss++;
     /* phase489: mask words locals once; placeholder
      * existence still read fresh only on mask hit,
      * exact prior short-circuit order. */
-    auto &st489 = G.stats;
+    auto &st489 = g575.stats;
     if (ac4_metal_classbind_local_nocopy(sh != nullptr))
         st489.classbind_local_nocopy++;
     else st489.classbind_local_miss++;
@@ -4845,15 +4859,15 @@ bool class_tex_owned(const ResPtr &sh, int slot) {
     const uint32_t *m = ensure_class_masks(sh);
     uint32_t m0_489 = m[0], m2_489 = m[2], m3_489 = m[3],
              m4_489 = m[4], m5_489 = m[5];
-    if (ac4_metal_class_mask_has(m0_489, slot) && G.placeholder_depth_tex)
+    if (ac4_metal_class_mask_has(m0_489, slot) && g575.placeholder_depth_tex)
         return true;
-    if (ac4_metal_class_mask_has(m2_489, slot) && G.placeholder_tex3d)
+    if (ac4_metal_class_mask_has(m2_489, slot) && g575.placeholder_tex3d)
         return true;
-    if (ac4_metal_class_mask_has(m3_489, slot) && G.placeholder_ms_tex)
+    if (ac4_metal_class_mask_has(m3_489, slot) && g575.placeholder_ms_tex)
         return true;
-    if (ac4_metal_class_mask_has(m4_489, slot) && G.placeholder_cube_tex)
+    if (ac4_metal_class_mask_has(m4_489, slot) && g575.placeholder_cube_tex)
         return true;
-    if (ac4_metal_class_mask_has(m5_489, slot) && G.placeholder_array_tex)
+    if (ac4_metal_class_mask_has(m5_489, slot) && g575.placeholder_array_tex)
         return true;
     return false;
 }
@@ -5134,7 +5148,9 @@ uint32_t view_len_from_res(const Res *ur, /* 419 */
 }
 void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex,
                       const ResPtr &sh) {
-    auto &st522 = G.stats; /* phase522 */
+    auto &g575 = G; /* phase575: refs once */
+    if (ac4_metal_passphhot_local_nocopy(1)) g575.stats.passphhot_local_nocopy++; else g575.stats.passphhot_local_miss++;
+    auto &st522 = g575.stats; /* phase522 */
     /* Phase93: bind only declared texture(slot)/buffer(16+slot)/
      * sampler(slot). 0.90 bound 31 tex + 15 buf + 16 sampler per
      * stage per pass (~124/stage) for shaders declaring ~10.
@@ -5150,10 +5166,10 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
     uint32_t buf_mask487 = parsed ? sh->slot_buf_mask : 0;
     uint32_t samp_mask487 = parsed ? sh->slot_samp_mask : 0;
     bool sh_ph487 = sh && sh->placeholder;
-    id<MTLTexture> ph_tex487 = G.placeholder_tex;
-    id<MTLBuffer> ph_buf487 = G.placeholder_buf;
-    id<MTLSamplerState> ph_cmp487 = G.placeholder_cmp_sampler;
-    id<MTLSamplerState> def_samp487 = G.default_sampler;
+    id<MTLTexture> ph_tex487 = g575.placeholder_tex;
+    id<MTLBuffer> ph_buf487 = g575.placeholder_buf;
+    id<MTLSamplerState> ph_cmp487 = g575.placeholder_cmp_sampler;
+    id<MTLSamplerState> def_samp487 = g575.default_sampler;
     const uint32_t *cmask = ensure_class_masks(sh); /* phase376 */
     /* 0.93 bind plan: declared-slot iteration only. */
     /* 0.95: tex bits 16-30 are PS UAVs, owned by the UAV loop
@@ -5267,11 +5283,13 @@ bool tex_class_ok(id<MTLTexture> t, int cls) {
     }
 }
 id<MTLTexture> class_placeholder(int cls) {
+    auto &g575 = G; /* phase575: refs once */
+    if (ac4_metal_passphhot_local_nocopy(1)) g575.stats.passphhot_local_nocopy++; else g575.stats.passphhot_local_miss++;
     switch (cls) {
-    case 0: return G.placeholder_ms_tex;
-    case 1: return G.placeholder_cube_tex;
-    case 2: return G.placeholder_array_tex;
-    default: return G.placeholder_tex3d;
+    case 0: return g575.placeholder_ms_tex;
+    case 1: return g575.placeholder_cube_tex;
+    case 2: return g575.placeholder_array_tex;
+    default: return g575.placeholder_tex3d;
     }
 }
 void count_class_bind(int cls, bool guest_present) {
