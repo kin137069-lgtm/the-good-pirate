@@ -2433,3 +2433,6 @@ HARDER batch, NO IPA: manifest path append, counter manpathappendhot census. No 
 
 ## Phase 800 local status (2026-12-29)
 HARDER batch, NO IPA: dont-care learn find, counter dclearnfindhot census. No pass removed/merged/skipped, phase229/368-799 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase800_local.md.
+
+## Phase 801 local status (2026-12-29)
+HARDER batch, NO IPA: recipe hash find, counter recfindhot census. No pass removed/merged/skipped, phase229/368-800 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase801_local.md.

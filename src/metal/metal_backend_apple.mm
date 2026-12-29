@@ -3642,8 +3642,8 @@ void record_recipe(const Ac4PipelineKey &key, const BlendParsed *blend,
     else st522.recipehot_local_miss++;
     recipes_load_hashes();
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
-    if (ac4_metal_reccounthot_local_nocopy(1)) st522.reccounthot_local_nocopy++; else st522.reccounthot_local_miss++; /*677*/
-    if (ac4_metal_recipe_hash_maybe(recipe_hashes553.empty() ? 1 : 0) && recipe_hashes553.count(h)) return;
+    if (ac4_metal_reccounthot_local_nocopy(1)) st522.reccounthot_local_nocopy++; else st522.reccounthot_local_miss++; if (ac4_metal_recfindhot_local_nocopy(1)) st522.recfindhot_local_nocopy++; else st522.recfindhot_local_miss++; /*801 677*/
+    if (ac4_metal_recipe_hash_maybe(recipe_hashes553.empty() ? 1 : 0) && (ac4_metal_recfindhot_maybe(1) ? recipe_hashes553.find(h) != recipe_hashes553.end() : recipe_hashes553.count(h) != 0)) return;
     std::string p = recipes_path(); if (p.empty()) return;
     PipeRecipe r{}; r.magic = 0xAC4E8601u; r.version = 1;
     r.key = key; r.sample_count = sample_count; r.mode = (uint32_t)mode;

@@ -3777,3 +3777,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 800 local (2026-12-29) - HARDER dont-care learn find, NO IPA
 - dont-care learn membership tested the six dc sig/blacklist unordered_sets via count per learn check (find != end gives identical membership verdict for unique keys, identical learn/blacklist verdicts and phase229 contract) -> via header verdict. Identical verdicts/order, counter dclearnfindhot census part2n fmt/args exact (84). No pass removed/merged/skipped, phase229/368-799 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (84), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase800_local.md.
+
+## Phase 801 local (2026-12-29) - HARDER recipe hash find, NO IPA
+- recipe-record dedupe tested recipe_hashes membership via count per recorded key (find != end gives identical membership verdict for unique keys, identical record/skip verdicts) -> via header verdict. Identical verdicts/order, counter recfindhot census part2n fmt/args exact (86). No pass removed/merged/skipped, phase229/368-800 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (86), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase801_local.md.
