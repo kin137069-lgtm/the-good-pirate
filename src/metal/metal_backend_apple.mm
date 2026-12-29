@@ -3318,7 +3318,7 @@ void evict_pipelines() {
     auto &g573 = G; /* phase573: refs once */
     if (ac4_metal_pipearchivehot_local_nocopy(1)) g573.stats.pipearchivehot_local_nocopy++; else g573.stats.pipearchivehot_local_miss++;
     uint32_t cap478 = g573.cfg.max_live_pipelines; /*478*/
-    evict_pipelines_to(cap478 ? cap478 : 4096);
+    evict_pipelines_to(ac4_metal_pipe_live_cap(cap478)); /*686*/
 }
 void archive_add_render(MTLRenderPipelineDescriptor *d) {
     auto &g573 = G; /* phase573: refs once */
@@ -3925,7 +3925,8 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
              * would serve wrong vertex layout, phase74). */
             if (!from_bake) {
                 PipeEntry e; e.rps = pso; e.last_use = ++g562.pipe_tick;
-                g562.pipelines[h] = e; evict_pipelines();
+                if (ac4_metal_pipeinserthot_local_nocopy(1)) st498.pipeinserthot_local_nocopy++; else st498.pipeinserthot_local_miss++; /*686*/
+                g562.pipelines.insert_or_assign(h, e); evict_pipelines(); /*686*/
                 record_recipe(key, blend, sample_count, vl, a); /* phase86 */
             }
             AC4Marker("[ac4-metal] stage render pipeline created "
@@ -3999,7 +4000,8 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
             (unsigned long long)st498.presents);
     archive_add_compute(d);
     PipeEntry e; e.cps = pso; e.last_use = ++g562.pipe_tick;
-    g562.pipelines[h] = e; evict_pipelines();
+    if (ac4_metal_pipeinserthot_local_nocopy(1)) st498.pipeinserthot_local_nocopy++; else st498.pipeinserthot_local_miss++; /*686*/
+    g562.pipelines.insert_or_assign(h, e); evict_pipelines(); /*686*/
     return pso;
 }
 
@@ -14934,7 +14936,7 @@ void ac4_metal_memory_pressure(int level) {
      * are tiny and dropping clears leaves stale RT contents,
      * so they are kept too. */
     uint32_t cap478 = g564.cfg.max_live_pipelines; /*478*/
-    evict_pipelines_to(cap478 ? cap478 : 4096);
+    evict_pipelines_to(ac4_metal_pipe_live_cap(cap478)); /*686*/
     for (auto &kv : g564.ctxs)
         if (!kv.second->deferred) kv.second->log.clear();
     /* Round7: pressure did ~nothing (evict-to-cap no-op under

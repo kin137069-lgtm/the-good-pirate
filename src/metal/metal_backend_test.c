@@ -4800,5 +4800,10 @@ int main(void){
  assert(ac4_metal_manifest_suffix_len()==strlen("/shader_manifest.txt"));
  assert(ac4_metal_identpathhot_local_nocopy(1)==1);
  assert(ac4_metal_identpathhot_local_nocopy(0)==0);
+ /* phase686: pipeinserthot exact */
+ assert(ac4_metal_pipe_live_cap(0)==4096u);
+ assert(ac4_metal_pipe_live_cap(4096)==4096u);
+ assert(ac4_metal_pipe_live_cap(8192)==8192u);
+ assert(ac4_metal_pipeinserthot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

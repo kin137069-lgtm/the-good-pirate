@@ -2088,3 +2088,6 @@ HARDER batch, NO IPA: progress modulo mask, counter progmodhotnc census. No pass
 
 ## Phase 685 local status (2026-12-29)
 HARDER batch, NO IPA: build identity path appends, counter identpathhotnc census. No pass removed/merged/skipped, phase229/368-684 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase685_local.md.
+
+## Phase 686 local status (2026-12-29)
+HARDER batch, NO IPA: pipeline cache insert_or_assign (render+compute), counter pipeinserthotnc census. No pass removed/merged/skipped, phase229/368-685 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase686_local.md.
