@@ -14156,13 +14156,19 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     if (ac4_metal_progwritehot_local_nocopy(n > 0)) st524.progwritehot_local_nocopy++; else st524.progwritehot_local_miss++; /*600*/
     if (ac4_metal_buildpathhot_local_nocopy(n > 0)) st524.buildpathhot_local_nocopy++; else st524.buildpathhot_local_miss++; /*601*/
     if (ac4_metal_shnamehot_local_nocopy(n > 0)) st524.shnamehot_local_nocopy++; else st524.shnamehot_local_miss++; /*602*/
+    if (ac4_metal_buildnamehot_local_nocopy(n > 0)) st524.buildnamehot_local_nocopy++; else st524.buildnamehot_local_miss++; /*610*/
     std::string p601; p601.reserve(g570.msl_dir.size() + 32); /*601 reused ident path*/
     for (NSString *f in msl) {
         const char *b = f.UTF8String; /*477 suffix via cstr*/
         size_t bl477 = strlen(b);
-        if (bl477 >= 7 && !strcmp(b + bl477 - 7, "_vs.msl")) nvs++;
-        else if (bl477 >= 7 && !strcmp(b + bl477 - 7, "_ps.msl")) nps++;
-        else if (bl477 >= 7 && !strcmp(b + bl477 - 7, "_cs.msl")) ncs++;
+        /* phase610: direct suffix chars (was up to 3 strcmp
+         * per name); same bl>=7 guard, identical counts. */
+        if (bl477 >= 7 && b[bl477-7]=='_' && b[bl477-6]=='v' &&
+            b[bl477-5]=='s' && !strcmp(b + bl477 - 4, ".msl")) nvs++;
+        else if (bl477 >= 7 && b[bl477-7]=='_' && b[bl477-6]=='p' &&
+            b[bl477-5]=='s' && !strcmp(b + bl477 - 4, ".msl")) nps++;
+        else if (bl477 >= 7 && b[bl477-7]=='_' && b[bl477-6]=='c' &&
+            b[bl477-5]=='s' && !strcmp(b + bl477 - 4, ".msl")) ncs++;
         for (size_t i = 0; i < bl477; i++) { ident ^= (uint8_t)b[i]; ident *= 1099511628211ull; }
         /* phase597: stat() for size only; attributesOfItemAtPath
          * built an NSDictionary + path NSString per file
@@ -14228,15 +14234,16 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
             for (uint32_t i = base + (uint32_t)w; i < end; i += WORKERS) {
                 @autoreleasepool {
                     NSString *f = msl[i]; /* <fnv8>_<stage>.msl */
+                    const char *f610 = f.UTF8String; /*610 cached*/
                     unsigned fnv = 0; int st = -1;
                     bool real = false;
                     /* phase602: canonical-name fast parse; any
                      * non-canonical name falls back to the exact
                      * prior sscanf+strcmp verdict. */
                     bool parsed602 = ac4_metal_parse_msl_name_fast(
-                        f.UTF8String, &fnv, &st) != 0;
+                        f610, &fnv, &st) != 0;
                     if (!parsed602) { char stage[8] = {0};
-                        if (sscanf(f.UTF8String, "%8x_%7[^.]",
+                        if (sscanf(f610, "%8x_%7[^.]",
                                    &fnv, stage) == 2) {
                             st = !strcmp(stage,"vs") ? AC4_STAGE_VS :
                                  !strcmp(stage,"ps") ? AC4_STAGE_PS :
@@ -14264,7 +14271,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
                         uint32_t fc = ++(*failp);
                         if (fc <= 40)
                             ac4_bake_log("shader build FAIL %s",
-                                         f.UTF8String);
+                                         f610);
                     }
                 }
                 uint32_t c = ++(*completedp);
