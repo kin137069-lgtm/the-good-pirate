@@ -2823,11 +2823,23 @@ std::string read_file(const std::string &path) {
     if (ac4_metal_readfilehot_local_nocopy(!path.empty())) g616.stats.readfilehot_local_nocopy++; else g616.stats.readfilehot_local_miss++; /*616*/
     FILE *f616 = fopen(path.c_str(), "rb");
     if (!f616) return std::string();
-    if (fseek(f616, 0, SEEK_END) != 0) { fclose(f616);
-        return std::string(); }
-    long n616 = ftell(f616);
-    if (n616 <= 0 || fseek(f616, 0, SEEK_SET) != 0) {
-        fclose(f616); return std::string(); }
+    /*640 fstat size for regular files (was fseek/ftell/
+     * fseek per file); non-regular keeps exact prior seek
+     * verdict, empty regular = empty as n<=0 gave. */
+    long n616 = -1;
+    { struct stat sb640;
+      if (::fstat(fileno(f616), &sb640) == 0)
+          n616 = ac4_metal_readfile_size_verdict(
+              S_ISREG(sb640.st_mode) ? 1 : 0,
+              (long)sb640.st_size); }
+    if (ac4_metal_readstathot_local_nocopy(n616 >= 0)) g616.stats.readstathot_local_nocopy++; else g616.stats.readstathot_local_miss++;
+    if (n616 == 0) { fclose(f616); return std::string(); }
+    if (n616 < 0) {
+        if (fseek(f616, 0, SEEK_END) != 0) { fclose(f616);
+            return std::string(); }
+        n616 = ftell(f616);
+        if (n616 <= 0 || fseek(f616, 0, SEEK_SET) != 0) {
+            fclose(f616); return std::string(); } }
     std::string s616((size_t)n616, '\0');
     size_t got616 = fread(&s616[0], 1, (size_t)n616, f616);
     fclose(f616);

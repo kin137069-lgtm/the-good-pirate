@@ -3291,3 +3291,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 639 local (2026-12-29) - HARDER shader candidate path suffix manual format, NO IPA
 - shader load candidate paths (up to 4 per shader, 14194 loads) ran strlen appends for fnv8/stage/fnvdec/.msl -> manual known-length suffix copy (declen captured from phase627 digit count) + one append, byte-identical 4 candidate paths/order (host-asserted). Identical verdicts/order, counter candpathhotnc census part2i 118->120. No pass removed/merged/skipped, phase229/368-638 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase639_local.md.
+
+## Phase 640 local (2026-12-29) - HARDER read_file fstat size regular files, NO IPA
+- read_file (14194 MSL + recipes/manifest/progress) ran fseek END + ftell + fseek SET per file -> fstat size for regular files, empty regular = empty exactly as n<=0 gave, non-regular/fstat-fail keeps exact prior seek verdict (host-asserted verdict helper). Identical bytes/order, counter readstathotnc census part2i 120->122. No pass removed/merged/skipped, phase229/368-639 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase640_local.md.

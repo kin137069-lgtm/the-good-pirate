@@ -4522,5 +4522,14 @@ int main(void){
    n639=ac4_metal_candidate_suffix(b639,3,"00000000",
        "0",1,"vs");
    assert(n639==12&&!strcmp(b639,"00000000.msl")); }
+ /* phase640: readstathot locals exact */
+ assert(ac4_metal_readstathot_local_nocopy(1)==1);
+ assert(ac4_metal_readstathot_local_nocopy(0)==0);
+ assert(ac4_metal_readstathot_local_nocopy(2)==1);
+ assert(ac4_metal_readfile_size_verdict(1,12345)==12345);
+ assert(ac4_metal_readfile_size_verdict(1,0)==0);
+ assert(ac4_metal_readfile_size_verdict(1,-5)==0);
+ assert(ac4_metal_readfile_size_verdict(0,12345)==-1);
+ assert(ac4_metal_readfile_size_verdict(0,0)==-1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
