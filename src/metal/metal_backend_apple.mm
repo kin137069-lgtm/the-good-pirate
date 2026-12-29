@@ -12672,7 +12672,9 @@ void ac4_metal_ctx_note_uav_init_counts(Ac4MetalHandle ctx,
     (void)ctx; AC4_LOCK(); st527.cs_uav_init_counts += nonneg;
 }
 void ac4_metal_note20(uint32_t kind, uint32_t n) {
-    AC4_LOCK(); auto &st475 = G.stats; /*475*/
+    auto &g582 = G; /* phase582: refs once */
+    if (ac4_metal_ctxwraphot_local_nocopy(1)) g582.stats.ctxwraphot_local_nocopy++; else g582.stats.ctxwraphot_local_miss++;
+    AC4_LOCK(); auto &st475 = g582.stats; /*475*/
     switch (kind) {
     case AC4_NOTE20_COM_DEV: st475.com_dev_addref++; break;
     case AC4_NOTE20_COM_CTX: st475.com_ctx_addref++; break;
@@ -12698,7 +12700,9 @@ void ac4_metal_note20(uint32_t kind, uint32_t n) {
     default: break; }
 }
 void ac4_metal_note21(uint32_t kind, uint32_t n) {
-    AC4_LOCK(); auto &st475 = G.stats; /*475*/
+    auto &g582 = G; /* phase582: refs once */
+    if (ac4_metal_ctxwraphot_local_nocopy(1)) g582.stats.ctxwraphot_local_nocopy++; else g582.stats.ctxwraphot_local_miss++;
+    AC4_LOCK(); auto &st475 = g582.stats; /*475*/
     switch (kind) {
     case AC4_NOTE21_SWAP_CREATE: st475.swap_create++; break;
     case AC4_NOTE21_SWAP_ZERO: st475.swap_create_zero++; break;
@@ -12841,7 +12845,9 @@ void ac4_metal_ctx_clear_dsv(Ac4MetalHandle ctx, Ac4MetalHandle dsv,
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_draw(Ac4MetalHandle ctx, uint32_t verts, uint32_t start) {
-    auto &st527 = G.stats; /* phase527 */
+    auto &g582 = G; /* phase582: refs once */
+    if (ac4_metal_ctxwraphot_local_nocopy(1)) g582.stats.ctxwraphot_local_nocopy++; else g582.stats.ctxwraphot_local_miss++;
+    auto &st527 = g582.stats; /* phase527 */
     if (ac4_metal_ctxhot_local_nocopy(ctx != 0))
         st527.ctxhot_local_nocopy++;
     else st527.ctxhot_local_miss++;
@@ -12851,7 +12857,9 @@ void ac4_metal_ctx_draw(Ac4MetalHandle ctx, uint32_t verts, uint32_t start) {
 }
 void ac4_metal_ctx_draw_indexed(Ac4MetalHandle ctx, uint32_t indices,
                                 uint32_t start_index, int32_t base_vertex) {
-    auto &st527 = G.stats; /* phase527 */
+    auto &g582 = G; /* phase582: refs once */
+    if (ac4_metal_ctxwraphot_local_nocopy(1)) g582.stats.ctxwraphot_local_nocopy++; else g582.stats.ctxwraphot_local_miss++;
+    auto &st527 = g582.stats; /* phase527 */
     AC4_LOCK(); st527.indexed_attempts++;
     Cmd cmd = make_cmd(CT_DRAW_IDX, 0, 0, nullptr, 0);
     cmd.a = {indices, start_index, 0, 0}; cmd.i0 = base_vertex;
@@ -12875,13 +12883,17 @@ void ac4_metal_ctx_draw_indexed_instanced(Ac4MetalHandle ctx, uint32_t indices,
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_dispatch(Ac4MetalHandle ctx, uint32_t x, uint32_t y, uint32_t z) {
-    auto &st527 = G.stats; /* phase527 */
+    auto &g582 = G; /* phase582: refs once */
+    if (ac4_metal_ctxwraphot_local_nocopy(1)) g582.stats.ctxwraphot_local_nocopy++; else g582.stats.ctxwraphot_local_miss++;
+    auto &st527 = g582.stats; /* phase527 */
     AC4_LOCK(); st527.dispatch_attempts++;
     Cmd cmd = make_cmd(CT_DISPATCH, 0, 0, nullptr, 0); cmd.a = {x, y, z, 0};
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_copy_resource(Ac4MetalHandle ctx, Ac4MetalHandle dst,
                                  Ac4MetalHandle src) {
+    auto &g582 = G; /* phase582: refs once */
+    if (ac4_metal_ctxwraphot_local_nocopy(1)) g582.stats.ctxwraphot_local_nocopy++; else g582.stats.ctxwraphot_local_miss++;
     AC4_LOCK();
     Ac4MetalHandle hs[2] = {dst, src};
     apply_and_record(ctx, make_cmd(CT_COPY, 0, 0, hs, 2));
@@ -12923,6 +12935,8 @@ void ac4_metal_ctx_resolve_subresource(Ac4MetalHandle ctx,
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_generate_mips(Ac4MetalHandle ctx, Ac4MetalHandle srv) {
+    auto &g582 = G; /* phase582: refs once */
+    if (ac4_metal_ctxwraphot_local_nocopy(1)) g582.stats.ctxwraphot_local_nocopy++; else g582.stats.ctxwraphot_local_miss++;
     AC4_LOCK();
     apply_and_record(ctx, make_cmd(CT_GEN_MIPS, 0, 0, &srv, 1));
 }
@@ -12948,7 +12962,9 @@ float ac4_metal_ctx_get_resource_min_lod(Ac4MetalHandle ctx,
 }
 void ac4_metal_ctx_note_unforwarded(Ac4MetalHandle ctx,
         uint32_t kind) {
-    (void)ctx; AC4_LOCK(); auto &st475 = G.stats; /*475*/
+    auto &g582 = G; /* phase582: refs once */
+    if (ac4_metal_ctxwraphot_local_nocopy(1)) g582.stats.ctxwraphot_local_nocopy++; else g582.stats.ctxwraphot_local_miss++;
+    (void)ctx; AC4_LOCK(); auto &st475 = g582.stats; /*475*/
     switch (kind) {
     case AC4_UNFWD_DRAW_AUTO: st475.unfwd_draw_auto++; break;
     case AC4_UNFWD_DRAW_INDIRECT:

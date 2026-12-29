@@ -3117,3 +3117,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 581 local (2026-12-29) - HARDER copy/resolve/sub-mip/gen-mips inner remaining hot locals, NO IPA
 - impl_copy_inner/sub_mip_slice/impl_resolve_tex/impl_copy_region_inner/impl_generate_mips_inner/replay per copy/resolve G.* x6 re-walks -> local g581 ref once per fn, handler/lambda lines excluded where present, order unchanged, identical verdicts/order, counter copyreshotnc part2h 74->76. No pass removed/merged/skipped, phase229/368-580 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase581_local.md.
+
+## Phase 582 local (2026-12-29) - HARDER note20/21 + ctx draw/dispatch/copy wrappers remaining hot locals, NO IPA
+- ac4_metal_note20/note21/ctx_draw/ctx_draw_indexed/ctx_dispatch/ctx_copy_resource/ctx_generate_mips/ctx_note_unforwarded per call G.* x6 re-walks -> local g582 ref once per fn, handler/lambda lines excluded where present, order unchanged, identical verdicts/order, counter ctxwraphotnc part2h 76->78. No pass removed/merged/skipped, phase229/368-581 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase582_local.md.
