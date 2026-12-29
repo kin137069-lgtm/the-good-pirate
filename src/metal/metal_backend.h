@@ -1423,6 +1423,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase393: dispatch clear-scan skip */
                  uint64_t cs_clr_scan_skip,
                           cs_clr_scan_miss;
+                 /* phase394: quarantine verdict cache */
+                 uint64_t q_plan_skip,
+                          q_plan_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5149,6 +5152,27 @@ static inline int ac4_metal_clr_slot_ok(
  * repeat scan finds no hit: skip it, replay the
  * clear_res_cache_hits census. Any hit / incomplete
  * slot / gen change re-runs exact prior scan+flush. */
+/* phase394: quarantine verdict cache. quarantined()
+ * scanned all 8 atomic q_keys slots on every draw and
+ * dispatch (~340k draws in 1.20, qkeys stayed 0 the
+ * whole run) although q_keys mutate only by CAS
+ * 0->cand in the completion handler (grep-proven sole
+ * write site, never cleared). Direct-mapped verdict
+ * cache keyed by the exact draw/dispatch key, tagged
+ * with q_gen (bumped after a successful CAS): same
+ * key+gen = identical verdict, skip the 8 atomic
+ * loads. Miss scans exact prior and fills with the
+ * gen read BEFORE the scan, so a CAS+bump landing
+ * mid-scan leaves a stale gen and the next call
+ * rescans; the CAS-before-bump window returning a
+ * cached false is the same race the prior scan had
+ * (slot passed before the CAS). */
+static inline unsigned ac4_metal_q_plan_slot(uint64_t key){
+    return (unsigned)((key^(key>>33))*0x9e3779b97f4a7c15ull>>56)&255u; }
+static inline int ac4_metal_q_plan_hit(
+        int valid,uint64_t cached_key,uint64_t key,
+        uint64_t cached_gen,uint64_t gen){
+    return valid&&cached_key==key&&cached_gen==gen; }
 static inline int ac4_metal_cs_clr_scan_hit(
         int valid,int inputs_same,
         uint64_t cached_clear_gen,uint64_t clear_gen,

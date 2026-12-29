@@ -725,6 +725,9 @@ struct Global {
     uint64_t cstail_gen = 0;
     bool cstail_valid = false;
     std::atomic<uint64_t> q_keys[8]{};
+    std::atomic<uint64_t> q_gen{0}; /* phase394 */
+    struct QPlan { uint64_t key=0, gen=0; bool verdict=false, valid=false; };
+    QPlan q_plan[256]; /* phase394 encode-thread only */
     std::atomic<uint64_t> q_fault_keys[8]{};
     std::atomic<uint32_t> q_fault_n[8]{};
     /* Phase 76 fault verdict: last encoded op (kind 1=draw
@@ -1210,8 +1213,19 @@ void end_encoders(); /* phase74: queue recovery in ensure_cb */
 void commit_cb(bool wait = false);
 bool quarantined(uint64_t key) {
     if (!key) return false;
-    for (int i=0;i<8;i++) if (G.q_keys[i].load()==key) return true;
-    return false;
+    /* phase394: verdict cache (see header); miss exact prior */
+    uint64_t gen = G.q_gen.load();
+    Global::QPlan &qp = G.q_plan[ac4_metal_q_plan_slot(key)];
+    if (ac4_metal_q_plan_hit(qp.valid, qp.key, key,
+            qp.gen, gen)) {
+        G.stats.q_plan_skip++;
+        return qp.verdict;
+    }
+    G.stats.q_plan_miss++;
+    bool v = false;
+    for (int i=0;i<8;i++) if (G.q_keys[i].load()==key) { v = true; break; }
+    qp.key = key; qp.gen = gen; qp.verdict = v; qp.valid = true;
+    return v;
 }
 void note_op(uint32_t kind, uint32_t a, uint32_t b,
              uint32_t n = 0, uint32_t vbmin = 0) {
@@ -1699,7 +1713,7 @@ void commit_cb(bool wait) {
                                         uint64_t q=G.q_keys[j].load();
                                         if (q==cand) { added=true; break; }
                                         if (!q && G.q_keys[j].compare_exchange_strong(q,cand)) {
-                                            added=true; G.stats.qtop_added++; break; } }
+                                            added=true; G.stats.qtop_added++; G.q_gen.fetch_add(1); break; } } /* phase394 */
                                     if (added) {
                                         uint32_t nq=0;
                                         for (int j=0;j<8;j++) if (G.q_keys[j].load()) nq++;
