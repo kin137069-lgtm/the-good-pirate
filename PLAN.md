@@ -2934,3 +2934,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 522 local (2026-12-29) - HARDER srv/cs-uav/om-uav res + bind/pass-desc hot locals, NO IPA
 - srv/cs-uav/om-uav res + bind/pass-desc hot locals G.stats x31 re-walks -> st522 ref once per fn, no handler capture, identical verdicts/order, counter srvreshotnc part2f 96->98. No pass removed/merged/skipped, phase229/368-521 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase522_local.md.
+
+## Phase 523 local (2026-12-29) - HARDER clear-rtv/uav + swapchain/init hot locals, NO IPA
+- clear-rtv/uav + swapchain/init hot locals G.stats x19 re-walks -> st523 ref once per fn, no handler capture, identical verdicts/order, counter clearhotnc part2f 98->100. No pass removed/merged/skipped, phase229/368-522 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase523_local.md.

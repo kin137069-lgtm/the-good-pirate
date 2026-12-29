@@ -8835,6 +8835,10 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     }
 }
 void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
+    auto &st523 = G.stats; /* phase523 */
+    if (ac4_metal_clearhot_local_nocopy(rtv != 0))
+        st523.clearhot_local_nocopy++;
+    else st523.clearhot_local_miss++;
     /* Phase 59: guest clears NULL RTV before the video draw; that
      * clear belongs to the fallback swapchain attachment. */
     Ac4MetalHandle clr_h = rtv; /* phase444 */
@@ -8843,8 +8847,8 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
     float cb481 = rgba[2], ca481 = rgba[3];
     Res *clr_r = find_res_raw(rtv);
     if (ac4_metal_clear_res_nocopy(clr_r != nullptr))
-        G.stats.clear_res_nocopy++;
-    else G.stats.clear_res_miss++;
+        st523.clear_res_nocopy++;
+    else st523.clear_res_miss++;
     id<MTLTexture> ct = tex_of_raw(clr_r);
     uint32_t cfmt481 = ct ? (uint32_t)ct.pixelFormat : 0; /*481*/
     if (ac4_metal_clearflush_local_nocopy(ct != nil))
@@ -8879,8 +8883,8 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
     uint64_t key;
     if (rtv == clr_h) {
         if (ac4_metal_clear_key_nocopy(clr_r != nullptr))
-            G.stats.clear_key_nocopy++;
-        else G.stats.clear_key_miss++;
+            st523.clear_key_nocopy++;
+        else st523.clear_key_miss++;
         key = clear_key_of_res(rtv, clr_r);
     } else key = clear_key_of(rtv); /* round8 */
     G.clear_gen++; G.clear_rtv[key] = {(double)cr481, (double)cg481,
@@ -8949,12 +8953,13 @@ NSUInteger tex_slice_count(id<MTLTexture> t) {
  * RGBA8<->BGRA8, UNORM<->SNORM...): Metal blit needs identical
  * formats, so view the source in the destination format. */
 id<MTLTexture> tex_reinterpret(id<MTLTexture> t, uint32_t fmt) {
+    auto &st523 = G.stats; /* phase523 */
     /* Round8: same-format depth copy is legal D3D + Metal blit;
      * it was skipped, leaving stale depth for post/shadow. */
     uint32_t t_fmt458 = t ? (uint32_t)t.pixelFormat : 0;
     if (ac4_metal_copy_fmt_local_nocopy(t != nil))
-        G.stats.copy_fmt_local_nocopy++;
-    else G.stats.copy_fmt_local_miss++;
+        st523.copy_fmt_local_nocopy++;
+    else st523.copy_fmt_local_miss++;
     if (!t || t_fmt458 == fmt) return t; /* phase458 */
     if (is_depth_fmt(fmt) || is_depth_fmt(t_fmt458) ||
         is_astc_fmt(fmt) || is_astc_fmt(t_fmt458) ||
@@ -9458,11 +9463,12 @@ void impl_generate_mips_inner(Ac4MetalHandle srv) {
     st513.genmips_encoded++;
 }
 void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float) {
+    auto &st523 = G.stats; /* phase523 */
     bump_content_gen_raw(uav); /* phase441 */
     Res *clr_r = find_res_raw(uav); /* phase444 */
     if (ac4_metal_clear_res_nocopy(clr_r != nullptr))
-        G.stats.clear_res_nocopy++;
-    else G.stats.clear_res_miss++;
+        st523.clear_res_nocopy++;
+    else st523.clear_res_miss++;
     id<MTLTexture> t = tex_of_raw(clr_r);
     uint32_t t_fmt460 = t ? (uint32_t)t.pixelFormat : 0;
     if (t && !is_depth_fmt(t_fmt460) &&
@@ -9475,11 +9481,11 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
             else f[i] = (double)v[i];
         Ctx saved; saved.rtv[0] = uav; saved.nrtv = 1;
         if (ac4_metal_clear_key_nocopy(clr_r != nullptr))
-            G.stats.clear_key_nocopy++;
-        else G.stats.clear_key_miss++;
+            st523.clear_key_nocopy++;
+        else st523.clear_key_miss++;
         G.clear_gen++; G.clear_rtv[clear_key_of_res(uav, clr_r)] = {f[0], f[1], f[2], f[3]};
         if (G.skip_encode) { /* phase112 */
-            G.stats.skip_clear_pended++; return; }
+            st523.skip_clear_pended++; return; }
         end_encoders(); ensure_render_encoder(saved, effective_rt(saved)); end_encoders();
         return;
     }
@@ -10072,13 +10078,14 @@ Cmd make_cmd(int type, int stage, uint32_t slot,
     return cmd;
 }
 void apply_and_record(Ac4MetalHandle ctx_h, Cmd cmd) {
+    auto &st523 = G.stats; /* phase523 */
     Ctx *c = find_ctx_raw(ctx_h); /* phase433 */
     if (c->deferred) {
         replay(*c, cmd, false);
         if (cmd.type == CT_DRAW || cmd.type == CT_DRAW_IDX ||
             cmd.type == CT_DRAW_INST || cmd.type == CT_DRAW_IDX_INST ||
             cmd.type == CT_DISPATCH)
-            G.stats.deferred_recorded++;
+            st523.deferred_recorded++;
         record(*c, std::move(cmd));
         return;
     }
@@ -10109,12 +10116,13 @@ uint64_t ac4_metal_pipeline_key_hash(const Ac4PipelineKey *k) {
 int ac4_metal_is_apple(void) { return 1; }
 
 int ac4_metal_init(const Ac4MetalConfig *cfg) {
+    auto &st523 = G.stats; /* phase523 */
     AC4_LOCK();
     if (G.inited) return 0;
     G.cfg = cfg ? *cfg : Ac4MetalConfig{};
     uint32_t maxlive480 = G.cfg.max_live_pipelines; /*480*/
     if (!maxlive480) maxlive480 = G.cfg.max_live_pipelines = 4096;
-    G.stats.pipe_cap = maxlive480;
+    st523.pipe_cap = maxlive480;
     uint32_t cbring480 = G.cfg.cb_ring_mb;
     if (!cbring480) cbring480 = G.cfg.cb_ring_mb = 32;
     G.archive_path = G.cfg.archive_path ? G.cfg.archive_path : "";
@@ -10238,7 +10246,7 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
              * serialize cost (whole-file write) is judgeable. */
             uint64_t archbytes480 = [fm480
                 attributesOfItemAtPath:path error:nil].fileSize; /*480*/
-            G.stats.archive_bytes = archbytes480;
+            st523.archive_bytes = archbytes480;
             if (!archbytes480) G.archive_dirty.store(1);
             ac4_bake_log("binary archive bytes=%llu",
                 (unsigned long long)archbytes480);
@@ -10309,12 +10317,13 @@ void ac4_metal_set_drawable_source(void *cametal_layer) {
     }
 }
 void ac4_metal_set_background(int background) {
+    auto &st523 = G.stats; /* phase523 */
     int bg480 = background ? 1 : 0; /*480: was x3*/
     int was = G.background.exchange(bg480);
     if (was != bg480)
         fprintf(stderr, "[ac4-metal] background=%d presents=%llu\n",
                 bg480,
-                (unsigned long long)G.stats.presents);
+                (unsigned long long)st523.presents);
     /* Phase 61: flag only, never AC4_LOCK from the main thread.
      * Guest present holds the lock across nextDrawable; main
      * blocking on it during resign-active can stall the very
@@ -10322,6 +10331,7 @@ void ac4_metal_set_background(int background) {
      * the flag and discard encoded work themselves. */
 }
 void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d) {
+    auto &st523 = G.stats; /* phase523 */
     AC4_LOCK(); if (!G.inited || !d) return;
     auto r = std::make_shared<Res>(); r->kind = RK_SWAP; r->sdesc = *d;
     int astc = 0;
@@ -10350,14 +10360,14 @@ void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d) {
     }
     CAMetalLayer *layer471 = G.layer; /* phase471 */
     if (ac4_metal_swap_local_nocopy(layer471 != nil))
-        G.stats.swap_local_nocopy++;
-    else G.stats.swap_local_miss++;
+        st523.swap_local_nocopy++;
+    else st523.swap_local_miss++;
     if (layer471) {
         layer471.pixelFormat = (MTLPixelFormat)fmt471;
         layer471.drawableSize = CGSizeMake(w, ht);
     }
     G.swapchain_h = h; /* phase59 */
-    G.stats.swap_w = w; G.stats.swap_h = ht; /* phase85 preset proof */
+    st523.swap_w = w; st523.swap_h = ht; /* phase85 preset proof */
     note_res_replace(h, r); G.res[h] = r;
 }
 void ac4_metal_swapchain_resize(Ac4MetalHandle h, uint32_t w, uint32_t ht) {
