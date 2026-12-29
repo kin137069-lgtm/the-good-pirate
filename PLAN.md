@@ -3204,3 +3204,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 610 local (2026-12-29) - HARDER build-all suffix direct chars + worker UTF8 cache, NO IPA
 - build-all identity loop ran up to 3 strcmp per MSL name (14194) for the _vs/_ps/_cs suffix and each worker re-fetched f.UTF8String up to 3 times per file -> direct suffix chars (same bl>=7 guard, identical counts) + one cached const char* per worker file, identical parse/log bytes. Identical verdicts/order, counter buildnamehotnc part2h 132->134. No pass removed/merged/skipped, phase229/368-609 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase610_local.md.
+
+## Phase 611 local (2026-12-29) - HARDER progress tmp path precompute, NO IPA
+- whole-game progress allocated prog_path+".tmp" every 64 textures and shader-build progress allocated it per 512-batch and again at final -> tmp path built once beside prog_path in each builder, same tmp/rename targets and bytes. Identical verdicts/order, counter progtmphotnc part2h 134->136. No pass removed/merged/skipped, phase229/368-610 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase611_local.md.

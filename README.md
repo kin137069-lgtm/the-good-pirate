@@ -1860,3 +1860,6 @@ HARDER batch, NO IPA: archive-serialize skip before NSString path, counter archs
 
 ## Phase 610 local status (2026-12-29)
 HARDER batch, NO IPA: build-all suffix direct chars + worker UTF8 cache, counter buildnamehotnc part2h. No pass removed/merged/skipped, phase229/368-609 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase610_local.md.
+
+## Phase 611 local status (2026-12-29)
+HARDER batch, NO IPA: progress tmp path precompute, counter progtmphotnc part2h. No pass removed/merged/skipped, phase229/368-610 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase611_local.md.

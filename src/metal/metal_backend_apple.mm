@@ -14195,6 +14195,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
       if (!man.empty())
           ac4_bake_log("shader build manifest %s", man.c_str()); }
     std::string prog_path = g570.archive_path + ".shader-build-progress";
+    std::string prog_tmp611 = prog_path + ".tmp"; /*611 once*/
     uint32_t start = 0, ok0 = 0, fail0 = 0, cs_ok0 = 0, cs_fail0 = 0;
     if (!g570.archive_path.empty()) {
         std::ifstream in(prog_path);
@@ -14286,7 +14287,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
         ac4_bake_log("shader build batch done=%u/%u ok=%u fail=%u cs_ok=%u cs_fail=%u",
                      end, n, ok477, fail477, csok477, csfail477);
         if (!g570.archive_path.empty() && end < n) {
-            std::string tmp = prog_path + ".tmp";
+            const std::string &tmp = prog_tmp611; /*611*/
             { char b600[192]; snprintf(b600, sizeof b600,
                 "v82 ident=%llx n=%u done=%u ok=%u fail=%u "
                 "cs_ok=%u cs_fail=%u\n",
@@ -14309,7 +14310,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     if (!g570.archive_path.empty() && failf477 == 0)
         remove(prog_path.c_str());
     else if (!g570.archive_path.empty()) {
-        std::string tmp = prog_path + ".tmp";
+        const std::string &tmp = prog_tmp611; /*611*/
         { char b600[192]; snprintf(b600, sizeof b600,
             "v82 ident=%llx n=%u done=%u ok=%u fail=%u "
             "cs_ok=%u cs_fail=%u\n",
@@ -14379,6 +14380,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
     auto &g564 = G; /* phase564: refs once */
     if (ac4_metal_wholegamehot_local_nocopy(progress != nullptr)) g564.stats.wholegamehot_local_nocopy++; else g564.stats.wholegamehot_local_miss++;
     if (ac4_metal_wgindexhot_local_nocopy(progress != nullptr)) g564.stats.wgindexhot_local_nocopy++; else g564.stats.wgindexhot_local_miss++; /*603*/
+    if (ac4_metal_progtmphot_local_nocopy(progress != nullptr)) g564.stats.progtmphot_local_nocopy++; else g564.stats.progtmphot_local_miss++; /*611*/
     auto &st524 = g564.stats; /* phase524 */
     if (!g564.inited || !g564.device) return 0;
     uint64_t t0 = mono_us_now();
@@ -14408,6 +14410,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
         ac4_bake_log("wholegame116 textures UNAVAILABLE (no sidecar manifest)");
         return 0;
     }
+    std::string prog_tmp611wg = prog_path + ".tmp"; /*611 once*/
     uint64_t cap = g564.cfg.texture_budget_mb
         ? (uint64_t)g564.cfg.texture_budget_mb << 20 : (640ull << 20);
     uint32_t built = 0, bad = 0, evicted0 = (uint32_t)g564.wg_evicted;
@@ -14556,7 +14559,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
                                             (float)cap * 0.95f : 0.95f)
                     : (float)(i + 1) / (float)total * 0.95f, ctx);
             if (!resident_only && !prog_path.empty()) {
-                std::string tmp = prog_path + ".tmp";
+                const std::string &tmp = prog_tmp611wg; /*611*/
                 char b600[96]; snprintf(b600, sizeof b600,
                     "v116 tex_done=%u tex_total=%u\n",
                     (unsigned)(i + 1), total); /*600*/
