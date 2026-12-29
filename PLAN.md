@@ -3939,3 +3939,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 854 local (2026-12-29) - HARDER ensure placeholder assign, NO IPA
 - ensure-shader placeholder meta store used insert_or_assign per shader (operator[] assignment stores the identical placeholder flag under the identical fnv key, identical fn_is_placeholder verdicts) -> via header verdict. Identical verdicts/order, counter ensplaceassignhot census part2o fmt/args exact (106). No pass removed/merged/skipped, phase229/368-853 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (106), storage ~93.70GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase854_local.md.
+
+## Phase 855 local (2026-12-29) - HARDER ensure depth slots assign, NO IPA
+- ensure-shader depth-slots meta store used insert_or_assign per shader (operator[] copy-assignment stores the identical depth slot vector under the identical fnv key, identical depth_slots_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter ensdepthassignhot census part2o fmt/args exact (108). No pass removed/merged/skipped, phase229/368-854 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (108), storage ~93.70GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase855_local.md.

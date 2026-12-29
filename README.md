@@ -2595,3 +2595,6 @@ HARDER batch, NO IPA: ensure fn assign, counter ensfnassignhot census. No pass r
 
 ## Phase 854 local status (2026-12-29)
 HARDER batch, NO IPA: ensure placeholder assign, counter ensplaceassignhot census. No pass removed/merged/skipped, phase229/368-853 guarded, host PASS, storage ~93.70GB/100GB, phone unproven. See build/boot/phase854_local.md.
+
+## Phase 855 local status (2026-12-29)
+HARDER batch, NO IPA: ensure depth slots assign, counter ensdepthassignhot census. No pass removed/merged/skipped, phase229/368-854 guarded, host PASS, storage ~93.70GB/100GB, phone unproven. See build/boot/phase855_local.md.
