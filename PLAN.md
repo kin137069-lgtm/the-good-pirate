@@ -3732,3 +3732,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 785 local (2026-12-29) - HARDER stencil/depth dont-care emplace, NO IPA
 - stencil/depth dont-care learning inserted sig468 into the four stencil/depth sig/blacklist unordered_sets via insert (emplace constructs the same uint64 key in place at all 4 sites, identical set contents, learn/unlearn/blacklist verdicts and phase229 contract) -> via header verdict. Identical verdicts/order, counter stdepdcemplacehot census part2m. No pass removed/merged/skipped, phase229/368-784 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (130), storage ~93.91GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase785_local.md.
+
+## Phase 786 local (2026-12-29) - HARDER recipe hash emplace, NO IPA
+- recipe hash load/record inserted pipeline-key hashes into recipe/seed unordered_sets via insert (emplace constructs the same uint64 hash in place at all 3 sites, identical set contents and dedupe/record verdicts) -> via header verdict. Identical verdicts/order, counter recipehashemplacehot census part2m. No pass removed/merged/skipped, phase229/368-785 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (132), storage ~93.91GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase786_local.md.

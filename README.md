@@ -2388,3 +2388,6 @@ HARDER batch, NO IPA: dont-care sig/blacklist emplace, counter dcemplacehot cens
 
 ## Phase 785 local status (2026-12-29)
 HARDER batch, NO IPA: stencil/depth dont-care emplace, counter stdepdcemplacehot census. No pass removed/merged/skipped, phase229/368-784 guarded, host PASS, storage ~93.91GB/100GB, phone unproven. See build/boot/phase785_local.md.
+
+## Phase 786 local status (2026-12-29)
+HARDER batch, NO IPA: recipe hash emplace, counter recipehashemplacehot census. No pass removed/merged/skipped, phase229/368-785 guarded, host PASS, storage ~93.91GB/100GB, phone unproven. See build/boot/phase786_local.md.

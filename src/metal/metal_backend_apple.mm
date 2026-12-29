@@ -3624,10 +3624,9 @@ void recipes_load_hashes() {
          * hash must NOT block exact recording later, so the
          * sets stay separate. */
         if (version651 == 2)
-            recipe_seed_hashes553.insert(
-                ac4_metal_pipeline_key_hash(&key651));
+            if (ac4_metal_recipehashemplacehot_local_nocopy(1)) g579.stats.recipehashemplacehot_local_nocopy++; else g579.stats.recipehashemplacehot_local_miss++; if (ac4_metal_recipehashemplacehot_maybe(1)) recipe_seed_hashes553.emplace(ac4_metal_pipeline_key_hash(&key651)); else recipe_seed_hashes553.insert(ac4_metal_pipeline_key_hash(&key651)); /*786*/
         else
-            recipe_hashes553.insert(ac4_metal_pipeline_key_hash(&key651));
+            if (ac4_metal_recipehashemplacehot_local_nocopy(1)) g579.stats.recipehashemplacehot_local_nocopy++; else g579.stats.recipehashemplacehot_local_miss++; if (ac4_metal_recipehashemplacehot_maybe(1)) recipe_hashes553.emplace(ac4_metal_pipeline_key_hash(&key651)); else recipe_hashes553.insert(ac4_metal_pipeline_key_hash(&key651)); /*786*/
     }
 }
 void record_recipe(const Ac4PipelineKey &key, const BlendParsed *blend,
@@ -3659,7 +3658,7 @@ void record_recipe(const Ac4PipelineKey &key, const BlendParsed *blend,
     }
     FILE *fp = fopen(p.c_str(), "ab"); if (!fp) return;
     if (fwrite(&r, sizeof r, 1, fp) == 1) {
-        recipe_hashes553.insert(h); /* phase553 */
+        if (ac4_metal_recipehashemplacehot_local_nocopy(1)) st522.recipehashemplacehot_local_nocopy++; else st522.recipehashemplacehot_local_miss++; if (ac4_metal_recipehashemplacehot_maybe(1)) recipe_hashes553.emplace(h); else recipe_hashes553.insert(h); /*786*/
         st522.recipes_recorded++;
     }
     fclose(fp);
