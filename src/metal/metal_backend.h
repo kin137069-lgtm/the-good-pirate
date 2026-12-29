@@ -1517,6 +1517,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase420: strip-cut ranges no-copy */
                  uint64_t strip_nocopy,
                           strip_nocopy_idx;
+                 /* phase422: CS UAV Res+owner no-copy */
+                 uint64_t cs_uav_res_nocopy,
+                          cs_uav_res_nocopy_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5618,6 +5621,29 @@ static inline int ac4_metal_samp_res_nocopy(
  * the slots and points at the filled slots, with
  * identical Res/owner identity and usable verdict. */
 static inline int ac4_metal_srv_res_nocopy(
+        uint64_t h,uint64_t cached_h,int slot_nonnull,
+        int view_no_owner){
+    return h && cached_h==h && slot_nonnull &&
+           !view_no_owner; }
+/* phase422: CS UAV Res+owner no-copy, phase419 twin.
+ * cs_uav_res_of copied the per-ctx cs_uav_res/
+ * cs_uav_owner ResPtr slots (two shared_ptr atomic
+ * refcount pairs) into caller locals on every call
+ * (cs_uav_tex_of/cs_uav_tex_buf per declared CS UAV
+ * slot per dispatch, fill_buf_lens, bufinfo count),
+ * although callers only read Res fields, dispatch
+ * runs under g_mu, and the slots are written only
+ * at CT_UAV set, this lazy fill, and release/replace
+ * reset in every ctx (grep-proven sites), so no
+ * caller use can race a slot reset. Hit = the exact
+ * phase368 condition (bound handle, slot handle
+ * matches, slot Res non-null, not a view with
+ * resource but no owner); raw pointers into the
+ * slots returned, cs_uav_cache_hits replayed exact.
+ * Any miss runs the exact prior find_res fill into
+ * the slots and points at the filled slots, with
+ * identical Res/owner identity and usable verdict. */
+static inline int ac4_metal_cs_uav_res_nocopy(
         uint64_t h,uint64_t cached_h,int slot_nonnull,
         int view_no_owner){
     return h && cached_h==h && slot_nonnull &&

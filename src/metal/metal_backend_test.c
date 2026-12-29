@@ -3415,5 +3415,13 @@ int main(void){
    { const uint16_t t420[]={1,2,0xffff};
      assert(ac4_metal_strip_ranges16(t420,3,2,r16,4)==1);
      assert(r16[0]==0&&r16[1]==2); } }
+ /* phase422 CS UAV Res+owner no-copy: exact phase368
+  * hit condition, any mismatch exact prior fill */
+ assert(ac4_metal_cs_uav_res_nocopy(7,7,1,0)==1);
+ assert(ac4_metal_cs_uav_res_nocopy(0,0,1,0)==0);
+ assert(ac4_metal_cs_uav_res_nocopy(7,8,1,0)==0);
+ assert(ac4_metal_cs_uav_res_nocopy(7,7,0,0)==0);
+ assert(ac4_metal_cs_uav_res_nocopy(7,7,1,1)==0);
+ assert(ac4_metal_cs_uav_res_nocopy(0,7,0,1)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
