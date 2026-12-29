@@ -2846,7 +2846,7 @@ std::string read_file(const std::string &path) {
     s616.resize(got616);
     return s616;
 }
-id<MTLFunction> compile_msl(const std::string &src, const char *entry) { /*644*/
+id<MTLFunction> compile_msl(const char *src, const char *entry) { /*645 src cstr, was string& + placeholder string construct*/
     auto &g573 = G; /* phase573: refs once */
     if (ac4_metal_pipearchivehot_local_nocopy(1)) g573.stats.pipearchivehot_local_nocopy++; else g573.stats.pipearchivehot_local_miss++;
     auto &st526 = g573.stats; /* phase526 */
@@ -2855,10 +2855,10 @@ id<MTLFunction> compile_msl(const std::string &src, const char *entry) { /*644*/
     if (ac4_metal_statearch_local_nocopy(dev479 != nil))
         st526.statearch_local_nocopy++;
     else st526.statearch_local_miss++;
-    if (!dev479 || src.empty()) return nil;
+    if (!dev479 || !src || !src[0]) return nil; /*645 empty src same nil verdict*/
     uint64_t fn_t0 = mono_us_now(); /* round10 */
     NSError *err = nil;
-    NSString *nssrc = [NSString stringWithUTF8String:src.c_str()];
+    NSString *nssrc = [NSString stringWithUTF8String:src];
     if (!nssrc) { ac4_bake_log("MSL source not UTF8 entry=%s",entry479); return nil; }
     id<MTLLibrary> lib = nil;
     @try { lib = [dev479 newLibraryWithSource:nssrc options:nil error:&err]; }
@@ -2877,7 +2877,7 @@ id<MTLFunction> compile_msl(const std::string &src, const char *entry) { /*644*/
     g573.fn_compile_n++; g573.fn_compile_us += mono_us_now() - fn_t0;
     return fn;
 }
-std::string placeholder_msl(int stage) {
+const char *placeholder_msl(int stage) { /*645 literals, no per-call string construct/alloc*/
     if (stage == AC4_STAGE_VS)
         return "#include <metal_stdlib>\nusing namespace metal;\n"
                "struct Ac4PhOut { float4 pos [[position]]; };\n"
@@ -3034,7 +3034,8 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                 if (slot >= 0 && slot < 31) r->array_tex_slots.push_back(slot);
             }
             if (ac4_metal_entrycstrhot_local_nocopy(1)) g573.stats.entrycstrhot_local_nocopy++; else g573.stats.entrycstrhot_local_miss++; /*644*/
-            r->fn = compile_msl(src, entry638);
+            if (ac4_metal_phmslhot_local_nocopy(1)) g573.stats.phmslhot_local_nocopy++; else g573.stats.phmslhot_local_miss++; /*645*/
+            r->fn = compile_msl(src.c_str(), entry638);
             if (r->fn) { r->placeholder = false; return true; }
         }
     }
