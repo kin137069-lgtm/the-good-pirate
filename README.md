@@ -2613,3 +2613,6 @@ HARDER batch, NO IPA: ensure cube slots assign, counter enscubeassignhot census.
 
 ## Phase 860 local status (2026-12-29)
 HARDER batch, NO IPA: ensure array slots assign, counter ensarrayassignhot census. No pass removed/merged/skipped, phase229/368-859 guarded, host PASS, storage ~93.70GB/100GB, phone unproven. See build/boot/phase860_local.md.
+
+## Phase 861 local status (2026-12-29)
+HARDER batch, NO IPA: ensure lens assign, counter enslensassignhot census. No pass removed/merged/skipped, phase229/368-860 guarded, host PASS, storage ~93.70GB/100GB, phone unproven. See build/boot/phase861_local.md.
