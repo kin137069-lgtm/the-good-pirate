@@ -1989,3 +1989,6 @@ HARDER batch, NO IPA: stats top-4 early skip (at/below 4th value never enters), 
 
 ## Phase 653 local status (2026-12-29)
 HARDER batch, NO IPA: census part2i split 72 + part2j 76, counter census2isplitnc census. No pass removed/merged/skipped, phase229/368-652 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase653_local.md.
+
+## Phase 654 local status (2026-12-29)
+HARDER batch, NO IPA: census part2j arg bug fix (stray ), from 653 split removed, 76 fmt = 76 args), counter census2jarghotnc census. No pass removed/merged/skipped, phase229/368-653 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase654_local.md.

@@ -3333,3 +3333,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 653 local (2026-12-29) - HARDER census part2i split, NO IPA
 - census part2i reached 146 format args approaching the 159 FORMAT-NIL that hit 1.21 -> split logging-only into part2i 72/72 and new part2j 76/76 including census2isplitnc, incremented in the stats snapshot under its owned lock before the copy, identical counters and order otherwise. No pass removed/merged/skipped, phase229/368-652 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i/part2j fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase653_local.md.
+
+## Phase 654 local (2026-12-29) - HARDER census part2j arg bug fix, NO IPA
+- phase653 split left a stray ), closing AC4Log before the census2isplit args, so part2j fmt had 76 conversions but only 74 args passed (values fell into a comma expression, FORMAT-NIL/UB risk exactly as 1.21) -> stray paren removed, all part2j args now inside the call, identical counters/order. Identical verdicts/order, counter census2jarghotnc census part2j 76->78. No pass removed/merged/skipped, phase229/368-653 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase654_local.md.
