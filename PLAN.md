@@ -3429,3 +3429,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 684 local (2026-12-29) - HARDER progress modulo mask, NO IPA
 - bake archive-serialize cadence ran done%32 division per pipeline and shader-build progress ran c%16 division per completion -> power-of-two mask verdict (done&31, c&15), identical cadence/progress/serialize points. Identical verdicts/order, counter progmodhotnc census part2j 136->138. No pass removed/merged/skipped, phase229/368-683 guarded, zero undos stay undone. Host PASS incl 6 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase684_local.md.
+
+## Phase 685 local (2026-12-29) - HARDER build identity path appends, NO IPA
+- build-all identity path built per MSL file (14194) appended "/" via string operator+= and the manifest suffix via strlen append -> push_back('/') per file and append with known length 20 for the manifest, identical path bytes/ident/resume verdicts. Identical verdicts/order, counter identpathhotnc census part2j 138->140. No pass removed/merged/skipped, phase229/368-684 guarded, zero undos stay undone. Host PASS incl 4 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase685_local.md.

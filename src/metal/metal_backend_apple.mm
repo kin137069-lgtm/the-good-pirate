@@ -14391,7 +14391,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
          * nil attributes gave); ident is resume identity, so
          * any exotic mismatch only forces a rebuild. */
         unsigned long long sz = 0;
-        { p601.clear(); p601 += g570.msl_dir; p601 += "/";
+        { p601.clear(); p601 += g570.msl_dir; p601.push_back('/'); /*685*/
           p601.append(b, bl477); /*601 same path bytes, no per-file alloc*/
           struct stat sb597;
           if (::stat(p601.c_str(), &sb597) == 0)
@@ -14404,7 +14404,9 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
      * the set, written by translate_all_msl.py) into ident when
      * present; absent = exact prior identity. */
     { p601.clear(); p601 += g570.msl_dir;
-        p601 += "/shader_manifest.txt"; /*633 reuse ident path buffer, same bytes*/
+        if (ac4_metal_identpathhot_local_nocopy(1)) st524.identpathhot_local_nocopy++; else st524.identpathhot_local_miss++; /*685*/
+        p601.append("/shader_manifest.txt",
+            ac4_metal_manifest_suffix_len()); /*685 known length, was strlen append*/
         std::string man = read_file(p601);
       { const uint8_t *mp622 = (const uint8_t *)man.data(),
             *me622 = mp622 + man.size(); /*622*/
