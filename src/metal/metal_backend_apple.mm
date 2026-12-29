@@ -1088,7 +1088,9 @@ void note_res_replace(Ac4MetalHandle h, const ResPtr &nw) {
  * can never resolve to the released resource. */
 const ResPtr &cached_res(ResPtr &slot, /* phase446 */
         Ac4MetalHandle &slot_h, Ac4MetalHandle h) {
-    auto &st525 = G.stats; /* phase525 */
+    auto &g587 = G; /* phase587: refs once */
+    if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
+    auto &st525 = g587.stats; /* phase525 */
     if (h && slot_h == h) { st525.res_cache_hits++; return slot; } /*490 st below*/
     slot = find_res(h); slot_h = h; return slot;
 }
@@ -6766,7 +6768,9 @@ enum CmdType { CT_SHADER, CT_CB, CT_SRV, CT_SAMPLER, CT_UAV, CT_LAYOUT, CT_VB,
     CT_COPY_REGION, CT_RESOLVE, CT_GEN_MIPS, CT_CLEAR_UAV, CT_RT_UAV,
     CT_CLEAR_STATE };
 void record(Ctx &c, Cmd cmd) {
-    auto &st501 = G.stats; /* phase501 */
+    auto &g587 = G; /* phase587: refs once */
+    if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
+    auto &st501 = g587.stats; /* phase501 */
     if (ac4_metal_recordhot_local_nocopy(!c.log.empty()))
         st501.recordhot_local_nocopy++;
     else st501.recordhot_local_miss++;
@@ -7433,8 +7437,10 @@ struct EncodeTimer113 { /* phase114: 1.12 encode_calls_pf874
     EncodeTimer113() { static std::atomic<uint64_t> seq{0};
         on = (seq.fetch_add(1) & 31) == 0;
         if (on) t0 = mono_us_now(); }
-    ~EncodeTimer113() { auto &st528 = G.stats; /* phase528 */
+    ~EncodeTimer113() { auto &g587 = G; /* phase587: refs once */
+        auto &st528 = g587.stats; /* phase528 */
         if (on) {
+        if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
         st528.log113_encode_us += (mono_us_now() - t0) * 32;
         st528.log113_encode_calls += 32; } } };
 void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
@@ -9540,7 +9546,9 @@ NSUInteger tex_slice_count(id<MTLTexture> t) {
  * RGBA8<->BGRA8, UNORM<->SNORM...): Metal blit needs identical
  * formats, so view the source in the destination format. */
 id<MTLTexture> tex_reinterpret(id<MTLTexture> t, uint32_t fmt) {
-    auto &st523 = G.stats; /* phase523 */
+    auto &g587 = G; /* phase587: refs once */
+    if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
+    auto &st523 = g587.stats; /* phase523 */
     /* Round8: same-format depth copy is legal D3D + Metal blit;
      * it was skipped, leaving stale depth for post/shadow. */
     uint32_t t_fmt458 = t ? (uint32_t)t.pixelFormat : 0;
@@ -10173,10 +10181,10 @@ bool alloc_ring_slice(uint32_t bytes, id<MTLBuffer> *out_buf,
         }
     }
     if (g548.ring_cursor + need484 <= g548.ring_seg_bytes) { /* 0.96: shader struct/VB fetch may read past guest size (D3D OOB=0); backing stores have +64KB pad, ring slices had none -> segment-end page fault */
-        *out_off = G.ring_cursor; G.ring_cursor += aligned;
+        *out_off = g548.ring_cursor; g548.ring_cursor += aligned; /* phase587 */
         g548.ring_touched_mask |= (1u << g548.ring_seg);
-        *out_buf = G.ring[G.ring_seg];
-        *out_seg = G.ring_seg; *out_is_seg = true;
+        *out_buf = g548.ring[g548.ring_seg];
+        *out_seg = g548.ring_seg; *out_is_seg = true;
         st484.ring_alloc_bytes += aligned;
         return true;
     }
@@ -10692,7 +10700,9 @@ Cmd make_cmd(int type, int stage, uint32_t slot,
     return cmd;
 }
 void apply_and_record(Ac4MetalHandle ctx_h, Cmd cmd) {
-    auto &st523 = G.stats; /* phase523 */
+    auto &g587 = G; /* phase587: refs once */
+    if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
+    auto &st523 = g587.stats; /* phase523 */
     Ctx *c = find_ctx_raw(ctx_h); /* phase433 */
     if (c->deferred) {
         replay(*c, cmd, false);
@@ -10937,9 +10947,11 @@ void ac4_metal_set_drawable_source(void *cametal_layer) {
     }
 }
 void ac4_metal_set_background(int background) {
-    auto &st523 = G.stats; /* phase523 */
+    auto &g587 = G; /* phase587: refs once */
+    if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
+    auto &st523 = g587.stats; /* phase523 */
     int bg480 = background ? 1 : 0; /*480: was x3*/
-    int was = G.background.exchange(bg480);
+    int was = g587.background.exchange(bg480);
     if (was != bg480)
         fprintf(stderr, "[ac4-metal] background=%d presents=%llu\n",
                 bg480,
@@ -11025,7 +11037,7 @@ void ac4_metal_swapchain_resize2(Ac4MetalHandle h, uint32_t w,
     end_encoders();
     ac4_metal_create_swapchain(h, &d); /* recursive mutex: safe */
 }
-int ac4_metal_is_background(void) { return G.background.load(); }
+int ac4_metal_is_background(void) { auto &g587 = G; return g587.background.load(); } /* phase587 */
 void ac4_metal_alias_resource(Ac4MetalHandle alias, Ac4MetalHandle target) {
     auto &g578 = G; /* phase578: refs once */
     AC4_LOCK(); if (!alias || alias == target) return;
@@ -11349,15 +11361,17 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
                 pcb_counted = true;
                 id<CAMetalDrawable> keep = drawable;
                 [pcb addCompletedHandler:^(id<MTLCommandBuffer> bb) {
-                    auto &st530 = G.stats; /* phase530 in-handler */
+                    auto &g587 = G; /* phase587: refs once in-handler */
+                    auto &st530 = g587.stats; /* phase530 in-handler */
+                    if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
                     (void)keep;
                     if (bb.error) { /* 0.97 counted, gen rule */
                         st530.present_cb_errors++;
-                        if (pcb_gen == G.queue_gen.load())
-                            G.queue_poisoned.store(1);
+                        if (pcb_gen == g587.queue_gen.load())
+                            g587.queue_poisoned.store(1);
                         else st530.poison_stale_ignored++;
-                        G.present_dirty = true; }
-                    G.present_cb_inflight.fetch_sub(1);
+                        g587.present_dirty = true; }
+                    g587.present_cb_inflight.fetch_sub(1);
                 }];
                 [pcb commit];
                 pcb_committed = true;
@@ -11561,7 +11575,9 @@ void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
 /* Round18 BC/format/misc create census (2D/1D/3D shared). */
 static void count_tex_format18(const Ac4Tex2DDesc *d,
                                uint32_t mtl_format) {
-    auto &st510 = G.stats; /* phase512 */
+    auto &g587 = G; /* phase587: refs once */
+    if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
+    auto &st510 = g587.stats; /* phase512 */
     if (ac4_metal_fmt18hot_local_nocopy(d != nullptr))
         st510.fmt18hot_local_nocopy++;
     else st510.fmt18hot_local_miss++;
@@ -12728,7 +12744,9 @@ void ac4_metal_ctx_set_uavs(Ac4MetalHandle ctx, uint32_t slot,
 }
 void ac4_metal_ctx_note_uav_init_counts(Ac4MetalHandle ctx,
                                         uint32_t nonneg) {
-    auto &st527 = G.stats; /* phase527 */
+    auto &g587 = G; /* phase587: refs once */
+    if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
+    auto &st527 = g587.stats; /* phase527 */
     (void)ctx; AC4_LOCK(); st527.cs_uav_init_counts += nonneg;
 }
 void ac4_metal_note20(uint32_t kind, uint32_t n) {
@@ -12880,7 +12898,9 @@ void ac4_metal_ctx_set_viewports(Ac4MetalHandle ctx, const float *vp6, uint32_t 
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_set_scissors(Ac4MetalHandle ctx, const int32_t *rects4, uint32_t n) {
-    auto &st527 = G.stats; /* phase527 */
+    auto &g587 = G; /* phase587: refs once */
+    if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
+    auto &st527 = g587.stats; /* phase527 */
     AC4_LOCK();
     Cmd cmd = make_cmd(CT_SC, 0, 0, nullptr, 0); cmd.a[0] = n;
     if (ac4_metal_ctxnote_local_nocopy(rects4 != nullptr))
@@ -12927,7 +12947,9 @@ void ac4_metal_ctx_draw_indexed(Ac4MetalHandle ctx, uint32_t indices,
 }
 void ac4_metal_ctx_draw_instanced(Ac4MetalHandle ctx, uint32_t verts,
     uint32_t instances, uint32_t start, uint32_t start_instance) {
-    auto &st527 = G.stats; /* phase527 */
+    auto &g587 = G; /* phase587: refs once */
+    if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
+    auto &st527 = g587.stats; /* phase527 */
     AC4_LOCK(); st527.draw_attempts++;
     Cmd cmd = make_cmd(CT_DRAW_INST, 0, 0, nullptr, 0);
     cmd.a = {verts, instances, start, start_instance};
@@ -12936,7 +12958,9 @@ void ac4_metal_ctx_draw_instanced(Ac4MetalHandle ctx, uint32_t verts,
 void ac4_metal_ctx_draw_indexed_instanced(Ac4MetalHandle ctx, uint32_t indices,
     uint32_t instances, uint32_t start_index, int32_t base_vertex,
     uint32_t start_instance) {
-    auto &st527 = G.stats; /* phase527 */
+    auto &g587 = G; /* phase587: refs once */
+    if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
+    auto &st527 = g587.stats; /* phase527 */
     AC4_LOCK(); st527.indexed_attempts++;
     Cmd cmd = make_cmd(CT_DRAW_IDX_INST, 0, 0, nullptr, 0);
     cmd.a = {indices, instances, start_index, start_instance}; cmd.i0 = base_vertex;
@@ -13004,7 +13028,9 @@ void ac4_metal_ctx_generate_mips(Ac4MetalHandle ctx, Ac4MetalHandle srv) {
  * approximated); unforwarded classes exposure counters. */
 void ac4_metal_ctx_set_resource_min_lod(Ac4MetalHandle ctx,
         Ac4MetalHandle res, float min_lod) {
-    auto &st527 = G.stats; /* phase527 */
+    auto &g587 = G; /* phase587: refs once */
+    if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
+    auto &st527 = g587.stats; /* phase527 */
     (void)ctx; AC4_LOCK();
     Res *r = find_res_raw(res); /*475 no ResPtr copy*/
     if (r) r->min_lod = min_lod;
@@ -13014,7 +13040,9 @@ void ac4_metal_ctx_set_resource_min_lod(Ac4MetalHandle ctx,
 }
 float ac4_metal_ctx_get_resource_min_lod(Ac4MetalHandle ctx,
         Ac4MetalHandle res) {
-    auto &st527 = G.stats; /* phase527 */
+    auto &g587 = G; /* phase587: refs once */
+    if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
+    auto &st527 = g587.stats; /* phase527 */
     (void)ctx; AC4_LOCK();
     Res *r = find_res_raw(res); /*475*/
     st527.minlod_get++;
@@ -13052,7 +13080,9 @@ void ac4_metal_ctx_clear_uav(Ac4MetalHandle ctx, Ac4MetalHandle uav,
 void ac4_metal_ctx_set_render_targets_uavs(Ac4MetalHandle ctx,
     const Ac4MetalHandle *rtvs, uint32_t nrtv, Ac4MetalHandle dsv,
     uint32_t uav_start, const Ac4MetalHandle *uavs, uint32_t nuav) {
-    auto &st527 = G.stats; /* phase527 */
+    auto &g587 = G; /* phase587: refs once */
+    if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
+    auto &st527 = g587.stats; /* phase527 */
     AC4_LOCK();
     Cmd cmd = make_cmd(CT_RT_UAV, 0, 0, nullptr, 0);
     bool keep = (nrtv == 0xffffffffu);
@@ -13084,7 +13114,9 @@ void ac4_metal_ctx_clear_state(Ac4MetalHandle ctx) {
     apply_and_record(ctx, make_cmd(CT_CLEAR_STATE, 0, 0, nullptr, 0));
 }
 void ac4_metal_ctx_flush(Ac4MetalHandle ctx) {
-    auto &st527 = G.stats; /* phase527 */
+    auto &g587 = G; /* phase587: refs once */
+    if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
+    auto &st527 = g587.stats; /* phase527 */
     AC4_LOCK(); (void)ctx;
     st527.flush_calls++; /* round20 */
     commit_cb();
@@ -14412,11 +14444,15 @@ uint32_t ac4_metal_live_pipelines(void) {
     /* Phase82: perfTick (main) must never block on g_mu. */
     static std::atomic<uint32_t> last{0};
     std::unique_lock<std::recursive_mutex> _l(g_mu, std::try_to_lock);
-    if (_l.owns_lock()) last = (uint32_t)G.pipelines.size();
+    auto &g587 = G; /* phase587: refs once, no counter (try-lock/main) */
+    if (_l.owns_lock()) last = (uint32_t)g587.pipelines.size();
     return last.load();
 }
 uint32_t ac4_metal_pipeline_evictions(void) {
-    AC4_LOCK(); return (uint32_t)G.evictions;
+    auto &g587 = G; /* phase587: refs once */
+    AC4_LOCK();
+    if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
+    return (uint32_t)g587.evictions;
 }
 void ac4_metal_memory_pressure(int level) {
     auto &g564 = G; /* phase564: refs once */
