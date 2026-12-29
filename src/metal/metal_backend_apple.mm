@@ -13474,22 +13474,26 @@ void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list) 
     auto &st480 = g579.stats; /*480*/
     st480.def_finish++;
     bool def480 = c->deferred;
-    if (!def480) {
+    if (ac4_metal_def_finish_immediate(def480 ? 1 : 0)) {
         /* Round20: Finish on the immediate context is invalid
          * in D3D11; was: stored the (empty) log and RESET the
          * immediate context state, losing every binding.
          * Count it, store an empty list, keep state. */
         st480.def_finish_immediate++;
         st480.def_finish_empty++;
-        g579.lists[list] = std::make_shared<std::vector<Cmd>>();
+        if (ac4_metal_listinserthot_local_nocopy(1)) st480.listinserthot_local_nocopy++; else st480.listinserthot_local_miss++; /*683*/
+        g579.lists.insert_or_assign(list,
+            std::make_shared<std::vector<Cmd>>()); /*683*/
         return;
     }
     size_t logn474 = c->log.size(); /* phase474 */
     if (!logn474) st480.def_finish_empty++;
     if (logn474 > st480.def_list_max_cmds)
         st480.def_list_max_cmds = logn474;
-    g579.lists[list] = std::make_shared<std::vector<Cmd>>(
-        std::move(c->log));
+    if (ac4_metal_listinserthot_local_nocopy(1)) st480.listinserthot_local_nocopy++; else st480.listinserthot_local_miss++; /*683*/
+    g579.lists.insert_or_assign(list,
+        std::make_shared<std::vector<Cmd>>(
+            std::move(c->log))); /*683 was operator[]*/
     *c = Ctx{}; /* D3D11: deferred context resets after Finish */
     c->deferred = def480; /*480*/
 }

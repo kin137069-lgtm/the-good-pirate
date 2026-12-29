@@ -4783,5 +4783,10 @@ int main(void){
  assert(ac4_metal_ctx_found(1)==1);
  assert(ac4_metal_ctx_found(7)==1);
  assert(ac4_metal_ctxinserthot_local_nocopy(1)==1);
+ /* phase683: listinserthot exact */
+ assert(ac4_metal_def_finish_immediate(0)==1);
+ assert(ac4_metal_def_finish_immediate(1)==0);
+ assert(ac4_metal_def_finish_immediate(7)==0);
+ assert(ac4_metal_listinserthot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

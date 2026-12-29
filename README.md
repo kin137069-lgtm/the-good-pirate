@@ -2079,3 +2079,6 @@ HARDER batch, NO IPA: IB span cache insert_or_assign, counter ibspaninserthotnc 
 
 ## Phase 682 local status (2026-12-29)
 HARDER batch, NO IPA: ctx cache insert_or_assign, counter ctxinserthotnc census. No pass removed/merged/skipped, phase229/368-681 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase682_local.md.
+
+## Phase 683 local status (2026-12-29)
+HARDER batch, NO IPA: command-list insert_or_assign, counter listinserthotnc census. No pass removed/merged/skipped, phase229/368-682 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase683_local.md.

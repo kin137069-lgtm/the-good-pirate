@@ -3423,3 +3423,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 682 local (2026-12-29) - HARDER ctx cache insert_or_assign, NO IPA
 - find_ctx_raw miss stored the new Ctx via ctxs[h] operator[] (default-construct shared_ptr then copy-assign, second hash walk after find) -> insert_or_assign(h, c) constructs the entry once, identical ctx object/cache verdicts. Identical verdicts/order, counter ctxinserthotnc census part2j 132->134. No pass removed/merged/skipped, phase229/368-681 guarded, zero undos stay undone. Host PASS incl 4 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase682_local.md.
+
+## Phase 683 local (2026-12-29) - HARDER command-list insert_or_assign, NO IPA
+- finish_command_list stored both the immediate-empty list and the deferred log list via lists[list] operator[] (default-construct shared_ptr then move-assign per Finish) -> insert_or_assign at both sites, identical stored list contents/order and deferred reset. Identical verdicts/order, counter listinserthotnc census part2j 134->136. No pass removed/merged/skipped, phase229/368-682 guarded, zero undos stay undone. Host PASS incl 4 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase683_local.md.
