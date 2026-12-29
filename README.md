@@ -1767,3 +1767,6 @@ HARDER batch, NO IPA: cc-reset/cc-set-buf/update-inner/create-swapchain/alias-re
 
 ## Phase 579 local status (2026-12-29)
 HARDER batch, NO IPA: recipes/bind-cb/cc-set-tex-samp/set-drawable/ctx-finish-restore/trim/recorded-dump-keys/stats-dump hot locals, counter tailbindhotnc part2g. No pass removed/merged/skipped, phase229/368-578 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase579_local.md.
+
+## Phase 580 local status (2026-12-29)
+HARDER batch, NO IPA: census part2g split 2g/2h, counter census2gsplitnc part2h. No pass removed/merged/skipped, phase229/368-579 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase580_local.md.

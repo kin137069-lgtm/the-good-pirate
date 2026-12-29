@@ -14432,6 +14432,9 @@ void ac4_metal_stats(Ac4MetalStats *out) {
         if (ac4_metal_statshot_local_nocopy(1)) /* phase555 */
             g555.stats.statshot_local_nocopy++;
         else g555.stats.statshot_local_miss++;
+        if (ac4_metal_census2gsplit_local_nocopy(1)) /* phase580 */
+            g555.stats.census2gsplit_local_nocopy++;
+        else g555.stats.census2gsplit_local_miss++;
         last = g555.stats;
         last.wg_cache_count = g555.wg_cache.size(); /* phase116 */
         last.wg_cache_mb = g555.wg_cache_bytes >> 20;
