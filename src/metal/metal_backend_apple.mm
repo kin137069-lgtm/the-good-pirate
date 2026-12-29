@@ -3302,21 +3302,27 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
         id<MTLFunction> vs, id<MTLFunction> ps, const BlendParsed *blend,
         uint32_t sample_count, const VtxLayout *vl,
         bool sync_compile = false, bool from_bake = false) {
+    auto &st498 = G.stats; /* phase498 */
+    if (ac4_metal_psohot_local_nocopy(vs != nil))
+        st498.psohot_local_nocopy++;
+    else st498.psohot_local_miss++;
+    uint32_t vs_fnv498 = vs_fnv498, ps_fnv498 = ps_fnv498;
+    uint32_t ds_fmt498 = ds_fmt498, rt0_fmt498 = rt0_fmt498;
     G.pso_plan_valid = false; /* phase384: record/map state moves */
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
     record_pipeline_key(key, h); /* phase 29/379 */
     auto it = G.pipelines.find(h);
     if (it != G.pipelines.end() && it->second.rps) {
         it->second.last_use = ++G.pipe_tick;
-        G.stats.pipe_cache_hits++; /* phase83 */
+        st498.pipe_cache_hits++; /* phase83 */
         return it->second.rps;
     }
     if (!G.device || !vs) return nil;
     if (G.pipe_failed.count(h)) return nil;
     (void)sync_compile; /* phase81: always sync, no async gameplay compile */
-    G.stats.sync_pipe_compiles++;
+    st498.sync_pipe_compiles++;
     uint64_t pipe_t0 = mono_us_now(); (void)pipe_t0;
-    AC4Marker("[ac4-metal] stage new render pipeline vs=%08x ps=%08x presents=%llu\n", key.vs_fnv, key.ps_fnv, (unsigned long long)G.stats.presents);
+    AC4Marker("[ac4-metal] stage new render pipeline vs=%08x ps=%08x presents=%llu\n", vs_fnv498, ps_fnv498, (unsigned long long)st498.presents);
     /* Phase81: no attempt-3 magenta placeholder pipeline (0.78:
      * 13 pipelines, SV_IsFrontFace locn mismatch). A real failure
      * skips the draw and counts pipe_failures in the verdict. */
@@ -3332,12 +3338,12 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
         @try { pso = [G.device newRenderPipelineStateWithDescriptor:d error:&err]; }
         @catch (NSException *e) {
             ac4_bake_log("render pipeline exception vs=%08x ps=%08x ds=%u rt0=%u %s %s",
-                key.vs_fnv,key.ps_fnv,key.ds_format,key.rt_formats[0],
+                vs_fnv498,ps_fnv498,ds_fmt498,rt0_fmt498,
                 e.name.UTF8String,e.reason.UTF8String);
             pso = nil;
         }
         if (!pso && err) ac4_bake_log("render pipeline error vs=%08x ps=%08x ds=%u err=%s",
-            key.vs_fnv,key.ps_fnv,key.ds_format,err.localizedDescription.UTF8String);
+            vs_fnv498,ps_fnv498,ds_fmt498,err.localizedDescription.UTF8String);
         if (pso) {
             archive_add_render(d);
             /* Phase83 ROOT (0.80 red/fps1/ram2322): runtime draws
@@ -3361,32 +3367,33 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
             }
             AC4Marker("[ac4-metal] stage render pipeline created "
                     "vs=%08x ps=%08x attempt=%d presents=%llu pipes=%zu\n",
-                    key.vs_fnv, key.ps_fnv, a,
-                    (unsigned long long)G.stats.presents,
+                    vs_fnv498, ps_fnv498, a,
+                    (unsigned long long)st498.presents,
                     G.pipelines.size());
-            if (a) logf_throttled("pipeline fallback used", (uint32_t)a, key.vs_fnv);
-            stat_time_add(G.stats.sync_pipe_us,
-                          G.stats.sync_pipe_max_us,
+            if (a) logf_throttled("pipeline fallback used", (uint32_t)a, vs_fnv498);
+            stat_time_add(st498.sync_pipe_us,
+                          st498.sync_pipe_max_us,
                           mono_us_now() - pipe_t0);
             return pso;
         }
     }
-    stat_time_add(G.stats.sync_pipe_us, G.stats.sync_pipe_max_us,
+    stat_time_add(st498.sync_pipe_us, st498.sync_pipe_max_us,
                   mono_us_now() - pipe_t0);
-    G.pipe_failed.insert(h); G.stats.pipe_failures++;
-    if (!G.stats.first_pipe_fail_vs && !G.stats.first_pipe_fail_ps) {
-        G.stats.first_pipe_fail_vs = key.vs_fnv; /* round7 */
-        G.stats.first_pipe_fail_ps = key.ps_fnv; }
-    G.stats.last_pipe_fail_vs = key.vs_fnv; /* round2 */
-    G.stats.last_pipe_fail_ps = key.ps_fnv;
+    G.pipe_failed.insert(h); st498.pipe_failures++;
+    if (!st498.first_pipe_fail_vs && !st498.first_pipe_fail_ps) {
+        st498.first_pipe_fail_vs = vs_fnv498; /* round7 */
+        st498.first_pipe_fail_ps = ps_fnv498; }
+    st498.last_pipe_fail_vs = vs_fnv498; /* round2 */
+    st498.last_pipe_fail_ps = ps_fnv498;
     AC4Marker("[ac4-metal] stage render pipeline FAILED "
-            "vs=%08x ps=%08x presents=%llu\n", key.vs_fnv, key.ps_fnv,
-            (unsigned long long)G.stats.presents);
-    logf_throttled("render pipeline creation failed", key.vs_fnv, key.ps_fnv);
+            "vs=%08x ps=%08x presents=%llu\n", vs_fnv498, ps_fnv498,
+            (unsigned long long)st498.presents);
+    logf_throttled("render pipeline creation failed", vs_fnv498, ps_fnv498);
     return nil;
 }
 id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn,
         bool sync_compile = false) {
+    auto &st498 = G.stats; /* phase498 */
     G.pso_plan_valid = false; /* phase384: record/map state moves */
     Ac4PipelineKey key{}; key.cs_fnv = cs_fnv;
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
@@ -3397,9 +3404,9 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
     }
     if (!G.device || !fn) return nil;
     if (G.pipe_failed.count(h)) return nil;
-    (void)sync_compile; G.stats.sync_pipe_compiles++;
+    (void)sync_compile; st498.sync_pipe_compiles++;
     uint64_t pipe_t0 = mono_us_now();
-    AC4Marker("[ac4-metal] stage new compute pipeline cs=%08x presents=%llu\n", cs_fnv, (unsigned long long)G.stats.presents);
+    AC4Marker("[ac4-metal] stage new compute pipeline cs=%08x presents=%llu\n", cs_fnv, (unsigned long long)st498.presents);
     MTLComputePipelineDescriptor *d = [[MTLComputePipelineDescriptor alloc] init];
     d.computeFunction = fn;
     if (G.archive) {
@@ -3413,18 +3420,18 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
         pso = nil;
     }
     if (!pso && err) ac4_bake_log("compute pipeline error cs=%08x err=%s",cs_fnv,err.localizedDescription.UTF8String);
-    stat_time_add(G.stats.sync_pipe_us, G.stats.sync_pipe_max_us,
+    stat_time_add(st498.sync_pipe_us, st498.sync_pipe_max_us,
                   mono_us_now() - pipe_t0);
-    if (!pso) { G.pipe_failed.insert(h); G.stats.pipe_failures++;
-        if (!G.stats.first_pipe_fail_vs && !G.stats.first_pipe_fail_ps)
-            G.stats.first_pipe_fail_ps = cs_fnv; /* round7 cs fail */
+    if (!pso) { G.pipe_failed.insert(h); st498.pipe_failures++;
+        if (!st498.first_pipe_fail_vs && !st498.first_pipe_fail_ps)
+            st498.first_pipe_fail_ps = cs_fnv; /* round7 cs fail */
         AC4Marker("[ac4-metal] stage compute pipeline FAILED "
             "cs=%08x presents=%llu\n", cs_fnv,
-            (unsigned long long)G.stats.presents);
+            (unsigned long long)st498.presents);
         logf_throttled("compute pipeline creation failed", cs_fnv); return nil; }
     AC4Marker("[ac4-metal] stage compute pipeline created cs=%08x "
             "presents=%llu\n", cs_fnv,
-            (unsigned long long)G.stats.presents);
+            (unsigned long long)st498.presents);
     archive_add_compute(d);
     PipeEntry e; e.cps = pso; e.last_use = ++G.pipe_tick;
     G.pipelines[h] = e; evict_pipelines();

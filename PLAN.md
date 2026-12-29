@@ -2859,3 +2859,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 497 local (2026-12-29) - HARDER copy/resolve hot locals, NO IPA
 - impl_copy/copy_region/resolve/sub_mip G.stats re-walks per copy + pitch*h x3/branch + textureType re-reads -> locals once, identical verdicts/order, counter copyhotnc part2e 118->120. No pass removed/merged/skipped, phase229/368-496 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase497_local.md.
+
+## Phase 498 local (2026-12-29) - HARDER pipeline-cache hot locals, NO IPA
+- render/compute pipeline G.stats re-walks + key vs/ps/ds/rt0 field re-reads per pipeline lookup/compile -> locals once, identical verdicts/order, counter psohotnc part2e 120->122. No pass removed/merged/skipped, phase229/368-497 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase498_local.md.
