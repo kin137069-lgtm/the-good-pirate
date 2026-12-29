@@ -1533,3 +1533,6 @@ HARDER batch, NO IPA: fetch-oob guard hot locals, counter guardhotnc part2e. No 
 
 ## Phase 503 local status (2026-12-29)
 HARDER batch, NO IPA: apply-render-state hot locals, counter applystatenc part2e. No pass removed/merged/skipped, phase229/368-502 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase503_local.md.
+
+## Phase 504 local status (2026-12-29)
+HARDER batch, NO IPA: ensure-render-encoder hot locals, counter renderencnc part2e. No pass removed/merged/skipped, phase229/368-503 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase504_local.md.

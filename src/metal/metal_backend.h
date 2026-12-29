@@ -1772,6 +1772,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           /* phase503: applystate locals */
                           uint64_t applystate_local_nocopy,
                                    applystate_local_miss;
+                                   /* phase504: renderenc locals */
+                                   uint64_t renderenc_local_nocopy,
+                                            renderenc_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6775,6 +6778,11 @@ static inline int ac4_metal_guardhot_local_nocopy(
 /* phase503 HARDER apply-render-state hot locals: apply_render_state G.stats x128 re-walks per encoded draw, in-scope lambda captures by reference, no completion handler
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_applystate_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase504 HARDER ensure-render-encoder hot locals: ensure_render_encoder G.stats x67 re-walks per pass restart, no completion handler in scope
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_renderenc_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

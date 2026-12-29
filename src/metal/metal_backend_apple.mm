@@ -3824,6 +3824,10 @@ bool pass_matches(const EffRT &e) { /* round3 hoist */
 }
 id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         const EffRT &eff) { /* round3 hoist */
+    auto &st504 = G.stats; /* phase504 */
+    if (ac4_metal_renderenc_local_nocopy(eff.nrtv != 0))
+        st504.renderenc_local_nocopy++;
+    else st504.renderenc_local_miss++;
     /* 0.95: deferred in-pass clear must restart so LoadClear
      * consumption applies it; reused encoder would drop it. */
     if (pass_matches(eff) && !eff_has_pending_clear(eff))
@@ -3831,8 +3835,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     maybe_commit_segment(); /* 0.97: commit tail at pass boundary;
         commit_cb ends encoders, pass state below re-created */
     if (G.renc && eff_has_pending_clear(eff))
-        G.stats.clear_coalesced++;
-    if (G.renc) G.stats.pass_break_rt++; /* round2 */
+        st504.clear_coalesced++;
+    if (G.renc) st504.pass_break_rt++; /* round2 */
     end_encoders();
     id<MTLCommandBuffer> cb = ensure_cb(); if (!cb) return nil;
     MTLRenderPassDescriptor *pd = pass_desc_template(); /* 0.93 reuse */
@@ -3855,13 +3859,13 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
       if (ac4_metal_dc_sig_res_cached(
               c.shader_res_h[AC4_STAGE_PS],
               c.shader[AC4_STAGE_PS])) {
-          G.stats.dc_sig_res_nocopy++;
+          st504.dc_sig_res_nocopy++;
           psh229 = c.shader_res[AC4_STAGE_PS].get();
       } else {
-          G.stats.dc_sig_res_miss++;
+          st504.dc_sig_res_miss++;
           psh229 = find_res_raw(c.shader[AC4_STAGE_PS]);
           if (ac4_metal_miss_raw_nocopy(psh229 != nullptr))
-              G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
+              st504.miss_raw_nocopy++; else st504.miss_raw_miss++;
       }
       dc_sig = ac4_metal_dc_sig_mix(dc_sig,
                    psh229 ? psh229->fnv : 0);
@@ -3881,9 +3885,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           ac4_metal_dc_vcache_slot(dc_sig)];
       if (ac4_metal_dc_vcache_hit(dv.valid, dv.sig,
               dc_sig, dv.gen, G.dc_gen)) {
-          G.stats.dc_vcache_hits++;
+          st504.dc_vcache_hits++;
       } else {
-          G.stats.dc_vcache_miss++;
+          st504.dc_vcache_miss++;
           dv.apply = G.dc_sigs.count(dc_sig) != 0 &&
               ac4_metal_dc_learn_ok(
                   G.dc_blacklist.count(dc_sig) != 0);
@@ -3914,8 +3918,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                    tsc450 = t.sampleCount;
         uint32_t bpp450 = bpp_for_mtl(fmt450);
         if (ac4_metal_attach_local_nocopy(t != nil))
-            G.stats.attach_local_nocopy++;
-        else G.stats.attach_local_miss++;
+            st504.attach_local_nocopy++;
+        else st504.attach_local_miss++;
         if (!is_color_rt_fmt(fmt450)) { logf_throttled("rtv non-renderable skipped",eff.rtv[i],fmt450); continue; }
         if (!aw) { aw=tw450; ah=th450; asc=tsc450; }
         else if (tw450!=aw||th450!=ah||tsc450!=asc) { logf_throttled("rtv size/sample mismatch skipped",eff.rtv[i]); continue; }
@@ -3923,18 +3927,18 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         att.texture = t; att.storeAction = MTLStoreActionStore; any = true;
         attached[i] = t; /* 0.96 */
         ncolor++;
-        G.stats.attach_store_bytes += (uint64_t)tw450 * th450 *
+        st504.attach_store_bytes += (uint64_t)tw450 * th450 *
             bpp450 * tsc450; /* round4/0.97 */
         /* Phase93: Load+Store volume estimate (clear = store
          * only, adjusted below via clear hit). */
-        G.stats.attach_bytes += (uint64_t)tw450 * th450 *
+        st504.attach_bytes += (uint64_t)tw450 * th450 *
             bpp450 * 2 * tsc450;
         uint64_t clr_key448; /* phase448 slot key */
         if (c.rt_res_h[i] == eff.rtv[i]) {
             Res *rr448 = c.rt_res[i].get();
             if (ac4_metal_clear_key_nocopy(rr448 != nullptr))
-                G.stats.clear_key_nocopy++;
-            else G.stats.clear_key_miss++;
+                st504.clear_key_nocopy++;
+            else st504.clear_key_miss++;
             clr_key448 = clear_key_of_res(eff.rtv[i], rr448);
         } else clr_key448 = clear_key_of(eff.rtv[i]);
         auto cl = G.clear_rtv.find(clr_key448); /* round8 */
@@ -3945,21 +3949,21 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                                                cl->second[2], cl->second[3]);
             any_clear = true; /* round13 */
             G.clear_rtv.erase(cl); G.clear_gen++;
-            G.stats.attach_bytes -= (uint64_t)tw450 * th450 *
+            st504.attach_bytes -= (uint64_t)tw450 * th450 *
                 bpp450;
         } else if (dc_apply) { /* 0.99 learned DontCare */
             att.loadAction = MTLLoadActionDontCare;
             attached_la[i] = att.loadAction;
-            G.stats.dc_load_passes++;
-            G.stats.dc_load_bytes += (uint64_t)tw450 * th450 *
+            st504.dc_load_passes++;
+            st504.dc_load_bytes += (uint64_t)tw450 * th450 *
                 bpp450;
-            G.stats.attach_bytes -= (uint64_t)tw450 * th450 *
+            st504.attach_bytes -= (uint64_t)tw450 * th450 *
                 bpp450;
         } else { att.loadAction = MTLLoadActionLoad;
             attached_la[i] = att.loadAction; any_load = true;
             load_bytes += (uint64_t)tw450 * th450 *
                 bpp450; /* round13 */
-            G.stats.attach_load_bytes += (uint64_t)tw450 *
+            st504.attach_load_bytes += (uint64_t)tw450 *
                 th450 * bpp450; }
         { /* 1.00 learned store DontCare (never swapchain/MSAA) */
           uint64_t sb = (uint64_t)tw450 * th450 *
@@ -3969,8 +3973,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           if (store_dc_attach(t, 0,
                   att.loadAction == MTLLoadActionLoad, sb, elig)) {
               att.storeAction = MTLStoreActionDontCare;
-              G.stats.attach_store_bytes -= sb;
-              G.stats.attach_bytes -= sb;
+              st504.attach_store_bytes -= sb;
+              st504.attach_bytes -= sb;
           } }
     }
     /* phase415: swap-write census (logging only) */
@@ -3983,10 +3987,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         G.swap415_frame_passes++;
         MTLLoadAction la = attached_la[i];
         if (la == MTLLoadActionClear)
-            G.stats.swap415_pass_clear++;
+            st504.swap415_pass_clear++;
         else if (la == MTLLoadActionDontCare)
-            G.stats.swap415_pass_dc++;
-        else G.stats.swap415_pass_load++;
+            st504.swap415_pass_dc++;
+        else st504.swap415_pass_load++;
         G.swap415_last_dc =
             la == MTLLoadActionDontCare ? 1 : 0;
     }
@@ -3998,8 +4002,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                    tsc450 = t ? t.sampleCount : 0;
         uint32_t bpp450 = bpp_for_mtl(fmt450);
         if (ac4_metal_attach_local_nocopy(t != nil))
-            G.stats.attach_local_nocopy++;
-        else G.stats.attach_local_miss++;
+            st504.attach_local_nocopy++;
+        else st504.attach_local_miss++;
         if (t && !is_depth_fmt(fmt450)) { logf_throttled("dsv non-depth skipped",eff.dsv,fmt450); t=nil; }
         if (t && aw && (tw450!=aw||th450!=ah||tsc450!=asc)) { logf_throttled("dsv size/sample mismatch skipped",eff.dsv); t=nil; }
         if (t) {
@@ -4007,9 +4011,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (!aw) { aw = tw450; ah = th450; asc = tsc450; }
             da456.texture = t; attached_ds = t; /* 0.96 */
             da456.storeAction = MTLStoreActionStore; any = true;
-            G.stats.attach_bytes += (uint64_t)tw450 * th450 *
+            st504.attach_bytes += (uint64_t)tw450 * th450 *
                 bpp450 * 2 * tsc450; /* phase93 */
-            G.stats.attach_store_bytes += (uint64_t)tw450 *
+            st504.attach_store_bytes += (uint64_t)tw450 *
                 th450 * bpp450;
             /* Phase 69: pipeline declares stencil format whenever
              * ds is D32F_S8, so the pass must attach stencil every
@@ -4025,8 +4029,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 dsv_res448 = rr448 != nullptr;
                 if (ac4_metal_clear_key_nocopy(
                         rr448 != nullptr))
-                    G.stats.clear_key_nocopy++;
-                else G.stats.clear_key_miss++;
+                    st504.clear_key_nocopy++;
+                else st504.clear_key_miss++;
                 dsv_key448 = clear_key_of_res(eff.dsv, rr448);
             } else { dsv_key448 = clear_key_of(eff.dsv);
                 dsv_res448 = true; /* census class only:
@@ -4046,8 +4050,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     /* phase448 replay 2nd clear_key_of
                      * census exact on slot path */
                     if (ac4_metal_clear_key_nocopy(dsv_res448))
-                        G.stats.clear_key_nocopy++;
-                    else G.stats.clear_key_miss++;
+                        st504.clear_key_nocopy++;
+                    else st504.clear_key_miss++;
                 }
                 bool st_clear = cl448 != G.clear_dsv.end() &&
                     ((uint32_t)cl448->second[2] & 2);
@@ -4060,12 +4064,12 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                         MTLStoreActionDontCare;
                     G.pass_stencil_dc = true;
                     uint64_t sb = (uint64_t)tw450 * th450;
-                    G.stats.stencil_dc_passes++;
-                    G.stats.stencil_dc_bytes += sb;
-                    G.stats.attach_store_bytes -=
-                        std::min(G.stats.attach_store_bytes, sb);
-                    G.stats.attach_bytes -=
-                        std::min(G.stats.attach_bytes, sb * 2);
+                    st504.stencil_dc_passes++;
+                    st504.stencil_dc_bytes += sb;
+                    st504.attach_store_bytes -=
+                        std::min(st504.attach_store_bytes, sb);
+                    st504.attach_bytes -=
+                        std::min(st504.attach_bytes, sb * 2);
                 }
             }
             /* Phase356 depth-unused sig: prior identical
@@ -4083,12 +4087,12 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 G.pass_depth_dc = true;
                 uint64_t sb = (uint64_t)tw450 * th450 *
                     bpp450;
-                G.stats.depth_dc_passes++;
-                G.stats.depth_dc_bytes += sb * 2;
-                G.stats.attach_bytes -=
-                    std::min(G.stats.attach_bytes, sb * 2);
-                G.stats.attach_store_bytes -=
-                    std::min(G.stats.attach_store_bytes, sb);
+                st504.depth_dc_passes++;
+                st504.depth_dc_bytes += sb * 2;
+                st504.attach_bytes -=
+                    std::min(st504.attach_bytes, sb * 2);
+                st504.attach_store_bytes -=
+                    std::min(st504.attach_store_bytes, sb);
             }
             if (cl != G.clear_dsv.end()) {
                 /* Round2: respect D3D11_CLEAR_DEPTH=1/STENCIL=2;
@@ -4098,7 +4102,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     any_clear = true; /* round13 */
                     da456.loadAction = MTLLoadActionClear;
                     da456.clearDepth = cl->second[0];
-                    G.stats.attach_bytes -= (uint64_t)tw450 *
+                    st504.attach_bytes -= (uint64_t)tw450 *
                         th450 *
                         bpp450;
                 } else if (G.pass_depth_dc) { /* phase356 */
@@ -4108,7 +4112,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                         MTLLoadActionLoad; any_load = true;
                     load_bytes += (uint64_t)tw450 * th450 *
                         bpp450;
-                    G.stats.attach_load_bytes += (uint64_t)tw450 *
+                    st504.attach_load_bytes += (uint64_t)tw450 *
                         th450 *
                         bpp450; }
                 if ((cflags & 2) && is_stencil_fmt(fmt450)) {
@@ -4123,7 +4127,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     MTLLoadActionLoad; any_load = true;
                 load_bytes += (uint64_t)tw450 * th450 *
                     bpp450;
-                G.stats.attach_load_bytes += (uint64_t)tw450 *
+                st504.attach_load_bytes += (uint64_t)tw450 *
                     th450 * bpp450; }
             if (G.pass_depth_dc) { /* phase356 */
                 da456.storeAction =
@@ -4143,30 +4147,30 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                       sb, tsc450 == 1)) {
                   da456.storeAction =
                       MTLStoreActionDontCare;
-                  G.stats.attach_store_bytes -=
-                      std::min(G.stats.attach_store_bytes, sb);
-                  G.stats.attach_bytes -=
-                      std::min(G.stats.attach_bytes, sb);
+                  st504.attach_store_bytes -=
+                      std::min(st504.attach_store_bytes, sb);
+                  st504.attach_bytes -=
+                      std::min(st504.attach_bytes, sb);
               } }
         }
     }
     if (!any) return nil;
     @try { G.renc = [cb renderCommandEncoderWithDescriptor:pd]; } @catch(NSException*e){ fprintf(stderr,"[metal] render encoder exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
-    G.stats.render_passes++; G.seg_passes++; /* phase86/0.97 */
-    if (any_load) G.stats.load_action_passes++; /* round4 */
-    if (ncolor > 1) G.stats.mrt_passes++;
-    if (!ncolor) G.stats.ds_only_passes++;
+    st504.render_passes++; G.seg_passes++; /* phase86/0.97 */
+    if (any_load) st504.load_action_passes++; /* round4 */
+    if (ncolor > 1) st504.mrt_passes++;
+    if (!ncolor) st504.ds_only_passes++;
     /* Round13 pass census (counters only). */
-    if (ncolor && has_ds) G.stats.pass_color_ds++;
-    else if (ncolor) G.stats.pass_color_nods++;
-    if (eff.fallback) G.stats.pass_fallback++;
-    if (asc > 1) G.stats.pass_msaa++;
+    if (ncolor && has_ds) st504.pass_color_ds++;
+    else if (ncolor) st504.pass_color_nods++;
+    if (eff.fallback) st504.pass_fallback++;
+    if (asc > 1) st504.pass_msaa++;
     switch (ac4_metal_rt_size_bucket((uint32_t)aw, (uint32_t)ah)) {
-    case 0: G.stats.rt_le256++; break;
-    case 1: G.stats.rt_le512++; break;
-    case 2: G.stats.rt_le1024++; break;
-    case 3: G.stats.rt_le2048++; break;
-    default: G.stats.rt_gt2048++; break;
+    case 0: st504.rt_le256++; break;
+    case 1: st504.rt_le512++; break;
+    case 2: st504.rt_le1024++; break;
+    case 3: st504.rt_le2048++; break;
+    default: st504.rt_gt2048++; break;
     }
     G.pass_ncolor = ncolor; G.pass_w = (uint32_t)aw;
     G.pass_h = (uint32_t)ah; G.pass_has_ds = has_ds;
@@ -4178,12 +4182,12 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     G.pass_ds_atlas = !ncolor && has_ds &&
         ac4_metal_is_ds_atlas((uint32_t)aw, (uint32_t)ah);
     if (!ncolor && has_ds) {
-        if (G.pass_ds_atlas) G.stats.ds_only_atlas++;
-        else G.stats.ds_only_small++;
+        if (G.pass_ds_atlas) st504.ds_only_atlas++;
+        else st504.ds_only_small++;
     }
     G.pass_draws = 0; /* phase93 */
     G.pass_sig = dc_sig; G.pass_dc_applied = dc_apply; /* 0.99 */
-    G.stats.pass_pixels += (uint64_t)aw * ah; /* 0.99 */
+    st504.pass_pixels += (uint64_t)aw * ah; /* 0.99 */
     G.pass_nrtv = eff.nrtv; G.pass_dsv = eff.dsv;
     for (int i = 0; i < 8; i++) { G.pass_rtv[i] = eff.rtv[i];
         /* 0.97: snapshot eff-resolved tex, not attached[] (nil
