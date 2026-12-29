@@ -8027,33 +8027,37 @@ static bool cs_plan_res_slot_same(Ac4MetalHandle h,
 }
 static bool cs_plan_inputs_same(Ctx &c,
         const ResPtr &cs) {
-    if (!G.cs_plan_valid ||
-        G.cs_plan_ctx_uid != c.ctx_uid ||
-        G.cs_plan_cs != (const void*)cs.get() ||
-        G.cs_plan_ph_buf !=
-            (const void*)(__bridge void*)G.placeholder_buf ||
-        G.cs_plan_def_samp !=
-            (const void*)(__bridge void*)G.default_sampler)
+    auto &g550 = G; /* phase550 HARDER hot local */
+    if (ac4_metal_csplanhot_local_nocopy(1))
+        g550.stats.csplanhot_local_nocopy++;
+    else g550.stats.csplanhot_local_miss++;
+    if (!g550.cs_plan_valid ||
+        g550.cs_plan_ctx_uid != c.ctx_uid ||
+        g550.cs_plan_cs != (const void*)cs.get() ||
+        g550.cs_plan_ph_buf !=
+            (const void*)(__bridge void*)g550.placeholder_buf ||
+        g550.cs_plan_def_samp !=
+            (const void*)(__bridge void*)g550.default_sampler)
         return false;
     for (int slot = 0; slot < 14; slot++) {
         const CbBind &b = c.cb[AC4_STAGE_CS][slot];
         const Res *r = b.res.get();
         if (b.h && !r) return false;
         NSUInteger off = 0;
-        if (G.cs_plan_cb_h[slot] != b.h ||
-            G.cs_plan_cb_res[slot] != (const void*)r ||
-            G.cs_plan_cb_ring[slot] != (r
+        if (g550.cs_plan_cb_h[slot] != b.h ||
+            g550.cs_plan_cb_res[slot] != (const void*)r ||
+            g550.cs_plan_cb_ring[slot] != (r
                 ? (const void*)(__bridge void*)r->ring_buf
                 : nullptr) ||
-            G.cs_plan_cb_ring_off[slot] !=
+            g550.cs_plan_cb_ring_off[slot] !=
                 (r ? r->ring_offset : 0) ||
-            G.cs_plan_cb_ring_valid[slot] !=
+            g550.cs_plan_cb_ring_valid[slot] !=
                 (r && r->ring_valid) ||
-            G.cs_plan_cb_bind_ring[slot] !=
+            g550.cs_plan_cb_bind_ring[slot] !=
                 (const void*)(__bridge void*)b.ring ||
-            G.cs_plan_cb_bind_off[slot] != b.ring_off ||
-            G.cs_plan_cb_bind_valid[slot] != b.ring_valid ||
-            G.cs_plan_cb_buf[slot] !=
+            g550.cs_plan_cb_bind_off[slot] != b.ring_off ||
+            g550.cs_plan_cb_bind_valid[slot] != b.ring_valid ||
+            g550.cs_plan_cb_buf[slot] !=
                 cs_plan_cb_derived_buf(b, &off))
             return false;
     }
@@ -8063,36 +8067,36 @@ static bool cs_plan_inputs_same(Ctx &c,
                 c.srv_res_h[AC4_STAGE_CS][slot],
                 c.srv_res[AC4_STAGE_CS][slot].get(),
                 c.srv_owner[AC4_STAGE_CS][slot].get(),
-                G.cs_plan_srv_h[slot],
-                G.cs_plan_srv_res_h[slot],
-                G.cs_plan_srv_res[slot],
-                G.cs_plan_srv_owner[slot],
-                G.cs_plan_srv_tex[slot],
-                G.cs_plan_srv_buf[slot],
-                G.cs_plan_srv_stride[slot],
-                G.cs_plan_srv_bytes[slot],
-                G.cs_plan_srv_va[slot],
-                G.cs_plan_srv_vdim[slot],
-                G.cs_plan_srv_fmt[slot],
-                G.cs_plan_srv_kind[slot]))
+                g550.cs_plan_srv_h[slot],
+                g550.cs_plan_srv_res_h[slot],
+                g550.cs_plan_srv_res[slot],
+                g550.cs_plan_srv_owner[slot],
+                g550.cs_plan_srv_tex[slot],
+                g550.cs_plan_srv_buf[slot],
+                g550.cs_plan_srv_stride[slot],
+                g550.cs_plan_srv_bytes[slot],
+                g550.cs_plan_srv_va[slot],
+                g550.cs_plan_srv_vdim[slot],
+                g550.cs_plan_srv_fmt[slot],
+                g550.cs_plan_srv_kind[slot]))
             return false;
     for (int slot = 0; slot < 15; slot++)
         if (!cs_plan_res_slot_same(c.cs_uav[slot],
                 c.cs_uav_res_h[slot],
                 c.cs_uav_res[slot].get(),
                 c.cs_uav_owner[slot].get(),
-                G.cs_plan_uav_h[slot],
-                G.cs_plan_uav_res_h[slot],
-                G.cs_plan_uav_res[slot],
-                G.cs_plan_uav_owner[slot],
-                G.cs_plan_uav_tex[slot],
-                G.cs_plan_uav_buf[slot],
-                G.cs_plan_uav_stride[slot],
-                G.cs_plan_uav_bytes[slot],
-                G.cs_plan_uav_va[slot],
-                G.cs_plan_uav_vdim[slot],
-                G.cs_plan_uav_fmt[slot],
-                G.cs_plan_uav_kind[slot]))
+                g550.cs_plan_uav_h[slot],
+                g550.cs_plan_uav_res_h[slot],
+                g550.cs_plan_uav_res[slot],
+                g550.cs_plan_uav_owner[slot],
+                g550.cs_plan_uav_tex[slot],
+                g550.cs_plan_uav_buf[slot],
+                g550.cs_plan_uav_stride[slot],
+                g550.cs_plan_uav_bytes[slot],
+                g550.cs_plan_uav_va[slot],
+                g550.cs_plan_uav_vdim[slot],
+                g550.cs_plan_uav_fmt[slot],
+                g550.cs_plan_uav_kind[slot]))
             return false;
     for (int slot = 0; slot < 16; slot++) {
         const Res *sr =
@@ -8101,13 +8105,13 @@ static bool cs_plan_inputs_same(Ctx &c,
                 c.sampler[AC4_STAGE_CS][slot])
             return false;
         id<MTLSamplerState> ss = (sr && sr->sampler_state)
-            ? sr->sampler_state : G.default_sampler;
-        if (G.cs_plan_samp_h[slot] !=
+            ? sr->sampler_state : g550.default_sampler;
+        if (g550.cs_plan_samp_h[slot] !=
                 c.sampler[AC4_STAGE_CS][slot] ||
-            G.cs_plan_samp_res_h[slot] !=
+            g550.cs_plan_samp_res_h[slot] !=
                 c.sampler_res_h[AC4_STAGE_CS][slot] ||
-            G.cs_plan_samp_res[slot] != (const void*)sr ||
-            G.cs_plan_samp_state[slot] != ss)
+            g550.cs_plan_samp_res[slot] != (const void*)sr ||
+            g550.cs_plan_samp_state[slot] != ss)
             return false;
     }
     return true;
@@ -8118,6 +8122,7 @@ static bool cs_plan_inputs_same(Ctx &c,
 static void cs_plan_fill(Ctx &c, const ResPtr &cs,
         uint32_t buf_bound, uint32_t tex_bound,
         uint32_t samp_bound, const uint64_t replay[8]) {
+    auto &g550 = G; /* phase550 HARDER hot local */
     bool ok = true;
     for (int slot = 0; slot < 14 && ok; slot++) {
         const CbBind &b = c.cb[AC4_STAGE_CS][slot];
@@ -8140,36 +8145,36 @@ static void cs_plan_fill(Ctx &c, const ResPtr &cs,
     for (int slot = 0; slot < 16 && ok; slot++)
         ok = c.sampler_res_h[AC4_STAGE_CS][slot] ==
             c.sampler[AC4_STAGE_CS][slot];
-    if (!ok) { G.cs_plan_valid = false; return; }
-    G.cs_plan_ctx_uid = c.ctx_uid;
-    G.cs_plan_cs = (const void*)cs.get();
-    G.cs_plan_ph_buf =
-        (const void*)(__bridge void*)G.placeholder_buf;
-    G.cs_plan_def_samp =
-        (const void*)(__bridge void*)G.default_sampler;
+    if (!ok) { g550.cs_plan_valid = false; return; }
+    g550.cs_plan_ctx_uid = c.ctx_uid;
+    g550.cs_plan_cs = (const void*)cs.get();
+    g550.cs_plan_ph_buf =
+        (const void*)(__bridge void*)g550.placeholder_buf;
+    g550.cs_plan_def_samp =
+        (const void*)(__bridge void*)g550.default_sampler;
     for (int slot = 0; slot < 14; slot++) {
         const CbBind &b = c.cb[AC4_STAGE_CS][slot];
         const Res *r = b.res.get();
         NSUInteger off = 0;
         id<MTLBuffer> buf =
             cs_plan_cb_derived_buf(b, &off);
-        G.cs_plan_cb_h[slot] = b.h;
-        G.cs_plan_cb_res[slot] = (const void*)r;
-        G.cs_plan_cb_ring[slot] = r
+        g550.cs_plan_cb_h[slot] = b.h;
+        g550.cs_plan_cb_res[slot] = (const void*)r;
+        g550.cs_plan_cb_ring[slot] = r
             ? (const void*)(__bridge void*)r->ring_buf
             : nullptr;
-        G.cs_plan_cb_ring_off[slot] =
+        g550.cs_plan_cb_ring_off[slot] =
             r ? r->ring_offset : 0;
-        G.cs_plan_cb_ring_valid[slot] =
+        g550.cs_plan_cb_ring_valid[slot] =
             r && r->ring_valid;
-        G.cs_plan_cb_bind_ring[slot] =
+        g550.cs_plan_cb_bind_ring[slot] =
             (const void*)(__bridge void*)b.ring;
-        G.cs_plan_cb_bind_off[slot] = b.ring_off;
-        G.cs_plan_cb_bind_valid[slot] = b.ring_valid;
-        G.cs_plan_cb_buf[slot] = buf;
+        g550.cs_plan_cb_bind_off[slot] = b.ring_off;
+        g550.cs_plan_cb_bind_valid[slot] = b.ring_valid;
+        g550.cs_plan_cb_buf[slot] = buf;
         /* note_ring_bind'ed iff the loop took the
          * real-bind branch (in bounds). */
-        G.cs_plan_cb_note[slot] = (b.h && buf &&
+        g550.cs_plan_cb_note[slot] = (b.h && buf &&
             off + 16 <= buf.length) ? buf : nil;
     }
     for (int slot = 0; slot < 31; slot++) {
@@ -8177,71 +8182,71 @@ static void cs_plan_fill(Ctx &c, const ResPtr &cs,
             c.srv_res[AC4_STAGE_CS][slot].get();
         const Res *uo =
             c.srv_owner[AC4_STAGE_CS][slot].get();
-        G.cs_plan_srv_h[slot] = c.srv[AC4_STAGE_CS][slot];
-        G.cs_plan_srv_res_h[slot] =
+        g550.cs_plan_srv_h[slot] = c.srv[AC4_STAGE_CS][slot];
+        g550.cs_plan_srv_res_h[slot] =
             c.srv_res_h[AC4_STAGE_CS][slot];
-        G.cs_plan_srv_res[slot] = (const void*)ur;
-        G.cs_plan_srv_owner[slot] = (const void*)uo;
-        G.cs_plan_srv_tex[slot] =
-            G.cs_plan_srv_h[slot]
+        g550.cs_plan_srv_res[slot] = (const void*)ur;
+        g550.cs_plan_srv_owner[slot] = (const void*)uo;
+        g550.cs_plan_srv_tex[slot] =
+            g550.cs_plan_srv_h[slot]
                 ? cs_plan_derived_tex(ur, uo) : nil;
-        G.cs_plan_srv_buf[slot] = uo ? uo->buf : nil;
-        G.cs_plan_srv_stride[slot] =
+        g550.cs_plan_srv_buf[slot] = uo ? uo->buf : nil;
+        g550.cs_plan_srv_stride[slot] =
             uo ? uo->bdesc.stride : 0;
-        G.cs_plan_srv_bytes[slot] =
+        g550.cs_plan_srv_bytes[slot] =
             uo ? uo->bdesc.byte_width : 0;
-        G.cs_plan_srv_va[slot] = ur ? ur->vdesc.a : 0;
-        G.cs_plan_srv_vdim[slot] =
+        g550.cs_plan_srv_va[slot] = ur ? ur->vdesc.a : 0;
+        g550.cs_plan_srv_vdim[slot] =
             ur ? ur->vdesc.dimension : 0;
-        G.cs_plan_srv_fmt[slot] =
+        g550.cs_plan_srv_fmt[slot] =
             ur ? ur->mtl_format : 0;
-        G.cs_plan_srv_kind[slot] =
+        g550.cs_plan_srv_kind[slot] =
             ur ? (uint32_t)ur->kind : 0;
     }
     for (int slot = 0; slot < 15; slot++) {
         const Res *ur = c.cs_uav_res[slot].get();
         const Res *uo = c.cs_uav_owner[slot].get();
-        G.cs_plan_uav_h[slot] = c.cs_uav[slot];
-        G.cs_plan_uav_res_h[slot] = c.cs_uav_res_h[slot];
-        G.cs_plan_uav_res[slot] = (const void*)ur;
-        G.cs_plan_uav_owner[slot] = (const void*)uo;
-        G.cs_plan_uav_tex[slot] =
-            G.cs_plan_uav_h[slot]
+        g550.cs_plan_uav_h[slot] = c.cs_uav[slot];
+        g550.cs_plan_uav_res_h[slot] = c.cs_uav_res_h[slot];
+        g550.cs_plan_uav_res[slot] = (const void*)ur;
+        g550.cs_plan_uav_owner[slot] = (const void*)uo;
+        g550.cs_plan_uav_tex[slot] =
+            g550.cs_plan_uav_h[slot]
                 ? cs_plan_derived_tex(ur, uo) : nil;
-        G.cs_plan_uav_buf[slot] = uo ? uo->buf : nil;
-        G.cs_plan_uav_stride[slot] =
+        g550.cs_plan_uav_buf[slot] = uo ? uo->buf : nil;
+        g550.cs_plan_uav_stride[slot] =
             uo ? uo->bdesc.stride : 0;
-        G.cs_plan_uav_bytes[slot] =
+        g550.cs_plan_uav_bytes[slot] =
             uo ? uo->bdesc.byte_width : 0;
-        G.cs_plan_uav_va[slot] = ur ? ur->vdesc.a : 0;
-        G.cs_plan_uav_vdim[slot] =
+        g550.cs_plan_uav_va[slot] = ur ? ur->vdesc.a : 0;
+        g550.cs_plan_uav_vdim[slot] =
             ur ? ur->vdesc.dimension : 0;
-        G.cs_plan_uav_fmt[slot] =
+        g550.cs_plan_uav_fmt[slot] =
             ur ? ur->mtl_format : 0;
-        G.cs_plan_uav_kind[slot] =
+        g550.cs_plan_uav_kind[slot] =
             ur ? (uint32_t)ur->kind : 0;
     }
     for (int slot = 0; slot < 16; slot++) {
         const Res *sr =
             c.sampler_res[AC4_STAGE_CS][slot].get();
-        G.cs_plan_samp_h[slot] =
+        g550.cs_plan_samp_h[slot] =
             c.sampler[AC4_STAGE_CS][slot];
-        G.cs_plan_samp_res_h[slot] =
+        g550.cs_plan_samp_res_h[slot] =
             c.sampler_res_h[AC4_STAGE_CS][slot];
-        G.cs_plan_samp_res[slot] = (const void*)sr;
-        G.cs_plan_samp_state[slot] =
+        g550.cs_plan_samp_res[slot] = (const void*)sr;
+        g550.cs_plan_samp_state[slot] =
             (sr && sr->sampler_state)
-                ? sr->sampler_state : G.default_sampler;
+                ? sr->sampler_state : g550.default_sampler;
     }
-    G.cs_plan_bound[0] = buf_bound;
-    G.cs_plan_bound[1] = tex_bound;
-    G.cs_plan_bound[2] = samp_bound;
-    memcpy(G.cs_plan_replay, replay,
-           sizeof G.cs_plan_replay);
-    G.cs_plan_gen = G.res_gen;
-    G.cs_gen_input_gen = c.cs_input_gen; /* phase418 */
-    G.cs_gen_ring_gen = G.ring_gen;
-    G.cs_plan_valid = true;
+    g550.cs_plan_bound[0] = buf_bound;
+    g550.cs_plan_bound[1] = tex_bound;
+    g550.cs_plan_bound[2] = samp_bound;
+    memcpy(g550.cs_plan_replay, replay,
+           sizeof g550.cs_plan_replay);
+    g550.cs_plan_gen = g550.res_gen;
+    g550.cs_gen_input_gen = c.cs_input_gen; /* phase418 */
+    g550.cs_gen_ring_gen = g550.ring_gen;
+    g550.cs_plan_valid = true;
 }
 void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     auto &cstrp532 = G.cstail_replay; /* phase532 */
