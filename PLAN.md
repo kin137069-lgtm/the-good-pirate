@@ -3024,3 +3024,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 551 local (2026-12-29) - HARDER impl-dispatch remaining hot locals, NO IPA
 - impl_dispatch cs-plan/cstail/hz/clr-scan remaining G.* x130 re-walks -> local ref once per fn, no handler in scope. Identical verdicts/order, counter dispatchhot2nc part2g 82->84. No pass removed/merged/skipped, phase229/368-550 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase551_local.md.
+
+## Phase 552 local (2026-12-29) - HARDER apply-render-state remaining hot locals, NO IPA
+- apply_render_state bc/cb-plan/fx-plan/ring remaining per encoded draw G.* x252 re-walks -> local ref once per fn, no handler in scope. Identical verdicts/order, counter applyhot2nc part2g 84->86. No pass removed/merged/skipped, phase229/368-551 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase552_local.md.
