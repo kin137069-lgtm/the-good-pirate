@@ -2951,7 +2951,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
             std::string src = read_file(p);
             if (src.empty()) continue;
             unsigned x=0,y=0,z=0;
-            const char *tg = strstr(src.c_str(), "dcl_thread_group");
+            if (ac4_metal_tgfindhot_local_nocopy(1)) g573.stats.tgfindhot_local_nocopy++; else g573.stats.tgfindhot_local_miss++; size_t tgp722 = src.find("dcl_thread_group", 0, 16); const char *tg = tgp722 == std::string::npos ? nullptr : src.c_str() + tgp722; /*722*/
             if (ac4_metal_tgparsehot_local_nocopy(1)) g573.stats.tgparsehot_local_nocopy++; else g573.stats.tgparsehot_local_miss++; /*618*/
             if (tg && ac4_metal_parse_thread_group(tg, &x, &y, &z) == 3 && x && y && z) {
                 r->tg[0]=x; r->tg[1]=y; r->tg[2]=z;

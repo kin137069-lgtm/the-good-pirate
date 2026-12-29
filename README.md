@@ -2196,3 +2196,6 @@ HARDER batch, NO IPA: clear-keys vector clear empty-skip, counter clrkeyclearhot
 
 ## Phase 721 local status (2026-12-29)
 HARDER batch, NO IPA: ctx log clear empty-skip, counter ctxlogclearhotnc census part2l. No pass removed/merged/skipped, phase229/368-720 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase721_local.md.
+
+## Phase 722 local status (2026-12-29)
+HARDER batch, NO IPA: shader tg find explicit length, counter tgfindhot census. No pass removed/merged/skipped, phase229/368-721 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase722_local.md.
