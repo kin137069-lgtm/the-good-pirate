@@ -2131,7 +2131,8 @@ void mark_cb_done(uint64_t commit_seq) {
     if (commit_seq > done + 1) {
         g571.cb_done_ahead.insert(commit_seq); return; }
     done = commit_seq;
-    while (g571.cb_done_ahead.erase(done + 1)) done++;
+    if (ac4_metal_cbdonehot_local_nocopy(1)) st525.cbdonehot_local_nocopy++; else st525.cbdonehot_local_miss++; /*697*/
+    while (ac4_metal_cb_done_ahead_maybe(g571.cb_done_ahead.empty() ? 1 : 0) && g571.cb_done_ahead.erase(done + 1)) done++; /*697 empty erase is exactly 0*/
     g571.cb_done_upto.store(done);
 }
 void commit_cb(bool wait) {

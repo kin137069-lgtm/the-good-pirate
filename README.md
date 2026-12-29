@@ -2121,3 +2121,6 @@ HARDER batch, NO IPA: dc learn count empty-skip (color+stencil+depth), counter d
 
 ## Phase 696 local status (2026-12-29)
 HARDER batch, NO IPA: overflow chunk move push, counter ovfmovehotnc census. No pass removed/merged/skipped, phase229/368-695 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase696_local.md.
+
+## Phase 697 local status (2026-12-29)
+HARDER batch, NO IPA: cb-done ahead empty erase skip, counter cbdonehotnc census. No pass removed/merged/skipped, phase229/368-696 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase697_local.md.

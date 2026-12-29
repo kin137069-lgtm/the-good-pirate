@@ -3465,3 +3465,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 696 local (2026-12-29) - HARDER overflow chunk move push, NO IPA
 - ring overflow chunk creation copied the OvfChunk (buffer id retain) into ovf_chunks although the local chunk is dead after the push -> push_back(std::move(ch)) with cap validity via header helper, identical chunk contents/cursor/gen and overflow verdicts. Identical verdicts/order, counter ovfmovehotnc census. No pass removed/merged/skipped, phase229/368-695 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.90GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase696_local.md.
+
+## Phase 697 local (2026-12-29) - HARDER cb-done ahead empty erase skip, NO IPA
+- mark_cb_done ran cb_done_ahead.erase hash lookup on every in-order completion even when no ahead set existed (empty erase exactly 0) -> empty check first via header verdict, identical watermark/store verdicts. Identical verdicts/order, counter cbdonehotnc census. No pass removed/merged/skipped, phase229/368-696 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.90GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase697_local.md.
