@@ -13096,6 +13096,7 @@ int ac4_metal_prebuild_recipes(void) {
 }
 int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
                              void (*progress)(float, void *), void *ctx) {
+    auto &st524 = G.stats; /* phase524 */
     /* Phase82: no outer AC4_LOCK (see function_for_fnv); shader
      * compile runs unlocked, pipeline/archive work locks briefly,
      * progress + perfTick stay live. */
@@ -13114,8 +13115,8 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
         uint32_t vs477=k.vs_fnv, ps477=k.ps_fnv, cs477=k.cs_fnv,
                  state477=k.state_fnv; /*477*/
         if (ac4_metal_bakeall_local_nocopy((vs477||cs477)!=0))
-            G.stats.bakeall_local_nocopy++;
-        else G.stats.bakeall_local_miss++;
+            st524.bakeall_local_nocopy++;
+        else st524.bakeall_local_miss++;
         ac4_bake_log("bake pipeline %u/%u vs=%08x ps=%08x cs=%08x state=%08x rt=%u,%u,%u,%u ds=%u ds_norm=%u",
             i+1,n,vs477,ps477,cs477,state477,
             k.rt_formats[0],k.rt_formats[1],k.rt_formats[2],k.rt_formats[3],
@@ -13170,10 +13171,15 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
     return (int)(n - skipped);
 }
 void ac4_metal_note_shaders_built(uint32_t n) { /* phase114 */
+    auto &st524 = G.stats; /* phase524 */
     std::lock_guard<std::recursive_mutex> _l(g_mu);
-    if (n > G.stats.shaders_built) G.stats.shaders_built = n;
+    if (n > st524.shaders_built) st524.shaders_built = n;
 }
 int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
+    auto &st524 = G.stats; /* phase524 */
+    if (ac4_metal_buildallhot_local_nocopy(progress != nullptr))
+        st524.buildallhot_local_nocopy++;
+    else st524.buildallhot_local_miss++;
     /* Phase82 (Hamza 0.79 stuck 0%, pipelines=13, ram=40MB,
      * presents=0): parallel batches + resumable progress, no
      * outer AC4_LOCK. Batches of 512 compile on 4 workers
@@ -13337,20 +13343,21 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     }
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
       archive_serialize();
-      G.stats.shaders_built = okf477;
-      G.stats.cs_pipelines_built = csokf477; }
+      st524.shaders_built = okf477;
+      st524.cs_pipelines_built = csokf477; }
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
-      G.stats.build_shaders_us = mono_us_now() - build_t0; }
+      st524.build_shaders_us = mono_us_now() - build_t0; }
     ac4_bake_log("shader build done ALL ok=%u fail=%u/%u vs=%u ps=%u cs=%u cs_pipe_ok=%u cs_pipe_fail=%u resumed_from=%u build_ms=%llu archive_bytes=%llu serialize_skipped=%llu",
                  okf477, failf477, n, nvs, nps, ncs,
                  csokf477, csfailf477, start,
-                 (unsigned long long)(G.stats.build_shaders_us / 1000),
-                 (unsigned long long)G.stats.archive_bytes,
-                 (unsigned long long)G.stats.archive_serialize_skipped);
+                 (unsigned long long)(st524.build_shaders_us / 1000),
+                 (unsigned long long)st524.archive_bytes,
+                 (unsigned long long)st524.archive_serialize_skipped);
     if (progress) progress(1.0f, ctx);
     return (int)okf477; /*477*/
 }
 void ac4_metal_trim_after_bake(void) {
+    auto &st524 = G.stats; /* phase524 */
     AC4_LOCK();
     size_t fn_before = G.fn_by_fnv.size(), pipe_before = G.pipelines.size();
     evict_pipelines();
@@ -13359,8 +13366,8 @@ void ac4_metal_trim_after_bake(void) {
      * Memory-pressure handler still clears under pressure. */
     size_t fn478 = G.fn_by_fnv.size(), pipe478 = G.pipelines.size(); /*478*/
     uint32_t cap478 = G.cfg.max_live_pipelines;
-    G.stats.fn_kept_after_bake = fn478;
-    G.stats.pipe_cap = cap478;
+    st524.fn_kept_after_bake = fn478;
+    st524.pipe_cap = cap478;
     ac4_bake_log("trim after bake fn %zu->%zu kept pipelines %zu->%zu cap=%u",
                  fn_before, fn478, pipe_before, pipe478, cap478);
 }
@@ -13390,6 +13397,7 @@ void ac4_metal_trim_after_bake(void) {
  * phase116/117 validation build. */
 int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
                                void *ctx, int resident_only) {
+    auto &st524 = G.stats; /* phase524 */
     if (!G.inited || !G.device) return 0;
     uint64_t t0 = mono_us_now();
     std::string prog_path, index_path;
@@ -13433,8 +13441,8 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
         Ac4AstcEntry e{}; void *blob = nullptr; uint32_t tot2 = 0;
         int rc = ac4_astc_sidecar_entry(i, &e, &blob, &tot2);
         if (ac4_metal_wgstats_local_nocopy(blob != nullptr))
-            G.stats.wgstats_local_nocopy++;
-        else G.stats.wgstats_local_miss++;
+            st524.wgstats_local_nocopy++;
+        else st524.wgstats_local_miss++;
         if (rc != 1 || !blob) { bad++; free(blob); continue; }
         uint64_t fnv478 = e.fnv; uint32_t blob478 = e.blob_bytes,
             ew478 = e.w, eh478 = e.h, bw478 = e.block_w,
@@ -13520,8 +13528,8 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
           auto &wg_lru496 = G.wg_lru;
           uint64_t wg_bytes496 = G.wg_cache_bytes;
           if (ac4_metal_wgcache_local_nocopy(tex != nil))
-              G.stats.wgcache_local_nocopy++;
-          else G.stats.wgcache_local_miss++;
+              st524.wgcache_local_nocopy++;
+          else st524.wgcache_local_miss++;
           auto old = wg_cache496.find(fnv478);
           if (old != wg_cache496.end()) {
               wg_bytes496 -= std::min(wg_bytes496,
@@ -13676,9 +13684,10 @@ uint32_t ac4_metal_pipeline_evictions(void) {
     AC4_LOCK(); return (uint32_t)G.evictions;
 }
 void ac4_metal_memory_pressure(int level) {
+    auto &st524 = G.stats; /* phase524 */
     @autoreleasepool {
     AC4_LOCK();
-    G.stats.pressure_events++;
+    st524.pressure_events++;
     G.pressure_level = std::max(G.pressure_level, level);
     size_t before = G.pipelines.size();
     /* Phase78: phase77 halving still stormed (0.76 pressure=12,
@@ -13753,13 +13762,13 @@ void ac4_metal_memory_pressure(int level) {
       }
       G.wg_cache_bytes = wg_bytes496;
       freed += wg_before - wg_bytes496; }
-    G.stats.pressure_freed_mb += freed >> 20;
+    st524.pressure_freed_mb += freed >> 20;
     fprintf(stderr,
         "[ac4-metal] memory pressure level=%d pipelines %zu->%zu "
         "tex_mb=%llu pressure_events=%llu freed_mb=%llu\n", level, before,
         G.pipelines.size(),
         (unsigned long long)(G.tex_resident_bytes >> 20),
-        (unsigned long long)G.stats.pressure_events,
+        (unsigned long long)st524.pressure_events,
         (unsigned long long)(freed >> 20));
     }
 }

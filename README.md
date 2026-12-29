@@ -1593,3 +1593,6 @@ HARDER batch, NO IPA: srv/cs-uav/om-uav res + bind/pass-desc hot locals, counter
 
 ## Phase 523 local status (2026-12-29)
 HARDER batch, NO IPA: clear-rtv/uav + swapchain/init hot locals, counter clearhotnc part2f. No pass removed/merged/skipped, phase229/368-522 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase523_local.md.
+
+## Phase 524 local status (2026-12-29)
+HARDER batch, NO IPA: build-all/trim/bake/whole-game/pressure hot locals, counter buildallhotnc part2f. No pass removed/merged/skipped, phase229/368-523 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase524_local.md.

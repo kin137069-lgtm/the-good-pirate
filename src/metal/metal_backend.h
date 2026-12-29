@@ -1829,6 +1829,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase523: clearhot locals */
                                                               uint64_t clearhot_local_nocopy,
                                                                        clearhot_local_miss;
+                                                              /* phase524: buildallhot locals */
+                                                              uint64_t buildallhot_local_nocopy,
+                                                                       buildallhot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6934,6 +6937,11 @@ static inline int ac4_metal_srvreshot_local_nocopy(
 /* phase523 HARDER clear-rtv/uav + swapchain/init hot locals: G.stats x19 re-walks -> st523 ref once per fn, no handler capture.
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_clearhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase524 HARDER build-all/trim/bake/whole-game/pressure hot locals: G.stats x19 re-walks -> st524 ref once per fn, no handler capture.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_buildallhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
