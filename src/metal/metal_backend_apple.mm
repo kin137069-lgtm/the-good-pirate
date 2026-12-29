@@ -2812,18 +2812,27 @@ void ac4_bake_log(const char *fmt,...){
     va_list ap;va_start(ap,fmt);vfprintf(bake_f606,fmt,ap);va_end(ap);
     fputc('\n',bake_f606);fflush(bake_f606);fsync(fileno(bake_f606));}
 std::string read_file(const std::string &path) {
-    /* phase594: sized single read; ostringstream<<rdbuf streamed
-     * every MSL source (14194 first-launch) through streambuf
-     * chunks + a second copy in ss.str(). Identical bytes. */
-    std::ifstream in(path, std::ios::binary | std::ios::ate);
-    if (!in) return std::string();
-    std::streamoff n594 = in.tellg();
-    if (n594 <= 0) return std::string();
-    std::string s594((size_t)n594, '\0');
-    in.seekg(0, std::ios::beg);
-    in.read(&s594[0], n594);
-    s594.resize((size_t)in.gcount());
-    return s594;
+    /* phase594: sized single read, identical bytes.
+     * phase616: fopen/fseek/ftell/fread instead of
+     * std::ifstream construction + locale/streambuf
+     * machinery per file (14194 MSL + recipes/manifest);
+     * missing/empty/unreadable = empty string exactly as
+     * the ifstream path gave, short read trimmed to the
+     * bytes actually read as gcount trim did. */
+    auto &g616 = G; /*616 refs once*/
+    if (ac4_metal_readfilehot_local_nocopy(!path.empty())) g616.stats.readfilehot_local_nocopy++; else g616.stats.readfilehot_local_miss++; /*616*/
+    FILE *f616 = fopen(path.c_str(), "rb");
+    if (!f616) return std::string();
+    if (fseek(f616, 0, SEEK_END) != 0) { fclose(f616);
+        return std::string(); }
+    long n616 = ftell(f616);
+    if (n616 <= 0 || fseek(f616, 0, SEEK_SET) != 0) {
+        fclose(f616); return std::string(); }
+    std::string s616((size_t)n616, '\0');
+    size_t got616 = fread(&s616[0], 1, (size_t)n616, f616);
+    fclose(f616);
+    s616.resize(got616);
+    return s616;
 }
 id<MTLFunction> compile_msl(const std::string &src, const std::string &entry) {
     auto &g573 = G; /* phase573: refs once */

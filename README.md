@@ -1875,3 +1875,6 @@ HARDER batch, NO IPA: parse-slot-masks known name lengths + memcmp, counter slot
 
 ## Phase 615 local status (2026-12-29)
 HARDER batch, NO IPA: shader class-slot number fast parse, counter slotparsehotnc part2h. No pass removed/merged/skipped, phase229/368-614 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase615_local.md.
+
+## Phase 616 local status (2026-12-29)
+HARDER batch, NO IPA: read_file fopen/fread instead of ifstream, counter readfilehotnc part2h. No pass removed/merged/skipped, phase229/368-615 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase616_local.md.

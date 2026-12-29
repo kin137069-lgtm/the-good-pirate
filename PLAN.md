@@ -3219,3 +3219,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 615 local (2026-12-29) - HARDER shader class-slot number fast parse, NO IPA
 - six class-slot loops called libc atoi per declared slot in every MSL source -> header digit parse with identical in-range/negative/no-digit verdicts and magnitude capped out of range instead of atoi overflow on huge runs; same slots kept/rejected. Identical verdicts/order, counter slotparsehotnc part2h 142->144. No pass removed/merged/skipped, phase229/368-614 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase615_local.md.
+
+## Phase 616 local (2026-12-29) - HARDER read_file fopen/fread instead of ifstream, NO IPA
+- read_file constructed std::ifstream (locale/streambuf machinery) per file for 14194 MSL sources plus recipes/manifest -> fopen/fseek/ftell/single fread; identical bytes, missing/empty = empty, short read trimmed to bytes read. Identical verdicts/order, counter readfilehotnc part2h 144->146. No pass removed/merged/skipped, phase229/368-615 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase616_local.md.
