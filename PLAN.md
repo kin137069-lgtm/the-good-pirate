@@ -3588,3 +3588,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 737 local (2026-12-29) - HARDER vb words resize+memcpy, NO IPA
 - set-vertex-buffers built strides/offsets words via two vector inserts on a fresh Cmd (resize zero-fills both halves, memcpy overwrites present halves, identical words/order) -> resize+memcpy via header verdict, identical VB verdicts. Identical verdicts/order, counter vbwordshot census part2l. No pass removed/merged/skipped, phase229/368-736 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase737_local.md.
+
+## Phase 738 local (2026-12-29) - HARDER rt-uav handles resize+memcpy, NO IPA
+- set-render-targets-UAVs built handles via inserts plus resize/push_back on a fresh Cmd (single resize zero-fills 9+nuav, memcpy RTV/UAV halves, dsv at slot 8, identical handles/order) -> resize+memcpy via header verdict, identical RT-UAV verdicts. Identical verdicts/order, counter rtuavhshot census part2l. No pass removed/merged/skipped, phase229/368-737 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase738_local.md.
