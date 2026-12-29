@@ -2161,6 +2161,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase631: slotdispatchhot locals */
                                                               uint64_t slotdispatchhot_local_nocopy,
                                                                        slotdispatchhot_local_miss;
+                                                              /* phase632: coloroutshot locals */
+                                                              uint64_t coloroutshot_local_nocopy,
+                                                                       coloroutshot_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7874,6 +7877,10 @@ static inline int ac4_metal_withinnhot_local_nocopy(
 static inline int ac4_metal_slotdispatchhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
+/* phase632 HARDER coloroutshot: identical verdicts/bytes/order. */
+static inline int ac4_metal_coloroutshot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
 /* phase620 HARDER wgfilehot: identical verdicts/bytes/order. */
 static inline int ac4_metal_wgfilehot_local_nocopy(
         int has_obj){
@@ -8617,7 +8624,8 @@ static inline uint32_t ac4_metal_color_outputs(const char *src){
         p+=8; uint32_t v=0; int any=0;
         while(*p>='0'&&*p<='9'){ v=v*10+(uint32_t)(*p-'0');
             p++; any=1; }
-        if(any&&v+1>mx&&v<8) mx=v+1; }
+        if(any&&v+1>mx&&v<8) mx=v+1;
+        if(mx==8) break; /*632 v<8 caps mx at 8: saturated, identical result*/ }
     return mx; }
 static inline int ac4_metal_mrt_mismatch(uint32_t ps_outputs,
         uint32_t nrtv){ return ps_outputs>nrtv; }

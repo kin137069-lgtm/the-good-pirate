@@ -3267,3 +3267,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 631 local (2026-12-29) - HARDER slot-mask name first-char dispatch, NO IPA
 - parse_slot_masks ran up to 3 memcmps (buffer/texture/sampler) at every [[ occurrence in every MSL source (14194 loads) -> first-char dispatch b/t/s are distinct so at most one memcmp runs, identical masks/found. Identical verdicts/order, counter slotdispatchhotnc census part2i 102->104. No pass removed/merged/skipped, phase229/368-630 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase631_local.md.
+
+## Phase 632 local (2026-12-29) - HARDER color-outputs saturated early exit, NO IPA
+- color_outputs scanned the whole MSL source for [[color( even after mx saturated at 8 (v<8 caps mx, MRT class per shader, 14194 loads) -> break at mx==8, identical output count. Identical verdicts/order, counter coloroutshotnc census part2i 104->106. No pass removed/merged/skipped, phase229/368-631 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase632_local.md.

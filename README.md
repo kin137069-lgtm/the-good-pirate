@@ -1923,3 +1923,6 @@ HARDER batch, NO IPA: bounded-search known needle length, counter withinnhotnc c
 
 ## Phase 631 local status (2026-12-29)
 HARDER batch, NO IPA: slot-mask name first-char dispatch, counter slotdispatchhotnc census. No pass removed/merged/skipped, phase229/368-630 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase631_local.md.
+
+## Phase 632 local status (2026-12-29)
+HARDER batch, NO IPA: color-outputs saturated early exit, counter coloroutshotnc census. No pass removed/merged/skipped, phase229/368-631 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase632_local.md.

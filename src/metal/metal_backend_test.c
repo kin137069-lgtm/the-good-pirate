@@ -4409,5 +4409,11 @@ int main(void){
  assert(ac4_metal_slotdispatchhot_local_nocopy(1)==1);
  assert(ac4_metal_slotdispatchhot_local_nocopy(0)==0);
  assert(ac4_metal_slotdispatchhot_local_nocopy(2)==1);
+ /* phase632: coloroutshot locals exact */
+ assert(ac4_metal_coloroutshot_local_nocopy(1)==1);
+ assert(ac4_metal_coloroutshot_local_nocopy(0)==0);
+ assert(ac4_metal_coloroutshot_local_nocopy(2)==1);
+ assert(ac4_metal_color_outputs("[[color(7)]] [[color(0)]]")==8); /*632*/
+ assert(ac4_metal_color_outputs("[[color(2)]]")==3);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
