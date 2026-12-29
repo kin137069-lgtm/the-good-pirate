@@ -4362,9 +4362,10 @@ void note_tex_read(id<MTLTexture> t) {
             trc.gen, gen482)) {
         st482.tex_read_cache_hits++; return; }
     st482.tex_read_cache_miss++;
+    if (ac4_metal_trackfindhot_local_nocopy(1)) st482.trackfindhot_local_nocopy++; else st482.trackfindhot_local_miss++; /*719*/
     for (uint64_t kind = 0; kind < 2; kind++) {
-        auto it = track482.find(
-            tptr ^ (kind * 0x9e3779b97f4a7c15ull));
+        auto it = ac4_metal_track_find_maybe(track482.empty() ? 1 : 0) ? track482.find(
+            tptr ^ (kind * 0x9e3779b97f4a7c15ull)) : track482.end(); /*719*/
         if (it == track482.end()) continue;
         auto &e482 = it->second;
         if (!e482.pending) continue;
