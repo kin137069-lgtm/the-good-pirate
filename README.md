@@ -1330,3 +1330,6 @@ Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixe
 
 ## Phase 436 local status (2026-12-29)
 Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): VB/IB Res fill direct to slot (replay CT_VB/CT_IB set-miss owner ResPtr local copy + slot copy-assign per bind change -> reset slot, buf_of writes owner straight in, reset keeps exact prior null slot on buf_of miss, counter vbibfillnc part2d; tasked 435, parallel 435 landed mid-inspection, withdrew/renumbered, none swept). No pass removed, phase229/368-435 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.41GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase436_local.md.
+
+## Phase 437 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): OM UAV Res raw read (last Res+owner resolver copying both ResPtrs per lens/tex call -> Res* find_res_raw, identical identity, phase391 cache undo not revived, counter omuavnc part2d). No pass removed, phase229/368-436 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.41GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase437_local.md.

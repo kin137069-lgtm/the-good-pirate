@@ -4141,12 +4141,16 @@ void cs_uav_tex_buf(Ctx &c, int slot, bool want_buf,
  * tex_of/buf_of did pre-362; same Res+owner result,
  * same usable/fallback contract (owner itself a view
  * falls back to tex_of/buf_of recursion). */
-bool om_uav_res_of(Ctx &c, int slot, ResPtr &ur, ResPtr &uo) {
-    if (slot < 0 || slot >= 64) { ur.reset(); uo.reset(); return false; }
+bool om_uav_res_of(Ctx &c, int slot,
+                   Res* &ur, Res* &uo) { /* phase437 raw */
+    if (slot < 0 || slot >= 64) { ur = nullptr; uo = nullptr; return false; }
     Ac4MetalHandle h = c.om_uav[slot];
-    ur = find_res(h);
+    ur = find_res_raw(h);
     uo = (ur && ur->kind == RK_VIEW)
-        ? find_res(ur->resource) : ur;
+        ? find_res_raw(ur->resource) : ur;
+    if (ac4_metal_om_uav_res_nocopy(ur != nullptr))
+        G.stats.om_uav_res_nocopy++;
+    else G.stats.om_uav_res_miss++;
     return ac4_metal_uav_cache_usable(
         h, uo && uo->kind == RK_VIEW) != 0;
 }
@@ -4154,7 +4158,7 @@ id<MTLTexture> om_uav_tex_of(Ctx &c, int slot) {
     if (slot < 0 || slot >= 64) return nil;
     Ac4MetalHandle h = c.om_uav[slot];
     if (!h) return nil;
-    ResPtr ur, uo;
+    Res *ur, *uo; /* phase437 */
     if (!om_uav_res_of(c, slot, ur, uo)) return tex_of(h);
     if (!ur) return nil;
     return ur->kind == RK_VIEW
@@ -4373,13 +4377,12 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
             } else {
                 /* phase369/391: fresh OM UAV Res+owner;
                  * fallback exact prior. */
-                ResPtr ur, uo;
+                Res *ur, *uo; /* phase437 */
                 if (c.om_uav[slot] &&
                     om_uav_res_of(c, slot, ur, uo) &&
                     uo && uo->buf)
                     lens[24 + slot] =
-                        view_len_from_res(ur.get(), uo.get(),
-                                          uo->buf);
+                        view_len_from_res(ur, uo, uo->buf);
                 else if (c.om_uav[slot]) {
                     if (id<MTLBuffer> b = buf_of(c.om_uav[slot])) {
                         lens[24 + slot] =

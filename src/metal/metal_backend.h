@@ -1565,6 +1565,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase436: VB/IB Res fill direct to slot */
                  uint64_t vb_ib_fill_nocopy,
                           vb_ib_fill_miss;
+                 /* phase437: OM UAV Res raw read */
+                 uint64_t om_uav_res_nocopy,
+                          om_uav_res_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5935,6 +5938,22 @@ static inline int ac4_metal_lazy_fill_nocopy(
 static inline int ac4_metal_vb_ib_fill_nocopy(
         int has_owner){
     return has_owner != 0; }
+/* phase437: OM UAV Res raw read, no ResPtr copy.
+ * om_uav_res_of was the last Res+owner resolver
+ * still copying both ResPtrs (find_res copy +
+ * owner copy, uo=ur copy when not a view) on every
+ * fill_buf_lens / om_uav_tex_of call, although both
+ * callers only read fields in-call (view_len_from_res
+ * already takes const Res*, tex return is ObjC),
+ * exactly the srv/cs_uav raw contract of phases
+ * 419/422. Fresh resolve stays fresh: the phase391
+ * OM UAV cache undo is NOT revived, no slot/cache
+ * added. find_res_raw returns the identical Res
+ * identity find_res copied; null stays null, owner-
+ * is-view fallback contract unchanged. */
+static inline int ac4_metal_om_uav_res_nocopy(
+        int has_res){
+    return has_res != 0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,
