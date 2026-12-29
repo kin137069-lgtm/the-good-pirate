@@ -1426,6 +1426,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase394: quarantine verdict cache */
                  uint64_t q_plan_skip,
                           q_plan_miss;
+                 /* phase395: VB-min scan skip */
+                 uint64_t vbmin_plan_skip,
+                          vbmin_plan_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5179,6 +5182,25 @@ static inline int ac4_metal_cs_clr_scan_hit(
         uint64_t cached_res_gen,uint64_t res_gen){
     return valid&&inputs_same&&
            cached_clear_gen==clear_gen&&
+           cached_res_gen==res_gen; }
+/* phase395: VB-min scan skip. Tasked as phase394;
+ * parallel phase394 quarantine cache landed first,
+ * renumbered, none swept. Every encoded draw scanned
+ * all 16 VB slots (handle + held Res +
+ * bdesc.byte_width deref) for the phase121 note_op
+ * vbmin fault-naming value, although VB h/res mutate
+ * only in replay CT_VB (grep-proven sole assignment
+ * site; phase386 skip = identical handle + held Res,
+ * no change) and release/replace Res resets (both
+ * bump res_gen; bdesc written only at buffer create).
+ * Cached vbmin keyed ctx uid + vb_input_gen (bumped
+ * on every CT_VB re-resolve) + res_gen: repeat skips
+ * the 16-slot scan, any change re-runs exact prior
+ * scan. Clear-state mints a fresh ctx uid. */
+static inline int ac4_metal_vbmin_plan_hit(
+        int valid,int inputs_same,
+        uint64_t cached_res_gen,uint64_t res_gen){
+    return valid&&inputs_same&&
            cached_res_gen==res_gen; }
 /* phase392: IB span front cache. Every indexed draw did
  * an unordered_map find on the phase105 span cache

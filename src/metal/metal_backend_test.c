@@ -3203,6 +3203,12 @@ int main(void){
  assert(ac4_metal_q_plan_hit(1,42,42,7,8)==0);
  assert(ac4_metal_q_plan_slot(42)==ac4_metal_q_plan_slot(42));
  assert(ac4_metal_q_plan_slot(0x8000000000000000ull)<256u);
+ /* phase395 VB-min scan skip */
+ assert(ac4_metal_vbmin_plan_hit(1,1,9,9)==1);
+ assert(ac4_metal_vbmin_plan_hit(0,1,9,9)==0);
+ assert(ac4_metal_vbmin_plan_hit(1,0,9,9)==0);
+ assert(ac4_metal_vbmin_plan_hit(1,1,9,10)==0);
+ assert(ac4_metal_vbmin_plan_hit(1,1,10,9)==0);
  /* phase382 bind-plan generation shortcut hit */
  assert(ac4_metal_bp_gen_hit(1,1,1,1,7,7)==1);
  assert(ac4_metal_bp_gen_hit(0,1,1,1,7,7)==0);

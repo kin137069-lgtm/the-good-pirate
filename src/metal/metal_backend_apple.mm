@@ -237,6 +237,10 @@ struct Ctx {
     /* phase393: bumps only on actual CS SRV / CS UAV
      * handle change in replay (sole assignment sites). */
     uint64_t cs_input_gen = 0;
+    /* phase395: bumps on every CT_VB re-resolve (sole
+     * VB h/res assignment site; phase386 skip = no
+     * change, release/replace covered by res_gen). */
+    uint64_t vb_input_gen = 0;
     Ac4MetalHandle shader[6] = {};
     CbBind cb[6][14];
     Ac4MetalHandle srv[6][64] = {}, sampler[6][16] = {};
@@ -778,6 +782,12 @@ struct Global {
     uint64_t cs_clr_scan_clear_gen = 0,
              cs_clr_scan_res_gen = 0;
     uint64_t cs_clr_scan_replay = 0;
+    /* phase395: cached phase121 vbmin (see header). */
+    bool vbmin_plan_valid = false;
+    uint64_t vbmin_plan_ctx_uid = 0,
+             vbmin_plan_input_gen = 0;
+    uint64_t vbmin_plan_res_gen = 0;
+    uint32_t vbmin_plan_value = 0;
     /* triple-buffered constant-buffer Map ring */
     id<MTLBuffer> ring[3] = {nil,nil,nil};
     uint32_t ring_seg_bytes = 0, ring_seg = 0, ring_cursor = 0;
@@ -5769,11 +5779,32 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
       G.last_op_b.store(psr2 ? psr2->fnv : 0);
       G.last_op_presents.store(G.stats.presents);
       uint32_t vbmin121 = 0;
-      for (int s121 = 0; s121 < 16; s121++)
-          if (c.vb[s121].h && c.vb[s121].res &&
-              c.vb[s121].res->bdesc.byte_width &&
-              (!vbmin121 || c.vb[s121].res->bdesc.byte_width < vbmin121))
-              vbmin121 = c.vb[s121].res->bdesc.byte_width;
+      /* phase395: identical VB inputs + res_gen =
+       * identical vbmin (see header); skip scan. */
+      bool vbmin_same = G.vbmin_plan_valid &&
+          G.vbmin_plan_ctx_uid == c.ctx_uid &&
+          G.vbmin_plan_input_gen == c.vb_input_gen;
+      if (ac4_metal_vbmin_plan_hit(G.vbmin_plan_valid,
+              vbmin_same, G.vbmin_plan_res_gen,
+              G.res_gen)) {
+          G.stats.vbmin_plan_skip++;
+          vbmin121 = G.vbmin_plan_value;
+      } else {
+          G.stats.vbmin_plan_miss++;
+          for (int s121 = 0; s121 < 16; s121++)
+              if (c.vb[s121].h && c.vb[s121].res &&
+                  c.vb[s121].res->bdesc.byte_width &&
+                  (!vbmin121 ||
+                   c.vb[s121].res->bdesc.byte_width <
+                       vbmin121))
+                  vbmin121 =
+                      c.vb[s121].res->bdesc.byte_width;
+          G.vbmin_plan_ctx_uid = c.ctx_uid;
+          G.vbmin_plan_input_gen = c.vb_input_gen;
+          G.vbmin_plan_res_gen = G.res_gen;
+          G.vbmin_plan_value = vbmin121;
+          G.vbmin_plan_valid = true;
+      }
       uint64_t n121 = (uint64_t)(indexed ? indices : verts) * instances;
       note_op(1, vsr ? vsr->fnv : 0, psr2 ? psr2->fnv : 0,
               n121 > 0xffffffffull ? 0xffffffffu : (uint32_t)n121,
@@ -7999,6 +8030,7 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                         (!cmd.hs[i] && !c.vb[cmd.slot+i].res), 1))
                 G.stats.set_res_skip++;
             else { G.stats.set_res_miss++;
+                c.vb_input_gen++; /* phase395 */
                 c.vb[cmd.slot+i].h = cmd.hs[i];
                 ResPtr owner; buf_of(cmd.hs[i], &owner);
                 c.vb[cmd.slot+i].res = owner; } /* round14 */
@@ -8305,6 +8337,7 @@ void ac4_metal_shutdown(void) {
     G.cstail_valid = false; /* phase389 */
     G.clr_scan_valid = false; /* phase390 */
     G.cs_clr_scan_valid = false; /* phase393 */
+    G.vbmin_plan_valid = false; /* phase395 */
     for (int i = 0; i < 14; i++)
         G.cs_plan_cb_buf[i] = G.cs_plan_cb_note[i] = nil;
     for (int i = 0; i < 31; i++)
