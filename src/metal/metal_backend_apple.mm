@@ -977,6 +977,12 @@ void logf_throttled(const char *what, uint32_t a = 0, uint32_t b = 0) {
 ResPtr find_res(Ac4MetalHandle h) {
     auto it = G.res.find(h); return it == G.res.end() ? nullptr : it->second;
 }
+/* phase429: raw read, no ResPtr copy (see header);
+ * caller holds g_mu, reads fields in-call only. */
+Res *find_res_raw(Ac4MetalHandle h) {
+    auto it = G.res.find(h);
+    return it == G.res.end() ? nullptr : it->second.get();
+}
 /* Phase361: a create/alias storing a different Res under a
  * handle that is already live (no release in between) left
  * every handle-keyed cache serving the old object: res_gen
@@ -1162,14 +1168,20 @@ void find_ctx_cache_clear() {
 }
 /* Resolve view/swap/texture handle to texture + MTL format. */
 id<MTLTexture> tex_of(Ac4MetalHandle h, uint32_t *fmt_out = nullptr, ResPtr *owner = nullptr) {
-    ResPtr r = find_res(h); if (!r) return nil;
+    /* phase429: raw Res read; owner copy only when
+     * wanted, from the same iterator (see header). */
+    auto it = G.res.find(h);
+    if (it == G.res.end()) return nil;
+    Res *r = it->second.get();
+    if (!r) return nil; /* exact prior find_res null */
+    if (ac4_metal_res_raw_nocopy(1, owner != nullptr))
+        G.stats.res_raw_nocopy++; else G.stats.res_raw_owner++;
     if (r->kind == RK_VIEW) {
         /* Phase 40: an ASTC-override view owns a real MTL texture
          * view (same ASTC format); bind that, owner still the
          * resource texture. Other views: exact prior recursion. */
         if (r->tex) {
-            ResPtr o = find_res(r->resource);
-            if (owner) *owner = o;
+            if (owner) *owner = find_res(r->resource);
             if (fmt_out) *fmt_out = r->mtl_format;
             return r->tex;
         }
@@ -1178,13 +1190,18 @@ id<MTLTexture> tex_of(Ac4MetalHandle h, uint32_t *fmt_out = nullptr, ResPtr *own
         return t;
     }
     if (fmt_out) *fmt_out = r->mtl_format;
-    if (owner) *owner = r;
+    if (owner) *owner = it->second;
     return r->tex;
 }
 id<MTLBuffer> buf_of(Ac4MetalHandle h, ResPtr *owner = nullptr) {
-    ResPtr r = find_res(h); if (!r) return nil;
+    auto it = G.res.find(h); /* phase429 raw */
+    if (it == G.res.end()) return nil;
+    Res *r = it->second.get();
+    if (!r) return nil;
+    if (ac4_metal_res_raw_nocopy(1, owner != nullptr))
+        G.stats.res_raw_nocopy++; else G.stats.res_raw_owner++;
     if (r->kind == RK_VIEW) return buf_of(r->resource, owner);
-    if (owner) *owner = r;
+    if (owner) *owner = it->second;
     return r->buf;
 }
 /* Phase 75: small SRV/UAV buffers are allocated padded to 64KB
@@ -1195,7 +1212,9 @@ id<MTLBuffer> buf_of(Ac4MetalHandle h, ResPtr *owner = nullptr) {
  * by it; only shader addressing sees the pad. */
 NSUInteger guest_buf_len(Ac4MetalHandle h, id<MTLBuffer> b) {
     if (!b) return 0;
-    ResPtr owner; buf_of(h, &owner);
+    Res *owner = find_res_raw(h); /* phase429 */
+    while (owner && owner->kind == RK_VIEW)
+        owner = find_res_raw(owner->resource);
     if (owner && owner->bdesc.byte_width)
         return std::min<NSUInteger>(owner->bdesc.byte_width, b.length);
     return b.length;
@@ -3852,10 +3871,10 @@ void bind_cb(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex,
  * structured/raw views. dimension 1 = BUFFER, a = FirstElement,
  * stride from the resource desc (structured) or view format. */
 NSUInteger buf_view_offset(Ac4MetalHandle h, id<MTLBuffer> b) {
-    ResPtr r = find_res(h);
+    Res *r = find_res_raw(h); /* phase429 */
     if (!r || r->kind != RK_VIEW || r->vdesc.dimension != 1 || !b)
         return 0;
-    ResPtr o = find_res(r->resource);
+    Res *o = find_res_raw(r->resource); /* phase429 */
     uint32_t stride = (o && o->bdesc.stride) ? o->bdesc.stride
         : bpp_for_mtl(r->mtl_format);
     uint64_t off = (uint64_t)r->vdesc.a * stride;
@@ -4265,11 +4284,11 @@ void count_class_bind(int cls, bool guest_present) {
 void view_num_stride(Ac4MetalHandle h, uint32_t *num,
                      uint32_t *stride,
                      uint32_t *first = nullptr) {
-    ResPtr r = find_res(h);
+    Res *r = find_res_raw(h); /* phase429 */
     *num = 0; *stride = 0; if (first) *first = 0;
     if (r && r->kind == RK_VIEW && r->vdesc.dimension == 1) {
         *num = r->vdesc.b; if (first) *first = r->vdesc.a;
-        ResPtr o = find_res(r->resource);
+        Res *o = find_res_raw(r->resource); /* phase429 */
         *stride = (o && o->bdesc.stride) ? o->bdesc.stride
             : bpp_for_mtl(r->mtl_format);
     }

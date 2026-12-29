@@ -1541,6 +1541,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase428: RT Res+owner no-copy */
                  uint64_t rt_res_nocopy,
                           rt_res_nocopy_miss;
+                 /* phase429: tex/buf_of raw Res read */
+                 uint64_t res_raw_nocopy,
+                          res_raw_owner;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5779,6 +5782,21 @@ static inline int ac4_metal_rt_res_nocopy(
         int view_no_owner){
     return h && cached_h==h && has_res &&
            !view_no_owner; }
+/* phase429: tex_of/buf_of (and buf_view_offset/
+ * view_num_stride/guest_buf_len via find_res_raw)
+ * copied the ResPtr out of G.res on every call
+ * (shared_ptr atomic pair, plus owner copy) only
+ * to read kind/tex/buf/format/view fields, under
+ * g_mu; G.res entries are erased/replaced only
+ * under the same lock, so a raw Res* read inside
+ * the call cannot race a reset. No-owner calls
+ * now read raw; owner-wanted calls assign the
+ * exact prior ResPtr from the same map iterator
+ * (one find, identical identity). Identical
+ * tex/buf/format/owner either way. */
+static inline int ac4_metal_res_raw_nocopy(
+        int has_res,int owner_wanted){
+    return has_res && !owner_wanted; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

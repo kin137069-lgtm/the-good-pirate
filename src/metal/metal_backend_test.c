@@ -3484,5 +3484,11 @@ int main(void){
  assert(ac4_metal_rt_res_nocopy(7,7,0,0)==0);
  assert(ac4_metal_rt_res_nocopy(7,7,1,1)==0);
  assert(ac4_metal_rt_res_nocopy(0,7,1,0)==0);
+ /* phase429: raw Res read only when no owner
+  * copy is wanted; owner path exact prior */
+ assert(ac4_metal_res_raw_nocopy(1,0)==1);
+ assert(ac4_metal_res_raw_nocopy(1,1)==0);
+ assert(ac4_metal_res_raw_nocopy(0,0)==0);
+ assert(ac4_metal_res_raw_nocopy(0,1)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
