@@ -9600,7 +9600,9 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
     }
 }
 void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
-    auto &st497 = G.stats; /* phase497 */
+    auto &g581 = G; /* phase581: refs once */
+    if (ac4_metal_copyreshot_local_nocopy(1)) g581.stats.copyreshot_local_nocopy++; else g581.stats.copyreshot_local_miss++;
+    auto &st497 = g581.stats; /* phase497 */
     if (ac4_metal_copyhot_local_nocopy(dst_h != 0))
         st497.copyhot_local_nocopy++;
     else st497.copyhot_local_miss++;
@@ -9668,7 +9670,9 @@ void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
 void sub_mip_slice(const Res *owner, /* phase432/442 */
                    id<MTLTexture> t, uint32_t sub,
                    uint32_t *mip, uint32_t *slice) {
-    auto &st497 = G.stats; /* phase497 */
+    auto &g581 = G; /* phase581: refs once */
+    if (ac4_metal_copyreshot_local_nocopy(1)) g581.stats.copyreshot_local_nocopy++; else g581.stats.copyreshot_local_miss++;
+    auto &st497 = g581.stats; /* phase497 */
     if (ac4_metal_sub_mip_nocopy(owner != nullptr))
         st497.sub_mip_nocopy++;
     else st497.sub_mip_miss++;
@@ -9681,7 +9685,9 @@ void sub_mip_slice(const Res *owner, /* phase432/442 */
 }
 bool impl_resolve_tex(id<MTLTexture> dt, uint32_t dmip, uint32_t dslice,
                       id<MTLTexture> st) {
-    auto &st497 = G.stats; /* phase497 */
+    auto &g581 = G; /* phase581: refs once */
+    if (ac4_metal_copyreshot_local_nocopy(1)) g581.stats.copyreshot_local_nocopy++; else g581.stats.copyreshot_local_miss++;
+    auto &st497 = g581.stats; /* phase497 */
     if (!dt || !st || st.sampleCount <= 1 || dt.sampleCount > 1)
         return false;
     if (!ac4_metal_resolve_range_ok(dmip,
@@ -9748,7 +9754,9 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
                       uint32_t dx, uint32_t dy, uint32_t dz,
                       Ac4MetalHandle src_h, uint32_t src_sub,
                       const uint32_t box[6], bool has_box) {
-    auto &st497 = G.stats; /* phase497 */
+    auto &g581 = G; /* phase581: refs once */
+    if (ac4_metal_copyreshot_local_nocopy(1)) g581.stats.copyreshot_local_nocopy++; else g581.stats.copyreshot_local_miss++;
+    auto &st497 = g581.stats; /* phase497 */
     bump_content_gen_raw(dst_h); /* phase441 */
     st497.copy_regions++;
     TexBufRes d442 = tex_buf_of(dst_h, true); /* phase442 */
@@ -9946,7 +9954,9 @@ void impl_resolve(Ac4MetalHandle dst_h, uint32_t dst_sub,
                      nullptr, false);
 }
 void impl_generate_mips_inner(Ac4MetalHandle srv) {
-    auto &st513 = G.stats; /* phase513 */
+    auto &g581 = G; /* phase581: refs once */
+    if (ac4_metal_copyreshot_local_nocopy(1)) g581.stats.copyreshot_local_nocopy++; else g581.stats.copyreshot_local_miss++;
+    auto &st513 = g581.stats; /* phase513 */
     if (ac4_metal_genmipshot_local_nocopy(srv != 0))
         st513.genmipshot_local_nocopy++;
     else st513.genmipshot_local_miss++;
@@ -10262,7 +10272,9 @@ void impl_update(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
     @try { impl_update_inner(dst_h, sub, data, bytes, row_pitch); }
     @catch (NSException *e) { discard_cb_after_exception("update", e); } }
 void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
-    auto &st506 = G.stats; /* phase506 */
+    auto &g581 = G; /* phase581: refs once */
+    if (ac4_metal_copyreshot_local_nocopy(1)) g581.stats.copyreshot_local_nocopy++; else g581.stats.copyreshot_local_miss++;
+    auto &st506 = g581.stats; /* phase506 */
     if (ac4_metal_replayhot_local_nocopy(encode))
         st506.replayhot_local_nocopy++;
     else st506.replayhot_local_miss++;

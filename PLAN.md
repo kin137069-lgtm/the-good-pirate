@@ -3114,3 +3114,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 580 local (2026-12-29) - HARDER census part2g split 2g/2h, NO IPA
 - Census part2g 144 format args approaching 159 FORMAT-NIL (1.21/phase414) -> split identical counters/order logging only into 2g72/2h72 plus census2gsplitnc in 2h (74), new counters in 2h. No pass removed/merged/skipped, phase229/368-579 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g/2h fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase580_local.md.
+
+## Phase 581 local (2026-12-29) - HARDER copy/resolve/sub-mip/gen-mips inner remaining hot locals, NO IPA
+- impl_copy_inner/sub_mip_slice/impl_resolve_tex/impl_copy_region_inner/impl_generate_mips_inner/replay per copy/resolve G.* x6 re-walks -> local g581 ref once per fn, handler/lambda lines excluded where present, order unchanged, identical verdicts/order, counter copyreshotnc part2h 74->76. No pass removed/merged/skipped, phase229/368-580 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase581_local.md.

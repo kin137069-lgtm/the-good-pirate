@@ -849,7 +849,7 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.cbcommithot_local_miss,
                (unsigned long long)st.ensureflushhot_local_nocopy,
                (unsigned long long)st.ensureflushhot_local_miss);
-        AC4Log(@"AC4CENSUS92 part=2h/9 presdirtyhotnc%llu/%llu ringalloc2hotnc%llu/%llu effclrhotnc%llu/%llu ccbindhotnc%llu/%llu csplanhotnc%llu/%llu dispatchhot2nc%llu/%llu applyhot2nc%llu/%llu recipehotnc%llu/%llu shmetahotnc%llu/%llu statshotnc%llu/%llu pipectx2hotnc%llu/%llu guard2hotnc%llu/%llu texcreate2hotnc%llu/%llu endcommit2hotnc%llu/%llu drawnotehotnc%llu/%llu renc2hotnc%llu/%llu pipecreatehotnc%llu/%llu pressrc2hotnc%llu/%llu wholegamehotnc%llu/%llu relmaphotnc%llu/%llu ensurecb2hotnc%llu/%llu pres2hot%llu/%llu reslookuphotnc%llu/%llu initshuthot%llu/%llu ringbind2hot%llu/%llu prebuild2hot%llu/%llu reckeyhotnc%llu/%llu statecachehotnc%llu/%llu pipearchivehotnc%llu/%llu clear2hotnc%llu/%llu tex13dstatehotnc%llu/%llu unmaphotnc%llu/%llu texreadhotnc%llu/%llu passphhotnc%llu/%llu ccupdhotnc%llu/%llu tailbindhotnc%llu/%llu census2gsplitnc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2h/9 presdirtyhotnc%llu/%llu ringalloc2hotnc%llu/%llu effclrhotnc%llu/%llu ccbindhotnc%llu/%llu csplanhotnc%llu/%llu dispatchhot2nc%llu/%llu applyhot2nc%llu/%llu recipehotnc%llu/%llu shmetahotnc%llu/%llu statshotnc%llu/%llu pipectx2hotnc%llu/%llu guard2hotnc%llu/%llu texcreate2hotnc%llu/%llu endcommit2hotnc%llu/%llu drawnotehotnc%llu/%llu renc2hotnc%llu/%llu pipecreatehotnc%llu/%llu pressrc2hotnc%llu/%llu wholegamehotnc%llu/%llu relmaphotnc%llu/%llu ensurecb2hotnc%llu/%llu pres2hot%llu/%llu reslookuphotnc%llu/%llu initshuthot%llu/%llu ringbind2hot%llu/%llu prebuild2hot%llu/%llu reckeyhotnc%llu/%llu statecachehotnc%llu/%llu pipearchivehotnc%llu/%llu clear2hotnc%llu/%llu tex13dstatehotnc%llu/%llu unmaphotnc%llu/%llu texreadhotnc%llu/%llu passphhotnc%llu/%llu ccupdhotnc%llu/%llu tailbindhotnc%llu/%llu census2gsplitnc%llu/%llu copyreshotnc%llu/%llu",
                (unsigned long long)st.presdirtyhot_local_nocopy,
                (unsigned long long)st.presdirtyhot_local_miss,
                (unsigned long long)st.ringalloc2hot_local_nocopy,
@@ -923,7 +923,9 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.tailbindhot_local_nocopy,
                (unsigned long long)st.tailbindhot_local_miss,
                (unsigned long long)st.census2gsplit_local_nocopy,
-               (unsigned long long)st.census2gsplit_local_miss);
+               (unsigned long long)st.census2gsplit_local_miss,
+               (unsigned long long)st.copyreshot_local_nocopy,
+               (unsigned long long)st.copyreshot_local_miss);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
