@@ -3293,6 +3293,15 @@ int main(void){
  /* phase410 VB Res no-copy */
  assert(ac4_metal_vb_res_nocopy(1)==1);
  assert(ac4_metal_vb_res_nocopy(0)==0);
+ /* phase411 VB-plan generation shortcut (code in
+  * phase410 commit, census/asserts completed here) */
+ assert(ac4_metal_vb_gen_hit(1,1,1,7,7,9,9)==1);
+ assert(ac4_metal_vb_gen_hit(0,1,1,7,7,9,9)==0);
+ assert(ac4_metal_vb_gen_hit(1,0,1,7,7,9,9)==0);
+ assert(ac4_metal_vb_gen_hit(1,1,0,7,7,9,9)==0);
+ assert(ac4_metal_vb_gen_hit(1,1,1,7,8,9,9)==0);
+ assert(ac4_metal_vb_gen_hit(1,1,1,7,7,9,10)==0);
+ assert(ac4_metal_vb_gen_hit(1,1,1,0,0,0,0)==1);
  /* phase409 PSO-plan generation shortcut */
  assert(ac4_metal_pso_gen_hit(1,1,1,1,7,7)==1);
  assert(ac4_metal_pso_gen_hit(0,1,1,1,7,7)==0);
