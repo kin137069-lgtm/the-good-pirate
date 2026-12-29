@@ -11683,6 +11683,10 @@ void ac4_metal_create_input_layout(Ac4MetalHandle h, uint32_t elem_count,
 }
 void ac4_metal_create_input_layout_elems(Ac4MetalHandle h,
     const Ac4InputElem *elems, uint32_t elem_count, uint32_t desc_fnv) {
+    auto &st517 = G.stats; /* phase517 */
+    if (ac4_metal_layouthot_local_nocopy(elems != nullptr))
+        st517.layouthot_local_nocopy++;
+    else st517.layouthot_local_miss++;
     AC4_LOCK();
     auto r = std::make_shared<Res>(); r->kind = RK_LAYOUT;
     r->elem_count = elem_count; r->desc_fnv = desc_fnv;
@@ -11690,13 +11694,13 @@ void ac4_metal_create_input_layout_elems(Ac4MetalHandle h,
         r->elems.assign(elems, elems + std::min(elem_count, 31u));
     /* Round19: resolve APPEND offsets once at create so
      * descriptor/need/recipes agree; census the layout. */
-    G.stats.layout_creates++;
-    G.stats.layout_elems += elem_count;
-    if (elem_count > 31) G.stats.layout_elem_gt31++;
+    st517.layout_creates++;
+    st517.layout_elems += elem_count;
+    if (elem_count > 31) st517.layout_elem_gt31++;
     /* phase472: elems data/size locals once. */
     auto *elems472 = r->elems.data();
     uint32_t nelems472 = (uint32_t)r->elems.size();
-    G.stats.layout_append += ac4_metal_resolve_append(
+    st517.layout_append += ac4_metal_resolve_append(
         elems472, nelems472);
     { int slot_class_seen[16]; for (int i=0;i<16;i++)
           slot_class_seen[i] = -1;
@@ -11709,13 +11713,13 @@ void ac4_metal_create_input_layout_elems(Ac4MetalHandle h,
         uint32_t sclass472 = e.slot_class;
         uint32_t step472 = e.step_rate;
         int fc = ac4_metal_vertex_format_class(e.format);
-        if (fc == 1) G.stats.layout_approx_fmt++;
-        else if (fc == 2) G.stats.layout_unknown_fmt++;
-        if (slot472 >= 16) G.stats.layout_slot_ge16++;
+        if (fc == 1) st517.layout_approx_fmt++;
+        else if (fc == 2) st517.layout_unknown_fmt++;
+        if (slot472 >= 16) st517.layout_slot_ge16++;
         if (sclass472 == 1) {
-            G.stats.layout_inst_elems++;
+            st517.layout_inst_elems++;
             r->layout_has_inst = true;
-            if (step472 > 1) G.stats.layout_step_gt1++;
+            if (step472 > 1) st517.layout_step_gt1++;
             if (step472 > step_max472)
                 step_max472 = step472; }
         if (slot472 < 16) {
@@ -11725,7 +11729,7 @@ void ac4_metal_create_input_layout_elems(Ac4MetalHandle h,
             slot_class_seen[slot472] = cls; }
       }
       r->layout_step_max = step_max472;
-      if (mixed) G.stats.layout_mixed_class++; }
+      if (mixed) st517.layout_mixed_class++; }
     note_res_replace(h, r); G.res[h] = r;
 }
 void ac4_metal_create_texture1d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
