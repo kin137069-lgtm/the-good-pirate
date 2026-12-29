@@ -3340,7 +3340,9 @@ void record_recipe(const Ac4PipelineKey &key, const BlendParsed *blend,
 MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
         const Ac4PipelineKey &key, const BlendParsed *blend, uint32_t sample_count,
         const VtxLayout *vl, int vtx_mode) { /* 0 exact 1 generic 2 none */
-    auto &st521 = G.stats; /* phase521 */
+    auto &g562 = G; /* phase562: refs once */
+    if (ac4_metal_pipecreatehot_local_nocopy(vl != nullptr)) g562.stats.pipecreatehot_local_nocopy++; else g562.stats.pipecreatehot_local_miss++;
+    auto &st521 = g562.stats; /* phase521 */
     if (ac4_metal_renderdeschot_local_nocopy(vl != nullptr))
         st521.renderdeschot_local_nocopy++;
     else st521.renderdeschot_local_miss++;
@@ -3406,8 +3408,8 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
                n * sizeof(Ac4InputElem));
         memcpy(&vd_key[1 + n * sizeof(Ac4InputElem)],
                vl->strides, sizeof vl->strides);
-        auto vd_it = G.vtx_desc_cache.find(vd_key);
-        if (vd_it != G.vtx_desc_cache.end()) {
+        auto vd_it = g562.vtx_desc_cache.find(vd_key);
+        if (vd_it != g562.vtx_desc_cache.end()) {
             st521.vtx_desc_hit++;
             d.vertexDescriptor = vd_it->second;
         } else {
@@ -3451,8 +3453,8 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
                 }
             }
         }
-        if (G.vtx_desc_cache.size() < 8192)
-            G.vtx_desc_cache[vd_key] = vd;
+        if (g562.vtx_desc_cache.size() < 8192)
+            g562.vtx_desc_cache[vd_key] = vd;
         d.vertexDescriptor = vd;
         }
     } else if (vtx_mode <= 1) {
@@ -3467,8 +3469,8 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             snprintf(vd_buf, sizeof vd_buf, "G%08x:%u",
                      key.vs_fnv, n);
             std::string vd_key(vd_buf);
-            auto vd_it = G.vtx_desc_cache.find(vd_key);
-            if (vd_it != G.vtx_desc_cache.end()) {
+            auto vd_it = g562.vtx_desc_cache.find(vd_key);
+            if (vd_it != g562.vtx_desc_cache.end()) {
                 st521.vtx_desc_hit++;
                 d.vertexDescriptor = vd_it->second;
             } else {
@@ -3509,14 +3511,14 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             auto *vd_lay457 = vd.layouts[30]; /* phase457 */
             vd_lay457.stride = std::min(2048u, std::max(16u, std::min(layout_elems,16u) * 16));
             vd_lay457.stepFunction = MTLVertexStepFunctionPerVertex;
-            if (G.vtx_desc_cache.size() < 8192)
-                G.vtx_desc_cache[vd_key] = vd;
+            if (g562.vtx_desc_cache.size() < 8192)
+                g562.vtx_desc_cache[vd_key] = vd;
             d.vertexDescriptor = vd;
             }
         }
     }
-    if (G.archive) {
-        if (@available(iOS 14.0, macOS 11.0, *)) d.binaryArchives = @[G.archive];
+    if (g562.archive) {
+        if (@available(iOS 14.0, macOS 11.0, *)) d.binaryArchives = @[g562.archive];
     }
     return d;
 }
@@ -3531,23 +3533,25 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
         id<MTLFunction> vs, id<MTLFunction> ps, const BlendParsed *blend,
         uint32_t sample_count, const VtxLayout *vl,
         bool sync_compile = false, bool from_bake = false) {
-    auto &st498 = G.stats; /* phase498 */
+    auto &g562 = G; /* phase562: refs once */
+    if (ac4_metal_pipecreatehot_local_nocopy(vs != nil)) g562.stats.pipecreatehot_local_nocopy++; else g562.stats.pipecreatehot_local_miss++;
+    auto &st498 = g562.stats; /* phase498 */
     if (ac4_metal_psohot_local_nocopy(vs != nil))
         st498.psohot_local_nocopy++;
     else st498.psohot_local_miss++;
     uint32_t vs_fnv498 = vs_fnv498, ps_fnv498 = ps_fnv498;
     uint32_t ds_fmt498 = ds_fmt498, rt0_fmt498 = rt0_fmt498;
-    G.pso_plan_valid = false; /* phase384: record/map state moves */
+    g562.pso_plan_valid = false; /* phase384: record/map state moves */
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
     record_pipeline_key(key, h); /* phase 29/379 */
-    auto it = G.pipelines.find(h);
-    if (it != G.pipelines.end() && it->second.rps) {
-        it->second.last_use = ++G.pipe_tick;
+    auto it = g562.pipelines.find(h);
+    if (it != g562.pipelines.end() && it->second.rps) {
+        it->second.last_use = ++g562.pipe_tick;
         st498.pipe_cache_hits++; /* phase83 */
         return it->second.rps;
     }
-    if (!G.device || !vs) return nil;
-    if (G.pipe_failed.count(h)) return nil;
+    if (!g562.device || !vs) return nil;
+    if (g562.pipe_failed.count(h)) return nil;
     (void)sync_compile; /* phase81: always sync, no async gameplay compile */
     st498.sync_pipe_compiles++;
     uint64_t pipe_t0 = mono_us_now(); (void)pipe_t0;
@@ -3564,7 +3568,7 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
                                                      vl, attempts[a].mode);
         NSError *err = nil;
         id<MTLRenderPipelineState> pso = nil;
-        @try { pso = [G.device newRenderPipelineStateWithDescriptor:d error:&err]; }
+        @try { pso = [g562.device newRenderPipelineStateWithDescriptor:d error:&err]; }
         @catch (NSException *e) {
             ac4_bake_log("render pipeline exception vs=%08x ps=%08x ds=%u rt0=%u %s %s",
                 vs_fnv498,ps_fnv498,ds_fmt498,rt0_fmt498,
@@ -3590,15 +3594,15 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
              * (generic descriptor under an exact recorded key
              * would serve wrong vertex layout, phase74). */
             if (!from_bake) {
-                PipeEntry e; e.rps = pso; e.last_use = ++G.pipe_tick;
-                G.pipelines[h] = e; evict_pipelines();
+                PipeEntry e; e.rps = pso; e.last_use = ++g562.pipe_tick;
+                g562.pipelines[h] = e; evict_pipelines();
                 record_recipe(key, blend, sample_count, vl, a); /* phase86 */
             }
             AC4Marker("[ac4-metal] stage render pipeline created "
                     "vs=%08x ps=%08x attempt=%d presents=%llu pipes=%zu\n",
                     vs_fnv498, ps_fnv498, a,
                     (unsigned long long)st498.presents,
-                    G.pipelines.size());
+                    g562.pipelines.size());
             if (a) logf_throttled("pipeline fallback used", (uint32_t)a, vs_fnv498);
             stat_time_add(st498.sync_pipe_us,
                           st498.sync_pipe_max_us,
@@ -3608,7 +3612,7 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
     }
     stat_time_add(st498.sync_pipe_us, st498.sync_pipe_max_us,
                   mono_us_now() - pipe_t0);
-    G.pipe_failed.insert(h); st498.pipe_failures++;
+    g562.pipe_failed.insert(h); st498.pipe_failures++;
     if (!st498.first_pipe_fail_vs && !st498.first_pipe_fail_ps) {
         st498.first_pipe_fail_vs = vs_fnv498; /* round7 */
         st498.first_pipe_fail_ps = ps_fnv498; }
@@ -3622,28 +3626,30 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
 }
 id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn,
         bool sync_compile = false) {
-    auto &st498 = G.stats; /* phase498 */
-    G.pso_plan_valid = false; /* phase384: record/map state moves */
+    auto &g562 = G; /* phase562: refs once */
+    if (ac4_metal_pipecreatehot_local_nocopy(fn != nil)) g562.stats.pipecreatehot_local_nocopy++; else g562.stats.pipecreatehot_local_miss++;
+    auto &st498 = g562.stats; /* phase498 */
+    g562.pso_plan_valid = false; /* phase384: record/map state moves */
     Ac4PipelineKey key{}; key.cs_fnv = cs_fnv;
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
     record_pipeline_key(key, h); /* phase 29/379 */
-    auto it = G.pipelines.find(h);
-    if (it != G.pipelines.end() && it->second.cps) {
-        it->second.last_use = ++G.pipe_tick; return it->second.cps;
+    auto it = g562.pipelines.find(h);
+    if (it != g562.pipelines.end() && it->second.cps) {
+        it->second.last_use = ++g562.pipe_tick; return it->second.cps;
     }
-    if (!G.device || !fn) return nil;
-    if (G.pipe_failed.count(h)) return nil;
+    if (!g562.device || !fn) return nil;
+    if (g562.pipe_failed.count(h)) return nil;
     (void)sync_compile; st498.sync_pipe_compiles++;
     uint64_t pipe_t0 = mono_us_now();
     AC4Marker("[ac4-metal] stage new compute pipeline cs=%08x presents=%llu\n", cs_fnv, (unsigned long long)st498.presents);
     MTLComputePipelineDescriptor *d = [[MTLComputePipelineDescriptor alloc] init];
     d.computeFunction = fn;
-    if (G.archive) {
-        if (@available(iOS 14.0, macOS 11.0, *)) d.binaryArchives = @[G.archive];
+    if (g562.archive) {
+        if (@available(iOS 14.0, macOS 11.0, *)) d.binaryArchives = @[g562.archive];
     }
     NSError *err = nil;
     id<MTLComputePipelineState> pso = nil;
-    @try { pso = [G.device newComputePipelineStateWithDescriptor:d options:0 reflection:nil error:&err]; }
+    @try { pso = [g562.device newComputePipelineStateWithDescriptor:d options:0 reflection:nil error:&err]; }
     @catch (NSException *e) {
         ac4_bake_log("compute pipeline exception cs=%08x %s %s",cs_fnv,e.name.UTF8String,e.reason.UTF8String);
         pso = nil;
@@ -3651,7 +3657,7 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
     if (!pso && err) ac4_bake_log("compute pipeline error cs=%08x err=%s",cs_fnv,err.localizedDescription.UTF8String);
     stat_time_add(st498.sync_pipe_us, st498.sync_pipe_max_us,
                   mono_us_now() - pipe_t0);
-    if (!pso) { G.pipe_failed.insert(h); st498.pipe_failures++;
+    if (!pso) { g562.pipe_failed.insert(h); st498.pipe_failures++;
         if (!st498.first_pipe_fail_vs && !st498.first_pipe_fail_ps)
             st498.first_pipe_fail_ps = cs_fnv; /* round7 cs fail */
         AC4Marker("[ac4-metal] stage compute pipeline FAILED "
@@ -3662,8 +3668,8 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
             "presents=%llu\n", cs_fnv,
             (unsigned long long)st498.presents);
     archive_add_compute(d);
-    PipeEntry e; e.cps = pso; e.last_use = ++G.pipe_tick;
-    G.pipelines[h] = e; evict_pipelines();
+    PipeEntry e; e.cps = pso; e.last_use = ++g562.pipe_tick;
+    g562.pipelines[h] = e; evict_pipelines();
     return pso;
 }
 

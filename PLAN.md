@@ -3054,3 +3054,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 561 local (2026-12-29) - HARDER ensure-render-encoder + pass-matches remaining hot locals, NO IPA
 - ensure_render_encoder/pass_matches remaining per pass (phase229 dc verdict logic untouched, only G. alias) G.* x54 re-walks -> local g561 ref once per fn, handler lines excluded where present. Identical verdicts/order, counter renc2hotnc part2g 102->104. No pass removed/merged/skipped, phase229/368-560 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase561_local.md.
+
+## Phase 562 local (2026-12-29) - HARDER render-desc/render+compute-pipeline remaining cache/device/archive hot locals, NO IPA
+- render_desc/render_pipeline/compute_pipeline per pipeline create remaining G.* x36 re-walks -> local g562 ref once per fn, no handler/lambda in scope, compile/cache order unchanged, identical verdicts/order, counter pipecreatehotnc part2g 104->106. No pass removed/merged/skipped, phase229/368-561 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase562_local.md.
