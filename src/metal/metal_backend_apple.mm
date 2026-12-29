@@ -7061,14 +7061,18 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
             (guest_len - guest_off)/isz);
         if (!indices) return;
         bool strip_top = (c.topology == 5 || c.topology == 3);
+        bool ib_priv461 = ib.storageMode == MTLStorageModePrivate;
+        void *ib_contents461 = ib_priv461 ? nullptr : ib.contents;
+        if (ac4_metal_buf_prop_local_nocopy(ib != nil))
+            G.stats.buf_prop_local_nocopy++; /* phase461 */
+        else G.stats.buf_prop_local_miss++;
         bool ib_has_cut = false, ib_span_known = false;
         { /* phase103 scan + phase105 cache: 1.03 rescanned
            * 303M indices (65M in one 10s interval) plus a
            * second strip-cut pass, every draw every frame.
            * One merged pass, cached per IB content gen;
            * exact same mn/mx/has_cut guard result. */
-          if (ib.storageMode != MTLStorageModePrivate &&
-              ib.contents) {
+          if (!ib_priv461 && ib_contents461) {
               /* phase408: ibr already the exact owner
                * identity; only a null owner re-resolves
                * via the exact prior buf_of local. */
@@ -7144,7 +7148,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                   G.stats.ib_span_saved += indices;
               } else {
                   const uint8_t *src =
-                      (const uint8_t *)ib.contents + off;
+                      (const uint8_t *)ib_contents461 + off;
                   uint32_t cut = isz == 2 ? 0xffffu : 0xffffffffu;
                   for (uint32_t i = 0; i < indices; i++) {
                       uint32_t v = isz == 2
@@ -7194,27 +7198,27 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         if (!G.stats.draw_indexed) {
             AC4Marker("[ac4-metal] stage first indexed encode "
                     "indices=%u off=%lu ib_len=%lu presents=%llu\n",
-                    indices, (unsigned long)off, (unsigned long)ib.length,
+                    indices, (unsigned long)off, (unsigned long)iblen454,
                     (unsigned long long)G.stats.presents); }
         G.stats.indices_total += (uint64_t)indices * instances; /* phase86 */
         /* Round8 strip-cut: Metal has no primitive restart, a
          * 0xFFFF/0xFFFFFFFF cut index drew connecting garbage
          * triangles. Scan shared IB, split into runs. Private
          * IB / huge strip: count only, exact prior draw. */
-        bool strip = (c.topology == 5 || c.topology == 3);
+        bool strip = strip_top; /* phase461: same expr */
         uint32_t ranges_stack[2*AC4_STRIP_RANGE_STACK_CAP];
         std::vector<uint32_t> ranges_heap;
         const uint32_t *ranges = nullptr; size_t ranges_n = 0;
         if (strip && indices > (1u<<20)) G.stats.strip_huge++;
-        if (strip && ib.storageMode != MTLStorageModePrivate &&
-            ib.contents && indices <= (1u<<20)) {
+        if (strip && !ib_priv461 &&
+            ib_contents461 && indices <= (1u<<20)) {
             /* Round14: scan in place first. Round8 allocated
              * + copied the whole index run on every strip
              * draw even when no cut existed; clean strips now
              * cost one read pass, no alloc/copy, and encode
              * the exact prior single draw. Only a real cut
              * builds ranges (same helper, same splits). */
-            const uint8_t *src = (const uint8_t *)ib.contents + off;
+            const uint8_t *src = (const uint8_t *)ib_contents461 + off;
             uint32_t cut = isz == 2 ? 0xffffu : 0xffffffffu;
             /* phase105: has_cut from the merged cached span
              * pass above (strip_top == strip here); the old
@@ -7690,10 +7694,12 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                 const CbBind &b2 = c.cb[AC4_STAGE_CS][2];
                 NSUInteger off2 = 0;
                 id<MTLBuffer> buf2 = b2.h ? cb_latest(b2, &off2) : nil;
-                if (buf2 && buf2.storageMode != MTLStorageModePrivate &&
-                    buf2.contents && off2 + 27*16 + 4 <= buf2.length) {
+                void *buf2_c461 = (buf2 &&
+                    buf2.storageMode != MTLStorageModePrivate)
+                    ? buf2.contents : nullptr;
+                if (buf2_c461 && off2 + 27*16 + 4 <= buf2.length) {
                     int32_t v; memcpy(&v,
-                        (const char *)buf2.contents + off2 + 27*16, 4);
+                        (const char *)buf2_c461 + off2 + 27*16, 4);
                     G.stats.last_rain_cb2_loop = v;
                 }
             }
@@ -8319,9 +8325,12 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         int64_t loopv = -999999;
         const CbBind &b2 = c.cb[AC4_STAGE_CS][2];
         NSUInteger off2 = 0; id<MTLBuffer> buf2 = b2.h ? cb_latest(b2, &off2) : nil;
-        if (buf2 && buf2.storageMode != MTLStorageModePrivate &&
-            buf2.contents && off2 + 17*16 + 16 <= buf2.length) {
-            int32_t v; memcpy(&v, (const char *)buf2.contents + off2 + 17*16 + 12, 4);
+        void *buf2_c461 = (buf2 &&
+            buf2.storageMode != MTLStorageModePrivate)
+            ? buf2.contents : nullptr;
+        NSUInteger buf2_len461 = buf2 ? buf2.length : 0;
+        if (buf2_c461 && off2 + 17*16 + 16 <= buf2_len461) {
+            int32_t v; memcpy(&v, (const char *)buf2_c461 + off2 + 17*16 + 12, 4);
             loopv = v;
         }
         G.stats.last_fog_cb2_loop = loopv;
@@ -8331,7 +8340,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                     "cb2off=%lu cb2len=%lu loop=%lld presents=%llu\n",
                     cs->fnv, fu ? "tex3d" : (c.cs_uav[0] ? "wrong" : "missing"),
                     b2.h, (unsigned long)off2,
-                    (unsigned long)(buf2 ? buf2.length : 0),
+                    (unsigned long)buf2_len461,
                     (long long)loopv,
                     (unsigned long long)G.stats.presents);
     }
@@ -11935,9 +11944,11 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
             Global::PendingMap pm; pm.h = res; pm.bytes = bytes;
             pm.preserve = true;
             G.pending_maps[res] = pm;
-            if (owner->ring_valid && owner->ring_buf &&
-                owner->ring_buf.contents)
-                return (uint8_t *)owner->ring_buf.contents +
+            void *ring_c461 = (owner->ring_valid &&
+                owner->ring_buf) ? owner->ring_buf.contents
+                                 : nullptr;
+            if (ring_c461)
+                return (uint8_t *)ring_c461 +
                        owner->ring_offset;
             return b.contents;
         }
@@ -11978,8 +11989,11 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
             ac4_metal_map_rename(bind, map_type, bytes)) {
             id<MTLBuffer> sb = nil; uint32_t soff = 0, sseg = 0;
             bool is_seg = false;
-            if (alloc_ring_slice(bytes, &sb, &soff, &sseg, &is_seg) &&
-                sb && sb.contents) {
+            bool sb_ok461 = alloc_ring_slice(bytes, &sb, &soff,
+                                             &sseg, &is_seg);
+            void *sb_c461 = (sb_ok461 && sb) ? sb.contents
+                                             : nullptr;
+            if (sb_c461) {
                 Global::PendingMap pm; pm.h = res; pm.offset = soff;
                 pm.bytes = bytes; pm.ring = is_seg; pm.seg = sseg;
                 if (!is_seg) pm.ovf = sb;
@@ -11989,7 +12003,7 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
                     if (bind & 0x1u) G.stats.dyn_discard_vb++;
                     else G.stats.dyn_discard_ib++;
                 }
-                return (uint8_t *)sb.contents + soff;
+                return (uint8_t *)sb_c461 + soff;
             }
             G.stats.ring_backing_maps++;
             logf_throttled("CB ring full; mapping backing store", res, bytes);
@@ -12005,21 +12019,28 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
                 G.gpu_ms_last.load())) {
             id<MTLBuffer> sb = nil; uint32_t soff = 0, sseg = 0;
             bool is_seg = false;
-            if (alloc_ring_slice(bytes, &sb, &soff, &sseg, &is_seg) &&
-                sb && sb.contents) {
+            bool sb_ok461 = alloc_ring_slice(bytes, &sb, &soff,
+                                             &sseg, &is_seg);
+            void *sb_c461 = (sb_ok461 && sb) ? sb.contents
+                                             : nullptr;
+            if (sb_c461) {
                 const uint8_t *src = (const uint8_t *)b.contents;
                 NSUInteger src_len = b.length;
-                if (owner->ring_valid && owner->ring_buf &&
-                    owner->ring_buf.contents) {
-                    src = (const uint8_t *)owner->ring_buf.contents +
+                void *ring_c461 = (owner->ring_valid &&
+                    owner->ring_buf) ? owner->ring_buf.contents
+                                     : nullptr;
+                if (ring_c461) {
+                    NSUInteger ring_len461 =
+                        owner->ring_buf.length;
+                    src = (const uint8_t *)ring_c461 +
                           owner->ring_offset;
-                    src_len = owner->ring_buf.length >
+                    src_len = ring_len461 >
                               owner->ring_offset
-                        ? owner->ring_buf.length - owner->ring_offset
+                        ? ring_len461 - owner->ring_offset
                         : 0;
                 }
                 if (src && src_len)
-                    memcpy((uint8_t *)sb.contents + soff, src,
+                    memcpy((uint8_t *)sb_c461 + soff, src,
                            std::min<NSUInteger>(bytes, src_len));
                 Global::PendingMap pm; pm.h = res; pm.offset = soff;
                 pm.bytes = bytes; pm.ring = is_seg; pm.seg = sseg;
@@ -12028,7 +12049,7 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
                 G.stats.map_rename_bytes += bytes; /* phase231 */
                 G.stats.noov_rename_lag++;
                 G.stats.noov_rename_bytes += bytes;
-                return (uint8_t *)sb.contents + soff;
+                return (uint8_t *)sb_c461 + soff;
             }
             G.stats.noov_backing_lag++;
         } else if ((bind & 0x3u) && !(bind & 0x8cu) &&
@@ -12043,14 +12064,18 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
         /* Phase102: latest contents may live in a renamed
          * slice; a partial backing Map must start from them,
          * not the stale backing store. */
-        if (owner->ring_valid && owner->ring_buf &&
-            owner->ring_buf.contents && b.contents &&
+        void *ring_c461 = (owner->ring_valid &&
+            owner->ring_buf) ? owner->ring_buf.contents
+                             : nullptr;
+        void *b_c461 = ring_c461 ? b.contents : nullptr;
+        if (ring_c461 && b_c461 &&
             owner->ring_buf != b) {
-            NSUInteger avail = owner->ring_buf.length >
+            NSUInteger ring_len461 = owner->ring_buf.length;
+            NSUInteger avail = ring_len461 >
                                owner->ring_offset
-                ? owner->ring_buf.length - owner->ring_offset : 0;
-            memcpy(b.contents,
-                   (const uint8_t *)owner->ring_buf.contents +
+                ? ring_len461 - owner->ring_offset : 0;
+            memcpy(b_c461,
+                   (const uint8_t *)ring_c461 +
                        owner->ring_offset,
                    std::min<NSUInteger>(
                        std::min<NSUInteger>(bytes, avail),
@@ -12211,26 +12236,30 @@ size_t ac4_metal_readback_data(Ac4MetalHandle res, uint32_t sub,
     if (!dst || !bytes) return 0;
     Res *owner; id<MTLBuffer> b = map_buf_raw(res, &owner); /*451*/
     if (b) {
+        NSUInteger b_len461 = b.length; /* phase461 */
         size_t n = std::min(bytes, (size_t)((owner &&
             owner->bdesc.byte_width) /*451 leaf guest*/
             ? std::min<NSUInteger>(
-                  owner->bdesc.byte_width, b.length)
-            : b.length));
+                  owner->bdesc.byte_width, b_len461)
+            : b_len461));
         /* Round14: latest contents may live in a ring slice;
          * backing readback returned stale zeros for CBs. */
-        if (owner && owner->ring_valid && owner->ring_buf &&
-            owner->ring_buf.contents)
-            memcpy(dst, (const uint8_t *)owner->ring_buf.contents +
+        void *ring_c461 = (owner && owner->ring_valid &&
+            owner->ring_buf) ? owner->ring_buf.contents
+                             : nullptr;
+        if (ring_c461)
+            memcpy(dst, (const uint8_t *)ring_c461 +
                    owner->ring_offset, n);
         else memcpy(dst, b.contents, n);
         if (row_pitch) *row_pitch = (uint32_t)n;
         return n;
     }
     id<MTLTexture> t = map_tex_raw(res, &owner); /*451*/
+    uint32_t t_fmt461 = t ? (uint32_t)t.pixelFormat : 0;
     if (t && owner && owner->kind == RK_TEXTURE &&
         t.storageMode == MTLStorageModeShared && t.sampleCount == 1 &&
-        !is_depth_fmt((uint32_t)t.pixelFormat) &&
-        !is_astc_fmt((uint32_t)t.pixelFormat)) {
+        !is_depth_fmt(t_fmt461) &&
+        !is_astc_fmt(t_fmt461)) {
         uint32_t mip, slice; sub_mip_slice(owner, t, sub, &mip, &slice); /*451*/
         /* Phase134: readback was the last subresource path
          * without a range check (update/copyRegion/resolve
@@ -12249,7 +12278,7 @@ size_t ac4_metal_readback_data(Ac4MetalHandle res, uint32_t sub,
             return 0; }
         NSUInteger w = std::max<NSUInteger>(1, t.width >> mip);
         NSUInteger h = std::max<NSUInteger>(1, t.height >> mip);
-        NSUInteger pitch = w * bpp_for_mtl((uint32_t)t.pixelFormat);
+        NSUInteger pitch = w * bpp_for_mtl(t_fmt461);
         if (pitch * h > bytes) return 0;
         @try {
             [t getBytes:dst bytesPerRow:pitch

@@ -2745,3 +2745,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 460 local (2026-12-29) - HARDER tex prop locals, NO IPA
 - tex_slice_count/copy/copyRegion/genmips/clear_uav/update/tex->buf property+bpp re-reads -> locals once, identical verdicts/extents, counter texpropnc part2e 40->42. Tasked 456, parallel 456-459 landed, renumbered. No pass removed, phase229/368-459 guarded. Host PASS incl 3 asserts, census 2e42, shim 80=baseline, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase460_local.md.
+
+## Phase 461 local (2026-12-29) - HARDER buffer prop locals, NO IPA
+- IB storage/contents span+strip, buf2 rain/fog, Map ring/sb contents/length, readback length/ring/fmt re-reads -> locals once, identical verdicts/bytes, counter bufpropnc part2e 42->44. No pass removed, phase229/368-460 guarded. Host PASS incl 3 asserts, census 2e44, shim 79 zero new, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase461_local.md.

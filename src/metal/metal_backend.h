@@ -1637,6 +1637,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase460: texprop locals */
                  uint64_t tex_prop_local_nocopy,
                           tex_prop_local_miss;
+                 /* phase461: bufprop locals */
+                 uint64_t buf_prop_local_nocopy,
+                          buf_prop_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6361,6 +6364,19 @@ static inline int ac4_metal_region_fmt_local_nocopy(
  * tex->buf st.textureType 2x. Locals once,
  * identical verdicts/extents/counts. */
 static inline int ac4_metal_tex_prop_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase461 HARDER buffer contents/storage locals:
+ * indexed draw ib.storageMode+contents read in
+ * span block and again in strip block, contents
+ * again per src, strip_top expr recomputed,
+ * ib.length in first-draw marker; rain/fog buf2
+ * contents 2x + length 2x; Map read/rename/noov/
+ * backing ring+sb contents/length 2-3x each
+ * (Map ~883k host); readback b.length 2x, ring
+ * contents 2x, t.pixelFormat 3x. Locals once,
+ * identical verdicts/bytes/pointers. */
+static inline int ac4_metal_buf_prop_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
