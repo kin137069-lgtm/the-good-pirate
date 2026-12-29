@@ -2100,3 +2100,6 @@ HARDER batch, NO IPA: alias map insert_or_assign (res + ctx alias), counter alia
 
 ## Phase 689 local status (2026-12-29)
 HARDER batch, NO IPA: dc unused-streak reset insert_or_assign (stencil+depth), counter streakresethotnc census. No pass removed/merged/skipped, phase229/368-688 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase689_local.md.
+
+## Phase 690 local status (2026-12-29)
+HARDER batch, NO IPA: clear-rtv insert_or_assign (clearRTV + clearUAV tex), counter clrrtvinserthotnc census. No pass removed/merged/skipped, phase229/368-689 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase690_local.md.

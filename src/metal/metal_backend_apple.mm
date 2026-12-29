@@ -9750,8 +9750,7 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
         else st523.clear_key_miss++;
         key = clear_key_of_res(rtv, clr_r);
     } else key = clear_key_of(rtv); /* round8 */
-    clear_gen545++; clear_rtv545[key] = {(double)cr481, (double)cg481,
-                        (double)cb481, (double)ca481};
+    clear_gen545++; if (ac4_metal_clrrtvinserthot_local_nocopy(ac4_metal_clear_rtv_key_present(key))) st481.clrrtvinserthot_local_nocopy++; else st481.clrrtvinserthot_local_miss++; clear_rtv545.insert_or_assign(key, std::array<double,4>{(double)cr481, (double)cg481, (double)cb481, (double)ca481}); /*690*/
     bool in_pass = false;
     auto renc481 = g574.renc; uint32_t pnrtv481 = g574.pass_nrtv; /*481*/
     if (renc481) for (uint32_t i = 0; i < pnrtv481 && i < 8; i++)
@@ -10381,7 +10380,7 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
         if (ac4_metal_clear_key_nocopy(clr_r != nullptr))
             st523.clear_key_nocopy++;
         else st523.clear_key_miss++;
-        g574.clear_gen++; g574.clear_rtv[clear_key_of_res(uav, clr_r)] = {f[0], f[1], f[2], f[3]};
+        uint64_t clr_key690 = clear_key_of_res(uav, clr_r); g574.clear_gen++; if (ac4_metal_clrrtvinserthot_local_nocopy(ac4_metal_clear_rtv_key_present(clr_key690))) st523.clrrtvinserthot_local_nocopy++; else st523.clrrtvinserthot_local_miss++; g574.clear_rtv.insert_or_assign(clr_key690, std::array<double,4>{f[0], f[1], f[2], f[3]}); /*690*/
         if (g574.skip_encode) { /* phase112 */
             st523.skip_clear_pended++; return; }
         end_encoders(); ensure_render_encoder(saved, effective_rt(saved)); end_encoders();
