@@ -9778,8 +9778,7 @@ void impl_clear_dsv(Ctx &c, Ac4MetalHandle dsv, uint32_t flags, float depth, uin
     if (ac4_metal_clear2hot_local_nocopy(1)) g574.stats.clear2hot_local_nocopy++; else g574.stats.clear2hot_local_miss++;
     auto &st481 = g574.stats; /*481*/
     uint64_t key = clear_key_of(dsv); /* round8 */
-    clear_gen545++; clear_dsv545[key] = {depth, (float)stencil,
-                        (float)(flags ? flags : 3u)};
+    clear_gen545++; if (ac4_metal_clrdsvinserthot_local_nocopy(ac4_metal_clear_dsv_key_present(key))) st481.clrdsvinserthot_local_nocopy++; else st481.clrdsvinserthot_local_miss++; clear_dsv545.insert_or_assign(key, std::array<float,3>{depth, (float)stencil, (float)(flags ? flags : 3u)}); /*691*/
     Ac4MetalHandle pdsv481 = g574.pass_dsv; /*481*/
     bool in_pass = g574.renc && pdsv481 &&
                    clear_key_of(pdsv481) == key;

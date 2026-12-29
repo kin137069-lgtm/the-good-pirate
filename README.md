@@ -2103,3 +2103,6 @@ HARDER batch, NO IPA: dc unused-streak reset insert_or_assign (stencil+depth), c
 
 ## Phase 690 local status (2026-12-29)
 HARDER batch, NO IPA: clear-rtv insert_or_assign (clearRTV + clearUAV tex), counter clrrtvinserthotnc census. No pass removed/merged/skipped, phase229/368-689 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase690_local.md.
+
+## Phase 691 local status (2026-12-29)
+HARDER batch, NO IPA: clear-dsv insert_or_assign (clearDSV), counter clrdsvinserthotnc census. No pass removed/merged/skipped, phase229/368-690 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase691_local.md.
