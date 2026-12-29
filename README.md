@@ -2181,3 +2181,6 @@ HARDER batch, NO IPA: release erase empty-skip, counter relerasehot census. No p
 
 ## Phase 716 local status (2026-12-29)
 HARDER batch, NO IPA: clear-flush erase empty-skip, counter clrflusherasehot census. No pass removed/merged/skipped, phase229/368-715 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase716_local.md.
+
+## Phase 717 local status (2026-12-29)
+HARDER batch, NO IPA: shader slot-vector clear empty-skip, counter slotclearhot census. No pass removed/merged/skipped, phase229/368-716 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase717_local.md.

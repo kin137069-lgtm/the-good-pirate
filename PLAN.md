@@ -3525,3 +3525,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 716 local (2026-12-29) - HARDER clear-flush erase empty-skip, NO IPA
 - pending-clear flush ran clear_rtv/clear_dsv key erase hash lookup at all 6 drop/pass sites even when the pending map was empty (empty erase exactly 0, dropped/pass counts unchanged) -> empty check first via header verdict at all 6 sites, identical clear/drop/pass verdicts. Identical verdicts/order, counter clrflusherasehot census part2k. No pass removed/merged/skipped, phase229/368-715 guarded, zero undos stay undone. Host PASS incl asserts, census part2k fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase716_local.md.
+
+## Phase 717 local (2026-12-29) - HARDER shader slot-vector clear empty-skip, NO IPA
+- shader load cleared all 6 class slot vectors per shader even when a vector was already empty (empty clear exactly no-op, slot refill unchanged) -> empty check first via header verdict at all 6 clears, identical slot/class/placeholder verdicts. Identical verdicts/order, counter slotclearhot census part2k. No pass removed/merged/skipped, phase229/368-716 guarded, zero undos stay undone. Host PASS incl asserts, census part2k fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase717_local.md.

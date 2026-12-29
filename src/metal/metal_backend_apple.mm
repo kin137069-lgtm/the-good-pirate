@@ -2966,10 +2966,11 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
              * depth slot is a Metal validation-abort class, newly
              * reachable now that sample_compare shaders compile. */
             r->class_mask_valid = false; /* phase376 */
-            r->depth_tex_slots.clear(); r->cmp_sampler_slots.clear();
-            r->tex3d_tex_slots.clear(); /* phase76 */
-            r->ms_tex_slots.clear(); r->cube_tex_slots.clear();
-            r->array_tex_slots.clear(); /* phase77 */
+            if (ac4_metal_slotclearhot_local_nocopy(1)) st526.slotclearhot_local_nocopy++; else st526.slotclearhot_local_miss++; /*717*/
+            if (ac4_metal_slot_clear_maybe(r->depth_tex_slots.empty() ? 1 : 0)) r->depth_tex_slots.clear(); if (ac4_metal_slot_clear_maybe(r->cmp_sampler_slots.empty() ? 1 : 0)) r->cmp_sampler_slots.clear();
+            if (ac4_metal_slot_clear_maybe(r->tex3d_tex_slots.empty() ? 1 : 0)) r->tex3d_tex_slots.clear(); /* phase76 */
+            if (ac4_metal_slot_clear_maybe(r->ms_tex_slots.empty() ? 1 : 0)) r->ms_tex_slots.clear(); if (ac4_metal_slot_clear_maybe(r->cube_tex_slots.empty() ? 1 : 0)) r->cube_tex_slots.clear();
+            if (ac4_metal_slot_clear_maybe(r->array_tex_slots.empty() ? 1 : 0)) r->array_tex_slots.clear(); /* phase77 */
             const char *srcp643 = src.c_str();
             const size_t srcn643 = src.size(); /*643 locals*/
             if (ac4_metal_srclocalshot_local_nocopy(1)) g573.stats.srclocalshot_local_nocopy++; else g573.stats.srclocalshot_local_miss++;
