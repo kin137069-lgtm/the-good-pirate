@@ -3579,3 +3579,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 734 local (2026-12-29) - HARDER make-cmd handles resize+memcpy, NO IPA
 - make_cmd copied handles via vector assign on a fresh Cmd (resize+memcpy writes the same handles in the same order, identical command verdicts) -> resize+memcpy via header verdict, identical make-cmd verdicts. Identical verdicts/order, counter cmdhshot census part2l. No pass removed/merged/skipped, phase229/368-733 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (98), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase734_local.md.
+
+## Phase 735 local (2026-12-29) - HARDER cs-prev assign resize+memcpy, NO IPA
+- cs hazard prev-UAV list updated via vector assign (resize+memcpy writes the same handles at the same size reusing capacity, identical hazard verdicts) -> resize+memcpy via header verdict, identical cs-hazard verdicts. Identical verdicts/order, counter csprevcpyhot census part2l. No pass removed/merged/skipped, phase229/368-734 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (100), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase735_local.md.
