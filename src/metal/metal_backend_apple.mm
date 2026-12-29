@@ -14422,6 +14422,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
     if (ac4_metal_wgindexhot_local_nocopy(progress != nullptr)) g564.stats.wgindexhot_local_nocopy++; else g564.stats.wgindexhot_local_miss++; /*603*/
     if (ac4_metal_wgfilehot_local_nocopy(progress != nullptr)) g564.stats.wgfilehot_local_nocopy++; else g564.stats.wgfilehot_local_miss++; /*620*/
     if (ac4_metal_progreadhot_local_nocopy(progress != nullptr)) g564.stats.progreadhot_local_nocopy++; else g564.stats.progreadhot_local_miss++; /*621*/
+    if (ac4_metal_wgstatehot_local_nocopy(progress != nullptr)) g564.stats.wgstatehot_local_nocopy++; else g564.stats.wgstatehot_local_miss++; /*623*/
     if (ac4_metal_progtmphot_local_nocopy(progress != nullptr)) g564.stats.progtmphot_local_nocopy++; else g564.stats.progtmphot_local_miss++; /*611*/
     auto &st524 = g564.stats; /* phase524 */
     if (!g564.inited || !g564.device) return 0;
@@ -14659,23 +14660,22 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
     uint32_t states = 0;
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
       (void)pass_desc_template();
+      std::vector<uint32_t> dw623 = {1, 0, 1, 0, /*623 reused*/
+          0xff, 0xff, 1, 1, 1, 8, 1, 1, 1, 8};
       for (uint32_t func = 1; func <= 8; func++)
         for (uint32_t write = 0; write <= 1; write++)
           for (uint32_t sten = 0; sten <= 1; sten++) {
-              std::vector<uint32_t> dw = {1, write, func, sten,
-                  0xff, 0xff, 1, 1, 1, 8, 1, 1, 1, 8};
-              if (cached_depth_state(dw)) states++;
+              dw623[1] = write; dw623[2] = func; dw623[3] = sten;
+              if (cached_depth_state(dw623)) states++;
           }
       const uint32_t filters[] = {0x00, 0x01, 0x04, 0x05, 0x10,
                                   0x11, 0x14, 0x15, 0x55, 0x95};
+      std::vector<uint32_t> sw623(13, 0); /*623 reused*/
+      sw623[5] = 1; sw623[6] = 2; sw623[12] = 0x447a0000u;
       for (uint32_t f : filters)
         for (uint32_t addr = 1; addr <= 5; addr++) {
-            std::vector<uint32_t> sw(13, 0);
-            sw[0] = f; sw[1] = sw[2] = sw[3] = addr;
-            sw[5] = 1; sw[6] = 2;
-            uint32_t mx = 0x447a0000u; /* 1000.0f */
-            memcpy(&sw[12], &mx, 4);
-            if (cached_sampler_state(sw)) states++;
+            sw623[0] = f; sw623[1] = sw623[2] = sw623[3] = addr;
+            if (cached_sampler_state(sw623)) states++;
         }
     }
     if (progress) progress(1.0f, ctx);

@@ -3240,3 +3240,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 622 local (2026-12-29) - HARDER build identity FNV pointer walk, NO IPA
 - build-all identity folded every MSL name (14194) by index loop and the manifest by range-for iterator -> raw pointer/end walks, identical FNV byte order, identity and resume verdict. Identical verdicts/order, counter identfnvhotnc census part2i 84->86. No pass removed/merged/skipped, phase229/368-621 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase622_local.md.
+
+## Phase 623 local (2026-12-29) - HARDER whole-game state grid word vector reuse, NO IPA
+- whole-game state grid heap-allocated a fresh depth word vector per combo (32) and sampler word vector per combo (50) -> one reused vector each with only the varying words rewritten, identical words, states built and count. Identical verdicts/order, counter wgstatehotnc census part2i 86->88. No pass removed/merged/skipped, phase229/368-622 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase623_local.md.
