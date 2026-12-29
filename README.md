@@ -1494,3 +1494,6 @@ HARDER batch, NO IPA: class-mask/class-bind locals, counter classbindnc part2e. 
 
 ## Phase 490 local status (2026-12-29)
 HARDER batch, NO IPA: res-cache/tex-buf walk locals, counter rescachenc part2e. No pass removed/merged/skipped, phase229/368-489 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase490_local.md.
+
+## Phase 491 local status (2026-12-29)
+HARDER batch, NO IPA: shader-meta/fnv publish locals, counter shmetanc part2e. No pass removed/merged/skipped, phase229/368-490 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase491_local.md.

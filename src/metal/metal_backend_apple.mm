@@ -2695,21 +2695,28 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
     auto it = G.fn_by_fnv.find(fnv);
     if (it != G.fn_by_fnv.end()) return it->second;
     if (G.fn_by_fnv.size() > 8192) G.fn_by_fnv.clear(); /* phase81: keep slot metadata */
-    G.fn_by_fnv[fnv] = r->fn; G.tg_by_fnv[fnv] = {r->tg[0], r->tg[1], r->tg[2]};
-    G.fn_is_placeholder[fnv] = r->placeholder;
-    G.depth_slots_by_fnv[fnv] = r->depth_tex_slots;
-    G.cmp_slots_by_fnv[fnv] = r->cmp_sampler_slots;
-    G.tex3d_slots_by_fnv[fnv] = r->tex3d_tex_slots;
-    G.ms_slots_by_fnv[fnv] = r->ms_tex_slots;
-    G.cube_slots_by_fnv[fnv] = r->cube_tex_slots;
-    G.array_slots_by_fnv[fnv] = r->array_tex_slots;
-    G.lens_by_fnv[fnv] = r->buf_lens;
-    G.count_by_fnv[fnv] = r->bufinfo_slot;
-    G.slot_masks_by_fnv[fnv] = {r->slot_buf_mask, r->slot_tex_mask,
-        r->slot_samp_mask, r->slots_parsed ? 1u : 0u}; /* phase93 */
-    G.class_by_fnv[fnv] = r->class_flags |
-        (r->color_outputs << 8); /* round16 */
-    return r->fn;
+    /* phase491: r fields once per publish. */
+    Res *rp491 = r.get();
+    if (ac4_metal_shmeta_local_nocopy(rp491->fn != nil))
+        G.stats.shmeta_local_nocopy++;
+    else G.stats.shmeta_local_miss++;
+    id<MTLFunction> fn491 = rp491->fn;
+    G.fn_by_fnv[fnv] = fn491;
+    G.tg_by_fnv[fnv] = {rp491->tg[0], rp491->tg[1], rp491->tg[2]};
+    G.fn_is_placeholder[fnv] = rp491->placeholder;
+    G.depth_slots_by_fnv[fnv] = rp491->depth_tex_slots;
+    G.cmp_slots_by_fnv[fnv] = rp491->cmp_sampler_slots;
+    G.tex3d_slots_by_fnv[fnv] = rp491->tex3d_tex_slots;
+    G.ms_slots_by_fnv[fnv] = rp491->ms_tex_slots;
+    G.cube_slots_by_fnv[fnv] = rp491->cube_tex_slots;
+    G.array_slots_by_fnv[fnv] = rp491->array_tex_slots;
+    G.lens_by_fnv[fnv] = rp491->buf_lens;
+    G.count_by_fnv[fnv] = rp491->bufinfo_slot;
+    G.slot_masks_by_fnv[fnv] = {rp491->slot_buf_mask, rp491->slot_tex_mask,
+        rp491->slot_samp_mask, rp491->slots_parsed ? 1u : 0u}; /* phase93 */
+    G.class_by_fnv[fnv] = rp491->class_flags |
+        (rp491->color_outputs << 8); /* round16 */
+    return fn491;
 }
 
 /* Phase78: building (build_all_shaders/function_for_fnv) fills
@@ -2726,28 +2733,29 @@ void restore_shader_meta(const ResPtr &r) { /* phase430 */
      * 6 vectors + ~12 hash lookups on EVERY draw. Once only. */
     if (r->meta_restored_once) return;
     r->meta_restored_once = true;
-    r->placeholder = G.fn_is_placeholder[r->fnv];
+    uint32_t fnv491 = r->fnv; /* phase491: fnv once */
+    r->placeholder = G.fn_is_placeholder[fnv491];
     r->class_mask_valid = false; /* phase376 */
-    r->depth_tex_slots = G.depth_slots_by_fnv[r->fnv];
-    r->cmp_sampler_slots = G.cmp_slots_by_fnv[r->fnv];
-    r->tex3d_tex_slots = G.tex3d_slots_by_fnv[r->fnv];
-    r->ms_tex_slots = G.ms_slots_by_fnv[r->fnv];
-    r->cube_tex_slots = G.cube_slots_by_fnv[r->fnv];
-    r->array_tex_slots = G.array_slots_by_fnv[r->fnv];
-    r->buf_lens = G.lens_by_fnv[r->fnv];
-    r->bufinfo_slot = G.count_by_fnv.count(r->fnv) ? G.count_by_fnv[r->fnv] : -1;
+    r->depth_tex_slots = G.depth_slots_by_fnv[fnv491];
+    r->cmp_sampler_slots = G.cmp_slots_by_fnv[fnv491];
+    r->tex3d_tex_slots = G.tex3d_slots_by_fnv[fnv491];
+    r->ms_tex_slots = G.ms_slots_by_fnv[fnv491];
+    r->cube_tex_slots = G.cube_slots_by_fnv[fnv491];
+    r->array_tex_slots = G.array_slots_by_fnv[fnv491];
+    r->buf_lens = G.lens_by_fnv[fnv491];
+    r->bufinfo_slot = G.count_by_fnv.count(fnv491) ? G.count_by_fnv[fnv491] : -1;
     r->bufinfo_count = r->bufinfo_slot >= 0;
-    { auto sm = G.slot_masks_by_fnv.find(r->fnv); /* phase93 */
+    { auto sm = G.slot_masks_by_fnv.find(fnv491); /* phase93 */
       if (sm != G.slot_masks_by_fnv.end()) {
           r->slot_buf_mask = sm->second[0];
           r->slot_tex_mask = sm->second[1];
           r->slot_samp_mask = sm->second[2];
           r->slots_parsed = sm->second[3] != 0; } }
-    { auto cf = G.class_by_fnv.find(r->fnv); /* round16 */
+    { auto cf = G.class_by_fnv.find(fnv491); /* round16 */
       if (cf != G.class_by_fnv.end()) {
           r->class_flags = cf->second & 0x100ffu; /* 0.99 +discard bit */
           r->color_outputs = (cf->second >> 8) & 0xffu; } }
-    auto tg = G.tg_by_fnv.find(r->fnv);
+    auto tg = G.tg_by_fnv.find(fnv491);
     if (tg != G.tg_by_fnv.end()) {
         r->tg[0]=tg->second[0]; r->tg[1]=tg->second[1];
         r->tg[2]=tg->second[2];
@@ -2761,13 +2769,15 @@ bool ensure_shader_fn(const ResPtr &r) { /* phase430 */
     if (!ac4_metal_ensure_fn_nocopy(r != nullptr)) {
         G.stats.ensure_fn_miss++; return false; }
     G.stats.ensure_fn_nocopy++;
+    uint32_t fnv491 = r->fnv; /* phase491 */
     if (r->fn) { /* phase78: fn may come from CreateShader cache */
-        if (!r->meta_restored_once && G.fn_by_fnv.count(r->fnv))
+        if (!r->meta_restored_once && G.fn_by_fnv.count(fnv491))
             restore_shader_meta(r); /* 0.95: was hash lookup/draw */
         return true; }
-    if (r->stage == AC4_STAGE_GS || r->stage == AC4_STAGE_HS ||
-        r->stage == AC4_STAGE_DS) return false;
-    auto cached = G.fn_by_fnv.find(r->fnv);
+    int stage491 = r->stage;
+    if (stage491 == AC4_STAGE_GS || stage491 == AC4_STAGE_HS ||
+        stage491 == AC4_STAGE_DS) return false;
+    auto cached = G.fn_by_fnv.find(fnv491);
     if (cached != G.fn_by_fnv.end() && cached->second) {
         r->fn = cached->second;
         restore_shader_meta(r); /* phase78 */
@@ -2776,22 +2786,22 @@ bool ensure_shader_fn(const ResPtr &r) { /* phase430 */
     if (!load_shader_function(r)) return false;
     if (r->fn) {
         if (G.fn_by_fnv.size() > 8192) G.fn_by_fnv.clear();
-        G.fn_by_fnv[r->fnv] = r->fn;
-        G.fn_is_placeholder[r->fnv] = r->placeholder;
-        G.depth_slots_by_fnv[r->fnv] = r->depth_tex_slots;
-        G.cmp_slots_by_fnv[r->fnv] = r->cmp_sampler_slots;
-        G.tex3d_slots_by_fnv[r->fnv] = r->tex3d_tex_slots;
-        G.ms_slots_by_fnv[r->fnv] = r->ms_tex_slots;
-        G.cube_slots_by_fnv[r->fnv] = r->cube_tex_slots;
-        G.array_slots_by_fnv[r->fnv] = r->array_tex_slots;
-        G.lens_by_fnv[r->fnv] = r->buf_lens;
-        G.count_by_fnv[r->fnv] = r->bufinfo_slot;
-        G.slot_masks_by_fnv[r->fnv] = {r->slot_buf_mask,
+        G.fn_by_fnv[fnv491] = r->fn;
+        G.fn_is_placeholder[fnv491] = r->placeholder;
+        G.depth_slots_by_fnv[fnv491] = r->depth_tex_slots;
+        G.cmp_slots_by_fnv[fnv491] = r->cmp_sampler_slots;
+        G.tex3d_slots_by_fnv[fnv491] = r->tex3d_tex_slots;
+        G.ms_slots_by_fnv[fnv491] = r->ms_tex_slots;
+        G.cube_slots_by_fnv[fnv491] = r->cube_tex_slots;
+        G.array_slots_by_fnv[fnv491] = r->array_tex_slots;
+        G.lens_by_fnv[fnv491] = r->buf_lens;
+        G.count_by_fnv[fnv491] = r->bufinfo_slot;
+        G.slot_masks_by_fnv[fnv491] = {r->slot_buf_mask,
             r->slot_tex_mask, r->slot_samp_mask,
             r->slots_parsed ? 1u : 0u}; /* phase93 */
-        G.class_by_fnv[r->fnv] = r->class_flags |
+        G.class_by_fnv[fnv491] = r->class_flags |
             (r->color_outputs << 8); /* round16 */
-        G.tg_by_fnv[r->fnv] = {r->tg[0], r->tg[1], r->tg[2]};
+        G.tg_by_fnv[fnv491] = {r->tg[0], r->tg[1], r->tg[2]};
     }
     return r->fn != nil;
 }
