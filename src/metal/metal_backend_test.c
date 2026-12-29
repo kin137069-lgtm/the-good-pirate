@@ -4706,5 +4706,11 @@ int main(void){
  assert(ac4_metal_frame_head_next(118)==119);
  assert(ac4_metal_frame_head_next(119)==0);
  assert(ac4_metal_frameheadhot_local_nocopy(1)==1);
+ /* phase668: submipmodhot exact */
+ assert(ac4_metal_sub_mip_kept(0,0)==1);
+ assert(ac4_metal_sub_mip_kept(0,1)==0);
+ assert(ac4_metal_sub_mip_kept(3,3)==1);
+ assert(ac4_metal_sub_mip_kept(2,3)==0);
+ assert(ac4_metal_submipmodhot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

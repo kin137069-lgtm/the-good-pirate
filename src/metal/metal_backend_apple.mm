@@ -12332,8 +12332,10 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
         /* Subresource order is slice-major/mip-minor over the
          * gathered levels (desc mips, or 1 when desc mips==0). */
         uint32_t gmips = d->mip_levels ? d->mip_levels : 1;
-        if ((sub % gmips) < mip_drop) continue; /* phase85 dropped mip */
-        uint32_t mip = (sub % gmips) - mip_drop;
+        uint32_t sub_mip668 = sub % gmips; /*668 one modulo*/
+        if (ac4_metal_submipmodhot_local_nocopy(1)) st516.submipmodhot_local_nocopy++; else st516.submipmodhot_local_miss++;
+        if (!ac4_metal_sub_mip_kept(sub_mip668, mip_drop)) continue; /* phase85 dropped mip */
+        uint32_t mip = sub_mip668 - mip_drop;
         uint32_t slice = sub / gmips;
         if (mip >= mips || slice >= max_slice) continue;
         uint32_t mw = std::max(1u, w >> mip), mh = std::max(1u, ht >> mip);

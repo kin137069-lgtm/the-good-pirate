@@ -2033,3 +2033,7 @@ HARDER batch, NO IPA: dc learn count order, counter dclearnorderhotnc census. No
     ## Phase 667 local status (2026-12-29)
     HARDER batch, NO IPA: present frame head wrap, counter frameheadhotnc census. No pass removed/merged/skipped, phase229/368-666 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase667_local.md.
     
+
+    ## Phase 668 local status (2026-12-29)
+    HARDER batch, NO IPA: texture sub mip single modulo, counter submipmodhotnc census. No pass removed/merged/skipped, phase229/368-667 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase668_local.md.
+    

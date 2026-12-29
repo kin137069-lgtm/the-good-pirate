@@ -3377,3 +3377,7 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
     ## Phase 667 local (2026-12-29) - HARDER present frame head wrap, NO IPA
     - present advanced the 120-sample frame ring head with a modulo division per present -> conditional wrap via header helper; frame_head inits 0 and this is its only assignment (frame_ms[120] is indexed by it just above, so head<120 invariant), identical head sequence and samples. Identical verdicts/order, counter frameheadhotnc census part2j 102->104. No pass removed/merged/skipped, phase229/368-666 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase667_local.md.
     
+
+    ## Phase 668 local (2026-12-29) - HARDER texture sub mip single modulo, NO IPA
+    - texture-init subresource loop computed sub % gmips twice per subresource (dropped-mip test, then mip index) -> one modulo in a local reused for both via header kept verdict, identical mip/slice/skip verdicts and upload order. Identical verdicts/order, counter submipmodhotnc census part2j 104->106. No pass removed/merged/skipped, phase229/368-667 guarded, zero undos stay undone. Host PASS incl 4 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase668_local.md.
+    
