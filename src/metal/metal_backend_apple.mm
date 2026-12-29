@@ -13783,6 +13783,7 @@ int ac4_metal_prebuild_recipes(void) {
     if (ac4_metal_prebuildhot_local_nocopy(g570.inited))
         st514.prebuildhot_local_nocopy++;
     else st514.prebuildhot_local_miss++;
+    if (ac4_metal_recipebulkhot_local_nocopy(g570.inited)) st514.recipebulkhot_local_nocopy++; else st514.recipebulkhot_local_miss++; /*605*/
     if (!g570.inited) return 0;
     uint64_t pre_t0 = mono_us_now(); /* round10 */
     std::string p;
@@ -13815,27 +13816,34 @@ int ac4_metal_prebuild_recipes(void) {
           seed.push_back(std::move(r)); /* phase593 */
           g570.recipe_seed_hashes.insert(h);
       };
+      /* phase605: bulk-read seed/keys once (was per-record
+       * fread); missing/empty/unreadable = no seed, exactly
+       * as fopen failure gave. Record order/caps/filter
+       * identical, partial tail record ignored as before. */
       if (!g570.recipes_seed_path.empty()) {
-          FILE *sf = fopen(g570.recipes_seed_path.c_str(), "rb");
-          if (sf) {
+          std::string raw605 = read_file(g570.recipes_seed_path);
+          size_t nrec605 = ac4_metal_record_count(
+              raw605.size(), sizeof(PipeRecipe));
+          for (size_t ri605 = 0; ri605 < nrec605 &&
+               seed.size() < 4096; ri605++) {
               PipeRecipe r;
-              while (seed.size() < 4096 &&
-                     fread(&r, sizeof r, 1, sf) == 1) {
-                  if (r.magic != 0xAC4E8601u) continue;
-                  add_seed_key(r.key);
-              }
-              fclose(sf);
+              memcpy(&r, raw605.data() + ri605 * sizeof r,
+                     sizeof r);
+              if (r.magic != 0xAC4E8601u) continue;
+              add_seed_key(r.key);
           }
       }
       if (!g570.archive_path.empty()) {
-          FILE *kf = fopen((g570.archive_path + ".keys").c_str(), "rb");
-          if (kf) {
-              Ac4PipelineKey k; size_t read_n = 0;
-              while (read_n < 4096 &&
-                     fread(&k, sizeof k, 1, kf) == 1) {
-                  read_n++; add_seed_key(k);
-              }
-              fclose(kf);
+          std::string raw605 = read_file(g570.archive_path + ".keys");
+          size_t nrec605 = ac4_metal_record_count(
+              raw605.size(), sizeof(Ac4PipelineKey));
+          size_t read_n = 0;
+          for (size_t ri605 = 0; ri605 < nrec605 &&
+               read_n < 4096; ri605++) {
+              Ac4PipelineKey k;
+              memcpy(&k, raw605.data() + ri605 * sizeof k,
+                     sizeof k);
+              read_n++; add_seed_key(k);
           }
       }
       if (!seed.empty()) {
@@ -13854,13 +13862,27 @@ int ac4_metal_prebuild_recipes(void) {
     FILE *fp = fopen(p.c_str(), "rb"); if (!fp) return 0;
     std::vector<PipeRecipe> exact, seeded;
     exact.reserve(4096); seeded.reserve(4096); /*476*/
-    PipeRecipe r;
-    while (fread(&r, sizeof r, 1, fp) == 1) {
-        if (r.magic != 0xAC4E8601u) continue;
-        if (r.version == 2) seeded.push_back(r);
-        else exact.push_back(r);
+    /* phase605: one bulk fread of the whole recipes file
+     * (was per-record fread, ~1000B/record); same record
+     * order/magic/version split, partial tail ignored. */
+    std::string raw605;
+    if (fseek(fp, 0, SEEK_END) == 0) {
+        long sz605 = ftell(fp);
+        if (sz605 > 0 && fseek(fp, 0, SEEK_SET) == 0) {
+            raw605.resize((size_t)sz605);
+            raw605.resize(fread(&raw605[0], 1, raw605.size(), fp));
+        }
     }
     fclose(fp);
+    { size_t nrec605 = ac4_metal_record_count(raw605.size(),
+                                              sizeof(PipeRecipe));
+      for (size_t ri605 = 0; ri605 < nrec605; ri605++) {
+          PipeRecipe r;
+          memcpy(&r, raw605.data() + ri605 * sizeof r, sizeof r);
+          if (r.magic != 0xAC4E8601u) continue;
+          if (r.version == 2) seeded.push_back(r);
+          else exact.push_back(r);
+      } }
     /* Round10 recipe compaction (safe form): dedupe by
      * (version,key-hash) keeping first occurrence -- walk order
      * per class is preserved exactly, so prebuild behaviour is

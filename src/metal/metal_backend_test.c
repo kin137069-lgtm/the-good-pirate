@@ -4275,5 +4275,12 @@ int main(void){
  assert(ac4_metal_shpathhot_local_nocopy(1)==1);
  assert(ac4_metal_shpathhot_local_nocopy(0)==0);
  assert(ac4_metal_shpathhot_local_nocopy(2)==1);
+ /* phase605: recipebulkhot locals exact */
+ assert(ac4_metal_recipebulkhot_local_nocopy(1)==1);
+ assert(ac4_metal_recipebulkhot_local_nocopy(0)==0);
+ assert(ac4_metal_record_count(2500,1000)==2); /* phase605 */
+ assert(ac4_metal_record_count(999,1000)==0);
+ assert(ac4_metal_record_count(3000,1000)==3);
+ assert(ac4_metal_record_count(3000,0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

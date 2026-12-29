@@ -3186,3 +3186,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 604 local (2026-12-29) - HARDER shader-load candidate path reuse, NO IPA
 - load_shader_function re-ran stage_name per candidate, allocated a fresh candidate path string per try and std::to_string (alloc) for the decimal candidate -> stage cached once, one reserved path buffer cleared per candidate, decimal fnv via stack snprintf. Same candidate paths/order/first-hit, counter shpathhotnc part2h 120->122. No pass removed/merged/skipped, phase229/368-603 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase604_local.md.
+
+## Phase 605 local (2026-12-29) - HARDER recipe files bulk read, NO IPA
+- prebuild_recipes read seed, .keys and the main recipes file one record per fread (1000B/record, ~2.3MB) -> bulk read each file once and walk records in memory, same order/caps/magic/version split, partial tail ignored, fopen-failure return kept for main file. Identical verdicts/order, counter recipebulkhotnc part2h 122->124. No pass removed/merged/skipped, phase229/368-604 guarded, zero undos stay undone. Host PASS incl asserts, census part2h fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase605_local.md.
