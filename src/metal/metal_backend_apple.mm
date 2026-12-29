@@ -13198,7 +13198,7 @@ void ac4_metal_ctx_set_render_targets(Ac4MetalHandle ctx,
     Cmd cmd = make_cmd(CT_RT, 0, 0, rtvs, std::min(n, 8u));
     cmd.hs.reserve(9); /* phase588: 8 RTV pad + DSV, no realloc */
     if (ac4_metal_rtpadresizehot_local_nocopy(1)) g588.stats.rtpadresizehot_local_nocopy++; else g588.stats.rtpadresizehot_local_miss++; /*663*/
-    cmd.hs.resize(8); /*663 zero-pad to 8, was push loop*/
+    if (ac4_metal_hsresizehot_local_nocopy(1)) g588.stats.hsresizehot_local_nocopy++; else g588.stats.hsresizehot_local_miss++; if (!ac4_metal_hsresizehot_maybe(cmd.hs.size() == 8 ? 1 : 0)) cmd.hs.resize(8); /*829 same-size resize no-op, identical hs*/
     if (ac4_metal_rtdsvemplacehot_local_nocopy(1)) g588.stats.rtdsvemplacehot_local_nocopy++; else g588.stats.rtdsvemplacehot_local_miss++; if (ac4_metal_rtdsvemplacehot_maybe(1)) cmd.hs.emplace_back(dsv); else cmd.hs.push_back(dsv); cmd.a[0] = n; /*779*/
     apply_and_record(ctx, std::move(cmd));
 }

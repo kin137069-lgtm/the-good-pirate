@@ -5517,5 +5517,10 @@ int main(void){
  assert(ac4_metal_seedrecfindhot_maybe(0)==0);
  assert(ac4_metal_seedrecfindhot_local_nocopy(1)==1);
  assert(ac4_metal_seedrecfindhot_local_nocopy(0)==0);
+ /* phase829: hsresizehot exact */
+ assert(ac4_metal_hsresizehot_maybe(1)==1);
+ assert(ac4_metal_hsresizehot_maybe(0)==0);
+ assert(ac4_metal_hsresizehot_local_nocopy(1)==1);
+ assert(ac4_metal_hsresizehot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

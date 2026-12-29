@@ -3861,3 +3861,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 828 local (2026-12-29) - HARDER seeded recipe find, NO IPA
 - seeded recipe membership tested recipe_hashes via count per seeded entry (find != end returns the identical membership verdict for unique keys, identical skip/seed verdicts) -> via header verdict. Identical verdicts/order, counter seedrecfindhot census part2n fmt/args exact (140). No pass removed/merged/skipped, phase229/368-827 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (140), storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase828_local.md.
+
+## Phase 829 local (2026-12-29) - HARDER hs resize, NO IPA
+- set-render-targets hs resize(8) ran even when hs already held 8 handles (same-size resize is exactly a no-op, identical hs handles/order and dsv append) -> via header verdict. Identical verdicts/order, counter hsresizehot census part2n fmt/args exact (142). No pass removed/merged/skipped, phase229/368-828 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (142), storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase829_local.md.
