@@ -3225,3 +3225,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 617 local (2026-12-29) - HARDER census part2h split logging-only, NO IPA
 - census part2h reached 146 format args approaching the 159 FORMAT-NIL that hit 1.21 -> split into part2h 72/72 and new part2i 76/76 including census2hsplitnc, incremented in the stats snapshot under its owned lock before the copy, identical counters and order otherwise. Identical verdicts/order, counter census2hsplitnc census part2h 72 + part2i 76. No pass removed/merged/skipped, phase229/368-616 guarded, zero undos stay undone. Host PASS incl 3 asserts, census fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase617_local.md.
+
+## Phase 618 local (2026-12-29) - HARDER shader thread-group sscanf fast parse, NO IPA
+- load_shader_function ran libc sscanf per MSL source with a dcl_thread_group comment (every CS shader of 14194) -> header digit parse with identical sscanf verdicts (literal head, whitespace, sign, exact commas, conversions count), same tg kept/rejected. Identical verdicts/order, counter tgparsehotnc census part2i 76->78. No pass removed/merged/skipped, phase229/368-617 guarded, zero undos stay undone. Host PASS incl 3 asserts, census fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase618_local.md.

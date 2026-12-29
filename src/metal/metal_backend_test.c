@@ -4344,5 +4344,16 @@ int main(void){
  assert(ac4_metal_census2hsplit_local_nocopy(1)==1);
  assert(ac4_metal_census2hsplit_local_nocopy(0)==0);
  assert(ac4_metal_census2hsplit_local_nocopy(2)==1);
+ /* phase618: tgparsehot locals exact */
+ assert(ac4_metal_tgparsehot_local_nocopy(1)==1);
+ assert(ac4_metal_tgparsehot_local_nocopy(0)==0);
+ assert(ac4_metal_tgparsehot_local_nocopy(2)==1);
+ { uint32_t x=0,y=0,z=0; /*618 exact tg parse*/
+   assert(ac4_metal_parse_thread_group("dcl_thread_group 8, 4, 1",&x,&y,&z)==3&&x==8&&y==4&&z==1);
+   assert(ac4_metal_parse_thread_group("dcl_thread_group 8,4,1",&x,&y,&z)==3&&x==8&&y==4&&z==1);
+   assert(ac4_metal_parse_thread_group("dcl_thread_group 8, 4",&x,&y,&z)==2);
+   assert(ac4_metal_parse_thread_group("dcl_thread_group x, 4, 1",&x,&y,&z)==0);
+   assert(ac4_metal_parse_thread_group("other 8, 4, 1",&x,&y,&z)==0);
+   assert(ac4_metal_parse_thread_group(NULL,&x,&y,&z)==0); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

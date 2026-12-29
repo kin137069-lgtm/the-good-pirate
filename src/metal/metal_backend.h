@@ -2119,6 +2119,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                                              /* phase617: census2hsplit locals */
                                                               uint64_t census2hsplit_local_nocopy,
                                                                        census2hsplit_local_miss;
+                                                              /* phase618: tgparsehot locals */
+                                                              uint64_t tgparsehot_local_nocopy,
+                                                                       tgparsehot_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7793,6 +7796,33 @@ static inline int ac4_metal_slotparsehot_local_nocopy(
     return has_obj != 0; }
 /* phase616 HARDER read_file fopen/fread instead of ifstream: identical verdicts/bytes/order. */
 static inline int ac4_metal_readfilehot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase618: dcl_thread_group parse with sscanf
+ * ("dcl_thread_group %u, %u, %u") verdicts: literal head,
+ * format-space skips any whitespace incl none, %u skips
+ * whitespace, optional sign, digits required, value wraps
+ * modulo 2^32, commas exact. Returns conversions 0..3. */
+static inline int ac4_metal_parse_thread_group(
+        const char *p, uint32_t *x, uint32_t *y, uint32_t *z){
+    static const char head[]="dcl_thread_group";
+    uint32_t *outs[3]={x,y,z};
+    if(!p) return 0;
+    for(int i=0;head[i];i++) if(p[i]!=head[i]) return 0;
+    p+=sizeof(head)-1;
+    for(int k=0;k<3;k++){
+        if(k){ if(*p!=',') return k; p++; } /*618 comma exact, no ws skip before it as sscanf*/
+        while(*p==' '||*p=='\t'||*p=='\n'||*p=='\r'||
+              *p=='\v'||*p=='\f') p++;
+        int neg=0;
+        if(*p=='+'||*p=='-'){ neg=(*p=='-'); p++; }
+        if(*p<'0'||*p>'9') return k;
+        uint32_t v=0;
+        while(*p>='0'&&*p<='9'){ v=v*10u+(uint32_t)(*p-'0'); p++; }
+        *outs[k]=neg?(uint32_t)(0u-v):v; }
+    return 3; }
+/* phase618 HARDER tgparsehot: identical verdicts/bytes/order. */
+static inline int ac4_metal_tgparsehot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase617 HARDER census2hsplit: identical verdicts/bytes/order. */

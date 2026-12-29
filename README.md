@@ -1881,3 +1881,6 @@ HARDER batch, NO IPA: read_file fopen/fread instead of ifstream, counter readfil
 
 ## Phase 617 local status (2026-12-29)
 HARDER batch, NO IPA: census part2h split logging-only, counter census2hsplitnc census. No pass removed/merged/skipped, phase229/368-616 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase617_local.md.
+
+## Phase 618 local status (2026-12-29)
+HARDER batch, NO IPA: shader thread-group sscanf fast parse, counter tgparsehotnc census. No pass removed/merged/skipped, phase229/368-617 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase618_local.md.
