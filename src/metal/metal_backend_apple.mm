@@ -9368,10 +9368,10 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
              hz_next_same && i < hz_nnext_new; i++)
             if (hz_next_new[i] != csprev532[i])
                 hz_next_same = false;
-        if (!hz_next_same) {
-            csprev532.clear();
-            for (uint32_t i = 0; i < hz_nnext_new; i++)
-                csprev532.push_back(hz_next_new[i]);
+        if (!hz_next_same) { /* phase591: assign reuses cap */
+            if (ac4_metal_vecassignhot_local_nocopy(1)) st483.vecassignhot_local_nocopy++; else st483.vecassignhot_local_miss++;
+            csprev532.assign(hz_next_new,
+                             hz_next_new + hz_nnext_new);
         }
         if (hz_fill) {
             g551.hz_ctx_uid = c.ctx_uid;
@@ -9604,6 +9604,10 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
         Ac4MetalHandle hi481 = hs[i]; /*481*/
         Ac4MetalHandle res = res_key(hi481);
         std::vector<uint64_t> keys;
+        keys.reserve(clear_rtv545.size() > clear_dsv545.size()
+                     ? clear_rtv545.size()
+                     : clear_dsv545.size()); /* phase591 */
+        if (ac4_metal_vecassignhot_local_nocopy(1)) st512.vecassignhot_local_nocopy++; else st512.vecassignhot_local_miss++;
         for (auto &kv : clear_rtv545)
             if (ac4_metal_clear_key_res(kv.first) == res)
                 keys.push_back(kv.first);

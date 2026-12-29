@@ -1800,3 +1800,6 @@ HARDER batch, NO IPA: remaining ctx setter/clear/update/copy-region/resolve wrap
 
 ## Phase 590 local status (2026-12-29)
 HARDER batch, NO IPA: commit-cb completion-handler remaining direct-G field aliases hot locals, counter cbhandlerhotnc part2h. No pass removed/merged/skipped, phase229/368-589 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase590_local.md.
+
+## Phase 591 local status (2026-12-29)
+HARDER batch, NO IPA: dispatch cs-prev assign + clear-flush keys reserve vector realloc avoidance, counter vecassignhotnc part2h. No pass removed/merged/skipped, phase229/368-590 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase591_local.md.
