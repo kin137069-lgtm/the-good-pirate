@@ -4768,5 +4768,10 @@ int main(void){
  assert(ac4_metal_strip_cut_value(4)==0xffffffffu);
  assert(ac4_metal_strip_cut_value(0)==0xffffffffu);
  assert(ac4_metal_stripscanhot_local_nocopy(1)==1);
+ /* phase680: vdkeymovehot exact */
+ assert(ac4_metal_vd_cache_insert_ok(0)==1);
+ assert(ac4_metal_vd_cache_insert_ok(8191)==1);
+ assert(ac4_metal_vd_cache_insert_ok(8192)==0);
+ assert(ac4_metal_vdkeymovehot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

@@ -3763,8 +3763,11 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
                 vd_lay457.stepRate = inst_step678[slot];
             }
         }
-        if (g562.vtx_desc_cache.size() < 8192)
-            g562.vtx_desc_cache[vd_key] = vd;
+        if (ac4_metal_vdkeymovehot_local_nocopy(1)) st521.vdkeymovehot_local_nocopy++; else st521.vdkeymovehot_local_miss++; /*680*/
+        if (ac4_metal_vd_cache_insert_ok(
+                g562.vtx_desc_cache.size()))
+            g562.vtx_desc_cache.insert_or_assign(
+                std::move(vd_key), vd); /*680 key dead after*/
         d.vertexDescriptor = vd;
         }
     } else if (vtx_mode <= 1) {
@@ -3831,8 +3834,11 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             auto *vd_lay457 = vd.layouts[30]; /* phase457 */
             vd_lay457.stride = std::min(2048u, std::max(16u, std::min(layout_elems,16u) * 16));
             vd_lay457.stepFunction = MTLVertexStepFunctionPerVertex;
-            if (g562.vtx_desc_cache.size() < 8192)
-                g562.vtx_desc_cache[vd_key] = vd;
+            if (ac4_metal_vdkeymovehot_local_nocopy(1)) st521.vdkeymovehot_local_nocopy++; else st521.vdkeymovehot_local_miss++; /*680*/
+            if (ac4_metal_vd_cache_insert_ok(
+                    g562.vtx_desc_cache.size()))
+                g562.vtx_desc_cache.insert_or_assign(
+                    std::move(vd_key), vd); /*680*/
             d.vertexDescriptor = vd;
             }
         }
