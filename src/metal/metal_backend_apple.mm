@@ -5164,6 +5164,15 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                         const ResPtr &vsh_in, const ResPtr &psh_in,
                         const EffRT &eff_in) {
     auto &st503 = G.stats; /* phase503 */
+    auto &fxrp531 = G.fx_plan_replay; /* phase531 */
+    auto &phb531 = G.placeholder_buf;
+    auto &rgen531 = G.res_gen;
+    auto &fxh531 = G.fx_plan_h;
+    auto &fxrh531 = G.fx_plan_res_h;
+    auto &fxr531 = G.fx_plan_res;
+    if (ac4_metal_fxplanhot_local_nocopy(pso != nil))
+        st503.fxplanhot_local_nocopy++;
+    else st503.fxplanhot_local_miss++;
     if (ac4_metal_applystate_local_nocopy(pso != nil))
         st503.applystate_local_nocopy++;
     else st503.applystate_local_miss++;
@@ -5201,13 +5210,13 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
      * for ~124 slots x ~770 draws/frame. Slots 14/15 are not
      * covered by CB(0-13)/structured(16-30): placeholder here,
      * lens setBytes(15) below overwrites when declared. */
-    if (G.placeholder_buf) { /* phase93: declared 14/15 only */
+    if (phb531) { /* phase93: declared 14/15 only */
         const ResPtr &vsh = vsh_in;
         const ResPtr &psh = psh_in;
         /* phase400: per-slot plan skip (see header);
          * bc slot must still hold placeholder/0. */
         uintptr_t ph400 = (uintptr_t)
-            (__bridge void*)G.placeholder_buf;
+            (__bridge void*)phb531;
         auto &ce400 = G.ovf_bind_cache[
             ac4_metal_ovf_bind_slot(ph400)];
         bool ph400_same = G.ph1415_valid &&
@@ -5235,7 +5244,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                         ? G.bc_vbuf_off[slot]
                         : G.bc_fbuf_off[slot];
                     if (ph400_hit &&
-                        bc400 == G.placeholder_buf &&
+                        bc400 == phb531 &&
                         bo400 == 0) {
                         st503.ph1415_plan_skip++;
                         st503.red_bind_buf++;
@@ -5244,15 +5253,15 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                     }
                     st503.ph1415_plan_miss++;
                     bc_set_buf(enc, i == 0,
-                               G.placeholder_buf, 0,
+                               phb531, 0,
                                (NSUInteger)slot);
                     /* Fill only on proven non-ring +
                      * resident negative ovf verdict. */
                     auto &ce400f = G.ovf_bind_cache[
                         ac4_metal_ovf_bind_slot(ph400)];
-                    if (G.placeholder_buf != G.ring[0] &&
-                        G.placeholder_buf != G.ring[1] &&
-                        G.placeholder_buf != G.ring[2] &&
+                    if (phb531 != G.ring[0] &&
+                        phb531 != G.ring[1] &&
+                        phb531 != G.ring[2] &&
                         ce400f.ptr == ph400 &&
                         ce400f.idx < 0 &&
                         ce400f.gen ==
@@ -5305,19 +5314,19 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           G.fx_plan_valid, G.fx_gen_complete,
           G.fx_gen_ctx_uid == c.ctx_uid,
           G.fx_gen_input_gen == c.fx_input_gen,
-          fx_att_same, G.fx_plan_gen, G.res_gen);
+          fx_att_same, G.fx_plan_gen, rgen531);
       if (fx_gen_hit) st503.fx_gen_skip++;
       else st503.fx_gen_miss++;
       bool fx_same = fx_gen_hit || (G.fx_plan_valid &&
-          G.fx_plan_h[0] == c.depth &&
-          G.fx_plan_h[1] == c.blend &&
-          G.fx_plan_h[2] == c.raster &&
-          G.fx_plan_res_h[0] == c.depth_res_h &&
-          G.fx_plan_res_h[1] == c.blend_res_h &&
-          G.fx_plan_res_h[2] == c.raster_res_h &&
-          G.fx_plan_res[0] == (const void*)c.depth_res.get() &&
-          G.fx_plan_res[1] == (const void*)c.blend_res.get() &&
-          G.fx_plan_res[2] == (const void*)c.raster_res.get() &&
+          fxh531[0] == c.depth &&
+          fxh531[1] == c.blend &&
+          fxh531[2] == c.raster &&
+          fxrh531[0] == c.depth_res_h &&
+          fxrh531[1] == c.blend_res_h &&
+          fxrh531[2] == c.raster_res_h &&
+          fxr531[0] == (const void*)c.depth_res.get() &&
+          fxr531[1] == (const void*)c.blend_res.get() &&
+          fxr531[2] == (const void*)c.raster_res.get() &&
           G.fx_plan_att ==
               (const void*)(__bridge void*)fx_att &&
           G.fx_plan_att_w == (uint32_t)fx_att_w452 &&
@@ -5330,21 +5339,21 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           !memcmp(G.fx_plan_vp, c.vp[0], sizeof G.fx_plan_vp) &&
           !memcmp(G.fx_plan_sc, c.sc[0], sizeof G.fx_plan_sc));
       if (ac4_metal_fx_plan_hit(G.fx_plan_valid, fx_same,
-              G.fx_plan_gen, G.res_gen)) {
+              G.fx_plan_gen, rgen531)) {
           st503.fx_plan_skip++;
           if (G.fx_plan_used_stencil) G.pass_stencil_used = true;
           if (G.fx_plan_used_depth) G.pass_depth_used = true;
-          st503.res_cache_hits += G.fx_plan_replay[0];
-          st503.red_depth += G.fx_plan_replay[1];
-          st503.red_blend_vp_sc += G.fx_plan_replay[2];
-          st503.red_raster += G.fx_plan_replay[3];
-          st503.depthclip_off_draws += G.fx_plan_replay[4];
-          st503.depth_bias_draws += G.fx_plan_replay[5];
-          st503.vp_multi += G.fx_plan_replay[6];
-          st503.vp_neg += G.fx_plan_replay[7];
-          st503.vp_zpartial += G.fx_plan_replay[8];
-          st503.sc_multi += G.fx_plan_replay[9];
-          st503.sc_partial += G.fx_plan_replay[10];
+          st503.res_cache_hits += fxrp531[0];
+          st503.red_depth += fxrp531[1];
+          st503.red_blend_vp_sc += fxrp531[2];
+          st503.red_raster += fxrp531[3];
+          st503.depthclip_off_draws += fxrp531[4];
+          st503.depth_bias_draws += fxrp531[5];
+          st503.vp_multi += fxrp531[6];
+          st503.vp_neg += fxrp531[7];
+          st503.vp_zpartial += fxrp531[8];
+          st503.sc_multi += fxrp531[9];
+          st503.sc_partial += fxrp531[10];
       } else {
           st503.fx_plan_miss++;
           uint64_t fx_s[11] = { st503.res_cache_hits,
@@ -5498,31 +5507,31 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
            * red_depth, replay[2] adds uncounted encodes
            * (bc changed) to the redundant count, replay[3]
            * is the 4 always-performed raster compares. */
-          G.fx_plan_replay[0] = st503.res_cache_hits - fx_s[0];
-          G.fx_plan_replay[1] = st503.red_depth +
+          fxrp531[0] = st503.res_cache_hits - fx_s[0];
+          fxrp531[1] = st503.red_depth +
               st503.bind_api_calls - fx_s[1];
-          G.fx_plan_replay[2] = st503.red_blend_vp_sc - fx_s[2] +
+          fxrp531[2] = st503.red_blend_vp_sc - fx_s[2] +
               (G.bc_stencil_ref != fx_bc_stencil) +
               !!memcmp(G.bc_blend, fx_bc_blend, sizeof fx_bc_blend) +
               !!memcmp(G.bc_vp, fx_bc_vp, sizeof fx_bc_vp) +
               !!memcmp(G.bc_sc, fx_bc_sc, sizeof fx_bc_sc);
-          G.fx_plan_replay[3] = 4;
-          G.fx_plan_replay[4] =
+          fxrp531[3] = 4;
+          fxrp531[4] =
               st503.depthclip_off_draws - fx_s[4];
-          G.fx_plan_replay[5] = st503.depth_bias_draws - fx_s[5];
-          G.fx_plan_replay[6] = st503.vp_multi - fx_s[6];
-          G.fx_plan_replay[7] = st503.vp_neg - fx_s[7];
-          G.fx_plan_replay[8] = st503.vp_zpartial - fx_s[8];
-          G.fx_plan_replay[9] = st503.sc_multi - fx_s[9];
-          G.fx_plan_replay[10] = st503.sc_partial - fx_s[10];
-          G.fx_plan_h[0] = c.depth; G.fx_plan_h[1] = c.blend;
-          G.fx_plan_h[2] = c.raster;
-          G.fx_plan_res_h[0] = c.depth_res_h;
-          G.fx_plan_res_h[1] = c.blend_res_h;
-          G.fx_plan_res_h[2] = c.raster_res_h;
-          G.fx_plan_res[0] = (const void*)c.depth_res.get();
-          G.fx_plan_res[1] = (const void*)c.blend_res.get();
-          G.fx_plan_res[2] = (const void*)c.raster_res.get();
+          fxrp531[5] = st503.depth_bias_draws - fx_s[5];
+          fxrp531[6] = st503.vp_multi - fx_s[6];
+          fxrp531[7] = st503.vp_neg - fx_s[7];
+          fxrp531[8] = st503.vp_zpartial - fx_s[8];
+          fxrp531[9] = st503.sc_multi - fx_s[9];
+          fxrp531[10] = st503.sc_partial - fx_s[10];
+          fxh531[0] = c.depth; fxh531[1] = c.blend;
+          fxh531[2] = c.raster;
+          fxrh531[0] = c.depth_res_h;
+          fxrh531[1] = c.blend_res_h;
+          fxrh531[2] = c.raster_res_h;
+          fxr531[0] = (const void*)c.depth_res.get();
+          fxr531[1] = (const void*)c.blend_res.get();
+          fxr531[2] = (const void*)c.raster_res.get();
           G.fx_plan_att = (const void*)(__bridge void*)fx_att;
           G.fx_plan_att_w = (uint32_t)fx_att_w452;
           G.fx_plan_att_h = (uint32_t)fx_att_h452;
@@ -5535,7 +5544,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           memcpy(G.fx_plan_sc, c.sc[0], sizeof G.fx_plan_sc);
           G.fx_plan_used_stencil = G.pass_stencil_used;
           G.fx_plan_used_depth = G.pass_depth_used;
-          G.fx_plan_gen = G.res_gen;
+          G.fx_plan_gen = rgen531;
           G.fx_plan_valid = true;
           /* phase403: gen fill only when every bound
            * state handle resolved (see header). */
@@ -5580,7 +5589,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
               G.bp_input_gen == c.bind_input_gen,
               G.bp_vs == (const void*)vsh_in.get() &&
               G.bp_ps == (const void*)psh_in.get(),
-              G.bind_plan_gen, G.res_gen)) {
+              G.bind_plan_gen, rgen531)) {
         st503.bp_gen_skip++;
         bp_hash = G.bind_plan_hash; bp_ok = true;
         bp_hit = true; st503.bind_plan_skip++;
@@ -5614,7 +5623,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
               mix(c.om_uav[s]); } }
         bp_hash = h; bp_ok = true;
         bp_hit = G.bind_plan_valid && G.bind_plan_hash == h &&
-                 G.bind_plan_gen == G.res_gen;
+                 G.bind_plan_gen == rgen531;
         if (bp_hit) { st503.bind_plan_skip++;
             /* phase382: declared inputs proven identical
              * by hash; refresh shortcut identity so an
@@ -5644,7 +5653,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
               ? (sh->slot_buf_mask & 0x3fffu) : 0x3fffu;
       }
       bool cb_head_same = G.cb_plan_ph ==
-              (const void*)(__bridge void*)G.placeholder_buf &&
+              (const void*)(__bridge void*)phb531 &&
           G.cb_plan_sh[0] == (const void*)vsh_in.get() &&
           G.cb_plan_sh[1] == (const void*)psh_in.get() &&
           G.cb_plan_mask[0] == cb_masks[0] &&
@@ -5654,12 +5663,12 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           G.cb_gen_ctx_uid == c.ctx_uid,
           G.cb_gen_input_gen == c.cb_input_gen,
           cb_head_same, G.cb_gen_ring_gen, G.ring_gen,
-          G.cb_plan_gen, G.res_gen);
+          G.cb_plan_gen, rgen531);
       if (cb_gen_hit) st503.cb_gen_skip++;
       else if (G.cb_plan_valid) st503.cb_gen_miss++;
       bool cb_same = cb_gen_hit || (G.cb_plan_valid &&
           G.cb_plan_ph ==
-              (const void*)(__bridge void*)G.placeholder_buf);
+              (const void*)(__bridge void*)phb531);
       bool cb_eligible = true;
       if (!cb_gen_hit) for (int si = 0; si < 2; si++) {
           const ResPtr &sh = *cb_shs[si];
@@ -5692,7 +5701,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           }
       }
       if (ac4_metal_cb_plan_hit(G.cb_plan_valid, cb_same,
-              G.cb_plan_gen, G.res_gen)) {
+              G.cb_plan_gen, rgen531)) {
           st503.cb_plan_skip++;
           st503.res_cache_hits += G.cb_plan_replay[0];
           st503.cb_stale_resolves += G.cb_plan_replay[1];
@@ -5721,7 +5730,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
               G.cb_plan_replay[2] = st503.red_bind_buf +
                   st503.bind_api_calls - s3;
               G.cb_plan_ph = (const void*)(__bridge void*)
-                  G.placeholder_buf;
+                  phb531;
               for (int si = 0; si < 2; si++) {
                   const ResPtr &sh = *cb_shs[si];
                   G.cb_plan_sh[si] = (const void*)sh.get();
@@ -5751,7 +5760,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                           b.ring_valid;
                   }
               }
-              G.cb_plan_gen = G.res_gen;
+              G.cb_plan_gen = rgen531;
               G.cb_plan_valid = true;
               G.cb_gen_ctx_uid = c.ctx_uid; /* phase416 */
               G.cb_gen_input_gen = c.cb_input_gen;
@@ -5853,7 +5862,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         }
     }
     if (bp_ok) { G.bind_plan_hash = bp_hash;
-        G.bind_plan_gen = G.res_gen; G.bind_plan_valid = true;
+        G.bind_plan_gen = rgen531; G.bind_plan_valid = true;
         G.bp_ctx_uid = c.ctx_uid; /* phase382 */
         G.bp_input_gen = c.bind_input_gen;
         G.bp_vs = (const void*)vsh_in.get();
@@ -5871,7 +5880,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         G.uav_gen_ctx_uid == c.ctx_uid,
         G.uav_gen_input_gen == c.bind_input_gen,
         G.uav_plan_ps == (const void*)psh.get(),
-        G.uav_plan_gen, G.res_gen);
+        G.uav_plan_gen, rgen531);
     if (uav_gen_hit) st503.uav_gen_skip++;
     else st503.uav_gen_miss++;
     bool uav_same = uav_gen_hit || G.uav_plan_valid;
@@ -5881,7 +5890,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                 uav_same = false; break; }
     if (ac4_metal_uav_plan_hit(bp_hit, G.uav_plan_valid,
             G.uav_plan_ps == (const void*)psh.get(),
-            uav_same, G.uav_plan_gen, G.res_gen)) {
+            uav_same, G.uav_plan_gen, rgen531)) {
         st503.uav_plan_skip++;
         /* phase405: handles proven identical; refresh
          * identity so the next draw gen-hits. */
@@ -5910,10 +5919,10 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             (!parsed || (psh->slot_tex_mask & (1u << (16 + slot)))))
             bc_set_tex(enc, false, G.placeholder_tex,
                        (NSUInteger)(16 + slot));
-        if (!b && 24+slot<31 && G.placeholder_buf &&
+        if (!b && 24+slot<31 && phb531 &&
             (!parsed || (slot < 7 &&
                          (psh->slot_buf_mask & (1u << (24 + slot))))))
-            bc_set_buf(enc, false, G.placeholder_buf, 0,
+            bc_set_buf(enc, false, phb531, 0,
                        (NSUInteger)(24 + slot));
     }
     /* Phase81: PS typed-UAV texture classes (texture3d/ms/cube/
@@ -5942,7 +5951,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
     for (int s379 = 0; s379 < 15; s379++)
         G.uav_plan_h[s379] = c.om_uav[s379];
     G.uav_plan_ps = (const void*)psh.get();
-    G.uav_plan_gen = G.res_gen;
+    G.uav_plan_gen = rgen531;
     G.uav_plan_valid = true;
     G.uav_gen_ctx_uid = c.ctx_uid; /* phase405 */
     G.uav_gen_input_gen = c.bind_input_gen;
@@ -5974,7 +5983,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
               G.vb_gen_ctx_uid == c.ctx_uid,
               G.vb_gen_input_gen == c.vb_input_gen,
               G.vb_gen_ring_gen, G.ring_gen,
-              G.vb_plan_gen, G.res_gen);
+              G.vb_plan_gen, rgen531);
       if (vb_gen_hit) st503.vb_gen_skip++;
       else if (vb_head) st503.vb_gen_miss++;
       bool vb_same = vb_gen_hit || vb_head;
@@ -5989,7 +5998,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                   (vr380 ? vr380->ring_offset : 0)) {
               vb_same = false; break; } }
       if (ac4_metal_vb_plan_hit(bp_hit, G.vb_plan_valid,
-              vb_same, G.vb_plan_gen, G.res_gen)) {
+              vb_same, G.vb_plan_gen, rgen531)) {
           st503.vb_plan_skip++;
           G.vb_gen_ctx_uid = c.ctx_uid; /* phase410 */
           G.vb_gen_input_gen = c.vb_input_gen;
@@ -6007,7 +6016,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
               ? c.vb[s380].res->ring_offset : 0; }
       G.vb_plan_layout = (const void*)layout380;
       G.vb_plan_used = used380;
-      G.vb_plan_gen = G.res_gen;
+      G.vb_plan_gen = rgen531;
       G.vb_plan_valid = true;
       G.vb_gen_ctx_uid = c.ctx_uid; /* phase410 */
       G.vb_gen_input_gen = c.vb_input_gen;
@@ -6035,9 +6044,9 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
       for (int slot = 0; slot < 16; slot++) {
         if (!(used19 & (1u << slot))) continue;
         if (c.vb[slot].h) continue;
-        if (G.placeholder_buf) {
+        if (phb531) {
             st503.vb_missing_bind++;
-            bc_set_buf(enc, true, G.placeholder_buf, 0,
+            bc_set_buf(enc, true, phb531, 0,
                        (NSUInteger)ac4_metal_vb_buffer_index(slot)); }
       } }
     for (int slot = 0; slot < 16; slot++) { /* VB stream i -> buffer 30-i */
@@ -6080,10 +6089,10 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         else st503.key_prop_local_miss++;
         if (b && c.vb[slot].offset < guest_len && boff < blen454)
             bc_set_buf(enc, true, b, boff, (NSUInteger)ac4_metal_vb_buffer_index(slot));
-        else if (G.placeholder_buf &&
+        else if (phb531 &&
                  (used19 & (1u << slot))) { /* round19 */
             st503.vb_missing_bind++;
-            bc_set_buf(enc, true, G.placeholder_buf, 0,
+            bc_set_buf(enc, true, phb531, 0,
                        (NSUInteger)ac4_metal_vb_buffer_index(slot));
             logf_throttled("vb offset oob placeholder",slot,c.vb[slot].offset); }
     }

@@ -1614,3 +1614,6 @@ HARDER batch, NO IPA: any-clear verdict cache + eff empty-count skip, counter an
 
 ## Phase 530 local status (2026-12-29)
 HARDER batch, NO IPA: cb/present completion-handler + any-clear stats hot locals, counter cbhandhotnc part2f. No pass removed/merged/skipped, phase229/368-529 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase530_local.md.
+
+## Phase 531 local status (2026-12-29)
+HARDER batch, NO IPA: apply-render fx-plan/placeholder/res-gen hot locals, counter fxplanhotnc part2f. No pass removed/merged/skipped, phase229/368-530 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase531_local.md.

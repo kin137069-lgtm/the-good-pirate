@@ -2958,3 +2958,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 530 local (2026-12-29) - HARDER cb/present completion-handler + any-clear stats hot locals, NO IPA
 - cb/present completion-handler + any-clear stats hot locals G.stats x37 re-walks -> st530 ref once per fn/handler (declared inside handler, no outer capture), identical verdicts/order, counter cbhandhotnc part2f 112->114. No pass removed/merged/skipped, phase229/368-529 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase530_local.md.
+
+## Phase 531 local (2026-12-29) - HARDER apply-render fx-plan/placeholder/res-gen hot locals, NO IPA
+- apply-render fx-plan/placeholder/res-gen hot locals G.* x71 re-walks -> local refs once per fn, identical verdicts/order, counter fxplanhotnc part2f 114->116. No pass removed/merged/skipped, phase229/368-530 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase531_local.md.
