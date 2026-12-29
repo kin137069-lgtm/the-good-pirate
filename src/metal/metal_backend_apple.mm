@@ -13268,19 +13268,21 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
     return nullptr;
 }
 void ac4_metal_unmap(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub) {
+    auto &g576 = G; /* phase576: refs once */
+    if (ac4_metal_unmaphot_local_nocopy(1)) g576.stats.unmaphot_local_nocopy++; else g576.stats.unmaphot_local_miss++;
     AC4_LOCK(); (void)ctx;
-    auto &st495 = G.stats; /* phase495 */
+    auto &st495 = g576.stats; /* phase495 */
     st495.unmaps++;
-    auto it = G.pending_maps.find(res);
-    if (it == G.pending_maps.end()) return;
+    auto it = g576.pending_maps.find(res);
+    if (it == g576.pending_maps.end()) return;
     Global::PendingMap pm = it->second;
-    G.pending_maps.erase(it);
+    g576.pending_maps.erase(it);
     Res *owner; id<MTLBuffer> b = map_buf_raw(res, &owner); /*451*/
     if (b && owner) {
         if (pm.preserve) return; /* round14 READ map */
         owner->content_gen++; /* phase105 write map */
         if (pm.ring) {
-            owner->ring_buf = G.ring[pm.seg];
+            owner->ring_buf = g576.ring[pm.seg];
             owner->ring_offset = pm.offset;
             owner->ring_valid = true;
         } else if (pm.ovf) { /* round2 overflow slice */
@@ -13288,10 +13290,10 @@ void ac4_metal_unmap(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub) {
             owner->ring_offset = pm.offset;
             owner->ring_valid = true;
         } else owner->ring_valid = false;
-        G.ring_gen++; /* phase410: unmap ring state set */
+        g576.ring_gen++; /* phase410: unmap ring state set */
         if (owner->ring_valid) { /* phase118 coalesce epoch */
-            owner->last_map_epoch = G.encode_epoch;
-            owner->last_map_commit = G.commit_seq_next;
+            owner->last_map_epoch = g576.encode_epoch;
+            owner->last_map_commit = g576.commit_seq_next;
         }
         return;
     }
@@ -13306,12 +13308,14 @@ void ac4_metal_unmap(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub) {
 void ac4_metal_unmap_data(Ac4MetalHandle ctx, Ac4MetalHandle res,
                           uint32_t sub, const void *data, size_t bytes,
                           uint32_t row_pitch) {
+    auto &g576 = G; /* phase576: refs once */
+    if (ac4_metal_unmaphot_local_nocopy(1)) g576.stats.unmaphot_local_nocopy++; else g576.stats.unmaphot_local_miss++;
     AC4_LOCK(); (void)ctx;
-    auto &st495 = G.stats; /* phase495 */
+    auto &st495 = g576.stats; /* phase495 */
     /* Phase 58: guest wrote through its own VA; copy the bytes into
      * the Metal destination the pending map reserved. */
-    auto it = G.pending_maps.find(res);
-    if (data && bytes && it != G.pending_maps.end()) {
+    auto it = g576.pending_maps.find(res);
+    if (data && bytes && it != g576.pending_maps.end()) {
         Global::PendingMap pm = it->second;
         Res *owner; id<MTLBuffer> b = map_buf_raw(res, &owner); /*451*/
         if (b && owner && !pm.preserve) {
@@ -13319,8 +13323,8 @@ void ac4_metal_unmap_data(Ac4MetalHandle ctx, Ac4MetalHandle res,
             size_t n = std::min(bytes, (size_t)pm.bytes);
             if (pm.ovf)
                 memcpy((uint8_t *)pm.ovf.contents + pm.offset, data, n);
-            else if (pm.ring && G.ring[pm.seg])
-                memcpy((uint8_t *)G.ring[pm.seg].contents + pm.offset,
+            else if (pm.ring && g576.ring[pm.seg])
+                memcpy((uint8_t *)g576.ring[pm.seg].contents + pm.offset,
                        data, n);
             else
                 memcpy(b.contents, data, std::min(n, (size_t)b.length));
