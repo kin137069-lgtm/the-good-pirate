@@ -14047,8 +14047,9 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
             @catch (NSException *e) { ac4_bake_log("bake archive serialize EXCEPTION %s %s",e.name.UTF8String,e.reason.UTF8String); }
             ac4_bake_log("bake archive serialized at %u",done);
             if (arch477) { /*477*/
-                std::ofstream out(sidecar, std::ios::trunc);
-                out << done << "\n";
+                char b600[32]; snprintf(b600, sizeof b600,
+                    "%u\n", done); /*600*/
+                ac4_metal_write_small_file(sidecar.c_str(), b600);
             }
             if (progress) progress(n ? (float)done / (float)n : 1.0f, ctx);
         }
@@ -14097,6 +14098,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     uint32_t nvs = 0, nps = 0, ncs = 0;
     uint64_t ident = 1469598103934665603ull;
     if (ac4_metal_buildidenthot_local_nocopy(n > 0)) st524.buildidenthot_local_nocopy++; else st524.buildidenthot_local_miss++;
+    if (ac4_metal_progwritehot_local_nocopy(n > 0)) st524.progwritehot_local_nocopy++; else st524.progwritehot_local_miss++; /*600*/
     for (NSString *f in msl) {
         const char *b = f.UTF8String; /*477 suffix via cstr*/
         size_t bl477 = strlen(b);
@@ -14211,13 +14213,12 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
                      end, n, ok477, fail477, csok477, csfail477);
         if (!g570.archive_path.empty() && end < n) {
             std::string tmp = prog_path + ".tmp";
-            { std::ofstream out(tmp, std::ios::trunc);
-              out << "v82 ident=" << std::hex << ident << std::dec
-                  << " n=" << n << " done=" << end
-                  << " ok=" << ok477 << " fail=" << fail477
-                  << " cs_ok=" << csok477
-                  << " cs_fail=" << csfail477 << "\n";
-              out.flush(); }
+            { char b600[192]; snprintf(b600, sizeof b600,
+                "v82 ident=%llx n=%u done=%u ok=%u fail=%u "
+                "cs_ok=%u cs_fail=%u\n",
+                (unsigned long long)ident, n, end, ok477,
+                fail477, csok477, csfail477); /*600*/
+              ac4_metal_write_small_file(tmp.c_str(), b600); }
             rename(tmp.c_str(), prog_path.c_str());
         }
         if (progress) progress((float)end / (float)n, ctx);
@@ -14235,13 +14236,12 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
         remove(prog_path.c_str());
     else if (!g570.archive_path.empty()) {
         std::string tmp = prog_path + ".tmp";
-        { std::ofstream out(tmp, std::ios::trunc);
-          out << "v82 ident=" << std::hex << ident << std::dec
-              << " n=" << n << " done=" << n
-              << " ok=" << okf477 << " fail=" << failf477
-              << " cs_ok=" << csokf477
-              << " cs_fail=" << csfailf477 << "\n";
-          out.flush(); }
+        { char b600[192]; snprintf(b600, sizeof b600,
+            "v82 ident=%llx n=%u done=%u ok=%u fail=%u "
+            "cs_ok=%u cs_fail=%u\n",
+            (unsigned long long)ident, n, n, okf477,
+            failf477, csokf477, csfailf477); /*600*/
+          ac4_metal_write_small_file(tmp.c_str(), b600); }
         rename(tmp.c_str(), prog_path.c_str());
     }
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
@@ -14475,10 +14475,10 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
                     : (float)(i + 1) / (float)total * 0.95f, ctx);
             if (!resident_only && !prog_path.empty()) {
                 std::string tmp = prog_path + ".tmp";
-                std::ofstream out(tmp, std::ios::trunc);
-                out << "v116 tex_done=" << (i + 1)
-                    << " tex_total=" << total << "\n";
-                out.flush(); out.close();
+                char b600[96]; snprintf(b600, sizeof b600,
+                    "v116 tex_done=%u tex_total=%u\n",
+                    (unsigned)(i + 1), total); /*600*/
+                ac4_metal_write_small_file(tmp.c_str(), b600);
                 rename(tmp.c_str(), prog_path.c_str());
             }
             if (index.is_open()) index.flush();

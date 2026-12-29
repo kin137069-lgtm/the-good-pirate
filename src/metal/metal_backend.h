@@ -12,6 +12,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h> /* phase93 slot-mask parser */
+#include <stdio.h> /* phase600 small-file write */
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -2063,6 +2064,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase599: classscanboundhot locals */
                                                               uint64_t classscanboundhot_local_nocopy,
                                                                        classscanboundhot_local_miss;
+                                                              /* phase600: progwritehot locals */
+                                                              uint64_t progwritehot_local_nocopy,
+                                                                       progwritehot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -3452,6 +3456,19 @@ static inline size_t ac4_metal_rfind_within(const char *src,
     if (lo <= hi && src[lo] == needle[0] &&
         lo + nl <= len && !memcmp(src + lo, needle, nl)) return lo;
     return (size_t)-1; }
+/* phase600: trunc-write a small text file in one fwrite
+ * (was std::ofstream << chained formatting per progress
+ * write). Same bytes when caller formats identically;
+ * returns 1 iff fopen+full write+close all succeeded. */
+static inline int ac4_metal_write_small_file(const char *path,
+        const char *text){
+    if (!path || !text) return 0;
+    FILE *f = fopen(path, "w");
+    if (!f) return 0;
+    size_t n = strlen(text);
+    int ok = fwrite(text, 1, n, f) == n;
+    if (fclose(f) != 0) ok = 0;
+    return ok; }
 static inline int ac4_metal_parse_slot_masks(const char *src,
         uint32_t *buf_mask, uint32_t *tex_mask, uint32_t *samp_mask){
     *buf_mask=*tex_mask=*samp_mask=0;
@@ -7595,6 +7612,10 @@ static inline int ac4_metal_archstathot_local_nocopy(
     return has_obj != 0; }
 /* phase599 HARDER: identical verdicts/bytes/order. */
 static inline int ac4_metal_classscanboundhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase600 HARDER: identical verdicts/bytes/order. */
+static inline int ac4_metal_progwritehot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
