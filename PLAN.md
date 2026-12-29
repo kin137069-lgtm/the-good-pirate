@@ -3915,3 +3915,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 846 local (2026-12-29) - HARDER slot masks assign, NO IPA
 - shader slot-masks meta store used insert_or_assign per shader (operator[] assignment stores the identical mask array under the identical fnv key, identical slot_masks_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter maskassignhot census part2o fmt/args exact (90). No pass removed/merged/skipped, phase229/368-845 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (90), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase846_local.md.
+
+## Phase 847 local (2026-12-29) - HARDER depth slots assign, NO IPA
+- shader depth-slots meta store used insert_or_assign per shader (operator[] move-assignment stores the identical depth slot vector under the identical fnv key, identical depth_slots_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter depthassignhot census part2o fmt/args exact (92). No pass removed/merged/skipped, phase229/368-846 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (92), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase847_local.md.
