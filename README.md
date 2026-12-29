@@ -2472,3 +2472,6 @@ HARDER batch, NO IPA: wholegame paths append, counter wgpathsappendhot census. N
 
 ## Phase 813 local status (2026-12-29)
 HARDER batch, NO IPA: wholegame tmp path append, counter wgtmpappendhot census. No pass removed/merged/skipped, phase229/368-812 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase813_local.md.
+
+## Phase 814 local status (2026-12-29)
+HARDER batch, NO IPA: buf_lens find, counter buflensfindhot census. No pass removed/merged/skipped, phase229/368-813 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase814_local.md.

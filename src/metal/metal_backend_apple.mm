@@ -2977,7 +2977,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
             const char *srcp643 = src.c_str();
             const size_t srcn643 = src.size(); /*643 locals*/
             if (ac4_metal_srclocalshot_local_nocopy(1)) g573.stats.srclocalshot_local_nocopy++; else g573.stats.srclocalshot_local_miss++;
-            r->buf_lens = src.find("ac4_buf_lens [[buffer(15)]]",0,27) != std::string::npos;
+            if (ac4_metal_buflensfindhot_local_nocopy(1)) g573.stats.buflensfindhot_local_nocopy++; else g573.stats.buflensfindhot_local_miss++; r->buf_lens = ac4_metal_buflensfindhot_maybe(1) ? ac4_metal_find_within_n(srcp643, srcn643, 0, "ac4_buf_lens [[buffer(15)]]", 27, srcn643) != (size_t)-1 : src.find("ac4_buf_lens [[buffer(15)]]",0,27) != std::string::npos; /*814*/
             if (ac4_metal_slotdispatchhot_local_nocopy(1)) g573.stats.slotdispatchhot_local_nocopy++; else g573.stats.slotdispatchhot_local_miss++; /*631*/
             if (ac4_metal_withinnhot_local_nocopy(1)) g573.stats.withinnhot_local_nocopy++; else g573.stats.withinnhot_local_miss++; /*630*/
             if (ac4_metal_findlenhot_local_nocopy(1)) g573.stats.findlenhot_local_nocopy++; else g573.stats.findlenhot_local_miss++; /*629 explicit find lengths, was strlen(needle) per find/hit*/
