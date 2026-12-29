@@ -3036,3 +3036,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 555 local (2026-12-29) - HARDER stats snapshot wg/res/frame/ps/device hot locals, NO IPA
 - ac4_metal_stats wg-cache/res-walk/frame/ps-top/device G.* x39 re-walks per perf tick -> local g555 ref once, try-lock/last-snapshot/atomics order unchanged, counter incremented only under owned lock before snapshot copy. Identical verdicts/order, counter statshotnc part2g 90->92. No pass removed/merged/skipped, phase229/368-554 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase555_local.md.
+
+## Phase 556 local (2026-12-29) - HARDER pipeline-for-ctx remaining pso-plan/key/cache hot locals, NO IPA
+- pipeline_for_ctx remaining G.* x36 re-walks per encoded draw -> local g556 ref once, pso_finish lambda captures by ref in-call, identical verdicts/order, counter pipectx2hotnc part2g 92->94. No pass removed/merged/skipped, phase229/368-555 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase556_local.md.

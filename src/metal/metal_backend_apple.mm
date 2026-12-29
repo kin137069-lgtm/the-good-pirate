@@ -6285,16 +6285,18 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
 }
 id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         const ResPtr &vs_in, const ResPtr &ps_in, const EffRT &eff_in) {
-    auto &st505 = G.stats; /* phase505 */
-    auto &psrp533 = G.pso_plan_replay; /* phase533 */
-    auto &psv533 = G.pso_plan_valid;
-    auto &pspso533 = G.pso_plan_pso;
-    auto &psuid533 = G.pso_plan_ctx_uid;
-    auto &pslr533 = G.pso_plan_layout_res;
-    auto &psgvb533 = G.pso_gen_vb_input_gen;
-    auto &psgrt533 = G.pso_gen_rt_input_gen;
-    auto &psgen533 = G.pso_plan_gen;
-    auto &rgen533 = G.res_gen;
+    auto &g556 = G; /* phase556: refs once */
+    if (ac4_metal_pipectx2hot_local_nocopy(vs_in != nullptr)) g556.stats.pipectx2hot_local_nocopy++; else g556.stats.pipectx2hot_local_miss++;
+    auto &st505 = g556.stats; /* phase505 */
+    auto &psrp533 = g556.pso_plan_replay; /* phase533 */
+    auto &psv533 = g556.pso_plan_valid;
+    auto &pspso533 = g556.pso_plan_pso;
+    auto &psuid533 = g556.pso_plan_ctx_uid;
+    auto &pslr533 = g556.pso_plan_layout_res;
+    auto &psgvb533 = g556.pso_gen_vb_input_gen;
+    auto &psgrt533 = g556.pso_gen_rt_input_gen;
+    auto &psgen533 = g556.pso_plan_gen;
+    auto &rgen533 = g556.res_gen;
     if (ac4_metal_psoplanhot_local_nocopy(vs_in != nullptr))
         st505.psoplanhot_local_nocopy++;
     else st505.psoplanhot_local_miss++;
@@ -6308,24 +6310,24 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
      * identical PSO; any change misses exact prior. */
     { bool pso_same = psv533 && pspso533 &&
           psuid533 == c.ctx_uid &&
-          G.pso_plan_vs == (const void*)vs.get() &&
-          G.pso_plan_ps == (const void*)ps.get() &&
+          g556.pso_plan_vs == (const void*)vs.get() &&
+          g556.pso_plan_ps == (const void*)ps.get() &&
           vs && vs->fn && vs->meta_restored_once &&
-          G.pso_plan_vs_fn ==
+          g556.pso_plan_vs_fn ==
               (const void*)(__bridge void*)vs->fn &&
           (!ps || (ps->fn && ps->meta_restored_once)) &&
-          G.pso_plan_ps_fn == (ps
+          g556.pso_plan_ps_fn == (ps
               ? (const void*)(__bridge void*)ps->fn : nullptr) &&
-          G.pso_plan_layout_h == c.layout &&
-          G.pso_plan_blend_h == c.blend &&
-          G.pso_plan_layout_res_h == c.layout_res_h &&
-          G.pso_plan_blend_res_h == c.blend_res_h &&
+          g556.pso_plan_layout_h == c.layout &&
+          g556.pso_plan_blend_h == c.blend &&
+          g556.pso_plan_layout_res_h == c.layout_res_h &&
+          g556.pso_plan_blend_res_h == c.blend_res_h &&
           pslr533 ==
               (const void*)c.layout_res.get() &&
-          G.pso_plan_blend_res ==
+          g556.pso_plan_blend_res ==
               (const void*)c.blend_res.get() &&
-          G.pso_plan_nrtv == eff_in.nrtv &&
-          G.pso_plan_ds_tex ==
+          g556.pso_plan_nrtv == eff_in.nrtv &&
+          g556.pso_plan_ds_tex ==
               (const void*)(__bridge void*)eff_in.ds_tex;
       /* phase409: head identity + identical ctx/vb-gen/
        * rt-gen/res-gen = identical strides+eff tex
@@ -6340,11 +6342,11 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
       else st505.pso_gen_miss++;
       if (!pso_gen_hit && pso_same && pslr533)
           for (int i = 0; i < 16; i++)
-              if (G.pso_plan_strides[i] != c.vb[i].stride) {
+              if (g556.pso_plan_strides[i] != c.vb[i].stride) {
                   pso_same = false; break; }
       if (!pso_gen_hit && pso_same)
           for (int i = 0; i < 8; i++)
-              if (G.pso_plan_tex[i] !=
+              if (g556.pso_plan_tex[i] !=
                   (const void*)(__bridge void*)eff_in.tex[i]) {
                   pso_same = false; break; }
       if (ac4_metal_pso_plan_hit(psv533, pso_same,
@@ -6371,28 +6373,28 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
             (!c.layout_res || c.eff_valid)) {
             pspso533 = p;
             psuid533 = c.ctx_uid;
-            G.pso_plan_vs = (const void*)vs.get();
-            G.pso_plan_ps = (const void*)ps.get();
-            G.pso_plan_vs_fn =
+            g556.pso_plan_vs = (const void*)vs.get();
+            g556.pso_plan_ps = (const void*)ps.get();
+            g556.pso_plan_vs_fn =
                 (const void*)(__bridge void*)vs->fn;
-            G.pso_plan_ps_fn = ps
+            g556.pso_plan_ps_fn = ps
                 ? (const void*)(__bridge void*)ps->fn : nullptr;
-            G.pso_plan_layout_h = c.layout;
-            G.pso_plan_blend_h = c.blend;
-            G.pso_plan_layout_res_h = c.layout_res_h;
-            G.pso_plan_blend_res_h = c.blend_res_h;
+            g556.pso_plan_layout_h = c.layout;
+            g556.pso_plan_blend_h = c.blend;
+            g556.pso_plan_layout_res_h = c.layout_res_h;
+            g556.pso_plan_blend_res_h = c.blend_res_h;
             pslr533 =
                 (const void*)c.layout_res.get();
-            G.pso_plan_blend_res =
+            g556.pso_plan_blend_res =
                 (const void*)c.blend_res.get();
             for (int i = 0; i < 16; i++)
-                G.pso_plan_strides[i] = c.vb[i].stride;
+                g556.pso_plan_strides[i] = c.vb[i].stride;
             for (int i = 0; i < 8; i++)
-                G.pso_plan_tex[i] =
+                g556.pso_plan_tex[i] =
                     (const void*)(__bridge void*)eff_in.tex[i];
-            G.pso_plan_ds_tex =
+            g556.pso_plan_ds_tex =
                 (const void*)(__bridge void*)eff_in.ds_tex;
-            G.pso_plan_nrtv = eff_in.nrtv;
+            g556.pso_plan_nrtv = eff_in.nrtv;
             psrp533[0] =
                 (c.layout ? 1 : 0) + (c.blend ? 1 : 0);
             psrp533[1] = c.layout_res ? 1 : 0;
