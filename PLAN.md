@@ -3000,3 +3000,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 544 local (2026-12-29) - HARDER commit-cb + completion-handler hot locals + duplicate st530 decl removed, NO IPA
 - commit_cb/handler hot locals G.* x85 re-walks -> local refs once per fn/handler (handler refs declared in-handler, no outer capture); duplicate phase530 st530 declaration in handler removed (would not compile) -> local refs once per fn/handler, identical verdicts/order, counter cbcommithotnc part2f 140->142. No pass removed/merged/skipped, phase229/368-543 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase544_local.md.
+
+## Phase 545 local (2026-12-29) - HARDER ensure-cb snapshot + flush-pending-clears hot locals, NO IPA
+- ensure_cb cb_snap/op + flush_pending_clears clear-map/gen/res G.* x55 re-walks -> local refs once per fn (refs, so clear_gen mutations stay visible) -> local refs once per fn/handler, identical verdicts/order, counter ensureflushhotnc part2f 142->144. No pass removed/merged/skipped, phase229/368-544 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase545_local.md.

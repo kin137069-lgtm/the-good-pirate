@@ -1752,7 +1752,23 @@ void recover_queue_if_poisoned() {
 }
 id<MTLCommandBuffer> ensure_cb() {
     auto &st511 = G.stats; /* phase511 */
-    if (ac4_metal_ensurecbhot_local_nocopy(G.cb != nil || G.queue != nil))
+    auto &cb545 = G.cb;
+    auto &queue545 = G.queue;
+    auto &cb_snap_passes545 = G.cb_snap_passes;
+    auto &cb_snap_draws545 = G.cb_snap_draws;
+    auto &cb_snap_indices545 = G.cb_snap_indices;
+    auto &cb_snap_dispatch545 = G.cb_snap_dispatch;
+    auto &cb_snap_copy545 = G.cb_snap_copy;
+    auto &cb_snap_attach545 = G.cb_snap_attach;
+    auto &cb_snap_binds545 = G.cb_snap_binds;
+    auto &cb_snap_maps545 = G.cb_snap_maps;
+    auto &cb_snap_ring545 = G.cb_snap_ring;
+    auto &cb_snap_passpix545 = G.cb_snap_passpix;
+    auto &op_n545 = G.op_n;
+    if (ac4_metal_ensureflushhot_local_nocopy(cb545 != nil || queue545 != nil))
+        st511.ensureflushhot_local_nocopy++;
+    else st511.ensureflushhot_local_miss++;
+    if (ac4_metal_ensurecbhot_local_nocopy(cb545 != nil || queue545 != nil))
         st511.ensurecbhot_local_nocopy++;
     else st511.ensurecbhot_local_miss++;
     /* Phase 68: log-not-abort sweep. Draw/dispatch encode were
@@ -1764,32 +1780,32 @@ id<MTLCommandBuffer> ensure_cb() {
      * next present. */
     recover_queue_if_poisoned(); /* 0.97 gen-tagged */
     /* phase470: cb/queue locals after recovery
-     * (was G.cb check+assign+return, G.queue 2x). */
-    id<MTLCommandBuffer> cb470 = G.cb;
-    id<MTLCommandQueue> queue470 = G.queue;
+     * (was cb545 check+assign+return, queue545 2x). */
+    id<MTLCommandBuffer> cb470 = cb545;
+    id<MTLCommandQueue> queue470 = queue545;
     if (ac4_metal_ensure_local_nocopy(
             cb470 != nil || queue470 != nil))
         st511.ensure_local_nocopy++;
     else st511.ensure_local_miss++;
     if (!cb470 && queue470) {
         /* Phase93 composition snapshot for slow-CB log. */
-        G.cb_snap_passes = st511.render_passes;
-        G.cb_snap_draws = st511.draws + st511.draw_indexed;
-        G.cb_snap_indices = st511.indices_total;
-        G.cb_snap_dispatch = st511.dispatches;
-        G.cb_snap_copy = st511.copy_bytes;
-        G.cb_snap_attach = st511.attach_bytes;
-        G.cb_snap_binds = st511.bind_api_calls;
-        G.cb_snap_maps = st511.maps; /* phase231 */
-        G.cb_snap_ring = st511.ring_alloc_bytes;
-        G.cb_snap_passpix = st511.pass_pixels;
-        G.op_n = 0; /* 0.97 op ring per CB segment */
+        cb_snap_passes545 = st511.render_passes;
+        cb_snap_draws545 = st511.draws + st511.draw_indexed;
+        cb_snap_indices545 = st511.indices_total;
+        cb_snap_dispatch545 = st511.dispatches;
+        cb_snap_copy545 = st511.copy_bytes;
+        cb_snap_attach545 = st511.attach_bytes;
+        cb_snap_binds545 = st511.bind_api_calls;
+        cb_snap_maps545 = st511.maps; /* phase231 */
+        cb_snap_ring545 = st511.ring_alloc_bytes;
+        cb_snap_passpix545 = st511.pass_pixels;
+        op_n545 = 0; /* 0.97 op ring per CB segment */
         @try { cb470 = [queue470 commandBuffer];
-               G.cb = cb470; }
+               cb545 = cb470; }
         @catch (NSException *e) {
             fprintf(stderr, "[metal] commandBuffer exception %s\n",
                     e.reason ? e.reason.UTF8String : "?");
-            G.cb = nil; cb470 = nil; } }
+            cb545 = nil; cb470 = nil; } }
     return cb470;
 }
 void end_encoders() {
@@ -7214,7 +7230,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
     auto &cscu542 = G.clr_scan_ctx_uid; /* phase542 */
     auto &csig542 = G.clr_scan_input_gen;
     auto &cscg542 = G.clr_scan_clear_gen;
-    auto &clrg542 = G.clear_gen;
+    auto &clrg542 = clear_gen545;
     auto &csrg542 = G.clr_scan_res_gen;
     auto &csrp542 = G.clr_scan_replay;
     auto &sccu542 = G.sc19_ctx_uid;
@@ -7251,7 +7267,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
     else st500.drawhot_local_miss++;
     auto topo500 = c.topology; /* phase500: read-only in draw */
     EncodeTimer113 enc113; (void)enc113;
-    if (G.skip_encode) { st500.skip_draws++; return; } /* 0.99 */
+    if (skip_encode545) { st500.skip_draws++; return; } /* 0.99 */
     if (instances > (1u<<20)) { /* phase74 garbage-count guard */
         logf_throttled("draw instances clamped", instances, verts);
         instances = 1u<<20;
@@ -7319,7 +7335,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
      * resource as SRV/UAV must see the clear first. Resource-
      * keyed (round1 exact view handle almost never matched);
      * VS/PS SRV + OM UAV are the encoded readers. */
-    if (!G.clear_rtv.empty() || !G.clear_dsv.empty()) {
+    if (!clear_rtv545.empty() || !clear_dsv545.empty()) {
       /* phase390: identical scan inputs + clear/res
        * gens as a prior complete no-hit scan = still
        * no hit (see header); skip 192-slot scan. */
@@ -8231,7 +8247,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     if (ac4_metal_cstailhot_local_nocopy((x|y|z) != 0))
         st483.cstailhot_local_nocopy++;
     else st483.cstailhot_local_miss++;
-    if (G.skip_encode) { st483.skip_draws++; return; } /* 0.99 */
+    if (skip_encode545) { st483.skip_draws++; return; } /* 0.99 */
     /* phase424: CS shader Res no-copy (see header);
      * miss exact prior cached_res held in a local. */
     const ResPtr *cs_p; /* phase446 slot */
@@ -8306,7 +8322,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         st483.skipped_no_pipeline++;
         logf_throttled("dispatch skipped: no CS", c.shader[AC4_STAGE_CS]);
         return; }
-    if (!G.clear_rtv.empty() || !G.clear_dsv.empty()) {
+    if (!clear_rtv545.empty() || !clear_dsv545.empty()) {
       /* phase393: identical scan inputs + clear/res
        * gens as a prior complete no-hit scan = still
        * no hit (see header); skip 128-slot scan. */
@@ -8315,7 +8331,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
           G.cs_clr_scan_input_gen == c.cs_input_gen;
       if (ac4_metal_cs_clr_scan_hit(
               G.cs_clr_scan_valid, cs_clr_same,
-              G.cs_clr_scan_clear_gen, G.clear_gen,
+              G.cs_clr_scan_clear_gen, clear_gen545,
               G.cs_clr_scan_res_gen, rgen532)) {
           st483.cs_clr_scan_skip++;
           st483.clear_res_cache_hits +=
@@ -8357,7 +8373,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         else if (cs_clr_complete) {
             G.cs_clr_scan_ctx_uid = c.ctx_uid;
             G.cs_clr_scan_input_gen = c.cs_input_gen;
-            G.cs_clr_scan_clear_gen = G.clear_gen;
+            G.cs_clr_scan_clear_gen = clear_gen545;
             G.cs_clr_scan_res_gen = rgen532;
             G.cs_clr_scan_replay = cs_clr_bound;
             G.cs_clr_scan_valid = true;
@@ -9196,7 +9212,7 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
         else st523.clear_key_miss++;
         key = clear_key_of_res(rtv, clr_r);
     } else key = clear_key_of(rtv); /* round8 */
-    G.clear_gen++; G.clear_rtv[key] = {(double)cr481, (double)cg481,
+    clear_gen545++; clear_rtv545[key] = {(double)cr481, (double)cg481,
                         (double)cb481, (double)ca481};
     bool in_pass = false;
     auto renc481 = G.renc; uint32_t pnrtv481 = G.pass_nrtv; /*481*/
@@ -9206,7 +9222,7 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
      * guest clears the NEXT RT while the live pass (other RT,
      * draws>0) is still drawing: pend without ending the
      * encoder, next binding loadClears, alias readers flush. */
-    if (G.skip_encode) { /* phase112: pend, next real pass loadClears */
+    if (skip_encode545) { /* phase112: pend, next real pass loadClears */
         st481.clear_pended++; st481.skip_clear_pended++; return; }
     switch (ac4_metal_clear_action(in_pass && renc481, G.pass_draws)) {
     case 0: st481.clear_pended++; break;
@@ -9220,12 +9236,12 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
 void impl_clear_dsv(Ctx &c, Ac4MetalHandle dsv, uint32_t flags, float depth, uint32_t stencil) {
     auto &st481 = G.stats; /*481*/
     uint64_t key = clear_key_of(dsv); /* round8 */
-    G.clear_gen++; G.clear_dsv[key] = {depth, (float)stencil,
+    clear_gen545++; clear_dsv545[key] = {depth, (float)stencil,
                         (float)(flags ? flags : 3u)};
     Ac4MetalHandle pdsv481 = G.pass_dsv; /*481*/
     bool in_pass = G.renc && pdsv481 &&
                    clear_key_of(pdsv481) == key;
-    if (G.skip_encode) { /* phase112 */
+    if (skip_encode545) { /* phase112 */
         st481.clear_pended++; st481.skip_clear_pended++; return; }
     switch (ac4_metal_clear_action(in_pass, G.pass_draws)) {
     case 0: st481.clear_pended++; break;
@@ -9286,15 +9302,20 @@ id<MTLTexture> tex_reinterpret(id<MTLTexture> t, uint32_t fmt) {
  * which is the common case after guest draws. */
 void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
     auto &st512 = G.stats; /* phase512 */
+    auto &skip_encode545 = G.skip_encode;
+    auto &clear_rtv545 = G.clear_rtv;
+    auto &clear_dsv545 = G.clear_dsv;
+    auto &clear_gen545 = G.clear_gen;
+    auto &res545 = G.res;
     if (ac4_metal_clearflushhot_local_nocopy(n > 0))
         st512.clearflushhot_local_nocopy++;
     else st512.clearflushhot_local_miss++;
-    if (G.skip_encode) { /* phase112: draws skipped, no reader;
+    if (skip_encode545) { /* phase112: draws skipped, no reader;
         * pending clear applies on next real pass/present */
-        if (!G.clear_rtv.empty() || !G.clear_dsv.empty())
+        if (!clear_rtv545.empty() || !clear_dsv545.empty())
             st512.skip_clear_pended++;
         return; }
-    if (G.clear_rtv.empty() && G.clear_dsv.empty()) return;
+    if (clear_rtv545.empty() && clear_dsv545.empty()) return;
     /* Round2: flush only resources the caller touches. Round8:
      * entries keyed resource+mip+slice; flush every pending
      * level/slice of a touched resource via its own subset
@@ -9309,7 +9330,7 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
         Ac4MetalHandle hi481 = hs[i]; /*481*/
         Ac4MetalHandle res = res_key(hi481);
         std::vector<uint64_t> keys;
-        for (auto &kv : G.clear_rtv)
+        for (auto &kv : clear_rtv545)
             if (ac4_metal_clear_key_res(kv.first) == res)
                 keys.push_back(kv.first);
         for (uint64_t k : keys) {
@@ -9322,7 +9343,7 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
             if (clear_key_of(bind) != k) {
                 /* Find any live view of res with this subset. */
                 bind = 0;
-                for (auto &rv : G.res) {
+                for (auto &rv : res545) {
                     const Res *rvr481 = rv.second.get(); /*481*/
                     if (rvr481->kind == RK_VIEW &&
                         rvr481->resource == res &&
@@ -9331,27 +9352,27 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
                     }
                 }
             }
-            if (!bind) { G.clear_rtv.erase(k); G.clear_gen++;
+            if (!bind) { clear_rtv545.erase(k); clear_gen545++;
                          st512.clear_dropped++; continue; }
             id<MTLTexture> t = tex_of(bind);
             if (!t || !is_color_rt_fmt((uint32_t)t.pixelFormat)) {
-                G.clear_rtv.erase(k); G.clear_gen++; st512.clear_dropped++;
+                clear_rtv545.erase(k); clear_gen545++; st512.clear_dropped++;
             } else {
                 Ctx saved; saved.rtv[0] = bind; saved.nrtv = 1;
                 ensure_render_encoder(saved, effective_rt(saved)); end_encoders();
-                G.clear_gen++; if (G.clear_rtv.erase(k)) st512.clear_dropped++;
+                clear_gen545++; if (clear_rtv545.erase(k)) st512.clear_dropped++;
                 else st512.clear_passes++;
             }
         }
         keys.clear();
-        for (auto &kv : G.clear_dsv)
+        for (auto &kv : clear_dsv545)
             if (ac4_metal_clear_key_res(kv.first) == res)
                 keys.push_back(kv.first);
         for (uint64_t k : keys) {
             Ac4MetalHandle bind = hi481; /*481*/
             if (clear_key_of(bind) != k) {
                 bind = 0;
-                for (auto &rv : G.res) {
+                for (auto &rv : res545) {
                     const Res *rvr481 = rv.second.get(); /*481*/
                     if (rvr481->kind == RK_VIEW &&
                         rvr481->resource == res &&
@@ -9360,15 +9381,15 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
                     }
                 }
             }
-            if (!bind) { G.clear_dsv.erase(k); G.clear_gen++;
+            if (!bind) { clear_dsv545.erase(k); clear_gen545++;
                          st512.clear_dropped++; continue; }
             id<MTLTexture> t = tex_of(bind);
             if (!t || !is_depth_fmt((uint32_t)t.pixelFormat)) {
-                G.clear_dsv.erase(k); G.clear_gen++; st512.clear_dropped++;
+                clear_dsv545.erase(k); clear_gen545++; st512.clear_dropped++;
             } else {
                 Ctx saved; saved.nrtv = 0; saved.dsv = bind;
                 ensure_render_encoder(saved, effective_rt(saved)); end_encoders();
-                G.clear_gen++; if (G.clear_dsv.erase(k)) st512.clear_dropped++;
+                clear_gen545++; if (clear_dsv545.erase(k)) st512.clear_dropped++;
                 else st512.clear_passes++;
             }
         }
