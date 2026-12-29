@@ -1617,3 +1617,6 @@ HARDER batch, NO IPA: cb/present completion-handler + any-clear stats hot locals
 
 ## Phase 531 local status (2026-12-29)
 HARDER batch, NO IPA: apply-render fx-plan/placeholder/res-gen hot locals, counter fxplanhotnc part2f. No pass removed/merged/skipped, phase229/368-530 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase531_local.md.
+
+## Phase 532 local status (2026-12-29)
+HARDER batch, NO IPA: dispatch cs-tail/cs-plan/prev-uav/res-gen hot locals, counter cstailhotnc part2f. No pass removed/merged/skipped, phase229/368-531 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase532_local.md.

@@ -7997,7 +7997,16 @@ static void cs_plan_fill(Ctx &c, const ResPtr &cs,
     G.cs_plan_valid = true;
 }
 void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
+    auto &cstrp532 = G.cstail_replay; /* phase532 */
+    auto &cstph532 = G.cstail_ph;
+    auto &csprev532 = G.cs_prev_uav_res;
+    auto &rgen532 = G.res_gen;
+    auto &csrp532 = G.cs_plan_replay;
+    auto &cstm532 = G.cstail_masks;
     auto &st483 = G.stats; /*483*/
+    if (ac4_metal_cstailhot_local_nocopy((x|y|z) != 0))
+        st483.cstailhot_local_nocopy++;
+    else st483.cstailhot_local_miss++;
     if (G.skip_encode) { st483.skip_draws++; return; } /* 0.99 */
     /* phase424: CS shader Res no-copy (see header);
      * miss exact prior cached_res held in a local. */
@@ -8083,7 +8092,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
       if (ac4_metal_cs_clr_scan_hit(
               G.cs_clr_scan_valid, cs_clr_same,
               G.cs_clr_scan_clear_gen, G.clear_gen,
-              G.cs_clr_scan_res_gen, G.res_gen)) {
+              G.cs_clr_scan_res_gen, rgen532)) {
           st483.cs_clr_scan_skip++;
           st483.clear_res_cache_hits +=
               G.cs_clr_scan_replay;
@@ -8125,7 +8134,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             G.cs_clr_scan_ctx_uid = c.ctx_uid;
             G.cs_clr_scan_input_gen = c.cs_input_gen;
             G.cs_clr_scan_clear_gen = G.clear_gen;
-            G.cs_clr_scan_res_gen = G.res_gen;
+            G.cs_clr_scan_res_gen = rgen532;
             G.cs_clr_scan_replay = cs_clr_bound;
             G.cs_clr_scan_valid = true;
         } else G.cs_clr_scan_valid = false;
@@ -8187,24 +8196,24 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         G.cs_plan_valid, cs_head_same418,
         G.cs_gen_input_gen == c.cs_input_gen,
         G.cs_gen_ring_gen, G.ring_gen,
-        G.cs_plan_gen, G.res_gen);
+        G.cs_plan_gen, rgen532);
     if (cs_gen_hit418) st483.cs_gen_skip++;
     else if (G.cs_plan_valid) st483.cs_gen_miss++;
     if (ac4_metal_cs_plan_hit(G.cs_plan_valid,
             cs_gen_hit418 || cs_plan_inputs_same(c, cs),
-            G.cs_plan_gen, G.res_gen)) {
+            G.cs_plan_gen, rgen532)) {
         cs_plan_hit389 = true;
         st483.cs_plan_skip++;
         G.cs_gen_input_gen = c.cs_input_gen; /* 418 */
         G.cs_gen_ring_gen = G.ring_gen;
-        st483.res_cache_hits += G.cs_plan_replay[0];
-        st483.cb_stale_resolves += G.cs_plan_replay[1];
-        st483.srv_res_cache_hits += G.cs_plan_replay[2];
-        st483.samp_res_cache_hits += G.cs_plan_replay[3];
-        st483.cs_uav_cache_hits += G.cs_plan_replay[4];
-        st483.cs_srv_buf_binds += G.cs_plan_replay[5];
-        st483.cs_uav_tex_binds += G.cs_plan_replay[6];
-        st483.cs_uav_buf_binds += G.cs_plan_replay[7];
+        st483.res_cache_hits += csrp532[0];
+        st483.cb_stale_resolves += csrp532[1];
+        st483.srv_res_cache_hits += csrp532[2];
+        st483.samp_res_cache_hits += csrp532[3];
+        st483.cs_uav_cache_hits += csrp532[4];
+        st483.cs_srv_buf_binds += csrp532[5];
+        st483.cs_uav_tex_binds += csrp532[6];
+        st483.cs_uav_buf_binds += csrp532[7];
         for (int slot = 0; slot < 14; slot++)
             if (G.cs_plan_cb_note[slot])
                 note_ring_bind(G.cs_plan_cb_note[slot]);
@@ -8289,9 +8298,9 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
      * the exact prior tail (fill at its end). */
     { bool tail_same389 = G.cstail_valid &&
           G.cstail_cs == (const void*)cs.get() &&
-          G.cstail_masks[0] == csr483->slot_buf_mask &&
-          G.cstail_masks[1] == csr483->slot_tex_mask &&
-          G.cstail_masks[2] == csr483->slot_samp_mask &&
+          cstm532[0] == csr483->slot_buf_mask &&
+          cstm532[1] == csr483->slot_tex_mask &&
+          cstm532[2] == csr483->slot_samp_mask &&
           G.cstail_parsed == csr483->slots_parsed &&
           G.cstail_bufinfo == csr483->bufinfo_count &&
           G.cstail_bufinfo_slot == csr483->bufinfo_slot &&
@@ -8300,19 +8309,19 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
           csr483->class_mask_valid &&
           !memcmp(G.cstail_class_masks, csr483->class_slot_mask,
                   sizeof G.cstail_class_masks) &&
-          G.cstail_ph[0] ==
+          cstph532[0] ==
               (const void*)(__bridge void*)G.placeholder_tex &&
-          G.cstail_ph[1] == (const void*)(__bridge void*)
+          cstph532[1] == (const void*)(__bridge void*)
               G.placeholder_depth_tex &&
-          G.cstail_ph[2] == (const void*)(__bridge void*)
+          cstph532[2] == (const void*)(__bridge void*)
               G.placeholder_cmp_sampler &&
-          G.cstail_ph[3] == (const void*)(__bridge void*)
+          cstph532[3] == (const void*)(__bridge void*)
               G.placeholder_tex3d &&
-          G.cstail_ph[4] == (const void*)(__bridge void*)
+          cstph532[4] == (const void*)(__bridge void*)
               G.placeholder_ms_tex &&
-          G.cstail_ph[5] == (const void*)(__bridge void*)
+          cstph532[5] == (const void*)(__bridge void*)
               G.placeholder_cube_tex &&
-          G.cstail_ph[6] == (const void*)(__bridge void*)
+          cstph532[6] == (const void*)(__bridge void*)
               G.placeholder_array_tex &&
           G.cstail_bound[0] == buf_bound &&
           G.cstail_bound[1] == tex_bound &&
@@ -8333,30 +8342,30 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
               tail_same389 = false; break; } }
       if (ac4_metal_cstail_plan_hit(G.cstail_valid,
               cs_plan_hit389, tail_same389,
-              G.cstail_gen, G.res_gen)) {
+              G.cstail_gen, rgen532)) {
           st483.cstail_plan_skip++;
-          st483.cs_bind_hits += G.cstail_replay[0];
-          st483.cs_bind_encodes += G.cstail_replay[1];
-          st483.cs_ph_binds += G.cstail_replay[2];
-          st483.cs_bind_calls += G.cstail_replay[3];
-          st483.cs_bufinfo_real += G.cstail_replay[4];
-          st483.ph_depth += G.cstail_replay[5];
-          st483.ph_cmp += G.cstail_replay[6];
-          st483.ph_tex3d += G.cstail_replay[7];
-          st483.ph_ms += G.cstail_replay[8];
-          st483.ph_cube += G.cstail_replay[9];
-          st483.ph_array += G.cstail_replay[10];
-          st483.wrong_class_binds += G.cstail_replay[11];
-          st483.uav_missing_dispatch += G.cstail_replay[12];
-          st483.srv_res_cache_hits += G.cstail_replay[13];
-          st483.srv_res_cache_miss += G.cstail_replay[14];
-          st483.samp_res_cache_hits += G.cstail_replay[15];
-          st483.samp_res_cache_miss += G.cstail_replay[16];
-          st483.cs_uav_cache_hits += G.cstail_replay[17];
-          st483.cs_uav_cache_miss += G.cstail_replay[18];
-          st483.class_mask_cache_hits += G.cstail_replay[19];
-          st483.class_mask_cache_miss += G.cstail_replay[20];
-          st483.cs_lens_view_clamp += G.cstail_replay[21];
+          st483.cs_bind_hits += cstrp532[0];
+          st483.cs_bind_encodes += cstrp532[1];
+          st483.cs_ph_binds += cstrp532[2];
+          st483.cs_bind_calls += cstrp532[3];
+          st483.cs_bufinfo_real += cstrp532[4];
+          st483.ph_depth += cstrp532[5];
+          st483.ph_cmp += cstrp532[6];
+          st483.ph_tex3d += cstrp532[7];
+          st483.ph_ms += cstrp532[8];
+          st483.ph_cube += cstrp532[9];
+          st483.ph_array += cstrp532[10];
+          st483.wrong_class_binds += cstrp532[11];
+          st483.uav_missing_dispatch += cstrp532[12];
+          st483.srv_res_cache_hits += cstrp532[13];
+          st483.srv_res_cache_miss += cstrp532[14];
+          st483.samp_res_cache_hits += cstrp532[15];
+          st483.samp_res_cache_miss += cstrp532[16];
+          st483.cs_uav_cache_hits += cstrp532[17];
+          st483.cs_uav_cache_miss += cstrp532[18];
+          st483.class_mask_cache_hits += cstrp532[19];
+          st483.class_mask_cache_miss += cstrp532[20];
+          st483.cs_lens_view_clamp += cstrp532[21];
       } else {
       st483.cstail_plan_miss++;
       uint64_t tail_s389[22] = {
@@ -8616,9 +8625,9 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                     ok389 = false; } }
         if (ok389) {
             G.cstail_cs = (const void*)cs.get();
-            G.cstail_masks[0] = csr483->slot_buf_mask;
-            G.cstail_masks[1] = csr483->slot_tex_mask;
-            G.cstail_masks[2] = csr483->slot_samp_mask;
+            cstm532[0] = csr483->slot_buf_mask;
+            cstm532[1] = csr483->slot_tex_mask;
+            cstm532[2] = csr483->slot_samp_mask;
             G.cstail_parsed = csr483->slots_parsed;
             G.cstail_bufinfo = csr483->bufinfo_count;
             G.cstail_bufinfo_slot = csr483->bufinfo_slot;
@@ -8626,19 +8635,19 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             G.cstail_placeholder = csr483->placeholder;
             memcpy(G.cstail_class_masks, csr483->class_slot_mask,
                    sizeof G.cstail_class_masks);
-            G.cstail_ph[0] =
+            cstph532[0] =
                 (const void*)(__bridge void*)G.placeholder_tex;
-            G.cstail_ph[1] = (const void*)(__bridge void*)
+            cstph532[1] = (const void*)(__bridge void*)
                 G.placeholder_depth_tex;
-            G.cstail_ph[2] = (const void*)(__bridge void*)
+            cstph532[2] = (const void*)(__bridge void*)
                 G.placeholder_cmp_sampler;
-            G.cstail_ph[3] = (const void*)(__bridge void*)
+            cstph532[3] = (const void*)(__bridge void*)
                 G.placeholder_tex3d;
-            G.cstail_ph[4] = (const void*)(__bridge void*)
+            cstph532[4] = (const void*)(__bridge void*)
                 G.placeholder_ms_tex;
-            G.cstail_ph[5] = (const void*)(__bridge void*)
+            cstph532[5] = (const void*)(__bridge void*)
                 G.placeholder_cube_tex;
-            G.cstail_ph[6] = (const void*)(__bridge void*)
+            cstph532[6] = (const void*)(__bridge void*)
                 G.placeholder_array_tex;
             for (int i389 = 0; i389 < 3; i389++)
                 G.cstail_bound[i389] = tail_bound389[i389];
@@ -8656,8 +8665,8 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                 G.cstail_samp_cmp[i389] =
                     sr389 && sr389->sampler_comparison; }
             for (int i389 = 0; i389 < 22; i389++)
-                G.cstail_replay[i389] = tail_d389[i389];
-            G.cstail_gen = G.res_gen;
+                cstrp532[i389] = tail_d389[i389];
+            G.cstail_gen = rgen532;
             G.cstail_valid = true;
         } else G.cstail_valid = false;
       }
@@ -8769,9 +8778,9 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         bool hz_same = G.hz_valid &&
             G.hz_ctx_uid == c.ctx_uid &&
             G.hz_input_gen == c.cs_input_gen &&
-            G.hz_nprev == G.cs_prev_uav_res.size();
+            G.hz_nprev == csprev532.size();
         for (uint32_t i = 0; hz_same && i < G.hz_nprev; i++)
-            if (G.hz_prev[i] != G.cs_prev_uav_res[i])
+            if (G.hz_prev[i] != csprev532[i])
                 hz_same = false;
         int hz_verdict_new = 0;
         uint32_t hz_next_new[16] = {};
@@ -8781,7 +8790,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         uint32_t hz_nprev_snap = 0;
         uint64_t hz_replay_new = 0;
         if (ac4_metal_hz_plan_hit(G.hz_valid, hz_same,
-                G.hz_res_gen, G.res_gen)) {
+                G.hz_res_gen, rgen532)) {
             st483.hz_plan_skip++;
             st483.clear_res_cache_hits += G.hz_replay;
             hz_verdict_new = G.hz_verdict;
@@ -8794,10 +8803,10 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                 st483.clear_res_cache_hits;
             bool hz_complete = true;
             hz_nprev_snap =
-                (uint32_t)G.cs_prev_uav_res.size();
+                (uint32_t)csprev532.size();
             for (uint32_t i = 0;
                  i < hz_nprev_snap && i < 16; i++)
-                hz_prev_snap[i] = G.cs_prev_uav_res[i];
+                hz_prev_snap[i] = csprev532[i];
             if (hz_nprev_snap > 16) hz_complete = false;
             uint32_t cur[80]; unsigned ncur = 0;
             for (int i = 0; i < 64 && ncur < 80; i++) {
@@ -8821,11 +8830,11 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                         c.cs_uav_res_h[i], c.cs_uav[i],
                         c.cs_uav_res[i]); }
             }
-            if (!G.cs_prev_uav_res.empty())
+            if (!csprev532.empty())
                 hz_verdict_new =
                     ac4_metal_hazard_overlap(
-                        G.cs_prev_uav_res.data(),
-                        (unsigned)G.cs_prev_uav_res.size(),
+                        csprev532.data(),
+                        (unsigned)csprev532.size(),
                         cur, ncur) ? 1 : 2;
             for (int i = 0; i < 16; i++)
                 if (c.cs_uav[i]) { /* phase371 */
@@ -8848,20 +8857,20 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         } else if (hz_verdict_new == 2)
             st483.cs_hazard_none++;
         bool hz_next_same =
-            hz_nnext_new == G.cs_prev_uav_res.size();
+            hz_nnext_new == csprev532.size();
         for (uint32_t i = 0;
              hz_next_same && i < hz_nnext_new; i++)
-            if (hz_next_new[i] != G.cs_prev_uav_res[i])
+            if (hz_next_new[i] != csprev532[i])
                 hz_next_same = false;
         if (!hz_next_same) {
-            G.cs_prev_uav_res.clear();
+            csprev532.clear();
             for (uint32_t i = 0; i < hz_nnext_new; i++)
-                G.cs_prev_uav_res.push_back(hz_next_new[i]);
+                csprev532.push_back(hz_next_new[i]);
         }
         if (hz_fill) {
             G.hz_ctx_uid = c.ctx_uid;
             G.hz_input_gen = c.cs_input_gen;
-            G.hz_res_gen = G.res_gen;
+            G.hz_res_gen = rgen532;
             G.hz_replay = hz_replay_new;
             G.hz_nprev = hz_nprev_snap;
             for (uint32_t i = 0; i < hz_nprev_snap; i++)
