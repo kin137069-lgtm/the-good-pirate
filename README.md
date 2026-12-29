@@ -2016,3 +2016,6 @@ HARDER batch, NO IPA: memory-pressure pending-empty hoist, counter presspendhotn
 
 ## Phase 662 local status (2026-12-29)
 HARDER batch, NO IPA: vertex-buffer words bulk insert, counter vbwordsbulkhotnc census. No pass removed/merged/skipped, phase229/368-661 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase662_local.md.
+
+## Phase 663 local status (2026-12-29)
+HARDER batch, NO IPA: render-target pad resize, counter rtpadresizehotnc census. No pass removed/merged/skipped, phase229/368-662 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase663_local.md.

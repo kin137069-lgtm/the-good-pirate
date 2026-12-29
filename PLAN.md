@@ -3360,3 +3360,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 662 local (2026-12-29) - HARDER vertex-buffer words bulk insert, NO IPA
 - set_vertex_buffers push_back-looped strides then offsets (or zeros) one word at a time into cmd.words -> range insert / fill insert per array, identical words/order/count recorded. Identical verdicts/order, counter vbwordsbulkhotnc census part2j 92->94. No pass removed/merged/skipped, phase229/368-661 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase662_local.md.
+
+## Phase 663 local (2026-12-29) - HARDER render-target pad resize, NO IPA
+- set_render_targets push_back-looped zero pads up to 8 RTV slots -> single hs.resize(8) (hs holds min(n,8) RTVs, so resize only zero-pads or no-ops), identical hs contents/order incl DSV push after. Identical verdicts/order, counter rtpadresizehotnc census part2j 94->96. No pass removed/merged/skipped, phase229/368-662 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase663_local.md.
