@@ -13811,6 +13811,7 @@ int ac4_metal_prebuild_recipes(void) {
     else st514.prebuildhot_local_miss++;
     if (ac4_metal_recipebulkhot_local_nocopy(g570.inited)) st514.recipebulkhot_local_nocopy++; else st514.recipebulkhot_local_miss++; /*605*/
     if (ac4_metal_dedupehashhot_local_nocopy(g570.inited)) st514.dedupehashhot_local_nocopy++; else st514.dedupehashhot_local_miss++; /*608*/
+    if (ac4_metal_recipeemplacehot_local_nocopy(g570.inited)) st514.recipeemplacehot_local_nocopy++; else st514.recipeemplacehot_local_miss++; /*612*/
     if (!g570.inited) return 0;
     uint64_t pre_t0 = mono_us_now(); /* round10 */
     std::string p;
@@ -13854,11 +13855,16 @@ int ac4_metal_prebuild_recipes(void) {
               raw605.size(), sizeof(PipeRecipe));
           for (size_t ri605 = 0; ri605 < nrec605 &&
                seed.size() < 4096; ri605++) {
-              PipeRecipe r;
-              memcpy(&r, raw605.data() + ri605 * sizeof r,
-                     sizeof r);
-              if (r.magic != 0xAC4E8601u) continue;
-              add_seed_key(r.key);
+              /* phase612: magic+key only (was full-record
+               * memcpy); same fields, same verdict. */
+              const char *rec612 = raw605.data() +
+                  ri605 * sizeof(PipeRecipe);
+              uint32_t magic612; Ac4PipelineKey key612;
+              memcpy(&magic612, rec612, sizeof magic612);
+              if (magic612 != 0xAC4E8601u) continue;
+              memcpy(&key612, rec612 + offsetof(PipeRecipe, key),
+                     sizeof key612);
+              add_seed_key(key612);
           }
       }
       if (!g570.archive_path.empty()) {
@@ -13905,11 +13911,20 @@ int ac4_metal_prebuild_recipes(void) {
     { size_t nrec605 = ac4_metal_record_count(raw605.size(),
                                               sizeof(PipeRecipe));
       for (size_t ri605 = 0; ri605 < nrec605; ri605++) {
-          PipeRecipe r;
-          memcpy(&r, raw605.data() + ri605 * sizeof r, sizeof r);
-          if (r.magic != 0xAC4E8601u) continue;
-          if (r.version == 2) seeded.push_back(r);
-          else exact.push_back(r);
+          /* phase612: emplace destination, memcpy straight
+           * into it (was local memcpy + vector copy of the
+           * 1000B record); magic/version read first so bad
+           * records never enter either vector. */
+          const char *rec612 = raw605.data() +
+              ri605 * sizeof(PipeRecipe);
+          uint32_t magic612, version612;
+          memcpy(&magic612, rec612, sizeof magic612);
+          if (magic612 != 0xAC4E8601u) continue;
+          memcpy(&version612, rec612 + sizeof magic612,
+                 sizeof version612);
+          PipeRecipe &dst612 = (version612 == 2 ? seeded : exact)
+              .emplace_back();
+          memcpy(&dst612, rec612, sizeof dst612);
       } }
     /* Round10 recipe compaction (safe form): dedupe by
      * (version,key-hash) keeping first occurrence -- walk order
