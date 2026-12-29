@@ -2481,3 +2481,6 @@ HARDER batch, NO IPA: discard_fragment find, counter discardfindhot census. No p
 
 ## Phase 816 local status (2026-12-29)
 HARDER batch, NO IPA: _count find, counter countfindhot census. No pass removed/merged/skipped, phase229/368-815 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase816_local.md.
+
+## Phase 817 local status (2026-12-29)
+HARDER batch, NO IPA: depth find, counter depthfindhot census. No pass removed/merged/skipped, phase229/368-816 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase817_local.md.

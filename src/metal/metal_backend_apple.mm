@@ -3002,8 +3002,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
               if (r->bufinfo_count && cp > 1 && src[cp-1] >= '0' &&
                   src[cp-1] <= '9') r->bufinfo_slot = src[cp-1] - '0';
             } /* round17 slot parse */
-            for (size_t pos = 0; (pos = src.find("depth",pos,5)) !=
-                     std::string::npos; pos += 5) {
+            if (ac4_metal_depthfindhot_local_nocopy(1)) g573.stats.depthfindhot_local_nocopy++; else g573.stats.depthfindhot_local_miss++; for (size_t pos = 0; (pos = ac4_metal_depthfindhot_maybe(1) ? ac4_metal_find_within_n(srcp643, srcn643, pos, "depth", 5, srcn643) : src.find("depth",pos,5)) != std::string::npos; pos += 5) { /*817*/
                 size_t a = ac4_metal_find_within_n(srcp643, srcn643, pos, "[[texture(", 10, 48); /*599*/
                 if (a == std::string::npos) continue;
                 int slot = ac4_metal_parse_slot_num(srcp643 + a + 10); /*615*/
