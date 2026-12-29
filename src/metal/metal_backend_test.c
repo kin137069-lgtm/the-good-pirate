@@ -3290,6 +3290,9 @@ int main(void){
  assert(ac4_metal_ib_res_cached(7,8)==0);
  assert(ac4_metal_ib_res_cached(0,7)==0);
  assert(ac4_metal_ib_res_cached(7,0)==0);
+ /* phase410 VB Res no-copy */
+ assert(ac4_metal_vb_res_nocopy(1)==1);
+ assert(ac4_metal_vb_res_nocopy(0)==0);
  /* phase409 PSO-plan generation shortcut */
  assert(ac4_metal_pso_gen_hit(1,1,1,1,7,7)==1);
  assert(ac4_metal_pso_gen_hit(0,1,1,1,7,7)==0);

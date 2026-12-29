@@ -1471,6 +1471,12 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase409: PSO-plan generation shortcut */
                  uint64_t pso_gen_skip,
                           pso_gen_miss;
+                 /* phase410: VB-plan generation shortcut */
+                 uint64_t vb_gen_skip,
+                          vb_gen_miss;
+                 /* phase410: VB Res no-copy at draw/guard */
+                 uint64_t vb_res_nocopy,
+                          vb_res_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5488,12 +5494,49 @@ static inline int ac4_metal_eff_gen_hit(
  * res_gen) skips both loops, phase384 hit exact;
  * any mismatch runs the exact prior compare, and an
  * exact hit or fill refreshes the recorded gens. */
+/* phase410: VB Res no-copy. apply_render_state copied
+ * c.vb[slot].res (shared_ptr atomic refcount pair) for
+ * every bound slot on every draw, and fetch guard
+ * slot_cap copied it again per needed slot on guard
+ * miss, although both only read ring_valid/ring_buf/
+ * ring_offset/buf/bdesc, the draw runs under g_mu,
+ * and vb[].res is written only in replay CT_VB and
+ * reset on release/replace in every ctx. Referencing
+ * the slot in place is identical; a null slot takes
+ * the exact prior buf_of path. vbres engaged 578700
+ * in 1.20, so this path is proven hot on device. */
+static inline int ac4_metal_vb_res_nocopy(int has_res){
+    return has_res!=0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,
         uint64_t res_gen){
     return valid&&uid_same&&vb_gen_same&&
            rt_gen_same&&cached_res_gen==res_gen; }
+/* phase410: VB-plan generation shortcut. The
+ * phase380 plan re-compared 16 VB slots (h/offset/
+ * stride/Res/ring_offset) on every draw after the
+ * head identity (layout Res + used-mask) matched.
+ * VB h/Res are written only in replay CT_VB (sole
+ * assignment site; re-resolve bumps vb_input_gen,
+ * phase395; phase386 skip = no change), stride
+ * change bumps it too (phase409) and an actual
+ * offset change now does as well. Res ring_offset
+ * mutates only at the grep-proven ring sites
+ * (update rename/backing, map backing, unmap),
+ * each now bumping G.ring_gen. Gen hit (head same
+ * + ctx uid/vb_input_gen/ring_gen/res_gen) skips
+ * the loop, phase380 hit exact; any mismatch runs
+ * the exact prior compare, and an exact hit or
+ * fill refreshes the recorded gens. Extra gen
+ * bumps only force exact-prior compares. */
+static inline int ac4_metal_vb_gen_hit(
+        int valid,int uid_same,int vb_gen_same,
+        uint64_t cached_ring_gen,uint64_t ring_gen,
+        uint64_t cached_res_gen,uint64_t res_gen){
+    return valid&&uid_same&&vb_gen_same&&
+           cached_ring_gen==ring_gen&&
+           cached_res_gen==res_gen; }
 /* phase406: PSO layout/blend Res no-copy.
  * pipeline_for_ctx resolved layout+blend via
  * cached_res on every phase384 PSO-plan miss, which

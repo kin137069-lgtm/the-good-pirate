@@ -563,6 +563,11 @@ struct Global {
     uint32_t vb_plan_used = 0;
     uint64_t vb_plan_gen = 0;
     bool vb_plan_valid = false;
+    /* phase410: VB-plan gen shortcut identity +
+     * global ring generation (bumped at every Res
+     * ring_buf/ring_offset/ring_valid mutation). */
+    uint64_t vb_gen_ctx_uid = 0, vb_gen_input_gen = 0;
+    uint64_t vb_gen_ring_gen = 0, ring_gen = 1;
     /* phase381: last CB block snapshot, VS+PS declared
      * slots only (live encoder, cleared end_encoders).
      * replay = res-cache/stale/red-bind deltas
@@ -5011,10 +5016,21 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
       ensure_layout_guard_cache(layout380);
       uint32_t used380 = layout380
           ? layout380->guard_used_mask : 0;
-      bool vb_same = G.vb_plan_valid &&
+      bool vb_head = G.vb_plan_valid &&
           G.vb_plan_layout == (const void*)layout380 &&
           G.vb_plan_used == used380;
-      if (vb_same) for (int s380 = 0; s380 < 16; s380++) {
+      /* phase410 generation shortcut (see header). */
+      bool vb_gen_hit = vb_head &&
+          ac4_metal_vb_gen_hit(G.vb_plan_valid,
+              G.vb_gen_ctx_uid == c.ctx_uid,
+              G.vb_gen_input_gen == c.vb_input_gen,
+              G.vb_gen_ring_gen, G.ring_gen,
+              G.vb_plan_gen, G.res_gen);
+      if (vb_gen_hit) G.stats.vb_gen_skip++;
+      else if (vb_head) G.stats.vb_gen_miss++;
+      bool vb_same = vb_gen_hit || vb_head;
+      if (vb_same && !vb_gen_hit)
+          for (int s380 = 0; s380 < 16; s380++) {
           const ResPtr &vr380 = c.vb[s380].res;
           if (G.vb_plan_h[s380] != c.vb[s380].h ||
               G.vb_plan_off[s380] != c.vb[s380].offset ||
@@ -5026,6 +5042,9 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
       if (ac4_metal_vb_plan_hit(bp_hit, G.vb_plan_valid,
               vb_same, G.vb_plan_gen, G.res_gen)) {
           G.stats.vb_plan_skip++;
+          G.vb_gen_ctx_uid = c.ctx_uid; /* phase410 */
+          G.vb_gen_input_gen = c.vb_input_gen;
+          G.vb_gen_ring_gen = G.ring_gen;
           return; /* encoder holds exact VB binds */
       }
       G.stats.vb_plan_miss++;
@@ -5041,6 +5060,9 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
       G.vb_plan_used = used380;
       G.vb_plan_gen = G.res_gen;
       G.vb_plan_valid = true;
+      G.vb_gen_ctx_uid = c.ctx_uid; /* phase410 */
+      G.vb_gen_input_gen = c.vb_input_gen;
+      G.vb_gen_ring_gen = G.ring_gen;
     }
     { /* Round19 layout-used VB slots: an unbound/oob slot
        * left the previous draw's buffer bound in the
@@ -5074,8 +5096,11 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         /* Round14: renamed dynamic VB binds its latest ring
          * slice (offset added), same latest-contents rule as
          * CB phase71; backing otherwise, exact prior. */
-        ResPtr vr = c.vb[slot].res;
-        if (vr) G.stats.res_cache_hits++;
+        const ResPtr &vr = c.vb[slot].res; /* phase410 */
+        if (ac4_metal_vb_res_nocopy(vr != nullptr)) {
+            G.stats.vb_res_nocopy++;
+            G.stats.res_cache_hits++;
+        } else G.stats.vb_res_miss++;
         id<MTLBuffer> b = nil; NSUInteger boff = c.vb[slot].offset;
         NSUInteger guest_len = 0;
         if (vr && vr->ring_valid && vr->ring_buf) {
@@ -5799,7 +5824,10 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
          * instead of unguarded (see header). */
         if (!c.vb[slot].h)
             return ac4_metal_placeholder_vb_capacity(stride, need);
-        ResPtr vr = c.vb[slot].res;
+        const ResPtr &vr = c.vb[slot].res; /* phase410 */
+        if (ac4_metal_vb_res_nocopy(vr != nullptr))
+            G.stats.vb_res_nocopy++;
+        else G.stats.vb_res_miss++;
         uint64_t guest_len = 0;
         if (vr && vr->ring_valid && vr->ring_buf)
             /* Phase125: cap at ring avail (see header). */
@@ -8323,14 +8351,15 @@ void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
                                  &is_seg) && sb && sb.contents) {
                 memcpy((uint8_t *)sb.contents + soff, data, n);
                 owner->ring_buf = sb; owner->ring_offset = soff;
-                owner->ring_valid = true;
+                owner->ring_valid = true; G.ring_gen++; /*410*/
                 G.stats.upd_rename++;
                 return;
             }
             G.stats.upd_backing++;
         }
         memcpy(b.contents, data, n);
-        if (owner) owner->ring_valid = false;
+        if (owner) { owner->ring_valid = false;
+                     G.ring_gen++; } /* phase410 */
         return; }
     id<MTLTexture> t = tex_of(dst_h, nullptr, &owner);
     if (t) { G.stats.upd_tex++; G.stats.upd_tex_bytes += bytes; }
@@ -8528,8 +8557,12 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
               if (c.vb[cmd.slot+i].stride != ns409)
                   c.vb_input_gen++; /* phase409 */
               c.vb[cmd.slot+i].stride = ns409; }
-            c.vb[cmd.slot+i].offset = cmd.words.size()/2 + i < cmd.words.size()
-                ? cmd.words[cmd.words.size()/2 + i] : 0;
+            { uint32_t no410 = cmd.words.size()/2 + i <
+                      cmd.words.size()
+                  ? cmd.words[cmd.words.size()/2 + i] : 0;
+              if (c.vb[cmd.slot+i].offset != no410)
+                  c.vb_input_gen++; /* phase410 */
+              c.vb[cmd.slot+i].offset = no410; }
         } break;
     case CT_IB: { Ac4MetalHandle nih = cmd.hs.empty()?0:cmd.hs[0];
         /* phase386: identical handle + held owner Res. */
@@ -11021,7 +11054,7 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
         Global::PendingMap pm; pm.h = res; pm.bytes = bytes; pm.ring = false;
         G.stats.map_backing_bytes += bytes; /* phase231 */
         G.pending_maps[res] = pm;
-        owner->ring_valid = false;
+        owner->ring_valid = false; G.ring_gen++; /*410*/
         return b.contents;
     }
     id<MTLTexture> t = tex_of(res, nullptr, &owner);
@@ -11070,6 +11103,7 @@ void ac4_metal_unmap(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub) {
             owner->ring_offset = pm.offset;
             owner->ring_valid = true;
         } else owner->ring_valid = false;
+        G.ring_gen++; /* phase410: unmap ring state set */
         if (owner->ring_valid) { /* phase118 coalesce epoch */
             owner->last_map_epoch = G.encode_epoch;
             owner->last_map_commit = G.commit_seq_next;

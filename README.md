@@ -1249,3 +1249,6 @@ Keep the passes, speed them up (local only after phase400 test 1.21): IB Res no-
 
 ## Phase 409 local status (2026-12-29)
 Keep the passes, speed them up (local only after phase400 test 1.21): PSO-plan generation shortcut (16 VB strides + 8 eff tex pointers re-compared per draw after head identity matched -> head same + ctx uid/vb_input_gen/rt_input_gen/res_gen skips both loops, CT_VB stride change bumps vb_input_gen, mismatch exact prior compare, counter psogen). Tasked as 408, parallel 408 landed, renumbered. No pass removed, phase229/390-408 guarded, zero undos stay undone, host PASS incl 7 asserts, storage ~93.26GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase409_local.md.
+
+## Phase 410 local status (2026-12-29)
+Keep the passes, speed them up (local only after phase400 test 1.21): VB Res no-copy (vb[slot].res ResPtr copied per bound slot per draw + again in guard slot_cap -> reference slot in place, null exact prior buf_of, counter vbresnc; vbres578700 in 1.20 proves path hot). No pass removed, phase229/390-409 guarded, zero undos stay undone, host PASS incl 2 asserts, storage ~93.27GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase410_local.md.
