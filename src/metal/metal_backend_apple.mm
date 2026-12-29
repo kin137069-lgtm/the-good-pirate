@@ -3588,7 +3588,7 @@ std::string recipes_path() {
     if (ac4_metal_recpathhot_local_nocopy(1)) g579.stats.recpathhot_local_nocopy++; else g579.stats.recpathhot_local_miss++; /*764*/
     if (g579.archive_path.empty()) return std::string();
     std::string rp764; rp764.reserve(g579.archive_path.size() + 8);
-    if (ac4_metal_recpathhot_maybe(1)) { rp764.append(g579.archive_path); rp764.append(".recipes", 8); }
+    if (ac4_metal_recpathhot_maybe(1)) { if (ac4_metal_recpathappendhot_local_nocopy(1)) g579.stats.recpathappendhot_local_nocopy++; else g579.stats.recpathappendhot_local_miss++; if (ac4_metal_recpathappendhot_maybe(1)) rp764.append(g579.archive_path.data(), g579.archive_path.size()); else rp764.append(g579.archive_path); rp764.append(".recipes", 8); } /*804*/
     return rp764;
 }
 void recipes_load_hashes() {

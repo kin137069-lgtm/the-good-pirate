@@ -3786,3 +3786,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 803 local (2026-12-29) - HARDER progress line memchr, NO IPA
 - shader-build and wholegame progress resume scanned the progress line for the first newline via string find (memchr over data/size returns the identical first-newline offset, identical resize/parse/resume verdicts) -> via header verdict. Identical verdicts/order, counter proglinehot census part2n fmt/args exact (90). No pass removed/merged/skipped, phase229/368-802 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (90), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase803_local.md.
+
+## Phase 804 local (2026-12-29) - HARDER recipes path append, NO IPA
+- recipes path appended archive_path via append(string) (append with explicit data/size writes identical path bytes before the known-length .recipes suffix, identical recipes read/load verdicts) -> via header verdict. Identical verdicts/order, counter recpathappendhot census part2n fmt/args exact (92). No pass removed/merged/skipped, phase229/368-803 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (92), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase804_local.md.
