@@ -8898,10 +8898,14 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         if (st.sampleCount > 1 && dt.sampleCount == 1) {
             impl_resolve_tex(dt, dmip, dslice, st); return;
         }
-        id<MTLTexture> sv = tex_reinterpret(st, (uint32_t)dt.pixelFormat);
+        uint32_t dt_fmt459 = (uint32_t)dt.pixelFormat;
+        if (ac4_metal_region_fmt_local_nocopy(dt != nil))
+            G.stats.region_fmt_local_nocopy++;
+        else G.stats.region_fmt_local_miss++;
+        id<MTLTexture> sv = tex_reinterpret(st, dt_fmt459);
         if (!sv ||
             dt.sampleCount != st.sampleCount || dt.sampleCount > 1 ||
-            is_astc_fmt((uint32_t)dt.pixelFormat) ||
+            is_astc_fmt(dt_fmt459) ||
             dmip >= dt.mipmapLevelCount || smip >= st.mipmapLevelCount ||
             dslice >= tex_slice_count(dt) ||
             sslice >= tex_slice_count(st)) {
@@ -8925,7 +8929,7 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         NSUInteger h = std::min<NSUInteger>(
             std::min<uint32_t>(y1 > y0 ? y1 - y0 : 0, (uint32_t)sh - y0),
             dh - dy);
-        if (is_depth_fmt((uint32_t)dt.pixelFormat)) G.stats.depth_copies++;
+        if (is_depth_fmt(dt_fmt459)) G.stats.depth_copies++;
         /* phase129: depth/origins clamped to mip depths;
          * non-3D origins forced 0 (guest box z is 0 there,
          * exact prior; nonzero was a validation discard). */
@@ -8943,7 +8947,7 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         if (!w || !h || !depth) return;
         id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
         G.stats.copy_bytes += (uint64_t)w * h * depth *
-            bpp_for_mtl((uint32_t)dt.pixelFormat); /* phase93 */
+            bpp_for_mtl(dt_fmt459); /* phase93 */
         [enc copyFromTexture:sv sourceSlice:sslice sourceLevel:smip
                 sourceOrigin:MTLOriginMake(x0, y0, z0)
                   sourceSize:MTLSizeMake(w, h, depth)
@@ -8971,8 +8975,9 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
     if (dt && sb) { /* buffer -> texture; round8 box/offset honoured
                      * (was always full texture at origin) */
         uint32_t dmip, dslice; sub_mip_slice(downer, dt, dst_sub, &dmip, &dslice);
-        if (dt.sampleCount > 1 || is_depth_fmt((uint32_t)dt.pixelFormat) ||
-            is_astc_fmt((uint32_t)dt.pixelFormat) ||
+        uint32_t dt_fmt459 = (uint32_t)dt.pixelFormat;
+        if (dt.sampleCount > 1 || is_depth_fmt(dt_fmt459) ||
+            is_astc_fmt(dt_fmt459) ||
             dmip >= dt.mipmapLevelCount ||
             dslice >= tex_slice_count(dt)) { /* phase130 */
             logf_throttled("copyRegion buf->tex skipped", dst_h, src_h);
@@ -8989,7 +8994,7 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         else if (dz >= std::max<NSUInteger>(1, dt.depth >> dmip))
             return; /* phase130 */
         w = std::min(w, tw - dx); h = std::min(h, th - dy);
-        NSUInteger bpp = bpp_for_mtl((uint32_t)dt.pixelFormat);
+        NSUInteger bpp = bpp_for_mtl(dt_fmt459); /* 459 */
         NSUInteger pitch = w * bpp;
         NSUInteger soff = has_box ? (NSUInteger)box[0] : 0;
         if (soff + pitch * h > guest_buf_len(src_h, sb)) {
@@ -9008,8 +9013,9 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
     }
     if (db && st) { /* texture -> buffer; round8 box/offset */
         uint32_t smip, sslice; sub_mip_slice(sowner, st, src_sub, &smip, &sslice);
-        if (st.sampleCount > 1 || is_depth_fmt((uint32_t)st.pixelFormat) ||
-            is_astc_fmt((uint32_t)st.pixelFormat) ||
+        uint32_t st_fmt459 = (uint32_t)st.pixelFormat;
+        if (st.sampleCount > 1 || is_depth_fmt(st_fmt459) ||
+            is_astc_fmt(st_fmt459) ||
             smip >= st.mipmapLevelCount ||
             sslice >= tex_slice_count(st)) { /* phase130 */
             logf_throttled("copyRegion tex->buf skipped", dst_h, src_h);
@@ -9028,7 +9034,7 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
             return; /* phase130 */
         w = std::min<NSUInteger>(w, tw - x0);
         h = std::min<NSUInteger>(h, th - y0);
-        NSUInteger pitch = w * bpp_for_mtl((uint32_t)st.pixelFormat);
+        NSUInteger pitch = w * bpp_for_mtl(st_fmt459);
         if ((NSUInteger)dx + pitch * h > guest_buf_len(dst_h, db)) {
             logf_throttled("copyRegion dst buf too small", dst_h, src_h);
             return;

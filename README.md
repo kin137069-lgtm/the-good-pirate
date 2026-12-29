@@ -1395,3 +1395,6 @@ HARDER batch, NO IPA: render_desc descriptor locals, counter descpropnc part2e. 
 
 ## Phase 458 local status (2026-12-29)
 HARDER batch, NO IPA: copy/resolve format locals, counter copyfmtnc part2e. No pass removed, phase229/368-457 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase458_local.md.
+
+## Phase 459 local status (2026-12-29)
+HARDER batch, NO IPA: copyRegion format locals, counter regionfmtnc part2e. No pass removed, phase229/368-458 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase459_local.md.
