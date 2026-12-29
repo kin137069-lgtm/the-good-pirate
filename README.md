@@ -2364,3 +2364,6 @@ HARDER batch, NO IPA: shader slot emplace_back, counter slotemplacehot census. N
 
 ## Phase 777 local status (2026-12-29)
 HARDER batch, NO IPA: clear-keys emplace_back, counter clrkeyemplacehot census. No pass removed/merged/skipped, phase229/368-776 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase777_local.md.
+
+## Phase 778 local status (2026-12-29)
+HARDER batch, NO IPA: wholegame LRU emplace_back, counter wglruemplacehot census. No pass removed/merged/skipped, phase229/368-777 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase778_local.md.

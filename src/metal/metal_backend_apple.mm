@@ -14769,7 +14769,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
               wg_lru496.erase(old->second.lru);
               wg_cache496.erase(old);
           }
-          wg_lru496.push_back(fnv478);
+          if (ac4_metal_wglruemplacehot_local_nocopy(1)) st524.wglruemplacehot_local_nocopy++; else st524.wglruemplacehot_local_miss++; if (ac4_metal_wglruemplacehot_maybe(1)) wg_lru496.emplace_back(fnv478); else wg_lru496.push_back(fnv478); /*778*/
           Global::WgTex wt; wt.tex = tex; wt.w = w; wt.h = ht;
           wt.mips = mips; wt.slices = slices; wt.fmt = fmt;
           wt.bytes = kept; wt.lru = std::prev(wg_lru496.end());

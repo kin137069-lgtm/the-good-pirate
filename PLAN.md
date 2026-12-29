@@ -3708,3 +3708,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 777 local (2026-12-29) - HARDER clear-keys emplace_back, NO IPA
 - pending-clear flush push_back copy-constructed every matching rtv/dsv key into the shared keys vector (emplace_back constructs the same key in place at both sites, identical keys/order and clear verdicts) -> via header verdict. Identical verdicts/order, counter clrkeyemplacehot census part2m. No pass removed/merged/skipped, phase229/368-776 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (114), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase777_local.md.
+
+## Phase 778 local (2026-12-29) - HARDER wholegame LRU emplace_back, NO IPA
+- wholegame adoption push_back copy-constructed the fnv into the LRU list per adopted texture (emplace_back constructs the same fnv in place, identical LRU order, prev-end iterator and eviction verdicts) -> via header verdict. Identical verdicts/order, counter wglruemplacehot census part2m. No pass removed/merged/skipped, phase229/368-777 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (116), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase778_local.md.
