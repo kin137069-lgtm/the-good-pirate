@@ -3174,3 +3174,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 600 local (2026-12-29) - HARDER progress small-file snprintf+fwrite, NO IPA
 - bake sidecar (every 32), shader-build progress (every 512-batch + final) and whole-game progress (every 64 textures) each constructed std::ofstream with chained << formatting/locale machinery for one short line -> snprintf identical bytes (hex ident lowercase, same fields/newline) + one fopen/fwrite/fclose, same tmp+rename order. Identical verdicts/order, counter progwritehotnc part2h 112->114. No pass removed/merged/skipped, phase229/368-599 guarded, zero undos stay undone. Host PASS incl asserts, census part2h fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase600_local.md.
+
+## Phase 601 local (2026-12-29) - HARDER build-all ident path reuse, NO IPA
+- build-all-shaders identity loop allocated+reserved a fresh std::string path per MSL file (14194 allocs) for the phase597 stat -> one reserved buffer cleared/refilled per file, same path bytes/stat/ident. Identical verdicts/order, counter buildpathhotnc part2h 114->116. No pass removed/merged/skipped, phase229/368-600 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase601_local.md.

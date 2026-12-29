@@ -4249,5 +4249,9 @@ int main(void){
  assert(ac4_metal_write_small_file("/tmp/ac4_phase600_test.txt","v82 ident=ab n=3\n")==1);
  assert(ac4_metal_write_small_file(NULL,"x")==0);
  assert(ac4_metal_write_small_file("/tmp/ac4_phase600_test.txt",NULL)==0);
+ /* phase601: buildpathhot locals exact */
+ assert(ac4_metal_buildpathhot_local_nocopy(1)==1);
+ assert(ac4_metal_buildpathhot_local_nocopy(0)==0);
+ assert(ac4_metal_buildpathhot_local_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

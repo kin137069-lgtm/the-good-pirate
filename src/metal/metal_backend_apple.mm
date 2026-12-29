@@ -14099,6 +14099,8 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     uint64_t ident = 1469598103934665603ull;
     if (ac4_metal_buildidenthot_local_nocopy(n > 0)) st524.buildidenthot_local_nocopy++; else st524.buildidenthot_local_miss++;
     if (ac4_metal_progwritehot_local_nocopy(n > 0)) st524.progwritehot_local_nocopy++; else st524.progwritehot_local_miss++; /*600*/
+    if (ac4_metal_buildpathhot_local_nocopy(n > 0)) st524.buildpathhot_local_nocopy++; else st524.buildpathhot_local_miss++; /*601*/
+    std::string p601; p601.reserve(g570.msl_dir.size() + 32); /*601 reused ident path*/
     for (NSString *f in msl) {
         const char *b = f.UTF8String; /*477 suffix via cstr*/
         size_t bl477 = strlen(b);
@@ -14113,10 +14115,10 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
          * nil attributes gave); ident is resume identity, so
          * any exotic mismatch only forces a rebuild. */
         unsigned long long sz = 0;
-        { std::string p597; p597.reserve(g570.msl_dir.size() + bl477 + 1);
-          p597 += g570.msl_dir; p597 += "/"; p597 += b;
+        { p601.clear(); p601 += g570.msl_dir; p601 += "/";
+          p601.append(b, bl477); /*601 same path bytes, no per-file alloc*/
           struct stat sb597;
-          if (::stat(p597.c_str(), &sb597) == 0)
+          if (::stat(p601.c_str(), &sb597) == 0)
               sz = (unsigned long long)sb597.st_size; }
         ident ^= sz + 0x9e3779b97f4a7c15ull; ident *= 1099511628211ull;
     }

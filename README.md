@@ -1830,3 +1830,6 @@ HARDER batch, NO IPA: shader class-slot bounded scans, counter classscanboundhot
 
 ## Phase 600 local status (2026-12-29)
 HARDER batch, NO IPA: progress small-file snprintf+fwrite, counter progwritehotnc part2h. No pass removed/merged/skipped, phase229/368-599 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase600_local.md.
+
+## Phase 601 local status (2026-12-29)
+HARDER batch, NO IPA: build-all ident path reuse, counter buildpathhotnc part2h. No pass removed/merged/skipped, phase229/368-600 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase601_local.md.
