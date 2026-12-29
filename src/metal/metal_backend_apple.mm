@@ -2991,7 +2991,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
             if (ac4_metal_rdefhot_local_nocopy(1)) g573.stats.rdefhot_local_nocopy++; else g573.stats.rdefhot_local_miss++; /*613*/
             r->class_flags =
                 ac4_metal_shader_class_flags(srcp643);
-            if (src.find("discard_fragment",0,16) != std::string::npos)
+            if (ac4_metal_discardfindhot_local_nocopy(1)) g573.stats.discardfindhot_local_nocopy++; else g573.stats.discardfindhot_local_miss++; if (ac4_metal_discardfindhot_maybe(1) ? ac4_metal_find_within_n(srcp643, srcn643, 0, "discard_fragment", 16, srcn643) != (size_t)-1 : src.find("discard_fragment",0,16) != std::string::npos) /*815*/
                 r->class_flags |= 0x10000u; /* 0.99 DontCare guard */
             r->color_outputs =
                 ac4_metal_color_outputs(srcp643); /* round16 */
