@@ -3747,3 +3747,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 790 local (2026-12-29) - HARDER seed hash emplace, NO IPA
 - add_seed_key insert copy-constructed every seed hash into recipe_seed_hashes (emplace constructs the same hash in place, identical .second dedupe verdicts, seed records/order) -> via header verdict. Identical verdicts/order, counter seedhashemplacehot census part2m. No pass removed/merged/skipped, phase229/368-789 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (140), storage ~93.90GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase790_local.md.
+
+## Phase 791 local (2026-12-29) - HARDER recipe dedupe seen emplace, NO IPA
+- recipe dedupe insert copy-constructed every (version,key-hash) into the seen set per record (emplace constructs the same hash in place, identical .second dupe verdicts, first-occurrence order and dupe count) -> via header verdict. Identical verdicts/order, counter seenemplacehot census part2m. No pass removed/merged/skipped, phase229/368-790 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (142), storage ~93.90GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase791_local.md.

@@ -2403,3 +2403,6 @@ HARDER batch, NO IPA: recorded key set emplace, counter reckeysetemplacehot cens
 
 ## Phase 790 local status (2026-12-29)
 HARDER batch, NO IPA: seed hash emplace, counter seedhashemplacehot census. No pass removed/merged/skipped, phase229/368-789 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase790_local.md.
+
+## Phase 791 local status (2026-12-29)
+HARDER batch, NO IPA: recipe dedupe seen emplace, counter seenemplacehot census. No pass removed/merged/skipped, phase229/368-790 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase791_local.md.

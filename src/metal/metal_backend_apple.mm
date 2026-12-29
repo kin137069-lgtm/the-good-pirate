@@ -14137,7 +14137,7 @@ int ac4_metal_prebuild_recipes(void) {
             for (size_t i763 = 0; i763 < v.size(); i763++) {
                 uint64_t h = ac4_metal_pipeline_key_hash(&v[i763].key) ^ tag;
                 /* phase608: one hash (was count+insert). */
-                if (!seen.insert(h).second) { st514.recipes_dupes++; continue; }
+                if (ac4_metal_seenemplacehot_local_nocopy(1)) st514.seenemplacehot_local_nocopy++; else st514.seenemplacehot_local_miss++; if (!(ac4_metal_seenemplacehot_maybe(1) ? seen.emplace(h) : seen.insert(h)).second) { st514.recipes_dupes++; continue; } /*791*/
                 if (ac4_metal_recipededuphot_maybe(w763 != i763 ? 1 : 0))
                     v[w763] = std::move(v[i763]);
                 w763++;
