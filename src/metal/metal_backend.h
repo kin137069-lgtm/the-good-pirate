@@ -2170,6 +2170,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase634: sidecarhot locals */
                                                               uint64_t sidecarhot_local_nocopy,
                                                                        sidecarhot_local_miss;
+                                                              /* phase635: shprogfmthot locals */
+                                                              uint64_t shprogfmthot_local_nocopy,
+                                                                       shprogfmthot_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7902,6 +7905,50 @@ static inline int ac4_metal_format_u32_nl(char *buf,
     buf[o++]='\n'; buf[o]=0; return o; }
 /* phase634 HARDER sidecarhot: identical verdicts/bytes/order. */
 static inline int ac4_metal_sidecarhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase635 HARDER shprogfmthot helpers: manual
+ * dec/hex appends, byte-identical to %u/%llx. */
+static inline char *ac4_metal_fmt_str(char *o,
+        const char *s){ while(*s) *o++=*s++; return o; }
+static inline char *ac4_metal_fmt_u64dec(char *o,
+        uint64_t v){
+    char rev[20]; int n=0;
+    if(!v) rev[n++]='0';
+    while(v){ rev[n++]=(char)('0'+v%10u); v/=10u; }
+    while(n) *o++=rev[--n];
+    return o; }
+static inline char *ac4_metal_fmt_u64hex(char *o,
+        uint64_t v){
+    char rev[16]; int n=0;
+    if(!v) rev[n++]='0';
+    while(v){ rev[n++]="0123456789abcdef"[v&0xfu]; v>>=4; }
+    while(n) *o++=rev[--n];
+    return o; }
+/* "v82 ident=%llx n=%u done=%u ok=%u fail=%u
+ * cs_ok=%u cs_fail=%u\n" manual, buf>=192. */
+static inline int ac4_metal_format_shader_progress(
+        char *buf, uint64_t ident, uint32_t n,
+        uint32_t done, uint32_t ok, uint32_t fail,
+        uint32_t cs_ok, uint32_t cs_fail){
+    char *o=buf;
+    o=ac4_metal_fmt_str(o,"v82 ident=");
+    o=ac4_metal_fmt_u64hex(o,ident);
+    o=ac4_metal_fmt_str(o," n=");
+    o=ac4_metal_fmt_u64dec(o,n);
+    o=ac4_metal_fmt_str(o," done=");
+    o=ac4_metal_fmt_u64dec(o,done);
+    o=ac4_metal_fmt_str(o," ok=");
+    o=ac4_metal_fmt_u64dec(o,ok);
+    o=ac4_metal_fmt_str(o," fail=");
+    o=ac4_metal_fmt_u64dec(o,fail);
+    o=ac4_metal_fmt_str(o," cs_ok=");
+    o=ac4_metal_fmt_u64dec(o,cs_ok);
+    o=ac4_metal_fmt_str(o," cs_fail=");
+    o=ac4_metal_fmt_u64dec(o,cs_fail);
+    *o++='\n'; *o=0; return (int)(o-buf); }
+/* phase635 HARDER shprogfmthot: identical verdicts/bytes/order. */
+static inline int ac4_metal_shprogfmthot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase620 HARDER wgfilehot: identical verdicts/bytes/order. */

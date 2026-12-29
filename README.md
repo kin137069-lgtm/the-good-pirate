@@ -1932,3 +1932,6 @@ HARDER batch, NO IPA: build-all manifest path buffer reuse, counter manpathhotnc
 
 ## Phase 634 local status (2026-12-29)
 HARDER batch, NO IPA: bake sidecar manual decimal digits, counter sidecarhotnc census. No pass removed/merged/skipped, phase229/368-633 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase634_local.md.
+
+## Phase 635 local status (2026-12-29)
+HARDER batch, NO IPA: shader-build progress line manual format, counter shprogfmthotnc census. No pass removed/merged/skipped, phase229/368-634 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase635_local.md.

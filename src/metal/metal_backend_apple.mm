@@ -14369,11 +14369,10 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
                      end, n, ok477, fail477, csok477, csfail477);
         if (!g570.archive_path.empty() && end < n) {
             const std::string &tmp = prog_tmp611; /*611*/
-            { char b600[192]; snprintf(b600, sizeof b600,
-                "v82 ident=%llx n=%u done=%u ok=%u fail=%u "
-                "cs_ok=%u cs_fail=%u\n",
-                (unsigned long long)ident, n, end, ok477,
-                fail477, csok477, csfail477); /*600*/
+            { char b600[192]; /*635 manual v82 line, same bytes*/
+              ac4_metal_format_shader_progress(b600, ident, n,
+                  end, ok477, fail477, csok477, csfail477);
+              if (ac4_metal_shprogfmthot_local_nocopy(1)) st524.shprogfmthot_local_nocopy++; else st524.shprogfmthot_local_miss++;
               ac4_metal_write_small_file(tmp.c_str(), b600); }
             rename(tmp.c_str(), prog_path.c_str());
         }
@@ -14392,11 +14391,10 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
         remove(prog_path.c_str());
     else if (!g570.archive_path.empty()) {
         const std::string &tmp = prog_tmp611; /*611*/
-        { char b600[192]; snprintf(b600, sizeof b600,
-            "v82 ident=%llx n=%u done=%u ok=%u fail=%u "
-            "cs_ok=%u cs_fail=%u\n",
-            (unsigned long long)ident, n, n, okf477,
-            failf477, csokf477, csfailf477); /*600*/
+        { char b600[192]; /*635 manual v82 line, same bytes*/
+          ac4_metal_format_shader_progress(b600, ident, n, n,
+              okf477, failf477, csokf477, csfailf477);
+          if (ac4_metal_shprogfmthot_local_nocopy(1)) st524.shprogfmthot_local_nocopy++; else st524.shprogfmthot_local_miss++;
           ac4_metal_write_small_file(tmp.c_str(), b600); }
         rename(tmp.c_str(), prog_path.c_str());
     }

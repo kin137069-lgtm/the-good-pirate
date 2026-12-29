@@ -3276,3 +3276,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 634 local (2026-12-29) - HARDER bake sidecar manual decimal digits, NO IPA
 - bake sidecar write (every 32 pipelines) ran snprintf %u format machinery for one count line -> manual decimal digits + newline via header helper, byte-identical sidecar content incl 0 and UINT32_MAX (host-asserted). Identical verdicts/order, counter sidecarhotnc census part2i 108->110. No pass removed/merged/skipped, phase229/368-633 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase634_local.md.
+
+## Phase 635 local (2026-12-29) - HARDER shader-build progress line manual format, NO IPA
+- shader-build progress write (every 512-batch + final) ran snprintf with 7 conversions for the v82 resume line -> manual hex/dec format via header helper, byte-identical line incl ident 0 and UINT64_MAX (host-asserted), same tmp+rename order and resume sscanf verdict. Identical verdicts/order, counter shprogfmthotnc census part2i 110->112. No pass removed/merged/skipped, phase229/368-634 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase635_local.md.

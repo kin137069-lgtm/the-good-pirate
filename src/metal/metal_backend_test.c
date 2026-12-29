@@ -4428,5 +4428,24 @@ int main(void){
    assert(ac4_metal_format_u32_nl(b634,32)==3&&!strcmp(b634,"32\n"));
    assert(ac4_metal_format_u32_nl(b634,4294967295u)==11&&
           !strcmp(b634,"4294967295\n")); }
+ /* phase635: shprogfmthot locals exact */
+ assert(ac4_metal_shprogfmthot_local_nocopy(1)==1);
+ assert(ac4_metal_shprogfmthot_local_nocopy(0)==0);
+ assert(ac4_metal_shprogfmthot_local_nocopy(2)==1);
+ { char b635[192];
+   ac4_metal_format_shader_progress(b635,0,0,0,0,0,0,0);
+   assert(!strcmp(b635,"v82 ident=0 n=0 done=0 ok=0 "
+          "fail=0 cs_ok=0 cs_fail=0\n"));
+   ac4_metal_format_shader_progress(b635,0xdeadbeefull,
+       14194,512,500,12,30,2);
+   assert(!strcmp(b635,"v82 ident=deadbeef n=14194 "
+          "done=512 ok=500 fail=12 cs_ok=30 cs_fail=2\n"));
+   ac4_metal_format_shader_progress(b635,
+       18446744073709551615ull,4294967295u,4294967295u,
+       4294967295u,4294967295u,4294967295u,4294967295u);
+   assert(!strcmp(b635,"v82 ident=ffffffffffffffff "
+          "n=4294967295 done=4294967295 ok=4294967295 "
+          "fail=4294967295 cs_ok=4294967295 "
+          "cs_fail=4294967295\n")); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
