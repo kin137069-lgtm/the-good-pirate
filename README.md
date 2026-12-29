@@ -1785,3 +1785,6 @@ HARDER batch, NO IPA: tb/map/owner/buf-len raw helpers remaining hot locals, cou
 
 ## Phase 585 local status (2026-12-29)
 HARDER batch, NO IPA: rt-tex/cb-latest/class-masks/srv+cs+om-uav res helpers remaining hot locals, counter srvuavhotnc part2h. No pass removed/merged/skipped, phase229/368-584 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase585_local.md.
+
+## Phase 586 local status (2026-12-29)
+HARDER batch, NO IPA: class-placeholder/count + view-len/fill-lens/layout-guard remaining hot locals, counter classlenshotnc part2h. No pass removed/merged/skipped, phase229/368-585 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase586_local.md.

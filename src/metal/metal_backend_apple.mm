@@ -5339,6 +5339,8 @@ bool tex_class_ok(id<MTLTexture> t, int cls) {
     }
 }
 id<MTLTexture> class_placeholder(int cls) {
+    auto &g586 = G; /* phase586: refs once */
+    if (ac4_metal_classlenshot_local_nocopy(1)) g586.stats.classlenshot_local_nocopy++; else g586.stats.classlenshot_local_miss++;
     auto &g575 = G; /* phase575: refs once */
     if (ac4_metal_passphhot_local_nocopy(1)) g575.stats.passphhot_local_nocopy++; else g575.stats.passphhot_local_miss++;
     switch (cls) {
@@ -5349,7 +5351,9 @@ id<MTLTexture> class_placeholder(int cls) {
     }
 }
 void count_class_bind(int cls, bool guest_present) {
-    auto &st489 = G.stats; /* phase489 */
+    auto &g586 = G; /* phase586: refs once */
+    if (ac4_metal_classlenshot_local_nocopy(1)) g586.stats.classlenshot_local_nocopy++; else g586.stats.classlenshot_local_miss++;
+    auto &st489 = g586.stats; /* phase489 */
     if (guest_present) st489.wrong_class_binds++;
     switch (cls) {
     case 0: st489.ph_ms++; break;
@@ -5366,6 +5370,8 @@ void count_class_bind(int cls, bool guest_present) {
 void view_num_stride(Ac4MetalHandle h, uint32_t *num,
                      uint32_t *stride,
                      uint32_t *first = nullptr) {
+    auto &g586 = G; /* phase586: refs once */
+    if (ac4_metal_classlenshot_local_nocopy(1)) g586.stats.classlenshot_local_nocopy++; else g586.stats.classlenshot_local_miss++;
     Res *r = find_res_raw(h); /* phase429 */
     *num = 0; *stride = 0; if (first) *first = 0;
     if (r && r->kind == RK_VIEW && r->vdesc.dimension == 1) {
@@ -5379,7 +5385,9 @@ void view_num_stride(Ac4MetalHandle h, uint32_t *num,
     }
 }
 uint32_t view_len_clamped(Ac4MetalHandle h, id<MTLBuffer> b) {
-    auto &st527 = G.stats; /* phase527 */
+    auto &g586 = G; /* phase586: refs once */
+    if (ac4_metal_classlenshot_local_nocopy(1)) g586.stats.classlenshot_local_nocopy++; else g586.stats.classlenshot_local_miss++;
+    auto &st527 = g586.stats; /* phase527 */
     uint32_t num = 0, stride = 0;
     view_num_stride(h, &num, &stride);
     uint64_t gl = guest_buf_len(h, b), off = buf_view_offset(h, b);
@@ -5390,6 +5398,8 @@ uint32_t view_len_clamped(Ac4MetalHandle h, id<MTLBuffer> b) {
 }
 void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
                    uint32_t buf_mask = 0xffffffffu) {
+    auto &g586 = G; /* phase586: refs once */
+    if (ac4_metal_classlenshot_local_nocopy(1)) g586.stats.classlenshot_local_nocopy++; else g586.stats.classlenshot_local_miss++;
     /* Round3: only declared structured/UAV buffer slots
      * (mask bits 16..30) can be read; undeclared lens stay 0
      * exactly as before, without ~60 find_res/draw resolving
@@ -5397,7 +5407,7 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
     memset(lens, 0, 31 * sizeof(uint32_t));
     /* phase488: srv row + shifted masks + stats locals
      * once (were c.srv[stage] + 16/24 shifts per slot). */
-    auto &st488 = G.stats;
+    auto &st488 = g586.stats;
     if (ac4_metal_lensfill_local_nocopy(buf_mask != 0))
         st488.lensfill_local_nocopy++;
     else st488.lensfill_local_miss++;
@@ -5456,7 +5466,9 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
  * append/slot/step rules) ran per draw. Elems immutable
  * after publish, cache dies with the Res. */
 void ensure_layout_guard_cache(Res *layout) { /* phase399 raw */
-    auto &st522 = G.stats; /* phase522 */
+    auto &g586 = G; /* phase586: refs once */
+    if (ac4_metal_classlenshot_local_nocopy(1)) g586.stats.classlenshot_local_nocopy++; else g586.stats.classlenshot_local_miss++;
+    auto &st522 = g586.stats; /* phase522 */
     if (!layout) return;
     if (ac4_metal_derived_cache_hit(layout->guard_valid)) {
         st522.guard_cache_hits++; return; }
