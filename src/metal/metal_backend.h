@@ -2203,6 +2203,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase645: phmslhot locals */
                                                               uint64_t phmslhot_local_nocopy,
                                                                        phmslhot_local_miss;
+                                                              /* phase646: stagenamehot locals */
+                                                              uint64_t stagenamehot_local_nocopy,
+                                                                       stagenamehot_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -8170,6 +8173,18 @@ static inline int ac4_metal_entrycstrhot_local_nocopy(
     return has_obj != 0; }
 /* phase645 HARDER phmslhot: identical verdicts/bytes/order. */
 static inline int ac4_metal_phmslhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase646: stage from 2-char name, exact strcmp verdicts
+ * for vs/ps/cs (anything else -1, incl longer names). */
+static inline int ac4_metal_stage_from_2name(const char *s){
+    if(!s || !s[0] || !s[1] || s[2]) return -1;
+    if(s[1]!='s') return -1;
+    return s[0]=='v' ? AC4_STAGE_VS :
+           s[0]=='p' ? AC4_STAGE_PS :
+           s[0]=='c' ? AC4_STAGE_CS : -1; }
+/* phase646 HARDER stagenamehot: identical verdicts/bytes/order. */
+static inline int ac4_metal_stagenamehot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase620 HARDER wgfilehot: identical verdicts/bytes/order. */

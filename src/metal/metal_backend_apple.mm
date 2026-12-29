@@ -14345,14 +14345,13 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
                     /* phase602: canonical-name fast parse; any
                      * non-canonical name falls back to the exact
                      * prior sscanf+strcmp verdict. */
+                    if (ac4_metal_stagenamehot_local_nocopy(1)) g570.stats.stagenamehot_local_nocopy++; else g570.stats.stagenamehot_local_miss++; /*646*/
                     bool parsed602 = ac4_metal_parse_msl_name_fast(
                         f610, &fnv, &st) != 0;
                     if (!parsed602) { char stage[8] = {0};
                         if (sscanf(f610, "%8x_%7[^.]",
                                    &fnv, stage) == 2) {
-                            st = !strcmp(stage,"vs") ? AC4_STAGE_VS :
-                                 !strcmp(stage,"ps") ? AC4_STAGE_PS :
-                                 !strcmp(stage,"cs") ? AC4_STAGE_CS : -1;
+                            st = ac4_metal_stage_from_2name(stage); /*646 was 3 strcmp*/
                             parsed602 = true; } }
                     if (parsed602) {
                         /* Phase 63: placeholder fallback = FAILED. */

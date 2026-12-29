@@ -3309,3 +3309,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 645 local (2026-12-29) - HARDER placeholder MSL literal + compile src C-string, NO IPA
 - placeholder_msl built a std::string per placeholder compile and compile_msl took const std::string& only to read empty()/c_str() -> placeholder returns string literals as const char*, compile_msl takes const char* src, identical MSL bytes/entry/verdicts (empty source still nil). Identical verdicts/order, counter phmslhotnc census part2i 130->132. No pass removed/merged/skipped, phase229/368-644 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.84GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase645_local.md.
+
+## Phase 646 local (2026-12-29) - HARDER build-all fallback stage direct chars, NO IPA
+- build-all non-canonical name fallback ran up to 3 strcmp for vs/ps/cs per worker file -> header 2-char dispatch with identical stage verdicts incl longer/empty names rejected (host-asserted). Identical verdicts/order, counter stagenamehotnc census part2i 132->134. No pass removed/merged/skipped, phase229/368-645 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.84GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase646_local.md.

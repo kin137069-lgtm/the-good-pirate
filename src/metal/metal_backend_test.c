@@ -4592,5 +4592,15 @@ int main(void){
  assert(ac4_metal_phmslhot_local_nocopy(1)==1);
  assert(ac4_metal_phmslhot_local_nocopy(0)==0);
  assert(ac4_metal_phmslhot_local_nocopy(2)==1);
+ /* phase646: stagenamehot locals exact */
+ assert(ac4_metal_stage_from_2name("vs")==AC4_STAGE_VS);
+ assert(ac4_metal_stage_from_2name("ps")==AC4_STAGE_PS);
+ assert(ac4_metal_stage_from_2name("cs")==AC4_STAGE_CS);
+ assert(ac4_metal_stage_from_2name("gs")==-1);
+ assert(ac4_metal_stage_from_2name("vsx")==-1);
+ assert(ac4_metal_stage_from_2name("")==-1);
+ assert(ac4_metal_stagenamehot_local_nocopy(1)==1);
+ assert(ac4_metal_stagenamehot_local_nocopy(0)==0);
+ assert(ac4_metal_stagenamehot_local_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
