@@ -3420,3 +3420,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 681 local (2026-12-29) - HARDER IB span cache insert_or_assign, NO IPA
 - IB span cache store used operator[] after a find miss, default-constructing an IbSpan then copy-assigning over it per span miss -> insert_or_assign(key, e) constructs the entry once (e still copied, it is reused for the front cache), identical cache/front contents and clear boundary. Identical verdicts/order, counter ibspaninserthotnc census part2j 130->132. No pass removed/merged/skipped, phase229/368-680 guarded, zero undos stay undone. Host PASS incl 4 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase681_local.md.
+
+## Phase 682 local (2026-12-29) - HARDER ctx cache insert_or_assign, NO IPA
+- find_ctx_raw miss stored the new Ctx via ctxs[h] operator[] (default-construct shared_ptr then copy-assign, second hash walk after find) -> insert_or_assign(h, c) constructs the entry once, identical ctx object/cache verdicts. Identical verdicts/order, counter ctxinserthotnc census part2j 132->134. No pass removed/merged/skipped, phase229/368-681 guarded, zero undos stay undone. Host PASS incl 4 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase682_local.md.
