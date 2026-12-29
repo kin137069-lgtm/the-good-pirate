@@ -14197,6 +14197,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     if (ac4_metal_shnamehot_local_nocopy(n > 0)) st524.shnamehot_local_nocopy++; else st524.shnamehot_local_miss++; /*602*/
     if (ac4_metal_buildnamehot_local_nocopy(n > 0)) st524.buildnamehot_local_nocopy++; else st524.buildnamehot_local_miss++; /*610*/
     if (ac4_metal_buildsuffixhot_local_nocopy(n > 0)) st524.buildsuffixhot_local_nocopy++; else st524.buildsuffixhot_local_miss++; /*619*/
+    if (ac4_metal_identstagehot_local_nocopy(n > 0)) st524.identstagehot_local_nocopy++; else st524.identstagehot_local_miss++; /*625*/
     if (ac4_metal_progreadhot_local_nocopy(n > 0)) st524.progreadhot_local_nocopy++; else st524.progreadhot_local_miss++; /*621*/
     if (ac4_metal_identfnvhot_local_nocopy(n > 0)) st524.identfnvhot_local_nocopy++; else st524.identfnvhot_local_miss++; /*622*/
     std::string p601; p601.reserve(g570.msl_dir.size() + 32); /*601 reused ident path*/
@@ -14205,12 +14206,13 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
         size_t bl477 = strlen(b);
         /* phase610: direct suffix chars (was up to 3 strcmp
          * per name); same bl>=7 guard, identical counts. */
-        if (bl477 >= 7 && b[bl477-7]=='_' && b[bl477-6]=='v' &&
-            b[bl477-5]=='s') nvs++; /*619 .msl guaranteed by filter*/
-        else if (bl477 >= 7 && b[bl477-7]=='_' && b[bl477-6]=='p' &&
-            b[bl477-5]=='s') nps++; /*619 .msl guaranteed by filter*/
-        else if (bl477 >= 7 && b[bl477-7]=='_' && b[bl477-6]=='c' &&
-            b[bl477-5]=='s') ncs++; /*619 .msl guaranteed by filter*/
+        if (bl477 >= 7 && b[bl477-7]=='_' && b[bl477-5]=='s') {
+            /*625 one guard, was 3x rechecked per name (14194);
+             * same vs/ps/cs verdicts, .msl guaranteed by 619*/
+            char sc625 = b[bl477-6];
+            if (sc625=='v') nvs++;
+            else if (sc625=='p') nps++;
+            else if (sc625=='c') ncs++; }
         { const uint8_t *bp622 = (const uint8_t *)b,
               *be622 = bp622 + bl477; /*622 pointer walk*/
           while (bp622 < be622) { ident ^= *bp622++;

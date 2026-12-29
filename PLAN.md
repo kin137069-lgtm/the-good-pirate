@@ -3246,3 +3246,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 624 local (2026-12-29) - HARDER clear-UAV staging pattern doubling fill, NO IPA
 - clear-UAV buffer pattern staging filled up to 256KB one byte at a time (pat[i&15]) -> seed 16 pattern bytes then doubling memcpy, identical staging bytes (chunk is a multiple of 16 or the exact tail) and identical copies. Identical verdicts/order, counter uavstagehotnc census part2i 88->90. No pass removed/merged/skipped, phase229/368-623 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase624_local.md.
+
+## Phase 625 local (2026-12-29) - HARDER build-all ident stage single guard, NO IPA
+- build-all ident loop rechecked bl>=7, '_' and 's' up to 3x per name (14194 names) across vs/ps/cs branches -> one guard then stage char dispatch, identical vs/ps/cs counts and ident. Identical verdicts/order, counter identstagehotnc census part2i 90->92. No pass removed/merged/skipped, phase229/368-624 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase625_local.md.
