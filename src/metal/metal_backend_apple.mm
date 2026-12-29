@@ -9324,14 +9324,16 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     }
 }
 void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
-    auto &st523 = G.stats; /* phase523 */
+    auto &g574 = G; /* phase574: refs once */
+    if (ac4_metal_clear2hot_local_nocopy(1)) g574.stats.clear2hot_local_nocopy++; else g574.stats.clear2hot_local_miss++;
+    auto &st523 = g574.stats; /* phase523 */
     if (ac4_metal_clearhot_local_nocopy(rtv != 0))
         st523.clearhot_local_nocopy++;
     else st523.clearhot_local_miss++;
     /* Phase 59: guest clears NULL RTV before the video draw; that
      * clear belongs to the fallback swapchain attachment. */
     Ac4MetalHandle clr_h = rtv; /* phase444 */
-    auto &st481 = G.stats; /*481*/
+    auto &st481 = g574.stats; /*481*/
     float cr481 = rgba[0], cg481 = rgba[1]; /*481*/
     float cb481 = rgba[2], ca481 = rgba[3];
     Res *clr_r = find_res_raw(rtv);
@@ -9346,7 +9348,7 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
     /* Round8: fallback only for NULL/invalid RTV (phase59).
      * A depth/ASTC-format RTV clear redirected to swapchain
      * painted the whole screen the clear colour. */
-    Ac4MetalHandle swh481 = G.swapchain_h; /*481*/
+    Ac4MetalHandle swh481 = g574.swapchain_h; /*481*/
     if (!ct && swh481 && tex_of(swh481)) {
         rtv = swh481; st481.fallback_rt_clears++;
         logf_throttled("clearRTV fallback to swapchain", rtv);
@@ -9379,16 +9381,16 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
     clear_gen545++; clear_rtv545[key] = {(double)cr481, (double)cg481,
                         (double)cb481, (double)ca481};
     bool in_pass = false;
-    auto renc481 = G.renc; uint32_t pnrtv481 = G.pass_nrtv; /*481*/
+    auto renc481 = g574.renc; uint32_t pnrtv481 = g574.pass_nrtv; /*481*/
     if (renc481) for (uint32_t i = 0; i < pnrtv481 && i < 8; i++)
-        if (G.pass_rtv[i] && clear_key_of(G.pass_rtv[i]) == key) in_pass = true;
+        if (g574.pass_rtv[i] && clear_key_of(g574.pass_rtv[i]) == key) in_pass = true;
     /* Round2: round1 coalesced only at pass_draws==0, but the
      * guest clears the NEXT RT while the live pass (other RT,
      * draws>0) is still drawing: pend without ending the
      * encoder, next binding loadClears, alias readers flush. */
     if (skip_encode545) { /* phase112: pend, next real pass loadClears */
         st481.clear_pended++; st481.skip_clear_pended++; return; }
-    switch (ac4_metal_clear_action(in_pass && renc481, G.pass_draws)) {
+    switch (ac4_metal_clear_action(in_pass && renc481, g574.pass_draws)) {
     case 0: st481.clear_pended++; break;
     case 1: end_encoders(); st481.clear_coalesced++; break;
     default: { Ctx saved = c; saved.rtv[0] = rtv; saved.nrtv = 1;
@@ -9398,16 +9400,18 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
     }
 }
 void impl_clear_dsv(Ctx &c, Ac4MetalHandle dsv, uint32_t flags, float depth, uint32_t stencil) {
-    auto &st481 = G.stats; /*481*/
+    auto &g574 = G; /* phase574: refs once */
+    if (ac4_metal_clear2hot_local_nocopy(1)) g574.stats.clear2hot_local_nocopy++; else g574.stats.clear2hot_local_miss++;
+    auto &st481 = g574.stats; /*481*/
     uint64_t key = clear_key_of(dsv); /* round8 */
     clear_gen545++; clear_dsv545[key] = {depth, (float)stencil,
                         (float)(flags ? flags : 3u)};
-    Ac4MetalHandle pdsv481 = G.pass_dsv; /*481*/
-    bool in_pass = G.renc && pdsv481 &&
+    Ac4MetalHandle pdsv481 = g574.pass_dsv; /*481*/
+    bool in_pass = g574.renc && pdsv481 &&
                    clear_key_of(pdsv481) == key;
     if (skip_encode545) { /* phase112 */
         st481.clear_pended++; st481.skip_clear_pended++; return; }
-    switch (ac4_metal_clear_action(in_pass, G.pass_draws)) {
+    switch (ac4_metal_clear_action(in_pass, g574.pass_draws)) {
     case 0: st481.clear_pended++; break;
     case 1: end_encoders(); st481.clear_coalesced++; break;
     default: { Ctx saved = c; saved.nrtv = 0; saved.dsv = dsv;
@@ -9465,12 +9469,14 @@ id<MTLTexture> tex_reinterpret(id<MTLTexture> t, uint32_t fmt) {
  * otherwise wait for the next render pass). No-op when empty,
  * which is the common case after guest draws. */
 void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
-    auto &st512 = G.stats; /* phase512 */
-    auto &skip_encode545 = G.skip_encode;
-    auto &clear_rtv545 = G.clear_rtv;
-    auto &clear_dsv545 = G.clear_dsv;
-    auto &clear_gen545 = G.clear_gen;
-    auto &res545 = G.res;
+    auto &g574 = G; /* phase574: refs once */
+    if (ac4_metal_clear2hot_local_nocopy(1)) g574.stats.clear2hot_local_nocopy++; else g574.stats.clear2hot_local_miss++;
+    auto &st512 = g574.stats; /* phase512 */
+    auto &skip_encode545 = g574.skip_encode;
+    auto &clear_rtv545 = g574.clear_rtv;
+    auto &clear_dsv545 = g574.clear_dsv;
+    auto &clear_gen545 = g574.clear_gen;
+    auto &res545 = g574.res;
     if (ac4_metal_clearflushhot_local_nocopy(n > 0))
         st512.clearflushhot_local_nocopy++;
     else st512.clearflushhot_local_miss++;
@@ -9957,7 +9963,9 @@ void impl_generate_mips_inner(Ac4MetalHandle srv) {
     st513.genmips_encoded++;
 }
 void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float) {
-    auto &st523 = G.stats; /* phase523 */
+    auto &g574 = G; /* phase574: refs once */
+    if (ac4_metal_clear2hot_local_nocopy(1)) g574.stats.clear2hot_local_nocopy++; else g574.stats.clear2hot_local_miss++;
+    auto &st523 = g574.stats; /* phase523 */
     bump_content_gen_raw(uav); /* phase441 */
     Res *clr_r = find_res_raw(uav); /* phase444 */
     if (ac4_metal_clear_res_nocopy(clr_r != nullptr))
@@ -9977,8 +9985,8 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
         if (ac4_metal_clear_key_nocopy(clr_r != nullptr))
             st523.clear_key_nocopy++;
         else st523.clear_key_miss++;
-        G.clear_gen++; G.clear_rtv[clear_key_of_res(uav, clr_r)] = {f[0], f[1], f[2], f[3]};
-        if (G.skip_encode) { /* phase112 */
+        g574.clear_gen++; g574.clear_rtv[clear_key_of_res(uav, clr_r)] = {f[0], f[1], f[2], f[3]};
+        if (g574.skip_encode) { /* phase112 */
             st523.skip_clear_pended++; return; }
         end_encoders(); ensure_render_encoder(saved, effective_rt(saved)); end_encoders();
         return;
@@ -10012,7 +10020,7 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
         chunk -= chunk % 16; if (!chunk) chunk = std::min<NSUInteger>(len, 16);
         std::vector<uint8_t> stage(chunk);
         for (NSUInteger i = 0; i < chunk; i++) stage[i] = pat[i & 15];
-        id<MTLBuffer> sb = [G.device newBufferWithBytes:stage.data()
+        id<MTLBuffer> sb = [g574.device newBufferWithBytes:stage.data()
             length:chunk options:MTLResourceStorageModeShared];
         if (!sb) return;
         for (NSUInteger done = 0; done < len; ) {

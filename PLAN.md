@@ -3093,3 +3093,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 573 local (2026-12-29) - HARDER shader compile/load + pipeline evict + archive remaining hot locals, NO IPA
 - compile_msl/load_shader_function/evict_pipelines_to/evict_pipelines/archive_add_render/archive_add_compute/archive_serialize per compile/evict/archive G.* x28 re-walks -> local g573 ref once per fn, no handler/lambda capture, order unchanged, identical verdicts/order, counter pipearchivehotnc part2g 128->130. No pass removed/merged/skipped, phase229/368-572 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase573_local.md.
+
+## Phase 574 local (2026-12-29) - HARDER clear-rtv/dsv + flush-pending-clears-for + clear-uav-inner remaining hot locals, NO IPA
+- impl_clear_rtv/impl_clear_dsv/flush_pending_clears_for/impl_clear_uav_inner per clear G.* x23 re-walks -> local g574 ref once per fn, no handler/lambda capture, order unchanged, identical verdicts/order, counter clear2hotnc part2g 130->132. No pass removed/merged/skipped, phase229/368-573 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase574_local.md.

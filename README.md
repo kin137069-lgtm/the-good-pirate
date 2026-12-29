@@ -1749,3 +1749,6 @@ HARDER batch, NO IPA: depth/sampler state make+cache remaining hot locals, count
 
 ## Phase 573 local status (2026-12-29)
 HARDER batch, NO IPA: shader compile/load + pipeline evict + archive remaining hot locals, counter pipearchivehotnc part2g. No pass removed/merged/skipped, phase229/368-572 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase573_local.md.
+
+## Phase 574 local status (2026-12-29)
+HARDER batch, NO IPA: clear-rtv/dsv + flush-pending-clears-for + clear-uav-inner remaining hot locals, counter clear2hotnc part2g. No pass removed/merged/skipped, phase229/368-573 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase574_local.md.
