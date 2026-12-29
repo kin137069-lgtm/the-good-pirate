@@ -3297,10 +3297,11 @@ void evict_pipelines_to(size_t cap) {
                          uint64_t use; size_t idx; };
         std::vector<Cand650> cand650; cand650.reserve(n493);
         size_t idx650 = 0;
+        if (ac4_metal_evictcandhot_local_nocopy(1)) st526.evictcandhot_local_nocopy++; else st526.evictcandhot_local_miss++; /*766*/
         for (auto it650 = pipes493.begin();
              it650 != pipes493.end(); ++it650, ++idx650)
-            cand650.push_back({it650, it650->second.last_use,
-                               idx650});
+            if (ac4_metal_evictcandhot_maybe(1)) { auto &c766 = cand650.emplace_back(); c766.it = it650; c766.use = it650->second.last_use; c766.idx = idx650; }
+            else cand650.push_back({it650, it650->second.last_use, idx650}); /*766 in-place, was temp+copy*/
         std::nth_element(cand650.begin(),
             cand650.begin() + (ptrdiff_t)evict650,
             cand650.end(),

@@ -2328,3 +2328,6 @@ HARDER batch, NO IPA: state-cache entry in-place emplace, counter stateenthot ce
 
 ## Phase 765 local status (2026-12-29)
 HARDER batch, NO IPA: seed recipe in-place emplace, counter seedrecipehot census. No pass removed/merged/skipped, phase229/368-764 guarded, host PASS, storage ~93.97GB/100GB, phone unproven. See build/boot/phase765_local.md.
+
+## Phase 766 local status (2026-12-29)
+HARDER batch, NO IPA: eviction candidate in-place emplace, counter evictcandhot census. No pass removed/merged/skipped, phase229/368-765 guarded, host PASS, storage ~93.97GB/100GB, phone unproven. See build/boot/phase766_local.md.
