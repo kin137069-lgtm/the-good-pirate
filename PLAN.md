@@ -3663,3 +3663,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 762 local (2026-12-29) - HARDER frame percentile trivial skip, NO IPA
 - stats snapshot ran nth_element plus max_element over the frame samples even with a single sample, where p50/p95/max are exactly that sample (assign directly then, identical percentile verdicts) -> via header verdict. Identical verdicts/order, counter frametrivhot census part2m. No pass removed/merged/skipped, phase229/368-761 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (84), storage ~93.96GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase762_local.md.
+
+## Phase 763 local (2026-12-29) - HARDER recipe dedupe in-place compaction, NO IPA
+- recipe dedupe allocated a second keep vector per class and move-copied every ~1KB record into it even when nothing was a duplicate (in-place write-index compaction moves only records after the first dropped dupe and shrinks, identical first-occurrence order and dupe count) -> via header verdict. Identical verdicts/order, counter recipededuphot census part2m. No pass removed/merged/skipped, phase229/368-762 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (86), storage ~93.96GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase763_local.md.

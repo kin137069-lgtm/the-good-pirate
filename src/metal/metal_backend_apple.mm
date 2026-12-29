@@ -14124,15 +14124,18 @@ int ac4_metal_prebuild_recipes(void) {
         std::unordered_set<uint64_t> seen;
         seen.reserve(exact.size() + seeded.size()); /*593*/
         if (ac4_metal_recipemvhot_local_nocopy(1)) st514.recipemvhot_local_nocopy++; else st514.recipemvhot_local_miss++;
+        if (ac4_metal_recipededuphot_local_nocopy(1)) st514.recipededuphot_local_nocopy++; else st514.recipededuphot_local_miss++; /*763*/
         auto dedupe = [&](std::vector<PipeRecipe> &v, uint64_t tag) {
-            std::vector<PipeRecipe> keep; keep.reserve(v.size()); /*476*/
-            for (auto &e : v) {
-                uint64_t h = ac4_metal_pipeline_key_hash(&e.key) ^ tag;
+            size_t w763 = 0; /*760 in-place, was keep vector*/
+            for (size_t i763 = 0; i763 < v.size(); i763++) {
+                uint64_t h = ac4_metal_pipeline_key_hash(&v[i763].key) ^ tag;
                 /* phase608: one hash (was count+insert). */
                 if (!seen.insert(h).second) { st514.recipes_dupes++; continue; }
-                keep.push_back(std::move(e)); /* phase593 */
+                if (ac4_metal_recipededuphot_maybe(w763 != i763 ? 1 : 0))
+                    v[w763] = std::move(v[i763]);
+                w763++;
             }
-            v.swap(keep);
+            if (w763 != v.size()) v.resize(w763);
         };
         size_t before = exact.size() + seeded.size();
         dedupe(exact, 0x1111111111111111ull);
