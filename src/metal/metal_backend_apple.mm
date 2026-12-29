@@ -6896,28 +6896,33 @@ struct EncodeTimer113 { /* phase114: 1.12 encode_calls_pf874
 void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                uint32_t start_instance, bool indexed, uint32_t indices,
                uint32_t start_index, int32_t base_vertex) {
+    auto &st500 = G.stats; /* phase500 */
+    if (ac4_metal_drawhot_local_nocopy(indexed))
+        st500.drawhot_local_nocopy++;
+    else st500.drawhot_local_miss++;
+    auto topo500 = c.topology; /* phase500: read-only in draw */
     EncodeTimer113 enc113; (void)enc113;
-    if (G.skip_encode) { G.stats.skip_draws++; return; } /* 0.99 */
+    if (G.skip_encode) { st500.skip_draws++; return; } /* 0.99 */
     if (instances > (1u<<20)) { /* phase74 garbage-count guard */
         logf_throttled("draw instances clamped", instances, verts);
         instances = 1u<<20;
     }
     if (!(indexed ? indices : verts) || !instances) {
-        G.stats.geo_zero++; /* round14 */
+        st500.geo_zero++; /* round14 */
         /* Round19: D3D zero-count draw is a no-op; was
          * pipeline compile + 0-count Metal encode. */
-        G.stats.zero_draw_skip++; return; }
-    if (start_instance) G.stats.start_inst_nz++; /* round19 */
-    if (indexed && base_vertex < 0) G.stats.base_vtx_neg++;
+        st500.zero_draw_skip++; return; }
+    if (start_instance) st500.start_inst_nz++; /* round19 */
+    if (indexed && base_vertex < 0) st500.base_vtx_neg++;
     if (indexed) { static uint64_t idx_attempts;
         if (++idx_attempts <= 3) {
             AC4Marker("[ac4-metal] stage indexed attempt #%llu "
                     "indices=%u presents=%llu draws=%llu indexed=%llu\n",
                     (unsigned long long)idx_attempts, indices,
-                    (unsigned long long)G.stats.presents,
-                    (unsigned long long)G.stats.draws,
-                    (unsigned long long)G.stats.draw_indexed); } }
-    if (gs_hs_ds_bound(c)) { G.stats.skipped_gs_hs_ds++;
+                    (unsigned long long)st500.presents,
+                    (unsigned long long)st500.draws,
+                    (unsigned long long)st500.draw_indexed); } }
+    if (gs_hs_ds_bound(c)) { st500.skipped_gs_hs_ds++;
         /* Phase 74 GS fallback: 0.72 skipped 5000 GS-bound draws
          * (first at presents=2499, scene entry). Metal has no GS,
          * but drawing VS/PS without it (points/triangles as bound)
@@ -6928,37 +6933,37 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         const ResPtr &hs = stage_res_of(c, AC4_STAGE_HS);
         /* Round10: split fallback counters + first fnv (the old
          * skipped_gs_hs_ds name claimed a skip; draws proceed). */
-        if (gs) { G.stats.gs_fallback_draws++;
-            if (!G.stats.first_gs_fnv) G.stats.first_gs_fnv = gs->fnv;
+        if (gs) { st500.gs_fallback_draws++;
+            if (!st500.first_gs_fnv) st500.first_gs_fnv = gs->fnv;
             /* Round19 GS fallback shape: point GS (particle
              * expansion lost) vs line/triangle input. */
-            if (c.topology == 1) G.stats.gs_point_draws++;
-            else if (c.topology == 2 || c.topology == 3)
-                G.stats.gs_line_draws++;
-            else if (c.topology == 4 || c.topology == 5)
-                G.stats.gs_tri_draws++; }
+            if (topo500 == 1) st500.gs_point_draws++;
+            else if (topo500 == 2 || topo500 == 3)
+                st500.gs_line_draws++;
+            else if (topo500 == 4 || topo500 == 5)
+                st500.gs_tri_draws++; }
         if (hs || c.shader[AC4_STAGE_DS]) {
-            G.stats.hs_ds_fallback_draws++;
-            if (!G.stats.first_hs_ds_fnv)
-                G.stats.first_hs_ds_fnv = hs ? hs->fnv : 0; }
+            st500.hs_ds_fallback_draws++;
+            if (!st500.first_hs_ds_fnv)
+                st500.first_hs_ds_fnv = hs ? hs->fnv : 0; }
         logf_throttled("draw GS/HS/DS fallback (no GS stage)",
-                       gs ? gs->fnv : (hs ? hs->fnv : 0), c.topology);
+                       gs ? gs->fnv : (hs ? hs->fnv : 0), topo500);
     }
     /* Round8: adjacency indices need the GS to interpret and
      * patch indices are tessellation control points; drawing
      * either as plain triangles in the fallback is garbage
      * geometry (streaks/blocks), worse than missing content. */
-    { int tc = ac4_metal_topology_class(c.topology);
+    { int tc = ac4_metal_topology_class(topo500);
       /* Round19: adjacency without GS was drawn as plain
        * triangles (primitive_type default) = garbage;
        * adjacency primitives require the GS in D3D11. */
       if (tc == 2 || tc == 1) {
-        G.stats.adj_patch_skipped++;
-        if (tc == 2) { G.stats.patch_skip++;
-            G.stats.patch_ctrl_pts +=
-                ac4_metal_patch_ctrl_pts(c.topology); }
-        else G.stats.adj_skip19++;
-        logf_throttled("adjacency/patch draw skipped", c.topology, (uint32_t)tc);
+        st500.adj_patch_skipped++;
+        if (tc == 2) { st500.patch_skip++;
+            st500.patch_ctrl_pts +=
+                ac4_metal_patch_ctrl_pts(topo500); }
+        else st500.adj_skip19++;
+        logf_throttled("adjacency/patch draw skipped", topo500, (uint32_t)tc);
         return;
       } }
     /* Phase93 round2: draw reading/writing a pending-cleared
@@ -6975,11 +6980,11 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
       if (ac4_metal_clr_scan_hit(G.clr_scan_valid,
               clr_same, G.clr_scan_clear_gen, G.clear_gen,
               G.clr_scan_res_gen, G.res_gen)) {
-          G.stats.clr_scan_skip++;
-          G.stats.clear_res_cache_hits +=
+          st500.clr_scan_skip++;
+          st500.clear_res_cache_hits +=
               G.clr_scan_replay;
       } else {
-        G.stats.clr_scan_miss++;
+        st500.clr_scan_miss++;
         Ac4MetalHandle hits[16]; int nh = 0;
         bool clr_complete = true;
         uint64_t clr_bound = 0;
@@ -7001,8 +7006,8 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
             if (!h || nh >= 16) return;
             Res *r = find_res_raw(h); /* phase438 raw */
             if (ac4_metal_clr_om_res_nocopy(r != nullptr))
-                G.stats.clr_om_res_nocopy++;
-            else G.stats.clr_om_res_miss++;
+                st500.clr_om_res_nocopy++;
+            else st500.clr_om_res_miss++;
             if (!r) clr_complete = false;
             Ac4MetalHandle k = (r && r->kind == RK_VIEW &&
                                 r->resource)
@@ -7036,11 +7041,11 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
     if (ac4_metal_shader_res_cached(
             c.shader_res_h[AC4_STAGE_VS],
             c.shader[AC4_STAGE_VS])) {
-        G.stats.sh_res_nocopy++;
-        G.stats.res_cache_hits++;
+        st500.sh_res_nocopy++;
+        st500.res_cache_hits++;
         vsh_p = &c.shader_res[AC4_STAGE_VS];
     } else {
-        G.stats.sh_res_miss++;
+        st500.sh_res_miss++;
         vsh_p = &cached_res(c.shader_res[AC4_STAGE_VS],
             c.shader_res_h[AC4_STAGE_VS],
             c.shader[AC4_STAGE_VS]);
@@ -7048,11 +7053,11 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
     if (ac4_metal_shader_res_cached(
             c.shader_res_h[AC4_STAGE_PS],
             c.shader[AC4_STAGE_PS])) {
-        G.stats.sh_res_nocopy++;
-        G.stats.res_cache_hits++;
+        st500.sh_res_nocopy++;
+        st500.res_cache_hits++;
         psh_p = &c.shader_res[AC4_STAGE_PS];
     } else {
-        G.stats.sh_res_miss++;
+        st500.sh_res_miss++;
         psh_p = &cached_res(c.shader_res[AC4_STAGE_PS],
             c.shader_res_h[AC4_STAGE_PS],
             c.shader[AC4_STAGE_PS]);
@@ -7080,18 +7085,18 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
               (const void*)(__bridge void*)rt19;
       if (ac4_metal_sc19_plan_hit(G.sc19_valid,
               sc19_same, G.sc19_res_gen, G.res_gen)) {
-          G.stats.sc19_plan_skip++;
+          st500.sc19_plan_skip++;
           if (G.sc19_value) {
-              G.stats.sc_empty_skip++; return; }
+              st500.sc_empty_skip++; return; }
       } else {
-          G.stats.sc19_plan_miss++;
+          st500.sc19_plan_miss++;
           const Res *raster19 = /* phase439 raw */
               (c.raster_res_h == c.raster)
               ? c.raster_res.get()
               : find_res_raw(c.raster);
           if (ac4_metal_sc19_res_nocopy(raster19 != nullptr))
-              G.stats.sc19_res_nocopy++;
-          else G.stats.sc19_res_miss++;
+              st500.sc19_res_nocopy++;
+          else st500.sc19_res_miss++;
           bool sc19_skip = false;
           if (raster19 && raster19->raster.scissor &&
               c.nsc) {
@@ -7118,41 +7123,41 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
               G.sc19_valid = true;
           } else G.sc19_valid = false;
           if (sc19_skip) {
-              G.stats.sc_empty_skip++; return; }
+              st500.sc_empty_skip++; return; }
       } }
     /* Round3 big-PS census counter (top16 CSM shadow-resolve
      * PS, round4 RDEF); counter only, no skip. */
     if (psh && ac4_metal_is_big_ps(psh->fnv)) {
-        G.stats.big_ps_draws++;
-        G.stats.big_ps_indices += indexed
+        st500.big_ps_draws++;
+        st500.big_ps_indices += indexed
             ? (uint64_t)indices * instances : verts;
         /* round4: quad shape = fullscreen shadow-resolve;
          * geometry shape = per-object shadow sampling. */
         if ((indexed ? indices : verts) <= 6)
-            G.stats.big_ps_quad_draws++;
-        else G.stats.big_ps_geo_draws++;
+            st500.big_ps_quad_draws++;
+        else st500.big_ps_geo_draws++;
     }
     { uint64_t qk = ((uint64_t)(vsh?vsh->fnv:0) << 32) |
                      (psh?psh->fnv:0);
-      if (quarantined(qk)) { G.stats.quarantine_skips++; return; } }
+      if (quarantined(qk)) { st500.quarantine_skips++; return; } }
     id<MTLRenderPipelineState> pso = pipeline_for_ctx(c, vsh, psh, eff);
-    if (!pso) { G.stats.skipped_no_pipeline++;
+    if (!pso) { st500.skipped_no_pipeline++;
         logf_throttled("draw skipped: no pipeline",
                        c.shader[AC4_STAGE_VS], c.shader[AC4_STAGE_PS]);
         return; }
     id<MTLRenderCommandEncoder> enc = ensure_render_encoder(c, eff);
-    if (!enc) { G.stats.skipped_no_rt++;
+    if (!enc) { st500.skipped_no_rt++;
         logf_throttled("draw skipped: no render target",
                        c.nrtv, c.nrtv ? c.rtv[0] : 0);
         return; }
-    if (eff.fallback) G.stats.fallback_rt_draws++; /* round3 */
+    if (eff.fallback) st500.fallback_rt_draws++; /* round3 */
     /* Phase 69 green verdict: first YUV draws log bound SRV sizes. */
     { const ResPtr &psr = psh; /* round3 hoist */
       static unsigned yuv_draws = 0;
       if (psr && (psr->fnv == 0xa2bbb1b2u || psr->fnv == 0xe8ca4134u) &&
           ++yuv_draws <= 6) {
           fprintf(stderr, "[ac4-metal] yuv draw ps=%08x presents=%llu",
-                  psr->fnv, (unsigned long long)G.stats.presents);
+                  psr->fnv, (unsigned long long)st500.presents);
           for (int slot = 0; slot < 4; slot++) {
               id<MTLTexture> t = tex_of(c.srv[AC4_STAGE_PS][slot]);
               fprintf(stderr, " t%d=%lux%lu/%u", slot,
@@ -7172,7 +7177,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
       G.last_op_kind.store(1);
       G.last_op_a.store(vsr ? vsr->fnv : 0);
       G.last_op_b.store(psr2 ? psr2->fnv : 0);
-      G.last_op_presents.store(G.stats.presents);
+      G.last_op_presents.store(st500.presents);
       uint32_t vbmin121 = 0;
       /* phase395: identical VB inputs + res_gen =
        * identical vbmin (see header); skip scan. */
@@ -7182,10 +7187,10 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
       if (ac4_metal_vbmin_plan_hit(G.vbmin_plan_valid,
               vbmin_same, G.vbmin_plan_res_gen,
               G.res_gen)) {
-          G.stats.vbmin_plan_skip++;
+          st500.vbmin_plan_skip++;
           vbmin121 = G.vbmin_plan_value;
       } else {
-          G.stats.vbmin_plan_miss++;
+          st500.vbmin_plan_miss++;
           for (int s121 = 0; s121 < 16; s121++)
               if (c.vb[s121].h && c.vb[s121].res &&
                   c.vb[s121].res->bdesc.byte_width &&
@@ -7204,7 +7209,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
       note_op(1, vsr ? vsr->fnv : 0, psr2 ? psr2->fnv : 0,
               n121 > 0xffffffffull ? 0xffffffffu : (uint32_t)n121,
               vbmin121); }
-    MTLPrimitiveType prim = primitive_type(c.topology);
+    MTLPrimitiveType prim = primitive_type(topo500);
     if (indexed) {
         /* Round13 IB resolution cache (exact handle; release/
          * alias/shutdown invalidate). Round14: renamed dynamic
@@ -7218,10 +7223,10 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
          * ResPtr copy; mismatch exact prior nullptr. */
         const Res *ibr;
         if (ac4_metal_ib_res_cached(c.ib_res_h, c.ib)) {
-            G.stats.ib_res_nocopy++;
+            st500.ib_res_nocopy++;
             ibr = c.ib_res.get();
         } else {
-            G.stats.ib_res_miss++;
+            st500.ib_res_miss++;
             ibr = nullptr;
         }
         if (ibr && ibr->ring_valid && ibr->ring_buf) {
@@ -7231,17 +7236,17 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
             guest_len = (NSUInteger)ac4_metal_guest_len(
                 ibr->bdesc.byte_width,
                 ac4_metal_ring_avail(iblen454, slice_off));
-            G.stats.res_cache_hits++;
+            st500.res_cache_hits++;
         } else if (ac4_metal_ib_cache_hit(G.ib_cache_h, c.ib) &&
             G.ib_cache_buf) {
-            ib = G.ib_cache_buf; G.stats.ib_cache_hits++;
+            ib = G.ib_cache_buf; st500.ib_cache_hits++;
             iblen454 = ib.length; /* phase454: was guard read */
             /* Phase126: guest len, not pad-inclusive length. */
             guest_len = G.ib_cache_guest_len;
         } else {
             Res *ib_owner = nullptr; /* phase447 */
             ib = buf_owner_raw(c.ib, &ib_owner);
-            G.stats.ib_cache_misses++;
+            st500.ib_cache_misses++;
             G.ib_cache_h = ib ? c.ib : 0;
             G.ib_cache_res = ib ? res_key(c.ib) : 0;
             G.ib_cache_buf = ib;
@@ -7251,32 +7256,32 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                 iblen454) : 0;
             G.ib_cache_guest_len = guest_len;
         }
-        if (!ib) { G.stats.skipped_no_ib++;
+        if (!ib) { st500.skipped_no_ib++;
             logf_throttled("drawIndexed skipped: no index buffer", c.ib);
             return; }
         MTLIndexType it = (c.ib_format == 57) ? MTLIndexTypeUInt16 : MTLIndexTypeUInt32;
-        if (c.ib_format == 57) G.stats.ib16_draws++; /* round19 */
-        else if (c.ib_format == 42) G.stats.ib32_draws++;
-        else G.stats.ib_other_draws++;
+        if (c.ib_format == 57) st500.ib16_draws++; /* round19 */
+        else if (c.ib_format == 42) st500.ib32_draws++;
+        else st500.ib_other_draws++;
         NSUInteger isz = (it == MTLIndexTypeUInt16 ? 2 : 4);
         NSUInteger guest_off = c.ib_offset + (NSUInteger)start_index * isz;
         NSUInteger off = slice_off + guest_off;
         if (ac4_metal_key_prop_local_nocopy(ib != nil))
-            G.stats.key_prop_local_nocopy++;
-        else G.stats.key_prop_local_miss++;
+            st500.key_prop_local_nocopy++;
+        else st500.key_prop_local_miss++;
         if (guest_off >= guest_len || off >= iblen454) {
-            G.stats.skipped_no_ib++;
+            st500.skipped_no_ib++;
             logf_throttled("index offset oob skipped",(uint32_t)off);
             return; }
         indices = (uint32_t)std::min<NSUInteger>(indices,
             (guest_len - guest_off)/isz);
         if (!indices) return;
-        bool strip_top = (c.topology == 5 || c.topology == 3);
+        bool strip_top = (topo500 == 5 || topo500 == 3);
         bool ib_priv461 = ib.storageMode == MTLStorageModePrivate;
         void *ib_contents461 = ib_priv461 ? nullptr : ib.contents;
         if (ac4_metal_buf_prop_local_nocopy(ib != nil))
-            G.stats.buf_prop_local_nocopy++; /* phase461 */
-        else G.stats.buf_prop_local_miss++;
+            st500.buf_prop_local_nocopy++; /* phase461 */
+        else st500.buf_prop_local_miss++;
         bool ib_has_cut = false, ib_span_known = false;
         { /* phase103 scan + phase105 cache: 1.03 rescanned
            * 303M indices (65M in one 10s interval) plus a
@@ -7292,14 +7297,14 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                    * res_raw owner census exact per level */
                   Res *cur446 = find_res_raw(c.ib);
                   while (cur446) {
-                      G.stats.res_raw_owner++;
+                      st500.res_raw_owner++;
                       if (cur446->kind != RK_VIEW) break;
                       cur446 = find_res_raw(cur446->resource);
                   }
                   ib_owner = cur446;
                   if (ac4_metal_miss_raw_nocopy(
                           ib_owner != nullptr))
-                      G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
+                      st500.miss_raw_nocopy++; else st500.miss_raw_miss++;
               }
               uint64_t key = 0; bool use_cache = ib_owner && ib_owner->uid;
               if (use_cache) {
@@ -7326,13 +7331,13 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                           fr.e.indices, indices,
                           fr.e.isz, (uint32_t)isz,
                           fr.e.strip, strip_top)) {
-                      G.stats.ib_span_front_hits++;
+                      st500.ib_span_front_hits++;
                       mn = fr.e.mn; mx = fr.e.mx;
                       any = fr.e.any;
                       ib_has_cut = fr.e.has_cut;
                       hit = true;
                   } else {
-                      G.stats.ib_span_front_miss++;
+                      st500.ib_span_front_miss++;
                       auto it = G.ib_span_cache.find(key);
                       if (it != G.ib_span_cache.end() &&
                           it->second.uid == ib_owner->uid &&
@@ -7355,8 +7360,8 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                   }
               }
               if (hit) {
-                  G.stats.ib_span_hit++;
-                  G.stats.ib_span_saved += indices;
+                  st500.ib_span_hit++;
+                  st500.ib_span_saved += indices;
               } else {
                   const uint8_t *src =
                       (const uint8_t *)ib_contents461 + off;
@@ -7371,9 +7376,9 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                       if (v < mn) mn = v;
                       if (v > mx) mx = v;
                   }
-                  G.stats.ib_scan_indices += indices;
+                  st500.ib_scan_indices += indices;
                   if (use_cache) {
-                      G.stats.ib_span_miss++;
+                      st500.ib_span_miss++;
                       if (G.ib_span_cache.size() > 16384) {
                           G.ib_span_cache.clear();
                           G.ib_span_cache_gen++; /* 392 */
@@ -7401,17 +7406,17 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                       (int64_t)base_vertex + mx + 1,
                       instances, start_instance, vsh))
                   return;
-          } else G.stats.ib_unscanned++;
+          } else st500.ib_unscanned++;
         }
         note_ring_bind(ib); /* phase102: IB slice read by CB */
         note_pass_draw(c, indices, instances, true); /* round13/14 */
         note_scene_draw(c, vsh, psh, eff, indices, instances);
-        if (!G.stats.draw_indexed) {
+        if (!st500.draw_indexed) {
             AC4Marker("[ac4-metal] stage first indexed encode "
                     "indices=%u off=%lu ib_len=%lu presents=%llu\n",
                     indices, (unsigned long)off, (unsigned long)iblen454,
-                    (unsigned long long)G.stats.presents); }
-        G.stats.indices_total += (uint64_t)indices * instances; /* phase86 */
+                    (unsigned long long)st500.presents); }
+        st500.indices_total += (uint64_t)indices * instances; /* phase86 */
         /* Round8 strip-cut: Metal has no primitive restart, a
          * 0xFFFF/0xFFFFFFFF cut index drew connecting garbage
          * triangles. Scan shared IB, split into runs. Private
@@ -7420,7 +7425,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         uint32_t ranges_stack[2*AC4_STRIP_RANGE_STACK_CAP];
         std::vector<uint32_t> ranges_heap;
         const uint32_t *ranges = nullptr; size_t ranges_n = 0;
-        if (strip && indices > (1u<<20)) G.stats.strip_huge++;
+        if (strip && indices > (1u<<20)) st500.strip_huge++;
         if (strip && !ib_priv461 &&
             ib_contents461 && indices <= (1u<<20)) {
             /* Round14: scan in place first. Round8 allocated
@@ -7443,9 +7448,9 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                         : ((const uint32_t *)src)[i];
                     if (v == cut) { has_cut = true; break; }
                 }
-                G.stats.strip_scan_indices += indices;
+                st500.strip_scan_indices += indices;
             }
-            if (!has_cut) G.stats.strip_scan_clean++;
+            if (!has_cut) st500.strip_scan_clean++;
             else {
                 /* phase420: range IB contents in place
                  * (was alloc + widening copy of the whole
@@ -7457,37 +7462,37 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                 uint32_t nr = isz == 2
                     ? ac4_metal_strip_ranges16(
                           (const uint16_t *)src, indices,
-                          c.topology == 5 ? 3 : 2,
+                          topo500 == 5 ? 3 : 2,
                           ranges_stack,
                           AC4_STRIP_RANGE_STACK_CAP)
                     : ac4_metal_strip_ranges(
                           (const uint32_t *)src, indices,
-                          cut, c.topology == 5 ? 3 : 2,
+                          cut, topo500 == 5 ? 3 : 2,
                           ranges_stack,
                           AC4_STRIP_RANGE_STACK_CAP);
                 if (ac4_metal_strip_ranges_fit(nr,
                         AC4_STRIP_RANGE_STACK_CAP)) {
                     ranges = ranges_stack; ranges_n = 2*nr;
-                    G.stats.strip_range_stack++;
+                    st500.strip_range_stack++;
                 } else {
                     ranges_heap.resize(2*nr);
                     nr = isz == 2
                         ? ac4_metal_strip_ranges16(
                               (const uint16_t *)src, indices,
-                              c.topology == 5 ? 3 : 2,
+                              topo500 == 5 ? 3 : 2,
                               ranges_heap.data(), nr)
                         : ac4_metal_strip_ranges(
                               (const uint32_t *)src, indices,
-                              cut, c.topology == 5 ? 3 : 2,
+                              cut, topo500 == 5 ? 3 : 2,
                               ranges_heap.data(), nr);
                     ranges = ranges_heap.data();
                     ranges_n = 2*nr;
-                    G.stats.strip_range_heap++;
+                    st500.strip_range_heap++;
                 }
-                G.stats.strip_nocopy++;
-                G.stats.strip_nocopy_idx += indices;
-                G.stats.strip_cut_draws++;
-                G.stats.strip_cut_splits += nr;
+                st500.strip_nocopy++;
+                st500.strip_nocopy_idx += indices;
+                st500.strip_cut_draws++;
+                st500.strip_cut_splits += nr;
             }
         }
         if (ranges_n) {
@@ -7504,8 +7509,8 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                      instanceCount:instances baseVertex:base_vertex
                       baseInstance:start_instance];
         }
-        if (!G.stats.draw_indexed) { AC4Marker("[ac4-metal] stage first indexed draw presents=%llu\n", (unsigned long long)G.stats.presents); }
-        G.stats.draw_indexed++; G.pass_draws++; G.encode_epoch++; /* phase93+118 */
+        if (!st500.draw_indexed) { AC4Marker("[ac4-metal] stage first indexed draw presents=%llu\n", (unsigned long long)st500.presents); }
+        st500.draw_indexed++; G.pass_draws++; G.encode_epoch++; /* phase93+118 */
     } else {
         if (fetch_oob_guard(c, start, (int64_t)start + verts,
                             instances, start_instance, vsh))
@@ -7514,18 +7519,18 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         note_scene_draw(c, vsh, psh, eff, verts, instances);
         [enc drawPrimitives:prim vertexStart:start vertexCount:verts
               instanceCount:instances baseInstance:start_instance];
-        G.stats.draws++; G.pass_draws++; /* phase93 */
+        st500.draws++; G.pass_draws++; /* phase93 */
         G.encode_epoch++; /* phase118 map-coalesce epoch */
     }
     } @catch (NSException *e) {
         fprintf(stderr, "[ac4-metal] draw encode exception skipped "
                 "presents=%llu draws=%llu: %s\n",
-                (unsigned long long)G.stats.presents,
-                (unsigned long long)G.stats.draws,
+                (unsigned long long)st500.presents,
+                (unsigned long long)st500.draws,
                 e.reason ? e.reason.UTF8String : "?");
-        G.stats.skipped_no_pipeline++;
+        st500.skipped_no_pipeline++;
         end_encoders();
-        if (G.cb) { G.cb = nil; G.stats.background_discards++; }
+        if (G.cb) { G.cb = nil; st500.background_discards++; }
     }
 }
 /* Phase360 desired-state compute binds (see Global cc_*).
@@ -7546,32 +7551,35 @@ void cc_reset_if_needed() {
 bool cc_set_buf(id<MTLComputeCommandEncoder> enc,
                 id<MTLBuffer> buf, NSUInteger off, NSUInteger idx,
                 bool note_ring = false) {
+    auto &st500 = G.stats; /* phase500 */
     if (note_ring) note_ring_bind(buf); /* phase102 */
     cc_reset_if_needed();
     if (G.cc_buf[idx] == buf && G.cc_buf_off[idx] == off) {
-        G.stats.cs_bind_hits++; return false; }
+        st500.cs_bind_hits++; return false; }
     G.cc_buf[idx] = buf; G.cc_buf_off[idx] = off;
     if (idx == 15) G.cc_lens_valid = false; /* setBytes slot */
     if (idx == 30) G.cc_bufinfo_valid = false;
-    G.stats.cs_bind_encodes++;
+    st500.cs_bind_encodes++;
     [enc setBuffer:buf offset:off atIndex:idx];
     return true;
 }
 bool cc_set_tex(id<MTLComputeCommandEncoder> enc,
                 id<MTLTexture> tex, NSUInteger idx) {
+    auto &st500 = G.stats; /* phase500 */
     cc_reset_if_needed();
     if (G.cc_tex[idx] == tex) {
-        G.stats.cs_bind_hits++; return false; }
-    G.cc_tex[idx] = tex; G.stats.cs_bind_encodes++;
+        st500.cs_bind_hits++; return false; }
+    G.cc_tex[idx] = tex; st500.cs_bind_encodes++;
     [enc setTexture:tex atIndex:idx];
     return true;
 }
 bool cc_set_samp(id<MTLComputeCommandEncoder> enc,
                  id<MTLSamplerState> ss, NSUInteger idx) {
+    auto &st500 = G.stats; /* phase500 */
     cc_reset_if_needed();
     if (G.cc_samp[idx] == ss) {
-        G.stats.cs_bind_hits++; return false; }
-    G.cc_samp[idx] = ss; G.stats.cs_bind_encodes++;
+        st500.cs_bind_hits++; return false; }
+    G.cc_samp[idx] = ss; st500.cs_bind_encodes++;
     [enc setSamplerState:ss atIndex:idx];
     return true;
 }

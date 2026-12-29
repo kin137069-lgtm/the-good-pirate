@@ -2865,3 +2865,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 499 local (2026-12-29) - HARDER present hot locals, NO IPA
 - present_ex G.stats re-walks per present + G.layer x5 + presents re-reads, completion-handler G.stats kept (no captured ref) -> locals once, identical verdicts/order, counter preshotnc part2e 122->124. No pass removed/merged/skipped, phase229/368-498 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase499_local.md.
+
+## Phase 500 local (2026-12-29) - HARDER draw hot locals, NO IPA
+- impl_draw G.stats x101 + c.topology x16 re-walks per draw, topology read-only in draw, cc_set_* stats refs -> locals once, identical verdicts/order, counter drawhotnc part2e 124->126. No pass removed/merged/skipped, phase229/368-499 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase500_local.md.
