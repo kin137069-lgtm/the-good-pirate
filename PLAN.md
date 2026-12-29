@@ -3612,3 +3612,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 745 local (2026-12-29) - HARDER copy-region words resize+memcpy, NO IPA
 - copy-subresource-region built its 12 command words via vector initializer-list assignment on a fresh Cmd (resize+memcpy writes the same words in the same order, box flag and box words identical with or without box6, identical copy-region verdicts) -> resize+memcpy via header verdict. Identical verdicts/order, counter cpyregwordshot census part2l. No pass removed/merged/skipped, phase229/368-744 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (120), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase745_local.md.
+
+## Phase 746 local (2026-12-29) - HARDER resolve words resize+memcpy, NO IPA
+- resolve-subresource built its 2 command words via vector initializer-list assignment on a fresh Cmd (resize+memcpy writes dst_sub/src_sub in the same order, identical resolve verdicts) -> resize+memcpy via header verdict. Identical verdicts/order, counter resolvewordshot census part2l. No pass removed/merged/skipped, phase229/368-745 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (122), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase746_local.md.

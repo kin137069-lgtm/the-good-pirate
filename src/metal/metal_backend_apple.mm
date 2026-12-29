@@ -13350,7 +13350,7 @@ void ac4_metal_ctx_resolve_subresource(Ac4MetalHandle ctx,
     AC4_LOCK(); (void)format;
     Ac4MetalHandle hs[2] = {dst, src};
     Cmd cmd = make_cmd(CT_RESOLVE, 0, 0, hs, 2);
-    cmd.words = {dst_sub, src_sub};
+    if (ac4_metal_resolvewordshot_local_nocopy(1)) g589.stats.resolvewordshot_local_nocopy++; else g589.stats.resolvewordshot_local_miss++; { uint32_t w746[2] = {dst_sub, src_sub}; if (ac4_metal_resolvewordshot_maybe(1)) { cmd.words.resize(2); memcpy(cmd.words.data(), w746, sizeof w746); } } /*746 identical words*/
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_generate_mips(Ac4MetalHandle ctx, Ac4MetalHandle srv) {
