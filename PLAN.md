@@ -3348,3 +3348,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 658 local (2026-12-29) - HARDER clear-flush keys vector reuse, NO IPA
 - flush_pending_clears_for constructed+reserved a keys vector per touched handle -> one vector reserved once, cleared per handle/map, identical keys/order/passes. Counter clearkeyvechotnc census part2j 84->86. No pass removed/merged/skipped, phase229/368-657 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase658_local.md.
+
+## Phase 659 local (2026-12-29) - HARDER fault same-key+keys fill single pass, NO IPA
+- fault completion handler computed key_of per op twice (same-key scan then keys fill) -> one pass filling keys and same verdict, identical distinct/top/quarantine inputs. Counter faultkeyfillhotnc census part2j 86->88. No pass removed/merged/skipped, phase229/368-658 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase659_local.md.

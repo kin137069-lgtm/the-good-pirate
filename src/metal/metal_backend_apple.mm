@@ -2405,16 +2405,19 @@ void commit_cb(bool wait) {
                             ? (0x8000000000000000ull | o.a)
                             : (((uint64_t)o.a << 32) | o.b); };
                     uint64_t k0 = key_of(ops_cap.v[0]); bool same = k0 != 0;
-                    for (uint32_t i=1;i<ops_n;i++)
-                        if (key_of(ops_cap.v[i]) != k0) same = false;
                     uint32_t top=0; uint64_t topk=0;
                     { /* 1.00 sorted distinct/top (was O(n^2)
                          * in completion handler); distinct-many
                          * + low top repeat = no quarantine, the
-                         * terminal op alone is not the culprit. */
-                      uint64_t keys[1024];
-                      for (uint32_t i=0;i<ops_n;i++)
+                         * terminal op alone is not the culprit.
+                         * phase659: same-key check and keys fill
+                         * were two passes computing key_of twice
+                         * per op -> one pass, identical same/keys. */
+                      uint64_t keys[1024]; keys[0]=k0;
+                      if (ac4_metal_faultkeyfillhot_local_nocopy(1)) st530.faultkeyfillhot_local_nocopy++; else st530.faultkeyfillhot_local_miss++;
+                      for (uint32_t i=1;i<ops_n;i++) {
                           keys[i]=key_of(ops_cap.v[i]);
+                          if (keys[i] != k0) same = false; }
                       std::sort(keys, keys+ops_n);
                       uint32_t dk=0, run=0;
                       for (uint32_t i=0;i<ops_n;i++) {

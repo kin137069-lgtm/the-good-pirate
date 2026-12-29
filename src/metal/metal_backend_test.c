@@ -4660,5 +4660,10 @@ int main(void){
  assert(ac4_metal_clear_keys_cap(9,2)==9);
  assert(ac4_metal_clear_keys_cap(0,0)==0);
  assert(ac4_metal_clearkeyvechot_local_nocopy(1)==1);
+ /* phase659: faultkeyfillhot exact */
+ assert(ac4_metal_fault_same_key(7,7,1)==1);
+ assert(ac4_metal_fault_same_key(7,8,1)==0);
+ assert(ac4_metal_fault_same_key(0,0,1)==0);
+ assert(ac4_metal_faultkeyfillhot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
