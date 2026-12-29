@@ -3402,3 +3402,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 675 local (2026-12-29) - HARDER ensure-shader fn-cache empty count skip, NO IPA
 - ensure_shader_fn ran fn_by_fnv.count hash lookup for every already-compiled shader not yet meta-restored even when the fn cache was empty (count exactly 0) -> empty check first via header verdict, identical restore/return verdicts. Identical verdicts/order, counter fncachehotnc census part2j 118->120. No pass removed/merged/skipped, phase229/368-674 guarded, zero undos stay undone. Host PASS incl 4 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase675_local.md.
+
+## Phase 676 local (2026-12-29) - HARDER dc verdict empty-set count skip, NO IPA
+- dc verdict-cache miss ran up to 5 count hash lookups (dc/stencil/depth sigs + blacklists) even when a set was empty (count exactly 0, blacklist empty = learn ok) -> empty check first per set via header verdict, identical apply/stencil/depth verdicts and phase229 contract. Identical verdicts/order, counter dcvhotnc census part2j 120->122. No pass removed/merged/skipped, phase229/368-675 guarded, zero undos stay undone. Host PASS incl 4 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase676_local.md.
