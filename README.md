@@ -1443,3 +1443,6 @@ HARDER batch, NO IPA: release slot-sweep locals, counter releasenc part2e. No pa
 
 ## Phase 474 local status (2026-12-29)
 HARDER batch, NO IPA: command-record wrapper locals, counter cmdrecnc part2e. No pass removed/merged/skipped, phase229/368-473 guarded, host PASS, storage ~93.75GB/100GB, phone unproven. See build/boot/phase474_local.md.
+
+## Phase 475 local status (2026-12-29)
+HARDER batch, NO IPA: ctx/note wrapper locals, counter ctxnotenc part2e. No pass removed/merged/skipped, phase229/368-474 guarded, host PASS, storage ~93.76GB/100GB, phone unproven. See build/boot/phase475_local.md.
