@@ -1422,3 +1422,6 @@ HARDER batch, NO IPA: map/unmap/readback staging locals, counter maprestnc part2
 
 ## Phase 467 local status (2026-12-29)
 HARDER batch, NO IPA: replay command locals, counter replaync part2e. No pass removed/merged/skipped, phase229/368-466 guarded, host PASS, storage ~93.75GB/100GB, phone unproven. See build/boot/phase467_local.md.
+
+## Phase 468 local status (2026-12-29)
+HARDER batch, NO IPA: end_encoders pass locals, counter endencnc part2e. No pass removed/merged/skipped, phase229/368-467 guarded, host PASS, storage ~93.75GB/100GB, phone unproven. See build/boot/phase468_local.md.

@@ -2766,3 +2766,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 467 local (2026-12-29) - HARDER replay command locals, NO IPA
 - replay cmd.type/stage/slot/hs[i]/hs+words sizes re-read per slot/element -> locals once, identical verdicts/order, counter replaync part2e. No pass removed/merged/skipped, phase229/368-466 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, storage ~93.75GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase467_local.md.
+
+## Phase 468 local (2026-12-29) - HARDER end_encoders pass locals, NO IPA
+- end_encoders G.pass_sig ~23x/G.pass_draws 6x/dc-learn sum twice/encoder rechecks -> locals once, identical verdicts/order, counter endencnc part2e. No pass removed/merged/skipped, phase229/368-467 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, storage ~93.75GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase468_local.md.
