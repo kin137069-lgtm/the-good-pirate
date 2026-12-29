@@ -6621,7 +6621,11 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n); /* round2 fwd */
  * encoded draw. */
 void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
                     uint32_t instances, bool indexed = false) {
-    auto &st482 = G.stats; /*482*/
+    auto &g560 = G; /* phase560 */
+    if (ac4_metal_drawnotehot_local_nocopy(1))
+        g560.stats.drawnotehot_local_nocopy++;
+    else g560.stats.drawnotehot_local_miss++;
+    auto &st482 = g560.stats; /*482*/
     uint64_t idx482 = (uint64_t)verts_or_indices * instances;
     if (ac4_metal_notescene_local_nocopy(idx482 != 0))
         st482.notescene_local_nocopy++;
@@ -6639,15 +6643,15 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
     if (verts_or_indices > 0 && verts_or_indices <= 6 &&
         instances <= 1)
         st482.quad_draws++;
-    if (verts_or_indices > G.pass_max_verts)
-        G.pass_max_verts = verts_or_indices;
-    if (instances > G.pass_max_inst) G.pass_max_inst = instances;
-    G.pass_indices += idx482;
-    if (G.pass_first_seen) return;
-    G.pass_first_seen = true;
-    G.pass_first_verts = verts_or_indices;
-    uint32_t pw482 = G.pass_w, ph482 = G.pass_h; /*482*/
-    G.pass_first_vp_full = !c.nvp ||
+    if (verts_or_indices > g560.pass_max_verts)
+        g560.pass_max_verts = verts_or_indices;
+    if (instances > g560.pass_max_inst) g560.pass_max_inst = instances;
+    g560.pass_indices += idx482;
+    if (g560.pass_first_seen) return;
+    g560.pass_first_seen = true;
+    g560.pass_first_verts = verts_or_indices;
+    uint32_t pw482 = g560.pass_w, ph482 = g560.pass_h; /*482*/
+    g560.pass_first_vp_full = !c.nvp ||
         (c.vp[0][0] == 0 && c.vp[0][1] == 0 &&
          c.vp[0][2] == (float)pw482 &&
          c.vp[0][3] == (float)ph482);
@@ -6678,7 +6682,7 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
               st482.miss_raw_nocopy++; else st482.miss_raw_miss++;
       }
       bool boff = !c.blend || (bl && !bl->blend.alpha_to_coverage);
-      if (boff && bl) for (uint32_t i = 0; i < G.pass_ncolor && i < 8; i++)
+      if (boff && bl) for (uint32_t i = 0; i < g560.pass_ncolor && i < 8; i++)
           if (bl->blend.rt[i].enable || bl->blend.rt[i].mask != 0xf)
               boff = false;
       const Res *psh99; /* phase446 raw miss */
@@ -6694,9 +6698,9 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
               st482.miss_raw_nocopy++; else st482.miss_raw_miss++;
       }
       if (psh99 && (psh99->class_flags & 0x10000u)) boff = false;
-      G.pass_first_ps = psh99 ? psh99->fnv : 0;
-      G.pass_first_blend_off = boff;
-      bool doff = !G.pass_has_ds;
+      g560.pass_first_ps = psh99 ? psh99->fnv : 0;
+      g560.pass_first_blend_off = boff;
+      bool doff = !g560.pass_has_ds;
       if (!doff) {
           const Res *dp; /* phase446 raw miss */
           if (ac4_metal_pass_first_res_cached(
@@ -6713,9 +6717,9 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
               doff = (!dp->words[0] || dp->words[2] == 8) &&
                      !dp->words[3];
       }
-      G.pass_first_depth_off = doff;
+      g560.pass_first_depth_off = doff;
     }
-    G.pass_first_sc_full = !scissor || !c.nsc ||
+    g560.pass_first_sc_full = !scissor || !c.nsc ||
         (c.sc[0][0] <= 0 && c.sc[0][1] <= 0 &&
          c.sc[0][2] >= (int32_t)pw482 &&
          c.sc[0][3] >= (int32_t)ph482);
@@ -6727,16 +6731,20 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
 void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
                      const EffRT &eff, uint32_t verts_or_indices,
                      uint32_t instances) {
-    auto &st482 = G.stats; /*482*/
+    auto &g560 = G; /* phase560 */
+    if (ac4_metal_drawnotehot_local_nocopy(1))
+        g560.stats.drawnotehot_local_nocopy++;
+    else g560.stats.drawnotehot_local_miss++;
+    auto &st482 = g560.stats; /*482*/
     uint64_t idx = (uint64_t)verts_or_indices * instances;
-    auto &svh537 = G.scene_verdict_h; /* phase537 */
-    auto &svrh537 = G.scene_verdict_res_h;
-    auto &svr537 = G.scene_verdict_res;
-    auto &pscg537 = G.ps_census_gen;
-    auto &svrp537 = G.scene_verdict_replay;
-    auto &psi537 = G.ps_indices;
-    auto &psp537 = G.ps_pixels;
-    auto &svv537 = G.scene_verdict_valid;
+    auto &svh537 = g560.scene_verdict_h; /* phase537 */
+    auto &svrh537 = g560.scene_verdict_res_h;
+    auto &svr537 = g560.scene_verdict_res;
+    auto &pscg537 = g560.ps_census_gen;
+    auto &svrp537 = g560.scene_verdict_replay;
+    auto &psi537 = g560.ps_indices;
+    auto &psp537 = g560.ps_pixels;
+    auto &svv537 = g560.scene_verdict_valid;
     if (ac4_metal_scenehot_local_nocopy(vsh != nullptr))
         st482.scenehot_local_nocopy++;
     else st482.scenehot_local_miss++;
@@ -6797,15 +6805,15 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
       int sv_cull, sv_depth; bool sv_blend_on;
       if (ac4_metal_scene_verdict_hit(
               svv537, sv_same,
-              G.scene_verdict_gen, G.res_gen)) {
+              g560.scene_verdict_gen, g560.res_gen)) {
           st482.scene_verdict_skip++;
           st482.scene_state_nocopy +=
               svrp537[0];
           st482.scene_state_miss +=
               svrp537[1];
-          sv_cull = G.scene_verdict_cull;
-          sv_depth = G.scene_verdict_depth;
-          sv_blend_on = G.scene_verdict_blend_on;
+          sv_cull = g560.scene_verdict_cull;
+          sv_depth = g560.scene_verdict_depth;
+          sv_blend_on = g560.scene_verdict_blend_on;
       } else {
           st482.scene_verdict_miss++;
           uint64_t sv_nc0 = st482.scene_state_nocopy;
@@ -6868,14 +6876,14 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
               (const void*)c.depth_res.get();
           svr537[2] =
               (const void*)c.blend_res.get();
-          G.scene_verdict_cull = sv_cull;
-          G.scene_verdict_depth = sv_depth;
-          G.scene_verdict_blend_on = sv_blend_on;
+          g560.scene_verdict_cull = sv_cull;
+          g560.scene_verdict_depth = sv_depth;
+          g560.scene_verdict_blend_on = sv_blend_on;
           svrp537[0] =
               st482.scene_state_nocopy - sv_nc0;
           svrp537[1] =
               st482.scene_state_miss - sv_mi0;
-          G.scene_verdict_gen = G.res_gen;
+          g560.scene_verdict_gen = g560.res_gen;
           svv537 = true;
       }
       switch (sv_cull) {
@@ -7268,39 +7276,43 @@ struct EncodeTimer113 { /* phase114: 1.12 encode_calls_pf874
 void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                uint32_t start_instance, bool indexed, uint32_t indices,
                uint32_t start_index, int32_t base_vertex) {
-    auto &st500 = G.stats; /* phase500 */
-    auto &cscu542 = G.clr_scan_ctx_uid; /* phase542 */
-    auto &csig542 = G.clr_scan_input_gen;
-    auto &cscg542 = G.clr_scan_clear_gen;
+    auto &g560 = G; /* phase560 */
+    if (ac4_metal_drawnotehot_local_nocopy(1))
+        g560.stats.drawnotehot_local_nocopy++;
+    else g560.stats.drawnotehot_local_miss++;
+    auto &st500 = g560.stats; /* phase500 */
+    auto &cscu542 = g560.clr_scan_ctx_uid; /* phase542 */
+    auto &csig542 = g560.clr_scan_input_gen;
+    auto &cscg542 = g560.clr_scan_clear_gen;
     auto &clrg542 = clear_gen545;
-    auto &csrg542 = G.clr_scan_res_gen;
-    auto &csrp542 = G.clr_scan_replay;
-    auto &sccu542 = G.sc19_ctx_uid;
-    auto &scra542 = G.sc19_raster;
-    auto &scrrh542 = G.sc19_raster_res_h;
-    auto &scrr542 = G.sc19_raster_res;
-    auto &scn542 = G.sc19_nsc;
-    auto &sctx542 = G.sc19_tex;
-    auto &scrg542 = G.sc19_res_gen;
-    auto &scv542 = G.sc19_value;
-    auto &vbcu542 = G.vbmin_plan_ctx_uid;
-    auto &vbig542 = G.vbmin_plan_input_gen;
-    auto &vbrg542 = G.vbmin_plan_res_gen;
-    auto &vbv542 = G.vbmin_plan_value;
-    auto &ibch542 = G.ib_cache_h;
-    auto &ibcgl542 = G.ib_cache_guest_len;
-    auto &ibsf542 = G.ib_span_front;
+    auto &csrg542 = g560.clr_scan_res_gen;
+    auto &csrp542 = g560.clr_scan_replay;
+    auto &sccu542 = g560.sc19_ctx_uid;
+    auto &scra542 = g560.sc19_raster;
+    auto &scrrh542 = g560.sc19_raster_res_h;
+    auto &scrr542 = g560.sc19_raster_res;
+    auto &scn542 = g560.sc19_nsc;
+    auto &sctx542 = g560.sc19_tex;
+    auto &scrg542 = g560.sc19_res_gen;
+    auto &scv542 = g560.sc19_value;
+    auto &vbcu542 = g560.vbmin_plan_ctx_uid;
+    auto &vbig542 = g560.vbmin_plan_input_gen;
+    auto &vbrg542 = g560.vbmin_plan_res_gen;
+    auto &vbv542 = g560.vbmin_plan_value;
+    auto &ibch542 = g560.ib_cache_h;
+    auto &ibcgl542 = g560.ib_cache_guest_len;
+    auto &ibsf542 = g560.ib_span_front;
     if (ac4_metal_drawplanhot_local_nocopy(indexed))
         st500.drawplanhot_local_nocopy++;
     else st500.drawplanhot_local_miss++;
-    auto &rgen535 = G.res_gen; /* phase535 */
-    auto &clrv535 = G.clr_scan_valid;
-    auto &ibsp535 = G.ib_span_cache;
-    auto &scv535 = G.sc19_valid;
-    auto &scsc535 = G.sc19_sc;
-    auto &ibsg535 = G.ib_span_cache_gen;
-    auto &vbv535 = G.vbmin_plan_valid;
-    auto &ibcb535 = G.ib_cache_buf;
+    auto &rgen535 = g560.res_gen; /* phase535 */
+    auto &clrv535 = g560.clr_scan_valid;
+    auto &ibsp535 = g560.ib_span_cache;
+    auto &scv535 = g560.sc19_valid;
+    auto &scsc535 = g560.sc19_sc;
+    auto &ibsg535 = g560.ib_span_cache_gen;
+    auto &vbv535 = g560.vbmin_plan_valid;
+    auto &ibcb535 = g560.ib_cache_buf;
     if (ac4_metal_drawscanhot_local_nocopy(indexed))
         st500.drawscanhot_local_nocopy++;
     else st500.drawscanhot_local_miss++;
@@ -7581,10 +7593,10 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
     apply_render_state(enc, c, pso, vsh, psh, eff);
     { const ResPtr &vsr = vsh; /* round3 hoist */
       const ResPtr &psr2 = psh;
-      G.last_op_kind.store(1);
-      G.last_op_a.store(vsr ? vsr->fnv : 0);
-      G.last_op_b.store(psr2 ? psr2->fnv : 0);
-      G.last_op_presents.store(st500.presents);
+      g560.last_op_kind.store(1);
+      g560.last_op_a.store(vsr ? vsr->fnv : 0);
+      g560.last_op_b.store(psr2 ? psr2->fnv : 0);
+      g560.last_op_presents.store(st500.presents);
       uint32_t vbmin121 = 0;
       /* phase395: identical VB inputs + res_gen =
        * identical vbmin (see header); skip scan. */
@@ -7655,7 +7667,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
             ib = buf_owner_raw(c.ib, &ib_owner);
             st500.ib_cache_misses++;
             ibch542 = ib ? c.ib : 0;
-            G.ib_cache_res = ib ? res_key(c.ib) : 0;
+            g560.ib_cache_res = ib ? res_key(c.ib) : 0;
             ibcb535 = ib;
             iblen454 = ib ? ib.length : 0;
             guest_len = ib ? (NSUInteger)ac4_metal_guest_len(
@@ -7917,7 +7929,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                       baseInstance:start_instance];
         }
         if (!st500.draw_indexed) { AC4Marker("[ac4-metal] stage first indexed draw presents=%llu\n", (unsigned long long)st500.presents); }
-        st500.draw_indexed++; G.pass_draws++; G.encode_epoch++; /* phase93+118 */
+        st500.draw_indexed++; g560.pass_draws++; g560.encode_epoch++; /* phase93+118 */
     } else {
         if (fetch_oob_guard(c, start, (int64_t)start + verts,
                             instances, start_instance, vsh))
@@ -7926,8 +7938,8 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         note_scene_draw(c, vsh, psh, eff, verts, instances);
         [enc drawPrimitives:prim vertexStart:start vertexCount:verts
               instanceCount:instances baseInstance:start_instance];
-        st500.draws++; G.pass_draws++; /* phase93 */
-        G.encode_epoch++; /* phase118 map-coalesce epoch */
+        st500.draws++; g560.pass_draws++; /* phase93 */
+        g560.encode_epoch++; /* phase118 map-coalesce epoch */
     }
     } @catch (NSException *e) {
         fprintf(stderr, "[ac4-metal] draw encode exception skipped "
@@ -7937,7 +7949,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                 e.reason ? e.reason.UTF8String : "?");
         st500.skipped_no_pipeline++;
         end_encoders();
-        if (G.cb) { G.cb = nil; st500.background_discards++; }
+        if (g560.cb) { g560.cb = nil; st500.background_discards++; }
     }
 }
 /* Phase360 desired-state compute binds (see Global cc_*).
