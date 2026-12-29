@@ -3183,3 +3183,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 603 local (2026-12-29) - HARDER whole-game index line snprintf, NO IPA
 - whole-game build formatted each index line (10279 textures) through chained std::ofstream << with hex/dec toggles -> one snprintf into a stack buffer + index.write, byte-identical line, exact prior stream formatting kept as truncation fallback. Identical verdicts/order, counter wgindexhotnc part2h 118->120. No pass removed/merged/skipped, phase229/368-602 guarded, zero undos stay undone. Host PASS incl asserts, census part2h fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase603_local.md.
+
+## Phase 604 local (2026-12-29) - HARDER shader-load candidate path reuse, NO IPA
+- load_shader_function re-ran stage_name per candidate, allocated a fresh candidate path string per try and std::to_string (alloc) for the decimal candidate -> stage cached once, one reserved path buffer cleared per candidate, decimal fnv via stack snprintf. Same candidate paths/order/first-hit, counter shpathhotnc part2h 120->122. No pass removed/merged/skipped, phase229/368-603 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase604_local.md.

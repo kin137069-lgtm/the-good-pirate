@@ -2861,22 +2861,27 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
         return false; /* recorded only; draws counted + skipped */
     char fnv8[16]; snprintf(fnv8, sizeof fnv8, "%08x", r->fnv);
     if (ac4_metal_shaderloadhot_local_nocopy(!g573.msl_dir.empty())) g573.stats.shaderloadhot_local_nocopy++; else g573.stats.shaderloadhot_local_miss++;
+    const char *stg604 = stage_name(r->stage); /*604 cached*/
+    char fnvdec604[16]; snprintf(fnvdec604, sizeof fnvdec604,
+                                 "%u", r->fnv); /*604 no to_string alloc*/
+    if (ac4_metal_shpathhot_local_nocopy(stg604 != nullptr)) g573.stats.shpathhot_local_nocopy++; else g573.stats.shpathhot_local_miss++; /*604*/
     std::string entry; entry.reserve(16);
-    entry += "ac4_"; entry += stage_name(r->stage);
+    entry += "ac4_"; entry += stg604;
     entry += "_"; entry += fnv8;
     if (!g573.msl_dir.empty()) {
         /* phase594: build each candidate path only when reached;
          * first-hit shaders previously paid 3 dead path builds
          * (each 4-5 string concats) per load. Same paths/order. */
+        std::string p; /*604 reused across candidates*/
+        p.reserve(g573.msl_dir.size() + 24);
         for (int ci594 = 0; ci594 < 4; ci594++) {
-            std::string p;
-            p.reserve(g573.msl_dir.size() + 24);
+            p.clear();
             p += g573.msl_dir; p += "/";
             if (ci594 == 0) { p += fnv8; p += "_";
-                p += stage_name(r->stage); }
-            else if (ci594 == 1) { p += std::to_string(r->fnv);
-                p += "_"; p += stage_name(r->stage); }
-            else if (ci594 == 2) { p += stage_name(r->stage);
+                p += stg604; }
+            else if (ci594 == 1) { p += fnvdec604;
+                p += "_"; p += stg604; }
+            else if (ci594 == 2) { p += stg604;
                 p += "_"; p += fnv8; }
             else p += fnv8;
             p += ".msl";

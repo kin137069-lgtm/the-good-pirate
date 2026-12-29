@@ -4271,5 +4271,9 @@ int main(void){
    assert(ll==(int)strlen(lb));
    assert(strcmp(lb,"7 abc 123 256x128 mips=3 slices=1 fmt=208 bytes=4096\n")==0);
    assert(ac4_metal_wg_index_line(lb,8,7,0xabcULL,0x123ULL,256,128,3,1,208,4096)>8); }
+ /* phase604: shpathhot locals exact */
+ assert(ac4_metal_shpathhot_local_nocopy(1)==1);
+ assert(ac4_metal_shpathhot_local_nocopy(0)==0);
+ assert(ac4_metal_shpathhot_local_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
