@@ -1644,3 +1644,6 @@ HARDER batch, NO IPA: render-encoder renc/pass-dc/clear-map hot locals, counter 
 
 ## Phase 540 local status (2026-12-29)
 HARDER batch, NO IPA: apply-render bc/ph1415/ring hot locals, counter applybchotnc part2f. No pass removed/merged/skipped, phase229/368-539 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase540_local.md.
+
+## Phase 541 local status (2026-12-29)
+HARDER batch, NO IPA: dispatch placeholder/cenc/default-sampler hot locals, counter csphhotnc part2f. No pass removed/merged/skipped, phase229/368-540 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase541_local.md.

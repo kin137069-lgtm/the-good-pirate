@@ -2988,3 +2988,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 540 local (2026-12-29) - HARDER apply-render bc/ph1415/ring hot locals, NO IPA
 - apply_render_state bc_pso/sample-mask/ph1415/ovf/ring G.* x32 re-walks per encoded draw -> local refs once, no handler in scope. Identical verdicts/order, counter applybchotnc part2f 132->134. No pass removed/merged/skipped, phase229/368-539 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase540_local.md.
+
+## Phase 541 local (2026-12-29) - HARDER dispatch placeholder/cenc/default-sampler hot locals, NO IPA
+- impl_dispatch cenc/default-sampler/placeholder tex/buf G.* x34 re-walks per dispatch -> local refs once, no handler in scope, sync lambda untouched. Identical verdicts/order, counter csphhotnc part2f 134->136. No pass removed/merged/skipped, phase229/368-540 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase541_local.md.

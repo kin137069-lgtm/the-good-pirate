@@ -8088,6 +8088,19 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     auto &csrp532 = G.cs_plan_replay;
     auto &cstm532 = G.cstail_masks;
     auto &st483 = G.stats; /*483*/
+    auto &cenc541 = G.cenc; /* phase541 */
+    auto &defs541 = G.default_sampler;
+    auto &pht541 = G.placeholder_tex;
+    auto &phdt541 = G.placeholder_depth_tex;
+    auto &phcs541 = G.placeholder_cmp_sampler;
+    auto &pht3d541 = G.placeholder_tex3d;
+    auto &phb541 = G.placeholder_buf;
+    auto &phms541 = G.placeholder_ms_tex;
+    auto &phcube541 = G.placeholder_cube_tex;
+    auto &pharr541 = G.placeholder_array_tex;
+    if (ac4_metal_csphhot_local_nocopy((x|y|z) != 0))
+        st483.csphhot_local_nocopy++;
+    else st483.csphhot_local_miss++;
     if (ac4_metal_cstailhot_local_nocopy((x|y|z) != 0))
         st483.cstailhot_local_nocopy++;
     else st483.cstailhot_local_miss++;
@@ -8228,16 +8241,16 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         st483.quarantine_skips++; return; }
     id<MTLComputePipelineState> pso = compute_pipeline(csfnv483, csr483->fn);
     if (!pso) { st483.skipped_no_pipeline++; return; }
-    if (!G.cenc) maybe_commit_segment(); /* 0.97 */
-    if (!G.cenc) { if (G.renc) st483.pass_break_dispatch++; /* round2 */
+    if (!cenc541) maybe_commit_segment(); /* 0.97 */
+    if (!cenc541) { if (G.renc) st483.pass_break_dispatch++; /* round2 */
                    end_encoders(); id<MTLCommandBuffer> cb = ensure_cb();
                    if (!cb) return;
-                   @try { G.cenc = [cb computeCommandEncoder]; }
+                   @try { cenc541 = [cb computeCommandEncoder]; }
                    @catch (NSException *e) {
                        discard_cb_after_exception("computeEncoder", e);
                        return; }
-                   if (!G.cenc) return; }
-    id<MTLComputeCommandEncoder> enc = G.cenc;
+                   if (!cenc541) return; }
+    id<MTLComputeCommandEncoder> enc = cenc541;
     @try {
     cc_reset_if_needed(); /* phase360 */
     if (G.cc_pso != pso) { G.cc_pso = pso;
@@ -8273,9 +8286,9 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         G.cs_plan_ctx_uid == c.ctx_uid &&
         G.cs_plan_cs == (const void*)cs.get() &&
         G.cs_plan_ph_buf ==
-            (const void*)(__bridge void*)G.placeholder_buf &&
+            (const void*)(__bridge void*)phb541 &&
         G.cs_plan_def_samp ==
-            (const void*)(__bridge void*)G.default_sampler;
+            (const void*)(__bridge void*)defs541;
     bool cs_gen_hit418 = ac4_metal_cs_gen_hit(
         G.cs_plan_valid, cs_head_same418,
         G.cs_gen_input_gen == c.cs_input_gen,
@@ -8342,7 +8355,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     for (int slot = 0; slot < 16; slot++) {
         if (c.sampler[AC4_STAGE_CS][slot]) fill455[2]++;
         const ResPtr &s = sampler_res_of(c, AC4_STAGE_CS, slot); /* 365/412 */
-        id<MTLSamplerState> ss = (s && s->sampler_state) ? s->sampler_state : G.default_sampler;
+        id<MTLSamplerState> ss = (s && s->sampler_state) ? s->sampler_state : defs541;
         if (ss) { samp_bound |= (1u << slot);
             cc_set_samp(enc, ss, (NSUInteger)slot); }
     }
@@ -8394,19 +8407,19 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
           !memcmp(G.cstail_class_masks, csr483->class_slot_mask,
                   sizeof G.cstail_class_masks) &&
           cstph532[0] ==
-              (const void*)(__bridge void*)G.placeholder_tex &&
+              (const void*)(__bridge void*)pht541 &&
           cstph532[1] == (const void*)(__bridge void*)
-              G.placeholder_depth_tex &&
+              phdt541 &&
           cstph532[2] == (const void*)(__bridge void*)
-              G.placeholder_cmp_sampler &&
+              phcs541 &&
           cstph532[3] == (const void*)(__bridge void*)
-              G.placeholder_tex3d &&
+              pht3d541 &&
           cstph532[4] == (const void*)(__bridge void*)
-              G.placeholder_ms_tex &&
+              phms541 &&
           cstph532[5] == (const void*)(__bridge void*)
-              G.placeholder_cube_tex &&
+              phcube541 &&
           cstph532[6] == (const void*)(__bridge void*)
-              G.placeholder_array_tex &&
+              pharr541 &&
           G.cstail_bound[0] == buf_bound &&
           G.cstail_bound[1] == tex_bound &&
           G.cstail_bound[2] == samp_bound;
@@ -8484,32 +8497,32 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                    ac4_metal_class_mask_has(cmask[3], slot) ||
                    ac4_metal_class_mask_has(cmask[4], slot) ||
                    ac4_metal_class_mask_has(cmask[5], slot); };
-        if (G.placeholder_buf) {
+        if (phb541) {
             uint32_t m = ac4_metal_cs_placeholder_mask(
                 csr483->slot_buf_mask, buf_bound, csr483->slots_parsed,
                 0x7fffffffu);
             while (m) { int i = __builtin_ctz(m); m &= m - 1;
-                if (cc_set_buf(enc, G.placeholder_buf, 0,
+                if (cc_set_buf(enc, phb541, 0,
                                (NSUInteger)i)) {
                     st483.cs_ph_binds++;
                     st483.cs_bind_calls++; } } }
-        if (G.placeholder_tex) {
+        if (pht541) {
             uint32_t m = ac4_metal_cs_placeholder_mask(
                 csr483->slot_tex_mask, tex_bound, csr483->slots_parsed,
                 0x7fffffffu);
             while (m) { int i = __builtin_ctz(m); m &= m - 1;
                 if (class_owned(i)) continue;
-                if (cc_set_tex(enc, G.placeholder_tex,
+                if (cc_set_tex(enc, pht541,
                                (NSUInteger)i)) {
                     st483.cs_ph_binds++;
                     st483.cs_bind_calls++; } } }
-        if (G.default_sampler) {
+        if (defs541) {
             uint32_t m = ac4_metal_cs_placeholder_mask(
                 csr483->slot_samp_mask, samp_bound,
                 csr483->slots_parsed, 0xffffu);
             while (m) { int i = __builtin_ctz(m); m &= m - 1;
                 if (ac4_metal_class_mask_has(cmask[1], i)) continue;
-                if (cc_set_samp(enc, G.default_sampler,
+                if (cc_set_samp(enc, defs541,
                                 (NSUInteger)i)) {
                     st483.cs_ph_binds++;
                     st483.cs_bind_calls++; } } }
@@ -8573,20 +8586,20 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                 st483.cls_prop_local_nocopy++;
             else st483.cls_prop_local_miss++;
             if (t && is_depth_fmt(t_fmt453)) continue;
-            if (!G.placeholder_depth_tex) continue;
+            if (!phdt541) continue;
             st483.ph_depth++; if (t) st483.wrong_class_binds++;
             logf_throttled("cs depth slot placeholder bound", slot,
                            t_fmt453);
-            cc_set_tex(enc, G.placeholder_depth_tex, (NSUInteger)slot);
+            cc_set_tex(enc, phdt541, (NSUInteger)slot);
         }
         for (int slot : cs->cmp_sampler_slots) {
             const ResPtr &sr = sampler_res_of(c, AC4_STAGE_CS, slot); /* 365/412 */
             if (sr && sr->sampler_state && sr->sampler_comparison) continue;
-            if (!G.placeholder_cmp_sampler) continue;
+            if (!phcs541) continue;
             st483.ph_cmp++;
             logf_throttled("cs comparison sampler placeholder bound", slot,
                            sr ? 1 : 0);
-            cc_set_samp(enc, G.placeholder_cmp_sampler, (NSUInteger)slot);
+            cc_set_samp(enc, phcs541, (NSUInteger)slot);
         }
         for (int slot : cs->tex3d_tex_slots) {
             id<MTLTexture> t = nil;
@@ -8598,13 +8611,13 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                 st483.cls_prop_local_nocopy++;
             else st483.cls_prop_local_miss++;
             if (t && t_ty453 == MTLTextureType3D) continue;
-            if (!G.placeholder_tex3d) continue;
+            if (!pht3d541) continue;
             count_class_bind(3, t != nil);
             if (slot >= 16 && !c.cs_uav[slot - 16])
                 st483.uav_missing_dispatch++;
             logf_throttled("cs tex3d slot placeholder bound", slot,
                            t ? (uint32_t)t_ty453 : 0);
-            cc_set_tex(enc, G.placeholder_tex3d, (NSUInteger)slot);
+            cc_set_tex(enc, pht3d541, (NSUInteger)slot);
         }
         /* Phase77: ms/cube/array compute classes + lens bind. */
         const std::vector<int> *cls_slots[3] = {
@@ -8720,19 +8733,19 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             memcpy(G.cstail_class_masks, csr483->class_slot_mask,
                    sizeof G.cstail_class_masks);
             cstph532[0] =
-                (const void*)(__bridge void*)G.placeholder_tex;
+                (const void*)(__bridge void*)pht541;
             cstph532[1] = (const void*)(__bridge void*)
-                G.placeholder_depth_tex;
+                phdt541;
             cstph532[2] = (const void*)(__bridge void*)
-                G.placeholder_cmp_sampler;
+                phcs541;
             cstph532[3] = (const void*)(__bridge void*)
-                G.placeholder_tex3d;
+                pht3d541;
             cstph532[4] = (const void*)(__bridge void*)
-                G.placeholder_ms_tex;
+                phms541;
             cstph532[5] = (const void*)(__bridge void*)
-                G.placeholder_cube_tex;
+                phcube541;
             cstph532[6] = (const void*)(__bridge void*)
-                G.placeholder_array_tex;
+                pharr541;
             for (int i389 = 0; i389 < 3; i389++)
                 G.cstail_bound[i389] = tail_bound389[i389];
             for (int i389 = 0; i389 < 15; i389++) {
