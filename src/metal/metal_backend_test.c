@@ -4820,7 +4820,7 @@ int main(void){
  assert(ac4_metal_dc_sig_ok(1)==1);
  assert(ac4_metal_dc_sig_ok(8192)==1);
  assert(ac4_metal_streakresethot_local_nocopy(1)==1);
- /* phase690: clrrtvinserthot exact */
+ /* phase694: clrrtvinserthot exact */
  assert(ac4_metal_clear_rtv_key_present(0)==0);
  assert(ac4_metal_clear_rtv_key_present(1)==1);
  assert(ac4_metal_clear_rtv_key_present(8192)==1);
@@ -4841,5 +4841,9 @@ int main(void){
  assert(ac4_metal_store_track_key_ok(4096,1)==1);
  assert(ac4_metal_store_track_key_ok(4096,2)==0);
  assert(ac4_metal_storeemplacehot_local_nocopy(1)==1);
+ /* phase694: census2jsplit exact */
+ assert(ac4_metal_census2jsplit_local_nocopy(1)==1);
+ assert(ac4_metal_census2jsplit_local_nocopy(0)==0);
+ assert(ac4_metal_census2jsplit_local_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

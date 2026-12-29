@@ -2335,7 +2335,7 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase689: streakresethot locals */
                                                               uint64_t streakresethot_local_nocopy,
                                                                        streakresethot_local_miss;
-                                                              /* phase690: clrrtvinserthot locals */
+                                                              /* phase694: clrrtvinserthot locals */
                                                               uint64_t clrrtvinserthot_local_nocopy,
                                                                        clrrtvinserthot_local_miss;
                                                               /* phase691: clrdsvinserthot locals */
@@ -2347,6 +2347,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase693: storeemplacehot locals */
                                                               uint64_t storeemplacehot_local_nocopy,
                                                                        storeemplacehot_local_miss;
+                                                              /* phase694: census2jsplit locals */
+                                                              uint64_t census2jsplit_local_nocopy,
+                                                                       census2jsplit_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -8585,7 +8588,7 @@ static inline int ac4_metal_dc_sig_ok(uint64_t sig){
 static inline int ac4_metal_streakresethot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
-/* phase690 HARDER clrrtvinserthot: identical verdicts/order. */
+/* phase694 HARDER clrrtvinserthot: identical verdicts/order. */
 static inline int ac4_metal_clear_rtv_key_present(uint64_t key){
     return key != 0; }
 static inline int ac4_metal_clrrtvinserthot_local_nocopy(
@@ -8608,6 +8611,10 @@ static inline int ac4_metal_store_track_key_ok(uint64_t tptr,
         uint64_t kind){
     return tptr != 0 && kind < 2; }
 static inline int ac4_metal_storeemplacehot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase694 HARDER census2jsplit: identical verdicts/order. */
+static inline int ac4_metal_census2jsplit_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase620 HARDER wgfilehot: identical verdicts/bytes/order. */

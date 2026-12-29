@@ -2112,3 +2112,6 @@ HARDER batch, NO IPA: blend-state cache insert_or_assign (create_state kind 0), 
 
 ## Phase 693 local status (2026-12-29)
 HARDER batch, NO IPA: store-track try_emplace (store_dc_attach), counter storeemplacehotnc census. No pass removed/merged/skipped, phase229/368-692 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase693_local.md.
+
+## Phase 694 local status (2026-12-29)
+HARDER batch, NO IPA: census part2j split (part2j 78 + part2k 80), counter census2jsplitnc census. No pass removed/merged/skipped, phase229/368-693 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase694_local.md.
