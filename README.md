@@ -2418,3 +2418,6 @@ HARDER batch, NO IPA: dont-care verdict count find, counter dccounthot census. N
 
 ## Phase 795 local status (2026-12-29)
 HARDER batch, NO IPA: pending-maps count find, counter pendcounthot census. No pass removed/merged/skipped, phase229/368-794 guarded, host PASS, storage ~93.91GB/100GB, phone unproven. See build/boot/phase795_local.md.
+
+## Phase 796 local status (2026-12-29)
+HARDER batch, NO IPA: census part2m split, counter census2msplit census. No pass removed/merged/skipped, phase229/368-795 guarded, host PASS, storage ~93.91GB/100GB, phone unproven. See build/boot/phase796_local.md.
