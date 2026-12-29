@@ -2028,7 +2028,7 @@ void end_encoders() {
             } else {
                 if (stencil_unused_streak543.size() > 4096) {
                     stencil_unused_streak543.clear();
-                    stencil_dc_sigs543.clear();
+                    if (ac4_metal_dcclearhot_local_nocopy(1)) st507.dcclearhot_local_nocopy++; else st507.dcclearhot_local_miss++; if (ac4_metal_dcclearhot_maybe(stencil_dc_sigs543.empty() ? 1 : 0)) stencil_dc_sigs543.clear(); /*726*/
                     dc_gen543++; /* phase448 */
                 }
                 if (ac4_metal_streakinchot_local_nocopy(1)) st507.streakinchot_local_nocopy++; else st507.streakinchot_local_miss++; auto streak_it698 = stencil_unused_streak543.try_emplace(sig468, 0).first; uint32_t st = ac4_metal_streak_next(streak_it698->second); streak_it698->second = st; /*698 try_emplace constructs 0 only when absent, same stored streak*/
@@ -2060,7 +2060,7 @@ void end_encoders() {
             } else {
                 if (depth_unused_streak543.size() > 4096) {
                     depth_unused_streak543.clear();
-                    depth_dc_sigs543.clear();
+                    if (ac4_metal_dcclearhot_maybe(depth_dc_sigs543.empty() ? 1 : 0)) depth_dc_sigs543.clear(); /*726*/
                     dc_gen543++; /* phase448 */
                 }
                 if (ac4_metal_streakinchot_local_nocopy(1)) st507.streakinchot_local_nocopy++; else st507.streakinchot_local_miss++; auto streak_it698 = depth_unused_streak543.try_emplace(sig468, 0).first; uint32_t st = ac4_metal_streak_next(streak_it698->second); streak_it698->second = st; /*698*/
