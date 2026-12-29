@@ -3057,3 +3057,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 562 local (2026-12-29) - HARDER render-desc/render+compute-pipeline remaining cache/device/archive hot locals, NO IPA
 - render_desc/render_pipeline/compute_pipeline per pipeline create remaining G.* x36 re-walks -> local g562 ref once per fn, no handler/lambda in scope, compile/cache order unchanged, identical verdicts/order, counter pipecreatehotnc part2g 104->106. No pass removed/merged/skipped, phase229/368-561 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase562_local.md.
+
+## Phase 563 local (2026-12-29) - HARDER note-present-src remaining pres-src hot locals, NO IPA
+- note_present_src per present remaining G.* x23 re-walks -> local g563 ref once per fn, no handler/lambda in scope, torn/src verdict order unchanged, identical verdicts/order, counter pressrc2hotnc part2g 106->108. No pass removed/merged/skipped, phase229/368-562 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase563_local.md.
