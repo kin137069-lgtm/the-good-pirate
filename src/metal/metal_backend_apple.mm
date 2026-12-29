@@ -14268,6 +14268,7 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
     return (int)(n - skipped);
 }
 void ac4_metal_note_shaders_built(uint32_t n) { /* phase114 */
+    auto &g570 = G; /* 1.23 CI fix */
     auto &st524 = g570.stats; /* phase524 */
     std::lock_guard<std::recursive_mutex> _l(g_mu);
     if (n > st524.shaders_built) st524.shaders_built = n;
