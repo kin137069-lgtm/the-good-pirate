@@ -991,14 +991,14 @@ void logf_throttled(const char *what, uint32_t a = 0, uint32_t b = 0) {
 ResPtr find_res(Ac4MetalHandle h) {
     auto &g567 = G; /* phase567: refs once */
     if (ac4_metal_reslookuphot_local_nocopy(1)) g567.stats.reslookuphot_local_nocopy++; else g567.stats.reslookuphot_local_miss++;
-    auto it = g567.res.find(h); return it == g567.res.end() ? nullptr : it->second;
+    if (ac4_metal_resfindhot_local_nocopy(1)) g567.stats.resfindhot_local_nocopy++; else g567.stats.resfindhot_local_miss++; auto it = ac4_metal_res_find_maybe(g567.res.empty() ? 1 : 0) ? g567.res.find(h) : g567.res.end(); /*706*/ return it == g567.res.end() ? nullptr : it->second;
 }
 /* phase429: raw read, no ResPtr copy (see header);
  * caller holds g_mu, reads fields in-call only. */
 Res *find_res_raw(Ac4MetalHandle h) {
     auto &g567 = G; /* phase567: refs once */
     if (ac4_metal_reslookuphot_local_nocopy(1)) g567.stats.reslookuphot_local_nocopy++; else g567.stats.reslookuphot_local_miss++;
-    auto it = g567.res.find(h);
+    if (ac4_metal_resfindhot_local_nocopy(1)) g567.stats.resfindhot_local_nocopy++; else g567.stats.resfindhot_local_miss++; auto it = ac4_metal_res_find_maybe(g567.res.empty() ? 1 : 0) ? g567.res.find(h) : g567.res.end(); /*706*/
     return it == g567.res.end() ? nullptr : it->second.get();
 }
 /* Phase361: a create/alias storing a different Res under a
@@ -1021,7 +1021,7 @@ void note_res_replace(Ac4MetalHandle h, const ResPtr &nw) {
     auto &g567 = G; /* phase567: refs once */
     if (ac4_metal_reslookuphot_local_nocopy(1)) g567.stats.reslookuphot_local_nocopy++; else g567.stats.reslookuphot_local_miss++;
     auto &st525 = g567.stats; /* phase525 */
-    auto it = g567.res.find(h);
+    if (ac4_metal_resfindhot_local_nocopy(1)) g567.stats.resfindhot_local_nocopy++; else g567.stats.resfindhot_local_miss++; auto it = ac4_metal_res_find_maybe(g567.res.empty() ? 1 : 0) ? g567.res.find(h) : g567.res.end(); /*706*/
     if (!ac4_metal_res_replace_stale(it != g567.res.end(),
                                      it != g567.res.end() &&
                                      it->second == nw))
@@ -1254,7 +1254,7 @@ Ctx *find_ctx_raw(Ac4MetalHandle h) {
         return ctx_cache_c.get(); }
     st490.ctx_raw_miss++;
     if (!h) { ctx_cache_h = 0; ctx_cache_c.reset(); }
-    auto it = g567.ctxs.find(h);
+    if (ac4_metal_resfindhot_local_nocopy(1)) g567.stats.resfindhot_local_nocopy++; else g567.stats.resfindhot_local_miss++; auto it = ac4_metal_res_find_maybe(g567.ctxs.empty() ? 1 : 0) ? g567.ctxs.find(h) : g567.ctxs.end(); /*706*/
     std::shared_ptr<Ctx> c;
     if (ac4_metal_ctx_found(it != g567.ctxs.end())) c = it->second;
     else { c = std::make_shared<Ctx>();
@@ -1279,7 +1279,7 @@ id<MTLTexture> tex_of(Ac4MetalHandle h, uint32_t *fmt_out = nullptr, ResPtr *own
     else st525.reswalkhot_local_miss++;
     /* phase429: raw Res read; owner copy only when
      * wanted, from the same iterator (see header). */
-    auto it = g567.res.find(h);
+    if (ac4_metal_resfindhot_local_nocopy(1)) g567.stats.resfindhot_local_nocopy++; else g567.stats.resfindhot_local_miss++; auto it = ac4_metal_res_find_maybe(g567.res.empty() ? 1 : 0) ? g567.res.find(h) : g567.res.end(); /*706*/
     if (it == g567.res.end()) return nil;
     Res *r = it->second.get();
     if (!r) return nil; /* exact prior find_res null */
@@ -1310,7 +1310,7 @@ id<MTLBuffer> buf_of(Ac4MetalHandle h, ResPtr *owner = nullptr) {
     auto &g567 = G; /* phase567: refs once */
     if (ac4_metal_reslookuphot_local_nocopy(1)) g567.stats.reslookuphot_local_nocopy++; else g567.stats.reslookuphot_local_miss++;
     auto &st525 = g567.stats; /* phase525 */
-    auto it = g567.res.find(h); /* phase429 raw */
+    if (ac4_metal_resfindhot_local_nocopy(1)) g567.stats.resfindhot_local_nocopy++; else g567.stats.resfindhot_local_miss++; auto it = ac4_metal_res_find_maybe(g567.res.empty() ? 1 : 0) ? g567.res.find(h) : g567.res.end(); /*706*/ /* phase429 raw */
     if (it == g567.res.end()) return nil;
     Res *r = it->second.get();
     if (!r) return nil;

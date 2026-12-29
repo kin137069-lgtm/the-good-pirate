@@ -3492,3 +3492,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 705 local (2026-12-29) - HARDER shader meta find empty-skip, NO IPA
 - shader meta restore ran 12 map find hash lookups per shader even when a meta map was empty (empty find exactly end, default/clear path unchanged) -> empty check first via header verdict at all 12 find sites, identical placeholder/slot/lens/class/tg verdicts. Identical verdicts/order, counter metafindhotnc census part2k. No pass removed/merged/skipped, phase229/368-704 guarded, zero undos stay undone. Host PASS incl asserts, census part2k fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase705_local.md.
+
+## Phase 706 local (2026-12-29) - HARDER res/ctx find empty-skip, NO IPA
+- find_res/find_res_raw/note_res_replace/find_ctx/tex_of/buf_of ran res find and find_ctx_raw ran ctxs find hash lookup per lookup even when the map was empty (empty find exactly end, miss/create path unchanged) -> empty check first via header verdict at all sites, identical res/ctx/replace verdicts. Identical verdicts/order, counter resfindhotnc census part2k. No pass removed/merged/skipped, phase229/368-705 guarded, zero undos stay undone. Host PASS incl asserts, census part2k fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase706_local.md.
