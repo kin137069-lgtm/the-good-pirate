@@ -3606,3 +3606,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 743 local (2026-12-29) - HARDER update bytes assign, NO IPA
 - update-subresource built command bytes via resize zero-fill then memcpy overwrote every byte (range assign copies the same bytes directly, identical bytes/order) -> assign via header verdict, identical update verdicts. Identical verdicts/order, counter updbyteshot census part2l. No pass removed/merged/skipped, phase229/368-742 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (116), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase743_local.md.
+
+## Phase 744 local (2026-12-29) - HARDER clear-UAV values assign, NO IPA
+- clear-UAV with values built command words via resize zero-fill then memcpy overwrote all 4 words (range assign copies the same 4 values directly, identical words/order) -> assign via header verdict, identical clear-UAV verdicts. Identical verdicts/order, counter clruavvalhot census part2l. No pass removed/merged/skipped, phase229/368-743 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (118), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase744_local.md.
