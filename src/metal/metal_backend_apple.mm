@@ -15012,8 +15012,10 @@ void ac4_metal_stats(Ac4MetalStats *out) {
           last.present_drawable_skipped_inflight; }
     { /* 0.99 top quad PS by RT pixels */
       uint64_t bf[4] = {}, bp[4] = {};
+      if (ac4_metal_statstop4hot_local_nocopy(1)) g555.stats.statstop4hot_local_nocopy++; else g555.stats.statstop4hot_local_miss++; /*652*/
       for (auto &kv : g555.ps_pixels) {
           uint64_t p = kv.second;
+          if (p <= bp[3]) continue; /*652 cannot enter top4*/
           for (int i = 0; i < 4; i++) if (p > bp[i]) {
               for (int j = 3; j > i; j--) { bp[j]=bp[j-1]; bf[j]=bf[j-1]; }
               bp[i] = p; bf[i] = kv.first; break; }
@@ -15027,6 +15029,7 @@ void ac4_metal_stats(Ac4MetalStats *out) {
       uint64_t bf[4] = {}, bp[4] = {};
       for (auto &kv : g555.ps_indices) {
           uint64_t p = kv.second;
+          if (p <= bp[3]) continue; /*652 cannot enter top4*/
           for (int i = 0; i < 4; i++) if (p > bp[i]) {
               for (int j = 3; j > i; j--) { bp[j]=bp[j-1]; bf[j]=bf[j-1]; }
               bp[i] = p; bf[i] = kv.first; break; }

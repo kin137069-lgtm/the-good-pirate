@@ -3327,3 +3327,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 651 local (2026-12-29) - HARDER recipes load key-only read, NO IPA
 - recipes_load_hashes copied each full ~1KB PipeRecipe record just to read magic/version/key hash -> magic+version+key memcpy only at record offsets (phase612 twin), identical hash sets and record order. Identical verdicts/order, counter recloadkeyhotnc census part2i 142->144. No pass removed/merged/skipped, phase229/368-650 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase651_local.md.
+
+## Phase 652 local (2026-12-29) - HARDER stats top-4 early skip, NO IPA
+- stats snapshot top-4 PS loops ran the 4-deep insertion scan for every ps_pixels/ps_indices entry -> entries at or below the current 4th value skip before the scan (bp stays descending, so they could never enter), identical top-4 fnv/pixel/index values. Identical verdicts/order, counter statstop4hotnc census part2i 144->146. No pass removed/merged/skipped, phase229/368-651 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase652_local.md.

@@ -1983,3 +1983,6 @@ HARDER batch, NO IPA: pipeline eviction batch select (one scan + nth_element exa
 
 ## Phase 651 local status (2026-12-29)
 HARDER batch, NO IPA: recipes load key-only read (magic/version/key, no full-record copy), counter recloadkeyhotnc census. No pass removed/merged/skipped, phase229/368-650 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase651_local.md.
+
+## Phase 652 local status (2026-12-29)
+HARDER batch, NO IPA: stats top-4 early skip (at/below 4th value never enters), counter statstop4hotnc census. No pass removed/merged/skipped, phase229/368-651 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase652_local.md.
