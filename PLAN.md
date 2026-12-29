@@ -2874,3 +2874,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 502 local (2026-12-29) - HARDER fetch-oob guard hot locals, NO IPA
 - fetch_oob_guard G.stats x25 + c.vb[slot] re-index per draw guard, lambdas capture stats ref by reference in scope -> locals once, identical verdicts/order, counter guardhotnc part2e 128->130. No pass removed/merged/skipped, phase229/368-501 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase502_local.md.
+
+## Phase 503 local (2026-12-29) - HARDER apply-render-state hot locals, NO IPA
+- apply_render_state G.stats x128 re-walks per encoded draw, in-scope lambda captures by reference, no completion handler -> locals once, identical verdicts/order, counter applystatenc part2e 130->132. No pass removed/merged/skipped, phase229/368-502 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase503_local.md.
