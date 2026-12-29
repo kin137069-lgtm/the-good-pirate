@@ -13239,9 +13239,7 @@ void ac4_metal_ctx_set_scissors(Ac4MetalHandle ctx, const int32_t *rects4, uint3
     if (ac4_metal_ctxnote_local_nocopy(rects4 != nullptr))
         st527.ctxnote_local_nocopy++;
     else st527.ctxnote_local_miss++;
-    if (rects4) { size_t nw475 = std::min(n, 16u) * 4; /*475*/
-        cmd.words.resize(nw475);
-        memcpy(cmd.words.data(), rects4, nw475 * 4); }
+    if (rects4) { size_t nw475 = std::min(n, 16u) * 4; /*475*/ if (ac4_metal_scwordshot_local_nocopy(1)) st527.scwordshot_local_nocopy++; else st527.scwordshot_local_miss++; if (ac4_metal_scwordshot_maybe(1)) cmd.words.assign(rects4, rects4 + nw475); } /*742 identical words*/
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_clear_rtv(Ac4MetalHandle ctx, Ac4MetalHandle rtv, const float rgba[4]) {

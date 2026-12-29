@@ -3600,3 +3600,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 741 local (2026-12-29) - HARDER vertex-descriptor key reserve+append, NO IPA
 - vertex-descriptor cache key was resize zero-filled then every byte overwritten by the tag, elems and strides (reserve+append writes the identical key bytes with no zero-fill, identical descriptor-cache verdicts) -> reserve+append via header verdict, identical pipeline verdicts. Identical verdicts/order, counter vdkeyapphot census part2l. No pass removed/merged/skipped, phase229/368-740 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (112), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase741_local.md.
+
+## Phase 742 local (2026-12-29) - HARDER scissor words assign, NO IPA
+- set-scissors built command words via resize zero-fill then memcpy overwrote every word (range assign copies/converts the same rect words directly, identical words/order) -> assign via header verdict, identical scissor verdicts. Identical verdicts/order, counter scwordshot census part2l. No pass removed/merged/skipped, phase229/368-741 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (114), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase742_local.md.
