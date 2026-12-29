@@ -11155,7 +11155,7 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
     if (!g568.archive_path.empty()) {
         if (@available(iOS 14.0, macOS 11.0, *)) {
             MTLBinaryArchiveDescriptor *ad = [[MTLBinaryArchiveDescriptor alloc] init];
-            NSString *path = [NSString stringWithUTF8String:g568.archive_path.c_str()];
+            if (ac4_metal_archloadpathstrhot_local_nocopy(1)) st523.archloadpathstrhot_local_nocopy++; else st523.archloadpathstrhot_local_miss++; NSString *path = ac4_metal_archloadpathstrhot_maybe(1) ? [[NSString alloc] initWithBytes:g568.archive_path.data() length:g568.archive_path.size() encoding:NSUTF8StringEncoding] : [NSString stringWithUTF8String:g568.archive_path.c_str()]; /*832 known length, identical path*/
             NSFileManager *fm480 = [NSFileManager defaultManager]; /*480*/
             if (::access(g568.archive_path.c_str(), F_OK) == 0) /*598*/
                 ad.url = [NSURL fileURLWithPath:path];
