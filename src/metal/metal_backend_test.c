@@ -4773,5 +4773,10 @@ int main(void){
  assert(ac4_metal_vd_cache_insert_ok(8191)==1);
  assert(ac4_metal_vd_cache_insert_ok(8192)==0);
  assert(ac4_metal_vdkeymovehot_local_nocopy(1)==1);
+ /* phase681: ibspaninserthot exact */
+ assert(ac4_metal_ib_span_cache_clear(0)==0);
+ assert(ac4_metal_ib_span_cache_clear(16384)==0);
+ assert(ac4_metal_ib_span_cache_clear(16385)==1);
+ assert(ac4_metal_ibspaninserthot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

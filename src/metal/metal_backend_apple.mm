@@ -8219,7 +8219,8 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                   st500.ib_scan_indices += indices;
                   if (use_cache) {
                       st500.ib_span_miss++;
-                      if (ibsp535.size() > 16384) {
+                      if (ac4_metal_ib_span_cache_clear(
+                              ibsp535.size())) { /*681*/
                           ibsp535.clear();
                           ibsg535++; /* 392 */
                       }
@@ -8231,7 +8232,8 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                       e.strip = strip_top; e.any = any;
                       e.has_cut = ib_has_cut;
                       e.mn = mn; e.mx = mx;
-                      ibsp535[key] = e;
+                      if (ac4_metal_ibspaninserthot_local_nocopy(1)) st500.ibspaninserthot_local_nocopy++; else st500.ibspaninserthot_local_miss++; /*681*/
+                      ibsp535.insert_or_assign(key, e); /*681*/
                       Global::IbSpanFront &fr =
                           ibsf542[
                           ac4_metal_ib_span_front_slot(key)];

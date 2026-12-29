@@ -2073,3 +2073,6 @@ HARDER batch, NO IPA: strip-cut fallback scan typed loops, counter stripscanhotn
 
 ## Phase 680 local status (2026-12-29)
 HARDER batch, NO IPA: vertex-descriptor cache move-key insert (no long-key copy), counter vdkeymovehotnc census. No pass removed/merged/skipped, phase229/368-679 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase680_local.md.
+
+## Phase 681 local status (2026-12-29)
+HARDER batch, NO IPA: IB span cache insert_or_assign, counter ibspaninserthotnc census. No pass removed/merged/skipped, phase229/368-680 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase681_local.md.
