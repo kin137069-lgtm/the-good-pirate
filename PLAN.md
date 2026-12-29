@@ -2790,3 +2790,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 475 local (2026-12-29) - HARDER ctx/note wrapper locals, NO IPA
 - note20/21/unfwd stats ref once, scissors/clear-uav/update resize+memcpy, blend/clear factor memcpy, minlod raw Res* (no ResPtr copy), counter ctxnotenc part2e. No pass removed/merged/skipped, phase229/368-474 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 21-error local baseline, storage ~93.76GB/100GB, no IPA/push, phone unproven. census 2e72. Notes build/boot/phase475_local.md.
+
+## Phase 476 local (2026-12-29) - HARDER prebuild recipe locals, NO IPA
+- seed/exact/seeded/keep reserve, compaction single fwrite per class + after-size local, exact/seeded fnv+sample locals, counter prebuildnc part2e. No pass removed/merged/skipped, phase229/368-475 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 21-error local baseline, storage ~93.76GB/100GB, no IPA/push, phone unproven. census 2e74. Notes build/boot/phase476_local.md.

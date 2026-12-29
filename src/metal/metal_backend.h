@@ -1682,6 +1682,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase475: ctxnote locals */
                  uint64_t ctxnote_local_nocopy,
                           ctxnote_local_miss;
+                 /* phase476: prebuild locals */
+                 uint64_t prebuild_local_nocopy,
+                          prebuild_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6522,6 +6525,12 @@ static inline int ac4_metal_cmdrec_local_nocopy(
  * note20/note21/unforwarded G.stats address per case (~70 sites); scissors words.assign iterator walk; blend/clear-rtv factor loop x4; clear-uav words.assign; update bytes.assign iterator walk; minlod set/get ResPtr copy per call.
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_ctxnote_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase476 HARDER prebuild recipe locals:
+ * prebuild seed/exact/seeded vectors grow realloc per push; dedupe keep realloc; compaction fwrite per record + exact+seeded size 2x; exact loop vs/ps_fnv + sample_count re-reads; seeded loop cs/vs/ps_fnv re-reads x2 each.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_prebuild_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

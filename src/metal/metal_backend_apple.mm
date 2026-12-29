@@ -12553,7 +12553,7 @@ int ac4_metal_prebuild_recipes(void) {
      * an exact key would serve wrong vertex layout/blend
      * (phase74). Exact v1 recording still appends beside them. */
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
-      std::vector<PipeRecipe> seed;
+      std::vector<PipeRecipe> seed; seed.reserve(4096); /*476*/
       auto add_seed_key = [&](const Ac4PipelineKey &k) {
           if (!k.vs_fnv && !k.cs_fnv) return;
           uint64_t h = ac4_metal_pipeline_key_hash(&k);
@@ -12602,6 +12602,7 @@ int ac4_metal_prebuild_recipes(void) {
     }
     FILE *fp = fopen(p.c_str(), "rb"); if (!fp) return 0;
     std::vector<PipeRecipe> exact, seeded;
+    exact.reserve(4096); seeded.reserve(4096); /*476*/
     PipeRecipe r;
     while (fread(&r, sizeof r, 1, fp) == 1) {
         if (r.magic != 0xAC4E8601u) continue;
@@ -12622,7 +12623,7 @@ int ac4_metal_prebuild_recipes(void) {
     {
         std::unordered_set<uint64_t> seen;
         auto dedupe = [&](std::vector<PipeRecipe> &v, uint64_t tag) {
-            std::vector<PipeRecipe> keep;
+            std::vector<PipeRecipe> keep; keep.reserve(v.size()); /*476*/
             for (auto &e : v) {
                 uint64_t h = ac4_metal_pipeline_key_hash(&e.key) ^ tag;
                 if (seen.count(h)) { G.stats.recipes_dupes++; continue; }
@@ -12633,18 +12634,20 @@ int ac4_metal_prebuild_recipes(void) {
         size_t before = exact.size() + seeded.size();
         dedupe(exact, 0x1111111111111111ull);
         dedupe(seeded, 0x2222222222222222ull);
-        if (exact.size() + seeded.size() < before) {
+        size_t after476 = exact.size() + seeded.size(); /*476*/
+        if (after476 < before) {
             std::string tmp = p + ".tmp";
             FILE *out = fopen(tmp.c_str(), "wb");
             if (out) {
-                for (auto &e : exact) fwrite(&e, sizeof e, 1, out);
-                for (auto &e : seeded) fwrite(&e, sizeof e, 1, out);
+                if (!exact.empty()) fwrite(exact.data(), /*476*/
+                    sizeof(PipeRecipe), exact.size(), out);
+                if (!seeded.empty()) fwrite(seeded.data(),
+                    sizeof(PipeRecipe), seeded.size(), out);
                 if (fclose(out) == 0) rename(tmp.c_str(), p.c_str());
                 else remove(tmp.c_str());
             }
             ac4_bake_log("pipeline recipes compacted %zu -> %zu "
-                         "dupes=%llu", before,
-                         exact.size() + seeded.size(),
+                         "dupes=%llu", before, after476,
                          (unsigned long long)G.stats.recipes_dupes);
         }
         std::lock_guard<std::recursive_mutex> _l(g_mu);
@@ -12652,11 +12655,15 @@ int ac4_metal_prebuild_recipes(void) {
     }
     int built = 0, total = 0;
     for (auto &e : exact) {
-        if (!e.key.vs_fnv) continue;
+        uint32_t vs476 = e.key.vs_fnv, ps476 = e.key.ps_fnv; /*476*/
+        if (ac4_metal_prebuild_local_nocopy(vs476 != 0))
+            G.stats.prebuild_local_nocopy++;
+        else G.stats.prebuild_local_miss++;
+        if (!vs476) continue;
         if (++total > 4096) break; /* 0.93 all exact */
-        id<MTLFunction> vs = function_for_fnv(e.key.vs_fnv, AC4_STAGE_VS);
-        id<MTLFunction> ps = e.key.ps_fnv
-            ? function_for_fnv(e.key.ps_fnv, AC4_STAGE_PS) : nil;
+        id<MTLFunction> vs = function_for_fnv(vs476, AC4_STAGE_VS);
+        id<MTLFunction> ps = ps476
+            ? function_for_fnv(ps476, AC4_STAGE_PS) : nil;
         if (!vs) continue;
         BlendParsed blend = blend_decode(e.blend_words);
         std::vector<Ac4InputElem> elems(e.elems, e.elems +
@@ -12665,9 +12672,10 @@ int ac4_metal_prebuild_recipes(void) {
         vl.elem_count = (uint32_t)elems.size();
         memcpy(vl.strides, e.strides, sizeof vl.strides);
         std::lock_guard<std::recursive_mutex> _l(g_mu);
+        uint32_t sc476 = e.sample_count; /*476*/
         if (render_pipeline(e.key, vs, ps,
                             e.has_blend ? &blend : nullptr,
-                            e.sample_count ? e.sample_count : 1,
+                            sc476 ? sc476 : 1,
                             vl.elems ? &vl : nullptr) != nil)
             built++;
     }
@@ -12684,19 +12692,21 @@ int ac4_metal_prebuild_recipes(void) {
                       ac4_metal_pipeline_key_hash(&e.key)))
                   continue; }
             seed_total++;
-            if (e.key.cs_fnv && !e.key.vs_fnv) {
+            uint32_t cs476 = e.key.cs_fnv, vs476 = e.key.vs_fnv,
+                     ps476 = e.key.ps_fnv; /*476*/
+            if (cs476 && !vs476) {
                 id<MTLFunction> fn =
-                    function_for_fnv(e.key.cs_fnv, AC4_STAGE_CS);
+                    function_for_fnv(cs476, AC4_STAGE_CS);
                 std::lock_guard<std::recursive_mutex> _l(g_mu);
-                if (fn && compute_pipeline(e.key.cs_fnv, fn, true))
+                if (fn && compute_pipeline(cs476, fn, true))
                     seed_built++;
                 continue;
             }
-            if (!e.key.vs_fnv) continue;
+            if (!vs476) continue;
             id<MTLFunction> vs =
-                function_for_fnv(e.key.vs_fnv, AC4_STAGE_VS);
-            id<MTLFunction> ps = e.key.ps_fnv
-                ? function_for_fnv(e.key.ps_fnv, AC4_STAGE_PS) : nil;
+                function_for_fnv(vs476, AC4_STAGE_VS);
+            id<MTLFunction> ps = ps476
+                ? function_for_fnv(ps476, AC4_STAGE_PS) : nil;
             if (!vs) continue;
             std::lock_guard<std::recursive_mutex> _l(g_mu);
             if (render_pipeline(e.key, vs, ps, nullptr, 1, nullptr,
