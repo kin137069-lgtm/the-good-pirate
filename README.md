@@ -2043,3 +2043,6 @@ HARDER batch, NO IPA: frame p95-is-max skip max scan, counter framep95maxhotnc c
 
 ## Phase 670 local status (2026-12-29)
 HARDER batch, NO IPA: clear-flush any-scan break, counter clearanybreakhotnc census. No pass removed/merged/skipped, phase229/368-669 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase670_local.md.
+
+## Phase 671 local status (2026-12-29)
+HARDER batch, NO IPA: IB span scan isz hoist, counter ibscanhotnc census. No pass removed/merged/skipped, phase229/368-670 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase671_local.md.

@@ -8180,16 +8180,27 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
               } else {
                   const uint8_t *src =
                       (const uint8_t *)ib_contents461 + off;
-                  uint32_t cut = isz == 2 ? 0xffffu : 0xffffffffu;
-                  for (uint32_t i = 0; i < indices; i++) {
-                      uint32_t v = isz == 2
-                          ? ((const uint16_t *)src)[i]
-                          : ((const uint32_t *)src)[i];
-                      if (strip_top && v == cut) {
-                          ib_has_cut = true; continue; }
-                      any = true;
-                      if (v < mn) mn = v;
-                      if (v > mx) mx = v;
+                  if (ac4_metal_ibscanhot_local_nocopy(1)) st500.ibscanhot_local_nocopy++; else st500.ibscanhot_local_miss++; /*671*/
+                  if (ac4_metal_ib_scan_is16((uint32_t)isz)) {
+                      const uint16_t *src16 = (const uint16_t *)src;
+                      for (uint32_t i = 0; i < indices; i++) {
+                          uint32_t v = src16[i];
+                          if (strip_top && v == 0xffffu) {
+                              ib_has_cut = true; continue; }
+                          any = true;
+                          if (v < mn) mn = v;
+                          if (v > mx) mx = v;
+                      }
+                  } else {
+                      const uint32_t *src32 = (const uint32_t *)src;
+                      for (uint32_t i = 0; i < indices; i++) {
+                          uint32_t v = src32[i];
+                          if (strip_top && v == 0xffffffffu) {
+                              ib_has_cut = true; continue; }
+                          any = true;
+                          if (v < mn) mn = v;
+                          if (v > mx) mx = v;
+                      }
                   }
                   st500.ib_scan_indices += indices;
                   if (use_cache) {

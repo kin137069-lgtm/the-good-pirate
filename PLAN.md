@@ -3387,3 +3387,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 670 local (2026-12-29) - HARDER clear-flush any-scan break, NO IPA
 - flush_pending_clears_for scanned every touched handle with any_clear_for_res even after any was already true -> scan stops at first hit via header verdict, identical any/flush verdicts (only redundant cache probes skipped). Identical verdicts/order, counter clearanybreakhotnc census part2j 108->110. No pass removed/merged/skipped, phase229/368-669 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase670_local.md.
+
+## Phase 671 local (2026-12-29) - HARDER IB span scan isz hoist, NO IPA
+- IB span scan branched on isz and re-cast src for every index -> one is16 verdict picks a typed 16-bit or 32-bit loop, identical mn/mx/any/has_cut and cache entry. Identical verdicts/order, counter ibscanhotnc census part2j 110->112. No pass removed/merged/skipped, phase229/368-670 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase671_local.md.
