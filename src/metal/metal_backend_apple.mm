@@ -3869,7 +3869,8 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
         return it->second.rps;
     }
     if (!g562.device || !vs) return nil;
-    if (g562.pipe_failed.count(h)) return nil;
+    if (ac4_metal_pipefailhot_local_nocopy(1)) st498.pipefailhot_local_nocopy++; else st498.pipefailhot_local_miss++; /*674*/
+    if (ac4_metal_pipe_failed_maybe(g562.pipe_failed.empty() ? 1 : 0) && g562.pipe_failed.count(h)) return nil;
     (void)sync_compile; /* phase81: always sync, no async gameplay compile */
     st498.sync_pipe_compiles++;
     uint64_t pipe_t0 = mono_us_now(); (void)pipe_t0;
@@ -3956,7 +3957,7 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
         it->second.last_use = ++g562.pipe_tick; return it->second.cps;
     }
     if (!g562.device || !fn) return nil;
-    if (g562.pipe_failed.count(h)) return nil;
+    if (ac4_metal_pipe_failed_maybe(g562.pipe_failed.empty() ? 1 : 0) && g562.pipe_failed.count(h)) return nil; /*674*/
     (void)sync_compile; st498.sync_pipe_compiles++;
     uint64_t pipe_t0 = mono_us_now();
     AC4Marker("[ac4-metal] stage new compute pipeline cs=%08x presents=%llu\n", cs_fnv, (unsigned long long)st498.presents);

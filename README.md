@@ -2052,3 +2052,6 @@ HARDER batch, NO IPA: ASTC grey placeholder doubling fill, counter greyfillhotnc
 
 ## Phase 673 local status (2026-12-29)
 HARDER batch, NO IPA: effective-clear count skip after hit, counter effclrcounthotnc census. No pass removed/merged/skipped, phase229/368-672 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase673_local.md.
+
+## Phase 674 local status (2026-12-29)
+HARDER batch, NO IPA: pipe-failed empty-set count skip, counter pipefailhotnc census. No pass removed/merged/skipped, phase229/368-673 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase674_local.md.

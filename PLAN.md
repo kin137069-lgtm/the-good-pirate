@@ -3396,3 +3396,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 673 local (2026-12-29) - HARDER effective-clear count skip after hit, NO IPA
 - eff_has_pending_clear ran clear_rtv/clear_dsv count hash lookups for remaining attachments even after hit was already true -> count only while no hit yet, find_res/complete tracking unchanged, identical hit/complete/cache verdicts. Identical verdicts/order, counter effclrcounthotnc census part2j 114->116. No pass removed/merged/skipped, phase229/368-672 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase673_local.md.
+
+## Phase 674 local (2026-12-29) - HARDER pipe-failed empty-set count skip, NO IPA
+- render_pipeline and compute_pipeline ran pipe_failed.count hash lookup on every cache-miss pipeline creation even when no pipeline had ever failed (empty set, count exactly 0) -> empty check first via header verdict, count only when failures exist, identical nil/compile verdicts. Identical verdicts/order, counter pipefailhotnc census part2j 116->118. No pass removed/merged/skipped, phase229/368-673 guarded, zero undos stay undone. Host PASS incl 4 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase674_local.md.

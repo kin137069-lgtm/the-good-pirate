@@ -4738,5 +4738,10 @@ int main(void){
  assert(ac4_metal_eff_clear_count_needed(1)==0);
  assert(ac4_metal_eff_clear_count_needed(2)==0);
  assert(ac4_metal_effclrcounthot_local_nocopy(1)==1);
+ /* phase674: pipefailhot exact */
+ assert(ac4_metal_pipe_failed_maybe(1)==0);
+ assert(ac4_metal_pipe_failed_maybe(0)==1);
+ assert(ac4_metal_pipe_failed_maybe(2)==0);
+ assert(ac4_metal_pipefailhot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
