@@ -3252,3 +3252,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 626 local (2026-12-29) - HARDER shader-load fnv hex manual digits, NO IPA
 - shader load ran snprintf %08x format machinery per shader (14194 build-all loads) for the candidate filename/entry -> manual 8-digit lowercase hex, byte-identical fnv8 for every uint32 fnv. Identical verdicts/order, counter fnvhexhotnc census part2i 92->94. No pass removed/merged/skipped, phase229/368-625 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase626_local.md.
+
+## Phase 627 local (2026-12-29) - HARDER shader-load fnv decimal manual digits, NO IPA
+- shader load ran snprintf %u format machinery per shader (14194 build-all loads) for the decimal candidate filename -> manual decimal digits, byte-identical fnvdec incl 0 and UINT32_MAX. Identical verdicts/order, counter fnvdechotnc census part2i 94->96. No pass removed/merged/skipped, phase229/368-626 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase627_local.md.

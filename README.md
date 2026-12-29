@@ -1908,3 +1908,6 @@ HARDER batch, NO IPA: build-all ident stage single guard, counter identstagehotn
 
 ## Phase 626 local status (2026-12-29)
 HARDER batch, NO IPA: shader-load fnv hex manual digits, counter fnvhexhotnc census. No pass removed/merged/skipped, phase229/368-625 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase626_local.md.
+
+## Phase 627 local status (2026-12-29)
+HARDER batch, NO IPA: shader-load fnv decimal manual digits, counter fnvdechotnc census. No pass removed/merged/skipped, phase229/368-626 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase627_local.md.

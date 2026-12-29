@@ -2891,9 +2891,16 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
         fnv8[8] = 0; }
     if (ac4_metal_shaderloadhot_local_nocopy(!g573.msl_dir.empty())) g573.stats.shaderloadhot_local_nocopy++; else g573.stats.shaderloadhot_local_miss++;
     if (ac4_metal_fnvhexhot_local_nocopy(1)) g573.stats.fnvhexhot_local_nocopy++; else g573.stats.fnvhexhot_local_miss++; /*626*/
+    if (ac4_metal_fnvdechot_local_nocopy(1)) g573.stats.fnvdechot_local_nocopy++; else g573.stats.fnvdechot_local_miss++; /*627*/
     const char *stg604 = stage_name(r->stage); /*604 cached*/
-    char fnvdec604[16]; snprintf(fnvdec604, sizeof fnvdec604,
-                                 "%u", r->fnv); /*604 no to_string alloc*/
+    char fnvdec604[16]; { /*627 manual %u, identical digits
+     * incl 0; 604 no to_string alloc*/
+        uint32_t dv627 = r->fnv; char rev627[10]; int rn627 = 0;
+        do { rev627[rn627++] = (char)('0' + dv627 % 10u);
+             dv627 /= 10u; } while (dv627);
+        for (int i627 = 0; i627 < rn627; i627++)
+            fnvdec604[i627] = rev627[rn627 - 1 - i627];
+        fnvdec604[rn627] = 0; }
     if (ac4_metal_shpathhot_local_nocopy(stg604 != nullptr)) g573.stats.shpathhot_local_nocopy++; else g573.stats.shpathhot_local_miss++; /*604*/
     std::string entry; entry.reserve(16);
     entry += "ac4_"; entry += stg604;
