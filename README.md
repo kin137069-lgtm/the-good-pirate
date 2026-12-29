@@ -1309,3 +1309,6 @@ Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixe
 
 ## Phase 429 local status (2026-12-29)
 Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): tex/buf_of raw Res read (ResPtr copy per call -> raw read under g_mu, owner-wanted exact prior copy from same iterator, counter resrawnc part2d). No pass removed, phase229/368-428 guarded, zero undos stay undone, host PASS incl 4 asserts, storage ~93.41GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase429_local.md.
+
+## Phase 430 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): ensure-fn Res no-copy (ensure_shader_fn/restore_shader_meta/load_shader_function took shader ResPtr by value per CS dispatch + PSO-plan-miss draw -> const ResPtr&, every caller holds its ResPtr whole call, counter ensfnnc part2d; tasked 429, parallel 429 landed mid-inspection, renumbered, none swept). No pass removed, phase229/368-429 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.41GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase430_local.md.

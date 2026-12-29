@@ -1544,6 +1544,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase429: tex/buf_of raw Res read */
                  uint64_t res_raw_nocopy,
                           res_raw_owner;
+                 /* phase430: ensure-fn Res no-copy */
+                 uint64_t ensure_fn_nocopy,
+                          ensure_fn_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5797,6 +5800,23 @@ static inline int ac4_metal_rt_res_nocopy(
 static inline int ac4_metal_res_raw_nocopy(
         int has_res,int owner_wanted){
     return has_res && !owner_wanted; }
+/* phase430: ensure-fn Res no-copy.
+ * ensure_shader_fn took the shader ResPtr BY VALUE
+ * (shared_ptr atomic refcount pair) on every CS
+ * dispatch and every PSO-plan-miss draw (VS+PS),
+ * and forwarded copies to restore_shader_meta /
+ * load_shader_function, only to read/mutate pointee
+ * fields. Every caller holds its ResPtr for the
+ * whole call (grep-proven: vs/ps/cs const refs in
+ * pipeline_for_ctx/impl_dispatch, locals r in
+ * function_for_fnv/create_shader; no temporary is
+ * ever passed), so const ResPtr& keeps the exact
+ * same Res alive with identical identity, fn/meta
+ * mutation and compile behaviour. Null Res still
+ * returns false exact prior (counted miss). */
+static inline int ac4_metal_ensure_fn_nocopy(
+        int has_res){
+    return has_res != 0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

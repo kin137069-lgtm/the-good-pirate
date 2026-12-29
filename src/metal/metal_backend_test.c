@@ -3490,5 +3490,10 @@ int main(void){
  assert(ac4_metal_res_raw_nocopy(1,1)==0);
  assert(ac4_metal_res_raw_nocopy(0,0)==0);
  assert(ac4_metal_res_raw_nocopy(0,1)==0);
+ /* phase430: ensure-fn Res no-copy exact
+  * (non-null Res referenced, null = miss/false) */
+ assert(ac4_metal_ensure_fn_nocopy(1)==1);
+ assert(ac4_metal_ensure_fn_nocopy(0)==0);
+ assert(ac4_metal_ensure_fn_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

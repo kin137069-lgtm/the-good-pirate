@@ -2186,7 +2186,7 @@ std::string placeholder_msl(int stage) {
     return "#include <metal_stdlib>\nusing namespace metal;\n"
            "fragment float4 ac4_placeholder_ps() { return float4(0.5,0.5,0.5,1.0); /* phase81 grey, never magenta */ }\n";
 }
-bool load_shader_function(ResPtr r) {
+bool load_shader_function(const ResPtr &r) { /* phase430 */
     if (r->stage == AC4_STAGE_GS || r->stage == AC4_STAGE_HS || r->stage == AC4_STAGE_DS)
         return false; /* recorded only; draws counted + skipped */
     char fnv8[16]; snprintf(fnv8, sizeof fnv8, "%08x", r->fnv);
@@ -2342,7 +2342,7 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
  * class placeholders were never bound and structured loads
  * clamped against placeholder_buf zeros. Restore all metadata
  * on every cache hit. */
-void restore_shader_meta(ResPtr r) {
+void restore_shader_meta(const ResPtr &r) { /* phase430 */
     /* 0.94: metadata is immutable per fnv; restoring copied
      * 6 vectors + ~12 hash lookups on EVERY draw. Once only. */
     if (r->meta_restored_once) return;
@@ -2378,8 +2378,10 @@ void restore_shader_meta(ResPtr r) {
 /* Phase 58: shaders compile lazily on first use, not at Create.
  * Device 0.56 spent ~80 s before first Present eagerly compiling
  * hundreds of pixel shaders the loading screen never binds. */
-bool ensure_shader_fn(ResPtr r) {
-    if (!r) return false;
+bool ensure_shader_fn(const ResPtr &r) { /* phase430 */
+    if (!ac4_metal_ensure_fn_nocopy(r != nullptr)) {
+        G.stats.ensure_fn_miss++; return false; }
+    G.stats.ensure_fn_nocopy++;
     if (r->fn) { /* phase78: fn may come from CreateShader cache */
         if (!r->meta_restored_once && G.fn_by_fnv.count(r->fnv))
             restore_shader_meta(r); /* 0.95: was hash lookup/draw */
