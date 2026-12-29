@@ -13805,7 +13805,7 @@ void ac4_metal_unmap(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub) {
     AC4_LOCK(); (void)ctx;
     auto &st495 = g576.stats; /* phase495 */
     st495.unmaps++;
-    auto it = g576.pending_maps.find(res);
+    if (ac4_metal_pendfindhot_local_nocopy(1)) st495.pendfindhot_local_nocopy++; else st495.pendfindhot_local_miss++; auto it = ac4_metal_pend_find_maybe(g576.pending_maps.empty() ? 1 : 0) ? g576.pending_maps.find(res) : g576.pending_maps.end(); /*708*/
     if (it == g576.pending_maps.end()) return;
     Global::PendingMap pm = it->second;
     g576.pending_maps.erase(it);
@@ -13846,7 +13846,7 @@ void ac4_metal_unmap_data(Ac4MetalHandle ctx, Ac4MetalHandle res,
     auto &st495 = g576.stats; /* phase495 */
     /* Phase 58: guest wrote through its own VA; copy the bytes into
      * the Metal destination the pending map reserved. */
-    auto it = g576.pending_maps.find(res);
+    if (ac4_metal_pendfindhot_local_nocopy(1)) st495.pendfindhot_local_nocopy++; else st495.pendfindhot_local_miss++; auto it = ac4_metal_pend_find_maybe(g576.pending_maps.empty() ? 1 : 0) ? g576.pending_maps.find(res) : g576.pending_maps.end(); /*708*/
     if (data && bytes && it != g576.pending_maps.end()) {
         Global::PendingMap pm = it->second;
         Res *owner; id<MTLBuffer> b = map_buf_raw(res, &owner); /*451*/
