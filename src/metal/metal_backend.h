@@ -1610,6 +1610,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase451: map-family raw batch */
                  uint64_t map_raw_nocopy,
                           map_raw_miss;
+                 /* phase452: fx attachment locals */
+                 uint64_t fx_att_local_nocopy,
+                          fx_att_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6224,6 +6227,20 @@ static inline int ac4_metal_attach_local_nocopy(
 static inline int ac4_metal_map_raw_nocopy(
         int has_res){
     return has_res != 0; }
+/* phase452 HARDER fx attachment locals: the fixed-
+ * state plan block in apply_render_state read the
+ * attachment tex width/height (ObjC property calls)
+ * up to 7x per draw -- fx_att_same compare, fx_same
+ * compare, plan fill, viewport fallback, scissor-off
+ * rect (sv + MTLScissorRect), scissor-on clip +
+ * partial check -- all on eff_first_tex(eff_in),
+ * the identical tex (att0/rt0 are the same call).
+ * Read once into locals at block entry, identical
+ * values/verdicts/rects; nil tex = exact prior 0s
+ * and every use stays behind its prior nil guard. */
+static inline int ac4_metal_fx_att_local_nocopy(
+        int has_tex){
+    return has_tex != 0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

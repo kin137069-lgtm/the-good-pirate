@@ -3606,5 +3606,11 @@ int main(void){
  assert(ac4_metal_map_raw_nocopy(1)==1);
  assert(ac4_metal_map_raw_nocopy(0)==0);
  assert(ac4_metal_map_raw_nocopy(2)==1);
+ /* phase452: fx attachment locals exact (size read
+  * once iff attachment tex present, else exact
+  * prior 0s behind the same nil guards) */
+ assert(ac4_metal_fx_att_local_nocopy(1)==1);
+ assert(ac4_metal_fx_att_local_nocopy(0)==0);
+ assert(ac4_metal_fx_att_local_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

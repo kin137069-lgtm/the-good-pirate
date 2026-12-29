@@ -4929,14 +4929,20 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
      * misses to the exact prior block. Placeholder 14/15
      * above stays outside (VB15/lens overwrite slot 15). */
     { id<MTLTexture> fx_att = eff_first_tex(eff_in);
+      /* phase452: attachment size once (see header) */
+      NSUInteger fx_att_w452 = fx_att ? fx_att.width : 0;
+      NSUInteger fx_att_h452 = fx_att ? fx_att.height : 0;
+      if (ac4_metal_fx_att_local_nocopy(fx_att != nil))
+          G.stats.fx_att_local_nocopy++;
+      else G.stats.fx_att_local_miss++;
       /* phase403: identical ctx/fx-gen/res-gen +
        * attachment/default-depth = identical snapshot
        * (see header); skip the full compare. */
       bool fx_att_same = G.fx_plan_valid &&
           G.fx_plan_att ==
               (const void*)(__bridge void*)fx_att &&
-          G.fx_plan_att_w == (fx_att ? (uint32_t)fx_att.width : 0) &&
-          G.fx_plan_att_h == (fx_att ? (uint32_t)fx_att.height : 0) &&
+          G.fx_plan_att_w == (uint32_t)fx_att_w452 &&
+          G.fx_plan_att_h == (uint32_t)fx_att_h452 &&
           G.fx_plan_def_depth ==
               (const void*)(__bridge void*)G.default_depth;
       bool fx_gen_hit = ac4_metal_fx_gen_hit(
@@ -4958,8 +4964,8 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           G.fx_plan_res[2] == (const void*)c.raster_res.get() &&
           G.fx_plan_att ==
               (const void*)(__bridge void*)fx_att &&
-          G.fx_plan_att_w == (fx_att ? (uint32_t)fx_att.width : 0) &&
-          G.fx_plan_att_h == (fx_att ? (uint32_t)fx_att.height : 0) &&
+          G.fx_plan_att_w == (uint32_t)fx_att_w452 &&
+          G.fx_plan_att_h == (uint32_t)fx_att_h452 &&
           G.fx_plan_def_depth ==
               (const void*)(__bridge void*)G.default_depth &&
           G.fx_plan_stencil == c.stencil_ref &&
@@ -5089,7 +5095,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         vp.zfar = std::max(0.0,std::min(1.0,(double)finite_or(c.vp[0][5],1)));
       }
       if (!(vp.width>0 && vp.height>0) && att0) {
-        vp = MTLViewport{0,0,(double)att0.width,(double)att0.height,0,1};
+        vp = MTLViewport{0,0,(double)fx_att_w452,(double)fx_att_h452,0,1}; /* phase452 att0==fx_att */
       }
       if (vp.width>0 && vp.height>0) {
         double vv[6] = {vp.originX,vp.originY,vp.width,vp.height,vp.znear,vp.zfar};
@@ -5097,10 +5103,10 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             memcpy(G.bc_vp, vv, sizeof vv); [enc setViewport:vp]; }
         else G.stats.red_blend_vp_sc++; }
       if (!rp.scissor && att0) {
-        int64_t sv[4] = {0,0,(int64_t)att0.width,(int64_t)att0.height};
+        int64_t sv[4] = {0,0,(int64_t)fx_att_w452,(int64_t)fx_att_h452};
         if (memcmp(sv, G.bc_sc, sizeof sv)) {
             memcpy(G.bc_sc, sv, sizeof sv);
-            [enc setScissorRect:MTLScissorRect{0,0,att0.width,att0.height}]; }
+            [enc setScissorRect:MTLScissorRect{0,0,fx_att_w452,fx_att_h452}]; }
         else G.stats.red_blend_vp_sc++; }
     }
     if (rp.scissor) {
@@ -5117,9 +5123,9 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             uint32_t xywh[4];
             if (rt0 && ac4_metal_scissor_clip(
                     c.sc[0][0], c.sc[0][1], c.sc[0][2], c.sc[0][3],
-                    (uint32_t)rt0.width, (uint32_t)rt0.height, xywh)) {
+                    (uint32_t)fx_att_w452, (uint32_t)fx_att_h452, xywh)) {
                 if (xywh[0] || xywh[1] ||
-                    xywh[2] != rt0.width || xywh[3] != rt0.height)
+                    xywh[2] != fx_att_w452 || xywh[3] != fx_att_h452)
                     G.stats.sc_partial++;
                 MTLScissorRect sr{xywh[0], xywh[1], xywh[2], xywh[3]};
                 int64_t sv[4] = {(int64_t)sr.x,(int64_t)sr.y,
@@ -5162,8 +5168,8 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           G.fx_plan_res[1] = (const void*)c.blend_res.get();
           G.fx_plan_res[2] = (const void*)c.raster_res.get();
           G.fx_plan_att = (const void*)(__bridge void*)fx_att;
-          G.fx_plan_att_w = fx_att ? (uint32_t)fx_att.width : 0;
-          G.fx_plan_att_h = fx_att ? (uint32_t)fx_att.height : 0;
+          G.fx_plan_att_w = (uint32_t)fx_att_w452;
+          G.fx_plan_att_h = (uint32_t)fx_att_h452;
           G.fx_plan_def_depth =
               (const void*)(__bridge void*)G.default_depth;
           G.fx_plan_stencil = c.stencil_ref;
