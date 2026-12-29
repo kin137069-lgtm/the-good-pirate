@@ -14316,6 +14316,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
                                void *ctx, int resident_only) {
     auto &g564 = G; /* phase564: refs once */
     if (ac4_metal_wholegamehot_local_nocopy(progress != nullptr)) g564.stats.wholegamehot_local_nocopy++; else g564.stats.wholegamehot_local_miss++;
+    if (ac4_metal_wgindexhot_local_nocopy(progress != nullptr)) g564.stats.wgindexhot_local_nocopy++; else g564.stats.wgindexhot_local_miss++; /*603*/
     auto &st524 = g564.stats; /* phase524 */
     if (!g564.inited || !g564.device) return 0;
     uint64_t t0 = mono_us_now();
@@ -14434,12 +14435,19 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
         free(blob);
         if (!ok || off != blob478) { bad++; continue; }
         built++; up_bytes += kept;
-        if (index.is_open())
-            index << i << " " << std::hex << fnv478 << " " << h
-                  << std::dec << " " << ew478 << "x" << eh478
-                  << " mips=" << (uint32_t)e.mips
-                  << " slices=" << slices << " fmt=" << fmt
-                  << " bytes=" << kept << "\n";
+        if (index.is_open()) { /*603 one snprintf, same bytes*/
+            char line603[192];
+            int len603 = ac4_metal_wg_index_line(line603,
+                (int)sizeof line603, i, fnv478, h, ew478, eh478,
+                (uint32_t)e.mips, slices, fmt, kept);
+            if (len603 > 0 && len603 < (int)sizeof line603)
+                index.write(line603, len603);
+            else
+                index << i << " " << std::hex << fnv478 << " " << h
+                      << std::dec << " " << ew478 << "x" << eh478
+                      << " mips=" << (uint32_t)e.mips
+                      << " slices=" << slices << " fmt=" << fmt
+                      << " bytes=" << kept << "\n"; }
         { std::lock_guard<std::recursive_mutex> _l(g_mu);
           /* phase496: cache/lru/bytes locals per texture,
            * bytes written back once at block end. */

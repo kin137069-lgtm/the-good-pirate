@@ -3180,3 +3180,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 602 local (2026-12-29) - HARDER shader-build filename fast parse, NO IPA
 - shader-build workers ran sscanf(%8x_%7[^.]) + up to 3 strcmp per MSL file (14194) -> canonical <fnv8>_<vs|ps|cs>.msl fast parse in header, any non-canonical name falls back to exact prior sscanf verdict. Identical fnv/stage/verdicts/order, counter shnamehotnc part2h 116->118. No pass removed/merged/skipped, phase229/368-601 guarded, zero undos stay undone. Host PASS incl asserts, census part2h fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase602_local.md.
+
+## Phase 603 local (2026-12-29) - HARDER whole-game index line snprintf, NO IPA
+- whole-game build formatted each index line (10279 textures) through chained std::ofstream << with hex/dec toggles -> one snprintf into a stack buffer + index.write, byte-identical line, exact prior stream formatting kept as truncation fallback. Identical verdicts/order, counter wgindexhotnc part2h 118->120. No pass removed/merged/skipped, phase229/368-602 guarded, zero undos stay undone. Host PASS incl asserts, census part2h fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase603_local.md.

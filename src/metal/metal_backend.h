@@ -12,6 +12,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h> /* phase93 slot-mask parser */
+#include <stdio.h> /* phase603 index-line snprintf helper */
 #include <stdio.h> /* phase600 small-file write */
 #ifdef __cplusplus
 extern "C" {
@@ -2073,6 +2074,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase602: shnamehot locals */
                                                               uint64_t shnamehot_local_nocopy,
                                                                        shnamehot_local_miss;
+                                                              /* phase603: wgindexhot locals */
+                                                              uint64_t wgindexhot_local_nocopy,
+                                                                       wgindexhot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7654,6 +7658,22 @@ static inline int ac4_metal_parse_msl_name_fast(
     *fnv_out=v; *stage_out=st; return 1; }
 /* phase602 HARDER shader-build filename fast parse: identical verdicts/bytes/order. */
 static inline int ac4_metal_shnamehot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase603: whole-game index line, byte-identical to the
+ * prior chained ofstream << formatting (hex fnv/checksum
+ * lowercase, no leading zeros, same labels/newline). */
+static inline int ac4_metal_wg_index_line(
+        char *buf, int cap, uint32_t i, uint64_t fnv,
+        uint64_t h, uint32_t w, uint32_t ht, uint32_t mips,
+        uint32_t slices, uint32_t fmt, uint64_t kept){
+    return snprintf(buf, (size_t)cap,
+        "%u %llx %llx %ux%u mips=%u slices=%u fmt=%u bytes=%llu\n",
+        i, (unsigned long long)fnv, (unsigned long long)h,
+        w, ht, mips, slices, fmt,
+        (unsigned long long)kept); }
+/* phase603 HARDER whole-game index line snprintf: identical verdicts/bytes/order. */
+static inline int ac4_metal_wgindexhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

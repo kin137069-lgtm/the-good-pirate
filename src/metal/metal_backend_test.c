@@ -4264,5 +4264,12 @@ int main(void){
    assert(ac4_metal_parse_msl_name_fast("123abcd_vs.msl",&fv,&sg)==0);
    assert(ac4_metal_parse_msl_name_fast("0123abcd_vs.mslx",&fv,&sg)==0);
    assert(ac4_metal_parse_msl_name_fast(NULL,&fv,&sg)==0); }
+ /* phase603: wgindexhot locals exact */
+ assert(ac4_metal_wgindexhot_local_nocopy(1)==1);
+ assert(ac4_metal_wgindexhot_local_nocopy(0)==0);
+ { char lb[192]; int ll=ac4_metal_wg_index_line(lb,sizeof lb,7,0xabcULL,0x123ULL,256,128,3,1,208,4096); /* phase603 exact bytes */
+   assert(ll==(int)strlen(lb));
+   assert(strcmp(lb,"7 abc 123 256x128 mips=3 slices=1 fmt=208 bytes=4096\n")==0);
+   assert(ac4_metal_wg_index_line(lb,8,7,0xabcULL,0x123ULL,256,128,3,1,208,4096)>8); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

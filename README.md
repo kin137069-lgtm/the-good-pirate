@@ -1836,3 +1836,6 @@ HARDER batch, NO IPA: build-all ident path reuse, counter buildpathhotnc part2h.
 
 ## Phase 602 local status (2026-12-29)
 HARDER batch, NO IPA: shader-build filename fast parse, counter shnamehotnc part2h. No pass removed/merged/skipped, phase229/368-601 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase602_local.md.
+
+## Phase 603 local status (2026-12-29)
+HARDER batch, NO IPA: whole-game index line snprintf, counter wgindexhotnc part2h. No pass removed/merged/skipped, phase229/368-602 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase603_local.md.
