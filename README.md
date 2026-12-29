@@ -1315,3 +1315,6 @@ Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixe
 
 ## Phase 431 local status (2026-12-29)
 Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): clear-key Res raw read (res_key/clear_key_of/eff_has_pending_clear ResPtr copy per pass attach/clear/hazard scan -> find_res_raw under g_mu, identical key, null exact handle-as-key, counter clrkeync part2d). No pass removed, phase229/368-430 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.41GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase431_local.md.
+
+## Phase 432 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): sub-mip owner Res no-copy (sub_mip_slice took owner ResPtr by value per copy/resolve/update/readback decode, last by-value ResPtr param in backend -> const ResPtr&, every caller holds owner local whole call, counter submipnc part2d; tasked 431, parallel 431 landed mid-inspection, renumbered, none swept). No pass removed, phase229/368-431 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.41GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase432_local.md.

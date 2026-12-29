@@ -1550,6 +1550,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase431: clear-key Res raw read */
                  uint64_t clear_key_nocopy,
                           clear_key_miss;
+                 /* phase432: sub-mip owner Res no-copy */
+                 uint64_t sub_mip_nocopy,
+                          sub_mip_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5836,6 +5839,23 @@ static inline int ac4_metal_ensure_fn_nocopy(
 static inline int ac4_metal_clear_key_nocopy(
         int has_res){
     return has_res != 0; }
+/* phase432: sub-mip owner Res no-copy.
+ * sub_mip_slice took the owner ResPtr BY VALUE
+ * (shared_ptr atomic refcount pair) on every
+ * copyRegion/resolve/updateSubresource/readback
+ * subresource decode (up to 2x per copy/resolve),
+ * only to read kind/tdesc.mip_levels. It was the
+ * last by-value ResPtr parameter in the backend
+ * (grep-proven). Every caller holds its owner in
+ * a local for the whole call (downer/sowner in
+ * impl_copy_region_inner/impl_resolve, owner in
+ * update/readback; no temporary ever passed), so
+ * const ResPtr& keeps the exact same Res alive
+ * with identical mip/slice decode. Null owner
+ * keeps exact prior mips=1 (counted miss). */
+static inline int ac4_metal_sub_mip_nocopy(
+        int has_owner){
+    return has_owner != 0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

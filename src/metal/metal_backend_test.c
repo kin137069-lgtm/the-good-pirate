@@ -3500,5 +3500,10 @@ int main(void){
  assert(ac4_metal_clear_key_nocopy(1)==1);
  assert(ac4_metal_clear_key_nocopy(0)==0);
  assert(ac4_metal_clear_key_nocopy(2)==1);
+ /* phase432: sub-mip owner no-copy exact
+  * (non-null owner referenced, null = miss/mips1) */
+ assert(ac4_metal_sub_mip_nocopy(1)==1);
+ assert(ac4_metal_sub_mip_nocopy(0)==0);
+ assert(ac4_metal_sub_mip_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

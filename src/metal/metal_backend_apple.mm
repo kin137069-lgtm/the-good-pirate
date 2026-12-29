@@ -8275,8 +8275,12 @@ void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
     } else logf_throttled("copyResource: mismatched kinds", dst_h, src_h);
 }
 /* Phase 58: subresource index -> mip/slice for copy/resolve/update. */
-void sub_mip_slice(ResPtr owner, id<MTLTexture> t, uint32_t sub,
+void sub_mip_slice(const ResPtr &owner, /* phase432 */
+                   id<MTLTexture> t, uint32_t sub,
                    uint32_t *mip, uint32_t *slice) {
+    if (ac4_metal_sub_mip_nocopy(owner != nullptr))
+        G.stats.sub_mip_nocopy++;
+    else G.stats.sub_mip_miss++;
     uint32_t mips = 1;
     if (owner && owner->kind == RK_TEXTURE)
         mips = owner->tdesc.mip_levels ? owner->tdesc.mip_levels
