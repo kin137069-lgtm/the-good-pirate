@@ -3530,5 +3530,10 @@ int main(void){
  assert(ac4_metal_om_uav_res_nocopy(1)==1);
  assert(ac4_metal_om_uav_res_nocopy(0)==0);
  assert(ac4_metal_om_uav_res_nocopy(2)==1);
+ /* phase438: clear-scan OM raw exact
+  * (raw Res read, null = miss/null) */
+ assert(ac4_metal_clr_om_res_nocopy(1)==1);
+ assert(ac4_metal_clr_om_res_nocopy(0)==0);
+ assert(ac4_metal_clr_om_res_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

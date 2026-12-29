@@ -6341,7 +6341,10 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
          * replay (no cache hit happened). */
         auto scan_om = [&](Ac4MetalHandle h) {
             if (!h || nh >= 16) return;
-            ResPtr r = find_res(h);
+            Res *r = find_res_raw(h); /* phase438 raw */
+            if (ac4_metal_clr_om_res_nocopy(r != nullptr))
+                G.stats.clr_om_res_nocopy++;
+            else G.stats.clr_om_res_miss++;
             if (!r) clr_complete = false;
             Ac4MetalHandle k = (r && r->kind == RK_VIEW &&
                                 r->resource)

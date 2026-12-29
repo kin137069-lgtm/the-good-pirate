@@ -1568,6 +1568,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase437: OM UAV Res raw read */
                  uint64_t om_uav_res_nocopy,
                           om_uav_res_miss;
+                 /* phase438: clear-scan OM Res raw read */
+                 uint64_t clr_om_res_nocopy,
+                          clr_om_res_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5952,6 +5955,18 @@ static inline int ac4_metal_vb_ib_fill_nocopy(
  * identity find_res copied; null stays null, owner-
  * is-view fallback contract unchanged. */
 static inline int ac4_metal_om_uav_res_nocopy(
+        int has_res){
+    return has_res != 0; }
+/* phase438: clear-scan OM Res raw read, no ResPtr
+ * copy. scan_om (clr-scan miss path, up to 64 OM UAV
+ * slots per draw) copied a ResPtr via find_res only
+ * to read null/kind/resource in-call, exactly the
+ * raw contract of phases 419/422/437. Fresh resolve
+ * stays fresh: phase391 OM UAV cache undo NOT
+ * revived, no slot/cache added; find_res_raw returns
+ * identical Res identity, null stays null, so
+ * clr_complete and the clear key are exact prior. */
+static inline int ac4_metal_clr_om_res_nocopy(
         int has_res){
     return has_res != 0; }
 static inline int ac4_metal_pso_gen_hit(

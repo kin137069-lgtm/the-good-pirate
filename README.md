@@ -1333,3 +1333,6 @@ Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixe
 
 ## Phase 437 local status (2026-12-29)
 Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): OM UAV Res raw read (last Res+owner resolver copying both ResPtrs per lens/tex call -> Res* find_res_raw, identical identity, phase391 cache undo not revived, counter omuavnc part2d). No pass removed, phase229/368-436 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.41GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase437_local.md.
+
+## Phase 438 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): clear-scan OM Res raw read (scan_om ResPtr copy per OM UAV slot on clr-scan miss -> Res* find_res_raw, identical identity/clr_complete/key, phase391 cache undo not revived, counter clromnc part2d). No pass removed, phase229/368-437 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.42GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase438_local.md.
