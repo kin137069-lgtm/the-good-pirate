@@ -4070,28 +4070,36 @@ bool store_dc_attach(id<MTLTexture> t, uint64_t kind,
     return apply;
 }
 bool pass_matches(const EffRT &e) { /* round3 hoist */
-    if (!G.renc) return false;
+    auto &g561 = G; /* phase561 */
+    if (ac4_metal_renc2hot_local_nocopy(1))
+        g561.stats.renc2hot_local_nocopy++;
+    else g561.stats.renc2hot_local_miss++;
+    if (!g561.renc) return false;
     /* 0.96: identity = resolved attachment texture, not RTV
      * handle. Different views of one resource (or trailing
      * null slots) reopened the identical descriptor with
      * Load+Store + full rebind. Any texture difference still
      * breaks, so semantics are identical by construction. */
     auto *et482 = e.tex;
-    auto *pt482 = G.pass_tex;
+    auto *pt482 = g561.pass_tex;
     for (uint32_t i = 0; i < 8; i++)
         if (et482[i] != pt482[i]) return false; /* phase364 */
-    return e.ds_tex == G.pass_ds_tex;
+    return e.ds_tex == g561.pass_ds_tex;
 }
 id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         const EffRT &eff) { /* round3 hoist */
-    auto &st504 = G.stats; /* phase504 */
-    auto &renc539 = G.renc; /* phase539 */
-    auto &pddc539 = G.pass_depth_dc;
-    auto &cld539 = G.clear_dsv;
-    auto &phs539 = G.pass_has_stencil;
-    auto &psu539 = G.pass_stencil_used;
-    auto &psdc539 = G.pass_stencil_dc;
-    auto &clr539 = G.clear_rtv;
+    auto &g561 = G; /* phase561 */
+    if (ac4_metal_renc2hot_local_nocopy(1))
+        g561.stats.renc2hot_local_nocopy++;
+    else g561.stats.renc2hot_local_miss++;
+    auto &st504 = g561.stats; /* phase504 */
+    auto &renc539 = g561.renc; /* phase539 */
+    auto &pddc539 = g561.pass_depth_dc;
+    auto &cld539 = g561.clear_dsv;
+    auto &phs539 = g561.pass_has_stencil;
+    auto &psu539 = g561.pass_stencil_used;
+    auto &psdc539 = g561.pass_stencil_dc;
+    auto &clr539 = g561.clear_rtv;
     if (ac4_metal_rencpasshot_local_nocopy(eff.nrtv != 0))
         st504.rencpasshot_local_nocopy++;
     else st504.rencpasshot_local_miss++;
@@ -4151,22 +4159,22 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                        (uint64_t)(uint32_t)c.sc[0][i]); } }
     bool dc_apply, dc_stencil448, dc_depth448;
     { /* phase448 verdict cache (see header) */
-      Global::DcVerdict &dv = G.dc_vcache[
+      Global::DcVerdict &dv = g561.dc_vcache[
           ac4_metal_dc_vcache_slot(dc_sig)];
       if (ac4_metal_dc_vcache_hit(dv.valid, dv.sig,
-              dc_sig, dv.gen, G.dc_gen)) {
+              dc_sig, dv.gen, g561.dc_gen)) {
           st504.dc_vcache_hits++;
       } else {
           st504.dc_vcache_miss++;
-          dv.apply = G.dc_sigs.count(dc_sig) != 0 &&
+          dv.apply = g561.dc_sigs.count(dc_sig) != 0 &&
               ac4_metal_dc_learn_ok(
-                  G.dc_blacklist.count(dc_sig) != 0);
+                  g561.dc_blacklist.count(dc_sig) != 0);
           dv.stencil =
-              G.stencil_dc_sigs.count(dc_sig) != 0;
-          dv.depth = G.depth_dc_sigs.count(dc_sig) &&
+              g561.stencil_dc_sigs.count(dc_sig) != 0;
+          dv.depth = g561.depth_dc_sigs.count(dc_sig) &&
               ac4_metal_dc_learn_ok(
-                  G.depth_dc_blacklist.count(dc_sig) != 0);
-          dv.sig = dc_sig; dv.gen = G.dc_gen;
+                  g561.depth_dc_blacklist.count(dc_sig) != 0);
+          dv.sig = dc_sig; dv.gen = g561.dc_gen;
           dv.valid = true;
       }
       dc_apply = dv.apply;
@@ -4175,7 +4183,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     }
     phs539 = psu539 =
         psdc539 = false; /* 1.00 */
-    G.pass_depth_used = pddc539 = false; /* phase356 */
+    g561.pass_depth_used = pddc539 = false; /* phase356 */
     id<MTLTexture> attached[8] = {}; id<MTLTexture> attached_ds = nil; /* 0.96 */
     MTLLoadAction attached_la[8] = {}; /* phase415 */
     uint32_t ncolor = 0; bool any_load = false; /* round4 */
@@ -4218,7 +4226,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             att.clearColor = MTLClearColorMake(cl->second[0], cl->second[1],
                                                cl->second[2], cl->second[3]);
             any_clear = true; /* round13 */
-            clr539.erase(cl); G.clear_gen++;
+            clr539.erase(cl); g561.clear_gen++;
             st504.attach_bytes -= (uint64_t)tw450 * th450 *
                 bpp450;
         } else if (dc_apply) { /* 0.99 learned DontCare */
@@ -4239,7 +4247,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           uint64_t sb = (uint64_t)tw450 * th450 *
               bpp450;
           bool elig = !eff.fallback &&
-              eff.rtv[i] != G.swapchain_h && tsc450 == 1;
+              eff.rtv[i] != g561.swapchain_h && tsc450 == 1;
           if (store_dc_attach(t, 0,
                   att.loadAction == MTLLoadActionLoad, sb, elig)) {
               att.storeAction = MTLStoreActionDontCare;
@@ -4250,18 +4258,18 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     /* phase415: swap-write census (logging only) */
     for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
         if (!attached[i]) continue;
-        if (eff.rtv[i] != G.swapchain_h &&
-            !(G.swap_tex_cached &&
-              attached[i] == G.swap_tex_cached))
+        if (eff.rtv[i] != g561.swapchain_h &&
+            !(g561.swap_tex_cached &&
+              attached[i] == g561.swap_tex_cached))
             continue;
-        G.swap415_frame_passes++;
+        g561.swap415_frame_passes++;
         MTLLoadAction la = attached_la[i];
         if (la == MTLLoadActionClear)
             st504.swap415_pass_clear++;
         else if (la == MTLLoadActionDontCare)
             st504.swap415_pass_dc++;
         else st504.swap415_pass_load++;
-        G.swap415_last_dc =
+        g561.swap415_last_dc =
             la == MTLLoadActionDontCare ? 1 : 0;
     }
     if (eff.dsv) {
@@ -4351,7 +4359,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             auto cl = cl448; /* phase448 single find */
             bool depth_clear = cl != cld539.end() &&
                 ((uint32_t)cl->second[2] & 1);
-            if (depth_clear) G.pass_depth_used = true;
+            if (depth_clear) g561.pass_depth_used = true;
             if (!depth_clear && tsc450 == 1 &&
                 dc_depth448) { /* phase448 */
                 pddc539 = true;
@@ -4389,7 +4397,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     sa456.loadAction = MTLLoadActionClear;
                     sa456.clearStencil = (uint32_t)cl->second[1];
                 }
-                cld539.erase(cl); G.clear_gen++;
+                cld539.erase(cl); g561.clear_gen++;
             } else if (pddc539) { /* phase356 */
                 da456.loadAction =
                     MTLLoadActionDontCare;
@@ -4426,7 +4434,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     }
     if (!any) return nil;
     @try { renc539 = [cb renderCommandEncoderWithDescriptor:pd]; } @catch(NSException*e){ fprintf(stderr,"[metal] render encoder exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
-    st504.render_passes++; G.seg_passes++; /* phase86/0.97 */
+    st504.render_passes++; g561.seg_passes++; /* phase86/0.97 */
     if (any_load) st504.load_action_passes++; /* round4 */
     if (ncolor > 1) st504.mrt_passes++;
     if (!ncolor) st504.ds_only_passes++;
@@ -4442,29 +4450,29 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     case 3: st504.rt_le2048++; break;
     default: st504.rt_gt2048++; break;
     }
-    G.pass_ncolor = ncolor; G.pass_w = (uint32_t)aw;
-    G.pass_h = (uint32_t)ah; G.pass_has_ds = has_ds;
-    G.pass_any_load = any_load; G.pass_any_clear = any_clear;
-    G.pass_load_bytes = load_bytes;
-    G.pass_indices = 0; G.pass_max_verts = 0; G.pass_max_inst = 0;
-    G.pass_first_seen = false; G.pass_first_verts = 0;
-    G.pass_first_vp_full = false; G.pass_first_sc_full = false;
-    G.pass_ds_atlas = !ncolor && has_ds &&
+    g561.pass_ncolor = ncolor; g561.pass_w = (uint32_t)aw;
+    g561.pass_h = (uint32_t)ah; g561.pass_has_ds = has_ds;
+    g561.pass_any_load = any_load; g561.pass_any_clear = any_clear;
+    g561.pass_load_bytes = load_bytes;
+    g561.pass_indices = 0; g561.pass_max_verts = 0; g561.pass_max_inst = 0;
+    g561.pass_first_seen = false; g561.pass_first_verts = 0;
+    g561.pass_first_vp_full = false; g561.pass_first_sc_full = false;
+    g561.pass_ds_atlas = !ncolor && has_ds &&
         ac4_metal_is_ds_atlas((uint32_t)aw, (uint32_t)ah);
     if (!ncolor && has_ds) {
-        if (G.pass_ds_atlas) st504.ds_only_atlas++;
+        if (g561.pass_ds_atlas) st504.ds_only_atlas++;
         else st504.ds_only_small++;
     }
-    G.pass_draws = 0; /* phase93 */
-    G.pass_sig = dc_sig; G.pass_dc_applied = dc_apply; /* 0.99 */
+    g561.pass_draws = 0; /* phase93 */
+    g561.pass_sig = dc_sig; g561.pass_dc_applied = dc_apply; /* 0.99 */
     st504.pass_pixels += (uint64_t)aw * ah; /* 0.99 */
-    G.pass_nrtv = eff.nrtv; G.pass_dsv = eff.dsv;
-    for (int i = 0; i < 8; i++) { G.pass_rtv[i] = eff.rtv[i];
+    g561.pass_nrtv = eff.nrtv; g561.pass_dsv = eff.dsv;
+    for (int i = 0; i < 8; i++) { g561.pass_rtv[i] = eff.rtv[i];
         /* 0.97: snapshot eff-resolved tex, not attached[] (nil
          * for skipped attachments made identical eff sets never
          * match -> reopen Load+Store+rebind every draw). */
-        G.pass_tex[i] = eff.tex[i]; } /* phase364 */
-    G.pass_ds_tex = eff.ds_tex;
+        g561.pass_tex[i] = eff.tex[i]; } /* phase364 */
+    g561.pass_ds_tex = eff.ds_tex;
     (void)attached; (void)attached_ds;
     return renc539;
 }

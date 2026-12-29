@@ -1707,3 +1707,6 @@ HARDER batch, NO IPA: end-encoders + commit-cb remaining + gpu-end decl repair h
 
 ## Phase 560 local status (2026-12-29)
 HARDER batch, NO IPA: impl-draw + note-pass/scene-draw remaining hot locals, counter drawnotehotnc part2g. No pass removed/merged/skipped, phase229/368-559 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase560_local.md.
+
+## Phase 561 local status (2026-12-29)
+HARDER batch, NO IPA: ensure-render-encoder + pass-matches remaining hot locals, counter renc2hotnc part2g. No pass removed/merged/skipped, phase229/368-560 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase561_local.md.
