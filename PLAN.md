@@ -3846,3 +3846,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 823 local (2026-12-29) - HARDER dcl_thread_group find, NO IPA
 - shader dcl_thread_group scan used string find for the known-length needle (find_within_n over src c_str/size with limit=size returns the identical first-match offset/npos, identical tg pointer and thread-group parse verdicts) -> via header verdict. Identical verdicts/order, counter tgstrfindhot census part2n fmt/args exact (130). No pass removed/merged/skipped, phase229/368-822 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (130), storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase823_local.md.
+
+## Phase 824 local (2026-12-29) - HARDER cmp slot emplace, NO IPA
+- shader comparison-sampler slot record used unconditional emplace_back per hit (emplace_back(slot) vs push_back(slot) for an int appends the identical slot in identical order, identical cmp_sampler_slots) -> via header verdict. Identical verdicts/order, counter cmpslotemplacehot census part2n fmt/args exact (132). No pass removed/merged/skipped, phase229/368-823 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (132), storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase824_local.md.

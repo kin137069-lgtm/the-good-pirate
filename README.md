@@ -2502,3 +2502,6 @@ HARDER batch, NO IPA: texture2d_array find, counter arrayfindhot census. No pass
 
 ## Phase 823 local status (2026-12-29)
 HARDER batch, NO IPA: dcl_thread_group find, counter tgstrfindhot census. No pass removed/merged/skipped, phase229/368-822 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase823_local.md.
+
+## Phase 824 local status (2026-12-29)
+HARDER batch, NO IPA: cmp slot emplace, counter cmpslotemplacehot census. No pass removed/merged/skipped, phase229/368-823 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase824_local.md.
