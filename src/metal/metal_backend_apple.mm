@@ -10873,6 +10873,20 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
     @autoreleasepool {
     AC4_LOCK(); (void)sync_interval;
     auto &st499 = G.stats; /* phase499 */
+    auto &pd547 = G.present_dirty; /* phase547 */
+    auto &pci547 = G.present_cb_inflight;
+    auto &rk547 = G.rec_keys;
+    auto &lpt547 = G.last_present_t;
+    auto &fh547 = G.frame_head;
+    auto &s415fp547 = G.swap415_frame_passes;
+    auto &fn547 = G.frame_n;
+    auto &qg547 = G.queue_gen;
+    auto &s415ld547 = G.swap415_last_dc;
+    auto &sts547 = G.skip_timeout_seen;
+    auto &ad547 = G.archive_dirty;
+    if (ac4_metal_presdirtyhot_local_nocopy(h != 0))
+        st499.presdirtyhot_local_nocopy++;
+    else st499.presdirtyhot_local_miss++;
     auto &skh534 = G.skip_held; /* phase534 */
     auto &ske534 = G.skip_encode;
     auto &skho534 = G.skip_hold;
@@ -10890,17 +10904,17 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
      * returning it unproven could make the guest drop/retry
      * frames against the dirty-retry path that works. */
     if ((present_flags & 0x8u) &&
-        G.present_cb_inflight.load() >= 2)
+        pci547.load() >= 2)
         st499.pres_would_still++;
     { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
       double now = ts.tv_sec + ts.tv_nsec / 1e9;
-      if (G.last_present_t > 0) {
-          uint32_t ms = (uint32_t)((now - G.last_present_t) * 1000.0);
+      if (lpt547 > 0) {
+          uint32_t ms = (uint32_t)((now - lpt547) * 1000.0);
           if (ms > 5000) ms = 5000;
-          G.frame_ms[G.frame_head] = ms;
-          G.frame_head = (G.frame_head + 1) % 120;
-          if (G.frame_n < 120) G.frame_n++; }
-      G.last_present_t = now; } /* vsync is the layer's displaySync */
+          G.frame_ms[fh547] = ms;
+          fh547 = (fh547 + 1) % 120;
+          if (fn547 < 120) fn547++; }
+      lpt547 = now; } /* vsync is the layer's displaySync */
     if (G.background.load()) {
         /* Phase 60: no nextDrawable/blit/presentDrawable and no
          * GPU submission while backgrounded. */
@@ -10938,7 +10952,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
      * present until a blit encodes. */
     note_tex_read(swap_tex); /* 1.00 present reads swapchain */
     flush_pending_clears_for(&h, 1); /* round2 clear+present */
-    G.present_dirty = true;
+    pd547 = true;
     fcs534 = 0;
     const char *pres_outcome391 =
         swap_tex ? "retry" : "notex"; /* phase391 */
@@ -10951,12 +10965,12 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
          * (Video_70 magenta/grey staircase). Freeze last
          * good frame; next committed frame blits. Skip
          * frames (state 0) still blit last good. */
-        G.present_dirty = false;
+        pd547 = false;
         pres_outcome391 = "tornskip"; /* phase391 */
         st499.log113_torn_blit_skipped++; }
     auto layer499 = G.layer; /* phase499 */
-    if (G.present_dirty && layer499 && swap_tex &&
-        G.present_cb_inflight.load() < 2) {
+    if (pd547 && layer499 && swap_tex &&
+        pci547.load() < 2) {
         /* phase464: swap/layer props once per present
          * (swap width/height 4x each, pixelFormat 4x,
          * layer drawableSize 2x, pixelFormat 2x). */
@@ -10997,10 +11011,10 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             pres_outcome391 = "fmtmismatch"; /* phase391 */
             logf_throttled("present format mismatch copy skipped",
                 (uint32_t)pres_dfmt391, (uint32_t)sfmt464);
-            G.present_dirty = false; /* permanent, no retry storm */
+            pd547 = false; /* permanent, no retry storm */
         } else {
             recover_queue_if_poisoned(); /* 0.97 */
-            uint64_t pcb_gen = G.queue_gen.load();
+            uint64_t pcb_gen = qg547.load();
             id<MTLCommandBuffer> pcb = nil;
             @try { pcb = [G.queue commandBuffer]; }
             @catch (NSException *e) { pcb = nil; }
@@ -11028,8 +11042,8 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
                 st499.present_blits++;
                 pres_outcome391 = "blit"; /* phase391 */
                 st499.log113_last_blit_present = st499.presents;
-                G.present_dirty = false;
-                G.present_cb_inflight.fetch_add(1);
+                pd547 = false;
+                pci547.fetch_add(1);
                 pcb_counted = true;
                 id<CAMetalDrawable> keep = drawable;
                 [pcb addCompletedHandler:^(id<MTLCommandBuffer> bb) {
@@ -11050,8 +11064,8 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
                      * only if commit did not happen (the
                      * completion handler owns it after commit). */
                     if (pcb_counted && !pcb_committed) {
-                        G.present_dirty = true;
-                        G.present_cb_inflight.fetch_sub(1);
+                        pd547 = true;
+                        pci547.fetch_sub(1);
                     }
                     st499.present_blit_retries++;
                     fprintf(stderr, "[ac4-metal] present blit exception "
@@ -11062,7 +11076,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             } else { st499.present_blit_retries++;
                      pres_outcome391 = "noenc"; }
         }
-    } else if (G.present_dirty) st499.present_blit_retries++;
+    } else if (pd547) st499.present_blit_retries++;
     note_present_src(h, swap_tex, pres_outcome391,
                      pres_dw391, pres_dh391, pres_dfmt391,
                      fcs534 == 2); /* phase391 */
@@ -11072,7 +11086,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
       int fault_near = lf && presents499 >= lf &&
           presents499 - lf <= 2;
       uint32_t m = ac4_metal_swap415_class(
-          G.swap415_frame_passes, G.swap415_last_dc,
+          s415fp547, s415ld547,
           pres_outcome391[0] == 'b' &&
               pres_outcome391[1] == 'l',
           fcs534 == 2, fault_near);
@@ -11081,9 +11095,9 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
       if (m & 4u) st499.swap415_blit_faultnear++;
       if (m & 8u) st499.swap415_torn_dc++;
       st499.swap415_last_passes =
-          G.swap415_frame_passes;
-      G.swap415_frame_passes = 0;
-      G.swap415_last_dc = 0;
+          s415fp547;
+      s415fp547 = 0;
+      s415ld547 = 0;
     }
     st499.presents++;
     { /* 0.99 GPU-saturation frame skip: 0.98 scene CB
@@ -11112,8 +11126,8 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
        * re-skips only if discarded again. The 1.03
        * uncapped condition is undone, not stacked. */
       uint64_t tout_now = G.cb_timeouts.load();
-      uint64_t tout_delta = tout_now - G.skip_timeout_seen;
-      G.skip_timeout_seen = tout_now;
+      uint64_t tout_delta = tout_now - sts547;
+      sts547 = tout_now;
       /* phase108 1.07 UNDO phase107 proportional budget:
        * 1.06 pics grey staircase fps3 ram2004-2059 err12
        * disc516, budget did not fix FPS/blocks/RAM, undo
@@ -11158,24 +11172,24 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
      * did), so every launch recompiled scene pipelines mid-load.
      * Serialize + dump recorded keys every 600 presents when
      * dirty; next launch building/bake hits the archive. */
-    if (G.archive_dirty.load() &&
+    if (ad547.load() &&
         st499.presents - G.last_archive_present >= 600) {
         G.last_archive_present = st499.presents;
         bool ok = archive_serialize();
         /* Round7: dirty was cleared before serialize, so a
          * failed serialize (arch fail19) never retried until
          * a new pipeline happened to be added. */
-        if (ok) G.archive_dirty.store(0);
+        if (ok) ad547.store(0);
         if (!G.archive_path.empty()) {
             std::string kp = G.archive_path + ".keys";
             /* Round26: tmp+rename; truncating in place left a
              * torn recorded-keys file if killed mid-dump. */
             std::string kt = kp + ".tmp";
             FILE *kf = fopen(kt.c_str(), "wb");
-            if (kf) { size_t wr = fwrite(G.rec_keys.data(),
+            if (kf) { size_t wr = fwrite(rk547.data(),
                              sizeof(Ac4PipelineKey),
-                             G.rec_keys.size(), kf);
-                      bool okk = wr == G.rec_keys.size() &&
+                             rk547.size(), kf);
+                      bool okk = wr == rk547.size() &&
                                  fflush(kf) == 0 &&
                                  fsync(fileno(kf)) == 0;
                       fclose(kf);
@@ -11184,7 +11198,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
         }
         fprintf(stderr, "[ac4-metal] archive serialize ok=%d "
                 "keys=%zu presents=%llu\n", ok ? 1 : 0,
-                G.rec_keys.size(),
+                rk547.size(),
                 (unsigned long long)st499.presents);
     }
     rotate_ring(); /* round2 */

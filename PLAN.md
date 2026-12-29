@@ -3006,3 +3006,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 546 local (2026-12-29) - HARDER census part2f split 2f/2g, NO IPA
 - Census part2f 144 format args approaching 159 FORMAT-NIL (1.21/phase414) -> split at fmt18hotnc into 2f72/2g72 identical counters/order logging only, new counters in 2g. Identical verdicts/order, counter census2fsplitnc part2f/2g 72/72. No pass removed/merged/skipped, phase229/368-545 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f/2g fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase546_local.md.
+
+## Phase 547 local (2026-12-29) - HARDER present dirty/inflight/rec/frame hot locals, NO IPA
+- ac4_metal_present_ex present_dirty/inflight/rec_keys/frame/swap415/archive G.* x33 re-walks per present -> local refs once, completion handler lines excluded (keep G.* exact, no outer capture); also fixes phase546 split double-paren on part2g last arg ()); -> );). Identical verdicts/order, counter presdirtyhotnc part2g 72->74. No pass removed/merged/skipped, phase229/368-546 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase547_local.md.

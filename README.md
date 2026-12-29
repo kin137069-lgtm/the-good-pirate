@@ -1662,3 +1662,6 @@ HARDER batch, NO IPA: ensure-cb snapshot + flush-pending-clears hot locals, coun
 
 ## Phase 546 local status (2026-12-29)
 HARDER batch, NO IPA: census part2f split 2f/2g, counter census2fsplitnc part2f/2g. No pass removed/merged/skipped, phase229/368-545 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase546_local.md.
+
+## Phase 547 local status (2026-12-29)
+HARDER batch, NO IPA: present dirty/inflight/rec/frame hot locals, counter presdirtyhotnc part2g. No pass removed/merged/skipped, phase229/368-546 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase547_local.md.
