@@ -3335,14 +3335,18 @@ BlendParsed blend_decode(const uint32_t w[59]) {
     return b;
 }
 std::string recipes_path() {
-    return G.archive_path.empty() ? std::string()
-                                  : G.archive_path + ".recipes";
+    auto &g579 = G; /* phase579: refs once */
+    if (ac4_metal_tailbindhot_local_nocopy(1)) g579.stats.tailbindhot_local_nocopy++; else g579.stats.tailbindhot_local_miss++;
+    return g579.archive_path.empty() ? std::string()
+                                  : g579.archive_path + ".recipes";
 }
 void recipes_load_hashes() {
+    auto &g579 = G; /* phase579: refs once */
+    if (ac4_metal_tailbindhot_local_nocopy(1)) g579.stats.tailbindhot_local_nocopy++; else g579.stats.tailbindhot_local_miss++;
     /* phase553: recipe hash sets/loaded refs once. */
-    auto &recipes_loaded553 = G.recipes_loaded;
-    auto &recipe_hashes553 = G.recipe_hashes;
-    auto &recipe_seed_hashes553 = G.recipe_seed_hashes;
+    auto &recipes_loaded553 = g579.recipes_loaded;
+    auto &recipe_hashes553 = g579.recipe_hashes;
+    auto &recipe_seed_hashes553 = g579.recipe_seed_hashes;
     if (recipes_loaded553) return;
     recipes_loaded553 = true;
     std::string p = recipes_path(); if (p.empty()) return;
@@ -3364,8 +3368,10 @@ void recipes_load_hashes() {
 }
 void record_recipe(const Ac4PipelineKey &key, const BlendParsed *blend,
                    uint32_t sample_count, const VtxLayout *vl, int mode) {
-    auto &st522 = G.stats; /* phase522 */
-    auto &recipe_hashes553 = G.recipe_hashes; /* phase553 */
+    auto &g579 = G; /* phase579: refs once */
+    if (ac4_metal_tailbindhot_local_nocopy(1)) g579.stats.tailbindhot_local_nocopy++; else g579.stats.tailbindhot_local_miss++;
+    auto &st522 = g579.stats; /* phase522 */
+    auto &recipe_hashes553 = g579.recipe_hashes; /* phase553 */
     if (ac4_metal_recipehot_local_nocopy(1))
         st522.recipehot_local_nocopy++;
     else st522.recipehot_local_miss++;
@@ -4754,6 +4760,8 @@ void bc_set_samp(id<MTLRenderCommandEncoder> enc, bool vertex,
 }
 void bind_cb(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex,
              const ResPtr &sh) {
+    auto &g579 = G; /* phase579: refs once */
+    if (ac4_metal_tailbindhot_local_nocopy(1)) g579.stats.tailbindhot_local_nocopy++; else g579.stats.tailbindhot_local_miss++;
     /* Phase86 desired-state binds; phase93: only CB slots the
      * MSL signature declares (0.90: 14 slots x2 stages bound
      * every pass although VS/PS declare ~2-6). Unparsed shader
@@ -4763,11 +4771,11 @@ void bind_cb(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex,
      * mask from shader signature), not a 14-slot scan/draw. */
     /* phase487: placeholder + cb row locals once per
      * bind_cb (was G.placeholder_buf re-read 3x/slot). */
-    auto &st487 = G.stats;
+    auto &st487 = g579.stats;
     if (ac4_metal_srvbind_local_nocopy(sh != nullptr))
         st487.srvbind_local_nocopy++;
     else st487.srvbind_local_miss++;
-    id<MTLBuffer> ph_buf487 = G.placeholder_buf;
+    id<MTLBuffer> ph_buf487 = g579.placeholder_buf;
     const CbBind *cb_row487 = c.cb[stage];
     uint32_t cb_mask = (sh && sh->slots_parsed)
         ? (sh->slot_buf_mask & 0x3fffu) : 0x3fffu;
@@ -8096,9 +8104,11 @@ bool cc_set_buf(id<MTLComputeCommandEncoder> enc,
 }
 bool cc_set_tex(id<MTLComputeCommandEncoder> enc,
                 id<MTLTexture> tex, NSUInteger idx) {
-    auto &st500 = G.stats; /* phase500 */
+    auto &g579 = G; /* phase579: refs once */
+    if (ac4_metal_tailbindhot_local_nocopy(1)) g579.stats.tailbindhot_local_nocopy++; else g579.stats.tailbindhot_local_miss++;
+    auto &st500 = g579.stats; /* phase500 */
     cc_reset_if_needed();
-    auto &cc_tex548 = G.cc_tex; /* phase548 */
+    auto &cc_tex548 = g579.cc_tex; /* phase548 */
     if (cc_tex548[idx] == tex) {
         st500.cs_bind_hits++; return false; }
     cc_tex548[idx] = tex; st500.cs_bind_encodes++;
@@ -8107,9 +8117,11 @@ bool cc_set_tex(id<MTLComputeCommandEncoder> enc,
 }
 bool cc_set_samp(id<MTLComputeCommandEncoder> enc,
                  id<MTLSamplerState> ss, NSUInteger idx) {
-    auto &st500 = G.stats; /* phase500 */
+    auto &g579 = G; /* phase579: refs once */
+    if (ac4_metal_tailbindhot_local_nocopy(1)) g579.stats.tailbindhot_local_nocopy++; else g579.stats.tailbindhot_local_miss++;
+    auto &st500 = g579.stats; /* phase500 */
     cc_reset_if_needed();
-    auto &cc_samp548 = G.cc_samp; /* phase548 */
+    auto &cc_samp548 = g579.cc_samp; /* phase548 */
     if (cc_samp548[idx] == ss) {
         st500.cs_bind_hits++; return false; }
     cc_samp548[idx] = ss; st500.cs_bind_encodes++;
@@ -10830,10 +10842,12 @@ void ac4_metal_shutdown(void) {
     g568.queue = nil; g568.device = nil; g568.inited = false;
 }
 void ac4_metal_set_drawable_source(void *cametal_layer) {
+    auto &g579 = G; /* phase579: refs once */
     AC4_LOCK();
+    if (ac4_metal_tailbindhot_local_nocopy(1)) g579.stats.tailbindhot_local_nocopy++; else g579.stats.tailbindhot_local_miss++;
     CAMetalLayer *layer471 =
         (__bridge CAMetalLayer *)cametal_layer; /*471*/
-    G.layer = layer471;
+    g579.layer = layer471;
     if (layer471) {
         /* Phase 58 present lifetime: 2 drawables max and a timeout
          * so nextDrawable can never park the guest thread forever
@@ -10846,7 +10860,7 @@ void ac4_metal_set_drawable_source(void *cametal_layer) {
          * the modelled spare (+~3MB at 1152x648). */
         layer471.maximumDrawableCount = 3;
         layer471.allowsNextDrawableTimeout = YES;
-        auto dev480 = G.device; if (dev480) layer471.device = dev480; /*480*/
+        auto dev480 = g579.device; if (dev480) layer471.device = dev480; /*480*/
         if (!layer471.pixelFormat) layer471.pixelFormat = MTLPixelFormatBGRA8Unorm;
     }
 }
@@ -12990,9 +13004,11 @@ void ac4_metal_ctx_flush(Ac4MetalHandle ctx) {
     if (!c->deferred) c->log.clear();
 }
 void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list) {
+    auto &g579 = G; /* phase579: refs once */
     AC4_LOCK();
+    if (ac4_metal_tailbindhot_local_nocopy(1)) g579.stats.tailbindhot_local_nocopy++; else g579.stats.tailbindhot_local_miss++;
     Ctx *c = find_ctx_raw(ctx); /* phase433 */
-    auto &st480 = G.stats; /*480*/
+    auto &st480 = g579.stats; /*480*/
     st480.def_finish++;
     bool def480 = c->deferred;
     if (!def480) {
@@ -13002,22 +13018,24 @@ void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list) 
          * Count it, store an empty list, keep state. */
         st480.def_finish_immediate++;
         st480.def_finish_empty++;
-        G.lists[list] = std::make_shared<std::vector<Cmd>>();
+        g579.lists[list] = std::make_shared<std::vector<Cmd>>();
         return;
     }
     size_t logn474 = c->log.size(); /* phase474 */
     if (!logn474) st480.def_finish_empty++;
     if (logn474 > st480.def_list_max_cmds)
         st480.def_list_max_cmds = logn474;
-    G.lists[list] = std::make_shared<std::vector<Cmd>>(
+    g579.lists[list] = std::make_shared<std::vector<Cmd>>(
         std::move(c->log));
     *c = Ctx{}; /* D3D11: deferred context resets after Finish */
     c->deferred = def480; /*480*/
 }
 void ac4_metal_ctx_execute_command_list_restore(Ac4MetalHandle ctx,
     Ac4MetalHandle list, int restore_state) {
+    auto &g579 = G; /* phase579: refs once */
     AC4_LOCK();
-    auto &st480 = G.stats; /*480*/
+    if (ac4_metal_tailbindhot_local_nocopy(1)) g579.stats.tailbindhot_local_nocopy++; else g579.stats.tailbindhot_local_miss++;
+    auto &st480 = g579.stats; /*480*/
     if (restore_state) st480.def_restore++;
     Ctx *c = find_ctx_raw(ctx); /* phase433 */
     if (c->deferred) {
@@ -13027,9 +13045,9 @@ void ac4_metal_ctx_execute_command_list_restore(Ac4MetalHandle ctx,
         st480.def_execute_on_deferred++;
         return;
     }
-    auto it = G.lists.find(list);
+    auto it = g579.lists.find(list);
     /* phase474: it->second read once. */
-    auto cmds474 = it != G.lists.end() ? it->second
+    auto cmds474 = it != g579.lists.end() ? it->second
         : decltype(it->second){};
     if (!cmds474) {
         if (ac4_metal_initcmd_local_nocopy(0))
@@ -13978,15 +13996,17 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     return (int)okf477; /*477*/
 }
 void ac4_metal_trim_after_bake(void) {
-    auto &st524 = G.stats; /* phase524 */
+    auto &g579 = G; /* phase579: refs once */
+    auto &st524 = g579.stats; /* phase524 */
     AC4_LOCK();
-    size_t fn_before = G.fn_by_fnv.size(), pipe_before = G.pipelines.size();
+    if (ac4_metal_tailbindhot_local_nocopy(1)) g579.stats.tailbindhot_local_nocopy++; else g579.stats.tailbindhot_local_miss++;
+    size_t fn_before = g579.fn_by_fnv.size(), pipe_before = g579.pipelines.size();
     evict_pipelines();
     /* 0.93 prebuild: keep compiled functions resident (was
      * cleared, so the first unseen pipeline re-parsed MSL).
      * Memory-pressure handler still clears under pressure. */
-    size_t fn478 = G.fn_by_fnv.size(), pipe478 = G.pipelines.size(); /*478*/
-    uint32_t cap478 = G.cfg.max_live_pipelines;
+    size_t fn478 = g579.fn_by_fnv.size(), pipe478 = g579.pipelines.size(); /*478*/
+    uint32_t cap478 = g579.cfg.max_live_pipelines;
     st524.fn_kept_after_bake = fn478;
     st524.pipe_cap = cap478;
     ac4_bake_log("trim after bake fn %zu->%zu kept pipelines %zu->%zu cap=%u",
@@ -14278,18 +14298,22 @@ int ac4_metal_reload_whole_game_resident(
         void (*progress)(float, void *), void *ctx) {
     return ac4_metal_build_whole_game_impl(progress, ctx, 1); }
 uint32_t ac4_metal_recorded_pipeline_keys(Ac4PipelineKey *out, uint32_t max) {
+    auto &g579 = G; /* phase579: refs once */
     AC4_LOCK();
-    size_t tot478 = G.rec_keys.size(); /*478*/
+    if (ac4_metal_tailbindhot_local_nocopy(1)) g579.stats.tailbindhot_local_nocopy++; else g579.stats.tailbindhot_local_miss++;
+    size_t tot478 = g579.rec_keys.size(); /*478*/
     uint32_t n = (uint32_t)std::min<size_t>(tot478, max);
-    if (out && n) memcpy(out, G.rec_keys.data(), n * sizeof(Ac4PipelineKey));
+    if (out && n) memcpy(out, g579.rec_keys.data(), n * sizeof(Ac4PipelineKey));
     return (uint32_t)tot478;
 }
 int ac4_metal_dump_pipeline_keys(const char *path) {
+    auto &g579 = G; /* phase579: refs once */
     AC4_LOCK();
+    if (ac4_metal_tailbindhot_local_nocopy(1)) g579.stats.tailbindhot_local_nocopy++; else g579.stats.tailbindhot_local_miss++;
     if (!path || !path[0]) return -1;
     FILE *f = fopen(path, "wb"); if (!f) return -1;
-    size_t tot478 = G.rec_keys.size(); /*478*/
-    size_t wr = fwrite(G.rec_keys.data(), sizeof(Ac4PipelineKey),
+    size_t tot478 = g579.rec_keys.size(); /*478*/
+    size_t wr = fwrite(g579.rec_keys.data(), sizeof(Ac4PipelineKey),
                        tot478, f);
     bool ok = wr == tot478 && fclose(f) == 0;
     fprintf(stderr, "[ac4-metal] pipeline_keys dump %s keys=%u ok=%d\n",
@@ -14515,8 +14539,10 @@ void ac4_metal_stats(Ac4MetalStats *out) {
         (uint64_t)(g555.device.currentAllocatedSize >> 20) : 0;
 }
 void ac4_metal_stats_dump(void) {
+    auto &g579 = G; /* phase579: refs once */
     AC4_LOCK();
-    const Ac4MetalStats &s = G.stats;
+    if (ac4_metal_tailbindhot_local_nocopy(1)) g579.stats.tailbindhot_local_nocopy++; else g579.stats.tailbindhot_local_miss++;
+    const Ac4MetalStats &s = g579.stats;
     fprintf(stderr,
         "[ac4-metal] draws=%llu indexed=%llu dispatch=%llu present=%llu "
         "map=%llu unmap=%llu buffers=%llu textures=%llu views=%llu "
@@ -14537,8 +14563,8 @@ void ac4_metal_stats_dump(void) {
         (unsigned long long)s.views, (unsigned long long)s.shaders,
         (unsigned long long)s.states, (unsigned long long)s.skipped_gs_hs_ds,
         (unsigned long long)s.astc_placeholders, (unsigned long long)s.commands,
-        (uint32_t)G.pipelines.size(), (unsigned long long)G.evictions,
-        (unsigned long long)(G.tex_resident_bytes >> 20),
+        (uint32_t)g579.pipelines.size(), (unsigned long long)g579.evictions,
+        (unsigned long long)(g579.tex_resident_bytes >> 20),
         (unsigned long long)s.tex_init_subs,
         (unsigned long long)s.tex_init_bytes,
         (unsigned long long)s.astc_upload_textures,

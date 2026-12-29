@@ -1764,3 +1764,6 @@ HARDER batch, NO IPA: note-tex-read + store-dc-attach + pass-desc-template remai
 
 ## Phase 578 local status (2026-12-29)
 HARDER batch, NO IPA: cc-reset/cc-set-buf/update-inner/create-swapchain/alias-res/alias-ctx/rotate-ring + passphhot census wiring repair hot locals, counter ccupdhotnc part2g. No pass removed/merged/skipped, phase229/368-577 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase578_local.md.
+
+## Phase 579 local status (2026-12-29)
+HARDER batch, NO IPA: recipes/bind-cb/cc-set-tex-samp/set-drawable/ctx-finish-restore/trim/recorded-dump-keys/stats-dump hot locals, counter tailbindhotnc part2g. No pass removed/merged/skipped, phase229/368-578 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase579_local.md.

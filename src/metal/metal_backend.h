@@ -1991,6 +1991,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase578: ccupdhot locals */
                                                               uint64_t ccupdhot_local_nocopy,
                                                                        ccupdhot_local_miss;
+                                                              /* phase579: tailbindhot locals */
+                                                              uint64_t tailbindhot_local_nocopy,
+                                                                       tailbindhot_local_miss;
                                                               /* phase575: tex13dstatehot locals */
                                                               uint64_t tex13dstatehot_local_nocopy,
                                                                        tex13dstatehot_local_miss;
@@ -7387,6 +7390,11 @@ static inline int ac4_metal_passphhot_local_nocopy(
 /* phase578 HARDER cc-reset/cc-set-buf/update-inner/create-swapchain/alias-res/alias-ctx/rotate-ring + passphhot census wiring repair remaining hot locals: G.* re-walks -> local refs once per fn.
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_ccupdhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase579 HARDER recipes/bind-cb/cc-set-tex-samp/set-drawable/ctx-finish-restore/trim/recorded-dump-keys/stats-dump remaining hot locals: G.* re-walks -> local refs once per fn.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_tailbindhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase575 HARDER create-tex1d/3d + state/view/shader/layout remaining hot locals: G.* re-walks -> local refs once per fn.
