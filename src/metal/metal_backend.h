@@ -1655,6 +1655,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase466: map_rest locals */
                  uint64_t map_rest_local_nocopy,
                           map_rest_local_miss;
+                 /* phase467: replay locals */
+                 uint64_t replay_local_nocopy,
+                          replay_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6441,6 +6444,12 @@ static inline int ac4_metal_create_rest_local_nocopy(
  * row), readback pitch*h 3x. Locals once,
  * identical pointers/bytes/pitch/verdicts. */
 static inline int ac4_metal_map_rest_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase467 HARDER replay command locals:
+ * cmd.type/stage/slot per bind slot, cmd.hs[i] ~12x/slot, hs/words size per loop/element in replay
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_replay_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
