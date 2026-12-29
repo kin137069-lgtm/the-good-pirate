@@ -14110,7 +14110,7 @@ int ac4_metal_prebuild_recipes(void) {
         long sz605 = ftell(fp);
         if (sz605 > 0 && fseek(fp, 0, SEEK_SET) == 0) {
             raw605.resize((size_t)sz605);
-            raw605.resize(fread(&raw605[0], 1, raw605.size(), fp));
+            { size_t got736 = fread(&raw605[0], 1, raw605.size(), fp); if (ac4_metal_recipereadhot_local_nocopy(1)) st514.recipereadhot_local_nocopy++; else st514.recipereadhot_local_miss++; if (ac4_metal_recipereadhot_maybe((long)raw605.size(), (long)got736)) raw605.resize(got736); } /*736*/
         }
     }
     fclose(fp);

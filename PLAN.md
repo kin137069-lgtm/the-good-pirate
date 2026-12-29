@@ -3582,3 +3582,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 735 local (2026-12-29) - HARDER cs-prev assign resize+memcpy, NO IPA
 - cs hazard prev-UAV list updated via vector assign (resize+memcpy writes the same handles at the same size reusing capacity, identical hazard verdicts) -> resize+memcpy via header verdict, identical cs-hazard verdicts. Identical verdicts/order, counter csprevcpyhot census part2l. No pass removed/merged/skipped, phase229/368-734 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (100), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase735_local.md.
+
+## Phase 736 local (2026-12-29) - HARDER recipe raw resize same-size skip, NO IPA
+- prebuild-recipes trimmed its sized raw string with resize(fread) per file even on a full read where fread equals the current size (same-size resize exactly no-op, short-read trim unchanged) -> size check first via header verdict, identical recipe bytes/verdicts. Identical verdicts/order, counter recipereadhot census part2l. No pass removed/merged/skipped, phase229/368-735 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (102), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase736_local.md.

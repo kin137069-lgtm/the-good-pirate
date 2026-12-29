@@ -2238,3 +2238,6 @@ HARDER batch, NO IPA: make-cmd handles resize+memcpy, counter cmdhshot census. N
 
 ## Phase 735 local status (2026-12-29)
 HARDER batch, NO IPA: cs-prev assign resize+memcpy, counter csprevcpyhot census. No pass removed/merged/skipped, phase229/368-734 guarded, host PASS, storage ~93.95GB/100GB, phone unproven. See build/boot/phase735_local.md.
+
+## Phase 736 local status (2026-12-29)
+HARDER batch, NO IPA: recipe raw resize same-size skip, counter recipereadhot census. No pass removed/merged/skipped, phase229/368-735 guarded, host PASS, storage ~93.95GB/100GB, phone unproven. See build/boot/phase736_local.md.
