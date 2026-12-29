@@ -11573,9 +11573,18 @@ void ac4_metal_create_state(Ac4MetalHandle h, int kind,
 void ac4_metal_release(Ac4MetalHandle h) {
     AC4_LOCK();
     ResPtr r = find_res(h);
-    if (r) G.stats.destroys++; /* round7 create/destroy rates */
-    if (r && r->kind == RK_TEXTURE)
-        G.tex_resident_bytes -= std::min(G.tex_resident_bytes, r->tex_bytes);
+    /* phase473: r raw/kind/tex_bytes locals once;
+     * per-ctx sweeps below compare raw pointers
+     * (shared_ptr == is stored-pointer ==). */
+    Res *rraw473 = r.get();
+    if (ac4_metal_release_local_nocopy(rraw473 != nullptr))
+        G.stats.release_local_nocopy++;
+    else G.stats.release_local_miss++;
+    if (rraw473) G.stats.destroys++; /* round7 rates */
+    if (rraw473 && rraw473->kind == RK_TEXTURE) {
+        uint64_t resident473 = G.tex_resident_bytes;
+        G.tex_resident_bytes = resident473 -
+            std::min(resident473, rraw473->tex_bytes); }
     /* Round12: clear keys are (res<<32|mip<<16|slice) since
      * round8, so round7's raw-handle erase never matched and
      * pended clears of a released resource survived forever
@@ -11587,10 +11596,12 @@ void ac4_metal_release(Ac4MetalHandle h) {
                                  h, clear_res)) {
         G.ib_cache_h = 0; G.ib_cache_res = 0;
         G.ib_cache_buf = nil; G.ib_cache_guest_len = 0; } /* round13 */
-    if (r && r->tex) { /* 1.00 pointer-reuse guard */
+    id<MTLTexture> tex473 = rraw473 ? rraw473->tex : nil;
+    if (tex473) { /* 1.00 pointer-reuse guard */
         G.store_track_gen++; /* phase377 */
+        uint64_t texkey473 = (uint64_t)(uintptr_t)tex473;
         for (uint64_t kind = 0; kind < 2; kind++)
-            G.store_track.erase((uint64_t)(uintptr_t)r->tex ^
+            G.store_track.erase(texkey473 ^
                 (kind * 0x9e3779b97f4a7c15ull));
     }
     G.res_gen++; /* 1.00 bind-plan handle-reuse guard */
@@ -11611,7 +11622,7 @@ void ac4_metal_release(Ac4MetalHandle h) {
         Ctx &c = *kv.second;
         auto clear_slot = [&](ResPtr &slot, Ac4MetalHandle &slot_h) {
             if (slot_h == h || slot_h == clear_res ||
-                (r && slot == r)) {
+                (rraw473 && slot.get() == rraw473)) {
                 slot.reset(); slot_h = 0; } };
         for (int i = 0; i < 6; i++)
             clear_slot(c.shader_res[i], c.shader_res_h[i]);
@@ -11621,43 +11632,49 @@ void ac4_metal_release(Ac4MetalHandle h) {
         clear_slot(c.raster_res, c.raster_res_h);
         clear_slot(c.ib_res, c.ib_res_h);
         for (int s = 0; s < 6; s++)
-            for (int i = 0; i < 14; i++)
-                if (c.cb[s][i].h == h || c.cb[s][i].h == clear_res ||
-                    (r && c.cb[s][i].res == r))
-                    c.cb[s][i].res.reset();
-        for (int i = 0; i < 16; i++)
-            if (c.vb[i].h == h || c.vb[i].h == clear_res ||
-                (r && c.vb[i].res == r))
-                c.vb[i].res.reset();
+            for (int i = 0; i < 14; i++) {
+                auto &cb473 = c.cb[s][i]; /* phase473 */
+                if (cb473.h == h || cb473.h == clear_res ||
+                    (rraw473 && cb473.res.get() == rraw473))
+                    cb473.res.reset(); }
+        for (int i = 0; i < 16; i++) {
+            auto &vb473 = c.vb[i]; /* phase473 */
+            if (vb473.h == h || vb473.h == clear_res ||
+                (rraw473 && vb473.res.get() == rraw473))
+                vb473.res.reset(); }
         for (int st = 0; st < 6; st++) /* phase365 */
             for (int i = 0; i < 16; i++)
                 if (c.sampler_res_h[st][i] == h ||
                     c.sampler_res_h[st][i] == clear_res ||
-                    (r && c.sampler_res[st][i] == r)) {
+                    (rraw473 &&
+                     c.sampler_res[st][i].get() == rraw473)) {
                     c.sampler_res[st][i].reset();
                     c.sampler_res_h[st][i] = 0; }
         for (int st = 0; st < 6; st++) /* phase366 */
             for (int i = 0; i < 64; i++)
                 if (c.srv_res_h[st][i] == h ||
                     c.srv_res_h[st][i] == clear_res ||
-                    (r && (c.srv_res[st][i] == r ||
-                           c.srv_owner[st][i] == r))) {
+                    (rraw473 &&
+                     (c.srv_res[st][i].get() == rraw473 ||
+                      c.srv_owner[st][i].get() == rraw473))) {
                     c.srv_res[st][i].reset();
                     c.srv_owner[st][i].reset();
                     c.srv_res_h[st][i] = 0; }
         for (int i = 0; i < 64; i++) /* phase368 */
             if (c.cs_uav_res_h[i] == h ||
                 c.cs_uav_res_h[i] == clear_res ||
-                (r && (c.cs_uav_res[i] == r ||
-                       c.cs_uav_owner[i] == r))) {
+                (rraw473 &&
+                 (c.cs_uav_res[i].get() == rraw473 ||
+                  c.cs_uav_owner[i].get() == rraw473))) {
                 c.cs_uav_res[i].reset();
                 c.cs_uav_owner[i].reset();
                 c.cs_uav_res_h[i] = 0; }
         for (int i = 0; i < 9; i++) /* phase370 */
             if (c.rt_res_h[i] == h ||
                 c.rt_res_h[i] == clear_res ||
-                (r && (c.rt_res[i] == r ||
-                       c.rt_owner[i] == r))) {
+                (rraw473 &&
+                 (c.rt_res[i].get() == rraw473 ||
+                  c.rt_owner[i].get() == rraw473))) {
                 c.rt_res[i].reset();
                 c.rt_owner[i].reset();
                 c.rt_res_h[i] = 0; }

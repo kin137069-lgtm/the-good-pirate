@@ -2781,3 +2781,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 472 local (2026-12-29) - HARDER shader/layout/state create locals, NO IPA
 - cached fn, elems data/size, per-elem slot/slot_class/step_rate+step_max, words data/size+blend -> locals once, identical layout/state/census verdicts, counter statecrenc part2e. No pass removed/merged/skipped, phase229/368-471 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 89-error baseline, storage ~93.75GB/100GB, no IPA/push, phone unproven. census 2e66. Notes build/boot/phase472_local.md.
+
+## Phase 473 local (2026-12-29) - HARDER release slot-sweep locals, NO IPA
+- r raw/kind/tex/resident locals, per-ctx cb/vb refs + raw-pointer slot compares -> locals once, identical clears/resident/verdicts, counter releasenc part2e. No pass removed/merged/skipped, phase229/368-472 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 89-error baseline, storage ~93.75GB/100GB, no IPA/push, phone unproven. census 2e68. Notes build/boot/phase473_local.md.
