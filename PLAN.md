@@ -3849,3 +3849,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 824 local (2026-12-29) - HARDER cmp slot emplace, NO IPA
 - shader comparison-sampler slot record used unconditional emplace_back per hit (emplace_back(slot) vs push_back(slot) for an int appends the identical slot in identical order, identical cmp_sampler_slots) -> via header verdict. Identical verdicts/order, counter cmpslotemplacehot census part2n fmt/args exact (132). No pass removed/merged/skipped, phase229/368-823 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (132), storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase824_local.md.
+
+## Phase 825 local (2026-12-29) - HARDER tex3d slot emplace, NO IPA
+- shader texture3d slot record used unconditional emplace_back per hit (emplace_back(slot) vs push_back(slot) for an int appends the identical slot in identical order, identical tex3d_tex_slots) -> via header verdict. Identical verdicts/order, counter tex3dslotemplacehot census part2n fmt/args exact (134). No pass removed/merged/skipped, phase229/368-824 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (134), storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase825_local.md.

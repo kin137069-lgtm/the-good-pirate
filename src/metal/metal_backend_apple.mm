@@ -3021,7 +3021,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                 if (a == std::string::npos) continue;
                 int slot = ac4_metal_parse_slot_num(srcp643 + a + 10); /*615*/
                 if (slot >= 0 && slot < 31)
-                    r->tex3d_tex_slots.emplace_back(slot); /*776*/
+                    if (ac4_metal_tex3dslotemplacehot_local_nocopy(1)) g573.stats.tex3dslotemplacehot_local_nocopy++; else g573.stats.tex3dslotemplacehot_local_miss++; if (ac4_metal_tex3dslotemplacehot_maybe(1)) r->tex3d_tex_slots.emplace_back(slot); else r->tex3d_tex_slots.push_back(slot); /*825 776*/
             }
             /* Phase77: remaining declared texture classes. A 2D
              * BGRA placeholder (or wrong-class guest texture) at a

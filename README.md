@@ -2505,3 +2505,6 @@ HARDER batch, NO IPA: dcl_thread_group find, counter tgstrfindhot census. No pas
 
 ## Phase 824 local status (2026-12-29)
 HARDER batch, NO IPA: cmp slot emplace, counter cmpslotemplacehot census. No pass removed/merged/skipped, phase229/368-823 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase824_local.md.
+
+## Phase 825 local status (2026-12-29)
+HARDER batch, NO IPA: tex3d slot emplace, counter tex3dslotemplacehot census. No pass removed/merged/skipped, phase229/368-824 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase825_local.md.
