@@ -8053,13 +8053,15 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
  * binds, exactly as the uncached code did (phase102: the
  * slice is read by this CB even on a cache hit). */
 void cc_reset_if_needed() {
+    auto &g578 = G; /* phase578: refs once */
+    if (ac4_metal_ccupdhot_local_nocopy(1)) g578.stats.ccupdhot_local_nocopy++; else g578.stats.ccupdhot_local_miss++;
     /* phase548: cc bind-cache arrays/flags refs once. */
-    auto &cc_buf548 = G.cc_buf;
-    auto &cc_buf_off548 = G.cc_buf_off;
-    auto &cc_tex548 = G.cc_tex;
-    auto &cc_samp548 = G.cc_samp;
-    auto &cc_valid548 = G.cc_valid;
-    auto &st548 = G.stats;
+    auto &cc_buf548 = g578.cc_buf;
+    auto &cc_buf_off548 = g578.cc_buf_off;
+    auto &cc_tex548 = g578.cc_tex;
+    auto &cc_samp548 = g578.cc_samp;
+    auto &cc_valid548 = g578.cc_valid;
+    auto &st548 = g578.stats;
     if (ac4_metal_ccbindhot_local_nocopy(1))
         st548.ccbindhot_local_nocopy++;
     else st548.ccbindhot_local_miss++;
@@ -8069,23 +8071,25 @@ void cc_reset_if_needed() {
         cc_tex548[i] = nil;
     }
     for (int i = 0; i < 16; i++) cc_samp548[i] = nil;
-    G.cc_pso = nil;
-    G.cc_lens_valid = G.cc_bufinfo_valid = false;
+    g578.cc_pso = nil;
+    g578.cc_lens_valid = g578.cc_bufinfo_valid = false;
     cc_valid548 = true;
 }
 bool cc_set_buf(id<MTLComputeCommandEncoder> enc,
                 id<MTLBuffer> buf, NSUInteger off, NSUInteger idx,
                 bool note_ring = false) {
-    auto &st500 = G.stats; /* phase500 */
+    auto &g578 = G; /* phase578: refs once */
+    if (ac4_metal_ccupdhot_local_nocopy(1)) g578.stats.ccupdhot_local_nocopy++; else g578.stats.ccupdhot_local_miss++;
+    auto &st500 = g578.stats; /* phase500 */
     if (note_ring) note_ring_bind(buf); /* phase102 */
     cc_reset_if_needed();
-    auto &cc_buf548 = G.cc_buf; /* phase548 */
-    auto &cc_buf_off548 = G.cc_buf_off;
+    auto &cc_buf548 = g578.cc_buf; /* phase548 */
+    auto &cc_buf_off548 = g578.cc_buf_off;
     if (cc_buf548[idx] == buf && cc_buf_off548[idx] == off) {
         st500.cs_bind_hits++; return false; }
     cc_buf548[idx] = buf; cc_buf_off548[idx] = off;
-    if (idx == 15) G.cc_lens_valid = false; /* setBytes slot */
-    if (idx == 30) G.cc_bufinfo_valid = false;
+    if (idx == 15) g578.cc_lens_valid = false; /* setBytes slot */
+    if (idx == 30) g578.cc_bufinfo_valid = false;
     st500.cs_bind_encodes++;
     [enc setBuffer:buf offset:off atIndex:idx];
     return true;
@@ -10138,7 +10142,9 @@ bool alloc_ring_slice(uint32_t bytes, id<MTLBuffer> *out_buf,
 }
 void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
                  size_t bytes, uint32_t row_pitch) {
-    auto &st484 = G.stats; /*484*/
+    auto &g578 = G; /* phase578: refs once */
+    if (ac4_metal_ccupdhot_local_nocopy(1)) g578.stats.ccupdhot_local_nocopy++; else g578.stats.ccupdhot_local_miss++;
+    auto &st484 = g578.stats; /*484*/
     if (!data || !bytes) return;
     /* phase445: one raw walk, no owner ResPtr copy
      * (see header); b/t/owner exact prior. */
@@ -10162,7 +10168,7 @@ void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
                                  &is_seg) && sb && sb.contents) {
                 memcpy((uint8_t *)sb.contents + soff, data, n);
                 owner->ring_buf = sb; owner->ring_offset = soff;
-                owner->ring_valid = true; G.ring_gen++; /*410*/
+                owner->ring_valid = true; g578.ring_gen++; /*410*/
                 st484.upd_rename++;
                 return;
             }
@@ -10170,7 +10176,7 @@ void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
         }
         memcpy(b.contents, data, n);
         if (owner) { owner->ring_valid = false;
-                     G.ring_gen++; } /* phase410 */
+                     g578.ring_gen++; } /* phase410 */
         return; }
     id<MTLTexture> t = u445.tex; /* phase445 */
     if (t) { st484.upd_tex++; st484.upd_tex_bytes += bytes; }
@@ -10201,7 +10207,7 @@ void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
         bytes < (size_t)pitch*(hgt-1)+(size_t)wb484) { logf_throttled("update pitch/bytes skipped",dst_h,sub); return; }
     MTLRegion region = MTLRegionMake2D(0, 0, w, hgt);
     if (t.storageMode == MTLStorageModePrivate) {
-        id<MTLBuffer> staging = [G.device newBufferWithBytes:data length:bytes
+        id<MTLBuffer> staging = [g578.device newBufferWithBytes:data length:bytes
             options:MTLResourceStorageModeShared];
         id<MTLBlitCommandEncoder> enc = ensure_blit();
         if (enc && staging)
@@ -10859,8 +10865,10 @@ void ac4_metal_set_background(int background) {
      * the flag and discard encoded work themselves. */
 }
 void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d) {
-    auto &st523 = G.stats; /* phase523 */
-    AC4_LOCK(); if (!G.inited || !d) return;
+    auto &g578 = G; /* phase578: refs once */
+    auto &st523 = g578.stats; /* phase523 */
+    AC4_LOCK(); if (!g578.inited || !d) return;
+    if (ac4_metal_ccupdhot_local_nocopy(1)) g578.stats.ccupdhot_local_nocopy++; else g578.stats.ccupdhot_local_miss++;
     auto r = std::make_shared<Res>(); r->kind = RK_SWAP; r->sdesc = *d;
     int astc = 0;
     /* phase471: d->width/height 3x each and
@@ -10880,13 +10888,13 @@ void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d) {
     td.mipmapLevelCount = 1; td.arrayLength = 1;
     td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     td.storageMode = MTLStorageModeShared;
-    @try { r->tex = [G.device newTextureWithDescriptor:td]; }
+    @try { r->tex = [g578.device newTextureWithDescriptor:td]; }
     @catch (NSException *e) {
         fprintf(stderr, "[metal] swapchain tex exception: %s\n",
                 e.reason ? e.reason.UTF8String : "?");
         r->tex = nil;
     }
-    CAMetalLayer *layer471 = G.layer; /* phase471 */
+    CAMetalLayer *layer471 = g578.layer; /* phase471 */
     if (ac4_metal_swap_local_nocopy(layer471 != nil))
         st523.swap_local_nocopy++;
     else st523.swap_local_miss++;
@@ -10894,9 +10902,9 @@ void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d) {
         layer471.pixelFormat = (MTLPixelFormat)fmt471;
         layer471.drawableSize = CGSizeMake(w, ht);
     }
-    G.swapchain_h = h; /* phase59 */
+    g578.swapchain_h = h; /* phase59 */
     st523.swap_w = w; st523.swap_h = ht; /* phase85 preset proof */
-    note_res_replace(h, r); G.res[h] = r;
+    note_res_replace(h, r); g578.res[h] = r;
 }
 void ac4_metal_swapchain_resize(Ac4MetalHandle h, uint32_t w, uint32_t ht) {
     AC4_LOCK();
@@ -10933,21 +10941,25 @@ void ac4_metal_swapchain_resize2(Ac4MetalHandle h, uint32_t w,
 }
 int ac4_metal_is_background(void) { return G.background.load(); }
 void ac4_metal_alias_resource(Ac4MetalHandle alias, Ac4MetalHandle target) {
+    auto &g578 = G; /* phase578: refs once */
     AC4_LOCK(); if (!alias || alias == target) return;
+    if (ac4_metal_ccupdhot_local_nocopy(1)) g578.stats.ccupdhot_local_nocopy++; else g578.stats.ccupdhot_local_miss++;
     ResPtr t = find_res(target);
     if (!t) { logf_throttled("alias of unknown resource", alias, target);
               return; }
     auto r = std::make_shared<Res>();
     r->kind = RK_VIEW; r->resource = target; r->view_kind = 4;
     r->mtl_format = t->mtl_format; /* phase471 t once */
-    note_res_replace(alias, r); G.res[alias] = r;
-    if (G.ib_cache_h == alias) { /* round13 repoint */
-        G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;
-    G.ib_cache_guest_len = 0; /* phase126 */ }
+    note_res_replace(alias, r); g578.res[alias] = r;
+    if (g578.ib_cache_h == alias) { /* round13 repoint */
+        g578.ib_cache_h = 0; g578.ib_cache_res = 0; g578.ib_cache_buf = nil;
+    g578.ib_cache_guest_len = 0; /* phase126 */ }
 }
 void ac4_metal_alias_context(Ac4MetalHandle alias, Ac4MetalHandle target) {
+    auto &g578 = G; /* phase578: refs once */
     AC4_LOCK(); if (!alias || alias == target) return;
-    G.ctxs[alias] = find_ctx(target); find_ctx_cache_clear();
+    if (ac4_metal_ccupdhot_local_nocopy(1)) g578.stats.ccupdhot_local_nocopy++; else g578.stats.ccupdhot_local_miss++;
+    g578.ctxs[alias] = find_ctx(target); find_ctx_cache_clear();
 }
 void ac4_metal_ctx_set_deferred(Ac4MetalHandle ctx, int deferred) {
     AC4_LOCK(); find_ctx_raw(ctx)->deferred = deferred != 0;
@@ -10957,14 +10969,16 @@ void ac4_metal_ctx_set_deferred(Ac4MetalHandle ctx, int deferred) {
  * seconds-long in-flight CBs. All busy: keep appending to the
  * current segment (overflow pool takes the excess). */
 void rotate_ring() {
+    auto &g578 = G; /* phase578: refs once */
+    if (ac4_metal_ccupdhot_local_nocopy(1)) g578.stats.ccupdhot_local_nocopy++; else g578.stats.ccupdhot_local_miss++;
     uint32_t mask = 0;
-    auto *inflight492 = G.ring_inflight; /* phase492 */
+    auto *inflight492 = g578.ring_inflight; /* phase492 */
     for (int i = 0; i < 3; i++)
         if (inflight492[i].load() > 0) mask |= (1u << i);
-    int seg492 = (int)G.ring_seg;
+    int seg492 = (int)g578.ring_seg;
     int pick = ac4_metal_ring_pick_seg(seg492, mask);
     if (pick != seg492) {
-        G.ring_seg = (uint32_t)pick; G.ring_cursor = 0;
+        g578.ring_seg = (uint32_t)pick; g578.ring_cursor = 0;
     }
 }
 /* Phase391 present-source logging (logging only, no
