@@ -2007,3 +2007,6 @@ HARDER batch, NO IPA: clear-flush keys vector reuse, counter clearkeyvechotnc ce
 
 ## Phase 659 local status (2026-12-29)
 HARDER batch, NO IPA: fault same-key+keys fill single pass, counter faultkeyfillhotnc census. No pass removed/merged/skipped, phase229/368-658 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase659_local.md.
+
+## Phase 660 local status (2026-12-29)
+HARDER batch, NO IPA: present tex_of single lookup, counter prestexhotnc census. No pass removed/merged/skipped, phase229/368-659 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase660_local.md.

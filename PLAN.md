@@ -3351,3 +3351,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 659 local (2026-12-29) - HARDER fault same-key+keys fill single pass, NO IPA
 - fault completion handler computed key_of per op twice (same-key scan then keys fill) -> one pass filling keys and same verdict, identical distinct/top/quarantine inputs. Counter faultkeyfillhotnc census part2j 86->88. No pass removed/merged/skipped, phase229/368-658 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase659_local.md.
+
+## Phase 660 local (2026-12-29) - HARDER present tex_of single lookup, NO IPA
+- present ran tex_of(h) twice (swapchain-authoritative check + swap_tex) -> one lookup, identical swapchain_h/swap_tex/blit verdicts. Counter prestexhotnc census part2j 88->90. No pass removed/merged/skipped, phase229/368-659 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase660_local.md.

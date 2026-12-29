@@ -4665,5 +4665,10 @@ int main(void){
  assert(ac4_metal_fault_same_key(7,8,1)==0);
  assert(ac4_metal_fault_same_key(0,0,1)==0);
  assert(ac4_metal_faultkeyfillhot_local_nocopy(1)==1);
+ /* phase660: prestexhot exact */
+ assert(ac4_metal_pres_swap_authoritative(1,1)==1);
+ assert(ac4_metal_pres_swap_authoritative(1,0)==0);
+ assert(ac4_metal_pres_swap_authoritative(0,1)==0);
+ assert(ac4_metal_prestexhot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

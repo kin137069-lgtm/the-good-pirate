@@ -11487,8 +11487,11 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
         return;
     }
     end_encoders();
-    if (h && tex_of(h)) g567.swapchain_h = h; /* phase59 authoritative */
-    id<MTLTexture> swap_tex = tex_of(h);
+    /* phase660: tex_of(h) hash find + view walk ran twice per
+     * present -> one lookup, identical swapchain/swap verdicts. */
+    id<MTLTexture> swap_tex = h ? tex_of(h) : nil;
+    if (ac4_metal_prestexhot_local_nocopy(1)) st499.prestexhot_local_nocopy++; else st499.prestexhot_local_miss++;
+    if (swap_tex) g567.swapchain_h = h; /* phase59 authoritative */
     if (swap_tex) g567.swap_tex_cached = swap_tex; /* phase415 */
     /* Phase93 decoupled present: 0.90 encoded the blit into the
      * frame CB, so the 200ms commit bound discarded blit+frame
