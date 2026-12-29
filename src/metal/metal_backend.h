@@ -1586,6 +1586,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase443: genmips Res raw */
                  uint64_t genmip_res_nocopy,
                           genmip_res_miss;
+                 /* phase444: clear tex+key 1-resolve */
+                 uint64_t clear_res_nocopy,
+                          clear_res_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6060,6 +6063,21 @@ static inline int ac4_metal_copy_res_nocopy(
  * owner); vr = start Res identity. res_raw owner
  * census replayed exact per visited level. */
 static inline int ac4_metal_genmip_res_nocopy(
+        int has_res){
+    return has_res != 0; }
+/* phase444: clearRTV/clearUAV tex+key single raw
+ * resolve, no second hash find. Both did
+ * tex_of(h) then clear_key_of(h) for the same
+ * handle under g_mu: two G.res finds (plus view
+ * recursion in tex_of) only to read tex + view
+ * subset. One find_res_raw gives both: tex walk
+ * mirrors tex_of exactly (stop at first RK_VIEW
+ * with its own tex, else leaf tex; missing/null
+ * link = nil), key = clear_key_of_res(h, r)
+ * identical; res_raw + clear_key census replayed
+ * exact per level/call. Fallback-swapchain RTV
+ * keeps exact prior clear_key_of(new handle). */
+static inline int ac4_metal_clear_res_nocopy(
         int has_res){
     return has_res != 0; }
 static inline int ac4_metal_pso_gen_hit(

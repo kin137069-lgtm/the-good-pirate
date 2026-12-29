@@ -1245,6 +1245,18 @@ TexBufRes tex_buf_of(Ac4MetalHandle h, bool want_owner) {
     if (want_owner) G.stats.res_raw_owner += tex_levels;
     return out;
 }
+/* phase444: tex_of walk from an already-resolved
+ * raw Res (see header); res_raw census exact. */
+id<MTLTexture> tex_of_raw(Res *r) {
+    while (r) {
+        if (ac4_metal_res_raw_nocopy(1, 0))
+            G.stats.res_raw_nocopy++;
+        if (r->kind != RK_VIEW) return r->tex;
+        if (r->tex) return r->tex;
+        r = find_res_raw(r->resource);
+    }
+    return nil;
+}
 /* Phase 75: small SRV/UAV buffers are allocated padded to 64KB
  * (see create_buffer) so a shader index a few elements past the
  * guest end reads/writes zeros instead of GPU page-faulting the
@@ -8154,7 +8166,12 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
 void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
     /* Phase 59: guest clears NULL RTV before the video draw; that
      * clear belongs to the fallback swapchain attachment. */
-    id<MTLTexture> ct = tex_of(rtv);
+    Ac4MetalHandle clr_h = rtv; /* phase444 */
+    Res *clr_r = find_res_raw(rtv);
+    if (ac4_metal_clear_res_nocopy(clr_r != nullptr))
+        G.stats.clear_res_nocopy++;
+    else G.stats.clear_res_miss++;
+    id<MTLTexture> ct = tex_of_raw(clr_r);
     /* Round8: fallback only for NULL/invalid RTV (phase59).
      * A depth/ASTC-format RTV clear redirected to swapchain
      * painted the whole screen the clear colour. */
@@ -8179,7 +8196,15 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
     if (rgba[0]>0.9f&&rgba[1]>0.9f&&rgba[2]>0.9f) G.stats.clear_white++;
     else if (rgba[2]>0.5f&&rgba[0]<0.2f&&rgba[1]<0.4f) G.stats.clear_blue++;
     else if (rgba[0]<0.05f&&rgba[1]<0.05f&&rgba[2]<0.05f) G.stats.clear_black++;
-    uint64_t key = clear_key_of(rtv); /* round8 */
+    /* phase444: same Res as tex walk unless the
+     * fallback above repointed rtv to swapchain. */
+    uint64_t key;
+    if (rtv == clr_h) {
+        if (ac4_metal_clear_key_nocopy(clr_r != nullptr))
+            G.stats.clear_key_nocopy++;
+        else G.stats.clear_key_miss++;
+        key = clear_key_of_res(rtv, clr_r);
+    } else key = clear_key_of(rtv); /* round8 */
     G.clear_gen++; G.clear_rtv[key] = {(double)rgba[0], (double)rgba[1],
                         (double)rgba[2], (double)rgba[3]};
     bool in_pass = false;
@@ -8694,7 +8719,11 @@ void impl_generate_mips_inner(Ac4MetalHandle srv) {
 }
 void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float) {
     bump_content_gen_raw(uav); /* phase441 */
-    id<MTLTexture> t = tex_of(uav);
+    Res *clr_r = find_res_raw(uav); /* phase444 */
+    if (ac4_metal_clear_res_nocopy(clr_r != nullptr))
+        G.stats.clear_res_nocopy++;
+    else G.stats.clear_res_miss++;
+    id<MTLTexture> t = tex_of_raw(clr_r);
     if (t && !is_depth_fmt((uint32_t)t.pixelFormat) &&
         !is_astc_fmt((uint32_t)t.pixelFormat) && t.sampleCount == 1) {
         /* Round8: double keeps UINT clear values exact (float
@@ -8704,7 +8733,10 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
             if (is_float) { float x; memcpy(&x, &v[i], 4); f[i] = x; }
             else f[i] = (double)v[i];
         Ctx saved; saved.rtv[0] = uav; saved.nrtv = 1;
-        G.clear_gen++; G.clear_rtv[clear_key_of(uav)] = {f[0], f[1], f[2], f[3]};
+        if (ac4_metal_clear_key_nocopy(clr_r != nullptr))
+            G.stats.clear_key_nocopy++;
+        else G.stats.clear_key_miss++;
+        G.clear_gen++; G.clear_rtv[clear_key_of_res(uav, clr_r)] = {f[0], f[1], f[2], f[3]};
         if (G.skip_encode) { /* phase112 */
             G.stats.skip_clear_pended++; return; }
         end_encoders(); ensure_render_encoder(saved, effective_rt(saved)); end_encoders();

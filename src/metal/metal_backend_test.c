@@ -3564,5 +3564,11 @@ int main(void){
  assert(ac4_metal_genmip_res_nocopy(1)==1);
  assert(ac4_metal_genmip_res_nocopy(0)==0);
  assert(ac4_metal_genmip_res_nocopy(2)==1);
+ /* phase444: clear tex+key 1-resolve exact (raw
+  * walk iff handle Res found, else exact prior
+  * nil tex + handle-as-key) */
+ assert(ac4_metal_clear_res_nocopy(1)==1);
+ assert(ac4_metal_clear_res_nocopy(0)==0);
+ assert(ac4_metal_clear_res_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
