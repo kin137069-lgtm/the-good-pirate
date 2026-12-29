@@ -1884,3 +1884,6 @@ HARDER batch, NO IPA: census part2h split logging-only, counter census2hsplitnc 
 
 ## Phase 618 local status (2026-12-29)
 HARDER batch, NO IPA: shader thread-group sscanf fast parse, counter tgparsehotnc census. No pass removed/merged/skipped, phase229/368-617 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase618_local.md.
+
+## Phase 619 local status (2026-12-29)
+HARDER batch, NO IPA: build-all msl suffix direct chars, counter buildsuffixhotnc census. No pass removed/merged/skipped, phase229/368-618 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase619_local.md.

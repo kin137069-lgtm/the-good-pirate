@@ -14174,8 +14174,11 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
         contentsOfDirectoryAtPath:dir error:nil];
     NSMutableArray<NSString *> *msl =
         [NSMutableArray arrayWithCapacity:files.count]; /*597*/
-    for (NSString *f in files)
-        if ([f hasSuffix:@".msl"]) [msl addObject:f];
+    for (NSString *f in files) { /*619 suffix via cstr, same .msl verdict*/
+        const char *fb619 = f.UTF8String;
+        size_t fl619 = fb619 ? strlen(fb619) : 0;
+        if (fl619 >= 4 && !memcmp(fb619 + fl619 - 4, ".msl", 4))
+            [msl addObject:f]; }
     [msl sortUsingSelector:@selector(compare:)];
     uint32_t n = (uint32_t)msl.count;
     uint32_t nvs = 0, nps = 0, ncs = 0;
@@ -14185,6 +14188,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     if (ac4_metal_buildpathhot_local_nocopy(n > 0)) st524.buildpathhot_local_nocopy++; else st524.buildpathhot_local_miss++; /*601*/
     if (ac4_metal_shnamehot_local_nocopy(n > 0)) st524.shnamehot_local_nocopy++; else st524.shnamehot_local_miss++; /*602*/
     if (ac4_metal_buildnamehot_local_nocopy(n > 0)) st524.buildnamehot_local_nocopy++; else st524.buildnamehot_local_miss++; /*610*/
+    if (ac4_metal_buildsuffixhot_local_nocopy(n > 0)) st524.buildsuffixhot_local_nocopy++; else st524.buildsuffixhot_local_miss++; /*619*/
     std::string p601; p601.reserve(g570.msl_dir.size() + 32); /*601 reused ident path*/
     for (NSString *f in msl) {
         const char *b = f.UTF8String; /*477 suffix via cstr*/
@@ -14192,11 +14196,11 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
         /* phase610: direct suffix chars (was up to 3 strcmp
          * per name); same bl>=7 guard, identical counts. */
         if (bl477 >= 7 && b[bl477-7]=='_' && b[bl477-6]=='v' &&
-            b[bl477-5]=='s' && !strcmp(b + bl477 - 4, ".msl")) nvs++;
+            b[bl477-5]=='s') nvs++; /*619 .msl guaranteed by filter*/
         else if (bl477 >= 7 && b[bl477-7]=='_' && b[bl477-6]=='p' &&
-            b[bl477-5]=='s' && !strcmp(b + bl477 - 4, ".msl")) nps++;
+            b[bl477-5]=='s') nps++; /*619 .msl guaranteed by filter*/
         else if (bl477 >= 7 && b[bl477-7]=='_' && b[bl477-6]=='c' &&
-            b[bl477-5]=='s' && !strcmp(b + bl477 - 4, ".msl")) ncs++;
+            b[bl477-5]=='s') ncs++; /*619 .msl guaranteed by filter*/
         for (size_t i = 0; i < bl477; i++) { ident ^= (uint8_t)b[i]; ident *= 1099511628211ull; }
         /* phase597: stat() for size only; attributesOfItemAtPath
          * built an NSDictionary + path NSString per file

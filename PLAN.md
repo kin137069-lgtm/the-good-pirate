@@ -3228,3 +3228,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 618 local (2026-12-29) - HARDER shader thread-group sscanf fast parse, NO IPA
 - load_shader_function ran libc sscanf per MSL source with a dcl_thread_group comment (every CS shader of 14194) -> header digit parse with identical sscanf verdicts (literal head, whitespace, sign, exact commas, conversions count), same tg kept/rejected. Identical verdicts/order, counter tgparsehotnc census part2i 76->78. No pass removed/merged/skipped, phase229/368-617 guarded, zero undos stay undone. Host PASS incl 3 asserts, census fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase618_local.md.
+
+## Phase 619 local (2026-12-29) - HARDER build-all msl suffix direct chars, NO IPA
+- build-all filtered 14194 names via hasSuffix and ident loop re-ran strcmp(.msl) per name although the filter already guarantees that suffix -> direct suffix chars in filter and stage counts, identical msl set/order and vs/ps/cs counts. Identical verdicts/order, counter buildsuffixhotnc census part2i 78->80. No pass removed/merged/skipped, phase229/368-618 guarded, zero undos stay undone. Host PASS incl 3 asserts, census fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase619_local.md.

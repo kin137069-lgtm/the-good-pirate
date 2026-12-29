@@ -2122,6 +2122,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase618: tgparsehot locals */
                                                               uint64_t tgparsehot_local_nocopy,
                                                                        tgparsehot_local_miss;
+                                                              /* phase619: buildsuffixhot locals */
+                                                              uint64_t buildsuffixhot_local_nocopy,
+                                                                       buildsuffixhot_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7796,6 +7799,10 @@ static inline int ac4_metal_slotparsehot_local_nocopy(
     return has_obj != 0; }
 /* phase616 HARDER read_file fopen/fread instead of ifstream: identical verdicts/bytes/order. */
 static inline int ac4_metal_readfilehot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase619 HARDER buildsuffixhot: identical verdicts/bytes/order. */
+static inline int ac4_metal_buildsuffixhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase618: dcl_thread_group parse with sscanf
