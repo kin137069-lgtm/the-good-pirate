@@ -2946,3 +2946,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 526 local (2026-12-29) - HARDER shader compile/function/archive hot locals, NO IPA
 - shader compile/function/archive hot locals G.stats x12 re-walks -> st526 ref once per fn, no handler capture, identical verdicts/order, counter shaderhotnc part2f 104->106. No pass removed/merged/skipped, phase229/368-525 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase526_local.md.
+
+## Phase 527 local (2026-12-29) - HARDER ctx draw/setter/flush + create-tex/shader hot locals, NO IPA
+- ctx draw/setter/flush + create-tex/shader hot locals G.stats x26 re-walks -> st527 ref once per fn, no handler capture, identical verdicts/order, counter ctxhotnc part2f 106->108. No pass removed/merged/skipped, phase229/368-526 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase527_local.md.

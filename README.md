@@ -1602,3 +1602,6 @@ HARDER batch, NO IPA: res-walk/cache/quarantine hot locals, counter reswalkhotnc
 
 ## Phase 526 local status (2026-12-29)
 HARDER batch, NO IPA: shader compile/function/archive hot locals, counter shaderhotnc part2f. No pass removed/merged/skipped, phase229/368-525 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase526_local.md.
+
+## Phase 527 local status (2026-12-29)
+HARDER batch, NO IPA: ctx draw/setter/flush + create-tex/shader hot locals, counter ctxhotnc part2f. No pass removed/merged/skipped, phase229/368-526 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase527_local.md.
