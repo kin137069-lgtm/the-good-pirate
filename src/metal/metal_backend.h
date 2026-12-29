@@ -1601,6 +1601,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase448: dc verdict cache */
                  uint64_t dc_vcache_hits,
                           dc_vcache_miss;
+                 /* phase449: clear/res key cache */
+                 uint64_t clr_key_cache_hits,
+                          clr_key_cache_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6170,6 +6173,23 @@ static inline int ac4_metal_dc_vcache_hit(
 static inline uint32_t ac4_metal_dc_vcache_slot(
         uint64_t sig){
     return (uint32_t)((sig ^ (sig >> 33)) & 255u); }
+/* phase449: clear_key_of/res_key direct cache.
+ * Both re-found Res in G.res per call (clear in-pass
+ * scan per RTV, flush view scan over all G.res,
+ * hazard/release paths); view subset/resource are
+ * immutable in a Res and every handle replacement/
+ * release bumps res_gen (note_res_replace/release,
+ * grep-proven sole sites), so handle+res_gen hit
+ * returns identical key/res, clear_key census
+ * replayed from stored has_res. */
+static inline int ac4_metal_clr_key_cache_hit(
+        int valid, uint64_t cached_h, uint64_t h,
+        uint64_t cached_gen, uint64_t gen){
+    return valid && cached_h == h &&
+           cached_gen == gen; }
+static inline uint32_t ac4_metal_clr_key_slot(
+        uint64_t h){
+    return (uint32_t)(((h >> 4) ^ h) & 511u); }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

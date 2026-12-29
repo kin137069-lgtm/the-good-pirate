@@ -2709,3 +2709,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 448 local (2026-12-29) - HARDER pass-begin batch, NO IPA
 - dc verdict cache (5 set counts/pass -> sig+gen hit, gen on learn mutation), DSV clear key+find once, RTV/DSV key from rt_res slot, counter dcvnc part2e 16->18. No pass removed, phase229/368-447 guarded. Host PASS, census 2c91/2d150/2e18, shim 94=HEAD, storage ~93.55GB, no IPA/push, phone unproven. Notes build/boot/phase448_local.md.
+
+## Phase 449 local (2026-12-29) - HARDER clear/res key cache, NO IPA
+- clear_key_of/res_key G.res re-find per call -> 512 direct cache handle+res_gen, identical key/res, census replayed, counter clrkeycache part2e 18->20. No pass removed, phase229/368-448 guarded. Host PASS, census 2c91/2d150/2e20, shim 94=HEAD, storage ~93.55GB, no IPA/push, phone unproven. Notes build/boot/phase449_local.md.

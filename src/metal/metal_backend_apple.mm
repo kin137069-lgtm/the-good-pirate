@@ -500,6 +500,10 @@ struct Global {
         stencil=false, depth=false;
         uint64_t sig=0, gen=0; };
     DcVerdict dc_vcache[256];
+    struct ClrKeyEnt { bool valid=false, has_res=false;
+        Ac4MetalHandle h=0, res=0;
+        uint64_t gen=0, key=0; }; /* phase449 */
+    ClrKeyEnt clr_key_cache[512];
     uint64_t pass_sig = 0; bool pass_dc_applied = false;
     bool pass_first_blend_off = false, pass_first_depth_off = false;
     uint32_t pass_first_ps = 0;
@@ -1113,12 +1117,10 @@ const ResPtr &stage_res_of(Ctx &c, int stage) { /* phase425 */
 /* Phase93 round2: pending clears keyed by underlying resource;
  * RTV/SRV/UAV are distinct view handles over one resource, so
  * exact-handle keying missed alias reads and rebinds. */
+const Global::ClrKeyEnt &clr_key_entry449(
+    Ac4MetalHandle h); /* phase449 fwd */
 Ac4MetalHandle res_key(Ac4MetalHandle h) {
-    /* phase431: raw read, no ResPtr copy (see header) */
-    Res *r = find_res_raw(h);
-    if (ac4_metal_clear_key_nocopy(r != nullptr))
-        G.stats.clear_key_nocopy++; else G.stats.clear_key_miss++;
-    return (r && r->kind == RK_VIEW && r->resource) ? r->resource : h;
+    return clr_key_entry449(h).res; /* phase449 */
 }
 /* Phase371: same key from the phase366/368 cached
  * Res (cleared on release/phase361 replace, so never
@@ -1146,10 +1148,28 @@ uint64_t clear_key_of_res(Ac4MetalHandle h, const Res *r) { /* phase431 */
     return ac4_metal_clear_key(res, mip0, slice0);
 }
 uint64_t clear_key_of(Ac4MetalHandle h) {
-    Res *r = find_res_raw(h); /* phase431 raw */
-    if (ac4_metal_clear_key_nocopy(r != nullptr))
-        G.stats.clear_key_nocopy++; else G.stats.clear_key_miss++;
-    return clear_key_of_res(h, r);
+    return clr_key_entry449(h).key; /* phase449 */
+}
+const Global::ClrKeyEnt &clr_key_entry449(
+        Ac4MetalHandle h) {
+    Global::ClrKeyEnt &e = G.clr_key_cache[
+        ac4_metal_clr_key_slot(h)];
+    if (ac4_metal_clr_key_cache_hit(e.valid, e.h, h,
+            e.gen, G.res_gen)) {
+        G.stats.clr_key_cache_hits++;
+    } else {
+        G.stats.clr_key_cache_miss++;
+        Res *r = find_res_raw(h);
+        e.has_res = r != nullptr;
+        e.res = (r && r->kind == RK_VIEW && r->resource)
+            ? r->resource : h;
+        e.key = clear_key_of_res(h, r);
+        e.h = h; e.gen = G.res_gen; e.valid = true;
+    }
+    if (ac4_metal_clear_key_nocopy(e.has_res))
+        G.stats.clear_key_nocopy++;
+    else G.stats.clear_key_miss++;
+    return e;
 }
 bool any_clear_for_res(Ac4MetalHandle res) {
     for (auto &kv : G.clear_rtv)
