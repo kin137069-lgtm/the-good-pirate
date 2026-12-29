@@ -2191,6 +2191,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase641: wgprogparsehot locals */
                                                               uint64_t wgprogparsehot_local_nocopy,
                                                                        wgprogparsehot_local_miss;
+                                                              /* phase642: shprogparsehot locals */
+                                                              uint64_t shprogparsehot_local_nocopy,
+                                                                       shprogparsehot_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -8102,6 +8105,50 @@ static inline int ac4_metal_parse_wg_progress(
     return 2; }
 /* phase641 HARDER wgprogparsehot: identical verdicts/bytes/order. */
 static inline int ac4_metal_wgprogparsehot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase642 HARDER shprogparsehot helper: %llx scan
+ * (ws/sign/optional 0x only before hex digit, as
+ * strtoull base16; hex digits required, wrap). */
+static inline const char *ac4_metal_scan_u64hex(
+        const char *p, unsigned long long *out){
+    p=ac4_metal_scan_ws(p);
+    int neg=0;
+    if(*p=='+'||*p=='-'){ neg=(*p=='-'); p++; }
+    if(p[0]=='0'&&(p[1]=='x'||p[1]=='X')&&
+       ((p[2]>='0'&&p[2]<='9')||(p[2]>='a'&&p[2]<='f')||
+        (p[2]>='A'&&p[2]<='F'))) p+=2;
+    unsigned long long v=0; int any=0;
+    for(;;){ char c=*p; unsigned d;
+        if(c>='0'&&c<='9') d=(unsigned)(c-'0');
+        else if(c>='a'&&c<='f') d=(unsigned)(c-'a'+10);
+        else if(c>='A'&&c<='F') d=(unsigned)(c-'A'+10);
+        else break;
+        v=(v<<4)|d; any=1; p++; }
+    if(!any) return 0;
+    *out=neg?0ull-v:v; return p; }
+/* "v82 ident=%llx n=%u done=%u ok=%u fail=%u
+ * cs_ok=%u cs_fail=%u" manual, count 0..7. */
+static inline int ac4_metal_parse_shader_progress(
+        const char *s, unsigned long long *ident,
+        uint32_t *n, uint32_t *done, uint32_t *ok,
+        uint32_t *fail, uint32_t *cs_ok, uint32_t *cs_fail){
+    const char *p=ac4_metal_scan_lit(s,"v82 ident=");
+    if(!p) return 0;
+    p=ac4_metal_scan_u64hex(p,ident);
+    if(!p) return 0;
+    uint32_t *dst[6]={n,done,ok,fail,cs_ok,cs_fail};
+    static const char *lab[6]={"n=","done=","ok=",
+        "fail=","cs_ok=","cs_fail="};
+    for(int k=0;k<6;k++){
+        p=ac4_metal_scan_ws(p);
+        p=ac4_metal_scan_lit(p,lab[k]);
+        if(!p) return k+1;
+        p=ac4_metal_scan_u32(p,dst[k]);
+        if(!p) return k+1; }
+    return 7; }
+/* phase642 HARDER shprogparsehot: identical verdicts/bytes/order. */
+static inline int ac4_metal_shprogparsehot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase620 HARDER wgfilehot: identical verdicts/bytes/order. */

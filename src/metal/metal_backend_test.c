@@ -4553,5 +4553,32 @@ int main(void){
      "v116 tex_done=-1 tex_total=4294967295",
      &d641,&t641)==2);
    assert(d641==4294967295u&&t641==4294967295u); }
+ /* phase642: shprogparsehot locals exact */
+ assert(ac4_metal_shprogparsehot_local_nocopy(1)==1);
+ assert(ac4_metal_shprogparsehot_local_nocopy(0)==0);
+ assert(ac4_metal_shprogparsehot_local_nocopy(2)==1);
+ { unsigned long long id642=0;
+   uint32_t a642=0,b642=0,c642=0,d642=0,e642=0,f642=0;
+   assert(ac4_metal_parse_shader_progress(
+     "v82 ident=1a2b n=14194 done=512 ok=500 fail=12 "
+     "cs_ok=30 cs_fail=1",&id642,&a642,&b642,&c642,
+     &d642,&e642,&f642)==7);
+   assert(id642==0x1a2bull&&a642==14194&&b642==512&&
+     c642==500&&d642==12&&e642==30&&f642==1);
+   assert(ac4_metal_parse_shader_progress(
+     "v82 ident=0XFF n=1 done=1 ok=1 fail=0 cs_ok=0 "
+     "cs_fail=0",&id642,&a642,&b642,&c642,&d642,
+     &e642,&f642)==7);
+   assert(id642==255ull);
+   assert(ac4_metal_parse_shader_progress(
+     "v82 ident=ff n=10 done=3",&id642,&a642,&b642,
+     &c642,&d642,&e642,&f642)==3);
+   assert(ac4_metal_parse_shader_progress(
+     "v82 ident=zz n=1",&id642,&a642,&b642,&c642,
+     &d642,&e642,&f642)==0);
+   assert(ac4_metal_parse_shader_progress(
+     "v83 ident=ff n=1 done=1 ok=1 fail=0 cs_ok=0 "
+     "cs_fail=0",&id642,&a642,&b642,&c642,&d642,
+     &e642,&f642)==0); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

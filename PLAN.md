@@ -3297,3 +3297,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 641 local (2026-12-29) - HARDER whole-game resume manual parse, NO IPA
 - whole-game resume read ran sscanf with 2 conversions for the v116 progress line -> manual literal/u32 scan via header helpers, identical count/values incl ws/sign/wrap (host-asserted), same resume verdict. Identical verdicts/order, counter wgprogparsehotnc census part2i 122->124. No pass removed/merged/skipped, phase229/368-640 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase641_local.md.
+
+## Phase 642 local (2026-12-29) - HARDER shader-build resume manual parse, NO IPA
+- shader-build resume read ran sscanf with 7 conversions for the v82 progress line -> manual literal/hex/u32 scan via header helpers, identical count/values incl 0x/partial/bad-head (host-asserted), same resume verdict and archive-size gate. Identical verdicts/order, counter shprogparsehotnc census part2i 124->126. No pass removed/merged/skipped, phase229/368-641 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase642_local.md.

@@ -14302,9 +14302,12 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
         { struct stat sb598; if (::stat(g570.archive_path.c_str(),
               &sb598) == 0) arch_sz =
               (unsigned long long)sb598.st_size; }
-        if (arch_sz > 0 && sscanf(line.c_str(),
-                   "v82 ident=%llx n=%u done=%u ok=%u fail=%u cs_ok=%u cs_fail=%u",
-                   &idr, &nr, &start, &ok0, &fail0, &cs_ok0, &cs_fail0) == 7 &&
+        int n642 = arch_sz > 0 ?
+            ac4_metal_parse_shader_progress(line.c_str(),
+                &idr, &nr, &start, &ok0, &fail0, &cs_ok0,
+                &cs_fail0) : 0; /*642 was sscanf*/
+        if (ac4_metal_shprogparsehot_local_nocopy(arch_sz > 0)) g570.stats.shprogparsehot_local_nocopy++; else g570.stats.shprogparsehot_local_miss++;
+        if (arch_sz > 0 && n642 == 7 &&
             idr == ident && nr == n && start <= n) {
             ac4_bake_log("shader build resume done=%u/%u ok=%u fail=%u",
                          start, n, ok0, fail0);
