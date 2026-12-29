@@ -3714,3 +3714,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 779 local (2026-12-29) - HARDER render-target DSV emplace_back, NO IPA
 - set-render-targets push_back copy-constructed the DSV handle after the 8-slot RTV pad (emplace_back constructs the same handle in place at slot 8, identical handles/order and RT verdicts) -> via header verdict. Identical verdicts/order, counter rtdsvemplacehot census part2m. No pass removed/merged/skipped, phase229/368-778 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (118), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase779_local.md.
+
+## Phase 780 local (2026-12-29) - HARDER overflow chunk emplace_back, NO IPA
+- overflow ring push_back move-constructed every new OvfChunk into ovf_chunks (emplace_back move-constructs the same chunk in place, identical chunks/order, back() identity and ring verdicts) -> via header verdict. Identical verdicts/order, counter ovfchunkemplacehot census part2m. No pass removed/merged/skipped, phase229/368-779 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (120), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase780_local.md.

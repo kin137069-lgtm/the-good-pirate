@@ -10516,7 +10516,7 @@ bool alloc_ring_slice(uint32_t bytes, id<MTLBuffer> *out_buf,
             Global::OvfChunk ch; ch.buf = nb; ch.cap = cap;
             ch.gen = csn484;
             if (ac4_metal_ovfmovehot_local_nocopy(1)) st484.ovfmovehot_local_nocopy++; else st484.ovfmovehot_local_miss++; /*696*/
-            g548.ovf_chunks.push_back(std::move(ch)); /*696 ch dead after*/
+            if (ac4_metal_ovfchunkemplacehot_local_nocopy(1)) st484.ovfchunkemplacehot_local_nocopy++; else st484.ovfchunkemplacehot_local_miss++; if (ac4_metal_ovfchunkemplacehot_maybe(1)) g548.ovf_chunks.emplace_back(std::move(ch)); else g548.ovf_chunks.push_back(std::move(ch)); /*780*/
             g548.ovf_membership_gen++; /* phase377 */
             g548.ovf_live_bytes += cap;
             chunk = &g548.ovf_chunks.back();

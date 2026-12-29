@@ -2370,3 +2370,6 @@ HARDER batch, NO IPA: wholegame LRU emplace_back, counter wglruemplacehot census
 
 ## Phase 779 local status (2026-12-29)
 HARDER batch, NO IPA: render-target DSV emplace_back, counter rtdsvemplacehot census. No pass removed/merged/skipped, phase229/368-778 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase779_local.md.
+
+## Phase 780 local status (2026-12-29)
+HARDER batch, NO IPA: overflow chunk emplace_back, counter ovfchunkemplacehot census. No pass removed/merged/skipped, phase229/368-779 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase780_local.md.
