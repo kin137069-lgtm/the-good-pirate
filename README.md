@@ -2292,3 +2292,6 @@ HARDER batch, NO IPA: viewport words assign, counter vpwordshot census. No pass 
 
 ## Phase 753 local status (2026-12-29)
 HARDER batch, NO IPA: clear-UAV staging uninit alloc, counter uavstage2hot census. No pass removed/merged/skipped, phase229/368-752 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase753_local.md.
+
+## Phase 754 local status (2026-12-29)
+HARDER batch, NO IPA: ASTC grey placeholder buf uninit alloc, counter greybufhot census. No pass removed/merged/skipped, phase229/368-753 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase754_local.md.

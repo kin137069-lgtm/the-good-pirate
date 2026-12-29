@@ -12310,15 +12310,15 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
              * staircase tiles in 0.77 photos despite astc_filled
              * counting the small ones. */
             uint32_t chunk_rows = std::max(1u, (1u << 20) / pitch);
-            std::vector<uint8_t> buf((size_t)pitch * chunk_rows);
+            std::unique_ptr<uint8_t[]> buf; size_t buf754sz = (size_t)pitch * chunk_rows; if (ac4_metal_greybufhot_local_nocopy(1)) st516.greybufhot_local_nocopy++; else st516.greybufhot_local_miss++; if (ac4_metal_greybufhot_maybe(1)) buf.reset(new uint8_t[buf754sz]); /*754 fill overwrites all bytes*/
             if (ac4_metal_greyfillhot_local_nocopy(1)) st516.greyfillhot_local_nocopy++; else st516.greyfillhot_local_miss++; /*672*/
-            { size_t total672 = ac4_metal_grey_fill_total((uint32_t)buf.size());
+            { size_t total672 = ac4_metal_grey_fill_total((uint32_t)buf754sz);
               size_t filled672 = total672 ? 16 : 0;
-              if (filled672) memcpy(buf.data(), grey, 16);
+              if (filled672) memcpy(buf.get(), grey, 16);
               while (filled672 < total672) {
                   size_t chunk672 = filled672 < total672 - filled672
                       ? filled672 : total672 - filled672;
-                  memcpy(buf.data() + filled672, buf.data(), chunk672);
+                  memcpy(buf.get() + filled672, buf.get(), chunk672);
                   filled672 += chunk672; } }
             for (uint32_t s = 0; filled && s < slices; s++) {
                 for (uint32_t y0 = 0; y0 < mh; y0 += chunk_rows * blk) {
@@ -12326,7 +12326,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                     @try {
                         [r->tex replaceRegion:
                             MTLRegionMake2D(0, y0, mw, hh)
-                            mipmapLevel:mip slice:s withBytes:buf.data()
+                            mipmapLevel:mip slice:s withBytes:buf.get()
                             bytesPerRow:pitch
                             bytesPerImage:(size_t)pitch * chunk_rows];
                     } @catch (NSException *e) { filled = false; break; }
