@@ -5054,5 +5054,10 @@ int main(void){
  assert(ac4_metal_recipereadhot_maybe(5,5)==0);
  assert(ac4_metal_recipereadhot_local_nocopy(1)==1);
  assert(ac4_metal_recipereadhot_local_nocopy(0)==0);
+ /* phase737: vbwordshot exact */
+ assert(ac4_metal_vbwordshot_maybe(1)==1);
+ assert(ac4_metal_vbwordshot_maybe(0)==0);
+ assert(ac4_metal_vbwordshot_local_nocopy(1)==1);
+ assert(ac4_metal_vbwordshot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

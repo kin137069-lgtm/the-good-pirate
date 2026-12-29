@@ -2241,3 +2241,6 @@ HARDER batch, NO IPA: cs-prev assign resize+memcpy, counter csprevcpyhot census.
 
 ## Phase 736 local status (2026-12-29)
 HARDER batch, NO IPA: recipe raw resize same-size skip, counter recipereadhot census. No pass removed/merged/skipped, phase229/368-735 guarded, host PASS, storage ~93.95GB/100GB, phone unproven. See build/boot/phase736_local.md.
+
+## Phase 737 local status (2026-12-29)
+HARDER batch, NO IPA: vb words resize+memcpy, counter vbwordshot census. No pass removed/merged/skipped, phase229/368-736 guarded, host PASS, storage ~93.95GB/100GB, phone unproven. See build/boot/phase737_local.md.
