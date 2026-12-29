@@ -1491,3 +1491,6 @@ HARDER batch, NO IPA: buf-lens fill locals, counter lensfillnc part2e. No pass r
 
 ## Phase 489 local status (2026-12-29)
 HARDER batch, NO IPA: class-mask/class-bind locals, counter classbindnc part2e. No pass removed/merged/skipped, phase229/368-488 guarded, host PASS, storage ~93.76GB/100GB, phone unproven. See build/boot/phase489_local.md.
+
+## Phase 490 local status (2026-12-29)
+HARDER batch, NO IPA: res-cache/tex-buf walk locals, counter rescachenc part2e. No pass removed/merged/skipped, phase229/368-489 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase490_local.md.

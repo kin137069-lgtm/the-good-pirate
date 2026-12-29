@@ -1077,24 +1077,31 @@ void note_res_replace(Ac4MetalHandle h, const ResPtr &nw) {
  * can never resolve to the released resource. */
 const ResPtr &cached_res(ResPtr &slot, /* phase446 */
         Ac4MetalHandle &slot_h, Ac4MetalHandle h) {
-    if (h && slot_h == h) { G.stats.res_cache_hits++; return slot; }
+    if (h && slot_h == h) { G.stats.res_cache_hits++; return slot; } /*490 st below*/
     slot = find_res(h); slot_h = h; return slot;
 }
 /* Phase365: sampler Res via per-ctx cache (filled at set
  * time; lazy fill here covers any missed set path, exact
  * find_res result either way). */
 const ResPtr &sampler_res_of(Ctx &c, int stage, int slot) {
+    /* phase490: row/slot refs + stats once per slot. */
+    auto &st490 = G.stats;
+    if (ac4_metal_rescache_local_nocopy(c.sampler[stage][slot] != 0))
+        st490.rescache_local_nocopy++;
+    else st490.rescache_local_miss++;
     Ac4MetalHandle h = c.sampler[stage][slot];
-    if (ac4_metal_samp_res_nocopy(c.sampler_res_h[stage][slot], h)) {
-        G.stats.samp_res_cache_hits++;
-        G.stats.samp_res_nocopy++; /* phase412 */
-        return c.sampler_res[stage][slot];
+    auto &res_row490 = c.sampler_res[stage];
+    auto &h_row490 = c.sampler_res_h[stage];
+    if (ac4_metal_samp_res_nocopy(h_row490[slot], h)) {
+        st490.samp_res_cache_hits++;
+        st490.samp_res_nocopy++; /* phase412 */
+        return res_row490[slot];
     }
-    if (h) { G.stats.samp_res_cache_miss++;
-             G.stats.samp_res_miss++; }
-    c.sampler_res[stage][slot] = find_res(h);
-    c.sampler_res_h[stage][slot] = h;
-    return c.sampler_res[stage][slot];
+    if (h) { st490.samp_res_cache_miss++;
+             st490.samp_res_miss++; }
+    res_row490[slot] = find_res(h);
+    h_row490[slot] = h;
+    return res_row490[slot];
 }
 /* Phase375: GS/HS shader Res via the round14 shader_res[6]
  * cache (cleared on release + phase361 replace for every
@@ -1102,17 +1109,20 @@ const ResPtr &sampler_res_of(Ctx &c, int stage, int slot) {
  * miss is the exact prior find_res result. Direct slot
  * read, so round14 res_cache_hits is not inflated. */
 const ResPtr &stage_res_of(Ctx &c, int stage) { /* phase425 */
+    auto &st490 = G.stats; /* phase490 */
     Ac4MetalHandle h = c.shader[stage];
-    if (ac4_metal_stage_res_nocopy(c.shader_res_h[stage], h)) {
-        G.stats.gshs_cache_hits++;
-        G.stats.gshs_res_nocopy++;
-        return c.shader_res[stage];
+    auto &res490 = c.shader_res[stage];
+    auto &h490 = c.shader_res_h[stage];
+    if (ac4_metal_stage_res_nocopy(h490, h)) {
+        st490.gshs_cache_hits++;
+        st490.gshs_res_nocopy++;
+        return res490;
     }
-    if (h) { G.stats.gshs_cache_miss++;
-             G.stats.gshs_res_nocopy_miss++; }
-    c.shader_res[stage] = find_res(h);
-    c.shader_res_h[stage] = h;
-    return c.shader_res[stage];
+    if (h) { st490.gshs_cache_miss++;
+             st490.gshs_res_nocopy_miss++; }
+    res490 = find_res(h);
+    h490 = h;
+    return res490;
 }
 /* Phase93 round2: pending clears keyed by underlying resource;
  * RTV/SRV/UAV are distinct view handles over one resource, so
@@ -1129,7 +1139,7 @@ Ac4MetalHandle cached_res_key(Ac4MetalHandle cached_h,
         Ac4MetalHandle h, const ResPtr &r) {
     uint64_t k = ac4_metal_clear_res_key(cached_h, h, r != nullptr,
         r && r->kind == RK_VIEW, r ? r->resource : 0);
-    if (k) { G.stats.clear_res_cache_hits++;
+    if (k) { G.stats.clear_res_cache_hits++; /*490*/
              return (Ac4MetalHandle)k; }
     return res_key(h);
 }
@@ -1155,22 +1165,24 @@ const Global::ClrKeyEnt &clr_key_entry449(
         Ac4MetalHandle h) {
     Global::ClrKeyEnt &e = G.clr_key_cache[
         ac4_metal_clr_key_slot(h)];
+    auto &st490 = G.stats; /* phase490 */
+    uint64_t res_gen490 = G.res_gen;
     if (ac4_metal_clr_key_cache_hit(e.valid, e.h, h,
-            e.gen, G.res_gen)) {
-        G.stats.clr_key_cache_hits++;
+            e.gen, res_gen490)) {
+        st490.clr_key_cache_hits++;
     } else {
-        G.stats.clr_key_cache_miss++;
+        st490.clr_key_cache_miss++;
         Res *r = find_res_raw(h);
         e.has_res = r != nullptr;
         Ac4MetalHandle rres481 = (r && r->kind == RK_VIEW)
             ? r->resource : 0; /*481*/
         e.res = rres481 ? rres481 : h;
         e.key = clear_key_of_res(h, r);
-        e.h = h; e.gen = G.res_gen; e.valid = true;
+        e.h = h; e.gen = res_gen490; e.valid = true;
     }
     if (ac4_metal_clear_key_nocopy(e.has_res))
-        G.stats.clear_key_nocopy++;
-    else G.stats.clear_key_miss++;
+        st490.clear_key_nocopy++;
+    else st490.clear_key_miss++;
     return e;
 }
 bool any_clear_for_res(Ac4MetalHandle res) {
@@ -1188,11 +1200,12 @@ bool any_clear_for_res(Ac4MetalHandle res) {
 static Ac4MetalHandle ctx_cache_h = 0;
 static std::shared_ptr<Ctx> ctx_cache_c;
 Ctx *find_ctx_raw(Ac4MetalHandle h) {
+    auto &st490 = G.stats; /* phase490 */
     if (ac4_metal_ctx_raw_nocopy(
             h && h == ctx_cache_h && ctx_cache_c)) {
-        G.stats.ctx_raw_nocopy++;
+        st490.ctx_raw_nocopy++;
         return ctx_cache_c.get(); }
-    G.stats.ctx_raw_miss++;
+    st490.ctx_raw_miss++;
     if (!h) { ctx_cache_h = 0; ctx_cache_c.reset(); }
     auto it = G.ctxs.find(h);
     std::shared_ptr<Ctx> c;
@@ -1217,22 +1230,26 @@ id<MTLTexture> tex_of(Ac4MetalHandle h, uint32_t *fmt_out = nullptr, ResPtr *own
     if (!r) return nil; /* exact prior find_res null */
     if (ac4_metal_res_raw_nocopy(1, owner != nullptr))
         G.stats.res_raw_nocopy++; else G.stats.res_raw_owner++;
-    if (r->kind == RK_VIEW) {
+    /* phase490: r fields once per walk level. */
+    int kind490 = r->kind; id<MTLTexture> tex490 = r->tex;
+    uint32_t fmt490 = r->mtl_format;
+    Ac4MetalHandle resource490 = r->resource;
+    if (kind490 == RK_VIEW) {
         /* Phase 40: an ASTC-override view owns a real MTL texture
          * view (same ASTC format); bind that, owner still the
          * resource texture. Other views: exact prior recursion. */
-        if (r->tex) {
-            if (owner) *owner = find_res(r->resource);
-            if (fmt_out) *fmt_out = r->mtl_format;
-            return r->tex;
+        if (tex490) {
+            if (owner) *owner = find_res(resource490);
+            if (fmt_out) *fmt_out = fmt490;
+            return tex490;
         }
-        id<MTLTexture> t = tex_of(r->resource, fmt_out, owner);
-        if (t && fmt_out && r->mtl_format) *fmt_out = r->mtl_format;
+        id<MTLTexture> t = tex_of(resource490, fmt_out, owner);
+        if (t && fmt_out && fmt490) *fmt_out = fmt490;
         return t;
     }
-    if (fmt_out) *fmt_out = r->mtl_format;
+    if (fmt_out) *fmt_out = fmt490;
     if (owner) *owner = it->second;
-    return r->tex;
+    return tex490;
 }
 id<MTLBuffer> buf_of(Ac4MetalHandle h, ResPtr *owner = nullptr) {
     auto it = G.res.find(h); /* phase429 raw */
@@ -1241,9 +1258,11 @@ id<MTLBuffer> buf_of(Ac4MetalHandle h, ResPtr *owner = nullptr) {
     if (!r) return nil;
     if (ac4_metal_res_raw_nocopy(1, owner != nullptr))
         G.stats.res_raw_nocopy++; else G.stats.res_raw_owner++;
+    /* phase490: r fields once per walk level. */
     if (r->kind == RK_VIEW) return buf_of(r->resource, owner);
+    id<MTLBuffer> buf490 = r->buf;
     if (owner) *owner = it->second;
-    return r->buf;
+    return buf490;
 }
 /* phase442: tex+buf+tex-owner of one handle in a
  * single raw walk (see header); want_owner selects
@@ -1253,9 +1272,10 @@ struct TexBufRes { id<MTLTexture> tex; id<MTLBuffer> buf;
 TexBufRes tex_buf_of(Ac4MetalHandle h, bool want_owner) {
     TexBufRes out{nil, nil, nullptr};
     Res *r = find_res_raw(h);
+    auto &st490 = G.stats; /* phase490 */
     if (ac4_metal_copy_res_nocopy(r != nullptr))
-        G.stats.copy_res_nocopy++;
-    else { G.stats.copy_res_miss++; return out; }
+        st490.copy_res_nocopy++;
+    else { st490.copy_res_miss++; return out; }
     uint64_t tex_levels = 0, buf_levels = 0;
     Res *cur = r; /* tex_of walk */
     while (cur && cur->kind == RK_VIEW && !cur->tex) {
@@ -1267,9 +1287,9 @@ TexBufRes tex_buf_of(Ac4MetalHandle h, bool want_owner) {
     while (cur && cur->kind == RK_VIEW) {
         buf_levels++; cur = find_res_raw(cur->resource); }
     if (cur) { buf_levels++; out.buf = cur->buf; }
-    G.stats.res_raw_nocopy += buf_levels +
+    st490.res_raw_nocopy += buf_levels +
         (want_owner ? 0 : tex_levels);
-    if (want_owner) G.stats.res_raw_owner += tex_levels;
+    if (want_owner) st490.res_raw_owner += tex_levels;
     return out;
 }
 /* phase444: tex_of walk from an already-resolved
