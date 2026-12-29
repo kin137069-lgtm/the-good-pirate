@@ -3106,6 +3106,7 @@ void recipes_load_hashes() {
 }
 void record_recipe(const Ac4PipelineKey &key, const BlendParsed *blend,
                    uint32_t sample_count, const VtxLayout *vl, int mode) {
+    auto &st522 = G.stats; /* phase522 */
     recipes_load_hashes();
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
     if (G.recipe_hashes.count(h)) return;
@@ -3123,7 +3124,7 @@ void record_recipe(const Ac4PipelineKey &key, const BlendParsed *blend,
     FILE *fp = fopen(p.c_str(), "ab"); if (!fp) return;
     if (fwrite(&r, sizeof r, 1, fp) == 1) {
         G.recipe_hashes.insert(h);
-        G.stats.recipes_recorded++;
+        st522.recipes_recorded++;
     }
     fclose(fp);
 }
@@ -3660,17 +3661,18 @@ EffRT effective_rt(Ctx &c) {
  * ever sets is cleared here, so reuse cannot leak a stale
  * texture/resolve/clear into the next pass. */
 MTLRenderPassDescriptor *pass_desc_template() {
+    auto &st522 = G.stats; /* phase522 */
     if (!G.pass_desc_template) {
         G.pass_desc_template =
             [MTLRenderPassDescriptor renderPassDescriptor];
-        G.stats.pass_desc_new++;
-    } else G.stats.pass_desc_reuse++;
+        st522.pass_desc_new++;
+    } else st522.pass_desc_reuse++;
     MTLRenderPassDescriptor *pd = G.pass_desc_template;
     auto *da456 = pd.depthAttachment; /* phase456 */
     auto *sa456 = pd.stencilAttachment;
     if (ac4_metal_ds_att_local_nocopy(pd != nil))
-        G.stats.ds_att_local_nocopy++;
-    else G.stats.ds_att_local_miss++;
+        st522.ds_att_local_nocopy++;
+    else st522.ds_att_local_miss++;
     for (int i = 0; i < 8; i++) {
         auto *a = pd.colorAttachments[i];
         a.texture = nil; a.resolveTexture = nil;
@@ -3705,6 +3707,7 @@ MTLRenderPassDescriptor *pass_desc_template() {
     return pd;
 }
 bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
+    auto &st522 = G.stats; /* phase522 */
     if (G.clear_rtv.empty() && G.clear_dsv.empty()) return false;
     /* phase397: identical handles + clear/res gens =
      * identical verdict (see header); skip key scan. */
@@ -3716,10 +3719,10 @@ bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
     if (ac4_metal_eff_clr_plan_hit(G.eff_clr_valid,
             eff_clr_same, G.eff_clr_clear_gen, G.clear_gen,
             G.eff_clr_res_gen, G.res_gen)) {
-        G.stats.eff_clr_plan_skip++;
+        st522.eff_clr_plan_skip++;
         return G.eff_clr_value;
     }
-    G.stats.eff_clr_plan_miss++;
+    st522.eff_clr_plan_miss++;
     bool hit = false, complete = true;
     for (uint32_t i = 0; i < e.nrtv && i < 8; i++)
         if (e.rtv[i]) {
@@ -3791,6 +3794,7 @@ void note_tex_read(id<MTLTexture> t) {
 bool store_dc_attach(id<MTLTexture> t, uint64_t kind,
                      bool next_load_is_load, uint64_t bytes,
                      bool eligible) {
+    auto &st522 = G.stats; /* phase522 */
     if (!t) return false;
     auto &st482 = G.stats; auto &track482 = G.store_track;
     G.store_track_gen++; /* phase377: pending/read reset */
@@ -3803,7 +3807,7 @@ bool store_dc_attach(id<MTLTexture> t, uint64_t kind,
     uint32_t t_h453 = (uint32_t)t.height;
     uint32_t t_fmt453 = (uint32_t)t.pixelFormat;
     if (ac4_metal_cls_prop_local_nocopy(1))
-        G.stats.cls_prop_local_nocopy++;
+        st522.cls_prop_local_nocopy++;
     if (tr.w != t_w453 || tr.h != t_h453 ||
         tr.fmt != t_fmt453) {
         tr = Global::StoreTrack{}; /* pointer reuse / shape change */
@@ -4544,6 +4548,10 @@ bool class_tex_owned(const ResPtr &sh, int slot) {
  * buf_view_offset. */
 bool srv_res_of(Ctx &c, int stage, int slot,
                 Res* &ur, Res* &uo) { /* phase419 raw */
+    auto &st522 = G.stats; /* phase522 */
+    if (ac4_metal_srvreshot_local_nocopy(slot >= 0))
+        st522.srvreshot_local_nocopy++;
+    else st522.srvreshot_local_miss++;
     Ac4MetalHandle h = c.srv[stage][slot];
     const Res *slot419 = c.srv_res[stage][slot].get();
     if (ac4_metal_srv_res_nocopy(h,
@@ -4553,13 +4561,13 @@ bool srv_res_of(Ctx &c, int stage, int slot,
             !c.srv_owner[stage][slot])) {
         /* nil Res/owner = set before create; re-resolve
          * below instead of serving nil forever. */
-        G.stats.srv_res_cache_hits++;
-        G.stats.srv_res_nocopy++;
+        st522.srv_res_cache_hits++;
+        st522.srv_res_nocopy++;
         ur = c.srv_res[stage][slot].get();
         uo = c.srv_owner[stage][slot].get();
     } else {
-        if (h) { G.stats.srv_res_cache_miss++;
-                 G.stats.srv_res_nocopy_miss++; }
+        if (h) { st522.srv_res_cache_miss++;
+                 st522.srv_res_nocopy_miss++; }
         c.srv_res[stage][slot] =
             find_res(h); /* phase435 direct */
         c.srv_owner[stage][slot] =
@@ -4569,8 +4577,8 @@ bool srv_res_of(Ctx &c, int stage, int slot,
             : c.srv_res[stage][slot];
         if (ac4_metal_lazy_fill_nocopy(
                 c.srv_res[stage][slot] != nullptr))
-            G.stats.lazy_fill_nocopy++;
-        else G.stats.lazy_fill_miss++;
+            st522.lazy_fill_nocopy++;
+        else st522.lazy_fill_miss++;
         c.srv_res_h[stage][slot] = h;
         ur = c.srv_res[stage][slot].get();
         uo = c.srv_owner[stage][slot].get();
@@ -4631,6 +4639,7 @@ void srv_tex_buf(Ctx &c, int stage, int slot, bool want_buf,
  * nil entry re-resolves. Passes kept, sped up. */
 bool cs_uav_res_of(Ctx &c, int slot,
                    Res* &ur, Res* &uo) { /* phase422 raw */
+    auto &st522 = G.stats; /* phase522 */
     if (slot < 0 || slot >= 64) { ur = nullptr; uo = nullptr; return false; }
     Ac4MetalHandle h = c.cs_uav[slot];
     const Res *slot422 = c.cs_uav_res[slot].get();
@@ -4639,13 +4648,13 @@ bool cs_uav_res_of(Ctx &c, int slot,
             slot422 && slot422->kind == RK_VIEW &&
             slot422->resource &&
             !c.cs_uav_owner[slot])) {
-        G.stats.cs_uav_cache_hits++;
-        G.stats.cs_uav_res_nocopy++;
+        st522.cs_uav_cache_hits++;
+        st522.cs_uav_res_nocopy++;
         ur = c.cs_uav_res[slot].get();
         uo = c.cs_uav_owner[slot].get();
     } else {
-        if (h) { G.stats.cs_uav_cache_miss++;
-                 G.stats.cs_uav_res_nocopy_miss++; }
+        if (h) { st522.cs_uav_cache_miss++;
+                 st522.cs_uav_res_nocopy_miss++; }
         c.cs_uav_res[slot] =
             find_res(h); /* phase435 direct */
         c.cs_uav_owner[slot] =
@@ -4655,8 +4664,8 @@ bool cs_uav_res_of(Ctx &c, int slot,
             : c.cs_uav_res[slot];
         if (ac4_metal_lazy_fill_nocopy(
                 c.cs_uav_res[slot] != nullptr))
-            G.stats.lazy_fill_nocopy++;
-        else G.stats.lazy_fill_miss++;
+            st522.lazy_fill_nocopy++;
+        else st522.lazy_fill_miss++;
         c.cs_uav_res_h[slot] = h;
         ur = c.cs_uav_res[slot].get();
         uo = c.cs_uav_owner[slot].get();
@@ -4718,14 +4727,15 @@ void cs_uav_tex_buf(Ctx &c, int slot, bool want_buf,
  * falls back to tex_of/buf_of recursion). */
 bool om_uav_res_of(Ctx &c, int slot,
                    Res* &ur, Res* &uo) { /* phase437 raw */
+    auto &st522 = G.stats; /* phase522 */
     if (slot < 0 || slot >= 64) { ur = nullptr; uo = nullptr; return false; }
     Ac4MetalHandle h = c.om_uav[slot];
     ur = find_res_raw(h);
     uo = (ur && ur->kind == RK_VIEW)
         ? find_res_raw(ur->resource) : ur;
     if (ac4_metal_om_uav_res_nocopy(ur != nullptr))
-        G.stats.om_uav_res_nocopy++;
-    else G.stats.om_uav_res_miss++;
+        st522.om_uav_res_nocopy++;
+    else st522.om_uav_res_miss++;
     return ac4_metal_uav_cache_usable(
         h, uo && uo->kind == RK_VIEW) != 0;
 }
@@ -4735,20 +4745,21 @@ void om_uav_tex_buf(Ctx &c, int slot,
                     __strong id<MTLTexture> &t,
                     __strong id<MTLBuffer> &b,
                     NSUInteger &boff) {
+    auto &st522 = G.stats; /* phase522 */
     t = nil; b = nil; boff = 0;
     Ac4MetalHandle h = c.om_uav[slot];
     if (!h) return;
     Res *ur, *uo;
     if (!om_uav_res_of(c, slot, ur, uo)) {
-        G.stats.om_uav_bind_miss++;
+        st522.om_uav_bind_miss++;
         TbRaw447 tb447 = /* phase447 1 walk */
             tex_buf_raw447(h, 1, true);
         t = tb447.t; b = tb447.b; boff = tb447.boff;
         return;
     }
     if (ac4_metal_om_uav_bind_nocopy(ur != nullptr))
-        G.stats.om_uav_bind_nocopy++;
-    else G.stats.om_uav_bind_miss++;
+        st522.om_uav_bind_nocopy++;
+    else st522.om_uav_bind_miss++;
     if (ur) t = ur->kind == RK_VIEW
         ? (ur->tex ? ur->tex : (uo ? uo->tex : nil)) : ur->tex;
     if (uo) b = uo->buf;
@@ -4804,6 +4815,7 @@ uint32_t view_len_from_res(const Res *ur, /* 419 */
 }
 void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex,
                       const ResPtr &sh) {
+    auto &st522 = G.stats; /* phase522 */
     /* Phase93: bind only declared texture(slot)/buffer(16+slot)/
      * sampler(slot). 0.90 bound 31 tex + 15 buf + 16 sampler per
      * stage per pass (~124/stage) for shaders declaring ~10.
@@ -4848,7 +4860,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
             if (t && sh && !sh_ph487) {
                 /* phase453: properties once (see header) */
                 if (ac4_metal_cls_prop_local_nocopy(1))
-                    G.stats.cls_prop_local_nocopy++;
+                    st522.cls_prop_local_nocopy++;
                 uint32_t t_fmt453 =
                     ac4_metal_class_mask_has(cmask[0], slot)
                     ? (uint32_t)t.pixelFormat : 0;
@@ -4871,7 +4883,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
                 else if (ac4_metal_class_mask_has(cmask[5], slot) &&
                     t_ty453 != MTLTextureType2DArray &&
                     t_ty453 != MTLTextureType2DMultisampleArray) wrong_class = true;
-            } else if (!t) G.stats.cls_prop_local_miss++;
+            } else if (!t) st522.cls_prop_local_miss++;
             if (t && !wrong_class) {
                 note_tex_read(t); /* 1.00 store-dc */
                 bc_set_tex(enc, vertex, t, (NSUInteger)slot);
@@ -4881,8 +4893,8 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
                  * hits separately. Final state identical. */
                 if (bc_set_tex(enc, vertex, ph_tex487,
                                (NSUInteger)slot))
-                    G.stats.placeholder_srv_binds++;
-                else G.stats.ph_srv_cache_hits++;
+                    st522.placeholder_srv_binds++;
+                else st522.ph_srv_cache_hits++;
             }
         }
         if (want_buf) {
@@ -5050,10 +5062,11 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
  * append/slot/step rules) ran per draw. Elems immutable
  * after publish, cache dies with the Res. */
 void ensure_layout_guard_cache(Res *layout) { /* phase399 raw */
+    auto &st522 = G.stats; /* phase522 */
     if (!layout) return;
     if (ac4_metal_derived_cache_hit(layout->guard_valid)) {
-        G.stats.guard_cache_hits++; return; }
-    G.stats.guard_cache_miss++;
+        st522.guard_cache_hits++; return; }
+    st522.guard_cache_miss++;
     uint32_t append_next[32] = {};
     for (auto &e : layout->elems) {
         uint32_t bytes = vertex_format_bytes(vertex_format(e.format));

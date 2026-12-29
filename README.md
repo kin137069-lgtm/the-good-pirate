@@ -1587,3 +1587,6 @@ HARDER batch, NO IPA: effective-rt hot locals, counter effrthotnc part2f. No pas
 
 ## Phase 521 local status (2026-12-29)
 HARDER batch, NO IPA: render-desc hot locals, counter renderdeschotnc part2f. No pass removed/merged/skipped, phase229/368-520 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase521_local.md.
+
+## Phase 522 local status (2026-12-29)
+HARDER batch, NO IPA: srv/cs-uav/om-uav res + bind/pass-desc hot locals, counter srvreshotnc part2f. No pass removed/merged/skipped, phase229/368-521 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase522_local.md.
