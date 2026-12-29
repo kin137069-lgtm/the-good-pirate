@@ -2286,3 +2286,6 @@ HARDER batch, NO IPA: default state words resize+memcpy, counter defstatewordsho
 
 ## Phase 751 local status (2026-12-29)
 HARDER batch, NO IPA: recipe elems resize+memcpy, counter recipeelemshot census. No pass removed/merged/skipped, phase229/368-750 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase751_local.md.
+
+## Phase 752 local status (2026-12-29)
+HARDER batch, NO IPA: viewport words assign, counter vpwordshot census. No pass removed/merged/skipped, phase229/368-751 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase752_local.md.

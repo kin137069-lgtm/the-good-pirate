@@ -3630,3 +3630,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 751 local (2026-12-29) - HARDER recipe elems resize+memcpy, NO IPA
 - prebuild exact-recipe loop range-constructed layout elems per recipe (resize+memcpy writes the same elems in the same order, identical layout/pipeline verdicts) -> resize+memcpy via header verdict. Identical verdicts/order, counter recipeelemshot census part2l. No pass removed/merged/skipped, phase229/368-750 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (132), storage ~93.96GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase751_local.md.
+
+## Phase 752 local (2026-12-29) - HARDER viewport words assign, NO IPA
+- set-viewports built command words via resize zero-fill then memcpy overwrote every word (range assign over the bit-cast words copies the same bits directly, identical words/order) -> assign via header verdict. Identical verdicts/order, counter vpwordshot census part2l. No pass removed/merged/skipped, phase229/368-751 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (134), storage ~93.96GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase752_local.md.
