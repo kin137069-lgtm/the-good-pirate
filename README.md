@@ -2409,3 +2409,6 @@ HARDER batch, NO IPA: recipe dedupe seen emplace, counter seenemplacehot census.
 
 ## Phase 792 local status (2026-12-29)
 HARDER batch, NO IPA: fn-by-fnv count find, counter fncounthot census. No pass removed/merged/skipped, phase229/368-791 guarded, host PASS, storage ~93.91GB/100GB, phone unproven. See build/boot/phase792_local.md.
+
+## Phase 793 local status (2026-12-29)
+HARDER batch, NO IPA: pending-clear count find, counter clrcounthot census. No pass removed/merged/skipped, phase229/368-792 guarded, host PASS, storage ~93.91GB/100GB, phone unproven. See build/boot/phase793_local.md.

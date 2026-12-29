@@ -3753,3 +3753,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 792 local (2026-12-29) - HARDER fn-by-fnv count find, NO IPA
 - ensure_shader_fn tested fn_by_fnv membership via unordered_map count per cached shader (find != end is the identical membership verdict for unique keys, no count walk) -> via header verdict. Identical verdicts/order, counter fncounthot census part2m. No pass removed/merged/skipped, phase229/368-791 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (144), storage ~93.91GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase792_local.md.
+
+## Phase 793 local (2026-12-29) - HARDER pending-clear count find, NO IPA
+- eff_has_pending_clear tested clear_rtv/clear_dsv membership via unordered_map count per RTV/DSV (find != end is the identical membership verdict for unique keys) -> via header verdict. Identical verdicts/order, counter clrcounthot census part2m. No pass removed/merged/skipped, phase229/368-792 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (146), storage ~93.91GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase793_local.md.

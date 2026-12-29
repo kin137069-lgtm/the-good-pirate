@@ -4288,6 +4288,7 @@ bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
     else g549.stats.effclrhot_local_miss++;
     auto &st522 = g549.stats; /* phase522 */
     if (ac4_metal_effclrcounthot_local_nocopy(1)) st522.effclrcounthot_local_nocopy++; else st522.effclrcounthot_local_miss++; /*673*/
+    if (ac4_metal_clrcounthot_local_nocopy(1)) st522.clrcounthot_local_nocopy++; else st522.clrcounthot_local_miss++; /*793*/
     if (g549.clear_rtv.empty() && g549.clear_dsv.empty()) return false;
     /* phase397: identical handles + clear/res gens =
      * identical verdict (see header); skip key scan. */
@@ -4310,8 +4311,7 @@ bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
             if (!r) complete = false;
             /* phase529: empty map count is exactly 0. */
             if (ac4_metal_eff_clear_count_needed(hit ? 1 : 0) &&
-                !g549.clear_rtv.empty() && g549.clear_rtv.count(
-                    clear_key_of_res(e.rtv[i], r)))
+                !g549.clear_rtv.empty() && (ac4_metal_clrcounthot_maybe(1) ? g549.clear_rtv.find(clear_key_of_res(e.rtv[i], r)) != g549.clear_rtv.end() : g549.clear_rtv.count(clear_key_of_res(e.rtv[i], r)) != 0))
                 hit = true; /*673*/
         }
     if (e.dsv) {
@@ -4319,7 +4319,7 @@ bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
         if (!r) complete = false;
         if (ac4_metal_eff_clear_count_needed(hit ? 1 : 0) &&
             !g549.clear_dsv.empty() &&
-            g549.clear_dsv.count(clear_key_of_res(e.dsv, r)))
+            (ac4_metal_clrcounthot_maybe(1) ? g549.clear_dsv.find(clear_key_of_res(e.dsv, r)) != g549.clear_dsv.end() : g549.clear_dsv.count(clear_key_of_res(e.dsv, r)) != 0))
             hit = true; /* phase529 empty=0, 673 */
     }
     if (complete) {
