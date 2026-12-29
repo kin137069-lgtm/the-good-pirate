@@ -12837,6 +12837,10 @@ size_t ac4_metal_readback_data(Ac4MetalHandle res, uint32_t sub,
  * creation simply misses the archive and compiles. */
 
 int ac4_metal_prebuild_recipes(void) {
+    auto &st514 = G.stats; /* phase514 */
+    if (ac4_metal_prebuildhot_local_nocopy(G.inited))
+        st514.prebuildhot_local_nocopy++;
+    else st514.prebuildhot_local_miss++;
     if (!G.inited) return 0;
     uint64_t pre_t0 = mono_us_now(); /* round10 */
     std::string p;
@@ -12930,7 +12934,7 @@ int ac4_metal_prebuild_recipes(void) {
             std::vector<PipeRecipe> keep; keep.reserve(v.size()); /*476*/
             for (auto &e : v) {
                 uint64_t h = ac4_metal_pipeline_key_hash(&e.key) ^ tag;
-                if (seen.count(h)) { G.stats.recipes_dupes++; continue; }
+                if (seen.count(h)) { st514.recipes_dupes++; continue; }
                 seen.insert(h); keep.push_back(e);
             }
             v.swap(keep);
@@ -12952,17 +12956,17 @@ int ac4_metal_prebuild_recipes(void) {
             }
             ac4_bake_log("pipeline recipes compacted %zu -> %zu "
                          "dupes=%llu", before, after476,
-                         (unsigned long long)G.stats.recipes_dupes);
+                         (unsigned long long)st514.recipes_dupes);
         }
         std::lock_guard<std::recursive_mutex> _l(g_mu);
-        G.stats.recipes_exact_total = exact.size();
+        st514.recipes_exact_total = exact.size();
     }
     int built = 0, total = 0;
     for (auto &e : exact) {
         uint32_t vs476 = e.key.vs_fnv, ps476 = e.key.ps_fnv; /*476*/
         if (ac4_metal_prebuild_local_nocopy(vs476 != 0))
-            G.stats.prebuild_local_nocopy++;
-        else G.stats.prebuild_local_miss++;
+            st514.prebuild_local_nocopy++;
+        else st514.prebuild_local_miss++;
         if (!vs476) continue;
         if (++total > 4096) break; /* 0.93 all exact */
         id<MTLFunction> vs = function_for_fnv(vs476, AC4_STAGE_VS);
@@ -13019,13 +13023,13 @@ int ac4_metal_prebuild_recipes(void) {
         }
     }
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
-      G.stats.prebuild_recipes_us = mono_us_now() - pre_t0;
-      G.stats.recipes_prebuilt = (uint64_t)built;
-      G.stats.recipes_seeded = (uint64_t)seed_built;
-      G.stats.recipes_seed_total = (uint64_t)seeded.size();
+      st514.prebuild_recipes_us = mono_us_now() - pre_t0;
+      st514.recipes_prebuilt = (uint64_t)built;
+      st514.recipes_seeded = (uint64_t)seed_built;
+      st514.recipes_seed_total = (uint64_t)seeded.size();
       /* launch prebuild is not gameplay compile: sync_pipe in
        * the verdict must stay a cutscene-compile counter. */
-      G.stats.sync_pipe_compiles = 0;
+      st514.sync_pipe_compiles = 0;
       archive_serialize(); }
     fprintf(stderr, "[ac4-metal] pipeline recipes prebuilt %d/%d "
             "seeded %d/%d\n", built, total, seed_built, seed_total);
@@ -13033,9 +13037,9 @@ int ac4_metal_prebuild_recipes(void) {
                  "seed_file=%zu exact_total=%llu archive_bytes=%llu "
                  "prebuild_ms=%llu", built, total, seed_built,
                  seed_total, seeded.size(),
-                 (unsigned long long)G.stats.recipes_exact_total,
-                 (unsigned long long)G.stats.archive_bytes,
-                 (unsigned long long)(G.stats.prebuild_recipes_us / 1000));
+                 (unsigned long long)st514.recipes_exact_total,
+                 (unsigned long long)st514.archive_bytes,
+                 (unsigned long long)(st514.prebuild_recipes_us / 1000));
     return built + seed_built;
 }
 int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,

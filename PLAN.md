@@ -2907,3 +2907,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 513 local (2026-12-29) - HARDER genmips/sampler/state-cache hot locals, NO IPA
 - note_sampler_create x9 + cached depth/sampler state x5+x5 + impl_generate_mips_inner x11 G.stats re-walks -> st513 ref once, identical verdicts/order, counter genmipshotnc part2f 78->80. No pass removed/merged/skipped, phase229/368-512 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase513_local.md.
+
+## Phase 514 local (2026-12-29) - HARDER prebuild-recipes remaining hot locals, NO IPA
+- prebuild_recipes remaining G.stats re-walks per whole-game recipe prebuild outside phase476 scope, in-scope lambdas capture by reference -> locals once, identical verdicts/order, counter prebuildhotnc part2f 80->82. No pass removed/merged/skipped, phase229/368-513 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase514_local.md.
