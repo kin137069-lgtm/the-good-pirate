@@ -2964,3 +2964,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 532 local (2026-12-29) - HARDER dispatch cs-tail/cs-plan/prev-uav/res-gen hot locals, NO IPA
 - dispatch cs-tail/cs-plan/prev-uav/res-gen hot locals G.* x70 re-walks -> local refs once per fn, identical verdicts/order, counter cstailhotnc part2f 116->118. No pass removed/merged/skipped, phase229/368-531 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase532_local.md.
+
+## Phase 533 local (2026-12-29) - HARDER pipeline-ctx pso-plan/gen/res-gen hot locals, NO IPA
+- pipeline-ctx pso-plan/gen/res-gen hot locals G.* x37 re-walks -> local refs once per fn, identical verdicts/order, counter psoplanhotnc part2f 118->120. No pass removed/merged/skipped, phase229/368-532 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase533_local.md.

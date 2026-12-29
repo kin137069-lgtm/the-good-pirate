@@ -6100,6 +6100,18 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
 id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         const ResPtr &vs_in, const ResPtr &ps_in, const EffRT &eff_in) {
     auto &st505 = G.stats; /* phase505 */
+    auto &psrp533 = G.pso_plan_replay; /* phase533 */
+    auto &psv533 = G.pso_plan_valid;
+    auto &pspso533 = G.pso_plan_pso;
+    auto &psuid533 = G.pso_plan_ctx_uid;
+    auto &pslr533 = G.pso_plan_layout_res;
+    auto &psgvb533 = G.pso_gen_vb_input_gen;
+    auto &psgrt533 = G.pso_gen_rt_input_gen;
+    auto &psgen533 = G.pso_plan_gen;
+    auto &rgen533 = G.res_gen;
+    if (ac4_metal_psoplanhot_local_nocopy(vs_in != nullptr))
+        st505.psoplanhot_local_nocopy++;
+    else st505.psoplanhot_local_miss++;
     if (ac4_metal_pipectx_local_nocopy(vs_in != nullptr))
         st505.pipectx_local_nocopy++;
     else st505.pipectx_local_miss++;
@@ -6108,8 +6120,8 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     /* phase384: last-PSO plan (see header). Identical
      * pipeline inputs as the last filled draw return the
      * identical PSO; any change misses exact prior. */
-    { bool pso_same = G.pso_plan_valid && G.pso_plan_pso &&
-          G.pso_plan_ctx_uid == c.ctx_uid &&
+    { bool pso_same = psv533 && pspso533 &&
+          psuid533 == c.ctx_uid &&
           G.pso_plan_vs == (const void*)vs.get() &&
           G.pso_plan_ps == (const void*)ps.get() &&
           vs && vs->fn && vs->meta_restored_once &&
@@ -6122,7 +6134,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
           G.pso_plan_blend_h == c.blend &&
           G.pso_plan_layout_res_h == c.layout_res_h &&
           G.pso_plan_blend_res_h == c.blend_res_h &&
-          G.pso_plan_layout_res ==
+          pslr533 ==
               (const void*)c.layout_res.get() &&
           G.pso_plan_blend_res ==
               (const void*)c.blend_res.get() &&
@@ -6133,14 +6145,14 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
        * rt-gen/res-gen = identical strides+eff tex
        * (see header); skip both compare loops. */
       bool pso_gen_hit = pso_same &&
-          ac4_metal_pso_gen_hit(G.pso_plan_valid,
-              G.pso_plan_ctx_uid == c.ctx_uid,
-              G.pso_gen_vb_input_gen == c.vb_input_gen,
-              G.pso_gen_rt_input_gen == c.rt_input_gen,
-              G.pso_plan_gen, G.res_gen);
+          ac4_metal_pso_gen_hit(psv533,
+              psuid533 == c.ctx_uid,
+              psgvb533 == c.vb_input_gen,
+              psgrt533 == c.rt_input_gen,
+              psgen533, rgen533);
       if (pso_gen_hit) st505.pso_gen_skip++;
       else st505.pso_gen_miss++;
-      if (!pso_gen_hit && pso_same && G.pso_plan_layout_res)
+      if (!pso_gen_hit && pso_same && pslr533)
           for (int i = 0; i < 16; i++)
               if (G.pso_plan_strides[i] != c.vb[i].stride) {
                   pso_same = false; break; }
@@ -6149,20 +6161,20 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
               if (G.pso_plan_tex[i] !=
                   (const void*)(__bridge void*)eff_in.tex[i]) {
                   pso_same = false; break; }
-      if (ac4_metal_pso_plan_hit(G.pso_plan_valid, pso_same,
-              G.pso_plan_gen, G.res_gen)) {
+      if (ac4_metal_pso_plan_hit(psv533, pso_same,
+              psgen533, rgen533)) {
           st505.pso_plan_skip++;
           /* phase409: inputs proven identical; refresh
            * gens so the next draw gen-hits. */
-          G.pso_gen_vb_input_gen = c.vb_input_gen;
-          G.pso_gen_rt_input_gen = c.rt_input_gen;
-          st505.res_cache_hits += G.pso_plan_replay[0];
-          st505.eff_hash_cache_hits += G.pso_plan_replay[1];
-          st505.stride_zero += G.pso_plan_replay[2];
-          st505.stride_big += G.pso_plan_replay[3];
-          st505.stride_lt_need += G.pso_plan_replay[4];
-          st505.pipe_cache_hits += G.pso_plan_replay[5];
-          return G.pso_plan_pso;
+          psgvb533 = c.vb_input_gen;
+          psgrt533 = c.rt_input_gen;
+          st505.res_cache_hits += psrp533[0];
+          st505.eff_hash_cache_hits += psrp533[1];
+          st505.stride_zero += psrp533[2];
+          st505.stride_big += psrp533[3];
+          st505.stride_lt_need += psrp533[4];
+          st505.pipe_cache_hits += psrp533[5];
+          return pspso533;
       }
       st505.pso_plan_miss++; }
     auto pso_finish = [&](id<MTLRenderPipelineState> p)
@@ -6171,8 +6183,8 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         if (p && vs && vs->fn && vs->meta_restored_once &&
             (!ps || (ps->fn && ps->meta_restored_once)) &&
             (!c.layout_res || c.eff_valid)) {
-            G.pso_plan_pso = p;
-            G.pso_plan_ctx_uid = c.ctx_uid;
+            pspso533 = p;
+            psuid533 = c.ctx_uid;
             G.pso_plan_vs = (const void*)vs.get();
             G.pso_plan_ps = (const void*)ps.get();
             G.pso_plan_vs_fn =
@@ -6183,7 +6195,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
             G.pso_plan_blend_h = c.blend;
             G.pso_plan_layout_res_h = c.layout_res_h;
             G.pso_plan_blend_res_h = c.blend_res_h;
-            G.pso_plan_layout_res =
+            pslr533 =
                 (const void*)c.layout_res.get();
             G.pso_plan_blend_res =
                 (const void*)c.blend_res.get();
@@ -6195,20 +6207,20 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
             G.pso_plan_ds_tex =
                 (const void*)(__bridge void*)eff_in.ds_tex;
             G.pso_plan_nrtv = eff_in.nrtv;
-            G.pso_plan_replay[0] =
+            psrp533[0] =
                 (c.layout ? 1 : 0) + (c.blend ? 1 : 0);
-            G.pso_plan_replay[1] = c.layout_res ? 1 : 0;
-            G.pso_plan_replay[2] =
+            psrp533[1] = c.layout_res ? 1 : 0;
+            psrp533[2] =
                 c.layout_res ? c.eff_census[0] : 0;
-            G.pso_plan_replay[3] =
+            psrp533[3] =
                 c.layout_res ? c.eff_census[1] : 0;
-            G.pso_plan_replay[4] =
+            psrp533[4] =
                 c.layout_res ? c.eff_census[2] : 0;
-            G.pso_plan_replay[5] = 1; /* pipe_cache_hits */
-            G.pso_plan_gen = G.res_gen;
-            G.pso_gen_vb_input_gen = c.vb_input_gen;
-            G.pso_gen_rt_input_gen = c.rt_input_gen;
-            G.pso_plan_valid = true;
+            psrp533[5] = 1; /* pipe_cache_hits */
+            psgen533 = rgen533;
+            psgvb533 = c.vb_input_gen;
+            psgrt533 = c.rt_input_gen;
+            psv533 = true;
         }
         return p;
     };
