@@ -2334,3 +2334,6 @@ HARDER batch, NO IPA: eviction candidate in-place emplace, counter evictcandhot 
 
 ## Phase 767 local status (2026-12-29)
 HARDER batch, NO IPA: command log emplace_back, counter logemplacehot census. No pass removed/merged/skipped, phase229/368-766 guarded, host PASS, storage ~93.97GB/100GB, phone unproven. See build/boot/phase767_local.md.
+
+## Phase 768 local status (2026-12-29)
+HARDER batch, NO IPA: recipes path reserve+append, counter recpathhot census. No pass removed/merged/skipped, phase229/368-767 guarded, host PASS, storage ~93.97GB/100GB, phone unproven. See build/boot/phase768_local.md.

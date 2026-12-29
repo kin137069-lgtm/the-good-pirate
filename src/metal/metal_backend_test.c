@@ -5213,5 +5213,10 @@ int main(void){
  assert(ac4_metal_logemplacehot_maybe(0)==0);
  assert(ac4_metal_logemplacehot_local_nocopy(1)==1);
  assert(ac4_metal_logemplacehot_local_nocopy(0)==0);
+ /* phase768: recpathhot exact */
+ assert(ac4_metal_recpathhot_maybe(1)==1);
+ assert(ac4_metal_recpathhot_maybe(0)==0);
+ assert(ac4_metal_recpathhot_local_nocopy(1)==1);
+ assert(ac4_metal_recpathhot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

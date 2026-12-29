@@ -3678,3 +3678,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 767 local (2026-12-29) - HARDER command log emplace_back, NO IPA
 - record() push_back move-constructed every deferred Cmd into the context log (emplace_back move-constructs the same Cmd in place, identical recorded commands/order and replay verdicts) -> via header verdict. Identical verdicts/order, counter logemplacehot census part2m. No pass removed/merged/skipped, phase229/368-766 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (94), storage ~93.97GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase767_local.md.
+
+## Phase 768 local (2026-12-29) - HARDER recipes path reserve+append, NO IPA
+- recipes_path built archive_path + ".recipes" via operator+ (temporary plus strlen of suffix); reserve plus append with explicit suffix length 8 writes identical path bytes, identical empty/nonempty verdicts -> via header verdict. Identical verdicts/order, counter recpathhot census part2m. No pass removed/merged/skipped, phase229/368-767 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (96), storage ~93.97GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase768_local.md.
