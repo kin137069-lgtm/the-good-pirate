@@ -2280,3 +2280,6 @@ HARDER batch, NO IPA: wholegame sampler words resize+memcpy, counter wgsamplerwo
 
 ## Phase 749 local status (2026-12-29)
 HARDER batch, NO IPA: meta slot copy resize+memcpy, counter metaslotcopyhot census. No pass removed/merged/skipped, phase229/368-748 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase749_local.md.
+
+## Phase 750 local status (2026-12-29)
+HARDER batch, NO IPA: default state words resize+memcpy, counter defstatewordshot census. No pass removed/merged/skipped, phase229/368-749 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase750_local.md.
