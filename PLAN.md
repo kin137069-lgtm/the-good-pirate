@@ -3255,3 +3255,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 627 local (2026-12-29) - HARDER shader-load fnv decimal manual digits, NO IPA
 - shader load ran snprintf %u format machinery per shader (14194 build-all loads) for the decimal candidate filename -> manual decimal digits, byte-identical fnvdec incl 0 and UINT32_MAX. Identical verdicts/order, counter fnvdechotnc census part2i 94->96. No pass removed/merged/skipped, phase229/368-626 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase627_local.md.
+
+## Phase 628 local (2026-12-29) - HARDER vertex-desc generic key manual digits, NO IPA
+- generic vertex-descriptor fallback ran snprintf G%08x:%u per render-pipeline creation for the cache key -> manual hex+decimal key, byte-identical vd_key (n<=16) so cache hit/miss verdicts unchanged. Identical verdicts/order, counter vdkeyhotnc census part2i 96->98. No pass removed/merged/skipped, phase229/368-627 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase628_local.md.

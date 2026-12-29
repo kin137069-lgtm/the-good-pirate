@@ -3695,9 +3695,19 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             /* Generic fallback (bake / no elements forwarded):
              * float4 attributes, stride elem_count*16, stream 0. */
             uint32_t n = std::min(layout_elems, 16u);
-            char vd_buf[32];
-            snprintf(vd_buf, sizeof vd_buf, "G%08x:%u",
-                     key.vs_fnv, n);
+            char vd_buf[32]; { /*628 manual G%08x:%u key,
+             * identical bytes (n<=16, 1-2 digits)*/
+                static const char hx628[] = "0123456789abcdef";
+                uint32_t fv628 = key.vs_fnv; vd_buf[0] = 'G';
+                for (int i628 = 8; i628 >= 1; i628--) {
+                    vd_buf[i628] = hx628[fv628 & 0xfu]; fv628 >>= 4; }
+                vd_buf[9] = ':';
+                if (n >= 10) { vd_buf[10] = (char)('0' + n / 10);
+                    vd_buf[11] = (char)('0' + n % 10);
+                    vd_buf[12] = 0; }
+                else { vd_buf[10] = (char)('0' + n);
+                    vd_buf[11] = 0; } }
+            if (ac4_metal_vdkeyhot_local_nocopy(1)) st521.vdkeyhot_local_nocopy++; else st521.vdkeyhot_local_miss++; /*628*/
             std::string vd_key(vd_buf);
             auto vd_it = g562.vtx_desc_cache.find(vd_key);
             if (vd_it != g562.vtx_desc_cache.end()) {
