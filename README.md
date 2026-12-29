@@ -2026,3 +2026,6 @@ HARDER batch, NO IPA: render-target/UAV handles bulk insert, counter rtuavbulkho
 ## Phase 665 local status (2026-12-29)
 HARDER batch, NO IPA: frame percentile equal-index skip, counter framepctskiphotnc census. No pass removed/merged/skipped, phase229/368-664 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase665_local.md.
 - Hamza 2026-12-29 14:11 UTC "An ipa": private test 1.23/123 from phase665, labelled private test NOT proven working, Madeira skipped, keep every pass, guard phase229/all fixes.
+
+## Phase 666 local status (2026-12-29)
+HARDER batch, NO IPA: dc learn count order, counter dclearnorderhotnc census. No pass removed/merged/skipped, phase229/368-665 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase666_local.md.

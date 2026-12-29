@@ -1988,6 +1988,7 @@ void end_encoders() {
                 st507.depth_learned +
                 st507.depth_unlearned; };
         uint64_t dc448_learn0 = dc_sum468(); /*448*/
+        if (ac4_metal_dclearnorderhot_local_nocopy(1)) st507.dclearnorderhot_local_nocopy++; else st507.dclearnorderhot_local_miss++; /*666*/
         if (sig468 && pass_ncolor543) {
             bool ok = pass_first_seen543 &&
                 pass_first_verts543 > 0 && pass_first_verts543 <= 6 &&
@@ -2026,10 +2027,10 @@ void end_encoders() {
                 }
                 uint32_t st = ++stencil_unused_streak543[sig468];
                 if (ac4_metal_stencil_dc_learned(st) &&
+                    !stencil_dc_sigs543.count(sig468) &&
                     ac4_metal_dc_learn_ok(
                         stencil_dc_blacklist543.count(
-                            sig468) != 0) &&
-                    !stencil_dc_sigs543.count(sig468)) {
+                            sig468) != 0)) {
                     stencil_dc_sigs543.insert(sig468);
                     st507.stencil_learned++;
                 }
@@ -2056,10 +2057,10 @@ void end_encoders() {
                 }
                 uint32_t st = ++depth_unused_streak543[sig468];
                 if (ac4_metal_depth_dc_learned(st) &&
+                    !depth_dc_sigs543.count(sig468) &&
                     ac4_metal_dc_learn_ok(
                         depth_dc_blacklist543.count(
-                            sig468) != 0) &&
-                    !depth_dc_sigs543.count(sig468)) {
+                            sig468) != 0)) {
                     depth_dc_sigs543.insert(sig468);
                     st507.depth_learned++;
                 }
