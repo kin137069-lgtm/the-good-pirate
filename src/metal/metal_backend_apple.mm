@@ -14904,11 +14904,16 @@ void ac4_metal_memory_pressure(int level) {
               w655++; }
       }
       ovf496.resize(w655); }
+    /* phase661: pending_maps.count hash per large-staging res
+     * even when no map is pending -> emptiness hoisted once,
+     * count only when pending maps exist; identical frees. */
+    bool pend_empty661 = g564.pending_maps.empty();
+    if (ac4_metal_presspendhot_local_nocopy(1)) st524.presspendhot_local_nocopy++; else st524.presspendhot_local_miss++;
     for (auto &kv : g564.res) {
         ResPtr &r = kv.second;
         size_t stag478 = r ? r->map_staging.capacity() : 0; /*478*/
         if (r && stag478 > (256u << 10) &&
-            !g564.pending_maps.count(kv.first)) {
+            (pend_empty661 || !g564.pending_maps.count(kv.first))) {
             freed += stag478;
             std::vector<uint8_t>().swap(r->map_staging);
         }

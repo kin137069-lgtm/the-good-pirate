@@ -2010,3 +2010,6 @@ HARDER batch, NO IPA: fault same-key+keys fill single pass, counter faultkeyfill
 
 ## Phase 660 local status (2026-12-29)
 HARDER batch, NO IPA: present tex_of single lookup, counter prestexhotnc census. No pass removed/merged/skipped, phase229/368-659 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase660_local.md.
+
+## Phase 661 local status (2026-12-29)
+HARDER batch, NO IPA: memory-pressure pending-empty hoist, counter presspendhotnc census. No pass removed/merged/skipped, phase229/368-660 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase661_local.md.

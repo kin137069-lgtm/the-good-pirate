@@ -4670,5 +4670,10 @@ int main(void){
  assert(ac4_metal_pres_swap_authoritative(1,0)==0);
  assert(ac4_metal_pres_swap_authoritative(0,1)==0);
  assert(ac4_metal_prestexhot_local_nocopy(1)==1);
+ /* phase661: presspendhot exact */
+ assert(ac4_metal_press_staging_free(1,1)==1);
+ assert(ac4_metal_press_staging_free(0,0)==1);
+ assert(ac4_metal_press_staging_free(0,1)==0);
+ assert(ac4_metal_presspendhot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
