@@ -4265,6 +4265,7 @@ bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
         g549.stats.effclrhot_local_nocopy++;
     else g549.stats.effclrhot_local_miss++;
     auto &st522 = g549.stats; /* phase522 */
+    if (ac4_metal_effclrcounthot_local_nocopy(1)) st522.effclrcounthot_local_nocopy++; else st522.effclrcounthot_local_miss++; /*673*/
     if (g549.clear_rtv.empty() && g549.clear_dsv.empty()) return false;
     /* phase397: identical handles + clear/res gens =
      * identical verdict (see header); skip key scan. */
@@ -4286,16 +4287,18 @@ bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
             Res *r = find_res_raw(e.rtv[i]); /* phase431 */
             if (!r) complete = false;
             /* phase529: empty map count is exactly 0. */
-            if (!g549.clear_rtv.empty() && g549.clear_rtv.count(
+            if (ac4_metal_eff_clear_count_needed(hit ? 1 : 0) &&
+                !g549.clear_rtv.empty() && g549.clear_rtv.count(
                     clear_key_of_res(e.rtv[i], r)))
-                hit = true;
+                hit = true; /*673*/
         }
     if (e.dsv) {
         Res *r = find_res_raw(e.dsv); /* phase431 */
         if (!r) complete = false;
-        if (!g549.clear_dsv.empty() &&
+        if (ac4_metal_eff_clear_count_needed(hit ? 1 : 0) &&
+            !g549.clear_dsv.empty() &&
             g549.clear_dsv.count(clear_key_of_res(e.dsv, r)))
-            hit = true; /* phase529 empty=0 */
+            hit = true; /* phase529 empty=0, 673 */
     }
     if (complete) {
         for (int i = 0; i < 8; i++)

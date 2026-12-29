@@ -4733,5 +4733,10 @@ int main(void){
  assert(ac4_metal_grey_fill_total(31)==16);
  assert(ac4_metal_grey_fill_total(1048576)==1048576);
  assert(ac4_metal_greyfillhot_local_nocopy(1)==1);
+ /* phase673: effclrcounthot exact */
+ assert(ac4_metal_eff_clear_count_needed(0)==1);
+ assert(ac4_metal_eff_clear_count_needed(1)==0);
+ assert(ac4_metal_eff_clear_count_needed(2)==0);
+ assert(ac4_metal_effclrcounthot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

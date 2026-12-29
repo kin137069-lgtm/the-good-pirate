@@ -2049,3 +2049,6 @@ HARDER batch, NO IPA: IB span scan isz hoist, counter ibscanhotnc census. No pas
 
 ## Phase 672 local status (2026-12-29)
 HARDER batch, NO IPA: ASTC grey placeholder doubling fill, counter greyfillhotnc census. No pass removed/merged/skipped, phase229/368-671 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase672_local.md.
+
+## Phase 673 local status (2026-12-29)
+HARDER batch, NO IPA: effective-clear count skip after hit, counter effclrcounthotnc census. No pass removed/merged/skipped, phase229/368-672 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase673_local.md.

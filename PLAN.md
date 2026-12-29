@@ -3393,3 +3393,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 672 local (2026-12-29) - HARDER ASTC grey placeholder doubling fill, NO IPA
 - ASTC grey placeholder fill memcpy-ed the 16-byte block one block at a time over up to ~1MB row chunks -> seed 16 bytes then doubling memcpy capped at the exact old 16-byte-multiple total, identical buffer bytes. Identical verdicts/order, counter greyfillhotnc census part2j 112->114. No pass removed/merged/skipped, phase229/368-671 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase672_local.md.
+
+## Phase 673 local (2026-12-29) - HARDER effective-clear count skip after hit, NO IPA
+- eff_has_pending_clear ran clear_rtv/clear_dsv count hash lookups for remaining attachments even after hit was already true -> count only while no hit yet, find_res/complete tracking unchanged, identical hit/complete/cache verdicts. Identical verdicts/order, counter effclrcounthotnc census part2j 114->116. No pass removed/merged/skipped, phase229/368-672 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase673_local.md.
