@@ -3277,6 +3277,13 @@ int main(void){
  assert(ac4_metal_pso_res_cached(7,8)==0);
  assert(ac4_metal_pso_res_cached(0,7)==0);
  assert(ac4_metal_pso_res_cached(7,0)==0);
+ /* phase407 eff-plan generation shortcut */
+ assert(ac4_metal_eff_gen_hit(1,1,1,7,7)==1);
+ assert(ac4_metal_eff_gen_hit(0,1,1,7,7)==0);
+ assert(ac4_metal_eff_gen_hit(1,0,1,7,7)==0);
+ assert(ac4_metal_eff_gen_hit(1,1,0,7,7)==0);
+ assert(ac4_metal_eff_gen_hit(1,1,1,7,8)==0);
+ assert(ac4_metal_eff_gen_hit(1,1,1,0,0)==1);
  /* phase382 bind-plan generation shortcut hit */
  assert(ac4_metal_bp_gen_hit(1,1,1,1,7,7)==1);
  assert(ac4_metal_bp_gen_hit(0,1,1,1,7,7)==0);

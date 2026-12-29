@@ -245,6 +245,9 @@ struct Ctx {
      * input change in replay (sole CT_BLEND/CT_DEPTH/
      * CT_RASTER/CT_VP/CT_SC assignment sites). */
     uint64_t fx_input_gen = 0;
+    /* phase407: bumps only on an actual rtv/nrtv/dsv
+     * change in replay (sole CT_RT/CT_RT_UAV sites). */
+    uint64_t rt_input_gen = 0;
     Ac4MetalHandle shader[6] = {};
     CbBind cb[6][14];
     Ac4MetalHandle srv[6][64] = {}, sampler[6][16] = {};
@@ -662,6 +665,9 @@ struct Global {
     uint64_t eff_plan_replay[2] = {};
     uint64_t eff_plan_gen = 0;
     bool eff_plan_valid = false;
+    /* phase407: rt_input_gen of the eff snapshot
+     * (cleared via eff_plan_valid). */
+    uint64_t eff_gen_input_gen = 0;
     /* phase388: last CS main-bind-loops snapshot (see
      * header). Live compute encoder only (cleared in
      * end_encoders with cc_valid). Tex/buf/sampler
@@ -2988,14 +2994,24 @@ EffRT effective_rt(Ctx &c) {
      * tex re-read from the held Res/owner fields (no
      * ResPtr copies, no pixelFormat calls on a hit). */
     { uint32_t nrtv387 = std::min(c.nrtv, 8u);
-      bool same387 = G.eff_plan_valid &&
+      /* phase407: identical ctx/rt-gen/res-gen =
+       * identical targets+cache+tex (see header);
+       * skip the 8+9-slot compare. */
+      bool eff_gen_hit = ac4_metal_eff_gen_hit(
+          G.eff_plan_valid,
+          G.eff_plan_ctx_uid == c.ctx_uid,
+          G.eff_gen_input_gen == c.rt_input_gen,
+          G.eff_plan_gen, G.res_gen);
+      if (eff_gen_hit) G.stats.eff_gen_skip++;
+      else G.stats.eff_gen_miss++;
+      bool same387 = eff_gen_hit || (G.eff_plan_valid &&
           G.eff_plan_ctx_uid == c.ctx_uid &&
           G.eff_plan_nrtv == nrtv387 &&
-          G.eff_plan_dsv == c.dsv;
-      if (same387) for (int i = 0; i < 8; i++)
+          G.eff_plan_dsv == c.dsv);
+      if (!eff_gen_hit && same387) for (int i = 0; i < 8; i++)
           if (G.eff_plan_rtv[i] != c.rtv[i]) {
               same387 = false; break; }
-      if (same387) for (int i = 0; i < 9; i++) {
+      if (!eff_gen_hit && same387) for (int i = 0; i < 9; i++) {
           Ac4MetalHandle h387 = i < 8
               ? (i < (int)nrtv387 ? c.rtv[i] : 0) : c.dsv;
           if (!h387) continue;
@@ -3021,6 +3037,9 @@ EffRT effective_rt(Ctx &c) {
       if (ac4_metal_eff_plan_hit(G.eff_plan_valid, same387,
               G.eff_plan_gen, G.res_gen)) {
           G.stats.eff_plan_skip++;
+          /* phase407: inputs proven identical; refresh
+           * identity so the next draw gen-hits. */
+          G.eff_gen_input_gen = c.rt_input_gen;
           G.stats.rt_res_cache_hits += G.eff_plan_replay[0];
           G.stats.eff_tex_reuse += G.eff_plan_replay[1];
           EffRT e; e.nrtv = G.eff_plan_nrtv;
@@ -3091,6 +3110,7 @@ EffRT effective_rt(Ctx &c) {
             G.eff_plan_replay[1] =
                 (e.nrtv || e.dsv) ? 1 : 0;
             G.eff_plan_gen = G.res_gen;
+            G.eff_gen_input_gen = c.rt_input_gen;
             G.eff_plan_valid = true;
         } else G.eff_plan_valid = false;
     } else G.eff_plan_valid = false;
@@ -8492,6 +8512,7 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
             if (c.rtv[i] != (i < cmd.hs.size() ? cmd.hs[i] : 0))
                 same = false;
         if (same) { G.stats.om_dedup++; break; }
+        c.rt_input_gen++; /* phase407 */
         c.nrtv = nn;
         for (uint32_t i = 0; i < 8; i++) c.rtv[i] = i < cmd.hs.size() ? cmd.hs[i] : 0;
         c.dsv = nd; break; }
@@ -8576,6 +8597,18 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
         break;
     case CT_RT_UAV: {
         if (!cmd.a[3]) { /* not KEEP_RENDER_TARGETS */
+            /* phase407: bump only on an actual change. */
+            { uint32_t nn407 =
+                  std::min<uint32_t>(cmd.a[0], 8);
+              Ac4MetalHandle nd407 =
+                  cmd.hs.size() > 8 ? cmd.hs[8] : 0;
+              bool ch407 = nn407 != c.nrtv ||
+                  nd407 != c.dsv;
+              for (uint32_t i = 0; !ch407 && i < 8; i++)
+                  if (c.rtv[i] !=
+                      (i < cmd.hs.size() ? cmd.hs[i] : 0))
+                      ch407 = true;
+              if (ch407) c.rt_input_gen++; }
             c.nrtv = std::min<uint32_t>(cmd.a[0], 8);
             for (uint32_t i = 0; i < 8; i++)
                 c.rtv[i] = i < cmd.hs.size() ? cmd.hs[i] : 0;

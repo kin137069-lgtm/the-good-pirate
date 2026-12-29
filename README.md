@@ -1240,3 +1240,6 @@ Keep the passes, speed them up (local only after phase400 test 1.21): UAV-plan g
 
 ## Phase 406 local status (2026-12-29)
 Keep the passes, speed them up (local only after phase400 test 1.21): PSO layout/blend Res no-copy (layout+blend cached_res by-value shared_ptr copies per PSO-plan miss -> slot referenced in place on exact cache hit, miss exact prior cached_res in a local, counter psores). No pass removed, phase229/390-405 guarded, zero undos stay undone, host PASS incl 5 asserts, storage ~93.26GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase406_local.md.
+
+## Phase 407 local status (2026-12-29)
+Keep the passes, speed them up (local only after phase400 test 1.21): eff-plan generation shortcut (8 RTV + 9 rt-cache slots re-compared per draw -> ctx uid + rt_input_gen bumped only on actual CT_RT/CT_RT_UAV target change + res_gen, mismatch exact prior compare, counter effgen). Tasked as 406, parallel 406 landed, renumbered. No pass removed, phase229/390-406 guarded, zero undos stay undone, host PASS incl 6 asserts, storage ~93.26GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase407_local.md.

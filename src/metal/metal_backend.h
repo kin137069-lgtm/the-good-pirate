@@ -1462,6 +1462,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase406: PSO layout/blend Res no-copy */
                  uint64_t pso_res_nocopy,
                           pso_res_miss;
+                 /* phase407: eff-plan generation shortcut */
+                 uint64_t eff_gen_skip,
+                          eff_gen_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5439,6 +5442,29 @@ static inline int ac4_metal_uav_gen_hit(
         int ps_same,uint64_t cached_res_gen,
         uint64_t res_gen){
     return bp_hit&&valid&&uid_same&&gen_same&&ps_same&&
+           cached_res_gen==res_gen; }
+/* phase407: eff-plan generation shortcut. The
+ * phase387 plan re-compared 8 RTV handles + 9 rt-cache
+ * slots (handle/Res/owner/derived-tex identity) on
+ * every draw although rtv/nrtv/dsv mutate only in
+ * replay CT_RT (deduped identical = no write) and
+ * CT_RT_UAV non-KEEP (grep-proven sole assignment
+ * sites), where every actual change now bumps
+ * rt_input_gen, and clear-state mints a fresh ctx
+ * uid. The rt Res/owner cache fills only in
+ * rt_tex_of for the bound handle and clears only on
+ * release/replace, both res_gen bumps; Res->tex is
+ * written only on a fresh Res in a create fn before
+ * registration, and replacing a registered handle
+ * bumps res_gen (note_res_replace). Same ctx uid +
+ * rt_input_gen + res_gen = identical snapshot inputs,
+ * compare skipped, phase387 hit exact. Any mismatch
+ * runs the exact prior compare, and an exact hit or
+ * fill refreshes the recorded identity. */
+static inline int ac4_metal_eff_gen_hit(
+        int valid,int uid_same,int gen_same,
+        uint64_t cached_res_gen,uint64_t res_gen){
+    return valid&&uid_same&&gen_same&&
            cached_res_gen==res_gen; }
 /* phase406: PSO layout/blend Res no-copy.
  * pipeline_for_ctx resolved layout+blend via
