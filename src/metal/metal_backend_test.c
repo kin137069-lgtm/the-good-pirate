@@ -3540,5 +3540,10 @@ int main(void){
  assert(ac4_metal_sc19_res_nocopy(1)==1);
  assert(ac4_metal_sc19_res_nocopy(0)==0);
  assert(ac4_metal_sc19_res_nocopy(2)==1);
+ /* phase440: OM UAV bind 1-resolve exact
+  * (raw Res+owner, null = miss/fallback) */
+ assert(ac4_metal_om_uav_bind_nocopy(1)==1);
+ assert(ac4_metal_om_uav_bind_nocopy(0)==0);
+ assert(ac4_metal_om_uav_bind_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

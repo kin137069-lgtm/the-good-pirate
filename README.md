@@ -1339,3 +1339,6 @@ Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixe
 
 ## Phase 439 local status (2026-12-29)
 Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): sc19 raster Res raw read (plan-miss raster ResPtr copy only to read raster.scissor -> slot in place / find_res_raw, identical identity, null exact, counter sc19nc part2d; tasked 438, parallel 438 landed identical work, renumbered, none swept). No pass removed, phase229/368-438 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.42GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase439_local.md.
+
+## Phase 440 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): OM UAV bind single resolve (tex_of+buf_of+buf_view_offset up to 4 hash finds/slot -> one phase437 raw Res+owner resolve deriving t/b/boff exact, owner-view exact prior, counter omuavbindnc part2d; parallel cgen hunks left unswept). No pass removed, phase229/368-439 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.42GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase440_local.md.

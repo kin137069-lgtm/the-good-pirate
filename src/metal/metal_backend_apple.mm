@@ -4154,6 +4154,45 @@ bool om_uav_res_of(Ctx &c, int slot,
     return ac4_metal_uav_cache_usable(
         h, uo && uo->kind == RK_VIEW) != 0;
 }
+/* phase440: t+b+boff from one raw resolve (see
+ * header); unusable exact prior recursion. */
+void om_uav_tex_buf(Ctx &c, int slot,
+                    __strong id<MTLTexture> &t,
+                    __strong id<MTLBuffer> &b,
+                    NSUInteger &boff) {
+    t = nil; b = nil; boff = 0;
+    Ac4MetalHandle h = c.om_uav[slot];
+    if (!h) return;
+    Res *ur, *uo;
+    if (!om_uav_res_of(c, slot, ur, uo)) {
+        G.stats.om_uav_bind_miss++;
+        t = tex_of(h); b = buf_of(h);
+        if (b) boff = buf_view_offset(h, b);
+        return;
+    }
+    if (ac4_metal_om_uav_bind_nocopy(ur != nullptr))
+        G.stats.om_uav_bind_nocopy++;
+    else G.stats.om_uav_bind_miss++;
+    if (ur) t = ur->kind == RK_VIEW
+        ? (ur->tex ? ur->tex : (uo ? uo->tex : nil)) : ur->tex;
+    if (uo) b = uo->buf;
+    if (b && ur && ur->kind == RK_VIEW &&
+        ur->vdesc.dimension == 1) {
+        uint32_t stride = (uo && uo->bdesc.stride)
+            ? uo->bdesc.stride
+            : bpp_for_mtl(ur->mtl_format);
+        uint64_t guest = (uo && uo->bdesc.byte_width)
+            ? std::min<uint64_t>(uo->bdesc.byte_width,
+                                 b.length)
+            : (uint64_t)b.length;
+        uint64_t voff = (uint64_t)ur->vdesc.a * stride;
+        if (voff >= guest) {
+            logf_throttled(
+                    "buffer view offset oob, bind 0",
+                    ur->vdesc.a, stride);
+        } else boff = (NSUInteger)voff;
+    }
+}
 id<MTLTexture> om_uav_tex_of(Ctx &c, int slot) {
     if (slot < 0 || slot >= 64) return nil;
     Ac4MetalHandle h = c.om_uav[slot];
@@ -5151,12 +5190,13 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             !(slot < 7 && (psh->slot_buf_mask & (1u << (24 + slot)))))
             continue;
         Ac4MetalHandle h = c.om_uav[slot];
-        id<MTLTexture> t = h ? tex_of(h) : nil;
-        id<MTLBuffer> b = h ? buf_of(h) : nil;
+        id<MTLTexture> t; id<MTLBuffer> b;
+        NSUInteger boff440;
+        om_uav_tex_buf(c, slot, t, b, boff440); /* phase440 */
         if (t) { note_tex_read(t);
             bc_set_tex(enc, false, t, (NSUInteger)(16 + slot)); }
         if (b && 24+slot<31) bc_set_buf(enc, false, b,
-            buf_view_offset(h, b), (NSUInteger)(24 + slot));
+            boff440, (NSUInteger)(24 + slot));
         /* Round2: declared-but-unbound/wrong-kind PS UAV gets
          * placeholder (was stale encoder binding). Class
          * placeholders below overwrite typed classes. */

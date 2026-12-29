@@ -1574,6 +1574,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase439: sc19 raster Res raw */
                  uint64_t sc19_res_nocopy,
                           sc19_res_miss;
+                 /* phase440: OM UAV bind 1-resolve */
+                 uint64_t om_uav_bind_nocopy,
+                          om_uav_bind_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5983,6 +5986,25 @@ static inline int ac4_metal_clr_om_res_nocopy(
  * null stays null, sc19 verdict/plan fill exact
  * prior, phase398 plan itself untouched. */
 static inline int ac4_metal_sc19_res_nocopy(
+        int has_res){
+    return has_res != 0; }
+/* phase440: OM UAV bind single resolve, no
+ * ResPtr copy. The PS OM-UAV bind loop (uav-plan
+ * miss, per declared slot) ran tex_of + buf_of +
+ * buf_view_offset: up to 4 G.res hash finds/slot
+ * (view recursion in each), although phase437
+ * om_uav_res_of resolves Res+owner raw in <=2
+ * finds and t/b/boff derive from those fields
+ * in-call under g_mu exactly as cs_uav_tex_buf
+ * (phase422) does for CS. Usable (owner not a
+ * view): t = view tex else owner tex, b = owner
+ * buf, boff = phase127 view offset vs guest len
+ * from owner byte_width. Unusable (owner itself
+ * a view): exact prior tex_of/buf_of/
+ * buf_view_offset recursion. Fresh resolve every
+ * call, phase391 OM UAV cache undo NOT revived,
+ * binds/placeholders exact prior. */
+static inline int ac4_metal_om_uav_bind_nocopy(
         int has_res){
     return has_res != 0; }
 static inline int ac4_metal_pso_gen_hit(
