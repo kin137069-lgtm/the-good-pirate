@@ -3471,3 +3471,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 698 local (2026-12-29) - HARDER dc streak try_emplace increment, NO IPA
 - stencil/depth unused-streak increment used operator[] (hash walk + default-construct then pre-increment in place) per unused pass -> try_emplace(sig,0) constructs only when absent, next value via header helper, same stored streak/learn verdicts and phase229 contract. Identical verdicts/order, counter streakinchotnc census. No pass removed/merged/skipped, phase229/368-697 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.90GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase698_local.md.
+
+## Phase 699 local (2026-12-29) - HARDER dc sig erase empty-skip, NO IPA
+- color/stencil/depth DontCare unlearn ran sig-set erase hash lookup per contradiction/used pass even when the learned set was empty (empty erase exactly 0, no blacklist) -> empty check first via header verdict at all 3 erase sites, identical unlearn/blacklist/streak verdicts and phase229 contract. Identical verdicts/order, counter dcerasehotnc census part2k. No pass removed/merged/skipped, phase229/368-698 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase699_local.md.

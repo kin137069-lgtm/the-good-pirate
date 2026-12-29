@@ -2127,3 +2127,6 @@ HARDER batch, NO IPA: cb-done ahead empty erase skip, counter cbdonehotnc census
 
 ## Phase 698 local status (2026-12-29)
 HARDER batch, NO IPA: dc streak try_emplace increment (stencil+depth), counter streakinchotnc census. No pass removed/merged/skipped, phase229/368-697 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase698_local.md.
+
+## Phase 699 local status (2026-12-29)
+HARDER batch, NO IPA: dc sig erase empty-skip, counter dcerasehotnc census. No pass removed/merged/skipped, phase229/368-698 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase699_local.md.

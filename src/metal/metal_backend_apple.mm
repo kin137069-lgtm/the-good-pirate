@@ -2004,7 +2004,7 @@ void end_encoders() {
                 dc_sigs543.insert(sig468);
                 st507.dc_learned++;
             } else if (!ok && pass_first_seen543 &&
-                       dc_sigs543.erase(sig468)) {
+                       (if (ac4_metal_dcerasehot_local_nocopy(1)) st507.dcerasehot_local_nocopy++; else st507.dcerasehot_local_miss++; ac4_metal_dc_erase_maybe(dc_sigs543.empty() ? 1 : 0) && dc_sigs543.erase(sig468))) { /*699*/
                 /* phase229: contradiction after apply = proven
                  * wrong frame; blacklist, never relearn. */
                 if (dc_blacklist543.size() > 4096)
@@ -2016,7 +2016,7 @@ void end_encoders() {
         /* 1.00 stencil-unused sig learning (x2, see header). */
         if (ac4_metal_dc_sig_ok(sig468) && pass_has_stencil543) { /*689*/
             if (pass_stencil_used543) {
-                if (stencil_dc_sigs543.erase(sig468)) {
+                if (if (ac4_metal_dcerasehot_local_nocopy(1)) st507.dcerasehot_local_nocopy++; else st507.dcerasehot_local_miss++; ac4_metal_dc_erase_maybe(stencil_dc_sigs543.empty() ? 1 : 0) && stencil_dc_sigs543.erase(sig468)) { /*699*/
                     if (stencil_dc_blacklist543.size() > 4096)
                         stencil_dc_blacklist543.clear();
                     stencil_dc_blacklist543.insert(sig468);
@@ -2047,7 +2047,7 @@ void end_encoders() {
          * phase229 contract). */
         if (ac4_metal_dc_sig_ok(sig468) && pass_has_ds543 && draws468) { /*689*/
             if (pass_depth_used543) {
-                if (depth_dc_sigs543.erase(sig468)) {
+                if (if (ac4_metal_dcerasehot_local_nocopy(1)) st507.dcerasehot_local_nocopy++; else st507.dcerasehot_local_miss++; ac4_metal_dc_erase_maybe(depth_dc_sigs543.empty() ? 1 : 0) && depth_dc_sigs543.erase(sig468)) { /*699*/
                     if (depth_dc_blacklist543.size() > 4096)
                         depth_dc_blacklist543.clear();
                     depth_dc_blacklist543.insert(sig468);
