@@ -3690,3 +3690,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 771 local (2026-12-29) - HARDER bake sidecar path reserve+append, NO IPA
 - bake built archive_path + ".count" via operator+ (temporary plus strlen of suffix); reserve plus append with explicit suffix length 6 writes identical path bytes, identical bake verdicts -> via header verdict. Identical verdicts/order, counter sidecarpathhot census part2m. No pass removed/merged/skipped, phase229/368-770 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (102), storage ~93.97GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase771_local.md.
+
+## Phase 772 local (2026-12-29) - HARDER bake log path reserve+append, NO IPA
+- bake log built bake_dir606 + "/ac4-bake.log" via operator+ (temporary plus strlen of suffix); reserve plus append with explicit suffix length 13 writes identical path bytes, identical bake-log verdicts -> via header verdict. Identical verdicts/order, counter bakelogpathhot census part2m. No pass removed/merged/skipped, phase229/368-771 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (104), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase772_local.md.
