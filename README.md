@@ -1569,3 +1569,6 @@ HARDER batch, NO IPA: prebuild-recipes remaining hot locals, counter prebuildhot
 
 ## Phase 515 local status (2026-12-29)
 HARDER batch, NO IPA: create-view hot locals, counter viewcreatehotnc part2f. No pass removed/merged/skipped, phase229/368-514 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase515_local.md.
+
+## Phase 516 local status (2026-12-29)
+HARDER batch, NO IPA: create-texture2d-subs/buffer hot locals, counter texcreatehotnc part2f. No pass removed/merged/skipped, phase229/368-515 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase516_local.md.

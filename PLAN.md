@@ -2913,3 +2913,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 515 local (2026-12-29) - HARDER create-view hot locals, NO IPA
 - create_view G.stats x12 re-walks per view create outside phase463 scope, no handler/lambda in scope -> locals once, identical verdicts/order, counter viewcreatehotnc part2f 82->84. No pass removed/merged/skipped, phase229/368-514 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase515_local.md.
+
+## Phase 516 local (2026-12-29) - HARDER create-texture2d-subs/buffer hot locals, NO IPA
+- create-texture2d-subs/buffer hot locals G.stats x36 re-walks -> st516 ref once per fn, no handler capture, identical verdicts/order, counter texcreatehotnc part2f 84->86. No pass removed/merged/skipped, phase229/368-515 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase516_local.md.

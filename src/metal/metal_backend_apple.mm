@@ -10822,6 +10822,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
 }
 void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
                              const void *init, size_t init_bytes) {
+    auto &st516 = G.stats; /* phase516 */
     AC4_LOCK(); if (!G.inited || !d) return;
     auto r = std::make_shared<Res>(); r->kind = RK_BUFFER; r->bdesc = *d;
     r->uid = ++G.next_res_uid; /* phase105 */
@@ -10843,16 +10844,16 @@ void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
      * over cap; OOB guard skips far fetch now. */
     alloc = bytes + ac4_metal_buf_pad(bf465);
     if (bf465 & 0x8f) {
-        G.stats.pad_trim_buffers++;
-        G.stats.pad_trim_saved_kb += 60; }
+        st516.pad_trim_buffers++;
+        st516.pad_trim_saved_kb += 60; }
     @try { r->buf = [G.device newBufferWithLength:alloc options:MTLResourceStorageModeShared]; }
     @catch(NSException*e){ fprintf(stderr,"[metal] buffer exception %s\n",e.reason?e.reason.UTF8String:"?"); r->buf=nil; }
     /* phase465: buf/contents once, contents read
      * only on a branch that writes (exact prior). */
     id<MTLBuffer> buf465 = r->buf;
     if (ac4_metal_create_rest_local_nocopy(buf465 != nil))
-        G.stats.create_rest_local_nocopy++;
-    else G.stats.create_rest_local_miss++;
+        st516.create_rest_local_nocopy++;
+    else st516.create_rest_local_miss++;
     void *bc465 = nullptr;
     if (buf465 && alloc > bytes) {
         bc465 = buf465.contents;
@@ -10863,7 +10864,7 @@ void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
     if (buf465 && init && init_bytes > (size_t)buf465.length)
         logf_throttled("buffer init truncated", h, bw465);
     r->alloc_bytes = alloc; /* round7 */
-    note_res_replace(h, r); G.res[h] = r; G.stats.buffers++;
+    note_res_replace(h, r); G.res[h] = r; st516.buffers++;
 }
 /* Round18 BC/format/misc create census (2D/1D/3D shared). */
 static void count_tex_format18(const Ac4Tex2DDesc *d,
@@ -10896,6 +10897,10 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                                      const Ac4Tex2DDesc *d,
                                      const Ac4TexSubInit *subs,
                                      uint32_t nsubs) {
+    auto &st516 = G.stats; /* phase516 */
+    if (ac4_metal_texcreatehot_local_nocopy(d != nullptr))
+        st516.texcreatehot_local_nocopy++;
+    else st516.texcreatehot_local_miss++;
     AC4_LOCK(); if (!G.inited || !d) return;
     auto r = std::make_shared<Res>(); r->kind = RK_TEXTURE; r->tdesc = *d;
     int astc = 0;
@@ -10925,19 +10930,19 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
             r->mtl_format = d->astc_mtl_format_override;
             astc = 0;
         } else {
-            G.stats.astc_upload_rejects++;
+            st516.astc_upload_rejects++;
             astc = 1;
             logf_throttled("astc override reject, placeholder",
                            d->astc_mtl_format_override, h);
         }
     }
     r->astc_placeholder = astc != 0;
-    if (r->astc_placeholder) G.stats.astc_placeholders++;
+    if (r->astc_placeholder) st516.astc_placeholders++;
     if (d->format==72||d->format==75||d->format==78||d->format==99)
-        G.stats.srgb_bc_creates++; /* round18: ASTC sRGB now */
+        st516.srgb_bc_creates++; /* round18: ASTC sRGB now */
     count_tex_format18(d, r->mtl_format);
     if ((d->misc & 0x4) && d->array_size >= 6)
-        G.stats.tex_cube_creates++;
+        st516.tex_cube_creates++;
     if (!r->mtl_format) {
         logf_throttled("unknown DXGI format -> BGRA8", d->format, h);
         r->mtl_format = AC4_MTL_BGRA8_UNORM;
@@ -11016,14 +11021,14 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
               add118,
               (uint64_t)G.cfg.texture_budget_mb << 20);
           if (bw != want) { want = bw;
-              G.stats.tex_budget_downgrades++; }
+              st516.tex_budget_downgrades++; }
       }
       if (want && !(d->bind_flags & 0x60) && (w > 512 || ht > 512) &&
           (astc_upload_valid || astc) && gm > want && nsubs >= gm) {
           mip_drop = want;
           for (uint32_t i = 0; i < mip_drop; i++) {
               w = std::max(1u, w / 2); ht = std::max(1u, ht / 2); }
-          G.stats.tex_mip_dropped++;
+          st516.tex_mip_dropped++;
           if (astc_upload_valid) {
               uint64_t kept = 0;
               for (uint32_t s2 = 0; s2 < nsubs; s2++)
@@ -11071,7 +11076,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
             while (w > 256 || ht > 256) { w = std::max(1u, w/2);
                                           ht = std::max(1u, ht/2); }
             budget_downgrade = true;
-            G.stats.tex_budget_downgrades++;
+            st516.tex_budget_downgrades++;
             logf_throttled("texture downgraded memory budget", h,
                            (uint32_t)(G.tex_resident_bytes >> 20));
         }
@@ -11088,7 +11093,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     uint32_t samples = (d->sample_count == 2 || d->sample_count == 4)
                      ? d->sample_count : 1;
     if (samples > 1 && G.cfg.effects_quality == 0) {
-        samples = 1; G.stats.msaa_downgraded_fx++;
+        samples = 1; st516.msaa_downgraded_fx++;
     }
     /* Phase90: MSAA-off alone at fx0, one quality piece only.
      * Guest display stays proven 1152x648 scale60, tex1 stays;
@@ -11113,8 +11118,8 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                                        : MTLTextureType2D;
     td.textureType = td_ty462;
     if (ac4_metal_tex_create_local_nocopy(td != nil))
-        G.stats.tex_create_local_nocopy++;
-    else G.stats.tex_create_local_miss++;
+        st516.tex_create_local_nocopy++;
+    else st516.tex_create_local_miss++;
     bool depth462 = is_depth_fmt(r->mtl_format);
     td.pixelFormat = (MTLPixelFormat)normalize_ds_fmt(r->mtl_format);
     td.width = w; td.height = ht;
@@ -11151,7 +11156,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
      * keep shared exact prior (Map/Update/replaceRegion). */
     bool rt_private = (d->bind_flags & 0xa0) && !d->cpu_access &&
                       !astc && !astc_upload_valid;
-    if (rt_private) G.stats.rt_private++;
+    if (rt_private) st516.rt_private++;
     MTLStorageMode td_storage462 = (depth462 || samples > 1 ||
                       rt_private)
                    ? MTLStorageModePrivate : MTLStorageModeShared;
@@ -11248,8 +11253,8 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
               samples > 1 ? 1 : mips, slices18,
               samples, bpp_for_mtl(r->mtl_format)); }
     if (astc_upload_valid && !r->tex) {
-        G.stats.astc_upload_rejects++;
-        G.stats.astc_placeholders++;
+        st516.astc_upload_rejects++;
+        st516.astc_placeholders++;
         r->astc_placeholder = true;
         astc_upload_valid = false;
         logf_throttled("astc texture creation failed", h,
@@ -11310,7 +11315,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                 }
             }
         }
-        if (filled) G.stats.astc_ph_filled++;
+        if (filled) st516.astc_ph_filled++;
         else logf_throttled("astc placeholder grey fill skipped",
                             h, r->mtl_format);
     }
@@ -11320,14 +11325,14 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     if (r->tex) {
         switch (ac4_metal_tex_create_class(d->bind_flags,
                 d->usage, d->cpu_access)) {
-        case 1: G.stats.tex_create_rt_ds++;
-            G.stats.tex_create_rt_ds_bytes += r->tex_bytes; break;
-        case 2: G.stats.tex_create_dynamic++; break;
-        default: G.stats.tex_create_sampled++;
-            G.stats.tex_create_sampled_bytes += r->tex_bytes;
+        case 1: st516.tex_create_rt_ds++;
+            st516.tex_create_rt_ds_bytes += r->tex_bytes; break;
+        case 2: st516.tex_create_dynamic++; break;
+        default: st516.tex_create_sampled++;
+            st516.tex_create_sampled_bytes += r->tex_bytes;
             if (td_mips462 > 1)
-                G.stats.tex_mipchain_sampled++;
-            else G.stats.tex_single_mip_sampled++;
+                st516.tex_mipchain_sampled++;
+            else st516.tex_single_mip_sampled++;
             break; }
     }
     if (r->tex) G.tex_resident_bytes += r->tex_bytes; /* round18 */
@@ -11338,7 +11343,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                        (uint32_t)(ac4_metal_budget_resident(
                            G.tex_resident_bytes, G.wg_cache_bytes) >> 20),
                        G.cfg.texture_budget_mb); /* phase118 */
-    note_res_replace(h, r); G.res[h] = r; G.stats.textures++;
+    note_res_replace(h, r); G.res[h] = r; st516.textures++;
     /* Phase 30/39: upload every D3D11 subresource to its mip/slice.
      * BC placeholders counted + skipped; validated ASTC override
      * subs upload per mip/slice via replaceRegion below and are
@@ -11353,7 +11358,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                        : (uint32_t)td_al462;
     for (uint32_t sub = 0; sub < nsubs && !wg_adopted_tex; sub++) {
         if (!subs || !subs[sub].data || !subs[sub].bytes) continue;
-        G.stats.tex_init_subs++; G.stats.tex_init_bytes += subs[sub].bytes;
+        st516.tex_init_subs++; st516.tex_init_bytes += subs[sub].bytes;
         if (!r->tex || r->astc_placeholder ||
             td_storage462 != MTLStorageModeShared) continue;
         /* Subresource order is slice-major/mip-minor over the
@@ -11431,23 +11436,23 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
             AC4Marker("[ac4-metal] stage tex sub replaceRegion exception "
                       "h=%u sub=%u %ux%u fmt=%u pitch=%u presents=%llu: %s\n",
                       h, sub, mw, mh, d->format, pitch,
-                      (unsigned long long)G.stats.presents,
+                      (unsigned long long)st516.presents,
                       e.reason ? e.reason.UTF8String : "?");
             continue;
         }
         if (astc_upload_valid) {
             astc_replaced++;
-            G.stats.astc_upload_subs++;
-            G.stats.astc_upload_bytes += subs[sub].bytes;
+            st516.astc_upload_subs++;
+            st516.astc_upload_bytes += subs[sub].bytes;
         }
     }
-    stat_time_add(G.stats.tex_upload_us, G.stats.tex_upload_max_us,
+    stat_time_add(st516.tex_upload_us, st516.tex_upload_max_us,
                   mono_us_now() - upload_t0);
     if (astc_upload_valid) {
         if (astc_replaced + (d->array_size ? d->array_size : 1) * mip_drop == nsubs && nsubs)
-            G.stats.astc_upload_textures++;
+            st516.astc_upload_textures++;
         else {
-            G.stats.astc_upload_rejects++;
+            st516.astc_upload_rejects++;
             logf_throttled("astc upload incomplete", h, astc_replaced);
         }
     }
