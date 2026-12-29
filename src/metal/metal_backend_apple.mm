@@ -810,6 +810,15 @@ struct Global {
     const void *ph1415_buf = nullptr;
     const void *ph1415_ring[3] = {};
     uint64_t ph1415_ovf_gen = 0;
+    /* phase401: cached CS hazard verdict (see header).
+     * hz_verdict: 0 prev empty (no census), 1 barrier,
+     * 2 none. prev/next are exact resource-key sets. */
+    bool hz_valid = false;
+    uint64_t hz_ctx_uid = 0, hz_input_gen = 0;
+    uint64_t hz_res_gen = 0, hz_replay = 0;
+    uint32_t hz_prev[16] = {}, hz_nprev = 0;
+    uint32_t hz_next[16] = {}, hz_nnext = 0;
+    int hz_verdict = 0;
     /* triple-buffered constant-buffer Map ring */
     id<MTLBuffer> ring[3] = {nil,nil,nil};
     uint32_t ring_seg_bytes = 0, ring_seg = 0, ring_cursor = 0;
@@ -7316,31 +7325,117 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
      * blur/depth chains); independent dispatches pay 0.
      * Encoder boundaries already order CS->render. */
     {
-        uint32_t cur[80]; unsigned ncur = 0;
-        for (int i = 0; i < 64 && ncur < 80; i++) {
-            if (c.srv[AC4_STAGE_CS][i]) /* phase371 */
-                cur[ncur++] = cached_res_key(
-                    c.srv_res_h[AC4_STAGE_CS][i],
-                    c.srv[AC4_STAGE_CS][i],
-                    c.srv_res[AC4_STAGE_CS][i]);
-            if (i < 16 && c.cs_uav[i] && ncur < 80)
-                cur[ncur++] = cached_res_key(c.cs_uav_res_h[i],
-                    c.cs_uav[i], c.cs_uav_res[i]);
+        /* phase401: identical ctx/CS inputs + res_gen +
+         * exact prev-UAV set = identical verdict and
+         * next prev set (see header); skip derivation
+         * and overlap scan, replay census. Single
+         * barrier encode site below, hit or miss. */
+        bool hz_same = G.hz_valid &&
+            G.hz_ctx_uid == c.ctx_uid &&
+            G.hz_input_gen == c.cs_input_gen &&
+            G.hz_nprev == G.cs_prev_uav_res.size();
+        for (uint32_t i = 0; hz_same && i < G.hz_nprev; i++)
+            if (G.hz_prev[i] != G.cs_prev_uav_res[i])
+                hz_same = false;
+        int hz_verdict_new = 0;
+        uint32_t hz_next_new[16] = {};
+        uint32_t hz_nnext_new = 0;
+        bool hz_fill = false;
+        uint32_t hz_prev_snap[16] = {};
+        uint32_t hz_nprev_snap = 0;
+        uint64_t hz_replay_new = 0;
+        if (ac4_metal_hz_plan_hit(G.hz_valid, hz_same,
+                G.hz_res_gen, G.res_gen)) {
+            G.stats.hz_plan_skip++;
+            G.stats.clear_res_cache_hits += G.hz_replay;
+            hz_verdict_new = G.hz_verdict;
+            hz_nnext_new = G.hz_nnext;
+            for (uint32_t i = 0; i < hz_nnext_new; i++)
+                hz_next_new[i] = G.hz_next[i];
+        } else {
+            G.stats.hz_plan_miss++;
+            uint64_t hz_hits0 =
+                G.stats.clear_res_cache_hits;
+            bool hz_complete = true;
+            hz_nprev_snap =
+                (uint32_t)G.cs_prev_uav_res.size();
+            for (uint32_t i = 0;
+                 i < hz_nprev_snap && i < 16; i++)
+                hz_prev_snap[i] = G.cs_prev_uav_res[i];
+            if (hz_nprev_snap > 16) hz_complete = false;
+            uint32_t cur[80]; unsigned ncur = 0;
+            for (int i = 0; i < 64 && ncur < 80; i++) {
+                if (c.srv[AC4_STAGE_CS][i]) { /* phase371 */
+                    if (!ac4_metal_clr_slot_ok(
+                            c.srv[AC4_STAGE_CS][i],
+                            c.srv_res_h[AC4_STAGE_CS][i],
+                            c.srv_res[AC4_STAGE_CS][i] !=
+                                nullptr))
+                        hz_complete = false;
+                    cur[ncur++] = cached_res_key(
+                        c.srv_res_h[AC4_STAGE_CS][i],
+                        c.srv[AC4_STAGE_CS][i],
+                        c.srv_res[AC4_STAGE_CS][i]); }
+                if (i < 16 && c.cs_uav[i] && ncur < 80) {
+                    if (!ac4_metal_clr_slot_ok(c.cs_uav[i],
+                            c.cs_uav_res_h[i],
+                            c.cs_uav_res[i] != nullptr))
+                        hz_complete = false;
+                    cur[ncur++] = cached_res_key(
+                        c.cs_uav_res_h[i], c.cs_uav[i],
+                        c.cs_uav_res[i]); }
+            }
+            if (!G.cs_prev_uav_res.empty())
+                hz_verdict_new =
+                    ac4_metal_hazard_overlap(
+                        G.cs_prev_uav_res.data(),
+                        (unsigned)G.cs_prev_uav_res.size(),
+                        cur, ncur) ? 1 : 2;
+            for (int i = 0; i < 16; i++)
+                if (c.cs_uav[i]) { /* phase371 */
+                    if (!ac4_metal_clr_slot_ok(c.cs_uav[i],
+                            c.cs_uav_res_h[i],
+                            c.cs_uav_res[i] != nullptr))
+                        hz_complete = false;
+                    hz_next_new[hz_nnext_new++] =
+                        cached_res_key(c.cs_uav_res_h[i],
+                            c.cs_uav[i], c.cs_uav_res[i]); }
+            hz_replay_new =
+                G.stats.clear_res_cache_hits - hz_hits0;
+            hz_fill = hz_complete;
+            if (!hz_complete) G.hz_valid = false;
         }
-        if (!G.cs_prev_uav_res.empty() &&
-            ac4_metal_hazard_overlap(G.cs_prev_uav_res.data(),
-                (unsigned)G.cs_prev_uav_res.size(), cur, ncur)) {
+        if (hz_verdict_new == 1) {
             [enc memoryBarrierWithScope:
                 MTLBarrierScopeBuffers | MTLBarrierScopeTextures];
             G.stats.cs_hazard_barriers++;
-        } else if (!G.cs_prev_uav_res.empty())
+        } else if (hz_verdict_new == 2)
             G.stats.cs_hazard_none++;
-        G.cs_prev_uav_res.clear();
-        for (int i = 0; i < 16; i++)
-            if (c.cs_uav[i]) /* phase371 */
-                G.cs_prev_uav_res.push_back(cached_res_key(
-                    c.cs_uav_res_h[i], c.cs_uav[i],
-                    c.cs_uav_res[i]));
+        bool hz_next_same =
+            hz_nnext_new == G.cs_prev_uav_res.size();
+        for (uint32_t i = 0;
+             hz_next_same && i < hz_nnext_new; i++)
+            if (hz_next_new[i] != G.cs_prev_uav_res[i])
+                hz_next_same = false;
+        if (!hz_next_same) {
+            G.cs_prev_uav_res.clear();
+            for (uint32_t i = 0; i < hz_nnext_new; i++)
+                G.cs_prev_uav_res.push_back(hz_next_new[i]);
+        }
+        if (hz_fill) {
+            G.hz_ctx_uid = c.ctx_uid;
+            G.hz_input_gen = c.cs_input_gen;
+            G.hz_res_gen = G.res_gen;
+            G.hz_replay = hz_replay_new;
+            G.hz_nprev = hz_nprev_snap;
+            for (uint32_t i = 0; i < hz_nprev_snap; i++)
+                G.hz_prev[i] = hz_prev_snap[i];
+            G.hz_nnext = hz_nnext_new;
+            for (uint32_t i = 0; i < hz_nnext_new; i++)
+                G.hz_next[i] = hz_next_new[i];
+            G.hz_verdict = hz_verdict_new;
+            G.hz_valid = true;
+        }
     }
     [enc dispatchThreadgroups:groups threadsPerThreadgroup:tg];
     { /* round17 census: encoded dispatch shape + class */
@@ -8555,6 +8650,7 @@ void ac4_metal_shutdown(void) {
     G.cs_clr_scan_valid = false; /* phase393 */
     G.vbmin_plan_valid = false; /* phase395 */
     G.eff_clr_valid = false; /* phase397 */
+    G.hz_valid = false; /* phase401 */
     for (int i = 0; i < 14; i++)
         G.cs_plan_cb_buf[i] = G.cs_plan_cb_note[i] = nil;
     for (int i = 0; i < 31; i++)

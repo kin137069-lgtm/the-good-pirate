@@ -3240,6 +3240,12 @@ int main(void){
  assert(ac4_metal_ph1415_plan_hit(1,0,7,7)==0);
  assert(ac4_metal_ph1415_plan_hit(1,1,7,8)==0);
  assert(ac4_metal_ph1415_plan_hit(1,1,8,7)==0);
+ /* phase401 CS hazard verdict cache */
+ assert(ac4_metal_hz_plan_hit(1,1,9,9)==1);
+ assert(ac4_metal_hz_plan_hit(0,1,9,9)==0);
+ assert(ac4_metal_hz_plan_hit(1,0,9,9)==0);
+ assert(ac4_metal_hz_plan_hit(1,1,9,10)==0);
+ assert(ac4_metal_hz_plan_hit(1,1,10,9)==0);
  /* phase382 bind-plan generation shortcut hit */
  assert(ac4_metal_bp_gen_hit(1,1,1,1,7,7)==1);
  assert(ac4_metal_bp_gen_hit(0,1,1,1,7,7)==0);

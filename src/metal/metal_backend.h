@@ -1444,6 +1444,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase400: placeholder 14/15 plan */
                  uint64_t ph1415_plan_skip,
                           ph1415_plan_miss;
+                 /* phase401: CS hazard verdict cache */
+                 uint64_t hz_plan_skip,
+                          hz_plan_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5315,6 +5318,34 @@ static inline int ac4_metal_ph1415_plan_hit(
         uint64_t cached_ovf_gen,uint64_t ovf_gen){
     return valid&&inputs_same&&
            cached_ovf_gen==ovf_gen; }
+/* phase401: CS hazard verdict cache. Tasked as
+ * phase398; parallel 398/399/400 landed during
+ * inspection, renumbered, none swept. Every encoded
+ * dispatch rebuilt the round17 hazard inputs: up to
+ * 80 cached_res_key derivations (CS SRV64 + UAV16,
+ * hash find on any unresolved slot), the prev/cur
+ * overlap scan (<=16x80) and the prev-UAV rebuild
+ * (16 more derivations), although the verdict +
+ * next prev set are fully named by ctx uid +
+ * cs_input_gen (bumped on every actual CS SRV/UAV
+ * handle change at the grep-proven sole replay
+ * assignment sites; clear-state mints a fresh uid),
+ * res_gen (release/replace bump it and clear the
+ * cached slots) and the exact prev-UAV key set
+ * (compared element-wise, <=16). Cached verdict
+ * keyed by those: repeat skips derivation/overlap
+ * and replays barrier/none + clear_res_cache_hits
+ * census and the identical next prev set. Fill
+ * only when every consulted bound slot is
+ * resolution-complete (ac4_metal_clr_slot_ok), so
+ * a later create under a previously-unknown handle
+ * is never masked (phase390 completeness class);
+ * any mismatch/incomplete runs exact prior scan. */
+static inline int ac4_metal_hz_plan_hit(
+        int valid,int inputs_same,
+        uint64_t cached_res_gen,uint64_t res_gen){
+    return valid&&inputs_same&&
+           cached_res_gen==res_gen; }
 /* phase392: IB span front cache. Every indexed draw did
  * an unordered_map find on the phase105 span cache
  * (1084 draws worst 1.19 CB) although the span verdict
