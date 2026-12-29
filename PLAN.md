@@ -2979,3 +2979,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 537 local (2026-12-29) - HARDER note-scene verdict/ps-census hot locals, NO IPA
 - note-scene verdict/ps-census hot locals G.* x39 re-walks -> local refs once per fn, identical verdicts/order, counter scenehotnc part2f 126->128. No pass removed/merged/skipped, phase229/368-536 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase537_local.md.
+
+## Phase 538 local (2026-12-29) - HARDER fetch-guard guard-plan/gen hot locals, NO IPA
+- fetch-guard guard-plan/gen hot locals G.* x31 re-walks -> local refs once per fn, identical verdicts/order, counter guardplanhotnc part2f 128->130. No pass removed/merged/skipped, phase229/368-537 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase538_local.md.

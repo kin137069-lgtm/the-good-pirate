@@ -1871,6 +1871,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase537: scenehot locals */
                                                               uint64_t scenehot_local_nocopy,
                                                                        scenehot_local_miss;
+                                                              /* phase538: guardplanhot locals */
+                                                              uint64_t guardplanhot_local_nocopy,
+                                                                       guardplanhot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7054,6 +7057,11 @@ static inline int ac4_metal_effplanhot_local_nocopy(
 /* phase537 HARDER note-scene verdict/ps-census hot locals: G.* x39 re-walks -> local refs once per fn.
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_scenehot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase538 HARDER fetch-guard guard-plan/gen hot locals: G.* x31 re-walks -> local refs once per fn.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_guardplanhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

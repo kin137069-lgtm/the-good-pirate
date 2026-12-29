@@ -6770,6 +6770,19 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
                      uint32_t instances, uint32_t start_instance,
                      const ResPtr &vsh) {
     auto &st502 = G.stats; /* phase502 */
+    auto &gpv538 = G.guard_plan_valid; /* phase538 */
+    auto &gguid538 = G.guard_gen_ctx_uid;
+    auto &ggig538 = G.guard_gen_input_gen;
+    auto &ggrg538 = G.guard_gen_ring_gen;
+    auto &rgg538 = G.ring_gen;
+    auto &gpgen538 = G.guard_plan_gen;
+    auto &rgen538 = G.res_gen;
+    auto &gprp538 = G.guard_plan_replay;
+    auto &gpsi538 = G.guard_plan_step_i;
+    auto &gpri538 = G.guard_plan_replay_i;
+    if (ac4_metal_guardplanhot_local_nocopy(vsh != nullptr))
+        st502.guardplanhot_local_nocopy++;
+    else st502.guardplanhot_local_miss++;
     if (ac4_metal_guardhot_local_nocopy(vsh != nullptr))
         st502.guardhot_local_nocopy++;
     else st502.guardhot_local_miss++;
@@ -6786,7 +6799,7 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
     }
     /* phase385 cap plan (see header): identical layout/
      * VS/VB inputs = identical caps, re-check spans only. */
-    { bool gp_head = G.guard_plan_valid &&
+    { bool gp_head = gpv538 &&
           G.guard_plan_layout_h == c.layout &&
           G.guard_plan_layout == (const void*)layout &&
           (!G.guard_plan_generic ||
@@ -6797,11 +6810,11 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
                     ? (__bridge void*)vsh->fn : nullptr)));
       /* phase413 generation shortcut (see header). */
       bool gp_gen_hit = gp_head &&
-          ac4_metal_guard_gen_hit(G.guard_plan_valid,
-              G.guard_gen_ctx_uid == c.ctx_uid,
-              G.guard_gen_input_gen == c.vb_input_gen,
-              G.guard_gen_ring_gen, G.ring_gen,
-              G.guard_plan_gen, G.res_gen);
+          ac4_metal_guard_gen_hit(gpv538,
+              gguid538 == c.ctx_uid,
+              ggig538 == c.vb_input_gen,
+              ggrg538, rgg538,
+              gpgen538, rgen538);
       if (gp_gen_hit) st502.guard_gen_skip++;
       else if (gp_head) st502.guard_gen_miss++;
       bool gp_same = gp_gen_hit || gp_head;
@@ -6828,14 +6841,14 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
               G.guard_plan_vb_ring_valid[s385] !=
                   (vr385 && vr385->ring_valid)) {
               gp_same = false; break; } }
-      if (ac4_metal_guard_plan_hit(G.guard_plan_valid,
-              gp_same, G.guard_plan_gen, G.res_gen)) {
+      if (ac4_metal_guard_plan_hit(gpv538,
+              gp_same, gpgen538, rgen538)) {
           st502.guard_plan_skip++;
-          G.guard_gen_ctx_uid = c.ctx_uid; /* phase413 */
-          G.guard_gen_input_gen = c.vb_input_gen;
-          G.guard_gen_ring_gen = G.ring_gen;
-          st502.guard_cache_hits += G.guard_plan_replay[0];
-          st502.vb_res_cache_hits += G.guard_plan_replay[1];
+          gguid538 = c.ctx_uid; /* phase413 */
+          ggig538 = c.vb_input_gen;
+          ggrg538 = rgg538;
+          st502.guard_cache_hits += gprp538[0];
+          st502.vb_res_cache_hits += gprp538[1];
           uint64_t cap385 = G.guard_plan_cap_v;
           if (ac4_metal_fetch_oob(lo, hi, cap385)) {
               st502.vb_oob_skip++;
@@ -6849,14 +6862,14 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
           for (int s385 = 0; s385 < 16; s385++) {
               uint64_t sc385 = G.guard_plan_cap_i[s385];
               if (sc385 == AC4_VB_UNGUARDED) continue;
-              uint32_t step385 = G.guard_plan_step_i[s385]
-                  ? G.guard_plan_step_i[s385] : 1;
+              uint32_t step385 = gpsi538[s385]
+                  ? gpsi538[s385] : 1;
               int64_t ihi385 = (int64_t)start_instance +
                   (instances + step385 - 1) / step385;
               if (ac4_metal_fetch_oob(
                       (int64_t)start_instance, ihi385, sc385)) {
                   st502.vb_res_cache_hits +=
-                      G.guard_plan_replay_i[s385];
+                      gpri538[s385];
                   st502.inst_oob_skip++;
                   logf_throttled(
                       "instance fetch oob draw skipped",
@@ -6865,7 +6878,7 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
               }
           }
           st502.vb_res_cache_hits +=
-              G.guard_plan_replay_i[15];
+              gpri538[15];
           return false;
       }
       st502.guard_plan_miss++; }
@@ -6902,17 +6915,17 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
             G.guard_plan_vb_ring_valid[s385] =
                 vr385 && vr385->ring_valid;
             G.guard_plan_cap_i[s385] = cap_i385[s385];
-            G.guard_plan_step_i[s385] = step_i385[s385];
-            G.guard_plan_replay_i[s385] = replay_i385[s385];
+            gpsi538[s385] = step_i385[s385];
+            gpri538[s385] = replay_i385[s385];
         }
         G.guard_plan_cap_v = cap_v385;
         for (int i385 = 0; i385 < 2; i385++)
-            G.guard_plan_replay[i385] = replay385[i385];
-        G.guard_plan_gen = G.res_gen;
-        G.guard_plan_valid = true;
-        G.guard_gen_ctx_uid = c.ctx_uid; /* phase413 */
-        G.guard_gen_input_gen = c.vb_input_gen;
-        G.guard_gen_ring_gen = G.ring_gen;
+            gprp538[i385] = replay385[i385];
+        gpgen538 = rgen538;
+        gpv538 = true;
+        gguid538 = c.ctx_uid; /* phase413 */
+        ggig538 = c.vb_input_gen;
+        ggrg538 = rgg538;
     };
     uint32_t zero16[16] = {};
     const uint32_t *need_v = zero16, *need_i = zero16,
