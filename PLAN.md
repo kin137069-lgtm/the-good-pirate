@@ -3789,3 +3789,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 804 local (2026-12-29) - HARDER recipes path append, NO IPA
 - recipes path appended archive_path via append(string) (append with explicit data/size writes identical path bytes before the known-length .recipes suffix, identical recipes read/load verdicts) -> via header verdict. Identical verdicts/order, counter recpathappendhot census part2n fmt/args exact (92). No pass removed/merged/skipped, phase229/368-803 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (92), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase804_local.md.
+
+## Phase 805 local (2026-12-29) - HARDER keys path append, NO IPA
+- recorded-keys path appended archive_path via append(string) (append with explicit data/size writes identical path bytes before the known-length .keys suffix, identical keys dump/rename verdicts) -> via header verdict. Identical verdicts/order, counter keyspathappendhot census part2n fmt/args exact (94). No pass removed/merged/skipped, phase229/368-804 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (94), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase805_local.md.

@@ -2445,3 +2445,6 @@ HARDER batch, NO IPA: progress line memchr, counter proglinehot census. No pass 
 
 ## Phase 804 local status (2026-12-29)
 HARDER batch, NO IPA: recipes path append, counter recpathappendhot census. No pass removed/merged/skipped, phase229/368-803 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase804_local.md.
+
+## Phase 805 local status (2026-12-29)
+HARDER batch, NO IPA: keys path append, counter keyspathappendhot census. No pass removed/merged/skipped, phase229/368-804 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase805_local.md.

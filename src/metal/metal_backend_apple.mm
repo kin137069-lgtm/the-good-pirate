@@ -11811,7 +11811,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
         if (!g567.archive_path.empty()) {
             if (ac4_metal_keyspathhot_local_nocopy(1)) st499.keyspathhot_local_nocopy++; else st499.keyspathhot_local_miss++; /*769*/
             std::string kp; kp.reserve(g567.archive_path.size() + 5);
-            if (ac4_metal_keyspathhot_maybe(1)) { kp.append(g567.archive_path); kp.append(".keys", 5); }
+            if (ac4_metal_keyspathhot_maybe(1)) { if (ac4_metal_keyspathappendhot_local_nocopy(1)) st499.keyspathappendhot_local_nocopy++; else st499.keyspathappendhot_local_miss++; if (ac4_metal_keyspathappendhot_maybe(1)) kp.append(g567.archive_path.data(), g567.archive_path.size()); else kp.append(g567.archive_path); kp.append(".keys", 5); } /*805*/
             /* Round26: tmp+rename; truncating in place left a
              * torn recorded-keys file if killed mid-dump. */
             std::string kt; kt.reserve(kp.size() + 4); kt.append(kp); kt.append(".tmp", 4); /*769*/
