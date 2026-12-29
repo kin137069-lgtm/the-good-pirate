@@ -7832,8 +7832,11 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
              cs388_s6 = G.stats.cs_srv_buf_binds,
              cs388_s7 = G.stats.cs_uav_tex_binds,
              cs388_s8 = G.stats.cs_uav_buf_binds;
+    uint64_t fill455[4] = {}; /* phase455 counts */
     for (int slot = 0; slot < 14; slot++) {
-        const CbBind &b = c.cb[AC4_STAGE_CS][slot]; if (!b.h) continue;
+        const CbBind &b = c.cb[AC4_STAGE_CS][slot];
+        if (b.h && b.res) fill455[0]++;
+        if (!b.h) continue;
         NSUInteger off = 0;
         id<MTLBuffer> buf = cb_latest(b, &off); /* phase71: latest */
         if (buf && off + 16 <= buf.length) {
@@ -7843,6 +7846,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     }
     for (int slot = 0; slot < 31; slot++) {
         if (!c.srv[AC4_STAGE_CS][slot]) continue;
+        fill455[1]++;
         id<MTLTexture> t; id<MTLBuffer> b; NSUInteger boff;
         srv_tex_buf(c, AC4_STAGE_CS, slot, 16+slot<31,
                     t, b, boff); /* phase366 */
@@ -7852,6 +7856,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         else if (b) { G.stats.cs_srv_buf_binds++; buf_bound |= (1u << (16 + slot)); cc_set_buf(enc, b, boff, (NSUInteger)(16 + slot)); }
     }
     for (int slot = 0; slot < 16; slot++) {
+        if (c.sampler[AC4_STAGE_CS][slot]) fill455[2]++;
         const ResPtr &s = sampler_res_of(c, AC4_STAGE_CS, slot); /* 365/412 */
         id<MTLSamplerState> ss = (s && s->sampler_state) ? s->sampler_state : G.default_sampler;
         if (ss) { samp_bound |= (1u << slot);
@@ -7859,6 +7864,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     }
     for (int slot = 0; slot < 15; slot++) { /* phase368 */
         if (!c.cs_uav[slot]) continue;
+        fill455[3]++;
         id<MTLTexture> t; id<MTLBuffer> b; NSUInteger boff;
         cs_uav_tex_buf(c, slot, 24 + slot < 31, t, b, boff);
         if (t) { note_tex_read(t);
@@ -7870,18 +7876,13 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     { /* phase388 fill: repeat census (cache hits a
        * repeat would produce + logical bind deltas) */
       uint64_t replay388[8] = {};
-      for (int slot = 0; slot < 14; slot++)
-          if (c.cb[AC4_STAGE_CS][slot].h &&
-              c.cb[AC4_STAGE_CS][slot].res)
-              replay388[0]++;
+      if (ac4_metal_cs_fill_nocopy(1))
+          G.stats.cs_fill_nocopy++;
+      replay388[0] = fill455[0]; /* phase455 */
       replay388[1] = G.stats.cb_stale_resolves - cs388_s1;
-      for (int slot = 0; slot < 31; slot++)
-          if (c.srv[AC4_STAGE_CS][slot]) replay388[2]++;
-      for (int slot = 0; slot < 16; slot++)
-          if (c.sampler[AC4_STAGE_CS][slot])
-              replay388[3]++;
-      for (int slot = 0; slot < 15; slot++)
-          if (c.cs_uav[slot]) replay388[4]++;
+      replay388[2] = fill455[1];
+      replay388[3] = fill455[2];
+      replay388[4] = fill455[3];
       replay388[5] = G.stats.cs_srv_buf_binds - cs388_s6;
       replay388[6] = G.stats.cs_uav_tex_binds - cs388_s7;
       replay388[7] = G.stats.cs_uav_buf_binds - cs388_s8;

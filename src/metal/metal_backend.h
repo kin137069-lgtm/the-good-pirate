@@ -1619,6 +1619,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase454: pipeline/VB/IB prop locals */
                  uint64_t key_prop_local_nocopy,
                           key_prop_local_miss;
+                 /* phase455: CS fill count in bind loops */
+                 uint64_t cs_fill_nocopy,
+                          cs_fill_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6277,6 +6280,19 @@ static inline int ac4_metal_cls_prop_local_nocopy(
 static inline int ac4_metal_key_prop_local_nocopy(
         int has_obj){
     return has_obj != 0; }
+/* phase455 HARDER CS fill counts: the phase388
+ * plan fill re-scanned all 14 CB + 31 SRV + 16
+ * sampler + 15 UAV slots counting bound handles
+ * the bind loops directly above had just walked
+ * (76 slot re-reads per CS plan miss). Accumulate
+ * the four counts inside those bind loops (CB
+ * h&&res, SRV/sampler/UAV handle non-zero -- the
+ * exact fill predicates; no bind-loop callee
+ * mutates c.cb/srv/sampler/cs_uav handles, only
+ * Res caches), identical replay388 values. */
+static inline int ac4_metal_cs_fill_nocopy(
+        int plan_miss){
+    return plan_miss != 0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,
