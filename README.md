@@ -2349,3 +2349,6 @@ HARDER batch, NO IPA: bake sidecar path reserve+append, counter sidecarpathhot c
 
 ## Phase 772 local status (2026-12-29)
 HARDER batch, NO IPA: bake log path reserve+append, counter bakelogpathhot census. No pass removed/merged/skipped, phase229/368-771 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase772_local.md.
+
+## Phase 773 local status (2026-12-29)
+HARDER batch, NO IPA: seed keys path reserve+append, counter seedkeyspathhot census. No pass removed/merged/skipped, phase229/368-772 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase773_local.md.

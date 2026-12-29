@@ -3693,3 +3693,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 772 local (2026-12-29) - HARDER bake log path reserve+append, NO IPA
 - bake log built bake_dir606 + "/ac4-bake.log" via operator+ (temporary plus strlen of suffix); reserve plus append with explicit suffix length 13 writes identical path bytes, identical bake-log verdicts -> via header verdict. Identical verdicts/order, counter bakelogpathhot census part2m. No pass removed/merged/skipped, phase229/368-771 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (104), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase772_local.md.
+
+## Phase 773 local (2026-12-29) - HARDER seed keys path reserve+append, NO IPA
+- seed load built archive_path + ".keys" via operator+ (temporary plus strlen of suffix); reserve plus append with explicit suffix length 5 writes identical path bytes, identical seed verdicts -> via header verdict. Identical verdicts/order, counter seedkeyspathhot census part2m. No pass removed/merged/skipped, phase229/368-772 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (106), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase773_local.md.
