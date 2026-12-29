@@ -5014,5 +5014,10 @@ int main(void){
  assert(ac4_metal_bakedirclrhot_maybe(0)==1);
  assert(ac4_metal_bakedirclrhot_local_nocopy(1)==1);
  assert(ac4_metal_bakedirclrhot_local_nocopy(0)==0);
+ /* phase729: readresizehot exact */
+ assert(ac4_metal_readresizehot_maybe(5,5)==0);
+ assert(ac4_metal_readresizehot_maybe(5,3)==1);
+ assert(ac4_metal_readresizehot_local_nocopy(1)==1);
+ assert(ac4_metal_readresizehot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

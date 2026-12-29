@@ -2857,7 +2857,7 @@ std::string read_file(const std::string &path) {
     std::string s616((size_t)n616, '\0');
     size_t got616 = fread(&s616[0], 1, (size_t)n616, f616);
     fclose(f616);
-    s616.resize(got616);
+    if (ac4_metal_readresizehot_local_nocopy(1)) g616.stats.readresizehot_local_nocopy++; else g616.stats.readresizehot_local_miss++; if (ac4_metal_readresizehot_maybe((long)s616.size(), (long)got616)) s616.resize(got616); /*729*/
     return s616;
 }
 id<MTLFunction> compile_msl(const char *src, const char *entry, size_t entry_len) { /*648 entry len known*/

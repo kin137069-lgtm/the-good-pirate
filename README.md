@@ -2217,3 +2217,6 @@ HARDER batch, NO IPA: pressure fn-by-fnv clear empty-skip, counter pressfnclearh
 
 ## Phase 728 local status (2026-12-29)
 HARDER batch, NO IPA: bake dir clear empty-skip, counter bakedirclrhot census. No pass removed/merged/skipped, phase229/368-727 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase728_local.md.
+
+## Phase 729 local status (2026-12-29)
+HARDER batch, NO IPA: read-file resize same-size skip, counter readresizehot census. No pass removed/merged/skipped, phase229/368-728 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase729_local.md.

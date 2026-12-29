@@ -3561,3 +3561,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 728 local (2026-12-29) - HARDER bake dir clear empty-skip, NO IPA
 - bake-log open failure cleared the cached dir string even when it was already empty (empty clear exactly no-op, fclose/return path unchanged) -> empty check first via header verdict, identical bake-log verdicts. Identical verdicts/order, counter bakedirclrhot census part2l. No pass removed/merged/skipped, phase229/368-727 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase728_local.md.
+
+## Phase 729 local (2026-12-29) - HARDER read-file resize same-size skip, NO IPA
+- read_file trimmed its sized string with resize(got) per file even on a full read where got equals the current size (same-size resize exactly no-op, short-read trim unchanged) -> size check first via header verdict, identical bytes/verdicts for all 14194 shader reads. Identical verdicts/order, counter readresizehot census part2l. No pass removed/merged/skipped, phase229/368-728 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase729_local.md.
