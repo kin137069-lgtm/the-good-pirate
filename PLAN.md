@@ -3033,3 +3033,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 554 local (2026-12-29) - HARDER shader fn/meta-map publish+restore+ensure hot locals, NO IPA
 - function_for_fnv/restore_shader_meta/ensure_shader_fn fn/tg/placeholder/depth/cmp/tex3d/ms/cube/array/lens/count/slot-mask/class maps G.* x56 re-walks -> local g554 ref once per fn, compile-outside-lock and lock scopes unchanged. Identical verdicts/order, counter shmetahotnc part2g 88->90. No pass removed/merged/skipped, phase229/368-553 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase554_local.md.
+
+## Phase 555 local (2026-12-29) - HARDER stats snapshot wg/res/frame/ps/device hot locals, NO IPA
+- ac4_metal_stats wg-cache/res-walk/frame/ps-top/device G.* x39 re-walks per perf tick -> local g555 ref once, try-lock/last-snapshot/atomics order unchanged, counter incremented only under owned lock before snapshot copy. Identical verdicts/order, counter statshotnc part2g 90->92. No pass removed/merged/skipped, phase229/368-554 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase555_local.md.

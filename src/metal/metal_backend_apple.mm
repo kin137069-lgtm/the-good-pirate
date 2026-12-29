@@ -14210,37 +14210,41 @@ void ac4_metal_memory_pressure(int level) {
     }
 }
 void ac4_metal_stats(Ac4MetalStats *out) {
+    auto &g555 = G; /* phase555: snapshot refs once */
     if (!out) return;
     /* Phase82: try-lock + last snapshot; main-thread perfTick
      * blocking here froze Building shaders at 0% in 0.79. */
     static Ac4MetalStats last{};
     std::unique_lock<std::recursive_mutex> _l(g_mu, std::try_to_lock);
     if (_l.owns_lock()) {
-        last = G.stats;
-        last.wg_cache_count = G.wg_cache.size(); /* phase116 */
-        last.wg_cache_mb = G.wg_cache_bytes >> 20;
-        last.wg_adopted = G.wg_adopted;
-        last.wg_evicted = G.wg_evicted;
-        last.wg_miss_mips = G.wg_miss_mips; /* phase118 */
-        last.wg_miss_fmt = G.wg_miss_fmt;
-        last.wg_miss_dims = G.wg_miss_dims;
-        last.wg_miss_noentry = G.wg_miss_noentry;
-        last.wg_adopt_bytes = G.wg_adopt_bytes;
-        last.wg_resident_reloaded = G.wg_resident_reloaded;
-        last.wg_pressure_evicted = G.wg_pressure_evicted;
-        last.map_coalesce_opp = G.map_coalesce_opp;
-        last.map_coalesce_bytes = G.map_coalesce_bytes;
-        /* bind_plan_cb_binds lives in G.stats, copied above */
-        last.gpu_ms_sum = G.gpu_ms_sum.load(); /* phase86 */
-        last.gpu_cb_n = G.gpu_cb_n.load();
-        last.gpu_ms_max = G.gpu_ms_max.load();
+        if (ac4_metal_statshot_local_nocopy(1)) /* phase555 */
+            g555.stats.statshot_local_nocopy++;
+        else g555.stats.statshot_local_miss++;
+        last = g555.stats;
+        last.wg_cache_count = g555.wg_cache.size(); /* phase116 */
+        last.wg_cache_mb = g555.wg_cache_bytes >> 20;
+        last.wg_adopted = g555.wg_adopted;
+        last.wg_evicted = g555.wg_evicted;
+        last.wg_miss_mips = g555.wg_miss_mips; /* phase118 */
+        last.wg_miss_fmt = g555.wg_miss_fmt;
+        last.wg_miss_dims = g555.wg_miss_dims;
+        last.wg_miss_noentry = g555.wg_miss_noentry;
+        last.wg_adopt_bytes = g555.wg_adopt_bytes;
+        last.wg_resident_reloaded = g555.wg_resident_reloaded;
+        last.wg_pressure_evicted = g555.wg_pressure_evicted;
+        last.map_coalesce_opp = g555.map_coalesce_opp;
+        last.map_coalesce_bytes = g555.map_coalesce_bytes;
+        /* bind_plan_cb_binds lives in g555.stats, copied above */
+        last.gpu_ms_sum = g555.gpu_ms_sum.load(); /* phase86 */
+        last.gpu_cb_n = g555.gpu_cb_n.load();
+        last.gpu_ms_max = g555.gpu_ms_max.load();
         last.lock_wait_us = g_lock_wait_us.load(); /* round6 */
         last.lock_wait_max_us = g_lock_wait_max_us.load();
         /* Phase83: split gpu total by class (0.80 gpu1828 with
          * tex_mb922 unexplained remainder). */
         uint64_t rt = 0, samp = 0, buf = 0, pad = 0;
         uint64_t lb=0,lt=0,lv=0,ls=0,lsh=0,ph_live=0; /* round7 */
-        for (auto &kv : G.res) {
+        for (auto &kv : g555.res) {
             const ResPtr &r = kv.second; if (!r) continue;
             int kind478 = r->kind; /*478*/
             if (kind478 == RK_TEXTURE) { lt++;
@@ -14260,37 +14264,37 @@ void ac4_metal_stats(Ac4MetalStats *out) {
         last.live_buf=lb; last.live_tex=lt; last.live_view=lv;
         last.live_state=ls; last.live_shader=lsh;
         last.astc_ph_live=ph_live; last.buf_pad_mb=pad>>20;
-        last.pipe_fail_distinct=G.pipe_failed.size();
-        last.fn_compile_n=G.fn_compile_n.load(); /* round10 */
-        last.fn_compile_us=G.fn_compile_us.load();
-        last.ovf_mb=G.ovf_live_bytes>>20;
-        { uint64_t fixed=(uint64_t)G.ring_seg_bytes*3
+        last.pipe_fail_distinct=g555.pipe_failed.size();
+        last.fn_compile_n=g555.fn_compile_n.load(); /* round10 */
+        last.fn_compile_us=g555.fn_compile_us.load();
+        last.ovf_mb=g555.ovf_live_bytes>>20;
+        { uint64_t fixed=(uint64_t)g555.ring_seg_bytes*3
               + (16ull<<20) /* placeholder_buf */
               + (512ull*512*4) + (160ull*96*128*4) /* ph tex+3d */
-              + G.ovf_live_bytes;
-          Res *sw=find_res_raw(G.swapchain_h); /*478 no copy*/
+              + g555.ovf_live_bytes;
+          Res *sw=find_res_raw(g555.swapchain_h); /*478 no copy*/
           if (sw && sw->tex) { id<MTLTexture> st478 = sw->tex;
               fixed += (uint64_t)st478.width * st478.height * 4; }
           last.fixed_mb=fixed>>20; }
-        last.tex_resident_mb = G.tex_resident_bytes >> 20;
+        last.tex_resident_mb = g555.tex_resident_bytes >> 20;
         last.tex_rt_mb = rt >> 20;
         last.tex_sampled_mb = samp >> 20;
         last.buf_resident_mb = buf >> 20;
-        last.fn_cache = G.fn_by_fnv.size();
+        last.fn_cache = g555.fn_by_fnv.size();
     }
-    { uint32_t n = G.frame_n; last.frame_samples = n;
-      if (n) { uint32_t v[120]; memcpy(v, G.frame_ms, n * 4);
+    { uint32_t n = g555.frame_n; last.frame_samples = n;
+      if (n) { uint32_t v[120]; memcpy(v, g555.frame_ms, n * 4);
           for (uint32_t i = 1; i < n; i++) { uint32_t x = v[i], j = i;
               while (j && v[j-1] > x) { v[j] = v[j-1]; j--; } v[j] = x; }
           last.frame_p50_ms = v[n / 2];
           last.frame_p95_ms = v[std::min(n - 1, (n * 95) / 100)];
           last.frame_max_ms = v[n - 1]; }
-      last.discarded_frames = G.cb_timeouts.load() +
+      last.discarded_frames = g555.cb_timeouts.load() +
           last.background_discards +
           last.present_drawable_skipped_inflight; }
     { /* 0.99 top quad PS by RT pixels */
       uint64_t bf[4] = {}, bp[4] = {};
-      for (auto &kv : G.ps_pixels) {
+      for (auto &kv : g555.ps_pixels) {
           uint64_t p = kv.second;
           for (int i = 0; i < 4; i++) if (p > bp[i]) {
               for (int j = 3; j > i; j--) { bp[j]=bp[j-1]; bf[j]=bf[j-1]; }
@@ -14303,7 +14307,7 @@ void ac4_metal_stats(Ac4MetalStats *out) {
     }
     { /* phase104 top PS by drawn indices */
       uint64_t bf[4] = {}, bp[4] = {};
-      for (auto &kv : G.ps_indices) {
+      for (auto &kv : g555.ps_indices) {
           uint64_t p = kv.second;
           for (int i = 0; i < 4; i++) if (p > bp[i]) {
               for (int j = 3; j > i; j--) { bp[j]=bp[j-1]; bf[j]=bf[j-1]; }
@@ -14315,12 +14319,12 @@ void ac4_metal_stats(Ac4MetalStats *out) {
       }
     }
     *out = last;
-    out->cb_inflight = G.cb_inflight.load();
-    out->cb_completed = G.cb_completed.load();
-    out->cb_errors = G.cb_errors.load();
-    out->cb_timeouts = G.cb_timeouts.load();
-    out->gpu_alloc_mb = G.device ?
-        (uint64_t)(G.device.currentAllocatedSize >> 20) : 0;
+    out->cb_inflight = g555.cb_inflight.load();
+    out->cb_completed = g555.cb_completed.load();
+    out->cb_errors = g555.cb_errors.load();
+    out->cb_timeouts = g555.cb_timeouts.load();
+    out->gpu_alloc_mb = g555.device ?
+        (uint64_t)(g555.device.currentAllocatedSize >> 20) : 0;
 }
 void ac4_metal_stats_dump(void) {
     AC4_LOCK();

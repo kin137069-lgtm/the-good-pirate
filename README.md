@@ -1689,3 +1689,6 @@ HARDER batch, NO IPA: recipe load/record hash-set + layout-elems hot locals, cou
 
 ## Phase 554 local status (2026-12-29)
 HARDER batch, NO IPA: shader fn/meta-map publish+restore+ensure hot locals, counter shmetahotnc part2g. No pass removed/merged/skipped, phase229/368-553 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase554_local.md.
+
+## Phase 555 local status (2026-12-29)
+HARDER batch, NO IPA: stats snapshot wg/res/frame/ps/device hot locals, counter statshotnc part2g. No pass removed/merged/skipped, phase229/368-554 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase555_local.md.
