@@ -795,6 +795,16 @@ struct Global {
     Ac4MetalHandle eff_clr_dsv = 0;
     uint64_t eff_clr_clear_gen = 0, eff_clr_res_gen = 0;
     bool eff_clr_value = false;
+    /* phase398: cached scissor-empty verdict. */
+    bool sc19_valid = false;
+    uint64_t sc19_ctx_uid = 0;
+    Ac4MetalHandle sc19_raster = 0, sc19_raster_res_h = 0;
+    const void *sc19_raster_res = nullptr;
+    uint32_t sc19_nsc = 0;
+    int32_t sc19_sc[4] = {};
+    const void *sc19_tex = nullptr;
+    uint64_t sc19_res_gen = 0;
+    bool sc19_value = false;
     /* triple-buffered constant-buffer Map ring */
     id<MTLBuffer> ring[3] = {nil,nil,nil};
     uint32_t ring_seg_bytes = 0, ring_seg = 0, ring_cursor = 0;
@@ -5791,16 +5801,56 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
        * was stale scissor + drawn content. Skip exact.
        * No rects set (nsc==0) keeps prior behaviour,
        * counted only via sc_multi/vp census shape. */
-      ResPtr raster19 = (c.raster_res_h == c.raster)
-          ? c.raster_res : find_res(c.raster);
-      if (raster19 && raster19->raster.scissor && c.nsc) {
-          id<MTLTexture> rt19 = eff_first_tex(eff); /* phase364 */
-          uint32_t xywh[4];
-          if (rt19 && !ac4_metal_scissor_clip(
-                  c.sc[0][0], c.sc[0][1], c.sc[0][2], c.sc[0][3],
-                  (uint32_t)rt19.width, (uint32_t)rt19.height,
-                  xywh)) {
-              G.stats.sc_empty_skip++; return; } } }
+      /* phase398: identical inputs + res_gen =
+       * identical verdict (see header); skip copy. */
+      id<MTLTexture> rt19 = eff_first_tex(eff);
+      bool sc19_same = G.sc19_valid &&
+          G.sc19_ctx_uid == c.ctx_uid &&
+          G.sc19_raster == c.raster &&
+          G.sc19_raster_res_h == c.raster_res_h &&
+          G.sc19_raster_res ==
+              (const void*)c.raster_res.get() &&
+          G.sc19_nsc == c.nsc &&
+          !memcmp(G.sc19_sc, c.sc[0], sizeof G.sc19_sc) &&
+          G.sc19_tex ==
+              (const void*)(__bridge void*)rt19;
+      if (ac4_metal_sc19_plan_hit(G.sc19_valid,
+              sc19_same, G.sc19_res_gen, G.res_gen)) {
+          G.stats.sc19_plan_skip++;
+          if (G.sc19_value) {
+              G.stats.sc_empty_skip++; return; }
+      } else {
+          G.stats.sc19_plan_miss++;
+          ResPtr raster19 = (c.raster_res_h == c.raster)
+              ? c.raster_res : find_res(c.raster);
+          bool sc19_skip = false;
+          if (raster19 && raster19->raster.scissor &&
+              c.nsc) {
+              uint32_t xywh[4];
+              if (rt19 && !ac4_metal_scissor_clip(
+                      c.sc[0][0], c.sc[0][1], c.sc[0][2],
+                      c.sc[0][3], (uint32_t)rt19.width,
+                      (uint32_t)rt19.height, xywh))
+                  sc19_skip = true;
+          }
+          if (c.raster_res_h == c.raster) {
+              G.sc19_ctx_uid = c.ctx_uid;
+              G.sc19_raster = c.raster;
+              G.sc19_raster_res_h = c.raster_res_h;
+              G.sc19_raster_res =
+                  (const void*)c.raster_res.get();
+              G.sc19_nsc = c.nsc;
+              memcpy(G.sc19_sc, c.sc[0],
+                     sizeof G.sc19_sc);
+              G.sc19_tex =
+                  (const void*)(__bridge void*)rt19;
+              G.sc19_res_gen = G.res_gen;
+              G.sc19_value = sc19_skip;
+              G.sc19_valid = true;
+          } else G.sc19_valid = false;
+          if (sc19_skip) {
+              G.stats.sc_empty_skip++; return; }
+      } }
     /* Round3 big-PS census counter (top16 CSM shadow-resolve
      * PS, round4 RDEF); counter only, no skip. */
     if (psh && ac4_metal_is_big_ps(psh->fnv)) {

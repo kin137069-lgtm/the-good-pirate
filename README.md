@@ -1213,3 +1213,6 @@ Keep the passes, speed them up (local only after phase380 test): scene-census st
 
 ## Phase 397 local status (2026-12-29)
 Keep the passes, speed them up (local only after phase380 test): eff pending-clear verdict cache (eff_has_pending_clear re-derived up to 9 clear keys per draw while a clear pending -> cached verdict keyed exact RTV/DSV handles + clear_gen + res_gen, complete-resolution fill only, clear_key_of single-find, counter effclr). Tasked as 396, parallel 396 landed, renumbered. No pass removed, phase229/390-396 guarded, host PASS incl 6 asserts, storage ~92.88GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase397_local.md.
+
+## Phase 398 local status (2026-12-29)
+Keep the passes, speed them up (Hamza: new IPA at phase400, none before): scissor-empty verdict cache (raster ResPtr copy + tex size/clip per draw -> cached verdict keyed ctx/raster/nsc/sc[0]/eff-tex/res_gen, slot-current fill only, counter sc19). No pass removed, phase229/390-397 guarded, host PASS incl 5 asserts, storage ~92.90GB/100GB, phone unproven. See build/boot/phase398_local.md.

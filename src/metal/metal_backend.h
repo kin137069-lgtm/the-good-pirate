@@ -1435,6 +1435,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase397: eff pending-clear verdict cache */
                  uint64_t eff_clr_plan_skip,
                           eff_clr_plan_miss;
+                 /* phase398: scissor-empty verdict cache */
+                 uint64_t sc19_plan_skip,
+                          sc19_plan_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5248,6 +5251,26 @@ static inline int ac4_metal_eff_clr_plan_hit(
         uint64_t cached_res_gen,uint64_t res_gen){
     return valid&&inputs_same&&
            cached_clear_gen==clear_gen&&
+           cached_res_gen==res_gen; }
+/* phase398: scissor-empty verdict cache. impl_draw
+ * copied the raster ResPtr (shared_ptr atomic pair)
+ * every draw and, with scissor on, re-read the eff
+ * tex ObjC width/height + clip math, although the
+ * round19 skip verdict is fully named by ctx uid,
+ * raster handle + cached-slot identity, nsc, sc[0]
+ * rect, eff first-tex identity and res_gen (release/
+ * replace bump it; raster.scissor is create-only).
+ * Cached verdict keyed by those: repeat skips the
+ * copy/reads, any change re-runs the exact prior
+ * check. Fill only when the raster slot is current
+ * (raster_res_h==raster, incl. h==0), so a later
+ * create under an unresolved handle is never masked
+ * (phase390 completeness class); eff tex identity
+ * in the key catches a later-appearing target. */
+static inline int ac4_metal_sc19_plan_hit(
+        int valid,int inputs_same,
+        uint64_t cached_res_gen,uint64_t res_gen){
+    return valid&&inputs_same&&
            cached_res_gen==res_gen; }
 /* phase392: IB span front cache. Every indexed draw did
  * an unordered_map find on the phase105 span cache
