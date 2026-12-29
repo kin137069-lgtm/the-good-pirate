@@ -1434,3 +1434,6 @@ HARDER batch, NO IPA: ensure/note_op/recover locals, counter ensurenc part2e. No
 
 ## Phase 471 local status (2026-12-29)
 HARDER batch, NO IPA: swapchain/resize/alias locals + census syntax repair, counter swapnc part2e. No pass removed/merged/skipped, phase229/368-470 guarded, host PASS, storage ~93.75GB/100GB, phone unproven. See build/boot/phase471_local.md.
+
+## Phase 472 local status (2026-12-29)
+HARDER batch, NO IPA: shader/layout/state create locals, counter statecrenc part2e. No pass removed/merged/skipped, phase229/368-471 guarded, host PASS, storage ~93.75GB/100GB, phone unproven. See build/boot/phase472_local.md.

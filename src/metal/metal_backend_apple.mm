@@ -11367,8 +11367,11 @@ void ac4_metal_create_shader(Ac4MetalHandle h, int stage, uint32_t dxbc_fnv,
      * first bind-to-draw/dispatch (or bake). Eager compile of
      * hundreds of PS at Create blocked first Present ~80 s. */
     auto cached = G.fn_by_fnv.find(dxbc_fnv);
-    if (cached != G.fn_by_fnv.end() && cached->second) {
-        r->fn = cached->second;
+    /* phase472: cached->second read once. */
+    auto fn472 = cached != G.fn_by_fnv.end()
+        ? cached->second : decltype(cached->second){};
+    if (fn472) {
+        r->fn = fn472;
         restore_shader_meta(r); /* phase78: was fn/tg only */
     }
     if (stage == AC4_STAGE_PS && ac4_metal_is_big_ps(dxbc_fnv))
@@ -11394,28 +11397,38 @@ void ac4_metal_create_input_layout_elems(Ac4MetalHandle h,
     G.stats.layout_creates++;
     G.stats.layout_elems += elem_count;
     if (elem_count > 31) G.stats.layout_elem_gt31++;
+    /* phase472: elems data/size locals once. */
+    auto *elems472 = r->elems.data();
+    uint32_t nelems472 = (uint32_t)r->elems.size();
     G.stats.layout_append += ac4_metal_resolve_append(
-        r->elems.data(), (uint32_t)r->elems.size());
+        elems472, nelems472);
     { int slot_class_seen[16]; for (int i=0;i<16;i++)
           slot_class_seen[i] = -1;
       bool mixed = false;
+      uint32_t step_max472 = r->layout_step_max; /*472*/
       for (auto &e : r->elems) {
+        /* phase472: e.slot 4x, slot_class 3x,
+         * step_rate 3x -> locals once per elem. */
+        uint32_t slot472 = e.slot;
+        uint32_t sclass472 = e.slot_class;
+        uint32_t step472 = e.step_rate;
         int fc = ac4_metal_vertex_format_class(e.format);
         if (fc == 1) G.stats.layout_approx_fmt++;
         else if (fc == 2) G.stats.layout_unknown_fmt++;
-        if (e.slot >= 16) G.stats.layout_slot_ge16++;
-        if (e.slot_class == 1) {
+        if (slot472 >= 16) G.stats.layout_slot_ge16++;
+        if (sclass472 == 1) {
             G.stats.layout_inst_elems++;
             r->layout_has_inst = true;
-            if (e.step_rate > 1) G.stats.layout_step_gt1++;
-            if (e.step_rate > r->layout_step_max)
-                r->layout_step_max = e.step_rate; }
-        if (e.slot < 16) {
-            int cls = e.slot_class == 1 ? 1 : 0;
-            if (slot_class_seen[e.slot] >= 0 &&
-                slot_class_seen[e.slot] != cls) mixed = true;
-            slot_class_seen[e.slot] = cls; }
+            if (step472 > 1) G.stats.layout_step_gt1++;
+            if (step472 > step_max472)
+                step_max472 = step472; }
+        if (slot472 < 16) {
+            int cls = sclass472 == 1 ? 1 : 0;
+            if (slot_class_seen[slot472] >= 0 &&
+                slot_class_seen[slot472] != cls) mixed = true;
+            slot_class_seen[slot472] = cls; }
       }
+      r->layout_step_max = step_max472;
       if (mixed) G.stats.layout_mixed_class++; }
     note_res_replace(h, r); G.res[h] = r;
 }
@@ -11517,11 +11530,19 @@ void ac4_metal_create_state(Ac4MetalHandle h, int kind,
     AC4_LOCK();
     auto r = std::make_shared<Res>(); r->kind = RK_STATE; r->state_kind = kind;
     if (desc_words && nwords) r->words.assign(desc_words, desc_words + nwords);
+    /* phase472: words data/size locals once
+     * (was data 2x, size 2x, blend re-read). */
+    auto *words472 = r->words.data();
+    uint32_t nwords472 = (uint32_t)r->words.size();
+    if (ac4_metal_statecre_local_nocopy(nwords472 != 0))
+        G.stats.statecre_local_nocopy++;
+    else G.stats.statecre_local_miss++;
     if (G.inited) {
         switch (kind) {
-        case 0: r->blend = parse_blend(r->words);
-                G.blend_by_state_fnv[hash_words(r->words.data(), r->words.size(), 0xB1)]
-                    = r->blend; break;
+        case 0: { auto blend472 = parse_blend(r->words);
+                r->blend = blend472;
+                G.blend_by_state_fnv[hash_words(words472, nwords472, 0xB1)]
+                    = blend472; } break;
         case 1: r->depth_state = cached_depth_state(r->words); break;
         case 2: r->raster = parse_raster(r->words); break;
         case 3: note_sampler_create(r->words); /* round20 */
@@ -11533,7 +11554,7 @@ void ac4_metal_create_state(Ac4MetalHandle h, int kind,
     }
     { /* Round19 state-create census (shared mask). */
       uint32_t m19 = ac4_metal_state19_mask(kind,
-          r->words.data(), (uint32_t)r->words.size());
+          words472, nwords472);
       if (kind == 0) {
           if (m19 & 1) G.stats.blend_a2c++;
           if (m19 & 2) G.stats.blend_indep++;

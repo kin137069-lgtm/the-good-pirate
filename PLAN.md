@@ -2778,3 +2778,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 471 local (2026-12-29) - HARDER swapchain/alias locals, NO IPA
 - swapchain d->width/height+mtl_format+G.layer, resize kind, drawable-source layer -> locals once, identical descriptor/layer/verdicts, counter swapnc part2e; also repaired parallel 467-470 census call syntax (stray parens/missing semicolon) exactly, fmt/args unchanged by repair. No pass removed/merged/skipped, phase229/368-470 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 89-error baseline, storage ~93.75GB/100GB, no IPA/push, phone unproven. census 2e64. Notes build/boot/phase471_local.md.
+
+## Phase 472 local (2026-12-29) - HARDER shader/layout/state create locals, NO IPA
+- cached fn, elems data/size, per-elem slot/slot_class/step_rate+step_max, words data/size+blend -> locals once, identical layout/state/census verdicts, counter statecrenc part2e. No pass removed/merged/skipped, phase229/368-471 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 89-error baseline, storage ~93.75GB/100GB, no IPA/push, phone unproven. census 2e66. Notes build/boot/phase472_local.md.
