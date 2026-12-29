@@ -6606,16 +6606,20 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
 bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
                      uint32_t instances, uint32_t start_instance,
                      const ResPtr &vsh) {
+    auto &st502 = G.stats; /* phase502 */
+    if (ac4_metal_guardhot_local_nocopy(vsh != nullptr))
+        st502.guardhot_local_nocopy++;
+    else st502.guardhot_local_miss++;
     Res *layout; /* phase446 raw miss */
     if (ac4_metal_layout_state_cached(c.layout_res_h,
                                      c.layout)) {
-        G.stats.layout_state_nocopy++;
+        st502.layout_state_nocopy++;
         layout = c.layout_res.get();
     } else {
-        G.stats.layout_state_miss++;
+        st502.layout_state_miss++;
         layout = find_res_raw(c.layout);
         if (ac4_metal_miss_raw_nocopy(layout != nullptr))
-            G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
+            st502.miss_raw_nocopy++; else st502.miss_raw_miss++;
     }
     /* phase385 cap plan (see header): identical layout/
      * VS/VB inputs = identical caps, re-check spans only. */
@@ -6635,16 +6639,17 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
               G.guard_gen_input_gen == c.vb_input_gen,
               G.guard_gen_ring_gen, G.ring_gen,
               G.guard_plan_gen, G.res_gen);
-      if (gp_gen_hit) G.stats.guard_gen_skip++;
-      else if (gp_head) G.stats.guard_gen_miss++;
+      if (gp_gen_hit) st502.guard_gen_skip++;
+      else if (gp_head) st502.guard_gen_miss++;
       bool gp_same = gp_gen_hit || gp_head;
       if (gp_same && !gp_gen_hit)
           for (int s385 = 0; s385 < 16; s385++) {
-          const ResPtr &vr385 = c.vb[s385].res;
-          if (G.guard_plan_vb_h[s385] != c.vb[s385].h ||
-              G.guard_plan_vb_off[s385] != c.vb[s385].offset ||
+          const auto &vb502 = c.vb[s385]; /* phase502 */
+          const ResPtr &vr385 = vb502.res;
+          if (G.guard_plan_vb_h[s385] != vb502.h ||
+              G.guard_plan_vb_off[s385] != vb502.offset ||
               G.guard_plan_vb_stride[s385] !=
-                  c.vb[s385].stride ||
+                  vb502.stride ||
               G.guard_plan_vb_res[s385] !=
                   (const void*)vr385.get() ||
               G.guard_plan_vb_ring[s385] !=
@@ -6662,17 +6667,17 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
               gp_same = false; break; } }
       if (ac4_metal_guard_plan_hit(G.guard_plan_valid,
               gp_same, G.guard_plan_gen, G.res_gen)) {
-          G.stats.guard_plan_skip++;
+          st502.guard_plan_skip++;
           G.guard_gen_ctx_uid = c.ctx_uid; /* phase413 */
           G.guard_gen_input_gen = c.vb_input_gen;
           G.guard_gen_ring_gen = G.ring_gen;
-          G.stats.guard_cache_hits += G.guard_plan_replay[0];
-          G.stats.vb_res_cache_hits += G.guard_plan_replay[1];
+          st502.guard_cache_hits += G.guard_plan_replay[0];
+          st502.vb_res_cache_hits += G.guard_plan_replay[1];
           uint64_t cap385 = G.guard_plan_cap_v;
           if (ac4_metal_fetch_oob(lo, hi, cap385)) {
-              G.stats.vb_oob_skip++;
+              st502.vb_oob_skip++;
               if (hi > (int64_t)cap385)
-                  G.stats.vb_oob_excess +=
+                  st502.vb_oob_excess +=
                       (uint64_t)(hi - (int64_t)cap385);
               logf_throttled("vb fetch oob draw skipped",
                              (uint32_t)hi, (uint32_t)cap385);
@@ -6687,20 +6692,20 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
                   (instances + step385 - 1) / step385;
               if (ac4_metal_fetch_oob(
                       (int64_t)start_instance, ihi385, sc385)) {
-                  G.stats.vb_res_cache_hits +=
+                  st502.vb_res_cache_hits +=
                       G.guard_plan_replay_i[s385];
-                  G.stats.inst_oob_skip++;
+                  st502.inst_oob_skip++;
                   logf_throttled(
                       "instance fetch oob draw skipped",
                       (uint32_t)ihi385, (uint32_t)sc385);
                   return true;
               }
           }
-          G.stats.vb_res_cache_hits +=
+          st502.vb_res_cache_hits +=
               G.guard_plan_replay_i[15];
           return false;
       }
-      G.stats.guard_plan_miss++; }
+      st502.guard_plan_miss++; }
     auto guard_fill385 = [&](bool generic385,
             bool from_layout385,
             uint64_t cap_v385, const uint64_t *cap_i385,
@@ -6792,7 +6797,7 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
     for (int s385 = 0; s385 < 16; s385++) {
         cap_i385[s385] = AC4_VB_UNGUARDED;
         step385[s385] = step_i[s385]; }
-    uint64_t vb_res0_385 = G.stats.vb_res_cache_hits;
+    uint64_t vb_res0_385 = st502.vb_res_cache_hits;
     auto slot_cap = [&](int slot, uint32_t need) -> uint64_t {
         if (!need) return AC4_VB_UNGUARDED;
         uint32_t stride = c.vb[slot].stride
@@ -6805,8 +6810,8 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
             return ac4_metal_placeholder_vb_capacity(stride, need);
         const ResPtr &vr = c.vb[slot].res; /* phase410 */
         if (ac4_metal_vb_res_nocopy(vr != nullptr))
-            G.stats.vb_res_nocopy++;
-        else G.stats.vb_res_miss++;
+            st502.vb_res_nocopy++;
+        else st502.vb_res_miss++;
         uint64_t guest_len = 0;
         if (vr && vr->ring_valid && vr->ring_buf)
             /* Phase125: cap at ring avail (see header). */
@@ -6818,7 +6823,7 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
                        vr && vr->ring_valid)) {
             /* Phase363: cached owner, identical cap. */
             id<MTLBuffer> b = vr->buf;
-            G.stats.vb_res_cache_hits++;
+            st502.vb_res_cache_hits++;
             if (!b)
                 return ac4_metal_placeholder_vb_capacity(
                     stride, need);
@@ -6844,12 +6849,12 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
         uint64_t sc = slot_cap(s, need_v[s]);
         if (sc < cap) cap = sc;
     }
-    replay385[1] = G.stats.vb_res_cache_hits - vb_res0_385;
-    uint64_t inst_vb0_385 = G.stats.vb_res_cache_hits;
+    replay385[1] = st502.vb_res_cache_hits - vb_res0_385;
+    uint64_t inst_vb0_385 = st502.vb_res_cache_hits;
     if (ac4_metal_fetch_oob(lo, hi, cap)) {
-        G.stats.vb_oob_skip++;
+        st502.vb_oob_skip++;
         if (hi > (int64_t)cap)
-            G.stats.vb_oob_excess += (uint64_t)(hi - (int64_t)cap);
+            st502.vb_oob_excess += (uint64_t)(hi - (int64_t)cap);
         logf_throttled("vb fetch oob draw skipped",
                        (uint32_t)hi, (uint32_t)cap);
         return true;
@@ -6864,18 +6869,18 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
          * below via UNGUARDED... need_v alone must not
          * cap the instance span (no instance fetch). */
         if (!need_i[s]) { replay_i385[s] =
-            G.stats.vb_res_cache_hits - inst_vb0_385;
+            st502.vb_res_cache_hits - inst_vb0_385;
             continue; }
         uint64_t sc = slot_cap(s, std::max(need_v[s], need_i[s]));
         cap_i385[s] = sc; /* phase385 */
         replay_i385[s] =
-            G.stats.vb_res_cache_hits - inst_vb0_385;
+            st502.vb_res_cache_hits - inst_vb0_385;
         if (sc == AC4_VB_UNGUARDED) continue;
         uint32_t step = step_i[s] ? step_i[s] : 1;
         int64_t ihi = (int64_t)start_instance +
             (instances + step - 1) / step;
         if (ac4_metal_fetch_oob((int64_t)start_instance, ihi, sc)) {
-            G.stats.inst_oob_skip++;
+            st502.inst_oob_skip++;
             logf_throttled("instance fetch oob draw skipped",
                            (uint32_t)ihi, (uint32_t)sc);
             return true;
