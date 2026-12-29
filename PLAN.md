@@ -2973,3 +2973,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 535 local (2026-12-29) - HARDER draw clr-scan/ib-span/sc19/res-gen hot locals, NO IPA
 - draw clr-scan/ib-span/sc19/res-gen hot locals G.* x34 re-walks -> local refs once per fn, identical verdicts/order, counter drawscanhotnc part2f 122->124. No pass removed/merged/skipped, phase229/368-534 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase535_local.md.
+
+## Phase 536 local (2026-12-29) - HARDER effective-rt eff-plan/gen/res-gen hot locals, NO IPA
+- effective-rt eff-plan/gen/res-gen hot locals G.* x34 re-walks -> local refs once per fn, identical verdicts/order, counter effplanhotnc part2f 124->126. No pass removed/merged/skipped, phase229/368-535 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase536_local.md.

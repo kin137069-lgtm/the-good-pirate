@@ -3585,6 +3585,19 @@ id<MTLTexture> rt_tex_of(Ctx &c, int slot, Ac4MetalHandle h) {
 }
 EffRT effective_rt(Ctx &c) {
     auto &st520 = G.stats; /* phase520 */
+    auto &efv536 = G.eff_plan_valid; /* phase536 */
+    auto &efrp536 = G.eff_plan_replay;
+    auto &efuid536 = G.eff_plan_ctx_uid;
+    auto &efgig536 = G.eff_gen_input_gen;
+    auto &efgen536 = G.eff_plan_gen;
+    auto &rgen536 = G.res_gen;
+    auto &efn536 = G.eff_plan_nrtv;
+    auto &efd536 = G.eff_plan_dsv;
+    auto &efrtv536 = G.eff_plan_rtv;
+    auto &eftx536 = G.eff_plan_tex;
+    if (ac4_metal_effplanhot_local_nocopy(1))
+        st520.effplanhot_local_nocopy++;
+    else st520.effplanhot_local_miss++;
     if (ac4_metal_effrthot_local_nocopy(1))
         st520.effrthot_local_nocopy++;
     else st520.effrthot_local_miss++;
@@ -3598,18 +3611,18 @@ EffRT effective_rt(Ctx &c) {
        * identical targets+cache+tex (see header);
        * skip the 8+9-slot compare. */
       bool eff_gen_hit = ac4_metal_eff_gen_hit(
-          G.eff_plan_valid,
-          G.eff_plan_ctx_uid == c.ctx_uid,
-          G.eff_gen_input_gen == c.rt_input_gen,
-          G.eff_plan_gen, G.res_gen);
+          efv536,
+          efuid536 == c.ctx_uid,
+          efgig536 == c.rt_input_gen,
+          efgen536, rgen536);
       if (eff_gen_hit) st520.eff_gen_skip++;
       else st520.eff_gen_miss++;
-      bool same387 = eff_gen_hit || (G.eff_plan_valid &&
-          G.eff_plan_ctx_uid == c.ctx_uid &&
-          G.eff_plan_nrtv == nrtv387 &&
-          G.eff_plan_dsv == c.dsv);
+      bool same387 = eff_gen_hit || (efv536 &&
+          efuid536 == c.ctx_uid &&
+          efn536 == nrtv387 &&
+          efd536 == c.dsv);
       if (!eff_gen_hit && same387) for (int i = 0; i < 8; i++)
-          if (G.eff_plan_rtv[i] != c.rtv[i]) {
+          if (efrtv536[i] != c.rtv[i]) {
               same387 = false; break; }
       if (!eff_gen_hit && same387) for (int i = 0; i < 9; i++) {
           Ac4MetalHandle h387 = i < 8
@@ -3631,22 +3644,22 @@ EffRT effective_rt(Ctx &c) {
                             : (uo387 ? uo387->tex : nil))
               : ur387->tex;
           id<MTLTexture> plan387 = i < 8
-              ? G.eff_plan_tex[i] : G.eff_plan_ds_tex;
+              ? eftx536[i] : G.eff_plan_ds_tex;
           if (t387 != plan387) { same387 = false; break; }
       }
-      if (ac4_metal_eff_plan_hit(G.eff_plan_valid, same387,
-              G.eff_plan_gen, G.res_gen)) {
+      if (ac4_metal_eff_plan_hit(efv536, same387,
+              efgen536, rgen536)) {
           st520.eff_plan_skip++;
           /* phase407: inputs proven identical; refresh
            * identity so the next draw gen-hits. */
-          G.eff_gen_input_gen = c.rt_input_gen;
-          st520.rt_res_cache_hits += G.eff_plan_replay[0];
-          st520.eff_tex_reuse += G.eff_plan_replay[1];
-          EffRT e; e.nrtv = G.eff_plan_nrtv;
-          e.dsv = G.eff_plan_dsv; e.fallback = false;
+          efgig536 = c.rt_input_gen;
+          st520.rt_res_cache_hits += efrp536[0];
+          st520.eff_tex_reuse += efrp536[1];
+          EffRT e; e.nrtv = efn536;
+          e.dsv = efd536; e.fallback = false;
           for (int i = 0; i < 8; i++) {
-              e.rtv[i] = G.eff_plan_rtv[i];
-              e.tex[i] = G.eff_plan_tex[i]; }
+              e.rtv[i] = efrtv536[i];
+              e.tex[i] = eftx536[i]; }
           e.ds_tex = G.eff_plan_ds_tex;
           return e;
       }
@@ -3693,12 +3706,12 @@ EffRT effective_rt(Ctx &c) {
                 uo387 && uo387->kind == RK_VIEW);
         }
         if (ok387) {
-            G.eff_plan_ctx_uid = c.ctx_uid;
+            efuid536 = c.ctx_uid;
             for (int i = 0; i < 8; i++) {
-                G.eff_plan_rtv[i] = e.rtv[i];
-                G.eff_plan_tex[i] = e.tex[i]; }
-            G.eff_plan_nrtv = e.nrtv;
-            G.eff_plan_dsv = e.dsv;
+                efrtv536[i] = e.rtv[i];
+                eftx536[i] = e.tex[i]; }
+            efn536 = e.nrtv;
+            efd536 = e.dsv;
             G.eff_plan_ds_tex = e.ds_tex;
             for (int i = 0; i < 9; i++) {
                 G.eff_plan_res_h[i] = c.rt_res_h[i];
@@ -3706,14 +3719,14 @@ EffRT effective_rt(Ctx &c) {
                     (const void*)c.rt_res[i].get();
                 G.eff_plan_owner[i] =
                     (const void*)c.rt_owner[i].get(); }
-            G.eff_plan_replay[0] = hits387;
-            G.eff_plan_replay[1] =
+            efrp536[0] = hits387;
+            efrp536[1] =
                 (e.nrtv || e.dsv) ? 1 : 0;
-            G.eff_plan_gen = G.res_gen;
-            G.eff_gen_input_gen = c.rt_input_gen;
-            G.eff_plan_valid = true;
-        } else G.eff_plan_valid = false;
-    } else G.eff_plan_valid = false;
+            efgen536 = rgen536;
+            efgig536 = c.rt_input_gen;
+            efv536 = true;
+        } else efv536 = false;
+    } else efv536 = false;
     return e;
 }
 
