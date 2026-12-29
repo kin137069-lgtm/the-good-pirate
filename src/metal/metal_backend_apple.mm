@@ -1139,12 +1139,13 @@ Ac4MetalHandle cached_res_key(Ac4MetalHandle cached_h,
  * res_key(h) re-find, identical key by construction. */
 uint64_t clear_key_of_res(Ac4MetalHandle h, const Res *r) { /* phase431 */
     uint32_t mip0=0, levels=0, slice0=0, slices=1;
-    if (r && r->kind == RK_VIEW)
+    bool isview481 = r && r->kind == RK_VIEW; /*481*/
+    Ac4MetalHandle rres481 = isview481 ? r->resource : 0;
+    if (isview481)
         ac4_metal_view_subset(r->view_kind, r->vdesc.dimension,
             r->vdesc.a, r->vdesc.b, r->vdesc.c, r->vdesc.d,
             &mip0, &levels, &slice0, &slices);
-    Ac4MetalHandle res = (r && r->kind == RK_VIEW &&
-                          r->resource) ? r->resource : h;
+    Ac4MetalHandle res = rres481 ? rres481 : h;
     return ac4_metal_clear_key(res, mip0, slice0);
 }
 uint64_t clear_key_of(Ac4MetalHandle h) {
@@ -1161,8 +1162,9 @@ const Global::ClrKeyEnt &clr_key_entry449(
         G.stats.clr_key_cache_miss++;
         Res *r = find_res_raw(h);
         e.has_res = r != nullptr;
-        e.res = (r && r->kind == RK_VIEW && r->resource)
-            ? r->resource : h;
+        Ac4MetalHandle rres481 = (r && r->kind == RK_VIEW)
+            ? r->resource : 0; /*481*/
+        e.res = rres481 ? rres481 : h;
         e.key = clear_key_of_res(h, r);
         e.h = h; e.gen = G.res_gen; e.valid = true;
     }
@@ -8618,22 +8620,29 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
     /* Phase 59: guest clears NULL RTV before the video draw; that
      * clear belongs to the fallback swapchain attachment. */
     Ac4MetalHandle clr_h = rtv; /* phase444 */
+    auto &st481 = G.stats; /*481*/
+    float cr481 = rgba[0], cg481 = rgba[1]; /*481*/
+    float cb481 = rgba[2], ca481 = rgba[3];
     Res *clr_r = find_res_raw(rtv);
     if (ac4_metal_clear_res_nocopy(clr_r != nullptr))
         G.stats.clear_res_nocopy++;
     else G.stats.clear_res_miss++;
     id<MTLTexture> ct = tex_of_raw(clr_r);
+    uint32_t cfmt481 = ct ? (uint32_t)ct.pixelFormat : 0; /*481*/
+    if (ac4_metal_clearflush_local_nocopy(ct != nil))
+        st481.clearflush_local_nocopy++;
+    else st481.clearflush_local_miss++;
     /* Round8: fallback only for NULL/invalid RTV (phase59).
      * A depth/ASTC-format RTV clear redirected to swapchain
      * painted the whole screen the clear colour. */
-    if (!ct && G.swapchain_h && tex_of(G.swapchain_h)) {
-        rtv = G.swapchain_h; G.stats.fallback_rt_clears++;
+    Ac4MetalHandle swh481 = G.swapchain_h; /*481*/
+    if (!ct && swh481 && tex_of(swh481)) {
+        rtv = swh481; st481.fallback_rt_clears++;
         logf_throttled("clearRTV fallback to swapchain", rtv);
-    } else if (ct && (is_depth_fmt((uint32_t)ct.pixelFormat) ||
-               is_astc_fmt((uint32_t)ct.pixelFormat))) {
-        G.stats.clear_dropped++;
-        logf_throttled("clearRTV non-color dropped", rtv,
-                       (uint32_t)ct.pixelFormat);
+    } else if (ct && (is_depth_fmt(cfmt481) ||
+               is_astc_fmt(cfmt481))) {
+        st481.clear_dropped++;
+        logf_throttled("clearRTV non-color dropped", rtv, cfmt481);
         return;
     }
     /* Phase83 red probe: 0.80 solid red has no red placeholder/
@@ -8641,12 +8650,12 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
      * so count guest red-dominant clears; verdict clear_red
      * separates guest-clear-visible (discarded frames) from
      * shader-output red. */
-    if (rgba[0] > 0.5f && rgba[1] < 0.1f && rgba[2] < 0.1f)
-        G.stats.clear_red++;
+    if (cr481 > 0.5f && cg481 < 0.1f && cb481 < 0.1f)
+        st481.clear_red++;
     /* Round8 clear-colour census vs Video_38 segments. */
-    if (rgba[0]>0.9f&&rgba[1]>0.9f&&rgba[2]>0.9f) G.stats.clear_white++;
-    else if (rgba[2]>0.5f&&rgba[0]<0.2f&&rgba[1]<0.4f) G.stats.clear_blue++;
-    else if (rgba[0]<0.05f&&rgba[1]<0.05f&&rgba[2]<0.05f) G.stats.clear_black++;
+    if (cr481>0.9f&&cg481>0.9f&&cb481>0.9f) st481.clear_white++;
+    else if (cb481>0.5f&&cr481<0.2f&&cg481<0.4f) st481.clear_blue++;
+    else if (cr481<0.05f&&cg481<0.05f&&cb481<0.05f) st481.clear_black++;
     /* phase444: same Res as tex walk unless the
      * fallback above repointed rtv to swapchain. */
     uint64_t key;
@@ -8656,40 +8665,43 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
         else G.stats.clear_key_miss++;
         key = clear_key_of_res(rtv, clr_r);
     } else key = clear_key_of(rtv); /* round8 */
-    G.clear_gen++; G.clear_rtv[key] = {(double)rgba[0], (double)rgba[1],
-                        (double)rgba[2], (double)rgba[3]};
+    G.clear_gen++; G.clear_rtv[key] = {(double)cr481, (double)cg481,
+                        (double)cb481, (double)ca481};
     bool in_pass = false;
-    if (G.renc) for (uint32_t i = 0; i < G.pass_nrtv && i < 8; i++)
+    auto renc481 = G.renc; uint32_t pnrtv481 = G.pass_nrtv; /*481*/
+    if (renc481) for (uint32_t i = 0; i < pnrtv481 && i < 8; i++)
         if (G.pass_rtv[i] && clear_key_of(G.pass_rtv[i]) == key) in_pass = true;
     /* Round2: round1 coalesced only at pass_draws==0, but the
      * guest clears the NEXT RT while the live pass (other RT,
      * draws>0) is still drawing: pend without ending the
      * encoder, next binding loadClears, alias readers flush. */
     if (G.skip_encode) { /* phase112: pend, next real pass loadClears */
-        G.stats.clear_pended++; G.stats.skip_clear_pended++; return; }
-    switch (ac4_metal_clear_action(in_pass && G.renc, G.pass_draws)) {
-    case 0: G.stats.clear_pended++; break;
-    case 1: end_encoders(); G.stats.clear_coalesced++; break;
+        st481.clear_pended++; st481.skip_clear_pended++; return; }
+    switch (ac4_metal_clear_action(in_pass && renc481, G.pass_draws)) {
+    case 0: st481.clear_pended++; break;
+    case 1: end_encoders(); st481.clear_coalesced++; break;
     default: { Ctx saved = c; saved.rtv[0] = rtv; saved.nrtv = 1;
                saved.dsv = 0;
                end_encoders(); ensure_render_encoder(saved, effective_rt(saved));
-               end_encoders(); G.stats.clear_passes++; } break;
+               end_encoders(); st481.clear_passes++; } break;
     }
 }
 void impl_clear_dsv(Ctx &c, Ac4MetalHandle dsv, uint32_t flags, float depth, uint32_t stencil) {
+    auto &st481 = G.stats; /*481*/
     uint64_t key = clear_key_of(dsv); /* round8 */
     G.clear_gen++; G.clear_dsv[key] = {depth, (float)stencil,
                         (float)(flags ? flags : 3u)};
-    bool in_pass = G.renc && G.pass_dsv &&
-                   clear_key_of(G.pass_dsv) == key;
+    Ac4MetalHandle pdsv481 = G.pass_dsv; /*481*/
+    bool in_pass = G.renc && pdsv481 &&
+                   clear_key_of(pdsv481) == key;
     if (G.skip_encode) { /* phase112 */
-        G.stats.clear_pended++; G.stats.skip_clear_pended++; return; }
+        st481.clear_pended++; st481.skip_clear_pended++; return; }
     switch (ac4_metal_clear_action(in_pass, G.pass_draws)) {
-    case 0: G.stats.clear_pended++; break;
-    case 1: end_encoders(); G.stats.clear_coalesced++; break;
+    case 0: st481.clear_pended++; break;
+    case 1: end_encoders(); st481.clear_coalesced++; break;
     default: { Ctx saved = c; saved.nrtv = 0; saved.dsv = dsv;
                end_encoders(); ensure_render_encoder(saved, effective_rt(saved));
-               end_encoders(); G.stats.clear_passes++; } break;
+               end_encoders(); st481.clear_passes++; } break;
     }
 }
 /* Phase 68 wrappers below (before replay): copy/copyRegion/mips/
@@ -8758,7 +8770,8 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
     if (!any) return;
     end_encoders();
     for (int i = 0; i < n; i++) {
-        Ac4MetalHandle res = res_key(hs[i]);
+        Ac4MetalHandle hi481 = hs[i]; /*481*/
+        Ac4MetalHandle res = res_key(hi481);
         std::vector<uint64_t> keys;
         for (auto &kv : G.clear_rtv)
             if (ac4_metal_clear_key_res(kv.first) == res)
@@ -8769,13 +8782,14 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
              * handle does not; simplest exact route is a clear
              * pass on the resource with the pending entry
              * re-keyed to the bound view below. */
-            Ac4MetalHandle bind = hs[i];
+            Ac4MetalHandle bind = hi481; /*481*/
             if (clear_key_of(bind) != k) {
                 /* Find any live view of res with this subset. */
                 bind = 0;
                 for (auto &rv : G.res) {
-                    if (rv.second->kind == RK_VIEW &&
-                        rv.second->resource == res &&
+                    const Res *rvr481 = rv.second.get(); /*481*/
+                    if (rvr481->kind == RK_VIEW &&
+                        rvr481->resource == res &&
                         clear_key_of(rv.first) == k) {
                         bind = rv.first; break;
                     }
@@ -8798,12 +8812,13 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
             if (ac4_metal_clear_key_res(kv.first) == res)
                 keys.push_back(kv.first);
         for (uint64_t k : keys) {
-            Ac4MetalHandle bind = hs[i];
+            Ac4MetalHandle bind = hi481; /*481*/
             if (clear_key_of(bind) != k) {
                 bind = 0;
                 for (auto &rv : G.res) {
-                    if (rv.second->kind == RK_VIEW &&
-                        rv.second->resource == res &&
+                    const Res *rvr481 = rv.second.get(); /*481*/
+                    if (rvr481->kind == RK_VIEW &&
+                        rvr481->resource == res &&
                         clear_key_of(rv.first) == k) {
                         bind = rv.first; break;
                     }

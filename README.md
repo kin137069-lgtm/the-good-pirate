@@ -1461,3 +1461,6 @@ HARDER batch, NO IPA: sampler/state-cache/compile/archive locals, counter statea
 
 ## Phase 480 local status (2026-12-29)
 HARDER batch, NO IPA: init/background/command-list locals, counter initcmdnc part2e. No pass removed/merged/skipped, phase229/368-479 guarded, host PASS, storage ~93.76GB/100GB, phone unproven. See build/boot/phase480_local.md.
+
+## Phase 481 local status (2026-12-29)
+HARDER batch, NO IPA: clear/flush-pending locals, counter clearflushnc part2e. No pass removed/merged/skipped, phase229/368-480 guarded, host PASS, storage ~93.76GB/100GB, phone unproven. See build/boot/phase481_local.md.

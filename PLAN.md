@@ -2805,3 +2805,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 480 local (2026-12-29) - HARDER init/background/command-list locals, NO IPA
 - cfg/device/ring/placeholder/fm/archive-bytes locals, background once, finish deferred+stats ref, execute cmds474 direct no shared_ptr copy, counter initcmdnc part2e. No pass removed/merged/skipped, phase229/368-479 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 103-error local baseline, storage ~93.76GB/100GB, no IPA/push, phone unproven. census 2e82. Notes build/boot/phase480_local.md.
+
+## Phase 481 local (2026-12-29) - HARDER clear/flush-pending locals, NO IPA
+- rgba/ct-fmt/swapchain/pass locals, clear-key kind/resource once, flush hs[i] + raw view Res locals, counter clearflushnc part2e. No pass removed/merged/skipped, phase229/368-480 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 103-error local baseline, storage ~93.76GB/100GB, no IPA/push, phone unproven. census 2e84. Notes build/boot/phase481_local.md.

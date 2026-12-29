@@ -1697,6 +1697,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase480: initcmd locals */
                  uint64_t initcmd_local_nocopy,
                           initcmd_local_miss;
+                 /* phase481: clearflush locals */
+                 uint64_t clearflush_local_nocopy,
+                          clearflush_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6567,6 +6570,12 @@ static inline int ac4_metal_statearch_local_nocopy(
  * cfg max_live/cb_ring re-reads, G.device x12 in init placeholders/archive, defaultManager x3 + archive_bytes x3, background ternary x3, flush/finish/execute G.stats + deferred re-reads, execute cmds shared_ptr copy.
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_initcmd_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase481 HARDER clear/flush-pending locals:
+ * rgba[0..2] re-reads in census+store, ct.pixelFormat x3, swapchain_h x2, pass_nrtv/renc/pass_draws re-reads, clear-key r kind/resource x2, flush hs[i] x3 + rv.second fields + t.pixelFormat per entry.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_clearflush_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
