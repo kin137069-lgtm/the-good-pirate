@@ -11827,6 +11827,10 @@ void ac4_metal_create_texture3d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
 }
 void ac4_metal_create_state(Ac4MetalHandle h, int kind,
                             const uint32_t *desc_words, uint32_t nwords) {
+    auto &st518 = G.stats; /* phase518 */
+    if (ac4_metal_statehot_local_nocopy(desc_words != nullptr))
+        st518.statehot_local_nocopy++;
+    else st518.statehot_local_miss++;
     AC4_LOCK();
     auto r = std::make_shared<Res>(); r->kind = RK_STATE; r->state_kind = kind;
     if (desc_words && nwords) r->words.assign(desc_words, desc_words + nwords);
@@ -11835,8 +11839,8 @@ void ac4_metal_create_state(Ac4MetalHandle h, int kind,
     auto *words472 = r->words.data();
     uint32_t nwords472 = (uint32_t)r->words.size();
     if (ac4_metal_statecre_local_nocopy(nwords472 != 0))
-        G.stats.statecre_local_nocopy++;
-    else G.stats.statecre_local_miss++;
+        st518.statecre_local_nocopy++;
+    else st518.statecre_local_miss++;
     if (G.inited) {
         switch (kind) {
         case 0: { auto blend472 = parse_blend(r->words);
@@ -11856,19 +11860,19 @@ void ac4_metal_create_state(Ac4MetalHandle h, int kind,
       uint32_t m19 = ac4_metal_state19_mask(kind,
           words472, nwords472);
       if (kind == 0) {
-          if (m19 & 1) G.stats.blend_a2c++;
-          if (m19 & 2) G.stats.blend_indep++;
-          if (m19 & 4) G.stats.blend_dual_src++;
+          if (m19 & 1) st518.blend_a2c++;
+          if (m19 & 2) st518.blend_indep++;
+          if (m19 & 4) st518.blend_dual_src++;
       } else if (kind == 1) {
-          if (m19 & 1) G.stats.depth_stencil_on++;
+          if (m19 & 1) st518.depth_stencil_on++;
       } else if (kind == 2) {
-          if (m19 & 1) G.stats.raster_depthclip_off++;
-          if (m19 & 2) G.stats.raster_wireframe++;
-          if (m19 & 4) G.stats.raster_cull_none++;
-          if (m19 & 8) G.stats.raster_scissor++;
-          if (m19 & 16) G.stats.raster_msaa_line++;
+          if (m19 & 1) st518.raster_depthclip_off++;
+          if (m19 & 2) st518.raster_wireframe++;
+          if (m19 & 4) st518.raster_cull_none++;
+          if (m19 & 8) st518.raster_scissor++;
+          if (m19 & 16) st518.raster_msaa_line++;
       } }
-    note_res_replace(h, r); G.res[h] = r; G.stats.states++;
+    note_res_replace(h, r); G.res[h] = r; st518.states++;
 }
 void ac4_metal_release(Ac4MetalHandle h) {
     AC4_LOCK();

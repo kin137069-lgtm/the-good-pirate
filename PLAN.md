@@ -2919,3 +2919,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 517 local (2026-12-29) - HARDER create-layout hot locals, NO IPA
 - create_input_layout_elems G.stats x10 re-walks per layout create incl per-elem loop outside phase472 scope, no handler/lambda in scope -> locals once, identical verdicts/order, counter layouthotnc part2f 86->88. No pass removed/merged/skipped, phase229/368-516 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase517_local.md.
+
+## Phase 518 local (2026-12-29) - HARDER create-state remaining hot locals, NO IPA
+- create_state remaining G.stats x12 re-walks per state create outside phase472 scope, no handler/lambda in scope -> locals once, identical verdicts/order, counter statehotnc part2f 88->90. No pass removed/merged/skipped, phase229/368-517 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase518_local.md.

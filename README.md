@@ -1575,3 +1575,6 @@ HARDER batch, NO IPA: create-texture2d-subs/buffer hot locals, counter texcreate
 
 ## Phase 517 local status (2026-12-29)
 HARDER batch, NO IPA: create-layout hot locals, counter layouthotnc part2f. No pass removed/merged/skipped, phase229/368-516 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase517_local.md.
+
+## Phase 518 local status (2026-12-29)
+HARDER batch, NO IPA: create-state remaining hot locals, counter statehotnc part2f. No pass removed/merged/skipped, phase229/368-517 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase518_local.md.
