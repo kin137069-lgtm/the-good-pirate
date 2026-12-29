@@ -4810,5 +4810,10 @@ int main(void){
  assert(ac4_metal_map_stage_too_large(256ull<<20)==0);
  assert(ac4_metal_map_stage_too_large((256ull<<20)+1)==1);
  assert(ac4_metal_pendmapinserthot_local_nocopy(1)==1);
+ /* phase688: aliasinserthot exact */
+ assert(ac4_metal_alias_ok(0,1)==0);
+ assert(ac4_metal_alias_ok(1,1)==0);
+ assert(ac4_metal_alias_ok(1,2)==1);
+ assert(ac4_metal_aliasinserthot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

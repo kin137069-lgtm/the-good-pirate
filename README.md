@@ -2094,3 +2094,6 @@ HARDER batch, NO IPA: pipeline cache insert_or_assign (render+compute), counter 
 
 ## Phase 687 local status (2026-12-29)
 HARDER batch, NO IPA: pending-map insert_or_assign (all 5 Map sites), counter pendmapinserthotnc census. No pass removed/merged/skipped, phase229/368-686 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase687_local.md.
+
+## Phase 688 local status (2026-12-29)
+HARDER batch, NO IPA: alias map insert_or_assign (res + ctx alias), counter aliasinserthotnc census. No pass removed/merged/skipped, phase229/368-687 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase688_local.md.

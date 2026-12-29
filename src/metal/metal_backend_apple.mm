@@ -11333,7 +11333,7 @@ void ac4_metal_swapchain_resize2(Ac4MetalHandle h, uint32_t w,
 int ac4_metal_is_background(void) { auto &g587 = G; return g587.background.load(); } /* phase587 */
 void ac4_metal_alias_resource(Ac4MetalHandle alias, Ac4MetalHandle target) {
     auto &g578 = G; /* phase578: refs once */
-    AC4_LOCK(); if (!alias || alias == target) return;
+    AC4_LOCK(); if (!ac4_metal_alias_ok(alias, target)) return; /*688*/
     if (ac4_metal_ccupdhot_local_nocopy(1)) g578.stats.ccupdhot_local_nocopy++; else g578.stats.ccupdhot_local_miss++;
     ResPtr t = find_res(target);
     if (!t) { logf_throttled("alias of unknown resource", alias, target);
@@ -11341,16 +11341,17 @@ void ac4_metal_alias_resource(Ac4MetalHandle alias, Ac4MetalHandle target) {
     auto r = std::make_shared<Res>();
     r->kind = RK_VIEW; r->resource = target; r->view_kind = 4;
     r->mtl_format = t->mtl_format; /* phase471 t once */
-    note_res_replace(alias, r); g578.res[alias] = r;
+    note_res_replace(alias, r); if (ac4_metal_aliasinserthot_local_nocopy(1)) g578.stats.aliasinserthot_local_nocopy++; else g578.stats.aliasinserthot_local_miss++; g578.res.insert_or_assign(alias, r); /*688*/
     if (g578.ib_cache_h == alias) { /* round13 repoint */
         g578.ib_cache_h = 0; g578.ib_cache_res = 0; g578.ib_cache_buf = nil;
     g578.ib_cache_guest_len = 0; /* phase126 */ }
 }
 void ac4_metal_alias_context(Ac4MetalHandle alias, Ac4MetalHandle target) {
     auto &g578 = G; /* phase578: refs once */
-    AC4_LOCK(); if (!alias || alias == target) return;
+    AC4_LOCK(); if (!ac4_metal_alias_ok(alias, target)) return; /*688*/
     if (ac4_metal_ccupdhot_local_nocopy(1)) g578.stats.ccupdhot_local_nocopy++; else g578.stats.ccupdhot_local_miss++;
-    g578.ctxs[alias] = find_ctx(target); find_ctx_cache_clear();
+    if (ac4_metal_aliasinserthot_local_nocopy(1)) g578.stats.aliasinserthot_local_nocopy++; else g578.stats.aliasinserthot_local_miss++; /*688*/
+    g578.ctxs.insert_or_assign(alias, find_ctx(target)); find_ctx_cache_clear(); /*688*/
 }
 void ac4_metal_ctx_set_deferred(Ac4MetalHandle ctx, int deferred) {
     AC4_LOCK(); find_ctx_raw(ctx)->deferred = deferred != 0;
