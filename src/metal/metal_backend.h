@@ -1453,6 +1453,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase403: fx-plan generation shortcut */
                  uint64_t fx_gen_skip,
                           fx_gen_miss;
+                 /* phase404: shader Res no-copy at draw */
+                 uint64_t sh_res_nocopy,
+                          sh_res_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5391,6 +5394,28 @@ static inline int ac4_metal_fx_gen_hit(
         uint64_t res_gen){
     return valid&&complete&&uid_same&&gen_same&&
            att_same&&cached_res_gen==res_gen; }
+/* phase404: shader Res no-copy at draw entry.
+ * impl_draw resolved VS+PS via cached_res every draw,
+ * which returns the per-ctx shader_res slot BY VALUE:
+ * two shared_ptr atomic refcount inc/dec pairs per
+ * draw even on a cache hit, although every downstream
+ * consumer (pipeline_for_ctx, apply_render_state,
+ * fetch_oob_guard, note_scene_draw) already takes
+ * const ResPtr&, the draw runs under g_mu (sole
+ * replay entry), and no downstream path reassigns the
+ * VS/PS shader_res slots (grep: only release/replace
+ * clear_slot and stage_res_of GS/HS lazy fill touch
+ * shader_res; pipeline/apply cached_res layout/blend/
+ * depth/raster only). Hit = exact cached_res hit
+ * condition (h && slot_h == h, incl. a cached null
+ * for an unknown handle): reference the slot in
+ * place, replay res_cache_hits exact. Miss = exact
+ * prior cached_res (find_res + slot fill, h==0
+ * clears the slot) held in a local. Identical Res
+ * identity/fnv/fn downstream either way. */
+static inline int ac4_metal_shader_res_cached(
+        uint64_t slot_h,uint64_t h){
+    return h&&slot_h==h; }
 /* phase392: IB span front cache. Every indexed draw did
  * an unordered_map find on the phase105 span cache
  * (1084 draws worst 1.19 CB) although the span verdict

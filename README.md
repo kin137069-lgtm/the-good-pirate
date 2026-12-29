@@ -1231,3 +1231,6 @@ Keep the passes, speed them up (local only after phase400 test 1.21): cb_latest 
 
 ## Phase 403 local status (2026-12-29)
 Keep the passes, speed them up (local only after phase400 test 1.21): fx-plan generation shortcut (whole phase383 snapshot re-compared per draw -> ctx uid + fx_input_gen bumped only on actual fixed-state change at sole replay sites + res_gen + attachment/default-depth identity, complete-resolution fill only, counter fxgen). Tasked as 402, parallel 402 landed, renumbered. No pass removed, phase229/390-402 guarded, zero undos stay undone, host PASS incl 7 asserts, storage ~93.26GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase403_local.md.
+
+## Phase 404 local status (2026-12-29)
+Keep the passes, speed them up (local only after phase400 test 1.21): shader Res no-copy at draw (VS+PS cached_res by-value shared_ptr copies per draw -> slot referenced in place on exact cache hit, miss exact prior cached_res in a local, counter shres). No pass removed, phase229/390-403 guarded, zero undos stay undone, host PASS incl 5 asserts, storage ~93.26GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase404_local.md.

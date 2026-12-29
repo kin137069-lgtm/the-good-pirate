@@ -5933,10 +5933,38 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         } else G.clr_scan_valid = false;
       }
     }
-    ResPtr vsh = cached_res(c.shader_res[AC4_STAGE_VS],
-        c.shader_res_h[AC4_STAGE_VS], c.shader[AC4_STAGE_VS]);
-    ResPtr psh = cached_res(c.shader_res[AC4_STAGE_PS],
-        c.shader_res_h[AC4_STAGE_PS], c.shader[AC4_STAGE_PS]);
+    /* phase404: VS/PS shader Res no-copy (see header);
+     * miss exact prior cached_res held in a local. */
+    ResPtr vsh_store, psh_store;
+    const ResPtr *vsh_p, *psh_p;
+    if (ac4_metal_shader_res_cached(
+            c.shader_res_h[AC4_STAGE_VS],
+            c.shader[AC4_STAGE_VS])) {
+        G.stats.sh_res_nocopy++;
+        G.stats.res_cache_hits++;
+        vsh_p = &c.shader_res[AC4_STAGE_VS];
+    } else {
+        G.stats.sh_res_miss++;
+        vsh_store = cached_res(c.shader_res[AC4_STAGE_VS],
+            c.shader_res_h[AC4_STAGE_VS],
+            c.shader[AC4_STAGE_VS]);
+        vsh_p = &vsh_store;
+    }
+    if (ac4_metal_shader_res_cached(
+            c.shader_res_h[AC4_STAGE_PS],
+            c.shader[AC4_STAGE_PS])) {
+        G.stats.sh_res_nocopy++;
+        G.stats.res_cache_hits++;
+        psh_p = &c.shader_res[AC4_STAGE_PS];
+    } else {
+        G.stats.sh_res_miss++;
+        psh_store = cached_res(c.shader_res[AC4_STAGE_PS],
+            c.shader_res_h[AC4_STAGE_PS],
+            c.shader[AC4_STAGE_PS]);
+        psh_p = &psh_store;
+    }
+    const ResPtr &vsh = *vsh_p;
+    const ResPtr &psh = *psh_p;
     EffRT eff = effective_rt(c);
     { /* Round19: scissor-on with an explicit empty/
        * off-target rect clips every fragment in D3D;
