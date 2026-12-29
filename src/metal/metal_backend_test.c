@@ -5183,5 +5183,10 @@ int main(void){
  assert(ac4_metal_faultsorthot_maybe(0)==1);
  assert(ac4_metal_faultsorthot_local_nocopy(1)==1);
  assert(ac4_metal_faultsorthot_local_nocopy(0)==0);
+ /* phase762: frametrivhot exact */
+ assert(ac4_metal_frametrivhot_maybe(1)==0);
+ assert(ac4_metal_frametrivhot_maybe(0)==1);
+ assert(ac4_metal_frametrivhot_local_nocopy(1)==1);
+ assert(ac4_metal_frametrivhot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

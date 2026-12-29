@@ -3660,3 +3660,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 761 local (2026-12-29) - HARDER fault keys sort skip when all same, NO IPA
 - completion-handler fault census sorted up to 1024 keys even when the fill pass had already proved every key equal (or fewer than 2 ops), where the sorted order is exactly the filled order (skip sort then, identical distinct/top/top-key verdicts) -> via header verdict. Identical verdicts/order, counter faultsorthot census part2m. No pass removed/merged/skipped, phase229/368-760 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (82), storage ~93.96GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase761_local.md.
+
+## Phase 762 local (2026-12-29) - HARDER frame percentile trivial skip, NO IPA
+- stats snapshot ran nth_element plus max_element over the frame samples even with a single sample, where p50/p95/max are exactly that sample (assign directly then, identical percentile verdicts) -> via header verdict. Identical verdicts/order, counter frametrivhot census part2m. No pass removed/merged/skipped, phase229/368-761 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (84), storage ~93.96GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase762_local.md.
