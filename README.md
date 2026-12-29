@@ -2355,3 +2355,6 @@ HARDER batch, NO IPA: seed keys path reserve+append, counter seedkeyspathhot cen
 
 ## Phase 774 local status (2026-12-29)
 HARDER batch, NO IPA: wholegame progress/index paths reserve+append, counter wgpathshot census. No pass removed/merged/skipped, phase229/368-773 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase774_local.md.
+
+## Phase 775 local status (2026-12-29)
+HARDER batch, NO IPA: wholegame progress tmp path reserve+append, counter wgtmppathhot census. No pass removed/merged/skipped, phase229/368-774 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase775_local.md.
