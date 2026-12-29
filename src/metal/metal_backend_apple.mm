@@ -14412,6 +14412,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
     auto &g564 = G; /* phase564: refs once */
     if (ac4_metal_wholegamehot_local_nocopy(progress != nullptr)) g564.stats.wholegamehot_local_nocopy++; else g564.stats.wholegamehot_local_miss++;
     if (ac4_metal_wgindexhot_local_nocopy(progress != nullptr)) g564.stats.wgindexhot_local_nocopy++; else g564.stats.wgindexhot_local_miss++; /*603*/
+    if (ac4_metal_wgfilehot_local_nocopy(progress != nullptr)) g564.stats.wgfilehot_local_nocopy++; else g564.stats.wgfilehot_local_miss++; /*620*/
     if (ac4_metal_progtmphot_local_nocopy(progress != nullptr)) g564.stats.progtmphot_local_nocopy++; else g564.stats.progtmphot_local_miss++; /*611*/
     auto &st524 = g564.stats; /* phase524 */
     if (!g564.inited || !g564.device) return 0;
@@ -14447,9 +14448,9 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
         ? (uint64_t)g564.cfg.texture_budget_mb << 20 : (640ull << 20);
     uint32_t built = 0, bad = 0, evicted0 = (uint32_t)g564.wg_evicted;
     uint64_t up_bytes = 0;
-    std::ofstream index;
+    FILE *index620 = nullptr; /*620 was std::ofstream*/
     if (!resident_only && !index_path.empty())
-        index.open(index_path, start ? std::ios::app : std::ios::trunc);
+        index620 = fopen(index_path.c_str(), start ? "a" : "w");
     /* Phase118 resident reload is budget-capped: stop adding
      * first entries once resident bytes reach the cap. */
     for (uint32_t i = start; i < total &&
@@ -14532,19 +14533,21 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
         free(blob);
         if (!ok || off != blob478) { bad++; continue; }
         built++; up_bytes += kept;
-        if (index.is_open()) { /*603 one snprintf, same bytes*/
+        if (index620) { /*603 one snprintf, same bytes; 620 fwrite*/
             char line603[192];
             int len603 = ac4_metal_wg_index_line(line603,
                 (int)sizeof line603, i, fnv478, h, ew478, eh478,
                 (uint32_t)e.mips, slices, fmt, kept);
             if (len603 > 0 && len603 < (int)sizeof line603)
-                index.write(line603, len603);
+                fwrite(line603, 1, (size_t)len603, index620);
             else
-                index << i << " " << std::hex << fnv478 << " " << h
-                      << std::dec << " " << ew478 << "x" << eh478
-                      << " mips=" << (uint32_t)e.mips
-                      << " slices=" << slices << " fmt=" << fmt
-                      << " bytes=" << kept << "\n"; }
+                fprintf(index620,
+                    "%u %llx %llx %ux%u mips=%u slices=%u "
+                    "fmt=%u bytes=%llu\n", i,
+                    (unsigned long long)fnv478,
+                    (unsigned long long)h, ew478, eh478,
+                    (uint32_t)e.mips, slices, fmt,
+                    (unsigned long long)kept); }
         { std::lock_guard<std::recursive_mutex> _l(g_mu);
           /* phase496: cache/lru/bytes locals per texture,
            * bytes written back once at block end. */
@@ -14598,7 +14601,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
                 ac4_metal_write_small_file(tmp.c_str(), b600);
                 rename(tmp.c_str(), prog_path.c_str());
             }
-            if (index.is_open()) index.flush();
+            if (index620) fflush(index620); /*620*/
         }
         if ((i & 511) == 0 || i + 1 == total)
             ac4_bake_log("wholegame116 tex %u/%u built=%u bad=%u "
@@ -14612,7 +14615,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
                          (unsigned long long)((mono_us_now() - t0)
                                               / 1000000));
     }
-    if (index.is_open()) index.close();
+    if (index620) fclose(index620); /*620*/
     ac4_bake_log("wholegame116 textures built=%u+%u/%u bad=%u "
                  "up_bytes=%llu resident_mb=%llu cache=%zu "
                  "evicted=%u",

@@ -3231,3 +3231,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 619 local (2026-12-29) - HARDER build-all msl suffix direct chars, NO IPA
 - build-all filtered 14194 names via hasSuffix and ident loop re-ran strcmp(.msl) per name although the filter already guarantees that suffix -> direct suffix chars in filter and stage counts, identical msl set/order and vs/ps/cs counts. Identical verdicts/order, counter buildsuffixhotnc census part2i 78->80. No pass removed/merged/skipped, phase229/368-618 guarded, zero undos stay undone. Host PASS incl 3 asserts, census fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase619_local.md.
+
+## Phase 620 local (2026-12-29) - HARDER whole-game index FILE write, NO IPA
+- whole-game build wrote each of 10279 index lines through std::ofstream write/flush/close streambuf machinery -> fopen append/trunc + fwrite/fflush/fclose with identical bytes, modes and flush points, truncation fallback fprintf byte-identical to prior stream line. Identical verdicts/order, counter wgfilehotnc census part2i 80->82. No pass removed/merged/skipped, phase229/368-619 guarded, zero undos stay undone. Host PASS incl 3 asserts, census fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase620_local.md.
