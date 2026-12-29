@@ -3147,61 +3147,62 @@ void restore_shader_meta(const ResPtr &r) { /* phase430 */
     r->meta_restored_once = true;
     uint32_t fnv491 = r->fnv; /* phase491: fnv once */
     if (ac4_metal_metavecskiphot_local_nocopy(1)) st526.metavecskiphot_local_nocopy++; else st526.metavecskiphot_local_miss++; /*657*/
+    if (ac4_metal_metafindhot_local_nocopy(1)) st526.metafindhot_local_nocopy++; else st526.metafindhot_local_miss++; /*705*/
     /* phase595: find-only restore; operator[] inserted a
      * default entry into 9 maps for a missing fnv (map growth
      * + rehash) while returning the same default values. */
-    { auto it595 = g554.fn_is_placeholder.find(fnv491);
+    { auto it595 = (ac4_metal_meta_find_maybe(g554.fn_is_placeholder.empty() ? 1 : 0) ? g554.fn_is_placeholder.find(fnv491) : g554.fn_is_placeholder.end());
       r->placeholder = it595 != g554.fn_is_placeholder.end()
           ? it595->second : false; }
     r->class_mask_valid = false; /* phase376 */
-    { auto it595 = g554.depth_slots_by_fnv.find(fnv491);
+    { auto it595 = (ac4_metal_meta_find_maybe(g554.depth_slots_by_fnv.empty() ? 1 : 0) ? g554.depth_slots_by_fnv.find(fnv491) : g554.depth_slots_by_fnv.end());
       if (it595 != g554.depth_slots_by_fnv.end())
           r->depth_tex_slots = it595->second;
       else if (!r->depth_tex_slots.empty())
           r->depth_tex_slots.clear(); } /*657*/
-    { auto it595 = g554.cmp_slots_by_fnv.find(fnv491);
+    { auto it595 = (ac4_metal_meta_find_maybe(g554.cmp_slots_by_fnv.empty() ? 1 : 0) ? g554.cmp_slots_by_fnv.find(fnv491) : g554.cmp_slots_by_fnv.end());
       if (it595 != g554.cmp_slots_by_fnv.end())
           r->cmp_sampler_slots = it595->second;
       else if (!r->cmp_sampler_slots.empty())
           r->cmp_sampler_slots.clear(); } /*657*/
-    { auto it595 = g554.tex3d_slots_by_fnv.find(fnv491);
+    { auto it595 = (ac4_metal_meta_find_maybe(g554.tex3d_slots_by_fnv.empty() ? 1 : 0) ? g554.tex3d_slots_by_fnv.find(fnv491) : g554.tex3d_slots_by_fnv.end());
       if (it595 != g554.tex3d_slots_by_fnv.end())
           r->tex3d_tex_slots = it595->second;
       else if (!r->tex3d_tex_slots.empty())
           r->tex3d_tex_slots.clear(); } /*657*/
-    { auto it595 = g554.ms_slots_by_fnv.find(fnv491);
+    { auto it595 = (ac4_metal_meta_find_maybe(g554.ms_slots_by_fnv.empty() ? 1 : 0) ? g554.ms_slots_by_fnv.find(fnv491) : g554.ms_slots_by_fnv.end());
       if (it595 != g554.ms_slots_by_fnv.end())
           r->ms_tex_slots = it595->second;
       else if (!r->ms_tex_slots.empty())
           r->ms_tex_slots.clear(); } /*657*/
-    { auto it595 = g554.cube_slots_by_fnv.find(fnv491);
+    { auto it595 = (ac4_metal_meta_find_maybe(g554.cube_slots_by_fnv.empty() ? 1 : 0) ? g554.cube_slots_by_fnv.find(fnv491) : g554.cube_slots_by_fnv.end());
       if (it595 != g554.cube_slots_by_fnv.end())
           r->cube_tex_slots = it595->second;
       else if (!r->cube_tex_slots.empty())
           r->cube_tex_slots.clear(); } /*657*/
-    { auto it595 = g554.array_slots_by_fnv.find(fnv491);
+    { auto it595 = (ac4_metal_meta_find_maybe(g554.array_slots_by_fnv.empty() ? 1 : 0) ? g554.array_slots_by_fnv.find(fnv491) : g554.array_slots_by_fnv.end());
       if (it595 != g554.array_slots_by_fnv.end())
           r->array_tex_slots = it595->second;
       else if (!r->array_tex_slots.empty())
           r->array_tex_slots.clear(); } /*657*/
-    { auto it595 = g554.lens_by_fnv.find(fnv491);
+    { auto it595 = (ac4_metal_meta_find_maybe(g554.lens_by_fnv.empty() ? 1 : 0) ? g554.lens_by_fnv.find(fnv491) : g554.lens_by_fnv.end());
       r->buf_lens = it595 != g554.lens_by_fnv.end()
           ? it595->second : false; }
-    { auto it595 = g554.count_by_fnv.find(fnv491);
+    { auto it595 = (ac4_metal_meta_find_maybe(g554.count_by_fnv.empty() ? 1 : 0) ? g554.count_by_fnv.find(fnv491) : g554.count_by_fnv.end());
       r->bufinfo_slot = it595 != g554.count_by_fnv.end()
           ? it595->second : -1; }
     r->bufinfo_count = r->bufinfo_slot >= 0;
-    { auto sm = g554.slot_masks_by_fnv.find(fnv491); /* phase93 */
+    { auto sm = (ac4_metal_meta_find_maybe(g554.slot_masks_by_fnv.empty() ? 1 : 0) ? g554.slot_masks_by_fnv.find(fnv491) : g554.slot_masks_by_fnv.end()); /* phase93 */
       if (sm != g554.slot_masks_by_fnv.end()) {
           r->slot_buf_mask = sm->second[0];
           r->slot_tex_mask = sm->second[1];
           r->slot_samp_mask = sm->second[2];
           r->slots_parsed = sm->second[3] != 0; } }
-    { auto cf = g554.class_by_fnv.find(fnv491); /* round16 */
+    { auto cf = (ac4_metal_meta_find_maybe(g554.class_by_fnv.empty() ? 1 : 0) ? g554.class_by_fnv.find(fnv491) : g554.class_by_fnv.end()); /* round16 */
       if (cf != g554.class_by_fnv.end()) {
           r->class_flags = cf->second & 0x100ffu; /* 0.99 +discard bit */
           r->color_outputs = (cf->second >> 8) & 0xffu; } }
-    auto tg = g554.tg_by_fnv.find(fnv491);
+    auto tg = (ac4_metal_meta_find_maybe(g554.tg_by_fnv.empty() ? 1 : 0) ? g554.tg_by_fnv.find(fnv491) : g554.tg_by_fnv.end());
     if (tg != g554.tg_by_fnv.end()) {
         r->tg[0]=tg->second[0]; r->tg[1]=tg->second[1];
         r->tg[2]=tg->second[2];

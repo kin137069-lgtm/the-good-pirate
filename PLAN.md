@@ -3489,3 +3489,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 704 local (2026-12-29) - HARDER pipeline find empty-skip, NO IPA
 - render/compute pipeline cache ran pipelines find hash lookup per pipeline request even when the cache was empty (empty find exactly end, miss/compile path unchanged) -> empty check first via header verdict at both find sites, identical hit/miss/eviction verdicts. Identical verdicts/order, counter pipefindhotnc census part2k. No pass removed/merged/skipped, phase229/368-703 guarded, zero undos stay undone. Host PASS incl asserts, census part2k fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase704_local.md.
+
+## Phase 705 local (2026-12-29) - HARDER shader meta find empty-skip, NO IPA
+- shader meta restore ran 12 map find hash lookups per shader even when a meta map was empty (empty find exactly end, default/clear path unchanged) -> empty check first via header verdict at all 12 find sites, identical placeholder/slot/lens/class/tg verdicts. Identical verdicts/order, counter metafindhotnc census part2k. No pass removed/merged/skipped, phase229/368-704 guarded, zero undos stay undone. Host PASS incl asserts, census part2k fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase705_local.md.
