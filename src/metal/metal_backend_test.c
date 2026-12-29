@@ -3423,6 +3423,12 @@ int main(void){
  assert(ac4_metal_cs_uav_res_nocopy(7,7,0,0)==0);
  assert(ac4_metal_cs_uav_res_nocopy(7,7,1,1)==0);
  assert(ac4_metal_cs_uav_res_nocopy(0,7,0,1)==0);
+ /* phase423: fx depth/raster Res no-copy hit exact */
+ assert(ac4_metal_fx_res_cached(7,7)==1);
+ assert(ac4_metal_fx_res_cached(7,8)==0);
+ assert(ac4_metal_fx_res_cached(0,0)==0);
+ assert(ac4_metal_fx_res_cached(7,0)==0);
+ assert(ac4_metal_fx_res_cached(0,7)==0);
  /* phase421 stack-first strip ranges: fit boundary +
   * truncated stack fill then exact heap refill equals
   * one full fill (16-bit and 32-bit) */

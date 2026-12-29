@@ -1288,3 +1288,6 @@ Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixe
 
 ## Phase 421 local status (2026-12-29)
 Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): strip ranges stack-first (strip-cut draw heap-allocated + zero-filled ~4 bytes/index of ranges -> 64-range stack fill, exact heap refill only nr>64, identical splits, counter striprng part2d; parallel 422 landed mid-work, waited, none swept). No pass removed, phase229/368-420+422 guarded, zero undos stay undone, host PASS incl 12 asserts, storage ~93.16GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase421_local.md.
+
+## Phase 423 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): fx depth/raster Res no-copy (fx-plan miss copied depth/raster ResPtr slots only to read them -> reference slot in place on exact cached_res hit, res_cache_hits replayed exact, miss exact prior, counter fxresnc part2d). No pass removed, phase229/368-422 guarded, zero undos stay undone, host PASS incl 5 asserts, storage ~93.16GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase423_local.md.

@@ -4548,7 +4548,21 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           memcpy(fx_bc_blend, G.bc_blend, sizeof fx_bc_blend);
           memcpy(fx_bc_vp, G.bc_vp, sizeof fx_bc_vp);
           memcpy(fx_bc_sc, G.bc_sc, sizeof fx_bc_sc);
-    ResPtr depth = cached_res(c.depth_res, c.depth_res_h, c.depth);
+    /* phase423: depth Res no-copy (see header);
+     * miss exact prior cached_res held in a local. */
+    ResPtr depth_store;
+    const ResPtr *depth_p;
+    if (ac4_metal_fx_res_cached(c.depth_res_h, c.depth)) {
+        G.stats.fx_res_nocopy++;
+        G.stats.res_cache_hits++;
+        depth_p = &c.depth_res;
+    } else {
+        G.stats.fx_res_nocopy_miss++;
+        depth_store = cached_res(c.depth_res,
+            c.depth_res_h, c.depth);
+        depth_p = &depth_store;
+    }
+    const ResPtr &depth = *depth_p;
     if (depth && depth->words.size() > 3 && depth->words[3])
         G.pass_stencil_used = true; /* 1.00 stencil sig learn */
     if (!depth || depth->words.size() <= 2 ||
@@ -4564,7 +4578,20 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         G.bc_stencil_ref = c.stencil_ref;
         [enc setStencilReferenceValue:c.stencil_ref]; }
     else G.stats.red_blend_vp_sc++; /* round13 */
-    ResPtr raster = cached_res(c.raster_res, c.raster_res_h, c.raster);
+    /* phase423: raster Res no-copy, same as depth. */
+    ResPtr raster_store;
+    const ResPtr *raster_p;
+    if (ac4_metal_fx_res_cached(c.raster_res_h, c.raster)) {
+        G.stats.fx_res_nocopy++;
+        G.stats.res_cache_hits++;
+        raster_p = &c.raster_res;
+    } else {
+        G.stats.fx_res_nocopy_miss++;
+        raster_store = cached_res(c.raster_res,
+            c.raster_res_h, c.raster);
+        raster_p = &raster_store;
+    }
+    const ResPtr &raster = *raster_p;
     RasterParsed rp = raster ? raster->raster : RasterParsed{};
     if (!rp.depth_clip) G.stats.depthclip_off_draws++; /* round19 */
     { int cull = rp.cull == 1 ? 0 : rp.cull == 2 ? 1 : 2;
