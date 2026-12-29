@@ -2846,12 +2846,12 @@ std::string read_file(const std::string &path) {
     s616.resize(got616);
     return s616;
 }
-id<MTLFunction> compile_msl(const std::string &src, const std::string &entry) {
+id<MTLFunction> compile_msl(const std::string &src, const char *entry) { /*644*/
     auto &g573 = G; /* phase573: refs once */
     if (ac4_metal_pipearchivehot_local_nocopy(1)) g573.stats.pipearchivehot_local_nocopy++; else g573.stats.pipearchivehot_local_miss++;
     auto &st526 = g573.stats; /* phase526 */
     auto dev479 = g573.device; /*479 locals*/
-    const char *entry479 = entry.c_str();
+    const char *entry479 = entry; /*644*/
     if (ac4_metal_statearch_local_nocopy(dev479 != nil))
         st526.statearch_local_nocopy++;
     else st526.statearch_local_miss++;
@@ -2918,7 +2918,6 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
     char entry638[16]; /*638 manual entry, no reserve alloc*/
     ac4_metal_format_entry_name(entry638, stg604, fnv8);
     if (ac4_metal_entrynamehot_local_nocopy(1)) g573.stats.entrynamehot_local_nocopy++; else g573.stats.entrynamehot_local_miss++;
-    std::string entry(entry638, 15);
     if (!g573.msl_dir.empty()) {
         /* phase594: build each candidate path only when reached;
          * first-hit shaders previously paid 3 dead path builds
@@ -3034,12 +3033,18 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                 int slot = ac4_metal_parse_slot_num(srcp643 + a + 10); /*615*/
                 if (slot >= 0 && slot < 31) r->array_tex_slots.push_back(slot);
             }
-            r->fn = compile_msl(src, entry);
+            if (ac4_metal_entrycstrhot_local_nocopy(1)) g573.stats.entrycstrhot_local_nocopy++; else g573.stats.entrycstrhot_local_miss++; /*644*/
+            r->fn = compile_msl(src, entry638);
             if (r->fn) { r->placeholder = false; return true; }
         }
     }
+    char phentry644[32]; /*644 stack placeholder entry*/
+    { char *o644 = ac4_metal_fmt_str(phentry644,
+          "ac4_placeholder_");
+      o644 = ac4_metal_fmt_str(o644, stage_name(r->stage));
+      *o644 = 0; }
     r->fn = compile_msl(placeholder_msl(r->stage),
-                        std::string("ac4_placeholder_") + stage_name(r->stage));
+                        phentry644);
     r->placeholder = true;
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
       st526.placeholder_shaders++; }

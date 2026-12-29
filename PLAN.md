@@ -3303,3 +3303,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 643 local (2026-12-29) - HARDER shader-load source locals, NO IPA
 - shader-load class/slot parse re-called src.c_str()/src.size() ~20x per shader (14194 loads, per class-loop hit) -> one srcp/srcn local pair for the whole parse block, identical pointers/lengths/verdicts. Identical verdicts/order, counter srclocalshotnc census part2i 126->128. No pass removed/merged/skipped, phase229/368-642 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase643_local.md.
+
+## Phase 644 local (2026-12-29) - HARDER shader compile entry C-string, NO IPA
+- shader compile built a std::string entry per load (14194) plus a placeholder string concat, while compile_msl only ever read entry.c_str() -> entry passed as const char* stack buffer, placeholder name built in a stack buffer via fmt appends, identical entry bytes/verdicts. Identical verdicts/order, counter entrycstrhotnc census part2i 128->130. No pass removed/merged/skipped, phase229/368-643 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase644_local.md.

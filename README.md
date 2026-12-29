@@ -1959,3 +1959,6 @@ HARDER batch, NO IPA: shader-build resume manual parse, counter shprogparsehotnc
 
 ## Phase 643 local status (2026-12-29)
 HARDER batch, NO IPA: shader-load source locals, counter srclocalshotnc census. No pass removed/merged/skipped, phase229/368-642 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase643_local.md.
+
+## Phase 644 local status (2026-12-29)
+HARDER batch, NO IPA: shader compile entry C-string, counter entrycstrhotnc census. No pass removed/merged/skipped, phase229/368-643 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase644_local.md.
