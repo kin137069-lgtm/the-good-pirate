@@ -3731,6 +3731,8 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
                                           vl->elems->begin() + n);
         ac4_metal_resolve_append(elems19.data(), n);
         uint32_t need[16] = {};
+        uint32_t inst_step678[16] = {}; bool inst678[16] = {};
+        if (ac4_metal_vdinststephot_local_nocopy(1)) st521.vdinststephot_local_nocopy++; else st521.vdinststephot_local_miss++; /*678*/
         for (uint32_t i = 0; i < n; i++) {
             const Ac4InputElem &e = elems19[i];
             uint32_t slot = std::min(e.slot, 15u);
@@ -3741,6 +3743,9 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             vd_att457.bufferIndex = ac4_metal_vb_buffer_index(slot);
             need[slot] = std::max(need[slot],
                                   e.offset + vertex_format_bytes(f));
+            if (e.slot_class == 1) { inst678[slot] = true;
+                inst_step678[slot] =
+                    ac4_metal_vd_inst_step_rate(e.step_rate); }
         }
         for (uint32_t slot = 0; slot < 16; slot++) {
             if (!need[slot]) continue;
@@ -3752,14 +3757,10 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             vd_lay457.stride = std::min(2048u, stride);
             vd_lay457.stepFunction =
                 MTLVertexStepFunctionPerVertex;
-            for (uint32_t i = 0; i < n; i++) {
-                const Ac4InputElem &e = elems19[i];
-                if (std::min(e.slot, 15u) == slot && e.slot_class == 1) {
-                    vd_lay457.stepFunction =
-                        MTLVertexStepFunctionPerInstance;
-                    vd_lay457.stepRate =
-                        std::max(1u, e.step_rate);
-                }
+            if (inst678[slot]) { /*678: was 16 x n rescan*/
+                vd_lay457.stepFunction =
+                    MTLVertexStepFunctionPerInstance;
+                vd_lay457.stepRate = inst_step678[slot];
             }
         }
         if (g562.vtx_desc_cache.size() < 8192)

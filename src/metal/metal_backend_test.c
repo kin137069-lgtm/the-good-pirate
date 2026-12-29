@@ -4758,5 +4758,10 @@ int main(void){
  assert(ac4_metal_recipe_hash_maybe(0)==1);
  assert(ac4_metal_recipe_hash_maybe(2)==0);
  assert(ac4_metal_reccounthot_local_nocopy(1)==1);
+ /* phase678: vdinststephot exact */
+ assert(ac4_metal_vd_inst_step_rate(0)==1);
+ assert(ac4_metal_vd_inst_step_rate(1)==1);
+ assert(ac4_metal_vd_inst_step_rate(7)==7);
+ assert(ac4_metal_vdinststephot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
