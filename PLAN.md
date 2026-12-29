@@ -3042,3 +3042,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 557 local (2026-12-29) - HARDER fetch-oob-guard remaining guard-plan/cap hot locals, NO IPA
 - fetch_oob_guard remaining G.* x45 re-walks per draw -> local g557 ref once, lambdas capture by ref in-call, identical verdicts/order, counter guard2hotnc part2g 94->96. No pass removed/merged/skipped, phase229/368-556 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase557_local.md.
+
+## Phase 558 local (2026-12-29) - HARDER create-texture2d-subs remaining cfg/budget/astc hot locals, NO IPA
+- ac4_metal_create_texture2d_subs remaining G.* x46 re-walks per texture create -> local g558 ref once, no handler in scope, identical verdicts/order, counter texcreate2hotnc part2g 96->98. No pass removed/merged/skipped, phase229/368-557 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase558_local.md.

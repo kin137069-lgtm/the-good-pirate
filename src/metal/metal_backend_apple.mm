@@ -11355,11 +11355,13 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                                      const Ac4Tex2DDesc *d,
                                      const Ac4TexSubInit *subs,
                                      uint32_t nsubs) {
-    auto &st516 = G.stats; /* phase516 */
+    auto &g558 = G; /* phase558: refs once */
+    if (ac4_metal_texcreate2hot_local_nocopy(d != nullptr)) g558.stats.texcreate2hot_local_nocopy++; else g558.stats.texcreate2hot_local_miss++;
+    auto &st516 = g558.stats; /* phase516 */
     if (ac4_metal_texcreatehot_local_nocopy(d != nullptr))
         st516.texcreatehot_local_nocopy++;
     else st516.texcreatehot_local_miss++;
-    AC4_LOCK(); if (!G.inited || !d) return;
+    AC4_LOCK(); if (!g558.inited || !d) return;
     auto r = std::make_shared<Res>(); r->kind = RK_TEXTURE; r->tdesc = *d;
     int astc = 0;
     r->mtl_format = ac4_metal_format_map(d->format, &astc);
@@ -11411,8 +11413,8 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
      * full-res). Dynamic/RT/DS exact prior. */
     uint32_t mip_drop = 0;
     { uint32_t gm = d->mip_levels ? d->mip_levels : 1;
-      uint32_t want = G.cfg.texture_quality == 0 ? 2 :
-                      G.cfg.texture_quality == 1 ? 1 : 0;
+      uint32_t want = g558.cfg.texture_quality == 0 ? 2 :
+                      g558.cfg.texture_quality == 1 ? 1 : 0;
       /* Round2 RAM: ASTC uploads bypassed the budget gate
        * (tex922MB vs budget640). Over budget, new sampled ASTC
        * drops one mip via this existing mechanism; textures
@@ -11422,7 +11424,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
        * when resident+new exceeds budget, any preset; under
        * budget (menu) exact prior. */
       if (astc_upload_valid && !(d->bind_flags & 0x60) &&
-          G.cfg.texture_budget_mb) {
+          g558.cfg.texture_budget_mb) {
           /* Phase118: wg cache bytes count in the budget gate
            * (were invisible, total residency streamed past).
            * An entry already resident in wg is not double
@@ -11447,8 +11449,8 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                       kept_base += subs[s2].bytes; }
           uint64_t wg_have = 0; int will_adopt = 0;
           if (d->astc_fnv) {
-              auto wit = G.wg_cache.find(d->astc_fnv);
-              if (wit != G.wg_cache.end() && wit->second.tex) {
+              auto wit = g558.wg_cache.find(d->astc_fnv);
+              if (wit != g558.wg_cache.end() && wit->second.tex) {
                   wg_have = wit->second.bytes;
                   uint32_t pw = w, ph = ht;
                   for (uint32_t i = 0; i < base_drop; i++) {
@@ -11474,10 +11476,10 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
           uint64_t add118 = ac4_metal_wg_budget_add(
               kept_base, wg_have, will_adopt);
           uint32_t bw = ac4_metal_budget_mip_want(want,
-              ac4_metal_budget_resident(G.tex_resident_bytes,
-                                        G.wg_cache_bytes),
+              ac4_metal_budget_resident(g558.tex_resident_bytes,
+                                        g558.wg_cache_bytes),
               add118,
-              (uint64_t)G.cfg.texture_budget_mb << 20);
+              (uint64_t)g558.cfg.texture_budget_mb << 20);
           if (bw != want) { want = bw;
               st516.tex_budget_downgrades++; }
       }
@@ -11500,13 +11502,13 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
      * RT/DS textures are never downgraded (pass geometry). */
     { ResPtr old = find_res(h);
       if (old && old->kind == RK_TEXTURE)
-          G.tex_resident_bytes -= std::min(G.tex_resident_bytes,
+          g558.tex_resident_bytes -= std::min(g558.tex_resident_bytes,
                                            old->tex_bytes); }
     bool budget_downgrade = false;
     if (!(d->bind_flags & 0x60) && !astc_upload_valid &&
         (w > 256 || ht > 256)) {
-        uint64_t budget = G.cfg.texture_budget_mb
-            ? (uint64_t)G.cfg.texture_budget_mb << 20 : 0;
+        uint64_t budget = g558.cfg.texture_budget_mb
+            ? (uint64_t)g558.cfg.texture_budget_mb << 20 : 0;
         /* Round18: full mip-chain x array estimate (was
          * mip0 only: array/mip textures streamed past). */
         /* phase136: estimate with the geometry the MTL
@@ -11529,14 +11531,14 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
          * halve to <=256px. RT/DS (pass geometry) and validated
          * ASTC uploads (subs sized to the original) untouched. */
         if (budget && ac4_metal_budget_resident(
-                G.tex_resident_bytes, G.wg_cache_bytes) + est
+                g558.tex_resident_bytes, g558.wg_cache_bytes) + est
                 > budget) { /* phase118 wg counted */
             while (w > 256 || ht > 256) { w = std::max(1u, w/2);
                                           ht = std::max(1u, ht/2); }
             budget_downgrade = true;
             st516.tex_budget_downgrades++;
             logf_throttled("texture downgraded memory budget", h,
-                           (uint32_t)(G.tex_resident_bytes >> 20));
+                           (uint32_t)(g558.tex_resident_bytes >> 20));
         }
     }
     (void)budget_downgrade;
@@ -11550,7 +11552,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
      * Cube/ASTC cannot be MSAA: downgrade to 1 sample, logged. */
     uint32_t samples = (d->sample_count == 2 || d->sample_count == 4)
                      ? d->sample_count : 1;
-    if (samples > 1 && G.cfg.effects_quality == 0) {
+    if (samples > 1 && g558.cfg.effects_quality == 0) {
         samples = 1; st516.msaa_downgraded_fx++;
     }
     /* Phase90: MSAA-off alone at fx0, one quality piece only.
@@ -11558,7 +11560,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
      * phase86 crash combo (960+tex0+MSAA-off) not reintroduced.
      * Pipeline sample_count derives from the actual RT texture
      * (impl_draw), resolve/copy fall back to plain copy. */
-    if (samples > 1 && G.device && ![G.device supportsTextureSampleCount:samples]) samples = 1;
+    if (samples > 1 && g558.device && ![g558.device supportsTextureSampleCount:samples]) samples = 1;
     if (samples > 1 && ((d->misc & 0x4) || astc_upload_valid || astc)) {
         logf_throttled("msaa downgraded cube/astc", d->sample_count, h);
         samples = 1;
@@ -11628,14 +11630,14 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     if (astc_upload_valid && d->astc_fnv && samples == 1 &&
         td_storage462 == MTLStorageModeShared &&
         td_ty462 != MTLTextureTypeCubeArray) {
-        auto it = G.wg_cache.find(d->astc_fnv);
+        auto it = g558.wg_cache.find(d->astc_fnv);
         /* Phase118 miss-reason counters: one count per
          * adoptable create, first mismatch wins. */
         int miss = ac4_metal_wg_miss_reason(
-            it != G.wg_cache.end() && it->second.tex,
-            it != G.wg_cache.end() &&
+            it != g558.wg_cache.end() && it->second.tex,
+            it != g558.wg_cache.end() &&
                 it->second.fmt == r->mtl_format,
-            it != G.wg_cache.end() && it->second.w == w &&
+            it != g558.wg_cache.end() && it->second.w == w &&
                 it->second.h == ht &&
                 it->second.slices ==
                     (d->array_size ? d->array_size : 1) &&
@@ -11647,24 +11649,24 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                     (td_ty462 == MTLTextureTypeCube ? 2u
                      : td_ty462 == MTLTextureType2DArray
                          ? 1u : 0u),
-            it != G.wg_cache.end() && it->second.mips == mips);
-        if (miss == 1) G.wg_miss_mips++;
-        else if (miss == 2) G.wg_miss_fmt++;
-        else if (miss == 3) G.wg_miss_dims++;
-        else if (miss == 4) G.wg_miss_noentry++;
+            it != g558.wg_cache.end() && it->second.mips == mips);
+        if (miss == 1) g558.wg_miss_mips++;
+        else if (miss == 2) g558.wg_miss_fmt++;
+        else if (miss == 3) g558.wg_miss_dims++;
+        else if (miss == 4) g558.wg_miss_noentry++;
         if (!miss) {
             r->tex = it->second.tex;
-            G.wg_cache_bytes -= std::min(G.wg_cache_bytes,
+            g558.wg_cache_bytes -= std::min(g558.wg_cache_bytes,
                                          it->second.bytes);
-            G.wg_adopt_bytes += it->second.bytes; /* phase118 */
-            G.wg_lru.erase(it->second.lru);
-            G.wg_cache.erase(it);
-            G.wg_adopted++;
+            g558.wg_adopt_bytes += it->second.bytes; /* phase118 */
+            g558.wg_lru.erase(it->second.lru);
+            g558.wg_cache.erase(it);
+            g558.wg_adopted++;
             wg_adopted_tex = true;
         }
     }
     if (!wg_adopted_tex) @try {
-        r->tex = [G.device newTextureWithDescriptor:td];
+        r->tex = [g558.device newTextureWithDescriptor:td];
     } @catch (NSException *e) {
         /* Validation guard: never abort guest entry on one texture;
          * retry single-sample 2D and log the exact reason. */
@@ -11684,7 +11686,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
         td_storage462 = depth462
                        ? MTLStorageModePrivate : MTLStorageModeShared;
         td.storageMode = td_storage462;
-        @try { r->tex = [G.device newTextureWithDescriptor:td]; }
+        @try { r->tex = [g558.device newTextureWithDescriptor:td]; }
         @catch (NSException *e2) {
             fprintf(stderr, "[metal] tex fallback failed: %s\n",
                     e2.reason ? e2.reason.UTF8String : "?");
@@ -11793,15 +11795,15 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
             else st516.tex_single_mip_sampled++;
             break; }
     }
-    if (r->tex) G.tex_resident_bytes += r->tex_bytes; /* round18 */
-    if (G.cfg.texture_budget_mb &&
-        ac4_metal_budget_resident(G.tex_resident_bytes,
-            G.wg_cache_bytes) > (uint64_t)G.cfg.texture_budget_mb << 20)
+    if (r->tex) g558.tex_resident_bytes += r->tex_bytes; /* round18 */
+    if (g558.cfg.texture_budget_mb &&
+        ac4_metal_budget_resident(g558.tex_resident_bytes,
+            g558.wg_cache_bytes) > (uint64_t)g558.cfg.texture_budget_mb << 20)
         logf_throttled("texture budget exceeded (MB)",
                        (uint32_t)(ac4_metal_budget_resident(
-                           G.tex_resident_bytes, G.wg_cache_bytes) >> 20),
-                       G.cfg.texture_budget_mb); /* phase118 */
-    note_res_replace(h, r); G.res[h] = r; st516.textures++;
+                           g558.tex_resident_bytes, g558.wg_cache_bytes) >> 20),
+                       g558.cfg.texture_budget_mb); /* phase118 */
+    note_res_replace(h, r); g558.res[h] = r; st516.textures++;
     /* Phase 30/39: upload every D3D11 subresource to its mip/slice.
      * BC placeholders counted + skipped; validated ASTC override
      * subs upload per mip/slice via replaceRegion below and are
