@@ -632,7 +632,7 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.skip_cb_dropped,
                (unsigned long long)st.skip_hold_reentry,
                (unsigned long long)st.skip_hold_max);
-        AC4Log(@"AC4CENSUS92 part=2e/9 swap415=load%llu/clear%llu/dc%llu blitdc%llu/nowrite%llu/faultnear%llu torndc%llu lastpasses%llu clrresnc%llu/%llu updresnc%llu/%llu missrawnc%llu/%llu tbrawnc%llu/%llu dcvnc%llu/%llu clrkeycache%llu/%llu attachnc%llu/%llu maprawnc%llu/%llu fxattnc%llu/%llu clspropnc%llu/%llu keypropnc%llu/%llu csfillnc%llu/%llu dsattnc%llu/%llu descpropnc%llu/%llu copyfmtnc%llu/%llu regionfmtnc%llu/%llu texpropnc%llu/%llu bufpropnc%llu/%llu texcreatenc%llu/%llu viewcreatenc%llu/%llu presnc%llu/%llu createrestnc%llu/%llu maprestnc%llu/%llu replaync%llu/%llu endencnc%llu/%llu commitcbnc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2e/9 swap415=load%llu/clear%llu/dc%llu blitdc%llu/nowrite%llu/faultnear%llu torndc%llu lastpasses%llu clrresnc%llu/%llu updresnc%llu/%llu missrawnc%llu/%llu tbrawnc%llu/%llu dcvnc%llu/%llu clrkeycache%llu/%llu attachnc%llu/%llu maprawnc%llu/%llu fxattnc%llu/%llu clspropnc%llu/%llu keypropnc%llu/%llu csfillnc%llu/%llu dsattnc%llu/%llu descpropnc%llu/%llu copyfmtnc%llu/%llu regionfmtnc%llu/%llu texpropnc%llu/%llu bufpropnc%llu/%llu texcreatenc%llu/%llu viewcreatenc%llu/%llu presnc%llu/%llu createrestnc%llu/%llu maprestnc%llu/%llu replaync%llu/%llu endencnc%llu/%llu commitcbnc%llu/%llu ensurenc%llu/%llu",
                (unsigned long long)st.swap415_pass_load,
                (unsigned long long)st.swap415_pass_clear,
                (unsigned long long)st.swap415_pass_dc,
@@ -692,7 +692,9 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.endenc_local_nocopy,
                (unsigned long long)st.endenc_local_miss),
                (unsigned long long)st.commitcb_local_nocopy,
-               (unsigned long long)st.commitcb_local_miss)       AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
+               (unsigned long long)st.commitcb_local_miss),
+               (unsigned long long)st.ensure_local_nocopy,
+               (unsigned long long)st.ensure_local_miss)      AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
                "conf%d clears%llu/%d clamp%llu gc%d thermal%ld "

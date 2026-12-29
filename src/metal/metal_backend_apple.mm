@@ -1643,12 +1643,16 @@ void note_op(uint32_t kind, uint32_t a, uint32_t b,
     /* phase106: was memmove of 1023 entries on every op once
      * full (~1000 draws/frame); circular overwrite instead.
      * Phase121: n/vbmin name the faulting draw shape. */
-    if (G.op_n < 1024) {
-        G.op_ring[(G.op_head + G.op_n) & 1023] = {kind,a,b,n,vbmin};
-        G.op_n++;
+    /* phase470: op_n/op_head locals (was 2x/3x). */
+    const uint32_t op_n470 = G.op_n;
+    const uint32_t op_head470 = G.op_head;
+    if (op_n470 < 1024) {
+        G.op_ring[(op_head470 + op_n470) & 1023] =
+            {kind,a,b,n,vbmin};
+        G.op_n = op_n470 + 1;
     } else {
-        G.op_ring[G.op_head] = {kind,a,b,n,vbmin};
-        G.op_head = (G.op_head + 1) & 1023;
+        G.op_ring[op_head470] = {kind,a,b,n,vbmin};
+        G.op_head = (op_head470 + 1) & 1023;
         G.stats.op_ring_wraps++;
     }
 }
@@ -1664,9 +1668,11 @@ void maybe_commit_segment() {
     return;
 }
 void recover_queue_if_poisoned() {
-    if (G.queue_poisoned.exchange(0) && G.device) {
+    const bool poisoned470 = G.queue_poisoned.exchange(0);
+    id<MTLDevice> dev470 = G.device; /* phase470 */
+    if (poisoned470 && dev470) {
         end_encoders(); G.cb = nil; G.seg_passes = 0; G.op_n = 0;
-        G.queue = [G.device newCommandQueue];
+        G.queue = [dev470 newCommandQueue];
         G.queue_gen.fetch_add(1);
         fprintf(stderr, "[ac4-metal] command queue recreated after "
                 "cb error presents=%llu err=%llu gen=%llu\n",
@@ -1684,7 +1690,15 @@ id<MTLCommandBuffer> ensure_cb() {
      * same guard: log, discard the command buffer, guest redraws
      * next present. */
     recover_queue_if_poisoned(); /* 0.97 gen-tagged */
-    if (!G.cb && G.queue) {
+    /* phase470: cb/queue locals after recovery
+     * (was G.cb check+assign+return, G.queue 2x). */
+    id<MTLCommandBuffer> cb470 = G.cb;
+    id<MTLCommandQueue> queue470 = G.queue;
+    if (ac4_metal_ensure_local_nocopy(
+            cb470 != nil || queue470 != nil))
+        G.stats.ensure_local_nocopy++;
+    else G.stats.ensure_local_miss++;
+    if (!cb470 && queue470) {
         /* Phase93 composition snapshot for slow-CB log. */
         G.cb_snap_passes = G.stats.render_passes;
         G.cb_snap_draws = G.stats.draws + G.stats.draw_indexed;
@@ -1697,12 +1711,13 @@ id<MTLCommandBuffer> ensure_cb() {
         G.cb_snap_ring = G.stats.ring_alloc_bytes;
         G.cb_snap_passpix = G.stats.pass_pixels;
         G.op_n = 0; /* 0.97 op ring per CB segment */
-        @try { G.cb = [G.queue commandBuffer]; }
+        @try { cb470 = [queue470 commandBuffer];
+               G.cb = cb470; }
         @catch (NSException *e) {
             fprintf(stderr, "[metal] commandBuffer exception %s\n",
                     e.reason ? e.reason.UTF8String : "?");
-            G.cb = nil; } }
-    return G.cb;
+            G.cb = nil; cb470 = nil; } }
+    return cb470;
 }
 void end_encoders() {
     /* Round13 pass census at encoder end (counters only;
@@ -2224,15 +2239,20 @@ void commit_cb(bool wait) {
     }
 }
 id<MTLBlitCommandEncoder> ensure_blit() {
-    if (!G.benc) maybe_commit_segment(); /* 0.97 */
-    if (!G.benc) { if (G.renc) G.stats.pass_break_copy++; /* round2 */
+    /* phase470: benc local, refreshed after the
+     * maybe-commit exactly as the prior re-read. */
+    id<MTLBlitCommandEncoder> benc470 = G.benc;
+    if (!benc470) { maybe_commit_segment(); /* 0.97 */
+                    benc470 = G.benc; }
+    if (!benc470) { if (G.renc) G.stats.pass_break_copy++;
                    end_encoders(); id<MTLCommandBuffer> cb = ensure_cb();
-                   if (cb) { @try { G.benc = [cb blitCommandEncoder]; }
+                   if (cb) { @try { benc470 = [cb blitCommandEncoder];
+                                    G.benc = benc470; }
                        @catch (NSException *e) {
                            fprintf(stderr,"[metal] blit encoder exception %s\n",
                                    e.reason?e.reason.UTF8String:"?");
-                           G.benc = nil; } } }
-    return G.benc;
+                           G.benc = nil; benc470 = nil; } } }
+    return benc470;
 }
 
 /* ---- D3D11 state-desc word layouts (desc_words = raw struct words,
