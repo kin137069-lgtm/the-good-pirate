@@ -3675,3 +3675,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 766 local (2026-12-29) - HARDER eviction candidate in-place emplace, NO IPA
 - batch pipeline eviction built a temporary Cand650 aggregate per live pipeline then copy-constructed it into the candidate vector (emplace_back constructs the candidate in place and fills it/use/idx there, identical candidate order and nth_element eviction verdicts) -> via header verdict. Identical verdicts/order, counter evictcandhot census part2m. No pass removed/merged/skipped, phase229/368-765 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (92), storage ~93.97GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase766_local.md.
+
+## Phase 767 local (2026-12-29) - HARDER command log emplace_back, NO IPA
+- record() push_back move-constructed every deferred Cmd into the context log (emplace_back move-constructs the same Cmd in place, identical recorded commands/order and replay verdicts) -> via header verdict. Identical verdicts/order, counter logemplacehot census part2m. No pass removed/merged/skipped, phase229/368-766 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (94), storage ~93.97GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase767_local.md.

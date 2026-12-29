@@ -7027,7 +7027,9 @@ void record(Ctx &c, Cmd cmd) {
     if (log501.size() > 262144) { log501.clear();
         st501.def_log_trunc++; } /* bounded; round20 counted
         (was silent: Execute replayed only the tail) */
-    log501.push_back(std::move(cmd));
+    if (ac4_metal_logemplacehot_local_nocopy(1)) st501.logemplacehot_local_nocopy++; else st501.logemplacehot_local_miss++; /*767*/
+    if (ac4_metal_logemplacehot_maybe(1)) log501.emplace_back(std::move(cmd));
+    else log501.push_back(std::move(cmd)); /*767 in-place move-construct, identical command/order*/
     st501.commands++;
 }
 void flush_pending_clears_for(const Ac4MetalHandle *hs, int n); /* round2 fwd */
