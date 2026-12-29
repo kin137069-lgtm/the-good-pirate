@@ -2307,3 +2307,6 @@ HARDER batch, NO IPA: census part2l split, counters census2lsplit + rawrecipehot
 
 ## Phase 758 local status (2026-12-29)
 HARDER batch, NO IPA: vertex descriptor key explicit length, counter vdkeylenhot census. No pass removed/merged/skipped, phase229/368-757 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase758_local.md.
+
+## Phase 759 local status (2026-12-29)
+HARDER batch, NO IPA: recorded key emplace_back, counter recemplacehot census. No pass removed/merged/skipped, phase229/368-758 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase759_local.md.

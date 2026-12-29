@@ -1470,7 +1470,7 @@ void record_pipeline_key(const Ac4PipelineKey &k, uint64_t h) {
             g571.rec_key_cache_hash[slot], h, key_eq)) {
         st525.rec_key_cache_hits++; return; }
     st525.rec_key_cache_miss++;
-    if (g571.rec_key_set.insert(k).second) g571.rec_keys.push_back(k);
+    if (ac4_metal_recemplacehot_local_nocopy(1)) st525.recemplacehot_local_nocopy++; else st525.recemplacehot_local_miss++; if (g571.rec_key_set.insert(k).second) { if (ac4_metal_recemplacehot_maybe(1)) g571.rec_keys.emplace_back(k); else g571.rec_keys.push_back(k); } /*759 in-place copy, identical key/order*/
     g571.rec_key_cache[slot] = k;
     g571.rec_key_cache_hash[slot] = h;
     g571.rec_key_cache_valid[slot] = true;

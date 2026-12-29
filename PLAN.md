@@ -3651,3 +3651,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 758 local (2026-12-29) - HARDER vertex descriptor key explicit length, NO IPA
 - Vertex-descriptor cache key string was constructed from vd_buf via strlen scan though its length is known exactly (11, or 12 when n>=10, NUL at 11/12); assign with explicit length writes identical key bytes, identical descriptor-cache verdicts/order. Identical verdicts/order, counter vdkeylenhot census part2m fmt/args exact (76). No pass removed/merged/skipped, phase229/368-757 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (76), storage ~93.96GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase758_local.md.
+
+## Phase 759 local (2026-12-29) - HARDER recorded key emplace_back, NO IPA
+- Recorded pipeline key was push_back copy-constructed into rec_keys on first insert; emplace_back(k) copy-constructs the same key in place, identical recorded keys/order and dedupe verdicts. Identical verdicts/order, counter recemplacehot census part2m fmt/args exact (78). No pass removed/merged/skipped, phase229/368-758 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (78), storage ~93.96GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase759_local.md.
