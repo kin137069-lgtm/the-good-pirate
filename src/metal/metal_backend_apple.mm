@@ -1096,8 +1096,10 @@ const ResPtr &cached_res(ResPtr &slot, /* phase446 */
  * time; lazy fill here covers any missed set path, exact
  * find_res result either way). */
 const ResPtr &sampler_res_of(Ctx &c, int stage, int slot) {
+    auto &g583 = G; /* phase583: refs once */
+    if (ac4_metal_lookup2hot_local_nocopy(1)) g583.stats.lookup2hot_local_nocopy++; else g583.stats.lookup2hot_local_miss++;
     /* phase490: row/slot refs + stats once per slot. */
-    auto &st490 = G.stats;
+    auto &st490 = g583.stats;
     if (ac4_metal_rescache_local_nocopy(c.sampler[stage][slot] != 0))
         st490.rescache_local_nocopy++;
     else st490.rescache_local_miss++;
@@ -1121,7 +1123,9 @@ const ResPtr &sampler_res_of(Ctx &c, int stage, int slot) {
  * miss is the exact prior find_res result. Direct slot
  * read, so round14 res_cache_hits is not inflated. */
 const ResPtr &stage_res_of(Ctx &c, int stage) { /* phase425 */
-    auto &st490 = G.stats; /* phase490 */
+    auto &g583 = G; /* phase583: refs once */
+    if (ac4_metal_lookup2hot_local_nocopy(1)) g583.stats.lookup2hot_local_nocopy++; else g583.stats.lookup2hot_local_miss++;
+    auto &st490 = g583.stats; /* phase490 */
     Ac4MetalHandle h = c.shader[stage];
     auto &res490 = c.shader_res[stage];
     auto &h490 = c.shader_res_h[stage];
@@ -1142,6 +1146,8 @@ const ResPtr &stage_res_of(Ctx &c, int stage) { /* phase425 */
 const Global::ClrKeyEnt &clr_key_entry449(
     Ac4MetalHandle h); /* phase449 fwd */
 Ac4MetalHandle res_key(Ac4MetalHandle h) {
+    auto &g583 = G; /* phase583: refs once */
+    if (ac4_metal_lookup2hot_local_nocopy(1)) g583.stats.lookup2hot_local_nocopy++; else g583.stats.lookup2hot_local_miss++;
     return clr_key_entry449(h).res; /* phase449 */
 }
 /* Phase371: same key from the phase366/368 cached
@@ -1149,7 +1155,9 @@ Ac4MetalHandle res_key(Ac4MetalHandle h) {
  * stale), zero hash finds on hit; miss exact prior. */
 Ac4MetalHandle cached_res_key(Ac4MetalHandle cached_h,
         Ac4MetalHandle h, const ResPtr &r) {
-    auto &st525 = G.stats; /* phase525 */
+    auto &g583 = G; /* phase583: refs once */
+    if (ac4_metal_lookup2hot_local_nocopy(1)) g583.stats.lookup2hot_local_nocopy++; else g583.stats.lookup2hot_local_miss++;
+    auto &st525 = g583.stats; /* phase525 */
     uint64_t k = ac4_metal_clear_res_key(cached_h, h, r != nullptr,
         r && r->kind == RK_VIEW, r ? r->resource : 0);
     if (k) { st525.clear_res_cache_hits++; /*490*/
@@ -1315,9 +1323,11 @@ id<MTLBuffer> buf_of(Ac4MetalHandle h, ResPtr *owner = nullptr) {
 struct TexBufRes { id<MTLTexture> tex; id<MTLBuffer> buf;
                    Res *owner; };
 TexBufRes tex_buf_of(Ac4MetalHandle h, bool want_owner) {
+    auto &g583 = G; /* phase583: refs once */
+    if (ac4_metal_lookup2hot_local_nocopy(1)) g583.stats.lookup2hot_local_nocopy++; else g583.stats.lookup2hot_local_miss++;
     TexBufRes out{nil, nil, nullptr};
     Res *r = find_res_raw(h);
-    auto &st490 = G.stats; /* phase490 */
+    auto &st490 = g583.stats; /* phase490 */
     if (ac4_metal_copy_res_nocopy(r != nullptr))
         st490.copy_res_nocopy++;
     else { st490.copy_res_miss++; return out; }
@@ -1340,7 +1350,9 @@ TexBufRes tex_buf_of(Ac4MetalHandle h, bool want_owner) {
 /* phase444: tex_of walk from an already-resolved
  * raw Res (see header); res_raw census exact. */
 id<MTLTexture> tex_of_raw(Res *r) {
-    auto &st525 = G.stats; /* phase525 */
+    auto &g583 = G; /* phase583: refs once */
+    if (ac4_metal_lookup2hot_local_nocopy(1)) g583.stats.lookup2hot_local_nocopy++; else g583.stats.lookup2hot_local_miss++;
+    auto &st525 = g583.stats; /* phase525 */
     while (r) {
         if (ac4_metal_res_raw_nocopy(1, 0))
             st525.res_raw_nocopy++;
@@ -1355,7 +1367,9 @@ id<MTLTexture> tex_of_raw(Res *r) {
 struct UpdRes { id<MTLTexture> tex; id<MTLBuffer> buf;
                 Res *owner; };
 UpdRes upd_res_of(Ac4MetalHandle h) {
-    auto &st528 = G.stats; /* phase528 */
+    auto &g583 = G; /* phase583: refs once */
+    if (ac4_metal_lookup2hot_local_nocopy(1)) g583.stats.lookup2hot_local_nocopy++; else g583.stats.lookup2hot_local_miss++;
+    auto &st528 = g583.stats; /* phase528 */
     if (ac4_metal_updwalkhot_local_nocopy(h != 0))
         st528.updwalkhot_local_nocopy++;
     else st528.updwalkhot_local_miss++;
@@ -1406,7 +1420,9 @@ NSUInteger guest_buf_len(Ac4MetalHandle h, id<MTLBuffer> b) {
 /* phase441: raw content_gen bump (see header);
  * caller holds g_mu, owner read/mutated in-call. */
 void bump_content_gen_raw(Ac4MetalHandle h) {
-    auto &st525 = G.stats; /* phase525 */
+    auto &g583 = G; /* phase583: refs once */
+    if (ac4_metal_lookup2hot_local_nocopy(1)) g583.stats.lookup2hot_local_nocopy++; else g583.stats.lookup2hot_local_miss++;
+    auto &st525 = g583.stats; /* phase525 */
     Res *owner = find_res_raw(h);
     while (owner && owner->kind == RK_VIEW)
         owner = find_res_raw(owner->resource);

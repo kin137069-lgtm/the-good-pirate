@@ -1776,3 +1776,6 @@ HARDER batch, NO IPA: copy/resolve/sub-mip/gen-mips inner remaining hot locals, 
 
 ## Phase 582 local status (2026-12-29)
 HARDER batch, NO IPA: note20/21 + ctx draw/dispatch/copy wrappers remaining hot locals, counter ctxwraphotnc part2h. No pass removed/merged/skipped, phase229/368-581 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase582_local.md.
+
+## Phase 583 local status (2026-12-29)
+HARDER batch, NO IPA: sampler/stage/res-key/tex-buf/upd lookup helpers remaining hot locals, counter lookup2hotnc part2h. No pass removed/merged/skipped, phase229/368-582 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase583_local.md.
