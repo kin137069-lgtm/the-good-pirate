@@ -14198,8 +14198,7 @@ int ac4_metal_prebuild_recipes(void) {
         for (auto &e : seeded) {
             if (seed_total >= 4096) break; /* 0.93 all seeded */
             { std::lock_guard<std::recursive_mutex> _l(g_mu);
-              if (ac4_metal_recipe_hash_maybe(g570.recipe_hashes.empty() ? 1 : 0) && g570.recipe_hashes.count(
-                      ac4_metal_pipeline_key_hash(&e.key))) /*677*/
+              if (ac4_metal_seedrecfindhot_local_nocopy(1)) st514.seedrecfindhot_local_nocopy++; else st514.seedrecfindhot_local_miss++; if (ac4_metal_recipe_hash_maybe(g570.recipe_hashes.empty() ? 1 : 0) && (ac4_metal_seedrecfindhot_maybe(1) ? g570.recipe_hashes.find(ac4_metal_pipeline_key_hash(&e.key)) != g570.recipe_hashes.end() : g570.recipe_hashes.count(ac4_metal_pipeline_key_hash(&e.key)) != 0)) /*828*/
                   continue; }
             seed_total++;
             uint32_t cs476 = e.key.cs_fnv, vs476 = e.key.vs_fnv,

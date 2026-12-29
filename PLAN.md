@@ -3858,3 +3858,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 827 local (2026-12-29) - HARDER cube slot emplace, NO IPA
 - shader texturecube slot record used unconditional emplace_back per hit (emplace_back(slot) vs push_back(slot) for an int appends the identical slot in identical order under the identical slot-range guard, identical cube_tex_slots) -> via header verdict. Identical verdicts/order, counter cubeslotemplacehot census part2n fmt/args exact (138). No pass removed/merged/skipped, phase229/368-826 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (138), storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase827_local.md.
+
+## Phase 828 local (2026-12-29) - HARDER seeded recipe find, NO IPA
+- seeded recipe membership tested recipe_hashes via count per seeded entry (find != end returns the identical membership verdict for unique keys, identical skip/seed verdicts) -> via header verdict. Identical verdicts/order, counter seedrecfindhot census part2n fmt/args exact (140). No pass removed/merged/skipped, phase229/368-827 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (140), storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase828_local.md.

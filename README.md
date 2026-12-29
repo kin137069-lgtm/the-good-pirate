@@ -2514,3 +2514,6 @@ HARDER batch, NO IPA: ms slot emplace, counter msslotemplacehot census. No pass 
 
 ## Phase 827 local status (2026-12-29)
 HARDER batch, NO IPA: cube slot emplace, counter cubeslotemplacehot census. No pass removed/merged/skipped, phase229/368-826 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase827_local.md.
+
+## Phase 828 local status (2026-12-29)
+HARDER batch, NO IPA: seeded recipe find, counter seedrecfindhot census. No pass removed/merged/skipped, phase229/368-827 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase828_local.md.
