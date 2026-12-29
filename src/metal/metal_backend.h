@@ -1450,6 +1450,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase402: cb_latest Res no-copy */
                  uint64_t cb_latest_nocopy,
                           cb_latest_miss;
+                 /* phase403: fx-plan generation shortcut */
+                 uint64_t fx_gen_skip,
+                          fx_gen_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5363,6 +5366,31 @@ static inline int ac4_metal_hz_plan_hit(
         uint64_t cached_res_gen,uint64_t res_gen){
     return valid&&inputs_same&&
            cached_res_gen==res_gen; }
+/* phase403: fx-plan generation shortcut (phase382
+ * class). Tasked as phase402; parallel phase402
+ * landed during inspection, renumbered, none swept.
+ * Every draw re-compared the whole phase383 snapshot
+ * (~15 identity compares + bf/vp/sc memcmps) although
+ * those inputs are fully named by ctx uid +
+ * fx_input_gen (bumped only on an actual depth/
+ * blend/raster handle, stencil, blend-factor, nvp/
+ * vp[0] or nsc/sc[0] change at the grep-proven sole
+ * replay CT_BLEND/CT_DEPTH/CT_RASTER/CT_VP/CT_SC
+ * assignment sites; clear-state mints a fresh uid),
+ * res_gen (release/replace bump it and clear the
+ * cached Res slots) and the attachment/default-depth
+ * identities still compared directly. Fill records
+ * the gen only when every bound state handle
+ * resolved at fill, so a later create under a
+ * previously-unknown handle is never masked
+ * (phase390 completeness class); any mismatch runs
+ * the exact prior full compare. */
+static inline int ac4_metal_fx_gen_hit(
+        int valid,int complete,int uid_same,int gen_same,
+        int att_same,uint64_t cached_res_gen,
+        uint64_t res_gen){
+    return valid&&complete&&uid_same&&gen_same&&
+           att_same&&cached_res_gen==res_gen; }
 /* phase392: IB span front cache. Every indexed draw did
  * an unordered_map find on the phase105 span cache
  * (1084 draws worst 1.19 CB) although the span verdict

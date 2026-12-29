@@ -241,6 +241,10 @@ struct Ctx {
      * VB h/res assignment site; phase386 skip = no
      * change, release/replace covered by res_gen). */
     uint64_t vb_input_gen = 0;
+    /* phase403: bumps only on an actual fixed-state
+     * input change in replay (sole CT_BLEND/CT_DEPTH/
+     * CT_RASTER/CT_VP/CT_SC assignment sites). */
+    uint64_t fx_input_gen = 0;
     Ac4MetalHandle shader[6] = {};
     CbBind cb[6][14];
     Ac4MetalHandle srv[6][64] = {}, sampler[6][16] = {};
@@ -588,6 +592,9 @@ struct Global {
     uint64_t fx_plan_replay[11] = {};
     uint64_t fx_plan_gen = 0;
     bool fx_plan_valid = false;
+    /* phase403: gen identity of the fx snapshot. */
+    uint64_t fx_gen_ctx_uid = 0, fx_gen_input_gen = 0;
+    bool fx_gen_complete = false;
     /* phase384: last-PSO snapshot (see header). Cleared
      * by any render/compute pipeline call + shutdown;
      * replay = res-cache/eff-hash/stride/pipe-hit deltas
@@ -4368,7 +4375,24 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
      * misses to the exact prior block. Placeholder 14/15
      * above stays outside (VB15/lens overwrite slot 15). */
     { id<MTLTexture> fx_att = eff_first_tex(eff_in);
-      bool fx_same = G.fx_plan_valid &&
+      /* phase403: identical ctx/fx-gen/res-gen +
+       * attachment/default-depth = identical snapshot
+       * (see header); skip the full compare. */
+      bool fx_att_same = G.fx_plan_valid &&
+          G.fx_plan_att ==
+              (const void*)(__bridge void*)fx_att &&
+          G.fx_plan_att_w == (fx_att ? (uint32_t)fx_att.width : 0) &&
+          G.fx_plan_att_h == (fx_att ? (uint32_t)fx_att.height : 0) &&
+          G.fx_plan_def_depth ==
+              (const void*)(__bridge void*)G.default_depth;
+      bool fx_gen_hit = ac4_metal_fx_gen_hit(
+          G.fx_plan_valid, G.fx_gen_complete,
+          G.fx_gen_ctx_uid == c.ctx_uid,
+          G.fx_gen_input_gen == c.fx_input_gen,
+          fx_att_same, G.fx_plan_gen, G.res_gen);
+      if (fx_gen_hit) G.stats.fx_gen_skip++;
+      else G.stats.fx_gen_miss++;
+      bool fx_same = fx_gen_hit || (G.fx_plan_valid &&
           G.fx_plan_h[0] == c.depth &&
           G.fx_plan_h[1] == c.blend &&
           G.fx_plan_h[2] == c.raster &&
@@ -4388,7 +4412,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           G.fx_plan_nvp == c.nvp && G.fx_plan_nsc == c.nsc &&
           !memcmp(G.fx_plan_bf, c.blend_factor, sizeof G.fx_plan_bf) &&
           !memcmp(G.fx_plan_vp, c.vp[0], sizeof G.fx_plan_vp) &&
-          !memcmp(G.fx_plan_sc, c.sc[0], sizeof G.fx_plan_sc);
+          !memcmp(G.fx_plan_sc, c.sc[0], sizeof G.fx_plan_sc));
       if (ac4_metal_fx_plan_hit(G.fx_plan_valid, fx_same,
               G.fx_plan_gen, G.res_gen)) {
           G.stats.fx_plan_skip++;
@@ -4574,6 +4598,14 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           G.fx_plan_used_depth = G.pass_depth_used;
           G.fx_plan_gen = G.res_gen;
           G.fx_plan_valid = true;
+          /* phase403: gen fill only when every bound
+           * state handle resolved (see header). */
+          G.fx_gen_ctx_uid = c.ctx_uid;
+          G.fx_gen_input_gen = c.fx_input_gen;
+          G.fx_gen_complete =
+              (!c.depth || c.depth_res) &&
+              (!c.blend || c.blend_res) &&
+              (!c.raster || c.raster_res);
       } }
     /* 1.00 bind-plan skip, phase118 CB split: CB ring slice
      * changes most draws, so including CB in the hash made
@@ -8385,23 +8417,54 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
         c.nrtv = nn;
         for (uint32_t i = 0; i < 8; i++) c.rtv[i] = i < cmd.hs.size() ? cmd.hs[i] : 0;
         c.dsv = nd; break; }
-    case CT_BLEND:
-        c.blend = cmd.hs.empty()?0:cmd.hs[0]; c.sample_mask = cmd.a[0];
-        for (int i=0;i<4;i++) c.blend_factor[i] = cmd.f[i]; break;
-    case CT_DEPTH: c.depth = cmd.hs.empty()?0:cmd.hs[0]; c.stencil_ref = cmd.a[0]; break;
-    case CT_RASTER: c.raster = cmd.hs.empty()?0:cmd.hs[0]; break;
-    case CT_VP: /* floats bit-cast into words */
-        c.nvp = std::min<uint32_t>(cmd.a[0], 16);
+    case CT_BLEND: { /* phase403 fx-gen bump on change */
+        Ac4MetalHandle nb403 = cmd.hs.empty()?0:cmd.hs[0];
+        if (c.blend != nb403 ||
+            memcmp(c.blend_factor, cmd.f.data(),
+                   sizeof c.blend_factor))
+            c.fx_input_gen++;
+        c.blend = nb403; c.sample_mask = cmd.a[0];
+        for (int i=0;i<4;i++) c.blend_factor[i] = cmd.f[i]; break; }
+    case CT_DEPTH: { /* phase403 */
+        Ac4MetalHandle nd403 = cmd.hs.empty()?0:cmd.hs[0];
+        if (c.depth != nd403 || c.stencil_ref != cmd.a[0])
+            c.fx_input_gen++;
+        c.depth = nd403; c.stencil_ref = cmd.a[0]; break; }
+    case CT_RASTER: { /* phase403 */
+        Ac4MetalHandle nr403 = cmd.hs.empty()?0:cmd.hs[0];
+        if (c.raster != nr403) c.fx_input_gen++;
+        c.raster = nr403; break; }
+    case CT_VP: { /* floats bit-cast into words */
+        uint32_t nn403 = std::min<uint32_t>(cmd.a[0], 16);
+        /* phase403: fx reads nvp + vp[0] only; a zero
+         * count leaves vp[0] stale exact prior. */
+        bool ch403 = nn403 != c.nvp;
+        for (int j=0;j<6 && nn403 && !ch403;j++) {
+            uint32_t u = (uint32_t)j < cmd.words.size()
+                ? cmd.words[j] : 0, old403;
+            memcpy(&old403, &c.vp[0][j], 4);
+            if (u != old403) ch403 = true;
+        }
+        if (ch403) c.fx_input_gen++;
+        c.nvp = nn403;
         for (uint32_t i=0;i<c.nvp;i++) for (int j=0;j<6;j++) {
             uint32_t u = (i*6+j) < cmd.words.size() ? cmd.words[i*6+j] : 0;
             memcpy(&c.vp[i][j], &u, 4);
         }
-        break;
-    case CT_SC:
-        c.nsc = std::min<uint32_t>(cmd.a[0], 16);
+        break; }
+    case CT_SC: { /* phase403: fx reads nsc + sc[0] */
+        uint32_t nn403 = std::min<uint32_t>(cmd.a[0], 16);
+        bool ch403 = nn403 != c.nsc;
+        for (int j=0;j<4 && nn403 && !ch403;j++) {
+            int32_t v = (uint32_t)j < cmd.words.size()
+                ? (int32_t)cmd.words[j] : 0;
+            if (v != c.sc[0][j]) ch403 = true;
+        }
+        if (ch403) c.fx_input_gen++;
+        c.nsc = nn403;
         for (uint32_t i=0;i<c.nsc;i++) for (int j=0;j<4;j++)
             c.sc[i][j] = (i*4+j) < cmd.words.size() ? (int32_t)cmd.words[i*4+j] : 0;
-        break;
+        break; }
     case CT_CLEAR_RTV: if (encode) impl_clear_rtv(c, cmd.hs.empty()?0:cmd.hs[0], cmd.f.data()); break;
     case CT_CLEAR_DSV: if (encode) impl_clear_dsv(c, cmd.hs.empty()?0:cmd.hs[0], cmd.a[0], cmd.f[0], cmd.a[1]); break;
     case CT_DRAW: if (encode) impl_draw(c, cmd.a[0], cmd.a[1], 1, 0, false, 0, 0, 0); break;

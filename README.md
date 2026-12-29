@@ -1228,3 +1228,6 @@ Keep the passes, speed them up (local only after phase400 test 1.21): CS hazard 
 
 ## Phase 402 local status (2026-12-29)
 Keep the passes, speed them up (local only after phase400 test 1.21): cb_latest Res no-copy (held CbBind ResPtr copied per call only to read ring fields -> held Res reads in place, no-held exact prior find_res, counter cblatest). No pass removed, phase229/390-401 guarded, zero undos stay undone, host PASS incl 2 asserts, storage ~93.26GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase402_local.md.
+
+## Phase 403 local status (2026-12-29)
+Keep the passes, speed them up (local only after phase400 test 1.21): fx-plan generation shortcut (whole phase383 snapshot re-compared per draw -> ctx uid + fx_input_gen bumped only on actual fixed-state change at sole replay sites + res_gen + attachment/default-depth identity, complete-resolution fill only, counter fxgen). Tasked as 402, parallel 402 landed, renumbered. No pass removed, phase229/390-402 guarded, zero undos stay undone, host PASS incl 7 asserts, storage ~93.26GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase403_local.md.
