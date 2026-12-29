@@ -3005,21 +3005,34 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
         st526.shmeta_local_nocopy++;
     else st526.shmeta_local_miss++;
     id<MTLFunction> fn491 = rp491->fn;
-    g554.fn_by_fnv[fnv] = fn491;
-    g554.tg_by_fnv[fnv] = {rp491->tg[0], rp491->tg[1], rp491->tg[2]};
-    g554.fn_is_placeholder[fnv] = rp491->placeholder;
-    g554.depth_slots_by_fnv[fnv] = rp491->depth_tex_slots;
-    g554.cmp_slots_by_fnv[fnv] = rp491->cmp_sampler_slots;
-    g554.tex3d_slots_by_fnv[fnv] = rp491->tex3d_tex_slots;
-    g554.ms_slots_by_fnv[fnv] = rp491->ms_tex_slots;
-    g554.cube_slots_by_fnv[fnv] = rp491->cube_tex_slots;
-    g554.array_slots_by_fnv[fnv] = rp491->array_tex_slots;
-    g554.lens_by_fnv[fnv] = rp491->buf_lens;
-    g554.count_by_fnv[fnv] = rp491->bufinfo_slot;
-    g554.slot_masks_by_fnv[fnv] = {rp491->slot_buf_mask, rp491->slot_tex_mask,
-        rp491->slot_samp_mask, rp491->slots_parsed ? 1u : 0u}; /* phase93 */
-    g554.class_by_fnv[fnv] = rp491->class_flags |
-        (rp491->color_outputs << 8); /* round16 */
+    /* phase595: insert_or_assign (1 hash, overwrite kept) and
+     * move the 6 slot vectors (r is local, dead after return)
+     * instead of operator[] default-construct+copy per map. */
+    if (ac4_metal_shmetapubhot_local_nocopy(1)) st526.shmetapubhot_local_nocopy++; else st526.shmetapubhot_local_miss++;
+    g554.fn_by_fnv.insert_or_assign(fnv, fn491);
+    g554.tg_by_fnv.insert_or_assign(fnv,
+        std::array<uint32_t,3>{rp491->tg[0], rp491->tg[1], rp491->tg[2]});
+    g554.fn_is_placeholder.insert_or_assign(fnv, rp491->placeholder);
+    g554.depth_slots_by_fnv.insert_or_assign(fnv,
+        std::move(rp491->depth_tex_slots));
+    g554.cmp_slots_by_fnv.insert_or_assign(fnv,
+        std::move(rp491->cmp_sampler_slots));
+    g554.tex3d_slots_by_fnv.insert_or_assign(fnv,
+        std::move(rp491->tex3d_tex_slots));
+    g554.ms_slots_by_fnv.insert_or_assign(fnv,
+        std::move(rp491->ms_tex_slots));
+    g554.cube_slots_by_fnv.insert_or_assign(fnv,
+        std::move(rp491->cube_tex_slots));
+    g554.array_slots_by_fnv.insert_or_assign(fnv,
+        std::move(rp491->array_tex_slots));
+    g554.lens_by_fnv.insert_or_assign(fnv, rp491->buf_lens);
+    g554.count_by_fnv.insert_or_assign(fnv, rp491->bufinfo_slot);
+    g554.slot_masks_by_fnv.insert_or_assign(fnv,
+        std::array<uint32_t,4>{rp491->slot_buf_mask,
+        rp491->slot_tex_mask, rp491->slot_samp_mask,
+        rp491->slots_parsed ? 1u : 0u}); /* phase93 */
+    g554.class_by_fnv.insert_or_assign(fnv, rp491->class_flags |
+        (rp491->color_outputs << 8)); /* round16 */
     return fn491;
 }
 
@@ -3043,16 +3056,37 @@ void restore_shader_meta(const ResPtr &r) { /* phase430 */
     if (r->meta_restored_once) return;
     r->meta_restored_once = true;
     uint32_t fnv491 = r->fnv; /* phase491: fnv once */
-    r->placeholder = g554.fn_is_placeholder[fnv491];
+    /* phase595: find-only restore; operator[] inserted a
+     * default entry into 9 maps for a missing fnv (map growth
+     * + rehash) while returning the same default values. */
+    { auto it595 = g554.fn_is_placeholder.find(fnv491);
+      r->placeholder = it595 != g554.fn_is_placeholder.end()
+          ? it595->second : false; }
     r->class_mask_valid = false; /* phase376 */
-    r->depth_tex_slots = g554.depth_slots_by_fnv[fnv491];
-    r->cmp_sampler_slots = g554.cmp_slots_by_fnv[fnv491];
-    r->tex3d_tex_slots = g554.tex3d_slots_by_fnv[fnv491];
-    r->ms_tex_slots = g554.ms_slots_by_fnv[fnv491];
-    r->cube_tex_slots = g554.cube_slots_by_fnv[fnv491];
-    r->array_tex_slots = g554.array_slots_by_fnv[fnv491];
-    r->buf_lens = g554.lens_by_fnv[fnv491];
-    r->bufinfo_slot = g554.count_by_fnv.count(fnv491) ? g554.count_by_fnv[fnv491] : -1;
+    { auto it595 = g554.depth_slots_by_fnv.find(fnv491);
+      r->depth_tex_slots = it595 != g554.depth_slots_by_fnv.end()
+          ? it595->second : std::vector<int>(); }
+    { auto it595 = g554.cmp_slots_by_fnv.find(fnv491);
+      r->cmp_sampler_slots = it595 != g554.cmp_slots_by_fnv.end()
+          ? it595->second : std::vector<int>(); }
+    { auto it595 = g554.tex3d_slots_by_fnv.find(fnv491);
+      r->tex3d_tex_slots = it595 != g554.tex3d_slots_by_fnv.end()
+          ? it595->second : std::vector<int>(); }
+    { auto it595 = g554.ms_slots_by_fnv.find(fnv491);
+      r->ms_tex_slots = it595 != g554.ms_slots_by_fnv.end()
+          ? it595->second : std::vector<int>(); }
+    { auto it595 = g554.cube_slots_by_fnv.find(fnv491);
+      r->cube_tex_slots = it595 != g554.cube_slots_by_fnv.end()
+          ? it595->second : std::vector<int>(); }
+    { auto it595 = g554.array_slots_by_fnv.find(fnv491);
+      r->array_tex_slots = it595 != g554.array_slots_by_fnv.end()
+          ? it595->second : std::vector<int>(); }
+    { auto it595 = g554.lens_by_fnv.find(fnv491);
+      r->buf_lens = it595 != g554.lens_by_fnv.end()
+          ? it595->second : false; }
+    { auto it595 = g554.count_by_fnv.find(fnv491);
+      r->bufinfo_slot = it595 != g554.count_by_fnv.end()
+          ? it595->second : -1; }
     r->bufinfo_count = r->bufinfo_slot >= 0;
     { auto sm = g554.slot_masks_by_fnv.find(fnv491); /* phase93 */
       if (sm != g554.slot_masks_by_fnv.end()) {
@@ -3100,22 +3134,33 @@ bool ensure_shader_fn(const ResPtr &r) { /* phase430 */
     if (!load_shader_function(r)) return false;
     if (r->fn) {
         if (g554.fn_by_fnv.size() > 8192) g554.fn_by_fnv.clear();
-        g554.fn_by_fnv[fnv491] = r->fn;
-        g554.fn_is_placeholder[fnv491] = r->placeholder;
-        g554.depth_slots_by_fnv[fnv491] = r->depth_tex_slots;
-        g554.cmp_slots_by_fnv[fnv491] = r->cmp_sampler_slots;
-        g554.tex3d_slots_by_fnv[fnv491] = r->tex3d_tex_slots;
-        g554.ms_slots_by_fnv[fnv491] = r->ms_tex_slots;
-        g554.cube_slots_by_fnv[fnv491] = r->cube_tex_slots;
-        g554.array_slots_by_fnv[fnv491] = r->array_tex_slots;
-        g554.lens_by_fnv[fnv491] = r->buf_lens;
-        g554.count_by_fnv[fnv491] = r->bufinfo_slot;
-        g554.slot_masks_by_fnv[fnv491] = {r->slot_buf_mask,
+        /* phase595: insert_or_assign, r lives so slots copy. */
+        g554.fn_by_fnv.insert_or_assign(fnv491, r->fn);
+        g554.fn_is_placeholder.insert_or_assign(fnv491,
+            r->placeholder);
+        g554.depth_slots_by_fnv.insert_or_assign(fnv491,
+            r->depth_tex_slots);
+        g554.cmp_slots_by_fnv.insert_or_assign(fnv491,
+            r->cmp_sampler_slots);
+        g554.tex3d_slots_by_fnv.insert_or_assign(fnv491,
+            r->tex3d_tex_slots);
+        g554.ms_slots_by_fnv.insert_or_assign(fnv491,
+            r->ms_tex_slots);
+        g554.cube_slots_by_fnv.insert_or_assign(fnv491,
+            r->cube_tex_slots);
+        g554.array_slots_by_fnv.insert_or_assign(fnv491,
+            r->array_tex_slots);
+        g554.lens_by_fnv.insert_or_assign(fnv491, r->buf_lens);
+        g554.count_by_fnv.insert_or_assign(fnv491,
+            r->bufinfo_slot);
+        g554.slot_masks_by_fnv.insert_or_assign(fnv491,
+            std::array<uint32_t,4>{r->slot_buf_mask,
             r->slot_tex_mask, r->slot_samp_mask,
-            r->slots_parsed ? 1u : 0u}; /* phase93 */
-        g554.class_by_fnv[fnv491] = r->class_flags |
-            (r->color_outputs << 8); /* round16 */
-        g554.tg_by_fnv[fnv491] = {r->tg[0], r->tg[1], r->tg[2]};
+            r->slots_parsed ? 1u : 0u}); /* phase93 */
+        g554.class_by_fnv.insert_or_assign(fnv491,
+            r->class_flags | (r->color_outputs << 8)); /* round16 */
+        g554.tg_by_fnv.insert_or_assign(fnv491,
+            std::array<uint32_t,3>{r->tg[0], r->tg[1], r->tg[2]});
     }
     return r->fn != nil;
 }
