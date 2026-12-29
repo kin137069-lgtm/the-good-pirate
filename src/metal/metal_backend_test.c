@@ -4325,5 +4325,16 @@ int main(void){
  { uint32_t bm=0,tm=0,sm=0; /*614 exact masks kept*/
    assert(ac4_metal_parse_slot_masks("[[buffer(3)]] [[texture(4)]] [[sampler(5)]] [[bufferx(6)]]",&bm,&tm,&sm)==1);
    assert(bm==(1u<<3)&&tm==(1u<<4)&&sm==(1u<<5)); }
+ /* phase615: slotparsehot locals exact */
+ assert(ac4_metal_slotparsehot_local_nocopy(1)==1);
+ assert(ac4_metal_slotparsehot_local_nocopy(0)==0);
+ assert(ac4_metal_slotparsehot_local_nocopy(2)==1);
+ assert(ac4_metal_parse_slot_num("15)")==15); /*615*/
+ assert(ac4_metal_parse_slot_num("0)")==0);
+ assert(ac4_metal_parse_slot_num(" 30)")==30);
+ assert(ac4_metal_parse_slot_num("-3)")== -3);
+ assert(ac4_metal_parse_slot_num("x)")==0);
+ assert(ac4_metal_parse_slot_num("99999999999)")>=31);
+ assert(ac4_metal_parse_slot_num(NULL)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

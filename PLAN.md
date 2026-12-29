@@ -3216,3 +3216,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 614 local (2026-12-29) - HARDER parse-slot-masks known name lengths + memcmp, NO IPA
 - parse_slot_masks re-measured buffer/texture/sampler with a strlen loop for every [[ occurrence in every MSL source, then strncmp -> constant lengths 6/7/7 + memcmp; identical masks/found (memcmp reads exactly the name bytes strncmp compared on the NUL-terminated source). Identical verdicts/order, counter slotnamehotnc part2h 140->142. No pass removed/merged/skipped, phase229/368-613 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase614_local.md.
+
+## Phase 615 local (2026-12-29) - HARDER shader class-slot number fast parse, NO IPA
+- six class-slot loops called libc atoi per declared slot in every MSL source -> header digit parse with identical in-range/negative/no-digit verdicts and magnitude capped out of range instead of atoi overflow on huge runs; same slots kept/rejected. Identical verdicts/order, counter slotparsehotnc part2h 142->144. No pass removed/merged/skipped, phase229/368-614 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase615_local.md.

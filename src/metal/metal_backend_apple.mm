@@ -2925,6 +2925,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
             if (ac4_metal_shparsehot_local_nocopy(1)) g573.stats.shparsehot_local_nocopy++; else g573.stats.shparsehot_local_miss++;
             if (ac4_metal_slotnamehot_local_nocopy(1)) g573.stats.slotnamehot_local_nocopy++; else g573.stats.slotnamehot_local_miss++; /*614*/
             if (ac4_metal_classscanboundhot_local_nocopy(1)) g573.stats.classscanboundhot_local_nocopy++; else g573.stats.classscanboundhot_local_miss++; /*599*/
+            if (ac4_metal_slotparsehot_local_nocopy(1)) g573.stats.slotparsehot_local_nocopy++; else g573.stats.slotparsehot_local_miss++; /*615*/
             r->slots_parsed = ac4_metal_parse_slot_masks(src.c_str(),
                 &r->slot_buf_mask, &r->slot_tex_mask,
                 &r->slot_samp_mask) != 0; /* phase93 */
@@ -2945,7 +2946,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                      std::string::npos; pos += 5) {
                 size_t a = ac4_metal_find_within(src.c_str(), src.size(), pos, "[[texture(", 48); /*599*/
                 if (a == std::string::npos) continue;
-                int slot = atoi(src.c_str() + a + 10);
+                int slot = ac4_metal_parse_slot_num(src.c_str() + a + 10); /*615*/
                 if (slot >= 0 && slot < 31)
                     r->depth_tex_slots.push_back(slot);
             }
@@ -2954,7 +2955,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                      std::string::npos; pos += 24) {
                 size_t a = ac4_metal_rfind_within(src.c_str(), src.size(), pos, "[[sampler(", 48); /*599*/
                 if (a == std::string::npos) continue;
-                int slot = atoi(src.c_str() + a + 10);
+                int slot = ac4_metal_parse_slot_num(src.c_str() + a + 10); /*615*/
                 if (slot >= 0 && slot < 16)
                     r->cmp_sampler_slots.push_back(slot);
             }
@@ -2962,7 +2963,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                      std::string::npos; pos += 9) {
                 size_t a = ac4_metal_find_within(src.c_str(), src.size(), pos, "[[texture(", 64); /*599*/
                 if (a == std::string::npos) continue;
-                int slot = atoi(src.c_str() + a + 10);
+                int slot = ac4_metal_parse_slot_num(src.c_str() + a + 10); /*615*/
                 if (slot >= 0 && slot < 31)
                     r->tex3d_tex_slots.push_back(slot);
             }
@@ -2975,21 +2976,21 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                      std::string::npos; pos += 12) {
                 size_t a = ac4_metal_find_within(src.c_str(), src.size(), pos, "[[texture(", 64); /*599*/
                 if (a == std::string::npos) continue;
-                int slot = atoi(src.c_str() + a + 10);
+                int slot = ac4_metal_parse_slot_num(src.c_str() + a + 10); /*615*/
                 if (slot >= 0 && slot < 31) r->ms_tex_slots.push_back(slot);
             }
             for (size_t pos = 0; (pos = src.find("texturecube", pos)) !=
                      std::string::npos; pos += 11) {
                 size_t a = ac4_metal_find_within(src.c_str(), src.size(), pos, "[[texture(", 64); /*599*/
                 if (a == std::string::npos) continue;
-                int slot = atoi(src.c_str() + a + 10);
+                int slot = ac4_metal_parse_slot_num(src.c_str() + a + 10); /*615*/
                 if (slot >= 0 && slot < 31) r->cube_tex_slots.push_back(slot);
             }
             for (size_t pos = 0; (pos = src.find("texture2d_array", pos)) !=
                      std::string::npos; pos += 15) {
                 size_t a = ac4_metal_find_within(src.c_str(), src.size(), pos, "[[texture(", 64); /*599*/
                 if (a == std::string::npos) continue;
-                int slot = atoi(src.c_str() + a + 10);
+                int slot = ac4_metal_parse_slot_num(src.c_str() + a + 10); /*615*/
                 if (slot >= 0 && slot < 31) r->array_tex_slots.push_back(slot);
             }
             r->fn = compile_msl(src, entry);

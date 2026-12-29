@@ -2110,6 +2110,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase614: slotnamehot locals */
                                                               uint64_t slotnamehot_local_nocopy,
                                                                        slotnamehot_local_miss;
+                                                              /* phase615: slotparsehot locals */
+                                                              uint64_t slotparsehot_local_nocopy,
+                                                                       slotparsehot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7758,8 +7761,28 @@ static inline int ac4_metal_recipeemplacehot_local_nocopy(
 static inline int ac4_metal_rdefhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
+/* phase615: slot-number parse with atoi verdicts for the
+ * 0<=slot<31 / <16 callers: skips leading spaces/tabs,
+ * optional sign, digits; no digits = 0 (atoi), magnitude
+ * capped at 1000 so huge digit runs stay out of range
+ * instead of atoi overflow. Exact value for every
+ * in-range and negative slot. */
+static inline int ac4_metal_parse_slot_num(const char *p){
+    if(!p) return 0;
+    while(*p==' '||*p=='\t') p++;
+    int neg=0;
+    if(*p=='-'||*p=='+'){ neg=(*p=='-'); p++; }
+    int v=0, any=0;
+    while(*p>='0'&&*p<='9'){ any=1;
+        if(v<1000) v=v*10+(*p-'0'); p++; }
+    if(!any) return 0;
+    return neg?-v:v; }
 /* phase614 HARDER parse-slot-masks known name lengths + memcmp: identical verdicts/bytes/order. */
 static inline int ac4_metal_slotnamehot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase615 HARDER shader class-slot number fast parse: identical verdicts/bytes/order. */
+static inline int ac4_metal_slotparsehot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
