@@ -2067,3 +2067,6 @@ HARDER batch, NO IPA: recipe-hash empty-set count skip, counter reccounthotnc ce
 
 ## Phase 678 local status (2026-12-29)
 HARDER batch, NO IPA: vertex-descriptor instance-step precompute (was O(16n) rescan), counter vdinststephotnc census. No pass removed/merged/skipped, phase229/368-677 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase678_local.md.
+
+## Phase 679 local status (2026-12-29)
+HARDER batch, NO IPA: strip-cut fallback scan typed loops, counter stripscanhotnc census. No pass removed/merged/skipped, phase229/368-678 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase679_local.md.

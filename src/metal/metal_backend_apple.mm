@@ -8269,18 +8269,25 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
              * the exact prior single draw. Only a real cut
              * builds ranges (same helper, same splits). */
             const uint8_t *src = (const uint8_t *)ib_contents461 + off;
-            uint32_t cut = isz == 2 ? 0xffffu : 0xffffffffu;
+            uint32_t cut = ac4_metal_strip_cut_value(
+                (uint32_t)isz); /*679*/
             /* phase105: has_cut from the merged cached span
              * pass above (strip_top == strip here); the old
              * second full scan is gone. Fallback scan only
              * if the span pass did not run. */
             bool has_cut = ib_has_cut;
             if (!ib_span_known) {
-                for (uint32_t i = 0; i < indices; i++) {
-                    uint32_t v = isz == 2
-                        ? ((const uint16_t *)src)[i]
-                        : ((const uint32_t *)src)[i];
-                    if (v == cut) { has_cut = true; break; }
+                if (ac4_metal_stripscanhot_local_nocopy(1)) st500.stripscanhot_local_nocopy++; else st500.stripscanhot_local_miss++; /*679*/
+                if (ac4_metal_ib_scan_is16((uint32_t)isz)) {
+                    const uint16_t *src16 = (const uint16_t *)src;
+                    for (uint32_t i = 0; i < indices; i++)
+                        if (src16[i] == cut) {
+                            has_cut = true; break; }
+                } else {
+                    const uint32_t *src32 = (const uint32_t *)src;
+                    for (uint32_t i = 0; i < indices; i++)
+                        if (src32[i] == cut) {
+                            has_cut = true; break; }
                 }
                 st500.strip_scan_indices += indices;
             }
