@@ -805,6 +805,11 @@ struct Global {
     const void *sc19_tex = nullptr;
     uint64_t sc19_res_gen = 0;
     bool sc19_value = false;
+    /* phase400: placeholder 14/15 plan (see header). */
+    bool ph1415_valid = false;
+    const void *ph1415_buf = nullptr;
+    const void *ph1415_ring[3] = {};
+    uint64_t ph1415_ovf_gen = 0;
     /* triple-buffered constant-buffer Map ring */
     id<MTLBuffer> ring[3] = {nil,nil,nil};
     uint32_t ring_seg_bytes = 0, ring_seg = 0, ring_cursor = 0;
@@ -4262,13 +4267,71 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
     if (G.placeholder_buf) { /* phase93: declared 14/15 only */
         const ResPtr &vsh = vsh_in;
         const ResPtr &psh = psh_in;
+        /* phase400: per-slot plan skip (see header);
+         * bc slot must still hold placeholder/0. */
+        uintptr_t ph400 = (uintptr_t)
+            (__bridge void*)G.placeholder_buf;
+        auto &ce400 = G.ovf_bind_cache[
+            ac4_metal_ovf_bind_slot(ph400)];
+        bool ph400_same = G.ph1415_valid &&
+            G.ph1415_buf == (const void*)ph400 &&
+            G.ph1415_ring[0] ==
+                (const void*)(__bridge void*)G.ring[0] &&
+            G.ph1415_ring[1] ==
+                (const void*)(__bridge void*)G.ring[1] &&
+            G.ph1415_ring[2] ==
+                (const void*)(__bridge void*)G.ring[2] &&
+            ce400.ptr == ph400 && ce400.idx < 0 &&
+            ce400.gen == G.ovf_membership_gen &&
+            G.bc_valid;
+        bool ph400_hit = ac4_metal_ph1415_plan_hit(
+            G.ph1415_valid, ph400_same,
+            G.ph1415_ovf_gen, G.ovf_membership_gen);
         for (int i = 0; i < 2; i++) {
             const ResPtr &sh = i ? psh : vsh;
             for (int slot = 14; slot < 16; slot++)
                 if (!sh || !sh->slots_parsed ||
-                    (sh->slot_buf_mask & (1u << slot)))
-                    bc_set_buf(enc, i == 0, G.placeholder_buf, 0,
+                    (sh->slot_buf_mask & (1u << slot))) {
+                    id<MTLBuffer> bc400 = i == 0
+                        ? G.bc_vbuf[slot] : G.bc_fbuf[slot];
+                    NSUInteger bo400 = i == 0
+                        ? G.bc_vbuf_off[slot]
+                        : G.bc_fbuf_off[slot];
+                    if (ph400_hit &&
+                        bc400 == G.placeholder_buf &&
+                        bo400 == 0) {
+                        G.stats.ph1415_plan_skip++;
+                        G.stats.red_bind_buf++;
+                        G.stats.ovf_bind_cache_hits++;
+                        continue;
+                    }
+                    G.stats.ph1415_plan_miss++;
+                    bc_set_buf(enc, i == 0,
+                               G.placeholder_buf, 0,
                                (NSUInteger)slot);
+                    /* Fill only on proven non-ring +
+                     * resident negative ovf verdict. */
+                    auto &ce400f = G.ovf_bind_cache[
+                        ac4_metal_ovf_bind_slot(ph400)];
+                    if (G.placeholder_buf != G.ring[0] &&
+                        G.placeholder_buf != G.ring[1] &&
+                        G.placeholder_buf != G.ring[2] &&
+                        ce400f.ptr == ph400 &&
+                        ce400f.idx < 0 &&
+                        ce400f.gen ==
+                            G.ovf_membership_gen) {
+                        G.ph1415_buf =
+                            (const void*)ph400;
+                        for (int r400 = 0; r400 < 3; r400++)
+                            G.ph1415_ring[r400] =
+                                (const void*)
+                                (__bridge void*)
+                                G.ring[r400];
+                        G.ph1415_ovf_gen =
+                            G.ovf_membership_gen;
+                        G.ph1415_valid = true;
+                    } else G.ph1415_valid = false;
+                }
         }
     }
     /* Phase383 fixed-state plan skip: the depth/blend/

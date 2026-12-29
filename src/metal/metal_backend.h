@@ -1441,6 +1441,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase399: layout state no-copy */
                  uint64_t layout_state_nocopy,
                           layout_state_miss;
+                 /* phase400: placeholder 14/15 plan */
+                 uint64_t ph1415_plan_skip,
+                          ph1415_plan_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5291,6 +5294,27 @@ static inline int ac4_metal_sc19_plan_hit(
 static inline int ac4_metal_layout_state_cached(
         uint64_t cached_h,uint64_t h){
     return cached_h==h; }
+/* phase400: placeholder 14/15 plan. The declared
+ * slot 14/15 placeholder loop sits outside every
+ * plan (383 fx-plan comment) and ran up to 4
+ * bc_set_buf per draw, each note_ring_bind (3 ring
+ * compares + ovf verdict lookup) + bc slot compare,
+ * although in steady state the live encoder already
+ * holds the placeholder at those slots. Per-slot
+ * skip only when the bc cache still holds exactly
+ * placeholder/0 (lens/VB15 overwrites of slot 15
+ * fail this and re-bind exact prior), the
+ * placeholder is proven non-ring with a negative
+ * ovf verdict still resident at the current
+ * membership gen, and ring identities are unchanged:
+ * then bc_set_buf would only replay red_bind_buf +
+ * ovf_bind_cache_hits, which the skip replays.
+ * Anything else is the exact prior bc_set_buf. */
+static inline int ac4_metal_ph1415_plan_hit(
+        int valid,int inputs_same,
+        uint64_t cached_ovf_gen,uint64_t ovf_gen){
+    return valid&&inputs_same&&
+           cached_ovf_gen==ovf_gen; }
 /* phase392: IB span front cache. Every indexed draw did
  * an unordered_map find on the phase105 span cache
  * (1084 draws worst 1.19 CB) although the span verdict

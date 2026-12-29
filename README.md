@@ -1219,3 +1219,6 @@ Keep the passes, speed them up (Hamza: new IPA at phase400, none before): scisso
 
 ## Phase 399 local status (2026-12-29)
 Keep the passes, speed them up (Hamza: new IPA at phase400, none before): layout state no-copy (layout ResPtr copied in vb-plan compare + fetch guard per draw -> matching cached handle reads in place, mismatch exact prior find_res, counter laystate). No pass removed, phase229/390-398 guarded, host PASS incl 5 asserts, storage ~92.90GB/100GB, phone unproven. See build/boot/phase399_local.md.
+
+## Phase 400 local status (2026-12-29)
+Keep the passes, speed them up (Hamza: new IPA at phase400): placeholder 14/15 plan (up to 4 bc_set_buf/draw outside every plan -> per-slot skip when bc cache still placeholder/0 + proven non-ring/negative-ovf, lens/VB15 overwrites re-bind exact prior, counter ph1415). No pass removed, phase229/390-399 guarded, host PASS incl 5 asserts, storage ~92.90GB/100GB, private test 1.21 from this phase, phone unproven. See build/boot/phase400_local.md.
