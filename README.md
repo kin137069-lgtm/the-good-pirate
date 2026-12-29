@@ -1719,3 +1719,6 @@ HARDER batch, NO IPA: note-present-src remaining pres-src hot locals, counter pr
 
 ## Phase 564 local status (2026-12-29)
 HARDER batch, NO IPA: build-whole-game + memory-pressure remaining archive/pressure hot locals, counter wholegamehotnc part2g. No pass removed/merged/skipped, phase229/368-563 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase564_local.md.
+
+## Phase 565 local status (2026-12-29)
+HARDER batch, NO IPA: release + map remaining res/ctx hot locals, counter relmaphotnc part2g. No pass removed/merged/skipped, phase229/368-564 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase565_local.md.
