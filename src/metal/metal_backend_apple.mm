@@ -5187,6 +5187,20 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                         const ResPtr &vsh_in, const ResPtr &psh_in,
                         const EffRT &eff_in) {
     auto &st503 = G.stats; /* phase503 */
+    auto &bcpso540 = G.bc_pso; /* phase540 */
+    auto &bcsmv540 = G.bc_sample_mask_valid;
+    auto &bcsm540 = G.bc_sample_mask;
+    auto &phv540 = G.ph1415_valid;
+    auto &phb540 = G.ph1415_buf;
+    auto &phr540 = G.ph1415_ring;
+    auto &phog540 = G.ph1415_ovf_gen;
+    auto &ovmg540 = G.ovf_membership_gen;
+    auto &bcv540 = G.bc_valid;
+    auto &ovbc540 = G.ovf_bind_cache;
+    auto &ring540 = G.ring;
+    if (ac4_metal_applybchot_local_nocopy(pso != nil))
+        st503.applybchot_local_nocopy++;
+    else st503.applybchot_local_miss++;
     auto &fxrp531 = G.fx_plan_replay; /* phase531 */
     auto &phb531 = G.placeholder_buf;
     auto &rgen531 = G.res_gen;
@@ -5202,7 +5216,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
     /* Round3: vsh/psh/eff resolved once per draw by caller
      * (was find_res(shader) x6 + effective_rt x3-4 per draw). */
     bc_reset_if_needed(); /* phase86 state cache */
-    if (G.bc_pso != pso) { G.bc_pso = pso;
+    if (bcpso540 != pso) { bcpso540 = pso;
         [enc setRenderPipelineState:pso]; st503.bind_api_calls++; }
     else st503.red_pso++; /* round13 redundant-state census */
     /* Round13 sample-mask census/cache: guest mask was stored
@@ -5210,10 +5224,10 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
      * sample-mask state). Cache last-seen per encoder, count
      * changes/redundant re-applies and non-full/zero draws =
      * ignored-mask exposure. No behaviour change. */
-    if (!G.bc_sample_mask_valid ||
-        G.bc_sample_mask != c.sample_mask) {
-        G.bc_sample_mask = c.sample_mask;
-        G.bc_sample_mask_valid = true;
+    if (!bcsmv540 ||
+        bcsm540 != c.sample_mask) {
+        bcsm540 = c.sample_mask;
+        bcsmv540 = true;
         st503.sample_mask_changes++;
     } else st503.sample_mask_redundant++;
     { int smc = ac4_metal_sample_mask_class(c.sample_mask);
@@ -5240,22 +5254,22 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
          * bc slot must still hold placeholder/0. */
         uintptr_t ph400 = (uintptr_t)
             (__bridge void*)phb531;
-        auto &ce400 = G.ovf_bind_cache[
+        auto &ce400 = ovbc540[
             ac4_metal_ovf_bind_slot(ph400)];
-        bool ph400_same = G.ph1415_valid &&
-            G.ph1415_buf == (const void*)ph400 &&
-            G.ph1415_ring[0] ==
-                (const void*)(__bridge void*)G.ring[0] &&
-            G.ph1415_ring[1] ==
-                (const void*)(__bridge void*)G.ring[1] &&
-            G.ph1415_ring[2] ==
-                (const void*)(__bridge void*)G.ring[2] &&
+        bool ph400_same = phv540 &&
+            phb540 == (const void*)ph400 &&
+            phr540[0] ==
+                (const void*)(__bridge void*)ring540[0] &&
+            phr540[1] ==
+                (const void*)(__bridge void*)ring540[1] &&
+            phr540[2] ==
+                (const void*)(__bridge void*)ring540[2] &&
             ce400.ptr == ph400 && ce400.idx < 0 &&
-            ce400.gen == G.ovf_membership_gen &&
-            G.bc_valid;
+            ce400.gen == ovmg540 &&
+            bcv540;
         bool ph400_hit = ac4_metal_ph1415_plan_hit(
-            G.ph1415_valid, ph400_same,
-            G.ph1415_ovf_gen, G.ovf_membership_gen);
+            phv540, ph400_same,
+            phog540, ovmg540);
         for (int i = 0; i < 2; i++) {
             const ResPtr &sh = i ? psh : vsh;
             for (int slot = 14; slot < 16; slot++)
@@ -5280,26 +5294,26 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                                (NSUInteger)slot);
                     /* Fill only on proven non-ring +
                      * resident negative ovf verdict. */
-                    auto &ce400f = G.ovf_bind_cache[
+                    auto &ce400f = ovbc540[
                         ac4_metal_ovf_bind_slot(ph400)];
-                    if (phb531 != G.ring[0] &&
-                        phb531 != G.ring[1] &&
-                        phb531 != G.ring[2] &&
+                    if (phb531 != ring540[0] &&
+                        phb531 != ring540[1] &&
+                        phb531 != ring540[2] &&
                         ce400f.ptr == ph400 &&
                         ce400f.idx < 0 &&
                         ce400f.gen ==
-                            G.ovf_membership_gen) {
-                        G.ph1415_buf =
+                            ovmg540) {
+                        phb540 =
                             (const void*)ph400;
                         for (int r400 = 0; r400 < 3; r400++)
-                            G.ph1415_ring[r400] =
+                            phr540[r400] =
                                 (const void*)
                                 (__bridge void*)
-                                G.ring[r400];
-                        G.ph1415_ovf_gen =
-                            G.ovf_membership_gen;
-                        G.ph1415_valid = true;
-                    } else G.ph1415_valid = false;
+                                ring540[r400];
+                        phog540 =
+                            ovmg540;
+                        phv540 = true;
+                    } else phv540 = false;
                 }
         }
     }
