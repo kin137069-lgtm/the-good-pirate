@@ -1677,3 +1677,6 @@ HARDER batch, NO IPA: cc bind-cache buf/tex/samp/pso/lens/bufinfo hot locals, co
 
 ## Phase 550 local status (2026-12-29)
 HARDER batch, NO IPA: cs-plan inputs-same + fill hot locals, counter csplanhotnc part2g. No pass removed/merged/skipped, phase229/368-549 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase550_local.md.
+
+## Phase 551 local status (2026-12-29)
+HARDER batch, NO IPA: impl-dispatch remaining hot locals, counter dispatchhot2nc part2g. No pass removed/merged/skipped, phase229/368-550 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase551_local.md.

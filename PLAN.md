@@ -3021,3 +3021,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 550 local (2026-12-29) - HARDER cs-plan inputs-same + fill hot locals, NO IPA
 - cs_plan_inputs_same + cs_plan_fill cs-plan slot arrays per dispatch G.* x104 re-walks -> local ref once per fn, no handler in scope. Identical verdicts/order, counter csplanhotnc part2g 80->82. No pass removed/merged/skipped, phase229/368-549 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase550_local.md.
+
+## Phase 551 local (2026-12-29) - HARDER impl-dispatch remaining hot locals, NO IPA
+- impl_dispatch cs-plan/cstail/hz/clr-scan remaining G.* x130 re-walks -> local ref once per fn, no handler in scope. Identical verdicts/order, counter dispatchhot2nc part2g 82->84. No pass removed/merged/skipped, phase229/368-550 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase551_local.md.
