@@ -3479,6 +3479,10 @@ id<MTLTexture> eff_first_tex(const EffRT &e) {
  * Res so a wg-adopted texture is never stale. Passes
  * kept, sped up: targets change per pass, not per draw. */
 id<MTLTexture> rt_tex_of(Ctx &c, int slot, Ac4MetalHandle h) {
+    auto &st519 = G.stats; /* phase519 */
+    if (ac4_metal_rthot_local_nocopy(h != 0))
+        st519.rthot_local_nocopy++;
+    else st519.rthot_local_miss++;
     if (!h || slot < 0 || slot >= 9) return nil;
     Res *ur, *uo; /* phase428 raw, no ResPtr copy */
     int view_no_owner = c.rt_res[slot] &&
@@ -3486,13 +3490,13 @@ id<MTLTexture> rt_tex_of(Ctx &c, int slot, Ac4MetalHandle h) {
         c.rt_res[slot]->resource && !c.rt_owner[slot];
     if (ac4_metal_rt_res_nocopy(c.rt_res_h[slot], h,
             c.rt_res[slot] != nullptr, view_no_owner)) {
-        G.stats.rt_res_cache_hits++;
-        G.stats.rt_res_nocopy++;
+        st519.rt_res_cache_hits++;
+        st519.rt_res_nocopy++;
         ur = c.rt_res[slot].get();
         uo = c.rt_owner[slot].get();
     } else {
-        G.stats.rt_res_cache_miss++;
-        G.stats.rt_res_nocopy_miss++;
+        st519.rt_res_cache_miss++;
+        st519.rt_res_nocopy_miss++;
         c.rt_res[slot] = find_res(h); /* phase435 direct */
         c.rt_owner[slot] =
             (c.rt_res[slot] &&
@@ -3501,8 +3505,8 @@ id<MTLTexture> rt_tex_of(Ctx &c, int slot, Ac4MetalHandle h) {
             : c.rt_res[slot];
         if (ac4_metal_lazy_fill_nocopy(
                 c.rt_res[slot] != nullptr))
-            G.stats.lazy_fill_nocopy++;
-        else G.stats.lazy_fill_miss++;
+            st519.lazy_fill_nocopy++;
+        else st519.lazy_fill_miss++;
         c.rt_res_h[slot] = h;
         ur = c.rt_res[slot].get();
         uo = c.rt_owner[slot].get();
