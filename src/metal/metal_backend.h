@@ -1477,6 +1477,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase410: VB Res no-copy at draw/guard */
                  uint64_t vb_res_nocopy,
                           vb_res_miss;
+                 /* phase412: sampler Res no-copy */
+                 uint64_t samp_res_nocopy,
+                          samp_res_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5507,6 +5510,24 @@ static inline int ac4_metal_eff_gen_hit(
  * in 1.20, so this path is proven hot on device. */
 static inline int ac4_metal_vb_res_nocopy(int has_res){
     return has_res!=0; }
+/* phase412: sampler Res no-copy. sampler_res_of
+ * returned the per-ctx sampler_res slot by value
+ * (shared_ptr atomic refcount pair) on every call:
+ * bind_srv_sampler per declared sampler slot and the
+ * comparison-sampler loop per draw on bind-plan miss,
+ * plus the CS loops per dispatch, although every
+ * caller only reads sampler_state/sampler_comparison,
+ * the draw/dispatch runs under g_mu, and the slot is
+ * written only at set time, lazy fill here, and reset
+ * on release/replace in every ctx. Referencing the
+ * slot in place on the exact phase365 hit is
+ * identical (incl. a cached null Res); any miss runs
+ * the exact prior find_res fill and then references
+ * the filled slot. samp engaged 1870622 in 1.20, so
+ * this path is proven hot on device. */
+static inline int ac4_metal_samp_res_nocopy(
+        uint64_t cached_h,uint64_t h){
+    return h && cached_h==h; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

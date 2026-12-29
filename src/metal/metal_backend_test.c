@@ -3302,6 +3302,13 @@ int main(void){
  assert(ac4_metal_vb_gen_hit(1,1,1,7,8,9,9)==0);
  assert(ac4_metal_vb_gen_hit(1,1,1,7,7,9,10)==0);
  assert(ac4_metal_vb_gen_hit(1,1,1,0,0,0,0)==1);
+ /* phase412 sampler Res no-copy: exact phase365 hit
+  * references slot in place, miss/h=0 exact prior */
+ assert(ac4_metal_samp_res_nocopy(7,7)==1);
+ assert(ac4_metal_samp_res_nocopy(7,8)==0);
+ assert(ac4_metal_samp_res_nocopy(0,0)==0);
+ assert(ac4_metal_samp_res_nocopy(7,0)==0);
+ assert(ac4_metal_samp_res_nocopy(0,7)==0);
  /* phase409 PSO-plan generation shortcut */
  assert(ac4_metal_pso_gen_hit(1,1,1,1,7,7)==1);
  assert(ac4_metal_pso_gen_hit(0,1,1,1,7,7)==0);

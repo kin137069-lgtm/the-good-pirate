@@ -1031,17 +1031,18 @@ ResPtr cached_res(ResPtr &slot, Ac4MetalHandle &slot_h,
 /* Phase365: sampler Res via per-ctx cache (filled at set
  * time; lazy fill here covers any missed set path, exact
  * find_res result either way). */
-ResPtr sampler_res_of(Ctx &c, int stage, int slot) {
+const ResPtr &sampler_res_of(Ctx &c, int stage, int slot) {
     Ac4MetalHandle h = c.sampler[stage][slot];
-    if (ac4_metal_samp_cache_hit(c.sampler_res_h[stage][slot], h)) {
+    if (ac4_metal_samp_res_nocopy(c.sampler_res_h[stage][slot], h)) {
         G.stats.samp_res_cache_hits++;
+        G.stats.samp_res_nocopy++; /* phase412 */
         return c.sampler_res[stage][slot];
     }
-    if (h) G.stats.samp_res_cache_miss++;
-    ResPtr s = find_res(h);
-    c.sampler_res[stage][slot] = s;
+    if (h) { G.stats.samp_res_cache_miss++;
+             G.stats.samp_res_miss++; }
+    c.sampler_res[stage][slot] = find_res(h);
     c.sampler_res_h[stage][slot] = h;
-    return s;
+    return c.sampler_res[stage][slot];
 }
 /* Phase375: GS/HS shader Res via the round14 shader_res[6]
  * cache (cleared on release + phase361 replace for every
@@ -4116,7 +4117,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
     while (samp_mask) {
         int slot = __builtin_ctz(samp_mask);
         samp_mask &= samp_mask - 1;
-        ResPtr s = sampler_res_of(c, stage, slot); /* phase365 */
+        const ResPtr &s = sampler_res_of(c, stage, slot); /* 365/412 */
         bool cmp_owned = sh && !sh->placeholder &&
             ac4_metal_class_mask_has(cmask[1], slot) &&
             G.placeholder_cmp_sampler &&
@@ -4848,7 +4849,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             bc_set_tex(enc, vertex, G.placeholder_depth_tex, (NSUInteger)slot);
         }
         for (int slot : sh->cmp_sampler_slots) {
-            ResPtr sr = sampler_res_of(c, stage, slot); /* phase365 */
+            const ResPtr &sr = sampler_res_of(c, stage, slot); /* 365/412 */
             if (sr && sr->sampler_state && sr->sampler_comparison)
                 continue;
             if (!G.placeholder_cmp_sampler) continue;
@@ -7023,7 +7024,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         else if (b) { G.stats.cs_srv_buf_binds++; buf_bound |= (1u << (16 + slot)); cc_set_buf(enc, b, boff, (NSUInteger)(16 + slot)); }
     }
     for (int slot = 0; slot < 16; slot++) {
-        ResPtr s = sampler_res_of(c, AC4_STAGE_CS, slot); /* phase365 */
+        const ResPtr &s = sampler_res_of(c, AC4_STAGE_CS, slot); /* 365/412 */
         id<MTLSamplerState> ss = (s && s->sampler_state) ? s->sampler_state : G.default_sampler;
         if (ss) { samp_bound |= (1u << slot);
             cc_set_samp(enc, ss, (NSUInteger)slot); }
@@ -7269,7 +7270,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             cc_set_tex(enc, G.placeholder_depth_tex, (NSUInteger)slot);
         }
         for (int slot : cs->cmp_sampler_slots) {
-            ResPtr sr = sampler_res_of(c, AC4_STAGE_CS, slot); /* phase365 */
+            const ResPtr &sr = sampler_res_of(c, AC4_STAGE_CS, slot); /* 365/412 */
             if (sr && sr->sampler_state && sr->sampler_comparison) continue;
             if (!G.placeholder_cmp_sampler) continue;
             G.stats.ph_cmp++;
