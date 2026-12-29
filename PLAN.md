@@ -3141,3 +3141,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 589 local (2026-12-29) - HARDER remaining ctx setter/clear/update/copy-region/resolve wrappers hot locals, NO IPA
 - 19 ctx entry wrappers (shader/cbuffers/srvs/samplers/uavs/layout/index/topology/blend/depth/raster/viewports/clear-rtv/dsv/uav/state/update/copy-region/resolve) had no local G ref/counter -> g589 ref once per fn, identical Cmd/order. Identical verdicts/order, counter ctxsethotnc part2h 90->92. No pass removed/merged/skipped, phase229/368-588 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase589_local.md.
+
+## Phase 590 local (2026-12-29) - HARDER commit-cb completion-handler remaining direct-G field aliases hot locals, NO IPA
+- commit_cb completed-handler aliased 19 G.* fields + G.stats individually per CB completion -> handler-local g590 ref once, all 544h aliases read from it, identical fault/gpu/ring verdicts and order. Identical verdicts/order, counter cbhandlerhotnc part2h 92->94. No pass removed/merged/skipped, phase229/368-589 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase590_local.md.

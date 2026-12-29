@@ -2280,27 +2280,29 @@ void commit_cb(bool wait) {
         uint32_t lop_a = last_op_a544.load(), lop_b = last_op_b544.load();
         uint64_t lop_pres = last_op_presents544.load();
         [cb469 addCompletedHandler:^(id<MTLCommandBuffer> buf) {
-            auto &st530 = G.stats; /* phase530 in-handler */
+            auto &g590 = G; /* phase590: refs once in-handler */
+            auto &st530 = g590.stats; /* phase530 in-handler */
+            if (ac4_metal_cbhandlerhot_local_nocopy(1)) g590.stats.cbhandlerhot_local_nocopy++; else g590.stats.cbhandlerhot_local_miss++;
             const double gpu_end469 = buf.GPUEndTime;
-            auto &gpu_ms_sum544h = G.gpu_ms_sum;
-            auto &gpu_cb_n544h = G.gpu_cb_n;
-            auto &gpu_ms_last544h = G.gpu_ms_last;
-            auto &gpu_ms_frame_last544h = G.gpu_ms_frame_last;
-            auto &gpu_ms_max544h = G.gpu_ms_max;
-            auto &swap415_last_fault_pres544h = G.swap415_last_fault_pres;
-            auto &queue_gen544h = G.queue_gen;
-            auto &queue_poisoned544h = G.queue_poisoned;
-            auto &seg_limit544h = G.seg_limit;
-            auto &seg_limit_until544h = G.seg_limit_until;
-            auto &q_fault_keys544h = G.q_fault_keys;
-            auto &q_fault_n544h = G.q_fault_n;
-            auto &q_keys544h = G.q_keys;
-            auto &q_gen544h = G.q_gen;
-            auto &cb_errors544h = G.cb_errors;
-            auto &cb_completed544h = G.cb_completed;
-            auto &cb_inflight544h = G.cb_inflight;
-            auto &ring_inflight544h = G.ring_inflight;
-            auto &cb_sem544h = G.cb_sem;
+            auto &gpu_ms_sum544h = g590.gpu_ms_sum;
+            auto &gpu_cb_n544h = g590.gpu_cb_n;
+            auto &gpu_ms_last544h = g590.gpu_ms_last;
+            auto &gpu_ms_frame_last544h = g590.gpu_ms_frame_last;
+            auto &gpu_ms_max544h = g590.gpu_ms_max;
+            auto &swap415_last_fault_pres544h = g590.swap415_last_fault_pres;
+            auto &queue_gen544h = g590.queue_gen;
+            auto &queue_poisoned544h = g590.queue_poisoned;
+            auto &seg_limit544h = g590.seg_limit;
+            auto &seg_limit_until544h = g590.seg_limit_until;
+            auto &q_fault_keys544h = g590.q_fault_keys;
+            auto &q_fault_n544h = g590.q_fault_n;
+            auto &q_keys544h = g590.q_keys;
+            auto &q_gen544h = g590.q_gen;
+            auto &cb_errors544h = g590.cb_errors;
+            auto &cb_completed544h = g590.cb_completed;
+            auto &cb_inflight544h = g590.cb_inflight;
+            auto &ring_inflight544h = g590.ring_inflight;
+            auto &cb_sem544h = g590.cb_sem;
             const double gpu_start469 = buf.GPUStartTime;
             NSError *err469 = buf.error; /*469e*/
             if (gpu_end469 > gpu_start469 &&

@@ -1797,3 +1797,6 @@ HARDER batch, NO IPA: ctx set-vertex-buffers/render-targets/render-targets-uavs 
 
 ## Phase 589 local status (2026-12-29)
 HARDER batch, NO IPA: remaining ctx setter/clear/update/copy-region/resolve wrappers hot locals, counter ctxsethotnc part2h. No pass removed/merged/skipped, phase229/368-588 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase589_local.md.
+
+## Phase 590 local status (2026-12-29)
+HARDER batch, NO IPA: commit-cb completion-handler remaining direct-G field aliases hot locals, counter cbhandlerhotnc part2h. No pass removed/merged/skipped, phase229/368-589 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase590_local.md.
