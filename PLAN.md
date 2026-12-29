@@ -3258,3 +3258,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 628 local (2026-12-29) - HARDER vertex-desc generic key manual digits, NO IPA
 - generic vertex-descriptor fallback ran snprintf G%08x:%u per render-pipeline creation for the cache key -> manual hex+decimal key, byte-identical vd_key (n<=16) so cache hit/miss verdicts unchanged. Identical verdicts/order, counter vdkeyhotnc census part2i 96->98. No pass removed/merged/skipped, phase229/368-627 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase628_local.md.
+
+## Phase 629 local (2026-12-29) - HARDER shader-load find explicit lengths, NO IPA
+- shader load ran 9 src.find(const char*) scans per shader (14194 loads, class loops per hit) each re-measuring needle length via strlen -> find(needle,pos,known_len) with verified lengths 27/16/21/5/24/9/12/11/15, identical match positions and slot lists. Identical verdicts/order, counter findlenhotnc census part2i 98->100. No pass removed/merged/skipped, phase229/368-628 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase629_local.md.

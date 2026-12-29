@@ -1914,3 +1914,6 @@ HARDER batch, NO IPA: shader-load fnv decimal manual digits, counter fnvdechotnc
 
 ## Phase 628 local status (2026-12-29)
 HARDER batch, NO IPA: vertex-desc generic key manual digits, counter vdkeyhotnc census. No pass removed/merged/skipped, phase229/368-627 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase628_local.md.
+
+## Phase 629 local status (2026-12-29)
+HARDER batch, NO IPA: shader-load find explicit lengths, counter findlenhotnc census. No pass removed/merged/skipped, phase229/368-628 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase629_local.md.

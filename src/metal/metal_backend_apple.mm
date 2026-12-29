@@ -2944,7 +2944,8 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
             r->tex3d_tex_slots.clear(); /* phase76 */
             r->ms_tex_slots.clear(); r->cube_tex_slots.clear();
             r->array_tex_slots.clear(); /* phase77 */
-            r->buf_lens = src.find("ac4_buf_lens [[buffer(15)]]") != std::string::npos;
+            r->buf_lens = src.find("ac4_buf_lens [[buffer(15)]]",0,27) != std::string::npos;
+            if (ac4_metal_findlenhot_local_nocopy(1)) g573.stats.findlenhot_local_nocopy++; else g573.stats.findlenhot_local_miss++; /*629 explicit find lengths, was strlen(needle) per find/hit*/
             if (ac4_metal_shparsehot_local_nocopy(1)) g573.stats.shparsehot_local_nocopy++; else g573.stats.shparsehot_local_miss++;
             if (ac4_metal_slotnamehot_local_nocopy(1)) g573.stats.slotnamehot_local_nocopy++; else g573.stats.slotnamehot_local_miss++; /*614*/
             if (ac4_metal_classscanboundhot_local_nocopy(1)) g573.stats.classscanboundhot_local_nocopy++; else g573.stats.classscanboundhot_local_miss++; /*599*/
@@ -2955,17 +2956,17 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
             if (ac4_metal_rdefhot_local_nocopy(1)) g573.stats.rdefhot_local_nocopy++; else g573.stats.rdefhot_local_miss++; /*613*/
             r->class_flags =
                 ac4_metal_shader_class_flags(src.c_str());
-            if (src.find("discard_fragment") != std::string::npos)
+            if (src.find("discard_fragment",0,16) != std::string::npos)
                 r->class_flags |= 0x10000u; /* 0.99 DontCare guard */
             r->color_outputs =
                 ac4_metal_color_outputs(src.c_str()); /* round16 */
-            { size_t cp = src.find("_count [[buffer(30)]]");
+            { size_t cp = src.find("_count [[buffer(30)]]",0,21);
               r->bufinfo_count = cp != std::string::npos;
               r->bufinfo_slot = -1;
               if (r->bufinfo_count && cp > 1 && src[cp-1] >= '0' &&
                   src[cp-1] <= '9') r->bufinfo_slot = src[cp-1] - '0';
             } /* round17 slot parse */
-            for (size_t pos = 0; (pos = src.find("depth", pos)) !=
+            for (size_t pos = 0; (pos = src.find("depth",pos,5)) !=
                      std::string::npos; pos += 5) {
                 size_t a = ac4_metal_find_within(src.c_str(), src.size(), pos, "[[texture(", 48); /*599*/
                 if (a == std::string::npos) continue;
@@ -2974,7 +2975,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                     r->depth_tex_slots.push_back(slot);
             }
             for (size_t pos = 0; (pos = src.find(
-                     "/* comparison sampler */", pos)) !=
+                     "/* comparison sampler */",pos,24)) !=
                      std::string::npos; pos += 24) {
                 size_t a = ac4_metal_rfind_within(src.c_str(), src.size(), pos, "[[sampler(", 48); /*599*/
                 if (a == std::string::npos) continue;
@@ -2982,7 +2983,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                 if (slot >= 0 && slot < 16)
                     r->cmp_sampler_slots.push_back(slot);
             }
-            for (size_t pos = 0; (pos = src.find("texture3d", pos)) !=
+            for (size_t pos = 0; (pos = src.find("texture3d",pos,9)) !=
                      std::string::npos; pos += 9) {
                 size_t a = ac4_metal_find_within(src.c_str(), src.size(), pos, "[[texture(", 64); /*599*/
                 if (a == std::string::npos) continue;
@@ -2995,21 +2996,21 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
              * texture2d_ms (401 PS) / texturecube (380 PS) slot is
              * the same GPU-fault class phase63/76 fixed for depth/
              * tex3d; parse every class so binds can be corrected. */
-            for (size_t pos = 0; (pos = src.find("texture2d_ms", pos)) !=
+            for (size_t pos = 0; (pos = src.find("texture2d_ms",pos,12)) !=
                      std::string::npos; pos += 12) {
                 size_t a = ac4_metal_find_within(src.c_str(), src.size(), pos, "[[texture(", 64); /*599*/
                 if (a == std::string::npos) continue;
                 int slot = ac4_metal_parse_slot_num(src.c_str() + a + 10); /*615*/
                 if (slot >= 0 && slot < 31) r->ms_tex_slots.push_back(slot);
             }
-            for (size_t pos = 0; (pos = src.find("texturecube", pos)) !=
+            for (size_t pos = 0; (pos = src.find("texturecube",pos,11)) !=
                      std::string::npos; pos += 11) {
                 size_t a = ac4_metal_find_within(src.c_str(), src.size(), pos, "[[texture(", 64); /*599*/
                 if (a == std::string::npos) continue;
                 int slot = ac4_metal_parse_slot_num(src.c_str() + a + 10); /*615*/
                 if (slot >= 0 && slot < 31) r->cube_tex_slots.push_back(slot);
             }
-            for (size_t pos = 0; (pos = src.find("texture2d_array", pos)) !=
+            for (size_t pos = 0; (pos = src.find("texture2d_array",pos,15)) !=
                      std::string::npos; pos += 15) {
                 size_t a = ac4_metal_find_within(src.c_str(), src.size(), pos, "[[texture(", 64); /*599*/
                 if (a == std::string::npos) continue;
