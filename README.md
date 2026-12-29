@@ -2030,14 +2030,16 @@ HARDER batch, NO IPA: frame percentile equal-index skip, counter framepctskiphot
 ## Phase 666 local status (2026-12-29)
 HARDER batch, NO IPA: dc learn count order, counter dclearnorderhotnc census. No pass removed/merged/skipped, phase229/368-665 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase666_local.md.
 
-    ## Phase 667 local status (2026-12-29)
-    HARDER batch, NO IPA: present frame head wrap, counter frameheadhotnc census. No pass removed/merged/skipped, phase229/368-666 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase667_local.md.
-    
+## Phase 667 local status (2026-12-29)
+HARDER batch, NO IPA: present frame head wrap, counter frameheadhotnc census. No pass removed/merged/skipped, phase229/368-666 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase667_local.md.
 
-    ## Phase 668 local status (2026-12-29)
-    HARDER batch, NO IPA: texture sub mip single modulo, counter submipmodhotnc census. No pass removed/merged/skipped, phase229/368-667 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase668_local.md.
-    
 
-    ## Phase 669 local status (2026-12-29)
-    HARDER batch, NO IPA: frame p95-is-max skip max scan, counter framep95maxhotnc census. No pass removed/merged/skipped, phase229/368-668 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase669_local.md.
-    
+## Phase 668 local status (2026-12-29)
+HARDER batch, NO IPA: texture sub mip single modulo, counter submipmodhotnc census. No pass removed/merged/skipped, phase229/368-667 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase668_local.md.
+
+
+## Phase 669 local status (2026-12-29)
+HARDER batch, NO IPA: frame p95-is-max skip max scan, counter framep95maxhotnc census. No pass removed/merged/skipped, phase229/368-668 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase669_local.md.
+
+## Phase 670 local status (2026-12-29)
+HARDER batch, NO IPA: clear-flush any-scan break, counter clearanybreakhotnc census. No pass removed/merged/skipped, phase229/368-669 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase670_local.md.
