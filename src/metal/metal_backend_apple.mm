@@ -14361,7 +14361,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
         size_t fl619 = fb619 ? strlen(fb619) : 0;
         if (fl619 >= 4 && !memcmp(fb619 + fl619 - 4, ".msl", 4))
             [msl addObject:f]; }
-    [msl sortUsingSelector:@selector(compare:)];
+    if (ac4_metal_mslsorthot_local_nocopy(1)) st524.mslsorthot_local_nocopy++; else st524.mslsorthot_local_miss++; if (ac4_metal_mslsorthot_maybe(msl.count > 1 ? 1 : 0)) [msl sortUsingSelector:@selector(compare:)]; /*833 trivial sort identity*/
     uint32_t n = (uint32_t)msl.count;
     uint32_t nvs = 0, nps = 0, ncs = 0;
     uint64_t ident = 1469598103934665603ull;

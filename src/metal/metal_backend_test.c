@@ -5537,5 +5537,10 @@ int main(void){
  assert(ac4_metal_archloadpathstrhot_maybe(0)==0);
  assert(ac4_metal_archloadpathstrhot_local_nocopy(1)==1);
  assert(ac4_metal_archloadpathstrhot_local_nocopy(0)==0);
+ /* phase833: mslsorthot exact */
+ assert(ac4_metal_mslsorthot_maybe(1)==1);
+ assert(ac4_metal_mslsorthot_maybe(0)==0);
+ assert(ac4_metal_mslsorthot_local_nocopy(1)==1);
+ assert(ac4_metal_mslsorthot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

@@ -2529,3 +2529,6 @@ HARDER batch, NO IPA: msl dir string, counter dirpathstrhot census. No pass remo
 
 ## Phase 832 local status (2026-12-29)
 HARDER batch, NO IPA: archive load path string, counter archloadpathstrhot census. No pass removed/merged/skipped, phase229/368-831 guarded, host PASS, storage ~93.69GB/100GB, phone unproven. See build/boot/phase832_local.md.
+
+## Phase 833 local status (2026-12-29)
+HARDER batch, NO IPA: msl sort skip, counter mslsorthot census. No pass removed/merged/skipped, phase229/368-832 guarded, host PASS, storage ~93.69GB/100GB, phone unproven. See build/boot/phase833_local.md.
