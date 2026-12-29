@@ -2133,9 +2133,9 @@ void mark_cb_done(uint64_t commit_seq) {
     uint64_t done = g571.cb_done_upto.load();
     if (commit_seq <= done) return;
     if (commit_seq > done + 1) {
-        g571.cb_done_ahead.insert(commit_seq); return; }
+        if (ac4_metal_cbdonefixhot_local_nocopy(1)) g571.stats.cbdonefixhot_local_nocopy++; else g571.stats.cbdonefixhot_local_miss++; if (ac4_metal_cbdonefixhot_maybe(1)) g571.cb_done_ahead.emplace(commit_seq); else g571.cb_done_ahead.insert(commit_seq); return; } /*788*/
     done = commit_seq;
-    if (ac4_metal_cbdonehot_local_nocopy(1)) st525.cbdonehot_local_nocopy++; else st525.cbdonehot_local_miss++; /*697*/
+    if (ac4_metal_cbdonehot_local_nocopy(1)) g571.stats.cbdonehot_local_nocopy++; else g571.stats.cbdonehot_local_miss++; /*697 788 was undefined st525*/
     while (ac4_metal_cb_done_ahead_maybe(g571.cb_done_ahead.empty() ? 1 : 0) && g571.cb_done_ahead.erase(done + 1)) done++; /*697 empty erase is exactly 0*/
     g571.cb_done_upto.store(done);
 }
