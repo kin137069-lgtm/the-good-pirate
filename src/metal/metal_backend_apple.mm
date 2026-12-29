@@ -3226,7 +3226,7 @@ bool ensure_shader_fn(const ResPtr &r) { /* phase430 */
     if (r->fn) {
         if (g554.fn_by_fnv.size() > 8192) g554.fn_by_fnv.clear();
         /* phase595: insert_or_assign, r lives so slots copy. */
-        g554.fn_by_fnv.insert_or_assign(fnv491, r->fn);
+        if (ac4_metal_ensfnassignhot_local_nocopy(1)) st526.ensfnassignhot_local_nocopy++; else st526.ensfnassignhot_local_miss++; if (ac4_metal_ensfnassignhot_maybe(1)) g554.fn_by_fnv[fnv491] = r->fn; else g554.fn_by_fnv.insert_or_assign(fnv491, r->fn); /*853 identical store*/
         g554.fn_is_placeholder.insert_or_assign(fnv491,
             r->placeholder);
         g554.depth_slots_by_fnv.insert_or_assign(fnv491,
