@@ -14026,7 +14026,7 @@ int ac4_metal_prebuild_recipes(void) {
           uint64_t h = ac4_metal_pipeline_key_hash(&k);
           /* phase608: one hash (was count+insert); insert
            * under the same g_mu, set contents identical. */
-          if (!g570.recipe_seed_hashes.insert(h).second) return;
+          if (ac4_metal_seedhashemplacehot_local_nocopy(1)) st514.seedhashemplacehot_local_nocopy++; else st514.seedhashemplacehot_local_miss++; if (!(ac4_metal_seedhashemplacehot_maybe(1) ? g570.recipe_seed_hashes.emplace(h) : g570.recipe_seed_hashes.insert(h)).second) return; /*790*/
           if (ac4_metal_recipemvhot_local_nocopy(1)) st514.recipemvhot_local_nocopy++; else st514.recipemvhot_local_miss++;
           if (ac4_metal_seedrecipehot_local_nocopy(1)) st514.seedrecipehot_local_nocopy++; else st514.seedrecipehot_local_miss++; /*765*/
           if (ac4_metal_seedrecipehot_maybe(1)) { auto &r765 = seed.emplace_back(); r765.magic = 0xAC4E8601u; r765.version = 2; r765.key = k; r765.sample_count = 1; r765.mode = 1; }
