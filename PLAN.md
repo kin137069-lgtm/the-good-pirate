@@ -3342,3 +3342,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 656 local (2026-12-29) - HARDER frame percentile nth_element, NO IPA
 - stats snapshot insertion-sorted all frame samples (n<=120) every call just for p50/p95/max -> max_element + nth_element at p95 then p50 inside the p95 prefix, identical sorted-order values incl duplicates. Identical verdicts/order, counter framepcthotnc census part2j 80->82. No pass removed/merged/skipped, phase229/368-655 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase656_local.md.
+
+## Phase 657 local (2026-12-29) - HARDER shader meta restore empty-vector skip, NO IPA
+- restore_shader_meta built a temporary empty vector and assigned it for each of 6 slot vectors when the fnv was missing from a map, even when the guest vector was already empty -> missing+empty skips the assign, missing+nonempty clears, found copies exactly as before, identical slot lists. Identical verdicts/order, counter metavecskiphotnc census part2j 82->84. No pass removed/merged/skipped, phase229/368-656 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase657_local.md.

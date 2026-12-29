@@ -3132,6 +3132,7 @@ void restore_shader_meta(const ResPtr &r) { /* phase430 */
     if (r->meta_restored_once) return;
     r->meta_restored_once = true;
     uint32_t fnv491 = r->fnv; /* phase491: fnv once */
+    if (ac4_metal_metavecskiphot_local_nocopy(1)) st526.metavecskiphot_local_nocopy++; else st526.metavecskiphot_local_miss++; /*657*/
     /* phase595: find-only restore; operator[] inserted a
      * default entry into 9 maps for a missing fnv (map growth
      * + rehash) while returning the same default values. */
@@ -3140,23 +3141,35 @@ void restore_shader_meta(const ResPtr &r) { /* phase430 */
           ? it595->second : false; }
     r->class_mask_valid = false; /* phase376 */
     { auto it595 = g554.depth_slots_by_fnv.find(fnv491);
-      r->depth_tex_slots = it595 != g554.depth_slots_by_fnv.end()
-          ? it595->second : std::vector<int>(); }
+      if (it595 != g554.depth_slots_by_fnv.end())
+          r->depth_tex_slots = it595->second;
+      else if (!r->depth_tex_slots.empty())
+          r->depth_tex_slots.clear(); } /*657*/
     { auto it595 = g554.cmp_slots_by_fnv.find(fnv491);
-      r->cmp_sampler_slots = it595 != g554.cmp_slots_by_fnv.end()
-          ? it595->second : std::vector<int>(); }
+      if (it595 != g554.cmp_slots_by_fnv.end())
+          r->cmp_sampler_slots = it595->second;
+      else if (!r->cmp_sampler_slots.empty())
+          r->cmp_sampler_slots.clear(); } /*657*/
     { auto it595 = g554.tex3d_slots_by_fnv.find(fnv491);
-      r->tex3d_tex_slots = it595 != g554.tex3d_slots_by_fnv.end()
-          ? it595->second : std::vector<int>(); }
+      if (it595 != g554.tex3d_slots_by_fnv.end())
+          r->tex3d_tex_slots = it595->second;
+      else if (!r->tex3d_tex_slots.empty())
+          r->tex3d_tex_slots.clear(); } /*657*/
     { auto it595 = g554.ms_slots_by_fnv.find(fnv491);
-      r->ms_tex_slots = it595 != g554.ms_slots_by_fnv.end()
-          ? it595->second : std::vector<int>(); }
+      if (it595 != g554.ms_slots_by_fnv.end())
+          r->ms_tex_slots = it595->second;
+      else if (!r->ms_tex_slots.empty())
+          r->ms_tex_slots.clear(); } /*657*/
     { auto it595 = g554.cube_slots_by_fnv.find(fnv491);
-      r->cube_tex_slots = it595 != g554.cube_slots_by_fnv.end()
-          ? it595->second : std::vector<int>(); }
+      if (it595 != g554.cube_slots_by_fnv.end())
+          r->cube_tex_slots = it595->second;
+      else if (!r->cube_tex_slots.empty())
+          r->cube_tex_slots.clear(); } /*657*/
     { auto it595 = g554.array_slots_by_fnv.find(fnv491);
-      r->array_tex_slots = it595 != g554.array_slots_by_fnv.end()
-          ? it595->second : std::vector<int>(); }
+      if (it595 != g554.array_slots_by_fnv.end())
+          r->array_tex_slots = it595->second;
+      else if (!r->array_tex_slots.empty())
+          r->array_tex_slots.clear(); } /*657*/
     { auto it595 = g554.lens_by_fnv.find(fnv491);
       r->buf_lens = it595 != g554.lens_by_fnv.end()
           ? it595->second : false; }

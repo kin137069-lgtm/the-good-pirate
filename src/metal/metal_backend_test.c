@@ -4650,5 +4650,10 @@ int main(void){
  { uint32_t a=9,b=9; ac4_metal_frame_order_idx(1,&a,&b); assert(a==0&&b==0); }
  { uint32_t a=9,b=9; ac4_metal_frame_order_idx(20,&a,&b); assert(a==10&&b==19); }
  assert(ac4_metal_framepcthot_local_nocopy(1)==1);
+ /* phase657: metavecskiphot exact */
+ assert(ac4_metal_meta_vec_assign_needed(1,1)==1);
+ assert(ac4_metal_meta_vec_assign_needed(0,1)==0);
+ assert(ac4_metal_meta_vec_assign_needed(0,0)==1);
+ assert(ac4_metal_metavecskiphot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

@@ -1998,3 +1998,6 @@ HARDER batch, NO IPA: ovf chunk single-pass compaction (was O(n^2) erase-shift),
 
 ## Phase 656 local status (2026-12-29)
 HARDER batch, NO IPA: frame percentile nth_element (was full insertion sort per snapshot), counter framepcthotnc census. No pass removed/merged/skipped, phase229/368-655 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase656_local.md.
+
+## Phase 657 local status (2026-12-29)
+HARDER batch, NO IPA: shader meta restore empty-vector skip (6 slot vectors), counter metavecskiphotnc census. No pass removed/merged/skipped, phase229/368-656 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase657_local.md.
