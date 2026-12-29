@@ -2371,6 +2371,8 @@ id<MTLDepthStencilState> make_depth_state(const std::vector<uint32_t> &w) {
                                           : MTLCompareFunctionAlways;
     d.depthWriteEnabled = depth_enable && word_at(w,1,1) != 0;
     if (word_at(w,3,0)) {
+        uint32_t rmask479 = word_at(w,4,0xff); /*479*/
+        uint32_t wmask479 = word_at(w,5,0xff);
         for (int side = 0; side < 2; side++) {
             size_t o = 6 + (size_t)side * 4;
             MTLStencilDescriptor *s = [[MTLStencilDescriptor alloc] init];
@@ -2378,7 +2380,7 @@ id<MTLDepthStencilState> make_depth_state(const std::vector<uint32_t> &w) {
             s.depthFailureOperation = stencil_op(word_at(w,o+1,1));
             s.depthStencilPassOperation = stencil_op(word_at(w,o+2,1));
             s.stencilCompareFunction = compare_fn(word_at(w,o+3,8));
-            s.readMask = word_at(w,4,0xff); s.writeMask = word_at(w,5,0xff);
+            s.readMask = rmask479; s.writeMask = wmask479; /*479*/
             if (side == 0) d.frontFaceStencil = s; else d.backFaceStencil = s;
         }
     }
@@ -2403,8 +2405,9 @@ id<MTLSamplerState> make_sampler_state(const std::vector<uint32_t> &w) {
     if (comparison) d.compareFunction = compare_fn(word_at(w,6,2));
     float minlod = finite_or(fword_at(w,11,0),0);
     float maxlod = finite_or(fword_at(w,12,1000.0f),1000.0f);
-    d.lodMinClamp = std::max(0.0f,std::min(1000.0f,minlod));
-    d.lodMaxClamp = std::max(d.lodMinClamp,std::min(1000.0f,maxlod));
+    float lodmin479 = std::max(0.0f,std::min(1000.0f,minlod));
+    d.lodMinClamp = lodmin479; /*479: no readback*/
+    d.lodMaxClamp = std::max(lodmin479,std::min(1000.0f,maxlod));
     /* Round8: nearest expressible border (white shadow border
      * was built opaque black = occluded outside frustum). */
     { int bc = ac4_metal_border_choice(fword_at(w,7,0), fword_at(w,8,0),
@@ -2426,10 +2429,11 @@ void note_sampler_create(const std::vector<uint32_t> &w) {
         G.stats.sampler_lod_bias++;
         if (bias < 0) G.stats.sampler_bias_neg++;
         else G.stats.sampler_bias_pos++; }
-    if (word_at(w,5,1) > 1) G.stats.sampler_aniso++;
+    uint32_t aniso479 = word_at(w,5,1); /*479: was x2*/
+    if (aniso479 > 1) G.stats.sampler_aniso++;
     if (comparison) G.stats.sampler_cmp_create++;
     if (filter & 0x40u) G.stats.sampler_aniso_true++;
-    else if (word_at(w,5,1) > 1)
+    else if (aniso479 > 1)
         G.stats.sampler_aniso_suppressed++;
     if (ac4_metal_sampler_is_minmax(filter))
         G.stats.sampler_minmax++;
@@ -2448,14 +2452,15 @@ id<MTLDepthStencilState> cached_depth_state(
         const std::vector<uint32_t> &w) {
     uint64_t key = ac4_metal_state_key_hash(1, w.data(),
                                             (uint32_t)w.size());
-    for (auto &e : G.state_cache[key])
+    auto &bucket479 = G.state_cache[key]; /*479: 1 hash*/
+    for (auto &e : bucket479)
         if (e.kind == 1 && e.words == w) {
             G.stats.state_cache_hit++; return e.depth; }
     G.stats.state_cache_miss++;
     id<MTLDepthStencilState> st = make_depth_state(w);
     if (G.stats.state_cache_distinct < 4096) {
         Global::StateCacheEnt e; e.kind = 1; e.words = w;
-        e.depth = st; G.state_cache[key].push_back(e);
+        e.depth = st; bucket479.push_back(e);
         G.stats.state_cache_distinct++;
     } else G.stats.state_cache_bypass++;
     return st;
@@ -2464,14 +2469,15 @@ id<MTLSamplerState> cached_sampler_state(
         const std::vector<uint32_t> &w) {
     uint64_t key = ac4_metal_state_key_hash(3, w.data(),
                                             (uint32_t)w.size());
-    for (auto &e : G.state_cache[key])
+    auto &bucket479 = G.state_cache[key]; /*479: 1 hash*/
+    for (auto &e : bucket479)
         if (e.kind == 3 && e.words == w) {
             G.stats.state_cache_hit++; return e.sampler; }
     G.stats.state_cache_miss++;
     id<MTLSamplerState> st = make_sampler_state(w);
     if (G.stats.state_cache_distinct < 4096) {
         Global::StateCacheEnt e; e.kind = 3; e.words = w;
-        e.sampler = st; G.state_cache[key].push_back(e);
+        e.sampler = st; bucket479.push_back(e);
         G.stats.state_cache_distinct++;
     } else G.stats.state_cache_bypass++;
     return st;
@@ -2498,24 +2504,30 @@ std::string read_file(const std::string &path) {
     std::ostringstream ss; ss << in.rdbuf(); return ss.str();
 }
 id<MTLFunction> compile_msl(const std::string &src, const std::string &entry) {
-    if (!G.device || src.empty()) return nil;
+    auto dev479 = G.device; /*479 locals*/
+    const char *entry479 = entry.c_str();
+    if (ac4_metal_statearch_local_nocopy(dev479 != nil))
+        G.stats.statearch_local_nocopy++;
+    else G.stats.statearch_local_miss++;
+    if (!dev479 || src.empty()) return nil;
     uint64_t fn_t0 = mono_us_now(); /* round10 */
     NSError *err = nil;
     NSString *nssrc = [NSString stringWithUTF8String:src.c_str()];
-    if (!nssrc) { ac4_bake_log("MSL source not UTF8 entry=%s",entry.c_str()); return nil; }
+    if (!nssrc) { ac4_bake_log("MSL source not UTF8 entry=%s",entry479); return nil; }
     id<MTLLibrary> lib = nil;
-    @try { lib = [G.device newLibraryWithSource:nssrc options:nil error:&err]; }
-    @catch(NSException*e){ ac4_bake_log("MSL compile exception entry=%s %s",entry.c_str(),e.reason?e.reason.UTF8String:"?"); return nil; }
+    @try { lib = [dev479 newLibraryWithSource:nssrc options:nil error:&err]; }
+    @catch(NSException*e){ ac4_bake_log("MSL compile exception entry=%s %s",entry479,e.reason?e.reason.UTF8String:"?"); return nil; }
     if (!lib) { /* Phase82: cap the compiler dump (0.79 bake log
                  * carried full candidate lists per failure). */
         NSString *e = err ? err.localizedDescription : @"?";
         if (e.length > 240) e = [e substringToIndex:240];
-        ac4_bake_log("MSL compile failed entry=%s err=%s",entry.c_str(),e.UTF8String);
+        ac4_bake_log("MSL compile failed entry=%s err=%s",entry479,e.UTF8String);
         logf_throttled("MSL compile failed"); return nil; }
     id<MTLFunction> fn = [lib newFunctionWithName:
-        [NSString stringWithUTF8String:entry.c_str()]];
-    if (!fn && lib.functionNames.count > 0)
-        fn = [lib newFunctionWithName:lib.functionNames[0]];
+        [NSString stringWithUTF8String:entry479]];
+    if (!fn) { auto fnames479 = lib.functionNames; /*479: 1 array*/
+        if (fnames479.count > 0)
+            fn = [lib newFunctionWithName:fnames479[0]]; }
     G.fn_compile_n++; G.fn_compile_us += mono_us_now() - fn_t0;
     return fn;
 }
@@ -2777,7 +2789,8 @@ void evict_pipelines() {
     evict_pipelines_to(cap478 ? cap478 : 4096);
 }
 void archive_add_render(MTLRenderPipelineDescriptor *d) {
-    if (!G.archive) return;
+    auto arch479 = G.archive; /*479*/
+    if (!arch479) return;
     /* Phase82: 0.79 archive serialize FAILED "expecting 'fragment'
      * stage in pipeline no. 34" -- a depth-only/no-PS descriptor
      * was added and poisoned every serialize, so nothing baked
@@ -2789,7 +2802,7 @@ void archive_add_render(MTLRenderPipelineDescriptor *d) {
     }
     if (@available(iOS 14.0, macOS 11.0, *)) {
         NSError *err = nil;
-        @try { [G.archive addRenderPipelineFunctionsWithDescriptor:d error:&err]; }
+        @try { [arch479 addRenderPipelineFunctionsWithDescriptor:d error:&err]; }
         @catch (NSException *e) { ac4_bake_log("archive addRender exception %s %s",e.name.UTF8String,e.reason.UTF8String); G.stats.arch_add_fail++; return; }
         /* Round7: err was ignored and dirty set before the add,
          * so a failed/poisoning add (arch fail19 class) was
@@ -2802,10 +2815,11 @@ void archive_add_render(MTLRenderPipelineDescriptor *d) {
     }
 }
 void archive_add_compute(MTLComputePipelineDescriptor *d) {
-    if (!G.archive) return;
+    auto arch479 = G.archive; /*479*/
+    if (!arch479) return;
     if (@available(iOS 14.0, macOS 11.0, *)) {
         NSError *err = nil;
-        @try { [G.archive addComputePipelineFunctionsWithDescriptor:d error:&err]; }
+        @try { [arch479 addComputePipelineFunctionsWithDescriptor:d error:&err]; }
         @catch (NSException *e) { ac4_bake_log("archive addCompute exception %s %s",e.name.UTF8String,e.reason.UTF8String); G.stats.arch_add_fail++; return; }
         if (err) { G.stats.arch_add_fail++; /* round7, as render */
             ac4_bake_log("archive addCompute FAILED %s",err.localizedDescription.UTF8String);
@@ -2815,8 +2829,10 @@ void archive_add_compute(MTLComputePipelineDescriptor *d) {
     }
 }
 bool archive_serialize() {
-    if (!G.archive || G.archive_path.empty()) return false;
+    auto arch479 = G.archive; /*479 locals*/
+    if (!arch479 || G.archive_path.empty()) return false;
     if (@available(iOS 14.0, macOS 11.0, *)) {
+        NSFileManager *fm479 = [NSFileManager defaultManager];
         NSString *path = [NSString stringWithUTF8String:G.archive_path.c_str()];
         /* Round10: build_all serialized the WHOLE archive after
          * every 512-batch (28 writes) although VS/PS functions are
@@ -2826,21 +2842,20 @@ bool archive_serialize() {
          * serialize and the file exists; dirty clears only on ok
          * (round7 retry semantics kept, now centralised). */
         if (!G.archive_dirty.load() &&
-            [[NSFileManager defaultManager] fileExistsAtPath:path]) {
+            [fm479 fileExistsAtPath:path]) {
             G.stats.archive_serialize_skipped++;
             return true;
         }
         NSString *dir = [path stringByDeletingLastPathComponent];
-        [[NSFileManager defaultManager] createDirectoryAtPath:dir
+        [fm479 createDirectoryAtPath:dir
             withIntermediateDirectories:YES attributes:nil error:nil];
         NSError *err = nil;
         uint64_t t0 = mono_us_now();
-        @try { bool ok=[G.archive serializeToURL:[NSURL fileURLWithPath:path] error:&err];
+        @try { bool ok=[arch479 serializeToURL:[NSURL fileURLWithPath:path] error:&err];
                G.stats.archive_serialize_us += mono_us_now() - t0;
                if(ok){ G.stats.archive_ok++; G.archive_dirty.store(0);
                    G.stats.archive_bytes =
-                     [[NSFileManager defaultManager]
-                       attributesOfItemAtPath:path error:nil].fileSize; }
+                     [fm479 attributesOfItemAtPath:path error:nil].fileSize; }
                else G.stats.archive_fail++;
                if(!ok) fprintf(stderr,"[ac4-metal] archive serialize FAILED %s\n",err?err.localizedDescription.UTF8String:"?");
                return ok; } @catch(NSException*e){ ac4_bake_log("archive serialize exception %s",e.reason?e.reason.UTF8String:"?"); return false; }

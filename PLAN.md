@@ -2799,3 +2799,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 478 local (2026-12-29) - HARDER whole-game/pressure/stats locals, NO IPA
 - trim/whole-entry/td-type/rec-keys/pressure/stats locals, swap raw Res*, counter wgstatsnc part2e. No pass removed/merged/skipped, phase229/368-477 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 21-error local baseline, storage ~93.76GB/100GB, no IPA/push, phone unproven. census 2e78. Notes build/boot/phase478_local.md.
+
+## Phase 479 local (2026-12-29) - HARDER sampler/state-cache/compile/archive locals, NO IPA
+- aniso/mask/lodMin locals, state_cache bucket ref one hash, compile device/entry/functionNames locals, archive/fm locals, counter statearchnc part2e. No pass removed/merged/skipped, phase229/368-478 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 103-error local baseline, storage ~93.76GB/100GB, no IPA/push, phone unproven. census 2e80. Notes build/boot/phase479_local.md.

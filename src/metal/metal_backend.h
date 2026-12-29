@@ -1691,6 +1691,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase478: wgstats locals */
                  uint64_t wgstats_local_nocopy,
                           wgstats_local_miss;
+                 /* phase479: statearch locals */
+                 uint64_t statearch_local_nocopy,
+                          statearch_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6549,6 +6552,12 @@ static inline int ac4_metal_bakeall_local_nocopy(
  * trim fn/pipe size + cap x2; whole-game e.fnv/blob_bytes/w/h/block re-reads per slice/mip (10279 entries) + td.textureType readback; recorded/dump rec_keys.size x2/x3; pressure/evict cap x2 + map_staging.capacity x2/res; stats r.kind/tex_bytes/alloc/byte_width re-reads + swap ResPtr copy per stats call.
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_wgstats_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase479 HARDER sampler/state-cache/MSL-compile/archive locals:
+ * aniso word x2, state_cache[key] hash x2/create, depth read/write mask x2 in side loop, sampler lodMin readback, compile device/entry.c_str/functionNames x2, archive x2/add + defaultManager x3/serialize.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_statearch_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

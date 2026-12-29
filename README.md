@@ -1455,3 +1455,6 @@ HARDER batch, NO IPA: bake/build-all-shaders locals, counter bakeallnc part2e. N
 
 ## Phase 478 local status (2026-12-29)
 HARDER batch, NO IPA: whole-game/pressure/stats locals, counter wgstatsnc part2e. No pass removed/merged/skipped, phase229/368-477 guarded, host PASS, storage ~93.76GB/100GB, phone unproven. See build/boot/phase478_local.md.
+
+## Phase 479 local status (2026-12-29)
+HARDER batch, NO IPA: sampler/state-cache/compile/archive locals, counter statearchnc part2e. No pass removed/merged/skipped, phase229/368-478 guarded, host PASS, storage ~93.76GB/100GB, phone unproven. See build/boot/phase479_local.md.
