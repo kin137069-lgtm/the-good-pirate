@@ -1465,6 +1465,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase407: eff-plan generation shortcut */
                  uint64_t eff_gen_skip,
                           eff_gen_miss;
+                 /* phase408: IB Res no-copy at indexed draw */
+                 uint64_t ib_res_nocopy,
+                          ib_res_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5489,6 +5492,23 @@ static inline int ac4_metal_eff_gen_hit(
 static inline int ac4_metal_pso_res_cached(
         uint64_t slot_h,uint64_t h){
     return h&&slot_h==h; }
+/* phase408: IB Res no-copy at indexed draw. Every
+ * indexed draw copied the per-ctx ib_res slot into a
+ * local ResPtr (shared_ptr atomic refcount pair),
+ * and the phase103 span scan copied it again into
+ * ib_owner, although both only read ring fields /
+ * uid / content_gen, the draw runs under g_mu, and
+ * nothing in the indexed block reassigns ib_res
+ * (grep: written only in replay CT_IB and release/
+ * replace clear_slot in every ctx; buf_of only
+ * reads). Matching cached handle (incl. a cached
+ * null, and 0==0) reads the slot in place via
+ * .get(), identical Res identity; mismatch serves
+ * the exact prior nullptr, and a null owner still
+ * runs the exact prior buf_of fill in a local. */
+static inline int ac4_metal_ib_res_cached(
+        uint64_t slot_h,uint64_t h){
+    return slot_h==h; }
 /* phase392: IB span front cache. Every indexed draw did
  * an unordered_map find on the phase105 span cache
  * (1084 draws worst 1.19 CB) although the span verdict

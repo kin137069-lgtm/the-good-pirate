@@ -6184,7 +6184,16 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
          * alone would serve the stale backing). */
         id<MTLBuffer> ib = nil;
         NSUInteger slice_off = 0, guest_len = 0;
-        ResPtr ibr = (c.ib_res_h == c.ib) ? c.ib_res : nullptr;
+        /* phase408: matching slot reads in place, no
+         * ResPtr copy; mismatch exact prior nullptr. */
+        const Res *ibr;
+        if (ac4_metal_ib_res_cached(c.ib_res_h, c.ib)) {
+            G.stats.ib_res_nocopy++;
+            ibr = c.ib_res.get();
+        } else {
+            G.stats.ib_res_miss++;
+            ibr = nullptr;
+        }
         if (ibr && ibr->ring_valid && ibr->ring_buf) {
             ib = ibr->ring_buf; slice_off = ibr->ring_offset;
             /* Phase125: cap at ring avail (see header). */
@@ -6234,8 +6243,15 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
            * exact same mn/mx/has_cut guard result. */
           if (ib.storageMode != MTLStorageModePrivate &&
               ib.contents) {
-              ResPtr ib_owner = ibr;
-              if (!ib_owner) buf_of(c.ib, &ib_owner);
+              /* phase408: ibr already the exact owner
+               * identity; only a null owner re-resolves
+               * via the exact prior buf_of local. */
+              ResPtr ib_owner_store;
+              const Res *ib_owner = ibr;
+              if (!ib_owner) {
+                  buf_of(c.ib, &ib_owner_store);
+                  ib_owner = ib_owner_store.get();
+              }
               uint64_t key = 0; bool use_cache = ib_owner && ib_owner->uid;
               if (use_cache) {
                   key = ib_owner->uid * 0x9e3779b97f4a7c15ull;

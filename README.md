@@ -1243,3 +1243,6 @@ Keep the passes, speed them up (local only after phase400 test 1.21): PSO layout
 
 ## Phase 407 local status (2026-12-29)
 Keep the passes, speed them up (local only after phase400 test 1.21): eff-plan generation shortcut (8 RTV + 9 rt-cache slots re-compared per draw -> ctx uid + rt_input_gen bumped only on actual CT_RT/CT_RT_UAV target change + res_gen, mismatch exact prior compare, counter effgen). Tasked as 406, parallel 406 landed, renumbered. No pass removed, phase229/390-406 guarded, zero undos stay undone, host PASS incl 6 asserts, storage ~93.26GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase407_local.md.
+
+## Phase 408 local status (2026-12-29)
+Keep the passes, speed them up (local only after phase400 test 1.21): IB Res no-copy at indexed draw (ib_res ResPtr copied per indexed draw + again into span-scan ib_owner -> matching cached handle reads slot in place, mismatch exact prior nullptr, null owner exact prior buf_of local, counter ibres). No pass removed, phase229/390-407 guarded, zero undos stay undone, host PASS incl 5 asserts, storage ~93.26GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase408_local.md.
