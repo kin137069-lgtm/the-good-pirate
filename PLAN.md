@@ -3882,3 +3882,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 835 local (2026-12-29) - HARDER function firstObject, NO IPA
 - compile_msl fallback read functionNames count then index 0 (firstObject returns the identical first name or nil, identical fallback verdicts) -> via header verdict. Identical verdicts/order, counter fnfirsthot census part2n fmt/args exact (154). No pass removed/merged/skipped, phase229/368-834 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (154), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase835_local.md.
+
+## Phase 836 local (2026-12-29) - HARDER array slot emplace, NO IPA
+- shader texture2d_array slot record used unconditional emplace_back per hit (emplace_back(slot) vs push_back(slot) for an int appends the identical slot in identical order under the identical slot-range guard, identical array_tex_slots) -> via header verdict. Identical verdicts/order, counter arrayslotemplacehot census part2n fmt/args exact (156). No pass removed/merged/skipped, phase229/368-835 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (156), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase836_local.md.
