@@ -3795,3 +3795,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 806 local (2026-12-29) - HARDER recipe tmp path append, NO IPA
 - recipes compaction tmp path appended the recipes path via append(string) (append with explicit data/size writes identical path bytes before the known-length .tmp suffix, identical compaction write/rename verdicts) -> via header verdict. Identical verdicts/order, counter rectmpappendhot census part2n fmt/args exact (96). No pass removed/merged/skipped, phase229/368-805 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (96), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase806_local.md.
+
+## Phase 807 local (2026-12-29) - HARDER sidecar path append, NO IPA
+- bake sidecar path appended archive_path via append(string) (append with explicit data/size writes identical path bytes before the known-length .count suffix, identical bake/sidecar verdicts) -> via header verdict. Identical verdicts/order, counter sidecarappendhot census part2n fmt/args exact (98). No pass removed/merged/skipped, phase229/368-806 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (98), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase807_local.md.

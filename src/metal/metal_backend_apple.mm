@@ -14262,7 +14262,7 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
     if (!g570.inited || !keys) return -1;
     if (ac4_metal_sidecarpathhot_local_nocopy(1)) st524.sidecarpathhot_local_nocopy++; else st524.sidecarpathhot_local_miss++; /*771*/
     std::string sidecar; sidecar.reserve(g570.archive_path.size() + 6);
-    if (ac4_metal_sidecarpathhot_maybe(1)) { sidecar.append(g570.archive_path); sidecar.append(".count", 6); }
+    if (ac4_metal_sidecarpathhot_maybe(1)) { if (ac4_metal_sidecarappendhot_local_nocopy(1)) st524.sidecarappendhot_local_nocopy++; else st524.sidecarappendhot_local_miss++; if (ac4_metal_sidecarappendhot_maybe(1)) sidecar.append(g570.archive_path.data(), g570.archive_path.size()); else sidecar.append(g570.archive_path); sidecar.append(".count", 6); } /*807*/
     /* Phase79: always walk ALL keys from 0 (archive hits are
      * cheap); resume-from-count hid skipped pipelines behind a
      * done marker. */
