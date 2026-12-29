@@ -2436,3 +2436,6 @@ HARDER batch, NO IPA: dont-care learn find, counter dclearnfindhot census. No pa
 
 ## Phase 801 local status (2026-12-29)
 HARDER batch, NO IPA: recipe hash find, counter recfindhot census. No pass removed/merged/skipped, phase229/368-800 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase801_local.md.
+
+## Phase 802 local status (2026-12-29)
+HARDER batch, NO IPA: pipe-failed find, counter pipefailfindhot census. No pass removed/merged/skipped, phase229/368-801 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase802_local.md.

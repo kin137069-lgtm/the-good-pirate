@@ -3780,3 +3780,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 801 local (2026-12-29) - HARDER recipe hash find, NO IPA
 - recipe-record dedupe tested recipe_hashes membership via count per recorded key (find != end gives identical membership verdict for unique keys, identical record/skip verdicts) -> via header verdict. Identical verdicts/order, counter recfindhot census part2n fmt/args exact (86). No pass removed/merged/skipped, phase229/368-800 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (86), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase801_local.md.
+
+## Phase 802 local (2026-12-29) - HARDER pipe-failed find, NO IPA
+- render/compute pipeline creation tested pipe_failed membership via count per request (find != end gives identical membership verdict for unique keys, identical failed/compile verdicts) -> via header verdict. Identical verdicts/order, counter pipefailfindhot census part2n fmt/args exact (88). No pass removed/merged/skipped, phase229/368-801 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (88), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase802_local.md.

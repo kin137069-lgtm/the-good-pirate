@@ -5382,5 +5382,10 @@ int main(void){
  assert(ac4_metal_recfindhot_maybe(0)==0);
  assert(ac4_metal_recfindhot_local_nocopy(1)==1);
  assert(ac4_metal_recfindhot_local_nocopy(0)==0);
+ /* phase802: pipefailfindhot exact */
+ assert(ac4_metal_pipefailfindhot_maybe(1)==1);
+ assert(ac4_metal_pipefailfindhot_maybe(0)==0);
+ assert(ac4_metal_pipefailfindhot_local_nocopy(1)==1);
+ assert(ac4_metal_pipefailfindhot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
