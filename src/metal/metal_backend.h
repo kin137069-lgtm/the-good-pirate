@@ -2155,6 +2155,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase629: findlenhot locals */
                                                               uint64_t findlenhot_local_nocopy,
                                                                        findlenhot_local_miss;
+                                                              /* phase630: withinnhot locals */
+                                                              uint64_t withinnhot_local_nocopy,
+                                                                       withinnhot_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -3522,9 +3525,9 @@ static inline uint32_t ac4_metal_blend_opa_unpack(uint32_t w){
  * (size_t)-1. Identical to unbounded find + (a-pos>limit)
  * reject: earliest match is the same, farther matches were
  * discarded by that check anyway. */
-static inline size_t ac4_metal_find_within(const char *src,
-        size_t len, size_t pos, const char *needle, size_t limit){
-    size_t nl = strlen(needle);
+static inline size_t ac4_metal_find_within_n(const char *src,
+        size_t len, size_t pos, const char *needle, size_t nl,
+        size_t limit){ /*630 known needle length, no strlen*/
     if (!src || !nl || pos > len) return (size_t)-1;
     for (size_t i = pos; i <= pos + limit && i + nl <= len; i++)
         if (src[i] == needle[0] && !memcmp(src + i, needle, nl))
@@ -3532,9 +3535,13 @@ static inline size_t ac4_metal_find_within(const char *src,
     return (size_t)-1; }
 /* phase599: last match starting in [pos-limit, pos], or -1.
  * Identical to rfind(needle,pos) + (pos-a>limit) reject. */
-static inline size_t ac4_metal_rfind_within(const char *src,
+static inline size_t ac4_metal_find_within(const char *src,
         size_t len, size_t pos, const char *needle, size_t limit){
-    size_t nl = strlen(needle);
+    return ac4_metal_find_within_n(src,len,pos,needle,
+        needle?strlen(needle):0,limit); }
+static inline size_t ac4_metal_rfind_within_n(const char *src,
+        size_t len, size_t pos, const char *needle, size_t nl,
+        size_t limit){ /*630*/
     if (!src || !nl || pos > len) return (size_t)-1;
     size_t hi = pos, lo = pos > limit ? pos - limit : 0;
     if (hi + nl > len) hi = len >= nl ? len - nl : 0;
@@ -3544,6 +3551,10 @@ static inline size_t ac4_metal_rfind_within(const char *src,
     if (lo <= hi && src[lo] == needle[0] &&
         lo + nl <= len && !memcmp(src + lo, needle, nl)) return lo;
     return (size_t)-1; }
+static inline size_t ac4_metal_rfind_within(const char *src,
+        size_t len, size_t pos, const char *needle, size_t limit){
+    return ac4_metal_rfind_within_n(src,len,pos,needle,
+        needle?strlen(needle):0,limit); }
 /* phase600: trunc-write a small text file in one fwrite
  * (was std::ofstream << chained formatting per progress
  * write). Same bytes when caller formats identically;
@@ -7849,6 +7860,10 @@ static inline int ac4_metal_vdkeyhot_local_nocopy(
     return has_obj != 0; }
 /* phase629 HARDER findlenhot: identical verdicts/bytes/order. */
 static inline int ac4_metal_findlenhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase630 HARDER withinnhot: identical verdicts/bytes/order. */
+static inline int ac4_metal_withinnhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase620 HARDER wgfilehot: identical verdicts/bytes/order. */
