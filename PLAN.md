@@ -3564,3 +3564,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 729 local (2026-12-29) - HARDER read-file resize same-size skip, NO IPA
 - read_file trimmed its sized string with resize(got) per file even on a full read where got equals the current size (same-size resize exactly no-op, short-read trim unchanged) -> size check first via header verdict, identical bytes/verdicts for all 14194 shader reads. Identical verdicts/order, counter readresizehot census part2l. No pass removed/merged/skipped, phase229/368-728 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase729_local.md.
+
+## Phase 730 local (2026-12-29) - HARDER clear-UAV words resize, NO IPA
+- clear-UAV built its 4 zero words via vector assign fill on a fresh Cmd (resize value-initializes the same 4 zeros, identical words/order) -> resize via header verdict, identical clear-UAV verdicts. Identical verdicts/order, counter clruavwordshot census part2l. No pass removed/merged/skipped, phase229/368-729 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase730_local.md.

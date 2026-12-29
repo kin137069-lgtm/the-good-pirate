@@ -2220,3 +2220,6 @@ HARDER batch, NO IPA: bake dir clear empty-skip, counter bakedirclrhot census. N
 
 ## Phase 729 local status (2026-12-29)
 HARDER batch, NO IPA: read-file resize same-size skip, counter readresizehot census. No pass removed/merged/skipped, phase229/368-728 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase729_local.md.
+
+## Phase 730 local status (2026-12-29)
+HARDER batch, NO IPA: clear-UAV words resize, counter clruavwordshot census. No pass removed/merged/skipped, phase229/368-729 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase730_local.md.

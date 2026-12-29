@@ -13431,7 +13431,7 @@ void ac4_metal_ctx_clear_uav(Ac4MetalHandle ctx, Ac4MetalHandle uav,
     cmd.a = {(uint32_t)(is_float ? 1 : 0), 0, 0, 0};
     if (values4) { cmd.words.resize(4); /*475*/
         memcpy(cmd.words.data(), values4, 16); }
-    else cmd.words.assign(4, 0);
+    else { if (ac4_metal_clruavwordshot_local_nocopy(1)) g589.stats.clruavwordshot_local_nocopy++; else g589.stats.clruavwordshot_local_miss++; if (ac4_metal_clruavwordshot_maybe(1)) cmd.words.resize(4); } /*730 fresh words empty, resize zeroes*/
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_set_render_targets_uavs(Ac4MetalHandle ctx,
