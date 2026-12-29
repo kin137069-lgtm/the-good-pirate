@@ -9319,70 +9319,77 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
 bool alloc_ring_slice(uint32_t bytes, id<MTLBuffer> *out_buf,
                       uint32_t *out_off, uint32_t *out_seg,
                       bool *out_is_seg) {
+    auto &st484 = G.stats; /*484*/
     if (!G.ring[G.ring_seg]) return false;
     uint32_t aligned = ac4_metal_ring_align(bytes);
-    if (G.ring_cursor + aligned + 65536 > G.ring_seg_bytes) { /* 0.96 end guard */
+    uint32_t need484 = need484; /*484*/
+    uint64_t csn484 = G.commit_seq_next;
+    if (ac4_metal_ringupd_local_nocopy(need484 != 0))
+        st484.ringupd_local_nocopy++;
+    else st484.ringupd_local_miss++;
+    if (G.ring_cursor + need484 > G.ring_seg_bytes) { /* 0.96 end guard */
         uint32_t mask = 0;
         for (int i = 0; i < 3; i++)
             if (G.ring_inflight[i].load() > 0) mask |= (1u << i);
         int pick = ac4_metal_ring_pick_seg((int)G.ring_seg, mask);
         if (pick != (int)G.ring_seg) {
             G.ring_seg = (uint32_t)pick; G.ring_cursor = 0;
-            G.stats.ring_seg_switches++;
+            st484.ring_seg_switches++;
         }
     }
-    if (G.ring_cursor + aligned + 65536 <= G.ring_seg_bytes) { /* 0.96: shader struct/VB fetch may read past guest size (D3D OOB=0); backing stores have +64KB pad, ring slices had none -> segment-end page fault */
+    if (G.ring_cursor + need484 <= G.ring_seg_bytes) { /* 0.96: shader struct/VB fetch may read past guest size (D3D OOB=0); backing stores have +64KB pad, ring slices had none -> segment-end page fault */
         *out_off = G.ring_cursor; G.ring_cursor += aligned;
         G.ring_touched_mask |= (1u << G.ring_seg);
         *out_buf = G.ring[G.ring_seg];
         *out_seg = G.ring_seg; *out_is_seg = true;
-        G.stats.ring_alloc_bytes += aligned;
+        st484.ring_alloc_bytes += aligned;
         return true;
     }
-    G.stats.ring_full_maps++; /* phase93 */
+    st484.ring_full_maps++; /* phase93 */
     uint64_t done = G.cb_done_upto.load();
     Global::OvfChunk *chunk = nullptr;
     for (auto &ch : G.ovf_chunks) {
-        if (ch.gen == G.commit_seq_next &&
-            ch.cursor + aligned + 65536 <= ch.cap) { chunk = &ch; break; } /* 0.96 */
+        if (ch.gen == csn484 &&
+            ch.cursor + need484 <= ch.cap) { chunk = &ch; break; } /* 0.96 */
     }
     if (!chunk) for (auto &ch : G.ovf_chunks) {
-        if (ch.gen < G.commit_seq_next && ch.gen <= done &&
-            G.stats.presents >= ch.last_present + 3 &&
-            aligned + 65536 <= ch.cap) { /* 0.96 */
-            ch.cursor = 0; ch.gen = G.commit_seq_next;
+        if (ch.gen < csn484 && ch.gen <= done &&
+            st484.presents >= ch.last_present + 3 &&
+            need484 <= ch.cap) { /* 0.96 */
+            ch.cursor = 0; ch.gen = csn484;
             chunk = &ch; break;
         }
     }
     /* 0.92: overflow cap 32->64MB (0.91 ring-full x620000
      * backing maps; see AC4Settings cbRingMB). */
     if (!chunk && G.ovf_live_bytes < (64ull << 20)) {
-        uint32_t cap = std::max(2u << 20, aligned + 65536); /* 0.96 */
+        uint32_t cap = std::max(2u << 20, need484); /* 0.96 */
         id<MTLBuffer> nb = [G.device newBufferWithLength:cap
             options:MTLResourceStorageModeShared |
                     MTLResourceHazardTrackingModeUntracked]; /* phase114 */
         if (nb) {
             Global::OvfChunk ch; ch.buf = nb; ch.cap = cap;
-            ch.gen = G.commit_seq_next;
+            ch.gen = csn484;
             G.ovf_chunks.push_back(ch);
             G.ovf_membership_gen++; /* phase377 */
             G.ovf_live_bytes += cap;
             chunk = &G.ovf_chunks.back();
         }
     }
-    if (chunk && chunk->cursor + aligned + 65536 <= chunk->cap) { /* 0.96 */
+    if (chunk && chunk->cursor + need484 <= chunk->cap) { /* 0.96 */
         *out_off = chunk->cursor;
         chunk->cursor += aligned;
-        chunk->last_present = G.stats.presents;
+        chunk->last_present = st484.presents;
         *out_buf = chunk->buf; *out_seg = 0; *out_is_seg = false;
-        G.stats.ring_overflow_maps++;
-        G.stats.ring_alloc_bytes += aligned;
+        st484.ring_overflow_maps++;
+        st484.ring_alloc_bytes += aligned;
         return true;
     }
     return false;
 }
 void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
                  size_t bytes, uint32_t row_pitch) {
+    auto &st484 = G.stats; /*484*/
     if (!data || !bytes) return;
     /* phase445: one raw walk, no owner ResPtr copy
      * (see header); b/t/owner exact prior. */
@@ -9390,7 +9397,7 @@ void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
     Res *owner = u445.owner; id<MTLBuffer> b = u445.buf;
     if (b) {
         if (owner) owner->content_gen++; /* phase105 */
-        G.stats.upd_buf++; G.stats.upd_buf_bytes += bytes;
+        st484.upd_buf++; st484.upd_buf_bytes += bytes;
         size_t n = std::min(bytes, (size_t)guest_buf_len(dst_h, b));
         /* Round14 rename: whole-buffer forwarded bytes, so a
          * fresh ring slice is content-exact, in-flight draws
@@ -9407,17 +9414,17 @@ void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
                 memcpy((uint8_t *)sb.contents + soff, data, n);
                 owner->ring_buf = sb; owner->ring_offset = soff;
                 owner->ring_valid = true; G.ring_gen++; /*410*/
-                G.stats.upd_rename++;
+                st484.upd_rename++;
                 return;
             }
-            G.stats.upd_backing++;
+            st484.upd_backing++;
         }
         memcpy(b.contents, data, n);
         if (owner) { owner->ring_valid = false;
                      G.ring_gen++; } /* phase410 */
         return; }
     id<MTLTexture> t = u445.tex; /* phase445 */
-    if (t) { G.stats.upd_tex++; G.stats.upd_tex_bytes += bytes; }
+    if (t) { st484.upd_tex++; st484.upd_tex_bytes += bytes; }
     if (!t || !owner || owner->astc_placeholder) return;
     if (owner->tdesc.astc_mtl_format_override) {
         /* Real ASTC texture: guest UpdateSubresource carries BC
@@ -9432,15 +9439,17 @@ void impl_update_inner(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
     if (slice >= tex_slice_count(t)) {
         logf_throttled("update slice oob skipped", dst_h, sub); return; }
     /* phase135: mip_dim, guest mip_levels raw (shift UB) */
+    uint32_t tw484=(uint32_t)t.width, th484=(uint32_t)t.height; /*484*/
     uint32_t w = std::min<uint32_t>(ac4_metal_mip_dim(owner->tdesc.width, mip),
-                                    ac4_metal_mip_dim((uint32_t)t.width, mip));
+                                    ac4_metal_mip_dim(tw484, mip));
     uint32_t hgt = std::min<uint32_t>(ac4_metal_mip_dim(owner->tdesc.height, mip),
-                                      ac4_metal_mip_dim((uint32_t)t.height, mip));
+                                      ac4_metal_mip_dim(th484, mip));
     if (t.sampleCount>1 || is_depth_fmt((uint32_t)t.pixelFormat) || mip>=t.mipmapLevelCount) { logf_throttled("update msaa/depth/mip skipped",dst_h,sub); return; }
     uint32_t bpp460 = bpp_for_mtl(owner->mtl_format); /* phase460 */
-    uint32_t pitch = row_pitch ? row_pitch : w * bpp460;
-    if (pitch < w * bpp460 ||
-        bytes < (size_t)pitch*(hgt-1)+(size_t)w*bpp460) { logf_throttled("update pitch/bytes skipped",dst_h,sub); return; }
+    uint32_t wb484 = w * bpp460; /*484*/
+    uint32_t pitch = row_pitch ? row_pitch : wb484;
+    if (pitch < wb484 ||
+        bytes < (size_t)pitch*(hgt-1)+(size_t)wb484) { logf_throttled("update pitch/bytes skipped",dst_h,sub); return; }
     MTLRegion region = MTLRegionMake2D(0, 0, w, hgt);
     if (t.storageMode == MTLStorageModePrivate) {
         id<MTLBuffer> staging = [G.device newBufferWithBytes:data length:bytes

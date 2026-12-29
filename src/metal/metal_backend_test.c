@@ -3743,9 +3743,17 @@ int main(void){
  assert(ac4_metal_notescene_local_nocopy(1)==1);
  assert(ac4_metal_notescene_local_nocopy(0)==0);
  assert(ac4_metal_notescene_local_nocopy(2)==1);
+ /* phase484: ringalloc locals exact */
+ assert(ac4_metal_ringalloc_local_nocopy(1)==1);
+ assert(ac4_metal_ringalloc_local_nocopy(0)==0);
+ assert(ac4_metal_ringalloc_local_nocopy(2)==1);
  /* phase483: dispatch locals exact */
  assert(ac4_metal_dispatch_local_nocopy(1)==1);
  assert(ac4_metal_dispatch_local_nocopy(0)==0);
  assert(ac4_metal_dispatch_local_nocopy(2)==1);
+ /* phase484: ringupd locals exact */
+ assert(ac4_metal_ringupd_local_nocopy(1)==1);
+ assert(ac4_metal_ringupd_local_nocopy(0)==0);
+ assert(ac4_metal_ringupd_local_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

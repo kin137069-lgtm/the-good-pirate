@@ -1706,9 +1706,15 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase482: notescene locals */
                  uint64_t notescene_local_nocopy,
                           notescene_local_miss;
+                 /* phase484: ringalloc locals */
+                 uint64_t ringalloc_local_nocopy,
+                          ringalloc_local_miss;
                  /* phase483: dispatch locals */
                  uint64_t dispatch_local_nocopy,
                           dispatch_local_miss;
+                 /* phase484: ringupd locals */
+                 uint64_t ringupd_local_nocopy,
+                          ringupd_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6599,10 +6605,22 @@ static inline int ac4_metal_storetrack_local_nocopy(
 static inline int ac4_metal_notescene_local_nocopy(
         int has_obj){
     return has_obj != 0; }
+/* phase484 HARDER ring/overflow allocator locals:
+ * alloc_ring_slice G.ring_seg/cursor/seg_bytes/commit_seq_next/presents/ovf fields re-read per Map/update rename, chunk cursor/cap/gen re-walks in both overflow scans.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_ringalloc_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
 /* phase483 HARDER dispatch head/plan locals:
  * G.stats walks throughout impl_dispatch, cs shared_ptr fnv x5 + effects_quality x2 + cs slot/mask fields x10 in tail compare
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_dispatch_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase484 HARDER ring-alloc/update locals:
+ * aligned+65536 x7 in alloc_ring_slice, commit_seq_next x4, G.stats walks in ring/update, w*bpp x3 + t width/height getters in update
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_ringupd_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

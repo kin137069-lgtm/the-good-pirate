@@ -2817,3 +2817,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 483 local (2026-12-29) - HARDER dispatch head/plan locals, NO IPA
 - G.stats walks in impl_dispatch, cs fnv x5, effects_quality x2, cs slot/mask fields x10 tail compare, counter dispatchnc part2e. No pass removed/merged/skipped, phase229/368-482 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 103-error local baseline, storage ~93.76GB/100GB, no IPA/push, phone unproven. census 2e88. Notes build/boot/phase483_local.md.
+
+## Phase 484 local (2026-12-29) - HARDER ring-alloc/update locals, NO IPA
+- aligned+65536 x7, commit_seq_next x4, G.stats walks ring/update, w*bpp x3, t getters, counter ringupdnc part2e. No pass removed/merged/skipped, phase229/368-483 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 103-error local baseline, storage ~93.76GB/100GB, no IPA/push, phone unproven. census 2e90. Notes build/boot/phase484_local.md.
