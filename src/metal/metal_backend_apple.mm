@@ -3009,9 +3009,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                 if (slot >= 0 && slot < 31)
                     if (ac4_metal_slotemplacehot_local_nocopy(1)) g573.stats.slotemplacehot_local_nocopy++; else g573.stats.slotemplacehot_local_miss++; if (ac4_metal_slotemplacehot_maybe(1)) r->depth_tex_slots.emplace_back(slot); else r->depth_tex_slots.push_back(slot); /*776*/
             }
-            for (size_t pos = 0; (pos = src.find(
-                     "/* comparison sampler */",pos,24)) !=
-                     std::string::npos; pos += 24) {
+            if (ac4_metal_cmpfindhot_local_nocopy(1)) g573.stats.cmpfindhot_local_nocopy++; else g573.stats.cmpfindhot_local_miss++; for (size_t pos = 0; (pos = ac4_metal_cmpfindhot_maybe(1) ? ac4_metal_find_within_n(srcp643, srcn643, pos, "/* comparison sampler */", 24, srcn643) : src.find("/* comparison sampler */",pos,24)) != std::string::npos; pos += 24) { /*818*/
                 size_t a = ac4_metal_rfind_within_n(srcp643, srcn643, pos, "[[sampler(", 10, 48); /*599*/
                 if (a == std::string::npos) continue;
                 int slot = ac4_metal_parse_slot_num(srcp643 + a + 10); /*615*/
