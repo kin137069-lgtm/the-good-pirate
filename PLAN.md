@@ -2895,3 +2895,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 509 local (2026-12-29) - HARDER commit-cb remaining hot locals, NO IPA
 - commit_cb remaining G.stats re-walks per commit outside phase469 scope, completion handler keeps G.stats exact (no captured ref) -> locals once, identical verdicts/order, counter commithotnc part2f 70->72. No pass removed/merged/skipped, phase229/368-508 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase509_local.md.
+
+## Phase 510 local (2026-12-29) - HARDER tex-format18 census hot locals, NO IPA
+- count_tex_format18 G.stats x13 re-walks per texture create census, no handler/lambda in scope -> locals once, identical verdicts/order, counter fmt18hotnc part2f 72->74. No pass removed/merged/skipped, phase229/368-509 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase510_local.md.

@@ -1551,3 +1551,6 @@ HARDER batch, NO IPA: census part2e split into 2e70/2f70 logging only. No pass r
 
 ## Phase 509 local status (2026-12-29)
 HARDER batch, NO IPA: commit-cb remaining hot locals, counter commithotnc part2f. No pass removed/merged/skipped, phase229/368-508 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase509_local.md.
+
+## Phase 510 local status (2026-12-29)
+HARDER batch, NO IPA: tex-format18 census hot locals, counter fmt18hotnc part2f. No pass removed/merged/skipped, phase229/368-509 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase510_local.md.

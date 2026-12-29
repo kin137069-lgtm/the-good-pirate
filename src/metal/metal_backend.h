@@ -1787,6 +1787,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase509: commithot locals */
                                                               uint64_t commithot_local_nocopy,
                                                                        commithot_local_miss;
+                                                              /* phase510: fmt18hot locals */
+                                                              uint64_t fmt18hot_local_nocopy,
+                                                                       fmt18hot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6822,6 +6825,11 @@ static inline int ac4_metal_census2e_split_needed(
 /* phase509 HARDER commit-cb remaining hot locals: commit_cb remaining G.stats re-walks per commit outside phase469 scope, completion handler keeps G.stats exact (no captured ref)
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_commithot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase510 HARDER tex-format18 census hot locals: count_tex_format18 G.stats x13 re-walks per texture create census, no handler/lambda in scope
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_fmt18hot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

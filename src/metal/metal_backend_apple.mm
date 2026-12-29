@@ -10853,25 +10853,29 @@ void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
 /* Round18 BC/format/misc create census (2D/1D/3D shared). */
 static void count_tex_format18(const Ac4Tex2DDesc *d,
                                uint32_t mtl_format) {
+    auto &st510 = G.stats; /* phase510 */
+    if (ac4_metal_fmt18hot_local_nocopy(d != nullptr))
+        st510.fmt18hot_local_nocopy++;
+    else st510.fmt18hot_local_miss++;
     uint32_t fmt465 = d->format; /* phase465 */
     switch (ac4_metal_bc_family(fmt465)) {
-    case 1: G.stats.bc1_creates++; break;
-    case 2: G.stats.bc2_creates++; break;
-    case 3: G.stats.bc3_creates++; break;
-    case 4: G.stats.bc4_creates++; break;
-    case 5: G.stats.bc5_creates++; break;
-    case 6: G.stats.bc6_creates++; break;
-    case 7: G.stats.bc7_creates++; break;
+    case 1: st510.bc1_creates++; break;
+    case 2: st510.bc2_creates++; break;
+    case 3: st510.bc3_creates++; break;
+    case 4: st510.bc4_creates++; break;
+    case 5: st510.bc5_creates++; break;
+    case 6: st510.bc6_creates++; break;
+    case 7: st510.bc7_creates++; break;
     default: break; }
     if (ac4_metal_dxgi_is_bc_typeless(fmt465))
-        G.stats.bc_typeless_creates++;
-    if (!mtl_format) G.stats.unknown_fmt_creates++;
+        st510.bc_typeless_creates++;
+    if (!mtl_format) st510.unknown_fmt_creates++;
     { uint32_t blk = 0;
       if (ac4_metal_astc_block_for_format(mtl_format, &blk, nullptr)) {
-          if (blk == 4) G.stats.astc_block4_creates++;
-          else if (blk == 6) G.stats.astc_block6_creates++; } }
-    if (d->misc & 0x1) G.stats.tex_genmips_misc++;
-    if (d->misc & 0x80) G.stats.tex_res_clamp_misc++;
+          if (blk == 4) st510.astc_block4_creates++;
+          else if (blk == 6) st510.astc_block6_creates++; } }
+    if (d->misc & 0x1) st510.tex_genmips_misc++;
+    if (d->misc & 0x80) st510.tex_res_clamp_misc++;
 }
 void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                                      const Ac4Tex2DDesc *d,
