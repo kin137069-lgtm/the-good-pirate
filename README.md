@@ -2586,3 +2586,6 @@ HARDER batch, NO IPA: ms slots assign, counter msassignhot census. No pass remov
 
 ## Phase 851 local status (2026-12-29)
 HARDER batch, NO IPA: cube slots assign, counter cubeassignhot census. No pass removed/merged/skipped, phase229/368-850 guarded, host PASS, storage ~93.70GB/100GB, phone unproven. See build/boot/phase851_local.md.
+
+## Phase 852 local status (2026-12-29)
+HARDER batch, NO IPA: array slots assign, counter arrayassignhot census. No pass removed/merged/skipped, phase229/368-851 guarded, host PASS, storage ~93.70GB/100GB, phone unproven. See build/boot/phase852_local.md.
