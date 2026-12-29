@@ -2890,9 +2890,8 @@ id<MTLFunction> compile_msl(const char *src, const char *entry, size_t entry_len
     id<MTLFunction> fn = [lib newFunctionWithName:
         [[NSString alloc] initWithBytes:entry479 length:entry_len
             encoding:NSUTF8StringEncoding]]; /*648 was stringWithUTF8String strlen scan*/
-    if (!fn) { auto fnames479 = lib.functionNames; /*479: 1 array*/
-        if (fnames479.count > 0)
-            fn = [lib newFunctionWithName:fnames479[0]]; }
+    if (!fn) { if (ac4_metal_fnfirsthot_local_nocopy(1)) st526.fnfirsthot_local_nocopy++; else st526.fnfirsthot_local_miss++; auto fn479 = ac4_metal_fnfirsthot_maybe(1) ? lib.functionNames.firstObject : (lib.functionNames.count > 0 ? lib.functionNames[0] : nil); /*835 identical first/nil*/
+        if (fn479) fn = [lib newFunctionWithName:fn479]; }
     g573.fn_compile_n++; g573.fn_compile_us += mono_us_now() - fn_t0;
     return fn;
 }

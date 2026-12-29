@@ -2535,3 +2535,6 @@ HARDER batch, NO IPA: msl sort skip, counter mslsorthot census. No pass removed/
 
 ## Phase 834 local status (2026-12-29)
 HARDER batch, NO IPA: msl name length, counter msllenhot census. No pass removed/merged/skipped, phase229/368-833 guarded, host PASS, storage ~93.69GB/100GB, phone unproven. See build/boot/phase834_local.md.
+
+## Phase 835 local status (2026-12-29)
+HARDER batch, NO IPA: function firstObject, counter fnfirsthot census. No pass removed/merged/skipped, phase229/368-834 guarded, host PASS, storage ~93.69GB/100GB, phone unproven. See build/boot/phase835_local.md.

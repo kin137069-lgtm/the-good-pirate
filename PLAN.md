@@ -3879,3 +3879,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 834 local (2026-12-29) - HARDER msl name length, NO IPA
 - build-all msl suffix check strlen-scanned each filename (lengthOfBytesUsingEncoding returns the identical UTF-8 byte length, identical .msl suffix verdicts) -> via header verdict. Identical verdicts/order, counter msllenhot census part2n fmt/args exact (152). No pass removed/merged/skipped, phase229/368-833 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (152), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase834_local.md.
+
+## Phase 835 local (2026-12-29) - HARDER function firstObject, NO IPA
+- compile_msl fallback read functionNames count then index 0 (firstObject returns the identical first name or nil, identical fallback verdicts) -> via header verdict. Identical verdicts/order, counter fnfirsthot census part2n fmt/args exact (154). No pass removed/merged/skipped, phase229/368-834 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (154), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase835_local.md.
