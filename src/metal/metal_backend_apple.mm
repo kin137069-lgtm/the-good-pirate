@@ -3250,7 +3250,8 @@ void archive_add_compute(MTLComputePipelineDescriptor *d) {
     }
 }
 bool archive_serialize() {
-    auto &g573 = G; /* phase573: refs once */
+    auto &g573 = G;
+    if (ac4_metal_archstathot_local_nocopy(1)) g573.stats.archstathot_local_nocopy++; else g573.stats.archstathot_local_miss++; /*598*/ /* phase573: refs once */
     if (ac4_metal_pipearchivehot_local_nocopy(1)) g573.stats.pipearchivehot_local_nocopy++; else g573.stats.pipearchivehot_local_miss++;
     auto arch479 = g573.archive; /*479 locals*/
     auto &archive_path493 = g573.archive_path; /* phase493 */
@@ -3267,7 +3268,7 @@ bool archive_serialize() {
          * serialize and the file exists; dirty clears only on ok
          * (round7 retry semantics kept, now centralised). */
         if (!g573.archive_dirty.load() &&
-            [fm479 fileExistsAtPath:path]) {
+            ::access(archive_path493.c_str(), F_OK) == 0) { /*598*/
             st493.archive_serialize_skipped++;
             return true;
         }
@@ -3279,8 +3280,9 @@ bool archive_serialize() {
         @try { bool ok=[arch479 serializeToURL:[NSURL fileURLWithPath:path] error:&err];
                st493.archive_serialize_us += mono_us_now() - t0;
                if(ok){ st493.archive_ok++; g573.archive_dirty.store(0);
-                   st493.archive_bytes =
-                     [fm479 attributesOfItemAtPath:path error:nil].fileSize; }
+                   { struct stat sb598; st493.archive_bytes =
+                     ::stat(archive_path493.c_str(), &sb598) == 0 ?
+                     (unsigned long long)sb598.st_size : 0; } } /*598*/
                else st493.archive_fail++;
                if(!ok) fprintf(stderr,"[ac4-metal] archive serialize FAILED %s\n",err?err.localizedDescription.UTF8String:"?");
                return ok; } @catch(NSException*e){ ac4_bake_log("archive serialize exception %s",e.reason?e.reason.UTF8String:"?"); return false; }
@@ -10937,7 +10939,7 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
             MTLBinaryArchiveDescriptor *ad = [[MTLBinaryArchiveDescriptor alloc] init];
             NSString *path = [NSString stringWithUTF8String:g568.archive_path.c_str()];
             NSFileManager *fm480 = [NSFileManager defaultManager]; /*480*/
-            if ([fm480 fileExistsAtPath:path])
+            if (::access(g568.archive_path.c_str(), F_OK) == 0) /*598*/
                 ad.url = [NSURL fileURLWithPath:path];
             NSError *err = nil;
             g568.archive = [dev480 newBinaryArchiveWithDescriptor:ad error:&err];
@@ -10948,8 +10950,10 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
                 logf_throttled("binary archive load failed; fresh archive"); }
             /* Round10 archive size model: log bytes at load so
              * serialize cost (whole-file write) is judgeable. */
-            uint64_t archbytes480 = [fm480
-                attributesOfItemAtPath:path error:nil].fileSize; /*480*/
+            uint64_t archbytes480 = 0; /*598 stat, was attrs dict*/
+            { struct stat sb598; if (::stat(g568.archive_path.c_str(),
+                  &sb598) == 0) archbytes480 =
+                  (uint64_t)sb598.st_size; }
             st523.archive_bytes = archbytes480;
             if (!archbytes480) g568.archive_dirty.store(1);
             ac4_bake_log("binary archive bytes=%llu",
@@ -14134,10 +14138,10 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
          * archive with done=n progress (fail>0 keeps it)
          * returned ok instantly and never rebuilt the CS
          * pipelines into the fresh archive. */
-        unsigned long long arch_sz = [[NSFileManager
-            defaultManager] attributesOfItemAtPath:
-            [NSString stringWithUTF8String:g570.archive_path.c_str()]
-            error:nil].fileSize;
+        unsigned long long arch_sz = 0; /*598 stat, was attrs*/
+        { struct stat sb598; if (::stat(g570.archive_path.c_str(),
+              &sb598) == 0) arch_sz =
+              (unsigned long long)sb598.st_size; }
         if (arch_sz > 0 && sscanf(line.c_str(),
                    "v82 ident=%llx n=%u done=%u ok=%u fail=%u cs_ok=%u cs_fail=%u",
                    &idr, &nr, &start, &ok0, &fail0, &cs_ok0, &cs_fail0) == 7 &&
