@@ -1458,3 +1458,6 @@ HARDER batch, NO IPA: whole-game/pressure/stats locals, counter wgstatsnc part2e
 
 ## Phase 479 local status (2026-12-29)
 HARDER batch, NO IPA: sampler/state-cache/compile/archive locals, counter statearchnc part2e. No pass removed/merged/skipped, phase229/368-478 guarded, host PASS, storage ~93.76GB/100GB, phone unproven. See build/boot/phase479_local.md.
+
+## Phase 480 local status (2026-12-29)
+HARDER batch, NO IPA: init/background/command-list locals, counter initcmdnc part2e. No pass removed/merged/skipped, phase229/368-479 guarded, host PASS, storage ~93.76GB/100GB, phone unproven. See build/boot/phase480_local.md.

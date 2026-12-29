@@ -9838,19 +9838,23 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
     AC4_LOCK();
     if (G.inited) return 0;
     G.cfg = cfg ? *cfg : Ac4MetalConfig{};
-    if (!G.cfg.max_live_pipelines) G.cfg.max_live_pipelines = 4096; /* 0.93 */
-    G.stats.pipe_cap = G.cfg.max_live_pipelines;
-    if (!G.cfg.cb_ring_mb) G.cfg.cb_ring_mb = 32;
+    uint32_t maxlive480 = G.cfg.max_live_pipelines; /*480*/
+    if (!maxlive480) maxlive480 = G.cfg.max_live_pipelines = 4096;
+    G.stats.pipe_cap = maxlive480;
+    uint32_t cbring480 = G.cfg.cb_ring_mb;
+    if (!cbring480) cbring480 = G.cfg.cb_ring_mb = 32;
     G.archive_path = G.cfg.archive_path ? G.cfg.archive_path : "";
     G.msl_dir = G.cfg.msl_dir ? G.cfg.msl_dir : "";
     G.recipes_seed_path = G.cfg.recipes_seed_path
         ? G.cfg.recipes_seed_path : ""; /* phase88 */
-    G.device = MTLCreateSystemDefaultDevice();
-    if (!G.device) { ac4_bake_log("Metal device nil"); fprintf(stderr, "[ac4-metal] no Metal device\n"); return -1; }
-    G.queue = [G.device newCommandQueue];
+    auto dev480 = MTLCreateSystemDefaultDevice(); /*480*/
+    G.device = dev480;
+    if (!dev480) { ac4_bake_log("Metal device nil"); fprintf(stderr, "[ac4-metal] no Metal device\n"); return -1; }
+    G.queue = [dev480 newCommandQueue];
     if (!G.queue) return -1;
     for (int i = 0; i < 3; i++) G.ring_inflight[i].store(0);
-    G.ring_seg_bytes = std::max(1u, G.cfg.cb_ring_mb / 3) * 1024u * 1024u;
+    uint32_t ringseg480 = std::max(1u, cbring480 / 3) * 1024u * 1024u;
+    G.ring_seg_bytes = ringseg480; /*480*/
     for (int i = 0; i < 3; i++)
         /* phase114: ring slices are manually lifetime-tracked
          * (segment rotation + ring_inflight + completion
@@ -9859,7 +9863,7 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
          * touches a segment behind prior CBs (1.12 scene CB
          * gpu 3.8-7.1s, binds~10k, maps_pf3102). Untracked:
          * manual tracking is the guard, exact prior slices. */
-        G.ring[i] = [G.device newBufferWithLength:G.ring_seg_bytes
+        G.ring[i] = [dev480 newBufferWithLength:ringseg480
             options:MTLResourceStorageModeShared |
                     MTLResourceHazardTrackingModeUntracked];
     /* Phase 74: 64KB placeholder = 4096 float4. CS rain/fog
@@ -9868,15 +9872,16 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
      * 64KB = GPU page fault (0.72 first fault = first dispatch
      * frame presents=2499, then queue poisoned/black). 16MB
      * zero guard absorbs those indices; real binds overwrite. */
-    G.placeholder_buf = [G.device newBufferWithLength:(16u<<20)
-        options:MTLResourceStorageModeShared];
-    if (G.placeholder_buf) memset(G.placeholder_buf.contents, 0, 16u<<20);
+    auto phbuf480 = [dev480 newBufferWithLength:(16u<<20)
+        options:MTLResourceStorageModeShared]; /*480*/
+    G.placeholder_buf = phbuf480;
+    if (phbuf480) memset(phbuf480.contents, 0, 16u<<20);
     { MTLTextureDescriptor *ptd = [MTLTextureDescriptor
           texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
           width:512 height:512 mipmapped:NO];
       ptd.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
       ptd.storageMode = MTLStorageModeShared;
-      @try { G.placeholder_tex = [G.device newTextureWithDescriptor:ptd]; }
+      @try { G.placeholder_tex = [dev480 newTextureWithDescriptor:ptd]; }
       @catch (NSException *e) { G.placeholder_tex = nil; }
       /* zero-filled by allocation; no replaceRegion needed */ }
     { /* Phase 76: 3D placeholder sized to the fog volume grid
@@ -9889,7 +9894,7 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
       vtd.mipmapLevelCount = 1; vtd.arrayLength = 1; vtd.sampleCount = 1;
       vtd.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
       vtd.storageMode = MTLStorageModeShared;
-      @try { G.placeholder_tex3d = [G.device newTextureWithDescriptor:vtd]; }
+      @try { G.placeholder_tex3d = [dev480 newTextureWithDescriptor:vtd]; }
       @catch (NSException *e) { G.placeholder_tex3d = nil; } }
     { /* Phase77 ms/cube/array placeholders (4x4, zero). */
       MTLTextureDescriptor *md = [[MTLTextureDescriptor alloc] init];
@@ -9899,7 +9904,7 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
       md.arrayLength = 1; md.sampleCount = 4;
       md.usage = MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget;
       md.storageMode = MTLStorageModePrivate;
-      @try { G.placeholder_ms_tex = [G.device newTextureWithDescriptor:md]; }
+      @try { G.placeholder_ms_tex = [dev480 newTextureWithDescriptor:md]; }
       @catch (NSException *e) { G.placeholder_ms_tex = nil; }
       MTLTextureDescriptor *cd = [[MTLTextureDescriptor alloc] init];
       cd.textureType = MTLTextureTypeCube;
@@ -9908,7 +9913,7 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
       cd.arrayLength = 1; cd.sampleCount = 1;
       cd.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
       cd.storageMode = MTLStorageModeShared;
-      @try { G.placeholder_cube_tex = [G.device newTextureWithDescriptor:cd]; }
+      @try { G.placeholder_cube_tex = [dev480 newTextureWithDescriptor:cd]; }
       @catch (NSException *e) { G.placeholder_cube_tex = nil; }
       MTLTextureDescriptor *ad2 = [[MTLTextureDescriptor alloc] init];
       ad2.textureType = MTLTextureType2DArray;
@@ -9917,7 +9922,7 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
       ad2.arrayLength = 1; ad2.sampleCount = 1;
       ad2.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
       ad2.storageMode = MTLStorageModeShared;
-      @try { G.placeholder_array_tex = [G.device newTextureWithDescriptor:ad2]; }
+      @try { G.placeholder_array_tex = [dev480 newTextureWithDescriptor:ad2]; }
       @catch (NSException *e) { G.placeholder_array_tex = nil; } }
     std::vector<uint32_t> dw = {1,1,2,0,0xff,0xff,1,1,1,8,1,1,1,8};
     G.default_depth = make_depth_state(dw);
@@ -9929,7 +9934,7 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
           width:1 height:1 mipmapped:NO];
       dtd.usage = MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget;
       dtd.storageMode = MTLStorageModePrivate;
-      @try { G.placeholder_depth_tex = [G.device newTextureWithDescriptor:dtd]; }
+      @try { G.placeholder_depth_tex = [dev480 newTextureWithDescriptor:dtd]; }
       @catch (NSException *e) { G.placeholder_depth_tex = nil; }
       MTLSamplerDescriptor *csd = [[MTLSamplerDescriptor alloc] init];
       csd.minFilter = MTLSamplerMinMagFilterLinear;
@@ -9939,34 +9944,36 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
       csd.tAddressMode = MTLSamplerAddressModeClampToEdge;
       csd.compareFunction = MTLCompareFunctionLessEqual;
       @try { G.placeholder_cmp_sampler =
-                 [G.device newSamplerStateWithDescriptor:csd]; }
+                 [dev480 newSamplerStateWithDescriptor:csd]; }
       @catch (NSException *e) { G.placeholder_cmp_sampler = nil; } }
     if (!G.archive_path.empty()) {
         if (@available(iOS 14.0, macOS 11.0, *)) {
             MTLBinaryArchiveDescriptor *ad = [[MTLBinaryArchiveDescriptor alloc] init];
             NSString *path = [NSString stringWithUTF8String:G.archive_path.c_str()];
-            if ([[NSFileManager defaultManager] fileExistsAtPath:path])
+            NSFileManager *fm480 = [NSFileManager defaultManager]; /*480*/
+            if ([fm480 fileExistsAtPath:path])
                 ad.url = [NSURL fileURLWithPath:path];
             NSError *err = nil;
-            G.archive = [G.device newBinaryArchiveWithDescriptor:ad error:&err];
+            G.archive = [dev480 newBinaryArchiveWithDescriptor:ad error:&err];
             if (!G.archive) { ac4_bake_log("binary archive failed err=%s",err?err.localizedDescription.UTF8String:"?");
-                [[NSFileManager defaultManager] removeItemAtPath:path error:nil];
+                [fm480 removeItemAtPath:path error:nil];
                 ad.url=nil; err=nil;
-                @try { G.archive=[G.device newBinaryArchiveWithDescriptor:ad error:&err]; } @catch(NSException*e){ G.archive=nil; }
+                @try { G.archive=[dev480 newBinaryArchiveWithDescriptor:ad error:&err]; } @catch(NSException*e){ G.archive=nil; }
                 logf_throttled("binary archive load failed; fresh archive"); }
             /* Round10 archive size model: log bytes at load so
              * serialize cost (whole-file write) is judgeable. */
-            G.stats.archive_bytes = [[NSFileManager defaultManager]
-                attributesOfItemAtPath:path error:nil].fileSize;
-            if (!G.stats.archive_bytes) G.archive_dirty.store(1);
+            uint64_t archbytes480 = [fm480
+                attributesOfItemAtPath:path error:nil].fileSize; /*480*/
+            G.stats.archive_bytes = archbytes480;
+            if (!archbytes480) G.archive_dirty.store(1);
             ac4_bake_log("binary archive bytes=%llu",
-                (unsigned long long)G.stats.archive_bytes);
+                (unsigned long long)archbytes480);
         }
     }
     G.inited = true;
     fprintf(stderr, "[ac4-metal] init device=%s ring=%uMBx3 pipelines<=%u "
             "ph_buf=%d ph_tex=%d ph_depth=%d ph_cmp=%d\n",
-            G.device.name.UTF8String, G.ring_seg_bytes >> 20, G.cfg.max_live_pipelines,
+            dev480.name.UTF8String, ringseg480 >> 20, maxlive480, /*480*/
             G.placeholder_buf?1:0, G.placeholder_tex?1:0,
             G.placeholder_depth_tex?1:0, G.placeholder_cmp_sampler?1:0);
     return 0;
@@ -10023,15 +10030,16 @@ void ac4_metal_set_drawable_source(void *cametal_layer) {
          * the modelled spare (+~3MB at 1152x648). */
         layer471.maximumDrawableCount = 3;
         layer471.allowsNextDrawableTimeout = YES;
-        if (G.device) layer471.device = G.device;
+        auto dev480 = G.device; if (dev480) layer471.device = dev480; /*480*/
         if (!layer471.pixelFormat) layer471.pixelFormat = MTLPixelFormatBGRA8Unorm;
     }
 }
 void ac4_metal_set_background(int background) {
-    int was = G.background.exchange(background ? 1 : 0);
-    if (was != (background ? 1 : 0))
+    int bg480 = background ? 1 : 0; /*480: was x3*/
+    int was = G.background.exchange(bg480);
+    if (was != bg480)
         fprintf(stderr, "[ac4-metal] background=%d presents=%llu\n",
-                background ? 1 : 0,
+                bg480,
                 (unsigned long long)G.stats.presents);
     /* Phase 61: flag only, never AC4_LOCK from the main thread.
      * Guest present holds the lock across nextDrawable; main
@@ -12059,37 +12067,39 @@ void ac4_metal_ctx_flush(Ac4MetalHandle ctx) {
 void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list) {
     AC4_LOCK();
     Ctx *c = find_ctx_raw(ctx); /* phase433 */
-    G.stats.def_finish++;
-    if (!c->deferred) {
+    auto &st480 = G.stats; /*480*/
+    st480.def_finish++;
+    bool def480 = c->deferred;
+    if (!def480) {
         /* Round20: Finish on the immediate context is invalid
          * in D3D11; was: stored the (empty) log and RESET the
          * immediate context state, losing every binding.
          * Count it, store an empty list, keep state. */
-        G.stats.def_finish_immediate++;
-        G.stats.def_finish_empty++;
+        st480.def_finish_immediate++;
+        st480.def_finish_empty++;
         G.lists[list] = std::make_shared<std::vector<Cmd>>();
         return;
     }
     size_t logn474 = c->log.size(); /* phase474 */
-    if (!logn474) G.stats.def_finish_empty++;
-    if (logn474 > G.stats.def_list_max_cmds)
-        G.stats.def_list_max_cmds = logn474;
+    if (!logn474) st480.def_finish_empty++;
+    if (logn474 > st480.def_list_max_cmds)
+        st480.def_list_max_cmds = logn474;
     G.lists[list] = std::make_shared<std::vector<Cmd>>(
         std::move(c->log));
-    bool def = c->deferred;
     *c = Ctx{}; /* D3D11: deferred context resets after Finish */
-    c->deferred = def;
+    c->deferred = def480; /*480*/
 }
 void ac4_metal_ctx_execute_command_list_restore(Ac4MetalHandle ctx,
     Ac4MetalHandle list, int restore_state) {
     AC4_LOCK();
-    if (restore_state) G.stats.def_restore++;
+    auto &st480 = G.stats; /*480*/
+    if (restore_state) st480.def_restore++;
     Ctx *c = find_ctx_raw(ctx); /* phase433 */
     if (c->deferred) {
         /* Round20: ExecuteCommandList is immediate-only in
          * D3D11; was: replayed with encode=true on the
          * deferred context, encoding at record time. */
-        G.stats.def_execute_on_deferred++;
+        st480.def_execute_on_deferred++;
         return;
     }
     auto it = G.lists.find(list);
@@ -12097,25 +12107,30 @@ void ac4_metal_ctx_execute_command_list_restore(Ac4MetalHandle ctx,
     auto cmds474 = it != G.lists.end() ? it->second
         : decltype(it->second){};
     if (!cmds474) {
-        G.stats.def_execute_unknown++;
+        if (ac4_metal_initcmd_local_nocopy(0))
+            st480.initcmd_local_nocopy++;
+        else st480.initcmd_local_miss++;
+        st480.def_execute_unknown++;
         logf_throttled("execute unknown command list", list);
         return;
     }
+    if (ac4_metal_initcmd_local_nocopy(1))
+        st480.initcmd_local_nocopy++;
+    else st480.initcmd_local_miss++;
     /* Round20: shared list, no deep copy. Replay never
      * re-enters guest code, and the shared_ptr keeps the
      * list alive if replay releases its handle. */
-    auto cmds = cmds474;
-    Ctx saved;
+    Ctx saved; /*480: cmds474 used directly, no copy*/
     std::vector<Cmd> saved_log;
     if (restore_state) {
         saved_log = std::move(c->log); /* avoid log deep copy */
         saved = *c;
     }
-    for (const Cmd &cmd : *cmds) {
-        replay(*c, cmd, true); G.stats.commands++;
-        G.stats.def_replay_cmds++;
+    for (const Cmd &cmd : *cmds474) {
+        replay(*c, cmd, true); st480.commands++;
+        st480.def_replay_cmds++;
     }
-    G.stats.deferred_executed++;
+    st480.deferred_executed++;
     if (restore_state) {
         *c = saved; c->log = std::move(saved_log);
     }
