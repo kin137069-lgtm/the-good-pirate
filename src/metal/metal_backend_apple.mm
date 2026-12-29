@@ -10572,27 +10572,29 @@ uint64_t ac4_metal_pipeline_key_hash(const Ac4PipelineKey *k) {
 int ac4_metal_is_apple(void) { return 1; }
 
 int ac4_metal_init(const Ac4MetalConfig *cfg) {
-    auto &st523 = G.stats; /* phase523 */
+    auto &g568 = G; /* phase568: refs once */
+    if (ac4_metal_initshuthot_local_nocopy(cfg != nullptr)) g568.stats.initshuthot_local_nocopy++; else g568.stats.initshuthot_local_miss++;
+    auto &st523 = g568.stats; /* phase523 */
     AC4_LOCK();
-    if (G.inited) return 0;
-    G.cfg = cfg ? *cfg : Ac4MetalConfig{};
-    uint32_t maxlive480 = G.cfg.max_live_pipelines; /*480*/
-    if (!maxlive480) maxlive480 = G.cfg.max_live_pipelines = 4096;
+    if (g568.inited) return 0;
+    g568.cfg = cfg ? *cfg : Ac4MetalConfig{};
+    uint32_t maxlive480 = g568.cfg.max_live_pipelines; /*480*/
+    if (!maxlive480) maxlive480 = g568.cfg.max_live_pipelines = 4096;
     st523.pipe_cap = maxlive480;
-    uint32_t cbring480 = G.cfg.cb_ring_mb;
-    if (!cbring480) cbring480 = G.cfg.cb_ring_mb = 32;
-    G.archive_path = G.cfg.archive_path ? G.cfg.archive_path : "";
-    G.msl_dir = G.cfg.msl_dir ? G.cfg.msl_dir : "";
-    G.recipes_seed_path = G.cfg.recipes_seed_path
-        ? G.cfg.recipes_seed_path : ""; /* phase88 */
+    uint32_t cbring480 = g568.cfg.cb_ring_mb;
+    if (!cbring480) cbring480 = g568.cfg.cb_ring_mb = 32;
+    g568.archive_path = g568.cfg.archive_path ? g568.cfg.archive_path : "";
+    g568.msl_dir = g568.cfg.msl_dir ? g568.cfg.msl_dir : "";
+    g568.recipes_seed_path = g568.cfg.recipes_seed_path
+        ? g568.cfg.recipes_seed_path : ""; /* phase88 */
     auto dev480 = MTLCreateSystemDefaultDevice(); /*480*/
-    G.device = dev480;
+    g568.device = dev480;
     if (!dev480) { ac4_bake_log("Metal device nil"); fprintf(stderr, "[ac4-metal] no Metal device\n"); return -1; }
-    G.queue = [dev480 newCommandQueue];
-    if (!G.queue) return -1;
-    for (int i = 0; i < 3; i++) G.ring_inflight[i].store(0);
+    g568.queue = [dev480 newCommandQueue];
+    if (!g568.queue) return -1;
+    for (int i = 0; i < 3; i++) g568.ring_inflight[i].store(0);
     uint32_t ringseg480 = std::max(1u, cbring480 / 3) * 1024u * 1024u;
-    G.ring_seg_bytes = ringseg480; /*480*/
+    g568.ring_seg_bytes = ringseg480; /*480*/
     for (int i = 0; i < 3; i++)
         /* phase114: ring slices are manually lifetime-tracked
          * (segment rotation + ring_inflight + completion
@@ -10601,7 +10603,7 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
          * touches a segment behind prior CBs (1.12 scene CB
          * gpu 3.8-7.1s, binds~10k, maps_pf3102). Untracked:
          * manual tracking is the guard, exact prior slices. */
-        G.ring[i] = [dev480 newBufferWithLength:ringseg480
+        g568.ring[i] = [dev480 newBufferWithLength:ringseg480
             options:MTLResourceStorageModeShared |
                     MTLResourceHazardTrackingModeUntracked];
     /* Phase 74: 64KB placeholder = 4096 float4. CS rain/fog
@@ -10612,15 +10614,15 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
      * zero guard absorbs those indices; real binds overwrite. */
     auto phbuf480 = [dev480 newBufferWithLength:(16u<<20)
         options:MTLResourceStorageModeShared]; /*480*/
-    G.placeholder_buf = phbuf480;
+    g568.placeholder_buf = phbuf480;
     if (phbuf480) memset(phbuf480.contents, 0, 16u<<20);
     { MTLTextureDescriptor *ptd = [MTLTextureDescriptor
           texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
           width:512 height:512 mipmapped:NO];
       ptd.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
       ptd.storageMode = MTLStorageModeShared;
-      @try { G.placeholder_tex = [dev480 newTextureWithDescriptor:ptd]; }
-      @catch (NSException *e) { G.placeholder_tex = nil; }
+      @try { g568.placeholder_tex = [dev480 newTextureWithDescriptor:ptd]; }
+      @catch (NSException *e) { g568.placeholder_tex = nil; }
       /* zero-filled by allocation; no replaceRegion needed */ }
     { /* Phase 76: 3D placeholder sized to the fog volume grid
        * (160x96x128 dispatch extent in 0.74 log) so unbound/wrong-
@@ -10632,8 +10634,8 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
       vtd.mipmapLevelCount = 1; vtd.arrayLength = 1; vtd.sampleCount = 1;
       vtd.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
       vtd.storageMode = MTLStorageModeShared;
-      @try { G.placeholder_tex3d = [dev480 newTextureWithDescriptor:vtd]; }
-      @catch (NSException *e) { G.placeholder_tex3d = nil; } }
+      @try { g568.placeholder_tex3d = [dev480 newTextureWithDescriptor:vtd]; }
+      @catch (NSException *e) { g568.placeholder_tex3d = nil; } }
     { /* Phase77 ms/cube/array placeholders (4x4, zero). */
       MTLTextureDescriptor *md = [[MTLTextureDescriptor alloc] init];
       md.textureType = MTLTextureType2DMultisample;
@@ -10642,8 +10644,8 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
       md.arrayLength = 1; md.sampleCount = 4;
       md.usage = MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget;
       md.storageMode = MTLStorageModePrivate;
-      @try { G.placeholder_ms_tex = [dev480 newTextureWithDescriptor:md]; }
-      @catch (NSException *e) { G.placeholder_ms_tex = nil; }
+      @try { g568.placeholder_ms_tex = [dev480 newTextureWithDescriptor:md]; }
+      @catch (NSException *e) { g568.placeholder_ms_tex = nil; }
       MTLTextureDescriptor *cd = [[MTLTextureDescriptor alloc] init];
       cd.textureType = MTLTextureTypeCube;
       cd.pixelFormat = MTLPixelFormatBGRA8Unorm;
@@ -10651,8 +10653,8 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
       cd.arrayLength = 1; cd.sampleCount = 1;
       cd.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
       cd.storageMode = MTLStorageModeShared;
-      @try { G.placeholder_cube_tex = [dev480 newTextureWithDescriptor:cd]; }
-      @catch (NSException *e) { G.placeholder_cube_tex = nil; }
+      @try { g568.placeholder_cube_tex = [dev480 newTextureWithDescriptor:cd]; }
+      @catch (NSException *e) { g568.placeholder_cube_tex = nil; }
       MTLTextureDescriptor *ad2 = [[MTLTextureDescriptor alloc] init];
       ad2.textureType = MTLTextureType2DArray;
       ad2.pixelFormat = MTLPixelFormatBGRA8Unorm;
@@ -10660,20 +10662,20 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
       ad2.arrayLength = 1; ad2.sampleCount = 1;
       ad2.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
       ad2.storageMode = MTLStorageModeShared;
-      @try { G.placeholder_array_tex = [dev480 newTextureWithDescriptor:ad2]; }
-      @catch (NSException *e) { G.placeholder_array_tex = nil; } }
+      @try { g568.placeholder_array_tex = [dev480 newTextureWithDescriptor:ad2]; }
+      @catch (NSException *e) { g568.placeholder_array_tex = nil; } }
     std::vector<uint32_t> dw = {1,1,2,0,0xff,0xff,1,1,1,8,1,1,1,8};
-    G.default_depth = make_depth_state(dw);
+    g568.default_depth = make_depth_state(dw);
     std::vector<uint32_t> sw = {0x15,3,3,3,0,1,2,0,0,0,0,0,0x7f7fffff};
-    G.default_sampler = make_sampler_state(sw);
+    g568.default_sampler = make_sampler_state(sw);
     { /* Phase 63 class-correct placeholders (see load_shader_function) */
       MTLTextureDescriptor *dtd = [MTLTextureDescriptor
           texture2DDescriptorWithPixelFormat:(MTLPixelFormat)AC4_MTL_DEPTH32_FLOAT
           width:1 height:1 mipmapped:NO];
       dtd.usage = MTLTextureUsageShaderRead | MTLTextureUsageRenderTarget;
       dtd.storageMode = MTLStorageModePrivate;
-      @try { G.placeholder_depth_tex = [dev480 newTextureWithDescriptor:dtd]; }
-      @catch (NSException *e) { G.placeholder_depth_tex = nil; }
+      @try { g568.placeholder_depth_tex = [dev480 newTextureWithDescriptor:dtd]; }
+      @catch (NSException *e) { g568.placeholder_depth_tex = nil; }
       MTLSamplerDescriptor *csd = [[MTLSamplerDescriptor alloc] init];
       csd.minFilter = MTLSamplerMinMagFilterLinear;
       csd.magFilter = MTLSamplerMinMagFilterLinear;
@@ -10681,75 +10683,77 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
       csd.sAddressMode = MTLSamplerAddressModeClampToEdge;
       csd.tAddressMode = MTLSamplerAddressModeClampToEdge;
       csd.compareFunction = MTLCompareFunctionLessEqual;
-      @try { G.placeholder_cmp_sampler =
+      @try { g568.placeholder_cmp_sampler =
                  [dev480 newSamplerStateWithDescriptor:csd]; }
-      @catch (NSException *e) { G.placeholder_cmp_sampler = nil; } }
-    if (!G.archive_path.empty()) {
+      @catch (NSException *e) { g568.placeholder_cmp_sampler = nil; } }
+    if (!g568.archive_path.empty()) {
         if (@available(iOS 14.0, macOS 11.0, *)) {
             MTLBinaryArchiveDescriptor *ad = [[MTLBinaryArchiveDescriptor alloc] init];
-            NSString *path = [NSString stringWithUTF8String:G.archive_path.c_str()];
+            NSString *path = [NSString stringWithUTF8String:g568.archive_path.c_str()];
             NSFileManager *fm480 = [NSFileManager defaultManager]; /*480*/
             if ([fm480 fileExistsAtPath:path])
                 ad.url = [NSURL fileURLWithPath:path];
             NSError *err = nil;
-            G.archive = [dev480 newBinaryArchiveWithDescriptor:ad error:&err];
-            if (!G.archive) { ac4_bake_log("binary archive failed err=%s",err?err.localizedDescription.UTF8String:"?");
+            g568.archive = [dev480 newBinaryArchiveWithDescriptor:ad error:&err];
+            if (!g568.archive) { ac4_bake_log("binary archive failed err=%s",err?err.localizedDescription.UTF8String:"?");
                 [fm480 removeItemAtPath:path error:nil];
                 ad.url=nil; err=nil;
-                @try { G.archive=[dev480 newBinaryArchiveWithDescriptor:ad error:&err]; } @catch(NSException*e){ G.archive=nil; }
+                @try { g568.archive=[dev480 newBinaryArchiveWithDescriptor:ad error:&err]; } @catch(NSException*e){ g568.archive=nil; }
                 logf_throttled("binary archive load failed; fresh archive"); }
             /* Round10 archive size model: log bytes at load so
              * serialize cost (whole-file write) is judgeable. */
             uint64_t archbytes480 = [fm480
                 attributesOfItemAtPath:path error:nil].fileSize; /*480*/
             st523.archive_bytes = archbytes480;
-            if (!archbytes480) G.archive_dirty.store(1);
+            if (!archbytes480) g568.archive_dirty.store(1);
             ac4_bake_log("binary archive bytes=%llu",
                 (unsigned long long)archbytes480);
         }
     }
-    G.inited = true;
+    g568.inited = true;
     fprintf(stderr, "[ac4-metal] init device=%s ring=%uMBx3 pipelines<=%u "
             "ph_buf=%d ph_tex=%d ph_depth=%d ph_cmp=%d\n",
             dev480.name.UTF8String, ringseg480 >> 20, maxlive480, /*480*/
-            G.placeholder_buf?1:0, G.placeholder_tex?1:0,
-            G.placeholder_depth_tex?1:0, G.placeholder_cmp_sampler?1:0);
+            g568.placeholder_buf?1:0, g568.placeholder_tex?1:0,
+            g568.placeholder_depth_tex?1:0, g568.placeholder_cmp_sampler?1:0);
     return 0;
 }
 void ac4_metal_shutdown(void) {
+    auto &g568 = G; /* phase568: refs once */
+    if (ac4_metal_initshuthot_local_nocopy(1)) g568.stats.initshuthot_local_nocopy++; else g568.stats.initshuthot_local_miss++;
     AC4_LOCK();
-    if (!G.inited) return;
+    if (!g568.inited) return;
     commit_cb(true);
     archive_serialize();
-    G.res.clear(); G.ctxs.clear(); G.lists.clear(); G.pipelines.clear();
-    G.pso_plan_valid = false; G.pso_plan_pso = nil; /* phase384 */
-    G.guard_plan_valid = false; /* phase385 */
-    G.eff_plan_valid = false; /* phase387 */
-    for (int i = 0; i < 8; i++) G.eff_plan_tex[i] = nil;
-    G.eff_plan_ds_tex = nil;
-    G.cs_plan_valid = false; /* phase388 */
-    G.cstail_valid = false; /* phase389 */
-    G.clr_scan_valid = false; /* phase390 */
-    G.cs_clr_scan_valid = false; /* phase393 */
-    G.vbmin_plan_valid = false; /* phase395 */
-    G.eff_clr_valid = false; /* phase397 */
-    G.hz_valid = false; /* phase401 */
-    G.scene_verdict_valid = false; /* phase417 */
+    g568.res.clear(); g568.ctxs.clear(); g568.lists.clear(); g568.pipelines.clear();
+    g568.pso_plan_valid = false; g568.pso_plan_pso = nil; /* phase384 */
+    g568.guard_plan_valid = false; /* phase385 */
+    g568.eff_plan_valid = false; /* phase387 */
+    for (int i = 0; i < 8; i++) g568.eff_plan_tex[i] = nil;
+    g568.eff_plan_ds_tex = nil;
+    g568.cs_plan_valid = false; /* phase388 */
+    g568.cstail_valid = false; /* phase389 */
+    g568.clr_scan_valid = false; /* phase390 */
+    g568.cs_clr_scan_valid = false; /* phase393 */
+    g568.vbmin_plan_valid = false; /* phase395 */
+    g568.eff_clr_valid = false; /* phase397 */
+    g568.hz_valid = false; /* phase401 */
+    g568.scene_verdict_valid = false; /* phase417 */
     for (int i = 0; i < 14; i++)
-        G.cs_plan_cb_buf[i] = G.cs_plan_cb_note[i] = nil;
+        g568.cs_plan_cb_buf[i] = g568.cs_plan_cb_note[i] = nil;
     for (int i = 0; i < 31; i++)
-        G.cs_plan_srv_tex[i] = nil, G.cs_plan_srv_buf[i] = nil;
+        g568.cs_plan_srv_tex[i] = nil, g568.cs_plan_srv_buf[i] = nil;
     for (int i = 0; i < 15; i++)
-        G.cs_plan_uav_tex[i] = nil, G.cs_plan_uav_buf[i] = nil;
+        g568.cs_plan_uav_tex[i] = nil, g568.cs_plan_uav_buf[i] = nil;
     for (int i = 0; i < 16; i++)
-        G.cs_plan_samp_state[i] = nil;
-    G.state_cache.clear(); /* round20 */
-    G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;
-    G.ib_cache_guest_len = 0; /* phase126 */
+        g568.cs_plan_samp_state[i] = nil;
+    g568.state_cache.clear(); /* round20 */
+    g568.ib_cache_h = 0; g568.ib_cache_res = 0; g568.ib_cache_buf = nil;
+    g568.ib_cache_guest_len = 0; /* phase126 */
     find_ctx_cache_clear();
-    G.fn_by_fnv.clear(); G.archive = nil; G.layer = nil;
-    for (int i = 0; i < 3; i++) G.ring[i] = nil;
-    G.queue = nil; G.device = nil; G.inited = false;
+    g568.fn_by_fnv.clear(); g568.archive = nil; g568.layer = nil;
+    for (int i = 0; i < 3; i++) g568.ring[i] = nil;
+    g568.queue = nil; g568.device = nil; g568.inited = false;
 }
 void ac4_metal_set_drawable_source(void *cametal_layer) {
     AC4_LOCK();

@@ -1731,3 +1731,6 @@ HARDER batch, NO IPA: present-ex + create-buffer remaining present/buffer hot lo
 
 ## Phase 567 local status (2026-12-29)
 HARDER batch, NO IPA: res/ctx lookup + clear-key/any-clear remaining hot locals, counter reslookuphotnc part2g. No pass removed/merged/skipped, phase229/368-566 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase567_local.md.
+
+## Phase 568 local status (2026-12-29)
+HARDER batch, NO IPA: init + shutdown remaining cfg/res/plan hot locals, counter initshuthot part2g. No pass removed/merged/skipped, phase229/368-567 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase568_local.md.

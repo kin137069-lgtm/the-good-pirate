@@ -3075,3 +3075,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 567 local (2026-12-29) - HARDER res/ctx lookup + clear-key/any-clear remaining hot locals, NO IPA
 - find_res/find_res_raw/note_res_replace/clr_key_entry449/any_clear_for_res/find_ctx_raw/tex_of/buf_of per lookup G.* x37 re-walks -> local g567 ref once per fn, no handler/lambda capture, order unchanged, identical verdicts/order, counter reslookuphotnc part2g 116->118. No pass removed/merged/skipped, phase229/368-566 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase567_local.md.
+
+## Phase 568 local (2026-12-29) - HARDER init + shutdown remaining cfg/res/plan hot locals, NO IPA
+- ac4_metal_init/ac4_metal_shutdown per init/shutdown remaining G.* x89 re-walks -> local g568 ref once per fn, handler lines excluded where present. Identical verdicts/order, counter initshuthot part2g 118->120. No pass removed/merged/skipped, phase229/368-567 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase568_local.md.
