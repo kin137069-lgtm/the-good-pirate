@@ -1841,6 +1841,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase527: ctxhot locals */
                                                               uint64_t ctxhot_local_nocopy,
                                                                        ctxhot_local_miss;
+                                                              /* phase528: updwalkhot locals */
+                                                              uint64_t updwalkhot_local_nocopy,
+                                                                       updwalkhot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6966,6 +6969,11 @@ static inline int ac4_metal_shaderhot_local_nocopy(
 /* phase527 HARDER ctx draw/setter/flush + create-tex/shader hot locals: G.stats x26 re-walks -> st527 ref once per fn, no handler capture.
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_ctxhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase528 HARDER upd/tex-buf/buf-len walk + encode-timer hot locals: G.stats x8 re-walks -> st528 ref once per fn, no handler capture.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_updwalkhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

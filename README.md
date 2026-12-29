@@ -1605,3 +1605,6 @@ HARDER batch, NO IPA: shader compile/function/archive hot locals, counter shader
 
 ## Phase 527 local status (2026-12-29)
 HARDER batch, NO IPA: ctx draw/setter/flush + create-tex/shader hot locals, counter ctxhotnc part2f. No pass removed/merged/skipped, phase229/368-526 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase527_local.md.
+
+## Phase 528 local status (2026-12-29)
+HARDER batch, NO IPA: upd/tex-buf/buf-len walk + encode-timer hot locals, counter updwalkhotnc part2f. No pass removed/merged/skipped, phase229/368-527 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase528_local.md.

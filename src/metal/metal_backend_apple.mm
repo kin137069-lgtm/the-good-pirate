@@ -1318,11 +1318,15 @@ id<MTLTexture> tex_of_raw(Res *r) {
 struct UpdRes { id<MTLTexture> tex; id<MTLBuffer> buf;
                 Res *owner; };
 UpdRes upd_res_of(Ac4MetalHandle h) {
+    auto &st528 = G.stats; /* phase528 */
+    if (ac4_metal_updwalkhot_local_nocopy(h != 0))
+        st528.updwalkhot_local_nocopy++;
+    else st528.updwalkhot_local_miss++;
     UpdRes out{nil, nil, nullptr};
     Res *r = find_res_raw(h);
     if (!ac4_metal_upd_res_nocopy(r != nullptr)) {
-        G.stats.upd_res_miss++; return out; }
-    G.stats.upd_res_nocopy++;
+        st528.upd_res_miss++; return out; }
+    st528.upd_res_nocopy++;
     uint64_t buf_levels = 0, tex_levels = 0;
     Res *tex_owner = nullptr; bool tex_done = false;
     Res *cur = r;
@@ -1343,7 +1347,7 @@ UpdRes upd_res_of(Ac4MetalHandle h) {
     }
     if (cur) out.buf = cur->buf;
     out.owner = out.buf ? cur : tex_owner;
-    G.stats.res_raw_owner += buf_levels +
+    st528.res_raw_owner += buf_levels +
         (out.buf ? 0 : tex_levels);
     return out;
 }
@@ -1514,6 +1518,7 @@ struct TbRaw447 { id<MTLTexture> t; id<MTLBuffer> b;
  * buf_view_offset when b non-nil and mode != 2. */
 TbRaw447 tex_buf_raw447(Ac4MetalHandle h, int mode,
                         bool want_buf) {
+    auto &st528 = G.stats; /* phase528 */
     TbRaw447 out{nil, nil, 0, nullptr, nullptr};
     Res *r = find_res_raw(h); tb_count447(r);
     out.ur = r;
@@ -1521,7 +1526,7 @@ TbRaw447 tex_buf_raw447(Ac4MetalHandle h, int mode,
     Res *cur = r;
     if (mode != 2) {
         while (cur) {
-            G.stats.res_raw_nocopy++;
+            st528.res_raw_nocopy++;
             if (cur->kind == RK_VIEW && cur->tex) {
                 out.t = cur->tex; break; }
             if (cur->kind != RK_VIEW) {
@@ -1534,7 +1539,7 @@ TbRaw447 tex_buf_raw447(Ac4MetalHandle h, int mode,
     if (do_buf) {
         cur = r;
         while (cur) {
-            G.stats.res_raw_nocopy++;
+            st528.res_raw_nocopy++;
             if (cur->kind != RK_VIEW) {
                 out.leaf = cur; out.b = cur->buf; break; }
             cur = find_res_raw(cur->resource);
@@ -1566,6 +1571,7 @@ struct BufLen447 { id<MTLBuffer> b; uint32_t len;
     uint32_t num, stride, first; uint64_t guest;
     NSUInteger off; Res *ur; };
 BufLen447 buf_len_raw447(Ac4MetalHandle h) {
+    auto &st528 = G.stats; /* phase528 */
     BufLen447 out{nil, 0, 0, 0, 0, 0, 0, nullptr};
     TbRaw447 tb = tex_buf_raw447(h, 2, true);
     out.b = tb.b; out.ur = tb.ur;
@@ -1600,7 +1606,7 @@ BufLen447 buf_len_raw447(Ac4MetalHandle h) {
         (uint64_t)out.len <
             (out.guest > out.off
                  ? out.guest - out.off : 0))
-        G.stats.cs_lens_view_clamp++;
+        st528.cs_lens_view_clamp++;
     return out;
 }
 bool is_depth_fmt(uint32_t fmt) {
@@ -6987,9 +6993,10 @@ struct EncodeTimer113 { /* phase114: 1.12 encode_calls_pf874
     EncodeTimer113() { static std::atomic<uint64_t> seq{0};
         on = (seq.fetch_add(1) & 31) == 0;
         if (on) t0 = mono_us_now(); }
-    ~EncodeTimer113() { if (on) {
-        G.stats.log113_encode_us += (mono_us_now() - t0) * 32;
-        G.stats.log113_encode_calls += 32; } } };
+    ~EncodeTimer113() { auto &st528 = G.stats; /* phase528 */
+        if (on) {
+        st528.log113_encode_us += (mono_us_now() - t0) * 32;
+        st528.log113_encode_calls += 32; } } };
 void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                uint32_t start_instance, bool indexed, uint32_t indices,
                uint32_t start_index, int32_t base_vertex) {
