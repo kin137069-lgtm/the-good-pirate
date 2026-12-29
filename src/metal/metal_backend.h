@@ -1667,6 +1667,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase470: ensure locals */
                  uint64_t ensure_local_nocopy,
                           ensure_local_miss;
+                 /* phase471: swap locals */
+                 uint64_t swap_local_nocopy,
+                          swap_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6477,6 +6480,12 @@ static inline int ac4_metal_commitcb_local_nocopy(
  * note_op op_n/op_head 2-3x, ensure_cb G.cb/G.queue re-reads, ensure_blit G.benc 5x, recover G.device 2x
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_ensure_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase471 HARDER swapchain/alias locals:
+ * create_swapchain d->width/height 3x each, r->mtl_format 4x, G.layer 3x; resize/resize2 r->kind 3x; set_drawable_source G.layer 6x.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_swap_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

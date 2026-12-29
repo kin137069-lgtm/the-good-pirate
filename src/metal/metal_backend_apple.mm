@@ -9993,8 +9993,10 @@ void ac4_metal_shutdown(void) {
 }
 void ac4_metal_set_drawable_source(void *cametal_layer) {
     AC4_LOCK();
-    G.layer = (__bridge CAMetalLayer *)cametal_layer;
-    if (G.layer) {
+    CAMetalLayer *layer471 =
+        (__bridge CAMetalLayer *)cametal_layer; /*471*/
+    G.layer = layer471;
+    if (layer471) {
         /* Phase 58 present lifetime: 2 drawables max and a timeout
          * so nextDrawable can never park the guest thread forever
          * when the GPU/compositor stalls (crash-after-presents
@@ -10004,10 +10006,10 @@ void ac4_metal_set_drawable_source(void *cametal_layer) {
          * so 2 queued blits + compositor hold could block
          * nextDrawable (timeout) holding g_mu. Pool 3 restores
          * the modelled spare (+~3MB at 1152x648). */
-        G.layer.maximumDrawableCount = 3;
-        G.layer.allowsNextDrawableTimeout = YES;
-        if (G.device) G.layer.device = G.device;
-        if (!G.layer.pixelFormat) G.layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
+        layer471.maximumDrawableCount = 3;
+        layer471.allowsNextDrawableTimeout = YES;
+        if (G.device) layer471.device = G.device;
+        if (!layer471.pixelFormat) layer471.pixelFormat = MTLPixelFormatBGRA8Unorm;
     }
 }
 void ac4_metal_set_background(int background) {
@@ -10026,14 +10028,18 @@ void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d) {
     AC4_LOCK(); if (!G.inited || !d) return;
     auto r = std::make_shared<Res>(); r->kind = RK_SWAP; r->sdesc = *d;
     int astc = 0;
-    r->mtl_format = ac4_metal_format_map(d->format, &astc);
-    if (!r->mtl_format) r->mtl_format = AC4_MTL_BGRA8_UNORM;
-    uint32_t w = std::min(4096u, std::max(1u, d->width));
-    uint32_t ht = std::min(4096u, std::max(1u, d->height));
-    if (w != d->width || ht != d->height)
-        logf_throttled("swapchain size clamped", d->width, d->height);
+    /* phase471: d->width/height 3x each and
+     * r->mtl_format 4x -> locals once. */
+    uint32_t dw471 = d->width, dh471 = d->height;
+    uint32_t fmt471 = ac4_metal_format_map(d->format, &astc);
+    if (!fmt471) fmt471 = AC4_MTL_BGRA8_UNORM;
+    r->mtl_format = fmt471;
+    uint32_t w = std::min(4096u, std::max(1u, dw471));
+    uint32_t ht = std::min(4096u, std::max(1u, dh471));
+    if (w != dw471 || ht != dh471)
+        logf_throttled("swapchain size clamped", dw471, dh471);
     MTLTextureDescriptor *td = [MTLTextureDescriptor
-        texture2DDescriptorWithPixelFormat:(MTLPixelFormat)r->mtl_format
+        texture2DDescriptorWithPixelFormat:(MTLPixelFormat)fmt471
         width:w height:ht mipmapped:NO];
     td.textureType = MTLTextureType2D; td.sampleCount = 1;
     td.mipmapLevelCount = 1; td.arrayLength = 1;
@@ -10045,9 +10051,13 @@ void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d) {
                 e.reason ? e.reason.UTF8String : "?");
         r->tex = nil;
     }
-    if (G.layer) {
-        G.layer.pixelFormat = (MTLPixelFormat)r->mtl_format;
-        G.layer.drawableSize = CGSizeMake(w, ht);
+    CAMetalLayer *layer471 = G.layer; /* phase471 */
+    if (ac4_metal_swap_local_nocopy(layer471 != nil))
+        G.stats.swap_local_nocopy++;
+    else G.stats.swap_local_miss++;
+    if (layer471) {
+        layer471.pixelFormat = (MTLPixelFormat)fmt471;
+        layer471.drawableSize = CGSizeMake(w, ht);
     }
     G.swapchain_h = h; /* phase59 */
     G.stats.swap_w = w; G.stats.swap_h = ht; /* phase85 preset proof */
@@ -10056,10 +10066,13 @@ void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d) {
 void ac4_metal_swapchain_resize(Ac4MetalHandle h, uint32_t w, uint32_t ht) {
     AC4_LOCK();
     ResPtr r = find_res(h);
-    if (r && r->kind == RK_VIEW && r->view_kind == 4) {
+    /* phase471: kind/view_kind/resource locals. */
+    int kind471 = r ? (int)r->kind : -1;
+    if (r && kind471 == RK_VIEW && r->view_kind == 4) {
         h = r->resource; r = find_res(h);
+        kind471 = r ? (int)r->kind : -1;
     }
-    if (!r || r->kind != RK_SWAP) return;
+    if (!r || kind471 != RK_SWAP) return;
     Ac4SwapDesc d = r->sdesc; d.width = w; d.height = ht;
     end_encoders();
     ac4_metal_create_swapchain(h, &d); /* recursive mutex: safe */
@@ -10069,10 +10082,13 @@ void ac4_metal_swapchain_resize2(Ac4MetalHandle h, uint32_t w,
     uint32_t flags) {
     AC4_LOCK();
     ResPtr r = find_res(h);
-    if (r && r->kind == RK_VIEW && r->view_kind == 4) {
+    /* phase471: kind/view_kind/resource locals. */
+    int kind471 = r ? (int)r->kind : -1;
+    if (r && kind471 == RK_VIEW && r->view_kind == 4) {
         h = r->resource; r = find_res(h);
+        kind471 = r ? (int)r->kind : -1;
     }
-    if (!r || r->kind != RK_SWAP) return;
+    if (!r || kind471 != RK_SWAP) return;
     Ac4SwapDesc d = r->sdesc; d.width = w; d.height = ht;
     if (format) d.format = format;
     if (buffer_count) d.buffer_count = buffer_count;
@@ -10088,7 +10104,7 @@ void ac4_metal_alias_resource(Ac4MetalHandle alias, Ac4MetalHandle target) {
               return; }
     auto r = std::make_shared<Res>();
     r->kind = RK_VIEW; r->resource = target; r->view_kind = 4;
-    r->mtl_format = t->mtl_format;
+    r->mtl_format = t->mtl_format; /* phase471 t once */
     note_res_replace(alias, r); G.res[alias] = r;
     if (G.ib_cache_h == alias) { /* round13 repoint */
         G.ib_cache_h = 0; G.ib_cache_res = 0; G.ib_cache_buf = nil;

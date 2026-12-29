@@ -2775,3 +2775,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 470 local (2026-12-29) - HARDER ensure/note_op/recover locals, NO IPA
 - note_op/ensure_cb/ensure_blit/recover field re-reads -> locals once, identical verdicts/order, counter ensurenc part2e. No pass removed/merged/skipped, phase229/368-469 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, storage ~93.75GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase470_local.md.
+
+## Phase 471 local (2026-12-29) - HARDER swapchain/alias locals, NO IPA
+- swapchain d->width/height+mtl_format+G.layer, resize kind, drawable-source layer -> locals once, identical descriptor/layer/verdicts, counter swapnc part2e; also repaired parallel 467-470 census call syntax (stray parens/missing semicolon) exactly, fmt/args unchanged by repair. No pass removed/merged/skipped, phase229/368-470 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 89-error baseline, storage ~93.75GB/100GB, no IPA/push, phone unproven. census 2e64. Notes build/boot/phase471_local.md.
