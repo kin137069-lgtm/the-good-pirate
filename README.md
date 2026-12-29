@@ -1404,3 +1404,6 @@ HARDER batch, NO IPA: tex property locals remainder, counter texpropnc part2e. N
 
 ## Phase 461 local status (2026-12-29)
 HARDER batch, NO IPA: buffer contents/storage locals, counter bufpropnc part2e. No pass removed, phase229/368-460 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase461_local.md.
+
+## Phase 462 local status (2026-12-29)
+HARDER batch, NO IPA: texture-create descriptor locals, counter texcreatenc part2e. No pass removed, phase229/368-461 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase462_local.md.

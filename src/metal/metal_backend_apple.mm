@@ -10707,7 +10707,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     MTLTextureDescriptor *td = [[MTLTextureDescriptor alloc] init];
     /* Round8 cube-array (misc cube, array 12/24...) was created
      * 2DArray, so texturecube_array slots got class placeholder. */
-    td.textureType = samples > 1
+    MTLTextureType td_ty462 = samples > 1 /* phase462 */
                    ? (d->array_size > 1 ? MTLTextureType2DMultisampleArray
                                         : MTLTextureType2DMultisample)
                    : ((d->misc & 0x4) && w==ht && d->array_size==6) ? MTLTextureTypeCube
@@ -10715,14 +10715,21 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                       d->array_size%6==0) ? MTLTextureTypeCubeArray
                    : d->array_size > 1 ? MTLTextureType2DArray
                                        : MTLTextureType2D;
+    td.textureType = td_ty462;
+    if (ac4_metal_tex_create_local_nocopy(td != nil))
+        G.stats.tex_create_local_nocopy++;
+    else G.stats.tex_create_local_miss++;
+    bool depth462 = is_depth_fmt(r->mtl_format);
     td.pixelFormat = (MTLPixelFormat)normalize_ds_fmt(r->mtl_format);
     td.width = w; td.height = ht;
-    td.mipmapLevelCount = samples > 1 ? 1 : mips;
-    td.arrayLength = td.textureType == MTLTextureTypeCubeArray
+    uint32_t td_mips462 = samples > 1 ? 1 : mips;
+    td.mipmapLevelCount = td_mips462;
+    NSUInteger td_al462 = td_ty462 == MTLTextureTypeCubeArray
                    ? std::min(2048u,std::max(1u, d->array_size/6))
-                   : (td.textureType == MTLTextureType2DArray ||
-                      td.textureType == MTLTextureType2DMultisampleArray)
+                   : (td_ty462 == MTLTextureType2DArray ||
+                      td_ty462 == MTLTextureType2DMultisampleArray)
                    ? std::min(2048u,std::max(1u, d->array_size)) : 1;
+    td.arrayLength = td_al462;
     td.sampleCount = samples;
     MTLTextureUsage usage = 0;
     if (d->bind_flags & 0x8) usage |= MTLTextureUsageShaderRead;    /* SRV */
@@ -10730,11 +10737,11 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     if (d->bind_flags & 0x60) usage |= MTLTextureUsageRenderTarget; /* RTV|DSV */
     if (samples > 1) usage |= MTLTextureUsageRenderTarget;
     if (astc || astc_upload_valid) usage &= ~(MTLTextureUsageShaderWrite|MTLTextureUsageRenderTarget);
-    if (is_depth_fmt(r->mtl_format) || samples>1) usage &= ~MTLTextureUsageShaderWrite;
+    if (depth462 || samples>1) usage &= ~MTLTextureUsageShaderWrite;
     /* Round8: typeless-family views + copy reinterpret need
      * PixelFormatView usage or newTextureView fails and the
      * whole wrong-format texture binds. */
-    if (!is_depth_fmt(r->mtl_format) && samples==1)
+    if (!depth462 && samples==1)
         /* Round18: ASTC included -- an sRGB SRV view of a
          * linear ASTC texture needs PixelFormatView usage;
          * create-exception retry strips it (below). */
@@ -10749,9 +10756,10 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     bool rt_private = (d->bind_flags & 0xa0) && !d->cpu_access &&
                       !astc && !astc_upload_valid;
     if (rt_private) G.stats.rt_private++;
-    td.storageMode = (is_depth_fmt(r->mtl_format) || samples > 1 ||
+    MTLStorageMode td_storage462 = (depth462 || samples > 1 ||
                       rt_private)
                    ? MTLStorageModePrivate : MTLStorageModeShared;
+    td.storageMode = td_storage462;
     /* Phase116 adoption: whole-game build already created+
      * uploaded this exact texture (fnv+dims+mips+slices+fmt
      * all match, shared storage); take ownership from the
@@ -10759,8 +10767,8 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
      * prior create+upload path. */
     bool wg_adopted_tex = false;
     if (astc_upload_valid && d->astc_fnv && samples == 1 &&
-        td.storageMode == MTLStorageModeShared &&
-        td.textureType != MTLTextureTypeCubeArray) {
+        td_storage462 == MTLStorageModeShared &&
+        td_ty462 != MTLTextureTypeCubeArray) {
         auto it = G.wg_cache.find(d->astc_fnv);
         /* Phase118 miss-reason counters: one count per
          * adoptable create, first mismatch wins. */
@@ -10777,8 +10785,8 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                  * into a guest Cube; type mismatch = dims. */
                 ac4_metal_wg_tex_type(it->second.slices,
                     it->second.w, it->second.h) ==
-                    (td.textureType == MTLTextureTypeCube ? 2u
-                     : td.textureType == MTLTextureType2DArray
+                    (td_ty462 == MTLTextureTypeCube ? 2u
+                     : td_ty462 == MTLTextureType2DArray
                          ? 1u : 0u),
             it != G.wg_cache.end() && it->second.mips == mips);
         if (miss == 1) G.wg_miss_mips++;
@@ -10803,16 +10811,20 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
          * retry single-sample 2D and log the exact reason. */
         fprintf(stderr, "[metal] tex create exception %ux%u fmt=%u "
                 "samples=%u type=%lu: %s\n", w, ht, d->format, samples,
-                (unsigned long)td.textureType,
+                (unsigned long)td_ty462,
                 e.reason ? e.reason.UTF8String : "?");
-        td.textureType = d->array_size > 1 ? MTLTextureType2DArray
+        td_ty462 = d->array_size > 1 ? MTLTextureType2DArray
                                            : MTLTextureType2D;
+        td.textureType = td_ty462;
         td.usage &= ~MTLTextureUsagePixelFormatView; /* round18 */
-        td.sampleCount = 1; td.mipmapLevelCount = mips;
-        td.arrayLength = td.textureType == MTLTextureType2DArray
+        td.sampleCount = 1; td_mips462 = mips;
+        td.mipmapLevelCount = td_mips462;
+        td_al462 = td_ty462 == MTLTextureType2DArray
                        ? std::min(2048u,std::max(1u, d->array_size)) : 1;
-        td.storageMode = is_depth_fmt(r->mtl_format)
+        td.arrayLength = td_al462;
+        td_storage462 = depth462
                        ? MTLStorageModePrivate : MTLStorageModeShared;
+        td.storageMode = td_storage462;
         @try { r->tex = [G.device newTextureWithDescriptor:td]; }
         @catch (NSException *e2) {
             fprintf(stderr, "[metal] tex fallback failed: %s\n",
@@ -10826,10 +10838,10 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     /* Round18: cube arrayLength is 1 (cubearray = cubes);
      * resident bytes must count 6 faces per cube (was 6x
      * undercounted, budget gate fired late on sky/env). */
-    { uint32_t slices18 = td.textureType == MTLTextureTypeCube ? 6
-          : td.textureType == MTLTextureTypeCubeArray
-          ? (uint32_t)td.arrayLength * 6
-          : (uint32_t)td.arrayLength;
+    { uint32_t slices18 = td_ty462 == MTLTextureTypeCube ? 6
+          : td_ty462 == MTLTextureTypeCubeArray
+          ? (uint32_t)td_al462 * 6
+          : (uint32_t)td_al462;
       if (astc_upload_valid) r->tex_bytes = astc_upload_bytes;
       else if (is_astc_fmt(r->mtl_format)) {
           uint32_t blk = 0;
@@ -10862,17 +10874,17 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
      * decode-verified) so a missing texture is grey, never
      * magenta/blue. Real ASTC uploads untouched. */
     if (r->astc_placeholder && r->tex &&
-        td.storageMode == MTLStorageModeShared &&
+        td_storage462 == MTLStorageModeShared &&
         is_astc_fmt(r->mtl_format)) {
         static const uint8_t grey[16] = {
             0xfc,0xfd,0xff,0xff,0xff,0xff,0xff,0xff,
             0x80,0x80,0x80,0x80,0x80,0x80,0xff,0xff};
         uint32_t blk = 0;
         ac4_metal_astc_block_for_format(r->mtl_format, &blk, nullptr);
-        uint32_t slices = td.textureType == MTLTextureTypeCube ? 6
-                        : td.textureType == MTLTextureTypeCubeArray
-                        ? (uint32_t)td.arrayLength * 6
-                        : (uint32_t)td.arrayLength;
+        uint32_t slices = td_ty462 == MTLTextureTypeCube ? 6
+                        : td_ty462 == MTLTextureTypeCubeArray
+                        ? (uint32_t)td_al462 * 6
+                        : (uint32_t)td_al462;
         bool filled = blk != 0;
         for (uint32_t mip = 0; filled && mip < mips; mip++) {
             uint32_t mw = std::max(1u, w >> mip);
@@ -10917,7 +10929,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
         case 2: G.stats.tex_create_dynamic++; break;
         default: G.stats.tex_create_sampled++;
             G.stats.tex_create_sampled_bytes += r->tex_bytes;
-            if (td.mipmapLevelCount > 1)
+            if (td_mips462 > 1)
                 G.stats.tex_mipchain_sampled++;
             else G.stats.tex_single_mip_sampled++;
             break; }
@@ -10939,15 +10951,15 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
     uint32_t astc_replaced = wg_adopted_tex
         ? nsubs - std::min(nsubs, (d->array_size ? d->array_size : 1) * mip_drop) : 0;
     uint64_t upload_t0 = mono_us_now();
-    uint32_t max_slice = td.textureType == MTLTextureTypeCube ? 6
-                       : td.textureType == MTLTextureTypeCubeArray
-                       ? (uint32_t)td.arrayLength * 6
-                       : (uint32_t)td.arrayLength;
+    uint32_t max_slice = td_ty462 == MTLTextureTypeCube ? 6
+                       : td_ty462 == MTLTextureTypeCubeArray
+                       ? (uint32_t)td_al462 * 6
+                       : (uint32_t)td_al462;
     for (uint32_t sub = 0; sub < nsubs && !wg_adopted_tex; sub++) {
         if (!subs || !subs[sub].data || !subs[sub].bytes) continue;
         G.stats.tex_init_subs++; G.stats.tex_init_bytes += subs[sub].bytes;
         if (!r->tex || r->astc_placeholder ||
-            td.storageMode != MTLStorageModeShared) continue;
+            td_storage462 != MTLStorageModeShared) continue;
         /* Subresource order is slice-major/mip-minor over the
          * gathered levels (desc mips, or 1 when desc mips==0). */
         uint32_t gmips = d->mip_levels ? d->mip_levels : 1;

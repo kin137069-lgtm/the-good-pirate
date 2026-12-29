@@ -1640,6 +1640,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase461: bufprop locals */
                  uint64_t buf_prop_local_nocopy,
                           buf_prop_local_miss;
+                 /* phase462: texcreate locals */
+                 uint64_t tex_create_local_nocopy,
+                          tex_create_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6377,6 +6380,16 @@ static inline int ac4_metal_tex_prop_local_nocopy(
  * contents 2x, t.pixelFormat 3x. Locals once,
  * identical verdicts/bytes/pointers. */
 static inline int ac4_metal_buf_prop_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase462 HARDER texture-create descriptor
+ * locals: td.textureType re-read ~10x, arrayLength
+ * 7x, storageMode 4x, mipmapLevelCount 2x,
+ * is_depth_fmt(r->mtl_format) 4x per create
+ * (incl wg adopt, fallback retry, slices18, grey
+ * fill, upload loop). Locals updated at the exact
+ * fallback reassigns, identical descriptor/verdicts. */
+static inline int ac4_metal_tex_create_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

@@ -2748,3 +2748,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 461 local (2026-12-29) - HARDER buffer prop locals, NO IPA
 - IB storage/contents span+strip, buf2 rain/fog, Map ring/sb contents/length, readback length/ring/fmt re-reads -> locals once, identical verdicts/bytes, counter bufpropnc part2e 42->44. No pass removed, phase229/368-460 guarded. Host PASS incl 3 asserts, census 2e44, shim 79 zero new, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase461_local.md.
+
+## Phase 462 local (2026-12-29) - HARDER tex-create locals, NO IPA
+- td.textureType/arrayLength/storageMode/mipmap + is_depth_fmt re-reads per texture create -> locals once updated at fallback, identical descriptor, counter texcreatenc part2e 44->46. No pass removed, phase229/368-461 guarded. Host PASS incl 3 asserts, census 2e46, shim 79 zero new, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase462_local.md.
