@@ -12748,28 +12748,34 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
     uint32_t done = start;
     ac4_bake_log("bake begin ALL n=%u start=%u msl_dir=%s archive=%s",n,start,G.msl_dir.c_str(),G.archive_path.c_str());
     uint32_t skipped = 0;
+    bool arch477 = !G.archive_path.empty(); /*477*/
     for (uint32_t i = start; i < n; i++) {
         const Ac4PipelineKey &k = keys[i];
+        uint32_t vs477=k.vs_fnv, ps477=k.ps_fnv, cs477=k.cs_fnv,
+                 state477=k.state_fnv; /*477*/
+        if (ac4_metal_bakeall_local_nocopy((vs477||cs477)!=0))
+            G.stats.bakeall_local_nocopy++;
+        else G.stats.bakeall_local_miss++;
         ac4_bake_log("bake pipeline %u/%u vs=%08x ps=%08x cs=%08x state=%08x rt=%u,%u,%u,%u ds=%u ds_norm=%u",
-            i+1,n,k.vs_fnv,k.ps_fnv,k.cs_fnv,k.state_fnv,
+            i+1,n,vs477,ps477,cs477,state477,
             k.rt_formats[0],k.rt_formats[1],k.rt_formats[2],k.rt_formats[3],
             k.ds_format,normalize_ds_fmt(k.ds_format));
         bool ok = false;
         @try {
-            if (k.cs_fnv && !k.vs_fnv) {
+            if (cs477 && !vs477) {
                 ac4_bake_log("bake %u step=cs-load",i+1);
-                id<MTLFunction> fn = function_for_fnv(k.cs_fnv, AC4_STAGE_CS);
+                id<MTLFunction> fn = function_for_fnv(cs477, AC4_STAGE_CS);
                 ac4_bake_log("bake %u step=cs-create fn=%p",i+1,(__bridge void*)fn);
                 std::lock_guard<std::recursive_mutex> _l(g_mu);
-                ok = fn && compute_pipeline(k.cs_fnv, fn, true) != nil;
-            } else if (k.vs_fnv) {
+                ok = fn && compute_pipeline(cs477, fn, true) != nil;
+            } else if (vs477) {
                 ac4_bake_log("bake %u step=vs-load",i+1);
-                id<MTLFunction> vs = function_for_fnv(k.vs_fnv, AC4_STAGE_VS);
+                id<MTLFunction> vs = function_for_fnv(vs477, AC4_STAGE_VS);
                 ac4_bake_log("bake %u step=ps-load vs=%p",i+1,(__bridge void*)vs);
-                id<MTLFunction> ps = k.ps_fnv ? function_for_fnv(k.ps_fnv, AC4_STAGE_PS) : nil;
+                id<MTLFunction> ps = ps477 ? function_for_fnv(ps477, AC4_STAGE_PS) : nil;
                 ac4_bake_log("bake %u step=render-create vs=%p ps=%p",i+1,(__bridge void*)vs,(__bridge void*)ps);
                 std::lock_guard<std::recursive_mutex> _l(g_mu);
-                auto bit = G.blend_by_state_fnv.find(k.state_fnv);
+                auto bit = G.blend_by_state_fnv.find(state477);
                 ok = vs && render_pipeline(k, vs, ps,
                                 bit == G.blend_by_state_fnv.end() ? nullptr : &bit->second,
                                 1, nullptr, true, true) != nil; /* phase83 bake: archive-only */
@@ -12788,7 +12794,7 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
                    archive_serialize(); }
             @catch (NSException *e) { ac4_bake_log("bake archive serialize EXCEPTION %s %s",e.name.UTF8String,e.reason.UTF8String); }
             ac4_bake_log("bake archive serialized at %u",done);
-            if (!G.archive_path.empty()) {
+            if (arch477) { /*477*/
                 std::ofstream out(sidecar, std::ios::trunc);
                 out << done << "\n";
             }
@@ -12830,13 +12836,15 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     uint32_t n = (uint32_t)msl.count;
     uint32_t nvs = 0, nps = 0, ncs = 0;
     uint64_t ident = 1469598103934665603ull;
+    NSFileManager *fm477 = [NSFileManager defaultManager]; /*477*/
     for (NSString *f in msl) {
-        if ([f hasSuffix:@"_vs.msl"]) nvs++;
-        else if ([f hasSuffix:@"_ps.msl"]) nps++;
-        else if ([f hasSuffix:@"_cs.msl"]) ncs++;
-        const char *b = f.UTF8String;
-        for (size_t i = 0; b[i]; i++) { ident ^= (uint8_t)b[i]; ident *= 1099511628211ull; }
-        unsigned long long sz = [[NSFileManager defaultManager]
+        const char *b = f.UTF8String; /*477 suffix via cstr*/
+        size_t bl477 = strlen(b);
+        if (bl477 >= 7 && !strcmp(b + bl477 - 7, "_vs.msl")) nvs++;
+        else if (bl477 >= 7 && !strcmp(b + bl477 - 7, "_ps.msl")) nps++;
+        else if (bl477 >= 7 && !strcmp(b + bl477 - 7, "_cs.msl")) ncs++;
+        for (size_t i = 0; i < bl477; i++) { ident ^= (uint8_t)b[i]; ident *= 1099511628211ull; }
+        unsigned long long sz = [fm477
             attributesOfItemAtPath:[dir stringByAppendingPathComponent:f]
                              error:nil].fileSize;
         ident ^= sz + 0x9e3779b97f4a7c15ull; ident *= 1099511628211ull;
@@ -12928,17 +12936,18 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
         });
         { std::lock_guard<std::recursive_mutex> _l(g_mu);
           archive_serialize(); }
+        uint32_t ok477=ok.load(), fail477=fail.load(),
+                 csok477=cs_ok.load(), csfail477=cs_fail.load(); /*477*/
         ac4_bake_log("shader build batch done=%u/%u ok=%u fail=%u cs_ok=%u cs_fail=%u",
-                     end, n, ok.load(), fail.load(),
-                     cs_ok.load(), cs_fail.load());
+                     end, n, ok477, fail477, csok477, csfail477);
         if (!G.archive_path.empty() && end < n) {
             std::string tmp = prog_path + ".tmp";
             { std::ofstream out(tmp, std::ios::trunc);
               out << "v82 ident=" << std::hex << ident << std::dec
                   << " n=" << n << " done=" << end
-                  << " ok=" << ok.load() << " fail=" << fail.load()
-                  << " cs_ok=" << cs_ok.load()
-                  << " cs_fail=" << cs_fail.load() << "\n";
+                  << " ok=" << ok477 << " fail=" << fail477
+                  << " cs_ok=" << csok477
+                  << " cs_fail=" << csfail477 << "\n";
               out.flush(); }
             rename(tmp.c_str(), prog_path.c_str());
         }
@@ -12951,33 +12960,35 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
      * returns the same ok/fail instantly, marker still not
      * written, failed shaders compile on demand at create.
      * Identity (names+sizes) change resets it as before. */
-    if (!G.archive_path.empty() && fail.load() == 0)
+    uint32_t okf477=ok.load(), failf477=fail.load(),
+             csokf477=cs_ok.load(), csfailf477=cs_fail.load(); /*477*/
+    if (!G.archive_path.empty() && failf477 == 0)
         remove(prog_path.c_str());
     else if (!G.archive_path.empty()) {
         std::string tmp = prog_path + ".tmp";
         { std::ofstream out(tmp, std::ios::trunc);
           out << "v82 ident=" << std::hex << ident << std::dec
               << " n=" << n << " done=" << n
-              << " ok=" << ok.load() << " fail=" << fail.load()
-              << " cs_ok=" << cs_ok.load()
-              << " cs_fail=" << cs_fail.load() << "\n";
+              << " ok=" << okf477 << " fail=" << failf477
+              << " cs_ok=" << csokf477
+              << " cs_fail=" << csfailf477 << "\n";
           out.flush(); }
         rename(tmp.c_str(), prog_path.c_str());
     }
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
       archive_serialize();
-      G.stats.shaders_built = ok.load();
-      G.stats.cs_pipelines_built = cs_ok.load(); }
+      G.stats.shaders_built = okf477;
+      G.stats.cs_pipelines_built = csokf477; }
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
       G.stats.build_shaders_us = mono_us_now() - build_t0; }
     ac4_bake_log("shader build done ALL ok=%u fail=%u/%u vs=%u ps=%u cs=%u cs_pipe_ok=%u cs_pipe_fail=%u resumed_from=%u build_ms=%llu archive_bytes=%llu serialize_skipped=%llu",
-                 ok.load(), fail.load(), n, nvs, nps, ncs,
-                 cs_ok.load(), cs_fail.load(), start,
+                 okf477, failf477, n, nvs, nps, ncs,
+                 csokf477, csfailf477, start,
                  (unsigned long long)(G.stats.build_shaders_us / 1000),
                  (unsigned long long)G.stats.archive_bytes,
                  (unsigned long long)G.stats.archive_serialize_skipped);
     if (progress) progress(1.0f, ctx);
-    return (int)ok.load();
+    return (int)okf477; /*477*/
 }
 void ac4_metal_trim_after_bake(void) {
     AC4_LOCK();

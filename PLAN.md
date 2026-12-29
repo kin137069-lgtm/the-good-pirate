@@ -2793,3 +2793,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 476 local (2026-12-29) - HARDER prebuild recipe locals, NO IPA
 - seed/exact/seeded/keep reserve, compaction single fwrite per class + after-size local, exact/seeded fnv+sample locals, counter prebuildnc part2e. No pass removed/merged/skipped, phase229/368-475 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 21-error local baseline, storage ~93.76GB/100GB, no IPA/push, phone unproven. census 2e74. Notes build/boot/phase476_local.md.
+
+## Phase 477 local (2026-12-29) - HARDER bake/build-all-shaders locals, NO IPA
+- bake fnv/archive locals, ident suffix via one UTF8String+strlen + fm local, batch/final atomic loads once, counter bakeallnc part2e. No pass removed/merged/skipped, phase229/368-476 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 21-error local baseline, storage ~93.76GB/100GB, no IPA/push, phone unproven. census 2e76. Notes build/boot/phase477_local.md.

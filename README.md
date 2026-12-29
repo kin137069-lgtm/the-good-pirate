@@ -1449,3 +1449,6 @@ HARDER batch, NO IPA: ctx/note wrapper locals, counter ctxnotenc part2e. No pass
 
 ## Phase 476 local status (2026-12-29)
 HARDER batch, NO IPA: prebuild recipe locals, counter prebuildnc part2e. No pass removed/merged/skipped, phase229/368-475 guarded, host PASS, storage ~93.76GB/100GB, phone unproven. See build/boot/phase476_local.md.
+
+## Phase 477 local status (2026-12-29)
+HARDER batch, NO IPA: bake/build-all-shaders locals, counter bakeallnc part2e. No pass removed/merged/skipped, phase229/368-476 guarded, host PASS, storage ~93.76GB/100GB, phone unproven. See build/boot/phase477_local.md.

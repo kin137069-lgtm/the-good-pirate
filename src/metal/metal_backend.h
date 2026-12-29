@@ -1685,6 +1685,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase476: prebuild locals */
                  uint64_t prebuild_local_nocopy,
                           prebuild_local_miss;
+                 /* phase477: bakeall locals */
+                 uint64_t bakeall_local_nocopy,
+                          bakeall_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6531,6 +6534,12 @@ static inline int ac4_metal_ctxnote_local_nocopy(
  * prebuild seed/exact/seeded vectors grow realloc per push; dedupe keep realloc; compaction fwrite per record + exact+seeded size 2x; exact loop vs/ps_fnv + sample_count re-reads; seeded loop cs/vs/ps_fnv re-reads x2 each.
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_prebuild_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase477 HARDER bake/build-all-shaders locals:
+ * bake loop k.vs/ps/cs/state_fnv re-reads per key + archive empty per serialize; build-all ident loop hasSuffix x3 + NSFileManager defaultManager + strlen walk per file (14194); batch/final ok/fail/cs atomic load() x4 each repeated in log/progress/stats/return after workers joined.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_bakeall_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
