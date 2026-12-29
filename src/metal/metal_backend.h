@@ -1468,6 +1468,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase408: IB Res no-copy at indexed draw */
                  uint64_t ib_res_nocopy,
                           ib_res_miss;
+                 /* phase409: PSO-plan generation shortcut */
+                 uint64_t pso_gen_skip,
+                          pso_gen_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5469,6 +5472,28 @@ static inline int ac4_metal_eff_gen_hit(
         uint64_t cached_res_gen,uint64_t res_gen){
     return valid&&uid_same&&gen_same&&
            cached_res_gen==res_gen; }
+/* phase409: PSO-plan generation shortcut. The
+ * phase384 plan re-compared 16 VB strides + 8 eff
+ * tex pointers on every draw after the head identity
+ * (ctx uid, VS/PS Res+fn+meta, layout/blend handle+
+ * Res, nrtv, ds tex) already matched. VB stride is
+ * written only in replay CT_VB (grep-proven sole
+ * assignment site), where an actual stride change
+ * now bumps vb_input_gen (handle re-resolve already
+ * did, phase395; extra bumps only force exact-prior
+ * vbmin/plan compares). Eff tex[8] derives from
+ * rtv/dsv + rt cache exactly as phase407 proved:
+ * same ctx uid + rt_input_gen + res_gen = identical
+ * tex. Gen hit (head same + vb/rt gen same +
+ * res_gen) skips both loops, phase384 hit exact;
+ * any mismatch runs the exact prior compare, and an
+ * exact hit or fill refreshes the recorded gens. */
+static inline int ac4_metal_pso_gen_hit(
+        int valid,int uid_same,int vb_gen_same,
+        int rt_gen_same,uint64_t cached_res_gen,
+        uint64_t res_gen){
+    return valid&&uid_same&&vb_gen_same&&
+           rt_gen_same&&cached_res_gen==res_gen; }
 /* phase406: PSO layout/blend Res no-copy.
  * pipeline_for_ctx resolved layout+blend via
  * cached_res on every phase384 PSO-plan miss, which

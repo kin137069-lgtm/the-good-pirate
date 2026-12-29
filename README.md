@@ -1246,3 +1246,6 @@ Keep the passes, speed them up (local only after phase400 test 1.21): eff-plan g
 
 ## Phase 408 local status (2026-12-29)
 Keep the passes, speed them up (local only after phase400 test 1.21): IB Res no-copy at indexed draw (ib_res ResPtr copied per indexed draw + again into span-scan ib_owner -> matching cached handle reads slot in place, mismatch exact prior nullptr, null owner exact prior buf_of local, counter ibres). No pass removed, phase229/390-407 guarded, zero undos stay undone, host PASS incl 5 asserts, storage ~93.26GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase408_local.md.
+
+## Phase 409 local status (2026-12-29)
+Keep the passes, speed them up (local only after phase400 test 1.21): PSO-plan generation shortcut (16 VB strides + 8 eff tex pointers re-compared per draw after head identity matched -> head same + ctx uid/vb_input_gen/rt_input_gen/res_gen skips both loops, CT_VB stride change bumps vb_input_gen, mismatch exact prior compare, counter psogen). Tasked as 408, parallel 408 landed, renumbered. No pass removed, phase229/390-408 guarded, zero undos stay undone, host PASS incl 7 asserts, storage ~93.26GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase409_local.md.

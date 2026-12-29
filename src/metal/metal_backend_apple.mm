@@ -622,6 +622,10 @@ struct Global {
     uint64_t pso_plan_replay[6] = {};
     uint64_t pso_plan_gen = 0;
     bool pso_plan_valid = false;
+    /* phase409: vb/rt input gens of the PSO snapshot
+     * (cleared via pso_plan_valid). */
+    uint64_t pso_gen_vb_input_gen = 0;
+    uint64_t pso_gen_rt_input_gen = 0;
     /* phase385: last fetch-guard caps snapshot (see
      * header). Not encoder-bound: exact inputs + res_gen
      * prove the caps; replay = guard-hit + vb-res
@@ -5130,11 +5134,22 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
           G.pso_plan_nrtv == eff_in.nrtv &&
           G.pso_plan_ds_tex ==
               (const void*)(__bridge void*)eff_in.ds_tex;
-      if (pso_same && G.pso_plan_layout_res)
+      /* phase409: head identity + identical ctx/vb-gen/
+       * rt-gen/res-gen = identical strides+eff tex
+       * (see header); skip both compare loops. */
+      bool pso_gen_hit = pso_same &&
+          ac4_metal_pso_gen_hit(G.pso_plan_valid,
+              G.pso_plan_ctx_uid == c.ctx_uid,
+              G.pso_gen_vb_input_gen == c.vb_input_gen,
+              G.pso_gen_rt_input_gen == c.rt_input_gen,
+              G.pso_plan_gen, G.res_gen);
+      if (pso_gen_hit) G.stats.pso_gen_skip++;
+      else G.stats.pso_gen_miss++;
+      if (!pso_gen_hit && pso_same && G.pso_plan_layout_res)
           for (int i = 0; i < 16; i++)
               if (G.pso_plan_strides[i] != c.vb[i].stride) {
                   pso_same = false; break; }
-      if (pso_same)
+      if (!pso_gen_hit && pso_same)
           for (int i = 0; i < 8; i++)
               if (G.pso_plan_tex[i] !=
                   (const void*)(__bridge void*)eff_in.tex[i]) {
@@ -5142,6 +5157,10 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
       if (ac4_metal_pso_plan_hit(G.pso_plan_valid, pso_same,
               G.pso_plan_gen, G.res_gen)) {
           G.stats.pso_plan_skip++;
+          /* phase409: inputs proven identical; refresh
+           * gens so the next draw gen-hits. */
+          G.pso_gen_vb_input_gen = c.vb_input_gen;
+          G.pso_gen_rt_input_gen = c.rt_input_gen;
           G.stats.res_cache_hits += G.pso_plan_replay[0];
           G.stats.eff_hash_cache_hits += G.pso_plan_replay[1];
           G.stats.stride_zero += G.pso_plan_replay[2];
@@ -5192,6 +5211,8 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
                 c.layout_res ? c.eff_census[2] : 0;
             G.pso_plan_replay[5] = 1; /* pipe_cache_hits */
             G.pso_plan_gen = G.res_gen;
+            G.pso_gen_vb_input_gen = c.vb_input_gen;
+            G.pso_gen_rt_input_gen = c.rt_input_gen;
             G.pso_plan_valid = true;
         }
         return p;
@@ -8502,7 +8523,11 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                 c.vb[cmd.slot+i].h = cmd.hs[i];
                 ResPtr owner; buf_of(cmd.hs[i], &owner);
                 c.vb[cmd.slot+i].res = owner; } /* round14 */
-            c.vb[cmd.slot+i].stride = i < cmd.words.size()/2 ? cmd.words[i] : 0;
+            { uint32_t ns409 = i < cmd.words.size()/2
+                  ? cmd.words[i] : 0;
+              if (c.vb[cmd.slot+i].stride != ns409)
+                  c.vb_input_gen++; /* phase409 */
+              c.vb[cmd.slot+i].stride = ns409; }
             c.vb[cmd.slot+i].offset = cmd.words.size()/2 + i < cmd.words.size()
                 ? cmd.words[cmd.words.size()/2 + i] : 0;
         } break;
