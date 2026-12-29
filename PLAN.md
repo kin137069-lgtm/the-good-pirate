@@ -3936,3 +3936,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 853 local (2026-12-29) - HARDER ensure fn assign, NO IPA
 - ensure-shader function meta store used insert_or_assign per shader (operator[] assignment stores the identical function under the identical fnv key, identical fn_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter ensfnassignhot census part2o fmt/args exact (104). No pass removed/merged/skipped, phase229/368-852 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (104), storage ~93.70GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase853_local.md.
+
+## Phase 854 local (2026-12-29) - HARDER ensure placeholder assign, NO IPA
+- ensure-shader placeholder meta store used insert_or_assign per shader (operator[] assignment stores the identical placeholder flag under the identical fnv key, identical fn_is_placeholder verdicts) -> via header verdict. Identical verdicts/order, counter ensplaceassignhot census part2o fmt/args exact (106). No pass removed/merged/skipped, phase229/368-853 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (106), storage ~93.70GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase854_local.md.
