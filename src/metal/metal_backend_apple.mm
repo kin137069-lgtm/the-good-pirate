@@ -3273,14 +3273,13 @@ void archive_add_compute(MTLComputePipelineDescriptor *d) {
 bool archive_serialize() {
     auto &g573 = G;
     if (ac4_metal_archstathot_local_nocopy(1)) g573.stats.archstathot_local_nocopy++; else g573.stats.archstathot_local_miss++; /*598*/ /* phase573: refs once */
+    if (ac4_metal_archskiphot_local_nocopy(1)) g573.stats.archskiphot_local_nocopy++; else g573.stats.archskiphot_local_miss++; /*609*/
     if (ac4_metal_pipearchivehot_local_nocopy(1)) g573.stats.pipearchivehot_local_nocopy++; else g573.stats.pipearchivehot_local_miss++;
     auto arch479 = g573.archive; /*479 locals*/
     auto &archive_path493 = g573.archive_path; /* phase493 */
     auto &st493 = g573.stats;
     if (!arch479 || archive_path493.empty()) return false;
     if (@available(iOS 14.0, macOS 11.0, *)) {
-        NSFileManager *fm479 = [NSFileManager defaultManager];
-        NSString *path = [NSString stringWithUTF8String:archive_path493.c_str()];
         /* Round10: build_all serialized the WHOLE archive after
          * every 512-batch (28 writes) although VS/PS functions are
          * never archive-added (only CS66 + bake/recipe/runtime
@@ -3293,6 +3292,11 @@ bool archive_serialize() {
             st493.archive_serialize_skipped++;
             return true;
         }
+        /* phase609: NSString path + file manager only when
+         * really serializing (was built before the skip
+         * check on every batch call). */
+        NSFileManager *fm479 = [NSFileManager defaultManager];
+        NSString *path = [NSString stringWithUTF8String:archive_path493.c_str()];
         NSString *dir = [path stringByDeletingLastPathComponent];
         [fm479 createDirectoryAtPath:dir
             withIntermediateDirectories:YES attributes:nil error:nil];

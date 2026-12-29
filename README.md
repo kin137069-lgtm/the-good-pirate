@@ -1854,3 +1854,6 @@ HARDER batch, NO IPA: recipes-load-hashes bulk read, counter recloadbulkhotnc pa
 
 ## Phase 608 local status (2026-12-29)
 HARDER batch, NO IPA: recipe seed/dedupe single-hash insert, counter dedupehashhotnc part2h. No pass removed/merged/skipped, phase229/368-607 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase608_local.md.
+
+## Phase 609 local status (2026-12-29)
+HARDER batch, NO IPA: archive-serialize skip before NSString path, counter archskiphotnc part2h. No pass removed/merged/skipped, phase229/368-608 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase609_local.md.
