@@ -4675,5 +4675,10 @@ int main(void){
  assert(ac4_metal_press_staging_free(0,0)==1);
  assert(ac4_metal_press_staging_free(0,1)==0);
  assert(ac4_metal_presspendhot_local_nocopy(1)==1);
+ /* phase662: vbwordsbulkhot exact */
+ assert(ac4_metal_vb_words_bulk(2)==1);
+ assert(ac4_metal_vb_words_bulk(1)==0);
+ assert(ac4_metal_vb_words_bulk(0)==0);
+ assert(ac4_metal_vbwordsbulkhot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

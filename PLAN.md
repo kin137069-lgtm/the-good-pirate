@@ -3357,3 +3357,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 661 local (2026-12-29) - HARDER memory-pressure pending-empty hoist, NO IPA
 - pressure staging sweep ran pending_maps.count hash per large-staging resource even with no pending maps -> emptiness hoisted once, count only when pending exist, identical freed bytes. Counter presspendhotnc census part2j 90->92. No pass removed/merged/skipped, phase229/368-660 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase661_local.md.
+
+## Phase 662 local (2026-12-29) - HARDER vertex-buffer words bulk insert, NO IPA
+- set_vertex_buffers push_back-looped strides then offsets (or zeros) one word at a time into cmd.words -> range insert / fill insert per array, identical words/order/count recorded. Identical verdicts/order, counter vbwordsbulkhotnc census part2j 92->94. No pass removed/merged/skipped, phase229/368-661 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase662_local.md.

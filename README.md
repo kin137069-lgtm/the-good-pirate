@@ -2013,3 +2013,6 @@ HARDER batch, NO IPA: present tex_of single lookup, counter prestexhotnc census.
 
 ## Phase 661 local status (2026-12-29)
 HARDER batch, NO IPA: memory-pressure pending-empty hoist, counter presspendhotnc census. No pass removed/merged/skipped, phase229/368-660 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase661_local.md.
+
+## Phase 662 local status (2026-12-29)
+HARDER batch, NO IPA: vertex-buffer words bulk insert, counter vbwordsbulkhotnc census. No pass removed/merged/skipped, phase229/368-661 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase662_local.md.

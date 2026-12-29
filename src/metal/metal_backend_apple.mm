@@ -13097,14 +13097,11 @@ void ac4_metal_ctx_set_vertex_buffers(Ac4MetalHandle ctx, uint32_t slot,
     cmd.words.reserve(2u * n); /* phase588: strides+offsets, no realloc */
     /* phase474: strides/offsets null check per slot
      * -> branch once, identical words/order. */
-    if (strides) for (uint32_t i = 0; i < n; i++)
-        cmd.words.push_back(strides[i]);
-    else for (uint32_t i = 0; i < n; i++)
-        cmd.words.push_back(0);
-    if (offsets) for (uint32_t i = 0; i < n; i++)
-        cmd.words.push_back(offsets[i]);
-    else for (uint32_t i = 0; i < n; i++)
-        cmd.words.push_back(0);
+    if (ac4_metal_vbwordsbulkhot_local_nocopy(1)) g588.stats.vbwordsbulkhot_local_nocopy++; else g588.stats.vbwordsbulkhot_local_miss++; /*662*/
+    if (strides) cmd.words.insert(cmd.words.end(), strides, strides + n);
+    else cmd.words.insert(cmd.words.end(), n, 0u);
+    if (offsets) cmd.words.insert(cmd.words.end(), offsets, offsets + n);
+    else cmd.words.insert(cmd.words.end(), n, 0u); /*662 identical words*/
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_set_index_buffer(Ac4MetalHandle ctx, Ac4MetalHandle buf,
