@@ -1480,6 +1480,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase412: sampler Res no-copy */
                  uint64_t samp_res_nocopy,
                           samp_res_miss;
+                 /* phase413: guard-plan generation shortcut */
+                 uint64_t guard_gen_skip,
+                          guard_gen_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5552,6 +5555,32 @@ static inline int ac4_metal_pso_gen_hit(
  * fill refreshes the recorded gens. Extra gen
  * bumps only force exact-prior compares. */
 static inline int ac4_metal_vb_gen_hit(
+        int valid,int uid_same,int vb_gen_same,
+        uint64_t cached_ring_gen,uint64_t ring_gen,
+        uint64_t cached_res_gen,uint64_t res_gen){
+    return valid&&uid_same&&vb_gen_same&&
+           cached_ring_gen==ring_gen&&
+           cached_res_gen==res_gen; }
+/* phase413: fetch-guard cap-plan generation
+ * shortcut. The phase385 plan re-compared 16 VB
+ * slots (h/offset/stride/Res/ring_buf/buf/
+ * ring_offset/byte_width/ring_valid) on every draw
+ * after the head identity (layout handle+Res, VS
+ * when generic) matched. VB h/Res/stride/offset are
+ * named by ctx uid + vb_input_gen exactly as
+ * phase410 proved (CT_VB sole assignment site;
+ * re-resolve/stride-change/offset-change bump it,
+ * phase386 skip = no change); ring_buf/ring_offset/
+ * ring_valid mutate only at the grep-proven ring
+ * sites bumping G.ring_gen (phase410); Res buf and
+ * bdesc are written only at buffer create before
+ * publish (grep: sole r->buf/r->bdesc sites);
+ * release/replace reset vb[].res in every ctx and
+ * bump res_gen. Gen hit (head same + ctx uid/
+ * vb_input_gen/ring_gen/res_gen) skips the loop,
+ * phase385 hit exact; any mismatch runs the exact
+ * prior compare, exact hit/fill refreshes gens. */
+static inline int ac4_metal_guard_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         uint64_t cached_ring_gen,uint64_t ring_gen,
         uint64_t cached_res_gen,uint64_t res_gen){

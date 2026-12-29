@@ -657,6 +657,11 @@ struct Global {
     uint64_t guard_plan_replay_i[16] = {};
     uint64_t guard_plan_gen = 0;
     bool guard_plan_valid = false;
+    /* phase413: gen identity of the guard snapshot
+     * (cleared via guard_plan_valid). */
+    uint64_t guard_gen_ctx_uid = 0;
+    uint64_t guard_gen_input_gen = 0;
+    uint64_t guard_gen_ring_gen = 0;
     /* phase387: last effective-RT snapshot (see header).
      * Not encoder-bound: exact inputs + res_gen prove the
      * EffRT; replay = rt-cache-hit / eff-tex-reuse deltas
@@ -5658,7 +5663,7 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
     }
     /* phase385 cap plan (see header): identical layout/
      * VS/VB inputs = identical caps, re-check spans only. */
-    { bool gp_same = G.guard_plan_valid &&
+    { bool gp_head = G.guard_plan_valid &&
           G.guard_plan_layout_h == c.layout &&
           G.guard_plan_layout == (const void*)layout &&
           (!G.guard_plan_generic ||
@@ -5667,7 +5672,18 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
             G.guard_plan_vs_fn ==
                 (const void*)(vsh
                     ? (__bridge void*)vsh->fn : nullptr)));
-      if (gp_same) for (int s385 = 0; s385 < 16; s385++) {
+      /* phase413 generation shortcut (see header). */
+      bool gp_gen_hit = gp_head &&
+          ac4_metal_guard_gen_hit(G.guard_plan_valid,
+              G.guard_gen_ctx_uid == c.ctx_uid,
+              G.guard_gen_input_gen == c.vb_input_gen,
+              G.guard_gen_ring_gen, G.ring_gen,
+              G.guard_plan_gen, G.res_gen);
+      if (gp_gen_hit) G.stats.guard_gen_skip++;
+      else if (gp_head) G.stats.guard_gen_miss++;
+      bool gp_same = gp_gen_hit || gp_head;
+      if (gp_same && !gp_gen_hit)
+          for (int s385 = 0; s385 < 16; s385++) {
           const ResPtr &vr385 = c.vb[s385].res;
           if (G.guard_plan_vb_h[s385] != c.vb[s385].h ||
               G.guard_plan_vb_off[s385] != c.vb[s385].offset ||
@@ -5691,6 +5707,9 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
       if (ac4_metal_guard_plan_hit(G.guard_plan_valid,
               gp_same, G.guard_plan_gen, G.res_gen)) {
           G.stats.guard_plan_skip++;
+          G.guard_gen_ctx_uid = c.ctx_uid; /* phase413 */
+          G.guard_gen_input_gen = c.vb_input_gen;
+          G.guard_gen_ring_gen = G.ring_gen;
           G.stats.guard_cache_hits += G.guard_plan_replay[0];
           G.stats.vb_res_cache_hits += G.guard_plan_replay[1];
           uint64_t cap385 = G.guard_plan_cap_v;
@@ -5767,6 +5786,9 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
             G.guard_plan_replay[i385] = replay385[i385];
         G.guard_plan_gen = G.res_gen;
         G.guard_plan_valid = true;
+        G.guard_gen_ctx_uid = c.ctx_uid; /* phase413 */
+        G.guard_gen_input_gen = c.vb_input_gen;
+        G.guard_gen_ring_gen = G.ring_gen;
     };
     uint32_t zero16[16] = {};
     const uint32_t *need_v = zero16, *need_i = zero16,

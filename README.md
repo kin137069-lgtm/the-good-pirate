@@ -1258,3 +1258,6 @@ Keep the passes, speed them up (local only after phase400 test 1.21): VB-plan ge
 
 ## Phase 412 local status (2026-12-29)
 Keep the passes, speed them up (local only after phase400 test 1.21): sampler Res no-copy (sampler_res slot returned by value per sampler slot per draw -> const ResPtr& in place on exact phase365 hit, miss exact prior find_res fill, counter sampresnc; samp1870622 in 1.20). No pass removed, phase229/390-411 guarded, zero undos stay undone, host PASS incl 5 asserts, storage ~93.27GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase412_local.md.
+
+## Phase 413 local status (2026-12-29)
+Keep the passes, speed them up (local only after phase400 test 1.21): guard-plan generation shortcut (16 VB slots re-compared per draw after guard head matched -> head same + ctx uid/vb_input_gen/ring_gen/res_gen skips loop, mismatch exact prior compare, counter guardgen). Tasked as 412, parallel 412 landed, renumbered. No pass removed, phase229/390-412 guarded, zero undos stay undone, host PASS incl 7 asserts, storage ~93.27GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase413_local.md.
