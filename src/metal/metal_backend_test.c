@@ -4236,5 +4236,12 @@ int main(void){
  /* phase598: archstathot locals exact */
  assert(ac4_metal_archstathot_local_nocopy(1)==1);
  assert(ac4_metal_archstathot_local_nocopy(0)==0);
+ /* phase599: classscanboundhot locals exact */
+ assert(ac4_metal_classscanboundhot_local_nocopy(1)==1);
+ assert(ac4_metal_classscanboundhot_local_nocopy(0)==0);
+ assert(ac4_metal_find_within("xx[[texture(3)]]",16,0,"[[texture(",48)==2);
+ assert(ac4_metal_find_within("depth padding padding padding padding padding padding [[texture(3)]]",68,0,"[[texture(",48)==(size_t)-1);
+ assert(ac4_metal_rfind_within("[[sampler(2)]] /* comparison sampler */",39,15,"[[sampler(",48)==0);
+ assert(ac4_metal_rfind_within("[[sampler(2)]]",14,0,"[[texture(",48)==(size_t)-1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

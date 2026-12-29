@@ -2060,6 +2060,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase598: archstathot locals */
                                                               uint64_t archstathot_local_nocopy,
                                                                        archstathot_local_miss;
+                                                              /* phase599: classscanboundhot locals */
+                                                              uint64_t classscanboundhot_local_nocopy,
+                                                                       classscanboundhot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -3422,6 +3425,33 @@ static inline uint32_t ac4_metal_blend_opa_unpack(uint32_t w){
  * ~212 encoder calls/pass (0.90 binds_per_frame=24640 at 116
  * passes/frame). Masks bit N = slot N declared (N<31 buf/tex,
  * N<16 sampler). Returns 1 when a signature was found. */
+/* phase599: bounded substring search. Returns first offset
+ * >=pos and <=pos+limit where needle matches within len, or
+ * (size_t)-1. Identical to unbounded find + (a-pos>limit)
+ * reject: earliest match is the same, farther matches were
+ * discarded by that check anyway. */
+static inline size_t ac4_metal_find_within(const char *src,
+        size_t len, size_t pos, const char *needle, size_t limit){
+    size_t nl = strlen(needle);
+    if (!src || !nl || pos > len) return (size_t)-1;
+    for (size_t i = pos; i <= pos + limit && i + nl <= len; i++)
+        if (src[i] == needle[0] && !memcmp(src + i, needle, nl))
+            return i;
+    return (size_t)-1; }
+/* phase599: last match starting in [pos-limit, pos], or -1.
+ * Identical to rfind(needle,pos) + (pos-a>limit) reject. */
+static inline size_t ac4_metal_rfind_within(const char *src,
+        size_t len, size_t pos, const char *needle, size_t limit){
+    size_t nl = strlen(needle);
+    if (!src || !nl || pos > len) return (size_t)-1;
+    size_t hi = pos, lo = pos > limit ? pos - limit : 0;
+    if (hi + nl > len) hi = len >= nl ? len - nl : 0;
+    for (size_t i = hi + 1; i-- > lo; )
+        if (src[i] == needle[0] && !memcmp(src + i, needle, nl))
+            return i;
+    if (lo <= hi && src[lo] == needle[0] &&
+        lo + nl <= len && !memcmp(src + lo, needle, nl)) return lo;
+    return (size_t)-1; }
 static inline int ac4_metal_parse_slot_masks(const char *src,
         uint32_t *buf_mask, uint32_t *tex_mask, uint32_t *samp_mask){
     *buf_mask=*tex_mask=*samp_mask=0;
@@ -7561,6 +7591,10 @@ static inline int ac4_metal_buildidenthot_local_nocopy(
     return has_obj != 0; }
 /* phase598 HARDER: identical verdicts/bytes/order. */
 static inline int ac4_metal_archstathot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase599 HARDER: identical verdicts/bytes/order. */
+static inline int ac4_metal_classscanboundhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

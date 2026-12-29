@@ -2903,6 +2903,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
             r->array_tex_slots.clear(); /* phase77 */
             r->buf_lens = src.find("ac4_buf_lens [[buffer(15)]]") != std::string::npos;
             if (ac4_metal_shparsehot_local_nocopy(1)) g573.stats.shparsehot_local_nocopy++; else g573.stats.shparsehot_local_miss++;
+            if (ac4_metal_classscanboundhot_local_nocopy(1)) g573.stats.classscanboundhot_local_nocopy++; else g573.stats.classscanboundhot_local_miss++; /*599*/
             r->slots_parsed = ac4_metal_parse_slot_masks(src.c_str(),
                 &r->slot_buf_mask, &r->slot_tex_mask,
                 &r->slot_samp_mask) != 0; /* phase93 */
@@ -2920,8 +2921,8 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
             } /* round17 slot parse */
             for (size_t pos = 0; (pos = src.find("depth", pos)) !=
                      std::string::npos; pos += 5) {
-                size_t a = src.find("[[texture(", pos);
-                if (a == std::string::npos || a - pos > 48) continue;
+                size_t a = ac4_metal_find_within(src.c_str(), src.size(), pos, "[[texture(", 48); /*599*/
+                if (a == std::string::npos) continue;
                 int slot = atoi(src.c_str() + a + 10);
                 if (slot >= 0 && slot < 31)
                     r->depth_tex_slots.push_back(slot);
@@ -2929,16 +2930,16 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
             for (size_t pos = 0; (pos = src.find(
                      "/* comparison sampler */", pos)) !=
                      std::string::npos; pos += 24) {
-                size_t a = src.rfind("[[sampler(", pos);
-                if (a == std::string::npos || pos - a > 48) continue;
+                size_t a = ac4_metal_rfind_within(src.c_str(), src.size(), pos, "[[sampler(", 48); /*599*/
+                if (a == std::string::npos) continue;
                 int slot = atoi(src.c_str() + a + 10);
                 if (slot >= 0 && slot < 16)
                     r->cmp_sampler_slots.push_back(slot);
             }
             for (size_t pos = 0; (pos = src.find("texture3d", pos)) !=
                      std::string::npos; pos += 9) {
-                size_t a = src.find("[[texture(", pos);
-                if (a == std::string::npos || a - pos > 64) continue;
+                size_t a = ac4_metal_find_within(src.c_str(), src.size(), pos, "[[texture(", 64); /*599*/
+                if (a == std::string::npos) continue;
                 int slot = atoi(src.c_str() + a + 10);
                 if (slot >= 0 && slot < 31)
                     r->tex3d_tex_slots.push_back(slot);
@@ -2950,22 +2951,22 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
              * tex3d; parse every class so binds can be corrected. */
             for (size_t pos = 0; (pos = src.find("texture2d_ms", pos)) !=
                      std::string::npos; pos += 12) {
-                size_t a = src.find("[[texture(", pos);
-                if (a == std::string::npos || a - pos > 64) continue;
+                size_t a = ac4_metal_find_within(src.c_str(), src.size(), pos, "[[texture(", 64); /*599*/
+                if (a == std::string::npos) continue;
                 int slot = atoi(src.c_str() + a + 10);
                 if (slot >= 0 && slot < 31) r->ms_tex_slots.push_back(slot);
             }
             for (size_t pos = 0; (pos = src.find("texturecube", pos)) !=
                      std::string::npos; pos += 11) {
-                size_t a = src.find("[[texture(", pos);
-                if (a == std::string::npos || a - pos > 64) continue;
+                size_t a = ac4_metal_find_within(src.c_str(), src.size(), pos, "[[texture(", 64); /*599*/
+                if (a == std::string::npos) continue;
                 int slot = atoi(src.c_str() + a + 10);
                 if (slot >= 0 && slot < 31) r->cube_tex_slots.push_back(slot);
             }
             for (size_t pos = 0; (pos = src.find("texture2d_array", pos)) !=
                      std::string::npos; pos += 15) {
-                size_t a = src.find("[[texture(", pos);
-                if (a == std::string::npos || a - pos > 64) continue;
+                size_t a = ac4_metal_find_within(src.c_str(), src.size(), pos, "[[texture(", 64); /*599*/
+                if (a == std::string::npos) continue;
                 int slot = atoi(src.c_str() + a + 10);
                 if (slot >= 0 && slot < 31) r->array_tex_slots.push_back(slot);
             }

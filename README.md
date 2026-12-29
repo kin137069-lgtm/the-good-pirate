@@ -1824,3 +1824,6 @@ HARDER batch, NO IPA: build-all-shaders ident stat + msl capacity, counter build
 
 ## Phase 598 local status (2026-12-29)
 HARDER batch, NO IPA: archive stat/access remaining attrs+exists, counter archstathotnc part2h. No pass removed/merged/skipped, phase229/368-597 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase598_local.md.
+
+## Phase 599 local status (2026-12-29)
+HARDER batch, NO IPA: shader class-slot bounded scans, counter classscanboundhotnc part2h. No pass removed/merged/skipped, phase229/368-598 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase599_local.md.
