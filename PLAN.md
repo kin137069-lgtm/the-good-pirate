@@ -3555,3 +3555,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 726 local (2026-12-29) - HARDER dc companion sig clear empty-skip, NO IPA
 - stencil/depth DontCare streak-overflow cleared the companion learned-sig set even when that set was already empty (empty clear exactly no-op, dc_gen bump and phase229 contract unchanged) -> empty check first via header verdict at both companion clears, identical learn/unlearn/blacklist verdicts. Identical verdicts/order, counter dcclearhot census part2l. No pass removed/merged/skipped, phase229/368-725 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase726_local.md.
+
+## Phase 727 local (2026-12-29) - HARDER pressure fn-by-fnv clear empty-skip, NO IPA
+- memory-pressure handler cleared fn_by_fnv even when no function was cached yet (empty clear exactly no-op, graded wg eviction and pipeline policy unchanged) -> empty check first via header verdict, identical pressure/evict verdicts. Identical verdicts/order, counter pressfnclearhot census part2l. No pass removed/merged/skipped, phase229/368-726 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase727_local.md.

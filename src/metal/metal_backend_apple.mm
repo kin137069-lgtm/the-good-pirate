@@ -15001,7 +15001,7 @@ void ac4_metal_memory_pressure(int level) {
             std::vector<uint8_t>().swap(r->map_staging);
         }
     }
-    g564.fn_by_fnv.clear();
+    if (ac4_metal_pressfnclearhot_local_nocopy(1)) st524.pressfnclearhot_local_nocopy++; else st524.pressfnclearhot_local_miss++; if (ac4_metal_pressfnclearhot_maybe(g564.fn_by_fnv.empty() ? 1 : 0)) g564.fn_by_fnv.clear(); /*727*/
     /* Phase118 graded wg eviction (was phase116 whole clear
      * on any pressure): warn evicts oldest 50% of bytes,
      * critical evicts down to a 128MB floor, never whole

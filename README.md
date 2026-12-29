@@ -2211,3 +2211,6 @@ HARDER batch, NO IPA: shutdown map clear empty-skip, counter shutclearhot census
 
 ## Phase 726 local status (2026-12-29)
 HARDER batch, NO IPA: dc companion sig clear empty-skip, counter dcclearhot census. No pass removed/merged/skipped, phase229/368-725 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase726_local.md.
+
+## Phase 727 local status (2026-12-29)
+HARDER batch, NO IPA: pressure fn-by-fnv clear empty-skip, counter pressfnclearhot census. No pass removed/merged/skipped, phase229/368-726 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase727_local.md.
