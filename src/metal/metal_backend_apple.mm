@@ -10216,12 +10216,20 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
         G.stats.log113_torn_blit_skipped++; }
     if (G.present_dirty && G.layer && swap_tex &&
         G.present_cb_inflight.load() < 2) {
-        if (G.layer.drawableSize.width != swap_tex.width ||
-            G.layer.drawableSize.height != swap_tex.height)
-            G.layer.drawableSize = CGSizeMake(swap_tex.width,
-                                              swap_tex.height);
-        if (G.layer.pixelFormat != swap_tex.pixelFormat)
-            G.layer.pixelFormat = swap_tex.pixelFormat;
+        /* phase464: swap/layer props once per present
+         * (swap width/height 4x each, pixelFormat 4x,
+         * layer drawableSize 2x, pixelFormat 2x). */
+        NSUInteger sw464 = swap_tex.width;
+        NSUInteger sh464 = swap_tex.height;
+        MTLPixelFormat sfmt464 = swap_tex.pixelFormat;
+        if (ac4_metal_present_local_nocopy(swap_tex != nil))
+            G.stats.present_local_nocopy++;
+        else G.stats.present_local_miss++;
+        CGSize lds464 = G.layer.drawableSize;
+        if (lds464.width != sw464 || lds464.height != sh464)
+            G.layer.drawableSize = CGSizeMake(sw464, sh464);
+        if (G.layer.pixelFormat != sfmt464)
+            G.layer.pixelFormat = sfmt464;
         id<CAMetalDrawable> drawable = nil;
         uint64_t dw_t0 = mono_us_now(); /* round7 */
         /* Round8: round7 stat_time between @try/@catch broke
@@ -10234,20 +10242,20 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
         stat_time_add(G.stats.drawable_wait_us,
                       G.stats.drawable_wait_max_us,
                       mono_us_now() - dw_t0);
-        if (drawable) { /* phase391 */
-            pres_dw391 = drawable.texture.width;
-            pres_dh391 = drawable.texture.height;
-            pres_dfmt391 =
-                (uint64_t)drawable.texture.pixelFormat; }
+        id<MTLTexture> dtex464 = drawable
+            ? drawable.texture : nil; /* phase464 */
+        if (dtex464) { /* phase391 */
+            pres_dw391 = dtex464.width;
+            pres_dh391 = dtex464.height;
+            pres_dfmt391 = (uint64_t)dtex464.pixelFormat; }
         if (!drawable) { G.stats.drawable_skips++;
                          pres_outcome391 = "nodrawable";
                          G.stats.present_blit_retries++; }
-        else if (drawable.texture.pixelFormat != swap_tex.pixelFormat) {
+        else if (pres_dfmt391 != (uint64_t)sfmt464) {
             G.stats.drawable_fmt_mismatch++; /* round21 */
             pres_outcome391 = "fmtmismatch"; /* phase391 */
             logf_throttled("present format mismatch copy skipped",
-                (uint32_t)drawable.texture.pixelFormat,
-                (uint32_t)swap_tex.pixelFormat);
+                (uint32_t)pres_dfmt391, (uint32_t)sfmt464);
             G.present_dirty = false; /* permanent, no retry storm */
         } else {
             recover_queue_if_poisoned(); /* 0.97 */
@@ -10259,16 +10267,19 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             if (pcb) @try { enc = [pcb blitCommandEncoder]; }
                      @catch (NSException *e) { enc = nil; }
             if (enc) {
-                id<MTLTexture> dt = drawable.texture;
-                if (dt.width != swap_tex.width ||
-                    dt.height != swap_tex.height)
+                id<MTLTexture> dt = dtex464;
+                if (pres_dw391 != sw464 ||
+                    pres_dh391 != sh464)
                     G.stats.drawable_crop++; /* round21 min-copy */
                 bool pcb_counted = false, pcb_committed = false;
                 @try {
                 [enc copyFromTexture:swap_tex sourceSlice:0 sourceLevel:0
                         sourceOrigin:MTLOriginMake(0,0,0)
-                          sourceSize:MTLSizeMake(std::min(swap_tex.width, dt.width),
-                                                 std::min(swap_tex.height, dt.height), 1)
+                          sourceSize:MTLSizeMake(
+                              std::min<NSUInteger>(sw464,
+                                  (NSUInteger)pres_dw391),
+                              std::min<NSUInteger>(sh464,
+                                  (NSUInteger)pres_dh391), 1)
                            toTexture:dt destinationSlice:0 destinationLevel:0
                    destinationOrigin:MTLOriginMake(0,0,0)];
                 [enc endEncoding];

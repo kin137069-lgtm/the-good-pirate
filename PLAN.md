@@ -2754,3 +2754,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 463 local (2026-12-29) - HARDER view-create locals, NO IPA
 - o->tex chain ~15x/view create, pixelFormat 6x, textureType 7x, mipmap 2x (subset+A8) -> ot/ofmt/otype locals once, identical verdicts/view, counter viewcreatenc part2e 46->48. No pass removed, phase229/368-462 guarded, zero undos stay undone. Host PASS incl 3 asserts, census 2e48, shim zero new vs local baseline, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase463_local.md.
+
+## Phase 464 local (2026-12-29) - HARDER present locals, NO IPA
+- swap width/height 4x, pixelFormat 4x, layer drawableSize/pixelFormat 2x, drawable.texture 5x + dt size 2x per present -> locals once reusing pres391 w/h/fmt, identical layer/crop/blit, counter presnc part2e 48->50. No pass removed, phase229/368-463 guarded, zero undos stay undone. Host PASS incl 3 asserts, census 2e50, shim zero new vs local baseline, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase464_local.md.

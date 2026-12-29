@@ -1410,3 +1410,6 @@ HARDER batch, NO IPA: texture-create descriptor locals, counter texcreatenc part
 
 ## Phase 463 local status (2026-12-29)
 HARDER batch, NO IPA: view-create owner texture/format/type locals, counter viewcreatenc part2e. No pass removed, phase229/368-462 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase463_local.md.
+
+## Phase 464 local status (2026-12-29)
+HARDER batch, NO IPA: present swap/layer/drawable property locals, counter presnc part2e. No pass removed, phase229/368-463 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase464_local.md.

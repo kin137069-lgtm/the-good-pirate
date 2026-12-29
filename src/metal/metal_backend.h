@@ -1646,6 +1646,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase463: view_create locals */
                  uint64_t view_create_local_nocopy,
                           view_create_local_miss;
+                 /* phase464: present locals */
+                 uint64_t present_local_nocopy,
+                          present_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6402,6 +6405,16 @@ static inline int ac4_metal_tex_create_local_nocopy(
  * ot/ofmt/otype locals once, identical subset
  * verdicts/view type/format/slices. */
 static inline int ac4_metal_view_create_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase464 HARDER present swap/drawable locals:
+ * swap_tex width/height 4x each, pixelFormat
+ * 4x, layer drawableSize 2x + pixelFormat 2x,
+ * drawable.texture chain 5x + dt width/height
+ * 2x each per present, although pres391 already
+ * read drawable w/h/fmt. Locals once, identical
+ * layer size/format, crop verdict, blit extent. */
+static inline int ac4_metal_present_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
