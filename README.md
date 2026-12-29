@@ -1348,3 +1348,6 @@ Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixe
 
 ## Phase 442 local status (2026-12-29)
 Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): copy tex+buf single resolve (copy buf_of+tex_of / copyRegion tex_of(owner copy)+buf_of per handle -> one tex_buf_of raw walk mirroring tex_of/buf_of exactly incl ASTC-view stop, res_raw census replayed exact, counter copyresnc part2d; parallel identical hunks removed by that worker, none swept). No pass removed, phase229/368-441 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.42GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase442_local.md.
+
+## Phase 443 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): genmips Res raw read (owner+view ResPtr copies per GenerateMips only to read tex for subset census -> one raw RK_VIEW walk mirroring tex_of exactly, res_raw census replayed, counter genmipnc part2d; tasked 442, parallel identical 442 landed, renumbered, none swept). No pass removed, phase229/368-442 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.44GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase443_local.md.

@@ -8657,9 +8657,24 @@ void impl_generate_mips_inner(Ac4MetalHandle srv) {
      * guard (blit mip generation on UINT/SINT is a Metal
      * validation exception that discarded the whole CB). */
     G.stats.genmips_calls++;
-    ResPtr owner; id<MTLTexture> t = tex_of(srv, nullptr, &owner);
+    /* phase443: one raw walk, no owner/view ResPtr
+     * copies (see header); t/owner/vr exact prior. */
+    Res *vr = find_res_raw(srv);
+    Res *owner = nullptr; id<MTLTexture> t = nil;
+    if (ac4_metal_genmip_res_nocopy(vr != nullptr)) {
+        G.stats.genmip_res_nocopy++;
+        Res *cur = vr; uint64_t levels = 1;
+        while (cur->kind == RK_VIEW && !cur->tex) {
+            cur = find_res_raw(cur->resource);
+            if (!cur) break;
+            levels++;
+        }
+        G.stats.res_raw_owner += levels;
+        if (cur) { t = cur->tex;
+            owner = cur->kind == RK_VIEW
+                ? find_res_raw(cur->resource) : cur; }
+    } else G.stats.genmip_res_miss++;
     note_tex_read(t); /* 1.00 */
-    ResPtr vr = find_res(srv);
     if (vr && vr->kind == RK_VIEW && vr->tex && owner && owner->tex &&
         (vr->tex.mipmapLevelCount < owner->tex.mipmapLevelCount ||
          vr->tex.width < owner->tex.width))

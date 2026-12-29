@@ -3558,5 +3558,11 @@ int main(void){
  assert(ac4_metal_copy_res_nocopy(1)==1);
  assert(ac4_metal_copy_res_nocopy(0)==0);
  assert(ac4_metal_copy_res_nocopy(2)==1);
+ /* phase443: genmips Res raw exact (raw walk iff
+  * srv Res found, else exact prior nil t/null
+  * owner/view-subset census untouched) */
+ assert(ac4_metal_genmip_res_nocopy(1)==1);
+ assert(ac4_metal_genmip_res_nocopy(0)==0);
+ assert(ac4_metal_genmip_res_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

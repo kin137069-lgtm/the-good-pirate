@@ -1583,6 +1583,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase442: copy tex+buf 1-resolve */
                  uint64_t copy_res_nocopy,
                           copy_res_miss;
+                 /* phase443: genmips Res raw */
+                 uint64_t genmip_res_nocopy,
+                          genmip_res_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6042,6 +6045,21 @@ static inline int ac4_metal_cgen_bump_nocopy(
  * (exact prior untouched owner). res_raw census
  * replayed exact per tex/buf walk level. */
 static inline int ac4_metal_copy_res_nocopy(
+        int has_res){
+    return has_res != 0; }
+/* phase443: generateMips Res raw read, no ResPtr
+ * copies. impl_generate_mips_inner did
+ * tex_of(srv,nullptr,&owner) (owner ResPtr copy)
+ * plus find_res(srv) (view ResPtr copy) per call,
+ * only to read vr/owner tex for the round18
+ * view-subset census, under g_mu. One raw walk
+ * mirrors tex_of exactly: stop at first RK_VIEW
+ * with its own tex (t = view tex, owner = its
+ * resource Res) else leaf tex/owner; missing/null
+ * link = nil t, null owner (exact prior untouched
+ * owner); vr = start Res identity. res_raw owner
+ * census replayed exact per visited level. */
+static inline int ac4_metal_genmip_res_nocopy(
         int has_res){
     return has_res != 0; }
 static inline int ac4_metal_pso_gen_hit(
