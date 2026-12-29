@@ -3480,10 +3480,18 @@ void recipes_load_hashes() {
     auto &recipe_seed_hashes553 = g579.recipe_seed_hashes;
     if (recipes_loaded553) return;
     recipes_loaded553 = true;
+    if (ac4_metal_recloadbulkhot_local_nocopy(1)) g579.stats.recloadbulkhot_local_nocopy++; else g579.stats.recloadbulkhot_local_miss++; /*607*/
     std::string p = recipes_path(); if (p.empty()) return;
-    FILE *fp = fopen(p.c_str(), "rb"); if (!fp) return;
-    PipeRecipe r;
-    while (fread(&r, sizeof r, 1, fp) == 1) {
+    /* phase607: bulk read once (was per-record fread, the
+     * phase605 twin missed here); same record order and
+     * magic/version split, partial tail ignored, missing
+     * file = empty image = no hashes, as fopen failure. */
+    std::string raw607 = read_file(p);
+    size_t nrec607 = ac4_metal_record_count(raw607.size(),
+                                            sizeof(PipeRecipe));
+    for (size_t ri607 = 0; ri607 < nrec607; ri607++) {
+        PipeRecipe r;
+        memcpy(&r, raw607.data() + ri607 * sizeof r, sizeof r);
         if (r.magic != 0xAC4E8601u) continue;
         /* Phase87: v1 = exact runtime recipe (dedup set for
          * record_recipe); v2 = seeded generic entry. A seeded
@@ -3495,7 +3503,6 @@ void recipes_load_hashes() {
         else
             recipe_hashes553.insert(ac4_metal_pipeline_key_hash(&r.key));
     }
-    fclose(fp);
 }
 void record_recipe(const Ac4PipelineKey &key, const BlendParsed *blend,
                    uint32_t sample_count, const VtxLayout *vl, int mode) {
