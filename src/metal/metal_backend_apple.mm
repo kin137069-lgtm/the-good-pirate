@@ -14486,8 +14486,10 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
         { size_t nl621 = line.find('\n');
           if (nl621 != std::string::npos) line.resize(nl621); }
         unsigned d = 0, t = 0;
-        if (sscanf(line.c_str(), "v116 tex_done=%u tex_total=%u",
-                   &d, &t) == 2 && t && d <= t) {
+        int n641 = ac4_metal_parse_wg_progress(
+            line.c_str(), &d, &t); /*641 was sscanf*/
+        if (ac4_metal_wgprogparsehot_local_nocopy(1)) st524.wgprogparsehot_local_nocopy++; else st524.wgprogparsehot_local_miss++;
+        if (n641 == 2 && t && d <= t) {
             start = d; total = t;
             ac4_bake_log("wholegame116 resume tex %u/%u", d, t);
         }

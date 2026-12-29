@@ -4531,5 +4531,27 @@ int main(void){
  assert(ac4_metal_readfile_size_verdict(1,-5)==0);
  assert(ac4_metal_readfile_size_verdict(0,12345)==-1);
  assert(ac4_metal_readfile_size_verdict(0,0)==-1);
+ /* phase641: wgprogparsehot locals exact */
+ assert(ac4_metal_wgprogparsehot_local_nocopy(1)==1);
+ assert(ac4_metal_wgprogparsehot_local_nocopy(0)==0);
+ assert(ac4_metal_wgprogparsehot_local_nocopy(2)==1);
+ { uint32_t d641=0,t641=0;
+   assert(ac4_metal_parse_wg_progress(
+     "v116 tex_done=64 tex_total=10279",&d641,&t641)==2);
+   assert(d641==64&&t641==10279);
+   assert(ac4_metal_parse_wg_progress(
+     "v116 tex_done=0 tex_total=0",&d641,&t641)==2);
+   assert(d641==0&&t641==0);
+   assert(ac4_metal_parse_wg_progress(
+     "v116 tex_done=x tex_total=1",&d641,&t641)==0);
+   assert(ac4_metal_parse_wg_progress(
+     "v116 tex_done=5",&d641,&t641)==1);
+   assert(ac4_metal_parse_wg_progress(
+     "v116 tex_done= 5  tex_total= 9",&d641,&t641)==2);
+   assert(d641==5&&t641==9);
+   assert(ac4_metal_parse_wg_progress(
+     "v116 tex_done=-1 tex_total=4294967295",
+     &d641,&t641)==2);
+   assert(d641==4294967295u&&t641==4294967295u); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

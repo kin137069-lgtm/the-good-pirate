@@ -1950,3 +1950,6 @@ HARDER batch, NO IPA: shader candidate path suffix manual format, counter candpa
 
 ## Phase 640 local status (2026-12-29)
 HARDER batch, NO IPA: read_file fstat size regular files, counter readstathotnc census. No pass removed/merged/skipped, phase229/368-639 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase640_local.md.
+
+## Phase 641 local status (2026-12-29)
+HARDER batch, NO IPA: whole-game resume manual parse, counter wgprogparsehotnc census. No pass removed/merged/skipped, phase229/368-640 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase641_local.md.
