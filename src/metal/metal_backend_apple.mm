@@ -7058,8 +7058,24 @@ static void cs_plan_fill(Ctx &c, const ResPtr &cs,
 }
 void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     if (G.skip_encode) { G.stats.skip_draws++; return; } /* 0.99 */
-    ResPtr cs = cached_res(c.shader_res[AC4_STAGE_CS],
-        c.shader_res_h[AC4_STAGE_CS], c.shader[AC4_STAGE_CS]);
+    /* phase424: CS shader Res no-copy (see header);
+     * miss exact prior cached_res held in a local. */
+    ResPtr cs_store;
+    const ResPtr *cs_p;
+    if (ac4_metal_cs_shader_res_cached(
+            c.shader_res_h[AC4_STAGE_CS],
+            c.shader[AC4_STAGE_CS])) {
+        G.stats.cs_res_nocopy++;
+        G.stats.res_cache_hits++;
+        cs_p = &c.shader_res[AC4_STAGE_CS];
+    } else {
+        G.stats.cs_res_nocopy_miss++;
+        cs_store = cached_res(c.shader_res[AC4_STAGE_CS],
+            c.shader_res_h[AC4_STAGE_CS],
+            c.shader[AC4_STAGE_CS]);
+        cs_p = &cs_store;
+    }
+    const ResPtr &cs = *cs_p;
     /* Round17: zero-dimension Dispatch is a D3D11 no-op
      * (was max(1,x): one group ran with stale constants). */
     if (ac4_metal_dispatch_zero(x, y, z)) {

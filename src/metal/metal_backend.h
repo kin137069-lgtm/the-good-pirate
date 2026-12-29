@@ -1526,6 +1526,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase423: fx depth/raster Res no-copy */
                  uint64_t fx_res_nocopy,
                           fx_res_nocopy_miss;
+                 /* phase424: CS shader Res no-copy */
+                 uint64_t cs_res_nocopy,
+                          cs_res_nocopy_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5669,6 +5672,26 @@ static inline int ac4_metal_cs_uav_res_nocopy(
  * cached_res held in a local. Identical Res identity,
  * stencil/depth-used verdicts and raster parse. */
 static inline int ac4_metal_fx_res_cached(
+        uint64_t slot_h,uint64_t h){
+    return h&&slot_h==h; }
+/* phase424: CS shader Res no-copy at dispatch,
+ * phase404 VS/PS twin. impl_dispatch resolved the CS
+ * shader via cached_res every dispatch, returning the
+ * per-ctx shader_res[CS] slot BY VALUE (shared_ptr
+ * atomic refcount pair per dispatch even on a hit),
+ * although downstream consumers take const ResPtr&
+ * (cs_plan_inputs_same/fill, ensure_class_masks) or
+ * only read fields, dispatch runs under g_mu, and
+ * shader_res slots are written only by cached_res
+ * fills, stage_res_of GS/HS lazy fill, and release/
+ * replace clear_slot in every ctx (grep-proven), so
+ * no use can race a slot reset. Hit = exact
+ * cached_res hit condition (h && slot_h==h, incl.
+ * cached null): reference the slot in place, replay
+ * res_cache_hits exact. Miss = exact prior
+ * cached_res held in a local. Identical Res
+ * identity/fnv/fn downstream either way. */
+static inline int ac4_metal_cs_shader_res_cached(
         uint64_t slot_h,uint64_t h){
     return h&&slot_h==h; }
 static inline int ac4_metal_pso_gen_hit(

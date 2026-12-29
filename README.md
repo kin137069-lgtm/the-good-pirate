@@ -1291,3 +1291,6 @@ Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixe
 
 ## Phase 423 local status (2026-12-29)
 Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): fx depth/raster Res no-copy (fx-plan miss copied depth/raster ResPtr slots only to read them -> reference slot in place on exact cached_res hit, res_cache_hits replayed exact, miss exact prior, counter fxresnc part2d). No pass removed, phase229/368-422 guarded, zero undos stay undone, host PASS incl 5 asserts, storage ~93.16GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase423_local.md.
+
+## Phase 424 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): CS shader Res no-copy (impl_dispatch copied shader_res[CS] ResPtr slot by value per dispatch -> reference slot in place on exact cached_res hit, res_cache_hits replayed exact, miss exact prior, counter csresnc part2d; tasked 423, parallel 423 landed, renumbered, none swept). No pass removed, phase229/368-423 guarded, zero undos stay undone, host PASS incl 5 asserts, storage ~93.16GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase424_local.md.

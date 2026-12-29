@@ -3449,5 +3449,11 @@ int main(void){
    assert(ac4_metal_strip_ranges(w421,15,0xffffffffu,3,stk,2)==4);
    assert(ac4_metal_strip_ranges(w421,15,0xffffffffu,3,refill,4)==4);
    assert(!memcmp(refill,full,sizeof full)); }
+ /* phase424: CS shader Res no-copy hit exact */
+ assert(ac4_metal_cs_shader_res_cached(7,7)==1);
+ assert(ac4_metal_cs_shader_res_cached(7,8)==0);
+ assert(ac4_metal_cs_shader_res_cached(0,0)==0);
+ assert(ac4_metal_cs_shader_res_cached(7,0)==0);
+ assert(ac4_metal_cs_shader_res_cached(0,7)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
