@@ -1700,6 +1700,12 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase481: clearflush locals */
                  uint64_t clearflush_local_nocopy,
                           clearflush_local_miss;
+                 /* phase482: storetrack locals */
+                 uint64_t storetrack_local_nocopy,
+                          storetrack_local_miss;
+                 /* phase482: notescene locals */
+                 uint64_t notescene_local_nocopy,
+                          notescene_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6576,6 +6582,18 @@ static inline int ac4_metal_initcmd_local_nocopy(
  * rgba[0..2] re-reads in census+store, ct.pixelFormat x3, swapchain_h x2, pass_nrtv/renc/pass_draws re-reads, clear-key r kind/resource x2, flush hs[i] x3 + rv.second fields + t.pixelFormat per entry.
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_clearflush_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase482 HARDER store-track/pass-match locals:
+ * note_tex_read G.stats/store_track/it->second re-walks per SRV/UAV tex, store_dc_attach tr pending/read/learned/streak/bytes re-reads, pass_matches e.tex/G.pass_tex array re-index per slot.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_storetrack_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase482 HARDER note-pass/scene census locals:
+ * verts*instances x2 in note_pass_draw, G.stats walks per census counter in both note fns, pass_w/h x2, vsh/psh shared_ptr field walks + psh->fnv x6 in scene census
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_notescene_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

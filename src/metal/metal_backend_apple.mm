@@ -3671,7 +3671,12 @@ bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
  * same contract as 0.99 dc load). Cheap: map empty/small,
  * only called for declared guest binds + copy sources. */
 void note_tex_read(id<MTLTexture> t) {
-    if (!t || G.store_track.empty()) return;
+    auto &st482 = G.stats; /* phase482 */
+    auto &track482 = G.store_track;
+    if (ac4_metal_storetrack_local_nocopy(t != nil && !track482.empty()))
+        st482.storetrack_local_nocopy++;
+    else st482.storetrack_local_miss++;
+    if (!t || track482.empty()) return;
     /* Phase377: repeat note in same store_track gen is
      * an exact no-op (was 2 hash finds per bound SRV/UAV
      * tex per draw/dispatch, PS UAV loop outside the
@@ -3679,23 +3684,25 @@ void note_tex_read(id<MTLTexture> t) {
     uint64_t tptr = (uint64_t)(uintptr_t)t;
     auto &trc = G.tex_read_cache[
         ac4_metal_tex_read_cache_slot(tptr)];
+    uint64_t gen482 = G.store_track_gen;
     if (ac4_metal_tex_read_cache_hit(trc.ptr, tptr,
-            trc.gen, G.store_track_gen)) {
-        G.stats.tex_read_cache_hits++; return; }
-    G.stats.tex_read_cache_miss++;
+            trc.gen, gen482)) {
+        st482.tex_read_cache_hits++; return; }
+    st482.tex_read_cache_miss++;
     for (uint64_t kind = 0; kind < 2; kind++) {
-        auto it = G.store_track.find(
-            (uint64_t)(uintptr_t)t ^ (kind * 0x9e3779b97f4a7c15ull));
-        if (it == G.store_track.end() || !it->second.pending)
-            continue;
-        if (it->second.applied && it->second.learned) {
-            it->second.learned = false; it->second.streak = 0;
-            it->second.blacklisted = true; /* phase229 */
-            G.stats.store_unlearned++;
+        auto it = track482.find(
+            tptr ^ (kind * 0x9e3779b97f4a7c15ull));
+        if (it == track482.end()) continue;
+        auto &e482 = it->second;
+        if (!e482.pending) continue;
+        if (e482.applied && e482.learned) {
+            e482.learned = false; e482.streak = 0;
+            e482.blacklisted = true; /* phase229 */
+            st482.store_unlearned++;
         }
-        it->second.read = true;
+        e482.read = true;
     }
-    trc.ptr = tptr; trc.gen = G.store_track_gen;
+    trc.ptr = tptr; trc.gen = gen482;
 }
 /* 1.00: evaluate previous pending write at re-attach, learn
  * after 2 wasted cycles, return apply-DontCare for THIS
@@ -3705,11 +3712,12 @@ bool store_dc_attach(id<MTLTexture> t, uint64_t kind,
                      bool next_load_is_load, uint64_t bytes,
                      bool eligible) {
     if (!t) return false;
+    auto &st482 = G.stats; auto &track482 = G.store_track;
     G.store_track_gen++; /* phase377: pending/read reset */
-    if (G.store_track.size() > 4096) G.store_track.clear();
+    if (track482.size() > 4096) track482.clear();
     uint64_t key = (uint64_t)(uintptr_t)t ^
                    (kind * 0x9e3779b97f4a7c15ull);
-    Global::StoreTrack &tr = G.store_track[key];
+    Global::StoreTrack &tr = track482[key];
     /* phase453: shape properties once (see header) */
     uint32_t t_w453 = (uint32_t)t.width;
     uint32_t t_h453 = (uint32_t)t.height;
@@ -3722,26 +3730,29 @@ bool store_dc_attach(id<MTLTexture> t, uint64_t kind,
         tr.w = t_w453; tr.h = t_h453;
         tr.fmt = t_fmt453;
     }
-    if (ac4_metal_store_wasted(tr.pending, tr.read,
+    bool pend482 = tr.pending, read482 = tr.read;
+    bool learned482 = tr.learned;
+    if (ac4_metal_store_wasted(pend482, read482,
                                next_load_is_load)) {
-        tr.streak++;
-        G.stats.store_waste_passes++;
-        G.stats.store_waste_bytes += tr.bytes;
-        if (!tr.learned && ac4_metal_store_learned(tr.streak) &&
+        uint32_t streak482 = ++tr.streak;
+        st482.store_waste_passes++;
+        st482.store_waste_bytes += tr.bytes;
+        if (!learned482 && ac4_metal_store_learned(streak482) &&
             ac4_metal_dc_learn_ok(tr.blacklisted)) {
-            tr.learned = true; G.stats.store_learned++;
+            tr.learned = true; learned482 = true;
+            st482.store_learned++;
         }
-    } else if (tr.pending) {
-        if (tr.learned) { G.stats.store_unlearned++;
+    } else if (pend482) {
+        if (learned482) { st482.store_unlearned++;
             tr.blacklisted = true; } /* phase229 */
-        tr.learned = false; tr.streak = 0;
+        tr.learned = false; learned482 = false; tr.streak = 0;
     }
-    bool apply = tr.learned && eligible;
+    bool apply = learned482 && eligible;
     tr.pending = true; tr.read = false; tr.applied = apply;
     tr.bytes = bytes;
     if (apply) {
-        G.stats.store_dc_passes++;
-        G.stats.store_dc_bytes += bytes;
+        st482.store_dc_passes++;
+        st482.store_dc_bytes += bytes;
     }
     return apply;
 }
@@ -3752,10 +3763,11 @@ bool pass_matches(const EffRT &e) { /* round3 hoist */
      * null slots) reopened the identical descriptor with
      * Load+Store + full rebind. Any texture difference still
      * breaks, so semantics are identical by construction. */
+    auto *et482 = e.tex;
+    auto *pt482 = G.pass_tex;
     for (uint32_t i = 0; i < 8; i++)
-        if (e.tex[i] != G.pass_tex[i]) return false; /* phase364 */
-    id<MTLTexture> ds = e.ds_tex;
-    return ds == G.pass_ds_tex;
+        if (et482[i] != pt482[i]) return false; /* phase364 */
+    return e.ds_tex == G.pass_ds_tex;
 }
 id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         const EffRT &eff) { /* round3 hoist */
@@ -6148,31 +6160,36 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n); /* round2 fwd */
  * encoded draw. */
 void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
                     uint32_t instances, bool indexed = false) {
+    auto &st482 = G.stats; /*482*/
+    uint64_t idx482 = (uint64_t)verts_or_indices * instances;
+    if (ac4_metal_notescene_local_nocopy(idx482 != 0))
+        st482.notescene_local_nocopy++;
+    else st482.notescene_local_miss++;
     /* Round14 geometry census (encoded draws only). */
-    if (!indexed)
-        G.stats.geo_verts += (uint64_t)verts_or_indices * instances;
-    G.stats.geo_instances += instances;
-    if (instances > 1) G.stats.geo_instanced++;
+    if (!indexed) st482.geo_verts += idx482;
+    st482.geo_instances += instances;
+    if (instances > 1) st482.geo_instanced++;
     switch (ac4_metal_topo_bucket(c.topology)) {
-    case 0: G.stats.topo_point++; break;
-    case 1: G.stats.topo_line++; break;
-    case 2: G.stats.topo_strip++; break;
-    case 3: G.stats.topo_tri++; break;
-    default: G.stats.topo_other++; break; }
+    case 0: st482.topo_point++; break;
+    case 1: st482.topo_line++; break;
+    case 2: st482.topo_strip++; break;
+    case 3: st482.topo_tri++; break;
+    default: st482.topo_other++; break; }
     if (verts_or_indices > 0 && verts_or_indices <= 6 &&
         instances <= 1)
-        G.stats.quad_draws++;
+        st482.quad_draws++;
     if (verts_or_indices > G.pass_max_verts)
         G.pass_max_verts = verts_or_indices;
     if (instances > G.pass_max_inst) G.pass_max_inst = instances;
-    G.pass_indices += (uint64_t)verts_or_indices * instances;
+    G.pass_indices += idx482;
     if (G.pass_first_seen) return;
     G.pass_first_seen = true;
     G.pass_first_verts = verts_or_indices;
+    uint32_t pw482 = G.pass_w, ph482 = G.pass_h; /*482*/
     G.pass_first_vp_full = !c.nvp ||
         (c.vp[0][0] == 0 && c.vp[0][1] == 0 &&
-         c.vp[0][2] == (float)G.pass_w &&
-         c.vp[0][3] == (float)G.pass_h);
+         c.vp[0][2] == (float)pw482 &&
+         c.vp[0][3] == (float)ph482);
     /* phase426: pass-first Res no-copy (see header);
      * miss exact prior find_res held in a local. */
     const Res *raster; /* phase446 raw miss */
@@ -6239,8 +6256,8 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
     }
     G.pass_first_sc_full = !scissor || !c.nsc ||
         (c.sc[0][0] <= 0 && c.sc[0][1] <= 0 &&
-         c.sc[0][2] >= (int32_t)G.pass_w &&
-         c.sc[0][3] >= (int32_t)G.pass_h);
+         c.sc[0][2] >= (int32_t)pw482 &&
+         c.sc[0][3] >= (int32_t)ph482);
 }
 /* Round16 scene census (encoded draws only, counters only):
  * shader class (VS|PS RDEF flags), PS MRT outputs vs bound
@@ -6249,40 +6266,43 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
 void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
                      const EffRT &eff, uint32_t verts_or_indices,
                      uint32_t instances) {
+    auto &st482 = G.stats; /*482*/
     uint64_t idx = (uint64_t)verts_or_indices * instances;
-    uint32_t cls = (vsh ? vsh->class_flags : 0) |
-                   (psh ? psh->class_flags : 0);
-    if (cls & AC4_CLS_WATER) { G.stats.cls_water_draws++;
-        G.stats.cls_water_indices += idx; }
-    if (cls & AC4_CLS_CLUTTER) { G.stats.cls_clutter_draws++;
-        G.stats.cls_clutter_indices += idx; }
-    if (cls & AC4_CLS_PARTICLE) { G.stats.cls_particle_draws++;
-        G.stats.cls_particle_indices += idx; }
-    if (cls & AC4_CLS_REFLECT) { G.stats.cls_reflect_draws++;
-        G.stats.cls_reflect_indices += idx; }
-    if (cls & AC4_CLS_GBUFFER) { G.stats.cls_gbuffer_draws++;
-        G.stats.cls_gbuffer_indices += idx; }
-    if (cls & AC4_CLS_TERRAIN) { G.stats.cls_terrain_draws++;
-        G.stats.cls_terrain_indices += idx; }
-    uint32_t outs = psh ? psh->color_outputs : 0;
-    if (outs == 1) G.stats.ps_out1_draws++;
-    else if (outs == 2) G.stats.ps_out2_draws++;
-    else if (outs >= 3) G.stats.ps_out34_draws++;
+    const Res *v482 = vsh.get(), *p482 = psh.get(); /*482*/
+    uint32_t cls = (v482 ? v482->class_flags : 0) |
+                   (p482 ? p482->class_flags : 0);
+    if (cls & AC4_CLS_WATER) { st482.cls_water_draws++;
+        st482.cls_water_indices += idx; }
+    if (cls & AC4_CLS_CLUTTER) { st482.cls_clutter_draws++;
+        st482.cls_clutter_indices += idx; }
+    if (cls & AC4_CLS_PARTICLE) { st482.cls_particle_draws++;
+        st482.cls_particle_indices += idx; }
+    if (cls & AC4_CLS_REFLECT) { st482.cls_reflect_draws++;
+        st482.cls_reflect_indices += idx; }
+    if (cls & AC4_CLS_GBUFFER) { st482.cls_gbuffer_draws++;
+        st482.cls_gbuffer_indices += idx; }
+    if (cls & AC4_CLS_TERRAIN) { st482.cls_terrain_draws++;
+        st482.cls_terrain_indices += idx; }
+    uint32_t outs = p482 ? p482->color_outputs : 0;
+    uint32_t pfnv482 = p482 ? p482->fnv : 0; /*482*/
+    if (outs == 1) st482.ps_out1_draws++;
+    else if (outs == 2) st482.ps_out2_draws++;
+    else if (outs >= 3) st482.ps_out34_draws++;
     if (ac4_metal_mrt_mismatch(outs, eff.nrtv)) {
-        G.stats.mrt_mismatch_draws++;
-        if (eff.fallback) G.stats.mrt_mismatch_fallback++;
+        st482.mrt_mismatch_draws++;
+        if (eff.fallback) st482.mrt_mismatch_fallback++;
     }
     switch (ac4_metal_draw_size_bucket(verts_or_indices)) {
-    case 1: G.stats.draw_sz_le100++; break;
-    case 2: G.stats.draw_sz_le1k++; break;
-    case 3: G.stats.draw_sz_le10k++; break;
-    case 4: G.stats.draw_sz_big++; break;
+    case 1: st482.draw_sz_le100++; break;
+    case 2: st482.draw_sz_le1k++; break;
+    case 3: st482.draw_sz_le10k++; break;
+    case 4: st482.draw_sz_big++; break;
     default: break; /* quad already counted round13 */
     }
     switch (ac4_metal_instance_bucket(instances)) {
-    case 1: G.stats.inst_2_16++; break;
-    case 2: G.stats.inst_17_256++; break;
-    case 3: G.stats.inst_big++; break;
+    case 1: st482.inst_2_16++; break;
+    case 2: st482.inst_17_256++; break;
+    case 3: st482.inst_big++; break;
     default: break;
     }
     /* phase417: identical raster/depth/blend identity
@@ -6306,18 +6326,18 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
       if (ac4_metal_scene_verdict_hit(
               G.scene_verdict_valid, sv_same,
               G.scene_verdict_gen, G.res_gen)) {
-          G.stats.scene_verdict_skip++;
-          G.stats.scene_state_nocopy +=
+          st482.scene_verdict_skip++;
+          st482.scene_state_nocopy +=
               G.scene_verdict_replay[0];
-          G.stats.scene_state_miss +=
+          st482.scene_state_miss +=
               G.scene_verdict_replay[1];
           sv_cull = G.scene_verdict_cull;
           sv_depth = G.scene_verdict_depth;
           sv_blend_on = G.scene_verdict_blend_on;
       } else {
-          G.stats.scene_verdict_miss++;
-          uint64_t sv_nc0 = G.stats.scene_state_nocopy;
-          uint64_t sv_mi0 = G.stats.scene_state_miss;
+          st482.scene_verdict_miss++;
+          uint64_t sv_nc0 = st482.scene_state_nocopy;
+          uint64_t sv_mi0 = st482.scene_state_miss;
     /* Direct slot reads: cached_res would inflate the
      * round14 res_cache_hits counter three times per draw.
      * phase396: matching cached handle reads the Res in
@@ -6326,26 +6346,26 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
     const Res *raster; /* phase446 raw miss */
     if (ac4_metal_scene_state_cached(c.raster_res_h,
                                      c.raster)) {
-        G.stats.scene_state_nocopy++;
+        st482.scene_state_nocopy++;
         raster = c.raster_res.get();
     } else {
-        G.stats.scene_state_miss++;
+        st482.scene_state_miss++;
         raster = find_res_raw(c.raster);
         if (ac4_metal_miss_raw_nocopy(raster != nullptr))
-            G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
+            st482.miss_raw_nocopy++; else st482.miss_raw_miss++;
     }
     sv_cull = ac4_metal_cull_bucket(raster
         ? raster->raster.cull : 3);
     const Res *depth; /* phase396 no-copy, see above */
     if (ac4_metal_scene_state_cached(c.depth_res_h,
                                      c.depth)) {
-        G.stats.scene_state_nocopy++;
+        st482.scene_state_nocopy++;
         depth = c.depth_res.get();
     } else {
-        G.stats.scene_state_miss++;
+        st482.scene_state_miss++;
         depth = find_res_raw(c.depth);
         if (ac4_metal_miss_raw_nocopy(depth != nullptr))
-            G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
+            st482.miss_raw_nocopy++; else st482.miss_raw_miss++;
     }
     uint32_t den = 1, dwr = 1; /* D3D11 defaults */
     if (depth && depth->words.size() > 1) {
@@ -6355,13 +6375,13 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
     const Res *blend; /* phase396 no-copy, see above */
     if (ac4_metal_scene_state_cached(c.blend_res_h,
                                      c.blend)) {
-        G.stats.scene_state_nocopy++;
+        st482.scene_state_nocopy++;
         blend = c.blend_res.get();
     } else {
-        G.stats.scene_state_miss++;
+        st482.scene_state_miss++;
         blend = find_res_raw(c.blend);
         if (ac4_metal_miss_raw_nocopy(blend != nullptr))
-            G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
+            st482.miss_raw_nocopy++; else st482.miss_raw_miss++;
     }
     sv_blend_on = blend && blend->blend.rt[0].enable;
           G.scene_verdict_h[0] = c.raster;
@@ -6380,24 +6400,24 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
           G.scene_verdict_depth = sv_depth;
           G.scene_verdict_blend_on = sv_blend_on;
           G.scene_verdict_replay[0] =
-              G.stats.scene_state_nocopy - sv_nc0;
+              st482.scene_state_nocopy - sv_nc0;
           G.scene_verdict_replay[1] =
-              G.stats.scene_state_miss - sv_mi0;
+              st482.scene_state_miss - sv_mi0;
           G.scene_verdict_gen = G.res_gen;
           G.scene_verdict_valid = true;
       }
       switch (sv_cull) {
-      case 0: G.stats.cull_none_draws++; break;
-      case 1: G.stats.cull_front_draws++; break;
-      case 2: G.stats.cull_back_draws++; break;
+      case 0: st482.cull_none_draws++; break;
+      case 1: st482.cull_front_draws++; break;
+      case 2: st482.cull_back_draws++; break;
       default: break;
       }
       switch (sv_depth) {
-      case 1: G.stats.depth_nowrite_draws++; break;
-      case 2: G.stats.depth_off_draws++; break;
+      case 1: st482.depth_nowrite_draws++; break;
+      case 2: st482.depth_off_draws++; break;
       default: break;
       }
-      if (sv_blend_on) G.stats.blend_on_draws++;
+      if (sv_blend_on) st482.blend_on_draws++;
     }
     if (psh && idx) { /* phase104 per-PS drawn indices */
         /* Phase378: cached node pointer in the shader Res
@@ -6407,19 +6427,19 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
          * of clear-then-add preserved on the miss path. */
         if (ac4_metal_ps_census_cache_hit(
                 psh->ps_indices_slot != nullptr,
-                psh->ps_census_fnv, psh->fnv,
+                psh->ps_census_fnv, pfnv482,
                 psh->ps_census_gen, G.ps_census_gen) &&
             G.ps_indices.size() <= 8192) {
-            G.stats.ps_census_cache_hits++;
+            st482.ps_census_cache_hits++;
             *psh->ps_indices_slot += idx;
         } else {
-            G.stats.ps_census_cache_miss++;
+            st482.ps_census_cache_miss++;
             if (G.ps_indices.size() > 8192) {
                 G.ps_census_gen++; G.ps_indices.clear(); }
-            uint64_t &slot = G.ps_indices[psh->fnv];
+            uint64_t &slot = G.ps_indices[pfnv482];
             slot += idx; /* idx incl instances */
             psh->ps_indices_slot = &slot;
-            psh->ps_census_fnv = psh->fnv;
+            psh->ps_census_fnv = pfnv482;
             psh->ps_census_gen = G.ps_census_gen;
         }
     }
@@ -6428,23 +6448,23 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
         id<MTLTexture> qt = eff_first_tex(eff); /* phase364 */
         if (qt) {
             uint64_t pix = (uint64_t)qt.width * qt.height;
-            G.stats.quad_pixels += pix;
+            st482.quad_pixels += pix;
             if (psh) { /* phase378: same slot cache */
                 if (ac4_metal_ps_census_cache_hit(
                         psh->ps_pixels_slot != nullptr,
-                        psh->ps_census_fnv, psh->fnv,
+                        psh->ps_census_fnv, pfnv482,
                         psh->ps_census_gen, G.ps_census_gen) &&
                     G.ps_pixels.size() <= 8192) {
-                    G.stats.ps_census_cache_hits++;
+                    st482.ps_census_cache_hits++;
                     *psh->ps_pixels_slot += pix;
                 } else {
-                    G.stats.ps_census_cache_miss++;
+                    st482.ps_census_cache_miss++;
                     if (G.ps_pixels.size() > 8192) {
                         G.ps_census_gen++; G.ps_pixels.clear(); }
-                    uint64_t &slot = G.ps_pixels[psh->fnv];
+                    uint64_t &slot = G.ps_pixels[pfnv482];
                     slot += pix;
                     psh->ps_pixels_slot = &slot;
-                    psh->ps_census_fnv = psh->fnv;
+                    psh->ps_census_fnv = pfnv482;
                     psh->ps_census_gen = G.ps_census_gen;
                 }
             }
