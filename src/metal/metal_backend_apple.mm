@@ -988,13 +988,17 @@ void logf_throttled(const char *what, uint32_t a = 0, uint32_t b = 0) {
     fprintf(stderr, "[ac4-metal] %s (%u,%u) x?\n", what, a, b);
 }
 ResPtr find_res(Ac4MetalHandle h) {
-    auto it = G.res.find(h); return it == G.res.end() ? nullptr : it->second;
+    auto &g567 = G; /* phase567: refs once */
+    if (ac4_metal_reslookuphot_local_nocopy(1)) g567.stats.reslookuphot_local_nocopy++; else g567.stats.reslookuphot_local_miss++;
+    auto it = g567.res.find(h); return it == g567.res.end() ? nullptr : it->second;
 }
 /* phase429: raw read, no ResPtr copy (see header);
  * caller holds g_mu, reads fields in-call only. */
 Res *find_res_raw(Ac4MetalHandle h) {
-    auto it = G.res.find(h);
-    return it == G.res.end() ? nullptr : it->second.get();
+    auto &g567 = G; /* phase567: refs once */
+    if (ac4_metal_reslookuphot_local_nocopy(1)) g567.stats.reslookuphot_local_nocopy++; else g567.stats.reslookuphot_local_miss++;
+    auto it = g567.res.find(h);
+    return it == g567.res.end() ? nullptr : it->second.get();
 }
 /* Phase361: a create/alias storing a different Res under a
  * handle that is already live (no release in between) left
@@ -1013,21 +1017,23 @@ Res *find_res_raw(Ac4MetalHandle h) {
  * cache and per-ctx Res caches naming the handle/old
  * object, mirroring the release sweep. Passes kept. */
 void note_res_replace(Ac4MetalHandle h, const ResPtr &nw) {
-    auto &st525 = G.stats; /* phase525 */
-    auto it = G.res.find(h);
-    if (!ac4_metal_res_replace_stale(it != G.res.end(),
-                                     it != G.res.end() &&
+    auto &g567 = G; /* phase567: refs once */
+    if (ac4_metal_reslookuphot_local_nocopy(1)) g567.stats.reslookuphot_local_nocopy++; else g567.stats.reslookuphot_local_miss++;
+    auto &st525 = g567.stats; /* phase525 */
+    auto it = g567.res.find(h);
+    if (!ac4_metal_res_replace_stale(it != g567.res.end(),
+                                     it != g567.res.end() &&
                                      it->second == nw))
         return;
     ResPtr old = it->second;
-    G.res_gen++; st525.res_replaces++;
+    g567.res_gen++; st525.res_replaces++;
     logf_throttled("res replace stale caches dropped",
                    (uint32_t)h, old ? (uint32_t)old->kind : 0);
-    if (G.ib_cache_h == h || G.ib_cache_res == h ||
-        (old && G.ib_cache_buf && old->buf == G.ib_cache_buf)) {
-        G.ib_cache_h = 0; G.ib_cache_res = 0;
-        G.ib_cache_buf = nil; G.ib_cache_guest_len = 0; }
-    for (auto &kv : G.ctxs) {
+    if (g567.ib_cache_h == h || g567.ib_cache_res == h ||
+        (old && g567.ib_cache_buf && old->buf == g567.ib_cache_buf)) {
+        g567.ib_cache_h = 0; g567.ib_cache_res = 0;
+        g567.ib_cache_buf = nil; g567.ib_cache_guest_len = 0; }
+    for (auto &kv : g567.ctxs) {
         Ctx &c = *kv.second;
         auto clear_slot = [&](ResPtr &slot, Ac4MetalHandle &slot_h) {
             if (slot_h == h || (old && slot == old)) {
@@ -1170,10 +1176,12 @@ uint64_t clear_key_of(Ac4MetalHandle h) {
 }
 const Global::ClrKeyEnt &clr_key_entry449(
         Ac4MetalHandle h) {
-    Global::ClrKeyEnt &e = G.clr_key_cache[
+    auto &g567 = G; /* phase567: refs once */
+    if (ac4_metal_reslookuphot_local_nocopy(1)) g567.stats.reslookuphot_local_nocopy++; else g567.stats.reslookuphot_local_miss++;
+    Global::ClrKeyEnt &e = g567.clr_key_cache[
         ac4_metal_clr_key_slot(h)];
-    auto &st490 = G.stats; /* phase490 */
-    uint64_t res_gen490 = G.res_gen;
+    auto &st490 = g567.stats; /* phase490 */
+    uint64_t res_gen490 = g567.res_gen;
     if (ac4_metal_clr_key_cache_hit(e.valid, e.h, h,
             e.gen, res_gen490)) {
         st490.clr_key_cache_hits++;
@@ -1193,26 +1201,28 @@ const Global::ClrKeyEnt &clr_key_entry449(
     return e;
 }
 bool any_clear_for_res(Ac4MetalHandle res) {
-    auto &st530 = G.stats; /* phase530 */
+    auto &g567 = G; /* phase567: refs once */
+    if (ac4_metal_reslookuphot_local_nocopy(1)) g567.stats.reslookuphot_local_nocopy++; else g567.stats.reslookuphot_local_miss++;
+    auto &st530 = g567.stats; /* phase530 */
     if (ac4_metal_cbhandhot_local_nocopy(res != 0))
         st530.cbhandhot_local_nocopy++;
     else st530.cbhandhot_local_miss++;
     /* phase529: cached verdict, miss exact prior scan. */
-    auto &e529 = G.anyclr_cache[
+    auto &e529 = g567.anyclr_cache[
         ac4_metal_anyclr_cache_slot(res)];
     if (ac4_metal_anyclr_cache_hit(e529.valid,
-            e529.res == res, e529.gen == G.clear_gen)) {
+            e529.res == res, e529.gen == g567.clear_gen)) {
         st530.anyclr_cache_nocopy++;
         return e529.value; }
     st530.anyclr_cache_miss++;
     bool hit529 = false;
-    for (auto &kv : G.clear_rtv)
+    for (auto &kv : g567.clear_rtv)
         if (ac4_metal_clear_key_res(kv.first) == res) {
             hit529 = true; break; }
-    if (!hit529) for (auto &kv : G.clear_dsv)
+    if (!hit529) for (auto &kv : g567.clear_dsv)
         if (ac4_metal_clear_key_res(kv.first) == res) {
             hit529 = true; break; }
-    e529.res = res; e529.gen = G.clear_gen;
+    e529.res = res; e529.gen = g567.clear_gen;
     e529.value = hit529; e529.valid = true;
     return hit529;
 }
@@ -1224,17 +1234,19 @@ bool any_clear_for_res(Ac4MetalHandle res) {
 static Ac4MetalHandle ctx_cache_h = 0;
 static std::shared_ptr<Ctx> ctx_cache_c;
 Ctx *find_ctx_raw(Ac4MetalHandle h) {
-    auto &st490 = G.stats; /* phase490 */
+    auto &g567 = G; /* phase567: refs once */
+    if (ac4_metal_reslookuphot_local_nocopy(1)) g567.stats.reslookuphot_local_nocopy++; else g567.stats.reslookuphot_local_miss++;
+    auto &st490 = g567.stats; /* phase490 */
     if (ac4_metal_ctx_raw_nocopy(
             h && h == ctx_cache_h && ctx_cache_c)) {
         st490.ctx_raw_nocopy++;
         return ctx_cache_c.get(); }
     st490.ctx_raw_miss++;
     if (!h) { ctx_cache_h = 0; ctx_cache_c.reset(); }
-    auto it = G.ctxs.find(h);
+    auto it = g567.ctxs.find(h);
     std::shared_ptr<Ctx> c;
-    if (it != G.ctxs.end()) c = it->second;
-    else { c = std::make_shared<Ctx>(); G.ctxs[h] = c; }
+    if (it != g567.ctxs.end()) c = it->second;
+    else { c = std::make_shared<Ctx>(); g567.ctxs[h] = c; }
     ctx_cache_h = h; ctx_cache_c = c; return c.get();
 }
 std::shared_ptr<Ctx> find_ctx(Ac4MetalHandle h) {
@@ -1246,14 +1258,16 @@ void find_ctx_cache_clear() {
 }
 /* Resolve view/swap/texture handle to texture + MTL format. */
 id<MTLTexture> tex_of(Ac4MetalHandle h, uint32_t *fmt_out = nullptr, ResPtr *owner = nullptr) {
-    auto &st525 = G.stats; /* phase525 */
+    auto &g567 = G; /* phase567: refs once */
+    if (ac4_metal_reslookuphot_local_nocopy(1)) g567.stats.reslookuphot_local_nocopy++; else g567.stats.reslookuphot_local_miss++;
+    auto &st525 = g567.stats; /* phase525 */
     if (ac4_metal_reswalkhot_local_nocopy(h != 0))
         st525.reswalkhot_local_nocopy++;
     else st525.reswalkhot_local_miss++;
     /* phase429: raw Res read; owner copy only when
      * wanted, from the same iterator (see header). */
-    auto it = G.res.find(h);
-    if (it == G.res.end()) return nil;
+    auto it = g567.res.find(h);
+    if (it == g567.res.end()) return nil;
     Res *r = it->second.get();
     if (!r) return nil; /* exact prior find_res null */
     if (ac4_metal_res_raw_nocopy(1, owner != nullptr))
@@ -1280,9 +1294,11 @@ id<MTLTexture> tex_of(Ac4MetalHandle h, uint32_t *fmt_out = nullptr, ResPtr *own
     return tex490;
 }
 id<MTLBuffer> buf_of(Ac4MetalHandle h, ResPtr *owner = nullptr) {
-    auto &st525 = G.stats; /* phase525 */
-    auto it = G.res.find(h); /* phase429 raw */
-    if (it == G.res.end()) return nil;
+    auto &g567 = G; /* phase567: refs once */
+    if (ac4_metal_reslookuphot_local_nocopy(1)) g567.stats.reslookuphot_local_nocopy++; else g567.stats.reslookuphot_local_miss++;
+    auto &st525 = g567.stats; /* phase525 */
+    auto it = g567.res.find(h); /* phase429 raw */
+    if (it == g567.res.end()) return nil;
     Res *r = it->second.get();
     if (!r) return nil;
     if (ac4_metal_res_raw_nocopy(1, owner != nullptr))
@@ -10984,26 +11000,28 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
      * life of the thread (RAM climb class). */
     @autoreleasepool {
     AC4_LOCK(); (void)sync_interval;
-    auto &st499 = G.stats; /* phase499 */
-    auto &pd547 = G.present_dirty; /* phase547 */
-    auto &pci547 = G.present_cb_inflight;
-    auto &rk547 = G.rec_keys;
-    auto &lpt547 = G.last_present_t;
-    auto &fh547 = G.frame_head;
-    auto &s415fp547 = G.swap415_frame_passes;
-    auto &fn547 = G.frame_n;
-    auto &qg547 = G.queue_gen;
-    auto &s415ld547 = G.swap415_last_dc;
-    auto &sts547 = G.skip_timeout_seen;
-    auto &ad547 = G.archive_dirty;
+    auto &g567 = G; /* phase567: refs once */
+    if (ac4_metal_pres2hot_local_nocopy(h != 0)) g567.stats.pres2hot_local_nocopy++; else g567.stats.pres2hot_local_miss++;
+    auto &st499 = g567.stats; /* phase499 */
+    auto &pd547 = g567.present_dirty; /* phase547 */
+    auto &pci547 = g567.present_cb_inflight;
+    auto &rk547 = g567.rec_keys;
+    auto &lpt547 = g567.last_present_t;
+    auto &fh547 = g567.frame_head;
+    auto &s415fp547 = g567.swap415_frame_passes;
+    auto &fn547 = g567.frame_n;
+    auto &qg547 = g567.queue_gen;
+    auto &s415ld547 = g567.swap415_last_dc;
+    auto &sts547 = g567.skip_timeout_seen;
+    auto &ad547 = g567.archive_dirty;
     if (ac4_metal_presdirtyhot_local_nocopy(h != 0))
         st499.presdirtyhot_local_nocopy++;
     else st499.presdirtyhot_local_miss++;
-    auto &skh534 = G.skip_held; /* phase534 */
-    auto &ske534 = G.skip_encode;
-    auto &skho534 = G.skip_hold;
-    auto &fcs534 = G.frame_commit_state;
-    auto &sks534 = G.skip_streak;
+    auto &skh534 = g567.skip_held; /* phase534 */
+    auto &ske534 = g567.skip_encode;
+    auto &skho534 = g567.skip_hold;
+    auto &fcs534 = g567.frame_commit_state;
+    auto &sks534 = g567.skip_streak;
     if (ac4_metal_preskiphot_local_nocopy(h != 0))
         st499.preskiphot_local_nocopy++;
     else st499.preskiphot_local_miss++;
@@ -11023,15 +11041,15 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
       if (lpt547 > 0) {
           uint32_t ms = (uint32_t)((now - lpt547) * 1000.0);
           if (ms > 5000) ms = 5000;
-          G.frame_ms[fh547] = ms;
+          g567.frame_ms[fh547] = ms;
           fh547 = (fh547 + 1) % 120;
           if (fn547 < 120) fn547++; }
       lpt547 = now; } /* vsync is the layer's displaySync */
-    if (G.background.load()) {
+    if (g567.background.load()) {
         /* Phase 60: no nextDrawable/blit/presentDrawable and no
          * GPU submission while backgrounded. */
         end_encoders();
-        if (G.cb) { G.cb = nil; st499.background_discards++; }
+        if (g567.cb) { g567.cb = nil; st499.background_discards++; }
         note_present_src(h, tex_of(h), "background",
                          0, 0, 0, false); /* phase391 */
         st499.presents++; st499.background_presents++;
@@ -11041,14 +11059,14 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
          * log bg 7->246 while blits froze at 1419). */
         usleep(33000);
         rotate_ring(); /* round2 */
-        for (auto &kv : G.ctxs)
+        for (auto &kv : g567.ctxs)
             if (!kv.second->deferred) kv.second->log.clear();
         return;
     }
     end_encoders();
-    if (h && tex_of(h)) G.swapchain_h = h; /* phase59 authoritative */
+    if (h && tex_of(h)) g567.swapchain_h = h; /* phase59 authoritative */
     id<MTLTexture> swap_tex = tex_of(h);
-    if (swap_tex) G.swap_tex_cached = swap_tex; /* phase415 */
+    if (swap_tex) g567.swap_tex_cached = swap_tex; /* phase415 */
     /* Phase93 decoupled present: 0.90 encoded the blit into the
      * frame CB, so the 200ms commit bound discarded blit+frame
      * together (disc_new>presents) and the inflight>=2 guard
@@ -11080,7 +11098,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
         pd547 = false;
         pres_outcome391 = "tornskip"; /* phase391 */
         st499.log113_torn_blit_skipped++; }
-    auto layer499 = G.layer; /* phase499 */
+    auto layer499 = g567.layer; /* phase499 */
     if (pd547 && layer499 && swap_tex &&
         pci547.load() < 2) {
         /* phase464: swap/layer props once per present
@@ -11128,7 +11146,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             recover_queue_if_poisoned(); /* 0.97 */
             uint64_t pcb_gen = qg547.load();
             id<MTLCommandBuffer> pcb = nil;
-            @try { pcb = [G.queue commandBuffer]; }
+            @try { pcb = [g567.queue commandBuffer]; }
             @catch (NSException *e) { pcb = nil; }
             id<MTLBlitCommandEncoder> enc = nil;
             if (pcb) @try { enc = [pcb blitCommandEncoder]; }
@@ -11193,7 +11211,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
                      pres_dw391, pres_dh391, pres_dfmt391,
                      fcs534 == 2); /* phase391 */
     { /* phase415 logging only, every pass kept */
-      uint64_t lf = G.swap415_last_fault_pres.load();
+      uint64_t lf = g567.swap415_last_fault_pres.load();
       uint64_t presents499 = st499.presents; /* phase499 */
       int fault_near = lf && presents499 >= lf &&
           presents499 - lf <= 2;
@@ -11237,7 +11255,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
        * frames make no new timeout so encode resumes and
        * re-skips only if discarded again. The 1.03
        * uncapped condition is undone, not stacked. */
-      uint64_t tout_now = G.cb_timeouts.load();
+      uint64_t tout_now = g567.cb_timeouts.load();
       uint64_t tout_delta = tout_now - sts547;
       sts547 = tout_now;
       /* phase108 1.07 UNDO phase107 proportional budget:
@@ -11245,7 +11263,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
        * disc516, budget did not fix FPS/blocks/RAM, undo
        * exactly to 1.04 one skip frame per discard. */
       if (ac4_metal_skip_hold_entry(tout_delta,
-              G.gpu_ms_frame_last.load())) { /* phase111 */
+              g567.gpu_ms_frame_last.load())) { /* phase111 */
           ske534 = true; sks534++;
           if (skho534) { /* phase112: re-entry is a held
               * frame, never reset (1.10 holdin136 hold9) */
@@ -11259,7 +11277,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
           st499.skip_frames++;
           st499.skip_trig_disc++;
       } else if (ac4_metal_skip_hold(skho534,
-              G.cb_inflight.load(), skh534)) {
+              g567.cb_inflight.load(), skh534)) {
           ske534 = true; skh534++;
           if (skh534 > st499.skip_hold_max)
               st499.skip_hold_max = skh534;
@@ -11270,7 +11288,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
           skho534 = false; skh534 = 0;
           /* 200-500ms keeps proven 1.04 one-skip shape. */
           if (ac4_metal_skip_on_discard(tout_delta,
-                  G.gpu_ms_last.load())) {
+                  g567.gpu_ms_last.load())) {
               ske534 = true; sks534++;
               st499.skip_frames++;
               st499.skip_trig_disc++;
@@ -11285,15 +11303,15 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
      * Serialize + dump recorded keys every 600 presents when
      * dirty; next launch building/bake hits the archive. */
     if (ad547.load() &&
-        st499.presents - G.last_archive_present >= 600) {
-        G.last_archive_present = st499.presents;
+        st499.presents - g567.last_archive_present >= 600) {
+        g567.last_archive_present = st499.presents;
         bool ok = archive_serialize();
         /* Round7: dirty was cleared before serialize, so a
          * failed serialize (arch fail19) never retried until
          * a new pipeline happened to be added. */
         if (ok) ad547.store(0);
-        if (!G.archive_path.empty()) {
-            std::string kp = G.archive_path + ".keys";
+        if (!g567.archive_path.empty()) {
+            std::string kp = g567.archive_path + ".keys";
             /* Round26: tmp+rename; truncating in place left a
              * torn recorded-keys file if killed mid-dump. */
             std::string kt = kp + ".tmp";
@@ -11316,16 +11334,18 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
     rotate_ring(); /* round2 */
     /* Frame boundary: immediate logs are replay scratch, but a
      * deferred log is a command list still being recorded. */
-    for (auto &kv : G.ctxs)
+    for (auto &kv : g567.ctxs)
         if (!kv.second->deferred) kv.second->log.clear();
     } /* autoreleasepool */
 }
 void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
                              const void *init, size_t init_bytes) {
-    auto &st516 = G.stats; /* phase516 */
-    AC4_LOCK(); if (!G.inited || !d) return;
+    auto &g567 = G; /* phase567: refs once */
+    if (ac4_metal_pres2hot_local_nocopy(h != 0)) g567.stats.pres2hot_local_nocopy++; else g567.stats.pres2hot_local_miss++;
+    auto &st516 = g567.stats; /* phase516 */
+    AC4_LOCK(); if (!g567.inited || !d) return;
     auto r = std::make_shared<Res>(); r->kind = RK_BUFFER; r->bdesc = *d;
-    r->uid = ++G.next_res_uid; /* phase105 */
+    r->uid = ++g567.next_res_uid; /* phase105 */
     uint32_t bw465 = d->byte_width; /* phase465 */
     uint32_t bf465 = d->bind_flags;
     NSUInteger bytes = std::min<NSUInteger>(std::max(16u, bw465),
@@ -11346,7 +11366,7 @@ void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
     if (bf465 & 0x8f) {
         st516.pad_trim_buffers++;
         st516.pad_trim_saved_kb += 60; }
-    @try { r->buf = [G.device newBufferWithLength:alloc options:MTLResourceStorageModeShared]; }
+    @try { r->buf = [g567.device newBufferWithLength:alloc options:MTLResourceStorageModeShared]; }
     @catch(NSException*e){ fprintf(stderr,"[metal] buffer exception %s\n",e.reason?e.reason.UTF8String:"?"); r->buf=nil; }
     /* phase465: buf/contents once, contents read
      * only on a branch that writes (exact prior). */
@@ -11364,7 +11384,7 @@ void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
     if (buf465 && init && init_bytes > (size_t)buf465.length)
         logf_throttled("buffer init truncated", h, bw465);
     r->alloc_bytes = alloc; /* round7 */
-    note_res_replace(h, r); G.res[h] = r; st516.buffers++;
+    note_res_replace(h, r); g567.res[h] = r; st516.buffers++;
 }
 /* Round18 BC/format/misc create census (2D/1D/3D shared). */
 static void count_tex_format18(const Ac4Tex2DDesc *d,

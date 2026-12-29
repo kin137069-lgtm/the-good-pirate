@@ -1958,6 +1958,12 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase566: ensurecb2hot locals */
                                                               uint64_t ensurecb2hot_local_nocopy,
                                                                        ensurecb2hot_local_miss;
+               /* phase567: pres2hot locals */
+                                                              uint64_t pres2hot_local_nocopy,
+                                                                       pres2hot_local_miss;
+                                                               /* phase567: reslookuphot locals */
+                                                              uint64_t reslookuphot_local_nocopy,
+                                                                       reslookuphot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7290,6 +7296,16 @@ static inline int ac4_metal_relmaphot_local_nocopy(
 /* phase566 HARDER ensure-cb/recover-queue/note-op remaining cb/op hot locals: G.* re-walks -> local refs once per fn.
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_ensurecb2hot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase567 HARDER present-ex + create-buffer remaining present/buffer hot locals: G.* re-walks -> local refs once per fn.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_pres2hot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase567 HARDER res/ctx lookup + clear-key/any-clear remaining hot locals: G.* re-walks -> local refs once per fn.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_reslookuphot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

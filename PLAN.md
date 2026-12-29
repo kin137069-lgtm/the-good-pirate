@@ -3069,3 +3069,9 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 566 local (2026-12-29) - HARDER ensure-cb/recover-queue/note-op remaining cb/op hot locals, NO IPA
 - ensure_cb/recover_queue_if_poisoned/note_op per cb/op remaining G.* x31 re-walks -> local g566 ref once per fn, no handler/lambda in scope, queue/op order unchanged, identical verdicts/order, counter ensurecb2hotnc part2g 112->114. No pass removed/merged/skipped, phase229/368-565 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase566_local.md.
+
+## Phase 567 local (2026-12-29) - HARDER present-ex + create-buffer remaining present/buffer hot locals, NO IPA
+- ac4_metal_present_ex/ac4_metal_create_buffer per present/buffer-create remaining G.* x41 re-walks -> local g567 ref once per fn, handler lines excluded where present. Identical verdicts/order, counter pres2hot part2g 114->116. No pass removed/merged/skipped, phase229/368-566 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase567_local.md.
+
+## Phase 567 local (2026-12-29) - HARDER res/ctx lookup + clear-key/any-clear remaining hot locals, NO IPA
+- find_res/find_res_raw/note_res_replace/clr_key_entry449/any_clear_for_res/find_ctx_raw/tex_of/buf_of per lookup G.* x37 re-walks -> local g567 ref once per fn, no handler/lambda capture, order unchanged, identical verdicts/order, counter reslookuphotnc part2g 116->118. No pass removed/merged/skipped, phase229/368-566 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase567_local.md.

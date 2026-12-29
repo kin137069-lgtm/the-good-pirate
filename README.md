@@ -1725,3 +1725,9 @@ HARDER batch, NO IPA: release + map remaining res/ctx hot locals, counter relmap
 
 ## Phase 566 local status (2026-12-29)
 HARDER batch, NO IPA: ensure-cb/recover-queue/note-op remaining cb/op hot locals, counter ensurecb2hotnc part2g. No pass removed/merged/skipped, phase229/368-565 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase566_local.md.
+
+## Phase 567 local status (2026-12-29)
+HARDER batch, NO IPA: present-ex + create-buffer remaining present/buffer hot locals, counter pres2hot part2g. No pass removed/merged/skipped, phase229/368-566 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase567_local.md.
+
+## Phase 567 local status (2026-12-29)
+HARDER batch, NO IPA: res/ctx lookup + clear-key/any-clear remaining hot locals, counter reslookuphotnc part2g. No pass removed/merged/skipped, phase229/368-566 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase567_local.md.
