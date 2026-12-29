@@ -2253,3 +2253,6 @@ HARDER batch, NO IPA: ovf resize same-size skip, counter ovfresizehot census. No
 
 ## Phase 740 local status (2026-12-29)
 HARDER batch, NO IPA: layout elems copy resize+memcpy, counter elemcopyhot census. No pass removed/merged/skipped, phase229/368-739 guarded, host PASS, storage ~93.95GB/100GB, phone unproven. See build/boot/phase740_local.md.
+
+## Phase 741 local status (2026-12-29)
+HARDER batch, NO IPA: vertex-descriptor key reserve+append, counter vdkeyapphot census. No pass removed/merged/skipped, phase229/368-740 guarded, host PASS, storage ~93.95GB/100GB, phone unproven. See build/boot/phase741_local.md.

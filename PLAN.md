@@ -3597,3 +3597,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 740 local (2026-12-29) - HARDER layout elems copy resize+memcpy, NO IPA
 - vertex-descriptor miss copied layout elems via vector range-construct (resize+memcpy writes the same elems in the same order before append resolution, identical descriptor verdicts) -> resize+memcpy via header verdict, identical pipeline verdicts. Identical verdicts/order, counter elemcopyhot census part2l. No pass removed/merged/skipped, phase229/368-739 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase740_local.md.
+
+## Phase 741 local (2026-12-29) - HARDER vertex-descriptor key reserve+append, NO IPA
+- vertex-descriptor cache key was resize zero-filled then every byte overwritten by the tag, elems and strides (reserve+append writes the identical key bytes with no zero-fill, identical descriptor-cache verdicts) -> reserve+append via header verdict, identical pipeline verdicts. Identical verdicts/order, counter vdkeyapphot census part2l. No pass removed/merged/skipped, phase229/368-740 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (112), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase741_local.md.

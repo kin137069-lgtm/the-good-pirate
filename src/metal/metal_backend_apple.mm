@@ -3721,14 +3721,7 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
         uint32_t n = std::min<uint32_t>((uint32_t)vl->elems->size(), 31u);
         /* 0.93 vertex-descriptor cache: exact layout+strides
          * key, built once at prebuild/first use, reused after. */
-        std::string vd_key;
-        vd_key.resize(1 + n * sizeof(Ac4InputElem) +
-                      sizeof vl->strides);
-        vd_key[0] = 'E';
-        memcpy(&vd_key[1], vl->elems->data(),
-               n * sizeof(Ac4InputElem));
-        memcpy(&vd_key[1 + n * sizeof(Ac4InputElem)],
-               vl->strides, sizeof vl->strides);
+        std::string vd_key; if (ac4_metal_vdkeyapphot_local_nocopy(1)) st521.vdkeyapphot_local_nocopy++; else st521.vdkeyapphot_local_miss++; if (ac4_metal_vdkeyapphot_maybe(1)) { vd_key.reserve(1 + n * sizeof(Ac4InputElem) + sizeof vl->strides); vd_key.push_back('E'); vd_key.append((const char *)vl->elems->data(), n * sizeof(Ac4InputElem)); vd_key.append((const char *)vl->strides, sizeof vl->strides); } /*741 no zero-fill, identical key bytes*/
         if (ac4_metal_vtxfindhot_local_nocopy(1)) st521.vtxfindhot_local_nocopy++; else st521.vtxfindhot_local_miss++; auto vd_it = ac4_metal_vtx_find_maybe(g562.vtx_desc_cache.empty() ? 1 : 0) ? g562.vtx_desc_cache.find(vd_key) : g562.vtx_desc_cache.end(); /*702*/
         if (vd_it != g562.vtx_desc_cache.end()) {
             st521.vtx_desc_hit++;
