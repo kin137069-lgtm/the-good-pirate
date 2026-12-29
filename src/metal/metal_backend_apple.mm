@@ -3028,8 +3028,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
              * texture2d_ms (401 PS) / texturecube (380 PS) slot is
              * the same GPU-fault class phase63/76 fixed for depth/
              * tex3d; parse every class so binds can be corrected. */
-            for (size_t pos = 0; (pos = src.find("texture2d_ms",pos,12)) !=
-                     std::string::npos; pos += 12) {
+            if (ac4_metal_msfindhot_local_nocopy(1)) g573.stats.msfindhot_local_nocopy++; else g573.stats.msfindhot_local_miss++; for (size_t pos = 0; (pos = ac4_metal_msfindhot_maybe(1) ? ac4_metal_find_within_n(srcp643, srcn643, pos, "texture2d_ms", 12, srcn643) : src.find("texture2d_ms",pos,12)) != std::string::npos; pos += 12) { /*820*/
                 size_t a = ac4_metal_find_within_n(srcp643, srcn643, pos, "[[texture(", 10, 64); /*599*/
                 if (a == std::string::npos) continue;
                 int slot = ac4_metal_parse_slot_num(srcp643 + a + 10); /*615*/
