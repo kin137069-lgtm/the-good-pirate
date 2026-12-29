@@ -3888,3 +3888,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 837 local (2026-12-29) - HARDER clear dsv key emplace, NO IPA
 - clear-flush dsv key record used unconditional emplace_back per hit (emplace_back(kv.first) vs push_back(kv.first) for a uint64 appends the identical key in identical order, identical clear-flush keys) -> via header verdict. Identical verdicts/order, counter clrdsvkeyemplacehot census part2n fmt/args exact (158). No pass removed/merged/skipped, phase229/368-836 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (158), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase837_local.md.
+
+## Phase 838 local (2026-12-29) - HARDER recipe dst emplace, NO IPA
+- seeded/exact recipe destination used unconditional emplace_back per record (emplace_back() vs push_back(PipeRecipe{}) then the identical memcpy appends the identical record in identical order, identical seeded/exact recipes) -> via header verdict. Identical verdicts/order, counter recipedstemplacehot census part2n fmt/args exact (160). No pass removed/merged/skipped, phase229/368-837 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (160), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase838_local.md.

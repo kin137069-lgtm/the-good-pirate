@@ -14108,8 +14108,7 @@ int ac4_metal_prebuild_recipes(void) {
           if (magic612 != 0xAC4E8601u) continue;
           memcpy(&version612, rec612 + sizeof magic612,
                  sizeof version612);
-          PipeRecipe &dst612 = (version612 == 2 ? seeded : exact)
-              .emplace_back();
+          if (ac4_metal_recipedstemplacehot_local_nocopy(1)) st514.recipedstemplacehot_local_nocopy++; else st514.recipedstemplacehot_local_miss++; PipeRecipe &dst612 = ac4_metal_recipedstemplacehot_maybe(1) ? (version612 == 2 ? seeded : exact).emplace_back() : ((version612 == 2 ? seeded : exact).push_back(PipeRecipe{}), (version612 == 2 ? seeded : exact).back()); /*838*/
           memcpy(&dst612, rec612, sizeof dst612);
       } }
     /* Round10 recipe compaction (safe form): dedupe by
