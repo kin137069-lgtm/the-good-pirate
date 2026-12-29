@@ -9699,7 +9699,7 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
     auto &clear_rtv545 = g574.clear_rtv;
     auto &clear_gen545 = g574.clear_gen;
     if (ac4_metal_clear2hot_local_nocopy(1)) g574.stats.clear2hot_local_nocopy++; else g574.stats.clear2hot_local_miss++;
-    if (ac4_metal_uavstagehot_local_nocopy(1)) g574.stats.uavstagehot_local_nocopy++; else g574.stats.uavstagehot_local_miss++; /*624*/
+    if (ac4_metal_uavstage2hot_local_nocopy(1)) g574.stats.uavstage2hot_local_nocopy++; else g574.stats.uavstage2hot_local_miss++; /*624*/
     auto &st523 = g574.stats; /* phase523 */
     if (ac4_metal_clearhot_local_nocopy(rtv != 0))
         st523.clearhot_local_nocopy++;
@@ -10416,16 +10416,16 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
         }
         NSUInteger chunk = std::min<NSUInteger>(len, 256u << 10);
         chunk -= chunk % 16; if (!chunk) chunk = std::min<NSUInteger>(len, 16);
-        std::vector<uint8_t> stage(chunk);
+        std::unique_ptr<uint8_t[]> stage; if (ac4_metal_uavstage2hot_local_nocopy(1)) st523.uavstage2hot_local_nocopy++; else st523.uavstage2hot_local_miss++; if (ac4_metal_uavstage2hot_maybe(1)) stage.reset(new uint8_t[chunk]); /*753 fill overwrites all chunk bytes*/
         { NSUInteger filled624 = chunk < 16 ? chunk : 16;
-          memcpy(stage.data(), pat, filled624);
+          memcpy(stage.get(), pat, filled624);
           while (filled624 < chunk) { /*624 doubling fill*/
               NSUInteger take624 = filled624 < chunk - filled624
                   ? filled624 : chunk - filled624;
-              memcpy(stage.data() + filled624, stage.data(),
+              memcpy(stage.get() + filled624, stage.get(),
                      take624);
               filled624 += take624; } }
-        id<MTLBuffer> sb = [g574.device newBufferWithBytes:stage.data()
+        id<MTLBuffer> sb = [g574.device newBufferWithBytes:stage.get()
             length:chunk options:MTLResourceStorageModeShared];
         if (!sb) return;
         for (NSUInteger done = 0; done < len; ) {

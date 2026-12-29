@@ -995,7 +995,7 @@ AC4Log(@"AC4CENSUS92 part=2i/9 census2gsplitnc%llu/%llu copyreshotnc%llu/%llu ct
                (unsigned long long)st.slotnamehot_local_miss,
                (unsigned long long)st.slotparsehot_local_nocopy,
                (unsigned long long)st.slotparsehot_local_miss);
-AC4Log(@"AC4CENSUS92 part=2j/9 readfilehotnc%llu/%llu census2hsplitnc%llu/%llu tgparsehotnc%llu/%llu buildsuffixhotnc%llu/%llu wgfilehotnc%llu/%llu progreadhotnc%llu/%llu identfnvhotnc%llu/%llu wgstatehotnc%llu/%llu uavstagehotnc%llu/%llu identstagehotnc%llu/%llu fnvhexhotnc%llu/%llu fnvdechotnc%llu/%llu vdkeyhotnc%llu/%llu findlenhotnc%llu/%llu withinnhotnc%llu/%llu slotdispatchhotnc%llu/%llu coloroutshotnc%llu/%llu manpathhotnc%llu/%llu sidecarhotnc%llu/%llu shprogfmthotnc%llu/%llu wgprogfmthotnc%llu/%llu wgidxfmthotnc%llu/%llu entrynamehotnc%llu/%llu candpathhotnc%llu/%llu readstathotnc%llu/%llu wgprogparsehotnc%llu/%llu shprogparsehotnc%llu/%llu srclocalshotnc%llu/%llu entrycstrhotnc%llu/%llu phmslhotnc%llu/%llu stagenamehotnc%llu/%llu identlenhotnc%llu/%llu entrynshotnc%llu/%llu pipekeyhotnc%llu/%llu evictbatchhotnc%llu/%llu recloadkeyhotnc%llu/%llu statstop4hotnc%llu/%llu census2isplitnc%llu/%llu census2jarghotnc%llu/%llu",
+AC4Log(@"AC4CENSUS92 part=2j/9 readfilehotnc%llu/%llu census2hsplitnc%llu/%llu tgparsehotnc%llu/%llu buildsuffixhotnc%llu/%llu wgfilehotnc%llu/%llu progreadhotnc%llu/%llu identfnvhotnc%llu/%llu wgstatehotnc%llu/%llu uavstage2hotnc%llu/%llu identstagehotnc%llu/%llu fnvhexhotnc%llu/%llu fnvdechotnc%llu/%llu vdkeyhotnc%llu/%llu findlenhotnc%llu/%llu withinnhotnc%llu/%llu slotdispatchhotnc%llu/%llu coloroutshotnc%llu/%llu manpathhotnc%llu/%llu sidecarhotnc%llu/%llu shprogfmthotnc%llu/%llu wgprogfmthotnc%llu/%llu wgidxfmthotnc%llu/%llu entrynamehotnc%llu/%llu candpathhotnc%llu/%llu readstathotnc%llu/%llu wgprogparsehotnc%llu/%llu shprogparsehotnc%llu/%llu srclocalshotnc%llu/%llu entrycstrhotnc%llu/%llu phmslhotnc%llu/%llu stagenamehotnc%llu/%llu identlenhotnc%llu/%llu entrynshotnc%llu/%llu pipekeyhotnc%llu/%llu evictbatchhotnc%llu/%llu recloadkeyhotnc%llu/%llu statstop4hotnc%llu/%llu census2isplitnc%llu/%llu census2jarghotnc%llu/%llu",
 (unsigned long long)st.readfilehot_local_nocopy,
                (unsigned long long)st.readfilehot_local_miss,
                (unsigned long long)st.census2hsplit_local_nocopy,
@@ -1012,8 +1012,8 @@ AC4Log(@"AC4CENSUS92 part=2j/9 readfilehotnc%llu/%llu census2hsplitnc%llu/%llu t
                (unsigned long long)st.identfnvhot_local_miss,
                (unsigned long long)st.wgstatehot_local_nocopy,
                (unsigned long long)st.wgstatehot_local_miss,
-               (unsigned long long)st.uavstagehot_local_nocopy,
-               (unsigned long long)st.uavstagehot_local_miss,
+               (unsigned long long)st.uavstage2hot_local_nocopy,
+               (unsigned long long)st.uavstage2hot_local_miss,
                (unsigned long long)st.identstagehot_local_nocopy,
                (unsigned long long)st.identstagehot_local_miss,
                (unsigned long long)st.fnvhexhot_local_nocopy,
@@ -1139,7 +1139,7 @@ AC4Log(@"AC4CENSUS92 part=2k/9 ovfcompacthotnc%llu/%llu framepcthotnc%llu/%llu m
                (unsigned long long)st.identpathhot_local_miss,
                (unsigned long long)st.pipeinserthot_local_nocopy,
                (unsigned long long)st.pipeinserthot_local_miss);
-AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/%llu streakresethotnc%llu/%llu clrrtvinserthotnc%llu/%llu clrdsvinserthotnc%llu/%llu blendinserthotnc%llu/%llu storeemplacehotnc%llu/%llu census2jsplitnc%llu/%llu dclearncounthotnc%llu/%llu ovfmovehotnc%llu/%llu cbdonehotnc%llu/%llu streakinchotnc%llu/%llu dcerasehotnc%llu/%llu clrfindhotnc%llu/%llu fnfindhotnc%llu/%llu vtxfindhotnc%llu/%llu dcerasefixhotnc%llu/%llu pipefindhotnc%llu/%llu metafindhotnc%llu/%llu resfindhotnc%llu/%llu wgfindhotnc%llu/%llu pendfindhotnc%llu/%llu ibspanfindhotnc%llu/%llu listfindhotnc%llu/%llu fnbyfnvfindhotnc%llu/%llu blendfindhotnc%llu/%llu placefindhotnc%llu/%llu wgfind2hotnc%llu/%llu relerasehotnc%llu/%llu clrflusherasehotnc%llu/%llu slotclearhotnc%llu/%llu census2ksplitnc%llu/%llu trackfindhotnc%llu/%llu clrkeyclearhotnc%llu/%llu csprevclearhotnc%llu/%llu ctxlogclearhotnc%llu/%llu tgfindhotnc%llu/%llu identpclearhotnc%llu/%llu candpclearhotnc%llu/%llu shutclearhotnc%llu/%llu dcclearhotnc%llu/%llu pressfnclearhotnc%llu/%llu bakedirclrhotnc%llu/%llu readresizehotnc%llu/%llu clruavwordshotnc%llu/%llu mapstagehotnc%llu/%llu statewordshotnc%llu/%llu elemshotnc%llu/%llu cmdhshotnc%llu/%llu csprevcpyhotnc%llu/%llu recipereadhotnc%llu/%llu vbwordshotnc%llu/%llu rtuavhshotnc%llu/%llu ovfresizehotnc%llu/%llu elemcopyhotnc%llu/%llu vdkeyapphotnc%llu/%llu scwordshotnc%llu/%llu updbyteshotnc%llu/%llu clruavvalhotnc%llu/%llu cpyregwordshotnc%llu/%llu resolvewordshotnc%llu/%llu wgdepthwordshotnc%llu/%llu wgsamplerwordshotnc%llu/%llu metaslotcopyhotnc%llu/%llu defstatewordshotnc%llu/%llu recipeelemshotnc%llu/%llu vpwordshotnc%llu/%llu",
+AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/%llu streakresethotnc%llu/%llu clrrtvinserthotnc%llu/%llu clrdsvinserthotnc%llu/%llu blendinserthotnc%llu/%llu storeemplacehotnc%llu/%llu census2jsplitnc%llu/%llu dclearncounthotnc%llu/%llu ovfmovehotnc%llu/%llu cbdonehotnc%llu/%llu streakinchotnc%llu/%llu dcerasehotnc%llu/%llu clrfindhotnc%llu/%llu fnfindhotnc%llu/%llu vtxfindhotnc%llu/%llu dcerasefixhotnc%llu/%llu pipefindhotnc%llu/%llu metafindhotnc%llu/%llu resfindhotnc%llu/%llu wgfindhotnc%llu/%llu pendfindhotnc%llu/%llu ibspanfindhotnc%llu/%llu listfindhotnc%llu/%llu fnbyfnvfindhotnc%llu/%llu blendfindhotnc%llu/%llu placefindhotnc%llu/%llu wgfind2hotnc%llu/%llu relerasehotnc%llu/%llu clrflusherasehotnc%llu/%llu slotclearhotnc%llu/%llu census2ksplitnc%llu/%llu trackfindhotnc%llu/%llu clrkeyclearhotnc%llu/%llu csprevclearhotnc%llu/%llu ctxlogclearhotnc%llu/%llu tgfindhotnc%llu/%llu identpclearhotnc%llu/%llu candpclearhotnc%llu/%llu shutclearhotnc%llu/%llu dcclearhotnc%llu/%llu pressfnclearhotnc%llu/%llu bakedirclrhotnc%llu/%llu readresizehotnc%llu/%llu clruavwordshotnc%llu/%llu mapstagehotnc%llu/%llu statewordshotnc%llu/%llu elemshotnc%llu/%llu cmdhshotnc%llu/%llu csprevcpyhotnc%llu/%llu recipereadhotnc%llu/%llu vbwordshotnc%llu/%llu rtuavhshotnc%llu/%llu ovfresizehotnc%llu/%llu elemcopyhotnc%llu/%llu vdkeyapphotnc%llu/%llu scwordshotnc%llu/%llu updbyteshotnc%llu/%llu clruavvalhotnc%llu/%llu cpyregwordshotnc%llu/%llu resolvewordshotnc%llu/%llu wgdepthwordshotnc%llu/%llu wgsamplerwordshotnc%llu/%llu metaslotcopyhotnc%llu/%llu defstatewordshotnc%llu/%llu recipeelemshotnc%llu/%llu vpwordshotnc%llu/%llu uavstage2hotnc%llu/%llu",
                (unsigned long long)st.pendmapinserthot_local_nocopy,
                (unsigned long long)st.pendmapinserthot_local_miss,
                (unsigned long long)st.aliasinserthot_local_nocopy,
@@ -1273,7 +1273,9 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.recipeelemshot_local_nocopy,
                (unsigned long long)st.recipeelemshot_local_miss,
                (unsigned long long)st.vpwordshot_local_nocopy,
-               (unsigned long long)st.vpwordshot_local_miss);
+               (unsigned long long)st.vpwordshot_local_miss,
+               (unsigned long long)st.uavstage2hot_local_nocopy,
+               (unsigned long long)st.uavstage2hot_local_miss);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "

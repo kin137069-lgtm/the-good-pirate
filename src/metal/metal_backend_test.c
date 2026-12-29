@@ -4377,10 +4377,10 @@ int main(void){
  assert(ac4_metal_wgstatehot_local_nocopy(1)==1);
  assert(ac4_metal_wgstatehot_local_nocopy(0)==0);
  assert(ac4_metal_wgstatehot_local_nocopy(2)==1);
- /* phase624: uavstagehot locals exact */
- assert(ac4_metal_uavstagehot_local_nocopy(1)==1);
- assert(ac4_metal_uavstagehot_local_nocopy(0)==0);
- assert(ac4_metal_uavstagehot_local_nocopy(2)==1);
+ /* phase624: uavstage2hot locals exact */
+ assert(ac4_metal_uavstage2hot_local_nocopy(1)==1);
+ assert(ac4_metal_uavstage2hot_local_nocopy(0)==0);
+ assert(ac4_metal_uavstage2hot_local_nocopy(2)==1);
  /* phase625: identstagehot locals exact */
  assert(ac4_metal_identstagehot_local_nocopy(1)==1);
  assert(ac4_metal_identstagehot_local_nocopy(0)==0);
@@ -5134,5 +5134,10 @@ int main(void){
  assert(ac4_metal_vpwordshot_maybe(0)==0);
  assert(ac4_metal_vpwordshot_local_nocopy(1)==1);
  assert(ac4_metal_vpwordshot_local_nocopy(0)==0);
+ /* phase753: uavstage2hot exact */
+ assert(ac4_metal_uavstage2hot_maybe(1)==1);
+ assert(ac4_metal_uavstage2hot_maybe(0)==0);
+ assert(ac4_metal_uavstage2hot_local_nocopy(1)==1);
+ assert(ac4_metal_uavstage2hot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

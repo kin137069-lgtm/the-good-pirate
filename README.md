@@ -1901,7 +1901,7 @@ HARDER batch, NO IPA: build identity FNV pointer walk, counter identfnvhotnc cen
 HARDER batch, NO IPA: whole-game state grid word vector reuse, counter wgstatehotnc census. No pass removed/merged/skipped, phase229/368-622 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase623_local.md.
 
 ## Phase 624 local status (2026-12-29)
-HARDER batch, NO IPA: clear-UAV staging pattern doubling fill, counter uavstagehotnc census. No pass removed/merged/skipped, phase229/368-623 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase624_local.md.
+HARDER batch, NO IPA: clear-UAV staging pattern doubling fill, counter uavstage2hotnc census. No pass removed/merged/skipped, phase229/368-623 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase624_local.md.
 
 ## Phase 625 local status (2026-12-29)
 HARDER batch, NO IPA: build-all ident stage single guard, counter identstagehotnc census. No pass removed/merged/skipped, phase229/368-624 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase625_local.md.
@@ -2289,3 +2289,6 @@ HARDER batch, NO IPA: recipe elems resize+memcpy, counter recipeelemshot census.
 
 ## Phase 752 local status (2026-12-29)
 HARDER batch, NO IPA: viewport words assign, counter vpwordshot census. No pass removed/merged/skipped, phase229/368-751 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase752_local.md.
+
+## Phase 753 local status (2026-12-29)
+HARDER batch, NO IPA: clear-UAV staging uninit alloc, counter uavstage2hot census. No pass removed/merged/skipped, phase229/368-752 guarded, host PASS, storage ~93.96GB/100GB, phone unproven. See build/boot/phase753_local.md.
