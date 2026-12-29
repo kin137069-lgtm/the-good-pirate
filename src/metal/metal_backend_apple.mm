@@ -3266,8 +3266,12 @@ std::string recipes_path() {
                                   : G.archive_path + ".recipes";
 }
 void recipes_load_hashes() {
-    if (G.recipes_loaded) return;
-    G.recipes_loaded = true;
+    /* phase553: recipe hash sets/loaded refs once. */
+    auto &recipes_loaded553 = G.recipes_loaded;
+    auto &recipe_hashes553 = G.recipe_hashes;
+    auto &recipe_seed_hashes553 = G.recipe_seed_hashes;
+    if (recipes_loaded553) return;
+    recipes_loaded553 = true;
     std::string p = recipes_path(); if (p.empty()) return;
     FILE *fp = fopen(p.c_str(), "rb"); if (!fp) return;
     PipeRecipe r;
@@ -3278,33 +3282,40 @@ void recipes_load_hashes() {
          * hash must NOT block exact recording later, so the
          * sets stay separate. */
         if (r.version == 2)
-            G.recipe_seed_hashes.insert(
+            recipe_seed_hashes553.insert(
                 ac4_metal_pipeline_key_hash(&r.key));
         else
-            G.recipe_hashes.insert(ac4_metal_pipeline_key_hash(&r.key));
+            recipe_hashes553.insert(ac4_metal_pipeline_key_hash(&r.key));
     }
     fclose(fp);
 }
 void record_recipe(const Ac4PipelineKey &key, const BlendParsed *blend,
                    uint32_t sample_count, const VtxLayout *vl, int mode) {
     auto &st522 = G.stats; /* phase522 */
+    auto &recipe_hashes553 = G.recipe_hashes; /* phase553 */
+    if (ac4_metal_recipehot_local_nocopy(1))
+        st522.recipehot_local_nocopy++;
+    else st522.recipehot_local_miss++;
     recipes_load_hashes();
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
-    if (G.recipe_hashes.count(h)) return;
+    if (recipe_hashes553.count(h)) return;
     std::string p = recipes_path(); if (p.empty()) return;
     PipeRecipe r{}; r.magic = 0xAC4E8601u; r.version = 1;
     r.key = key; r.sample_count = sample_count; r.mode = (uint32_t)mode;
     r.has_blend = blend ? 1 : 0;
     blend_encode(blend, r.blend_words);
     if (vl && vl->elems) {
-        r.elem_count = (uint32_t)std::min<size_t>(vl->elems->size(), 31);
-        for (uint32_t i = 0; i < r.elem_count; i++)
-            r.elems[i] = (*vl->elems)[i];
+        const auto &elems553 = *vl->elems; /* phase553 */
+        uint32_t elem_count553 =
+            (uint32_t)std::min<size_t>(elems553.size(), 31);
+        r.elem_count = elem_count553;
+        for (uint32_t i = 0; i < elem_count553; i++)
+            r.elems[i] = elems553[i];
         memcpy(r.strides, vl->strides, sizeof r.strides);
     }
     FILE *fp = fopen(p.c_str(), "ab"); if (!fp) return;
     if (fwrite(&r, sizeof r, 1, fp) == 1) {
-        G.recipe_hashes.insert(h);
+        recipe_hashes553.insert(h); /* phase553 */
         st522.recipes_recorded++;
     }
     fclose(fp);
