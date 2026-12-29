@@ -3455,5 +3455,11 @@ int main(void){
  assert(ac4_metal_cs_shader_res_cached(0,0)==0);
  assert(ac4_metal_cs_shader_res_cached(7,0)==0);
  assert(ac4_metal_cs_shader_res_cached(0,7)==0);
+ /* phase425: GS/HS stage Res no-copy hit exact */
+ assert(ac4_metal_stage_res_nocopy(7,7)==1);
+ assert(ac4_metal_stage_res_nocopy(7,8)==0);
+ assert(ac4_metal_stage_res_nocopy(0,0)==0);
+ assert(ac4_metal_stage_res_nocopy(7,0)==0);
+ assert(ac4_metal_stage_res_nocopy(0,7)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

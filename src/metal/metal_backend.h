@@ -1529,6 +1529,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase424: CS shader Res no-copy */
                  uint64_t cs_res_nocopy,
                           cs_res_nocopy_miss;
+                 /* phase425: GS/HS stage Res no-copy */
+                 uint64_t gshs_res_nocopy,
+                          gshs_res_nocopy_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5694,6 +5697,24 @@ static inline int ac4_metal_fx_res_cached(
 static inline int ac4_metal_cs_shader_res_cached(
         uint64_t slot_h,uint64_t h){
     return h&&slot_h==h; }
+/* phase425: GS/HS stage Res no-copy at draw.
+ * stage_res_of returned the per-ctx shader_res[stage]
+ * slot BY VALUE (shared_ptr atomic refcount pair per
+ * GS/HS-bound draw even on a hit; gshs engaged 2460
+ * in 1.20), although both callers only read fnv, the
+ * draw runs under g_mu, and shader_res slots are
+ * written only by cached_res fills, this lazy fill,
+ * and release/replace clear_slot in every ctx
+ * (grep-proven), so no use can race a slot reset.
+ * Hit = exact phase375 stage_res_hit condition
+ * (h && cached_h==h, incl. cached null): reference
+ * the slot in place, gshs_cache_hits exact. Miss =
+ * exact prior find_res fill into the slot, then
+ * reference the filled slot. Identical Res identity/
+ * fnv downstream either way. */
+static inline int ac4_metal_stage_res_nocopy(
+        uint64_t cached_h,uint64_t h){
+    return h&&cached_h==h; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

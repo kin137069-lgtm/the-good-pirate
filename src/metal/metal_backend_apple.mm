@@ -1086,17 +1086,18 @@ const ResPtr &sampler_res_of(Ctx &c, int stage, int slot) {
  * stage) instead of find_res per GS-bound draw; lazy fill
  * miss is the exact prior find_res result. Direct slot
  * read, so round14 res_cache_hits is not inflated. */
-ResPtr stage_res_of(Ctx &c, int stage) {
+const ResPtr &stage_res_of(Ctx &c, int stage) { /* phase425 */
     Ac4MetalHandle h = c.shader[stage];
-    if (ac4_metal_stage_res_hit(c.shader_res_h[stage], h)) {
+    if (ac4_metal_stage_res_nocopy(c.shader_res_h[stage], h)) {
         G.stats.gshs_cache_hits++;
+        G.stats.gshs_res_nocopy++;
         return c.shader_res[stage];
     }
-    if (h) G.stats.gshs_cache_miss++;
-    ResPtr s = find_res(h);
-    c.shader_res[stage] = s;
+    if (h) { G.stats.gshs_cache_miss++;
+             G.stats.gshs_res_nocopy_miss++; }
+    c.shader_res[stage] = find_res(h);
     c.shader_res_h[stage] = h;
-    return s;
+    return c.shader_res[stage];
 }
 /* Phase93 round2: pending clears keyed by underlying resource;
  * RTV/SRV/UAV are distinct view handles over one resource, so
@@ -6155,8 +6156,8 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
          * renders the scene content instead of dropping it whole;
          * particle/vegetation expansion is degraded, not black.
          * HS/DS tessellation likewise falls back to the base mesh. */
-        ResPtr gs = stage_res_of(c, AC4_STAGE_GS); /* phase375 */
-        ResPtr hs = stage_res_of(c, AC4_STAGE_HS);
+        const ResPtr &gs = stage_res_of(c, AC4_STAGE_GS);
+        const ResPtr &hs = stage_res_of(c, AC4_STAGE_HS);
         /* Round10: split fallback counters + first fnv (the old
          * skipped_gs_hs_ds name claimed a skip; draws proceed). */
         if (gs) { G.stats.gs_fallback_draws++;

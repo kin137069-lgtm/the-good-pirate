@@ -1294,3 +1294,6 @@ Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixe
 
 ## Phase 424 local status (2026-12-29)
 Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): CS shader Res no-copy (impl_dispatch copied shader_res[CS] ResPtr slot by value per dispatch -> reference slot in place on exact cached_res hit, res_cache_hits replayed exact, miss exact prior, counter csresnc part2d; tasked 423, parallel 423 landed, renumbered, none swept). No pass removed, phase229/368-423 guarded, zero undos stay undone, host PASS incl 5 asserts, storage ~93.16GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase424_local.md.
+
+## Phase 425 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): GS/HS stage Res no-copy (stage_res_of copied shader_res[GS/HS] ResPtr slot by value per GS/HS-bound draw -> reference slot in place on exact phase375 hit, gshs_cache_hits exact, miss exact prior fill, counter gshsnc part2d). No pass removed, phase229/368-424 guarded, zero undos stay undone, host PASS incl 5 asserts, storage ~93.40GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase425_local.md.
