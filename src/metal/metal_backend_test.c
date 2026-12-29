@@ -4743,5 +4743,10 @@ int main(void){
  assert(ac4_metal_pipe_failed_maybe(0)==1);
  assert(ac4_metal_pipe_failed_maybe(2)==0);
  assert(ac4_metal_pipefailhot_local_nocopy(1)==1);
+ /* phase675: fncachehot exact */
+ assert(ac4_metal_fn_cache_maybe(1)==0);
+ assert(ac4_metal_fn_cache_maybe(0)==1);
+ assert(ac4_metal_fn_cache_maybe(2)==0);
+ assert(ac4_metal_fncachehot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

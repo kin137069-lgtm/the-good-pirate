@@ -3212,7 +3212,8 @@ bool ensure_shader_fn(const ResPtr &r) { /* phase430 */
     else st526.shmetahot_local_miss++;
     uint32_t fnv491 = r->fnv; /* phase491 */
     if (r->fn) { /* phase78: fn may come from CreateShader cache */
-        if (!r->meta_restored_once && g554.fn_by_fnv.count(fnv491))
+        if (ac4_metal_fncachehot_local_nocopy(1)) st526.fncachehot_local_nocopy++; else st526.fncachehot_local_miss++; /*675*/
+        if (!r->meta_restored_once && ac4_metal_fn_cache_maybe(g554.fn_by_fnv.empty() ? 1 : 0) && g554.fn_by_fnv.count(fnv491))
             restore_shader_meta(r); /* 0.95: was hash lookup/draw */
         return true; }
     int stage491 = r->stage;

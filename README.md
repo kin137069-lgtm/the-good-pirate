@@ -2055,3 +2055,6 @@ HARDER batch, NO IPA: effective-clear count skip after hit, counter effclrcounth
 
 ## Phase 674 local status (2026-12-29)
 HARDER batch, NO IPA: pipe-failed empty-set count skip, counter pipefailhotnc census. No pass removed/merged/skipped, phase229/368-673 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase674_local.md.
+
+## Phase 675 local status (2026-12-29)
+HARDER batch, NO IPA: ensure-shader fn-cache empty count skip, counter fncachehotnc census. No pass removed/merged/skipped, phase229/368-674 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase675_local.md.

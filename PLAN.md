@@ -3399,3 +3399,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 674 local (2026-12-29) - HARDER pipe-failed empty-set count skip, NO IPA
 - render_pipeline and compute_pipeline ran pipe_failed.count hash lookup on every cache-miss pipeline creation even when no pipeline had ever failed (empty set, count exactly 0) -> empty check first via header verdict, count only when failures exist, identical nil/compile verdicts. Identical verdicts/order, counter pipefailhotnc census part2j 116->118. No pass removed/merged/skipped, phase229/368-673 guarded, zero undos stay undone. Host PASS incl 4 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase674_local.md.
+
+## Phase 675 local (2026-12-29) - HARDER ensure-shader fn-cache empty count skip, NO IPA
+- ensure_shader_fn ran fn_by_fnv.count hash lookup for every already-compiled shader not yet meta-restored even when the fn cache was empty (count exactly 0) -> empty check first via header verdict, identical restore/return verdicts. Identical verdicts/order, counter fncachehotnc census part2j 118->120. No pass removed/merged/skipped, phase229/368-674 guarded, zero undos stay undone. Host PASS incl 4 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase675_local.md.
