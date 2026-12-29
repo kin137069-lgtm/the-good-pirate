@@ -3060,3 +3060,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 563 local (2026-12-29) - HARDER note-present-src remaining pres-src hot locals, NO IPA
 - note_present_src per present remaining G.* x23 re-walks -> local g563 ref once per fn, no handler/lambda in scope, torn/src verdict order unchanged, identical verdicts/order, counter pressrc2hotnc part2g 106->108. No pass removed/merged/skipped, phase229/368-562 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase563_local.md.
+
+## Phase 564 local (2026-12-29) - HARDER build-whole-game + memory-pressure remaining archive/pressure hot locals, NO IPA
+- ac4_metal_build_whole_game_impl/ac4_metal_memory_pressure per first-launch build/pressure event remaining G.* x55 re-walks -> local g564 ref once per fn, no handler/lambda in scope, build/pressure order unchanged, identical verdicts/order, counter wholegamehotnc part2g 108->110. No pass removed/merged/skipped, phase229/368-563 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase564_local.md.

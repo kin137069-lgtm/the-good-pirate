@@ -13876,14 +13876,16 @@ void ac4_metal_trim_after_bake(void) {
  * phase116/117 validation build. */
 int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
                                void *ctx, int resident_only) {
-    auto &st524 = G.stats; /* phase524 */
-    if (!G.inited || !G.device) return 0;
+    auto &g564 = G; /* phase564: refs once */
+    if (ac4_metal_wholegamehot_local_nocopy(progress != nullptr)) g564.stats.wholegamehot_local_nocopy++; else g564.stats.wholegamehot_local_miss++;
+    auto &st524 = g564.stats; /* phase524 */
+    if (!g564.inited || !g564.device) return 0;
     uint64_t t0 = mono_us_now();
     std::string prog_path, index_path;
     uint32_t start = 0, total = 0;
-    if (!resident_only && !G.archive_path.empty()) {
-        prog_path = G.archive_path + ".wholegame116-progress";
-        index_path = G.archive_path + ".wholegame116-index";
+    if (!resident_only && !g564.archive_path.empty()) {
+        prog_path = g564.archive_path + ".wholegame116-progress";
+        index_path = g564.archive_path + ".wholegame116-index";
         std::ifstream in(prog_path); std::string line;
         std::getline(in, line);
         unsigned d = 0, t = 0;
@@ -13905,9 +13907,9 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
         ac4_bake_log("wholegame116 textures UNAVAILABLE (no sidecar manifest)");
         return 0;
     }
-    uint64_t cap = G.cfg.texture_budget_mb
-        ? (uint64_t)G.cfg.texture_budget_mb << 20 : (640ull << 20);
-    uint32_t built = 0, bad = 0, evicted0 = (uint32_t)G.wg_evicted;
+    uint64_t cap = g564.cfg.texture_budget_mb
+        ? (uint64_t)g564.cfg.texture_budget_mb << 20 : (640ull << 20);
+    uint32_t built = 0, bad = 0, evicted0 = (uint32_t)g564.wg_evicted;
     uint64_t up_bytes = 0;
     std::ofstream index;
     if (!resident_only && !index_path.empty())
@@ -13915,7 +13917,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
     /* Phase118 resident reload is budget-capped: stop adding
      * first entries once resident bytes reach the cap. */
     for (uint32_t i = start; i < total &&
-         !(resident_only && G.wg_cache_bytes >= cap); i++) {
+         !(resident_only && g564.wg_cache_bytes >= cap); i++) {
         @autoreleasepool {
         Ac4AstcEntry e{}; void *blob = nullptr; uint32_t tot2 = 0;
         int rc = ac4_astc_sidecar_entry(i, &e, &blob, &tot2);
@@ -13928,7 +13930,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
             bh478 = e.block_h; /*478 entry locals*/
         if (resident_only) { /* already resident: skip reload */
             std::lock_guard<std::recursive_mutex> _l(g_mu);
-            if (G.wg_cache.find(fnv478) != G.wg_cache.end()) {
+            if (g564.wg_cache.find(fnv478) != g564.wg_cache.end()) {
                 free(blob); continue; } }
         /* Full-byte checksum of the real payload. */
         uint64_t h = 1469598103934665603ull;
@@ -13944,7 +13946,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
         uint32_t gmips = e.mips ? e.mips : 1;
         uint32_t w = 0, ht = 0, mips = 0, drop = 0;
         ac4_metal_wg_geometry(ew478, eh478, e.mips,
-                              G.cfg.texture_quality,
+                              g564.cfg.texture_quality,
                               &w, &ht, &mips, &drop);
         uint32_t slices = e.slices ? e.slices : 1;
         id<MTLTexture> tex = nil;
@@ -13964,7 +13966,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
             td.usage = MTLTextureUsageShaderRead |
                        MTLTextureUsagePixelFormatView;
             td.storageMode = MTLStorageModeShared;
-            @try { tex = [G.device newTextureWithDescriptor:td]; }
+            @try { tex = [g564.device newTextureWithDescriptor:td]; }
             @catch (NSException *ex) { tex = nil; }
         }
         uint64_t kept = 0; bool ok = tex != nil;
@@ -14003,9 +14005,9 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
         { std::lock_guard<std::recursive_mutex> _l(g_mu);
           /* phase496: cache/lru/bytes locals per texture,
            * bytes written back once at block end. */
-          auto &wg_cache496 = G.wg_cache;
-          auto &wg_lru496 = G.wg_lru;
-          uint64_t wg_bytes496 = G.wg_cache_bytes;
+          auto &wg_cache496 = g564.wg_cache;
+          auto &wg_lru496 = g564.wg_lru;
+          uint64_t wg_bytes496 = g564.wg_cache_bytes;
           if (ac4_metal_wgcache_local_nocopy(tex != nil))
               st524.wgcache_local_nocopy++;
           else st524.wgcache_local_miss++;
@@ -14030,17 +14032,17 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
                   wg_bytes496 -= std::min(wg_bytes496,
                                                vit->second.bytes);
                   wg_cache496.erase(vit);
-                  G.wg_evicted++;
+                  g564.wg_evicted++;
               }
               wg_lru496.pop_front(); wg_lru_n496--;
           }
-          G.wg_cache_bytes = wg_bytes496;
+          g564.wg_cache_bytes = wg_bytes496;
         }
         }
         if ((i & 63) == 0 || i + 1 == total) {
             if (progress)
                 progress(resident_only
-                    ? std::min(0.95f, cap ? (float)G.wg_cache_bytes /
+                    ? std::min(0.95f, cap ? (float)g564.wg_cache_bytes /
                                             (float)cap * 0.95f : 0.95f)
                     : (float)(i + 1) / (float)total * 0.95f, ctx);
             if (!resident_only && !prog_path.empty()) {
@@ -14059,9 +14061,9 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
                          "evicted=%llu elapsed_s=%llu",
                          i + 1, total, built, bad,
                          (unsigned long long)(up_bytes >> 20),
-                         (unsigned long long)(G.wg_cache_bytes >> 20),
-                         G.wg_cache.size(),
-                         (unsigned long long)G.wg_evicted,
+                         (unsigned long long)(g564.wg_cache_bytes >> 20),
+                         g564.wg_cache.size(),
+                         (unsigned long long)g564.wg_evicted,
                          (unsigned long long)((mono_us_now() - t0)
                                               / 1000000));
     }
@@ -14071,26 +14073,26 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
                  "evicted=%u",
                  built, start, total, bad,
                  (unsigned long long)up_bytes,
-                 (unsigned long long)(G.wg_cache_bytes >> 20),
-                 G.wg_cache.size(),
-                 (uint32_t)G.wg_evicted - evicted0);
+                 (unsigned long long)(g564.wg_cache_bytes >> 20),
+                 g564.wg_cache.size(),
+                 (uint32_t)g564.wg_evicted - evicted0);
     if (resident_only) {
         /* Phase118 resident reload done: validation marker and
          * index untouched; subset is budget-capped first
          * entries. Bad entries are counted, not fatal here:
          * validation already proved the full set. */
         { std::lock_guard<std::recursive_mutex> _l(g_mu);
-          G.wg_resident_reloaded += built; }
+          g564.wg_resident_reloaded += built; }
         if (progress) progress(1.0f, ctx);
         ac4_bake_log("wholegame118 resident reload built=%u bad=%u "
                      "resident_mb=%llu cache=%zu cap_mb=%llu "
                      "build_ms=%llu",
                      built, bad,
-                     (unsigned long long)(G.wg_cache_bytes >> 20),
-                     G.wg_cache.size(),
+                     (unsigned long long)(g564.wg_cache_bytes >> 20),
+                     g564.wg_cache.size(),
                      (unsigned long long)(cap >> 20),
                      (unsigned long long)((mono_us_now() - t0) / 1000));
-        return (built || !G.wg_cache.empty()) ? 1 : 0;
+        return (built || !g564.wg_cache.empty()) ? 1 : 0;
     }
     if (bad || built + start < total) return 0;
     /* State grid: depth compare x write x stencil, sampler
@@ -14122,8 +14124,8 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
     ac4_bake_log("wholegame116 done textures=%u built=%u states=%u "
                  "resident_mb=%llu cache=%zu build_ms=%llu",
                  total, built + start, states,
-                 (unsigned long long)(G.wg_cache_bytes >> 20),
-                 G.wg_cache.size(),
+                 (unsigned long long)(g564.wg_cache_bytes >> 20),
+                 g564.wg_cache.size(),
                  (unsigned long long)((mono_us_now() - t0) / 1000));
     return 1;
 }
@@ -14163,12 +14165,14 @@ uint32_t ac4_metal_pipeline_evictions(void) {
     AC4_LOCK(); return (uint32_t)G.evictions;
 }
 void ac4_metal_memory_pressure(int level) {
-    auto &st524 = G.stats; /* phase524 */
+    auto &g564 = G; /* phase564: refs once */
+    if (ac4_metal_wholegamehot_local_nocopy(1)) g564.stats.wholegamehot_local_nocopy++; else g564.stats.wholegamehot_local_miss++;
+    auto &st524 = g564.stats; /* phase524 */
     @autoreleasepool {
     AC4_LOCK();
     st524.pressure_events++;
-    G.pressure_level = std::max(G.pressure_level, level);
-    size_t before = G.pipelines.size();
+    g564.pressure_level = std::max(g564.pressure_level, level);
+    size_t before = g564.pipelines.size();
     /* Phase78: phase77 halving still stormed (0.76 pressure=12,
      * evictions 56->454, pipes 245->124 in 10s, skip_pipe
      * 648->1103, fps4-9). Live set was under the cap, so
@@ -14178,9 +14182,9 @@ void ac4_metal_memory_pressure(int level) {
      * path already enforces it). Blend/pending-clear caches
      * are tiny and dropping clears leaves stale RT contents,
      * so they are kept too. */
-    uint32_t cap478 = G.cfg.max_live_pipelines; /*478*/
+    uint32_t cap478 = g564.cfg.max_live_pipelines; /*478*/
     evict_pipelines_to(cap478 ? cap478 : 4096);
-    for (auto &kv : G.ctxs)
+    for (auto &kv : g564.ctxs)
         if (!kv.second->deferred) kv.second->log.clear();
     /* Round7: pressure did ~nothing (evict-to-cap no-op under
      * cap, immediate logs already empty since round1) while
@@ -14191,38 +14195,38 @@ void ac4_metal_memory_pressure(int level) {
      * objects hold their own fn, metadata maps kept).
      * Guest resources/pipelines/clears untouched. */
     uint64_t freed = 0;
-    { uint64_t done = G.cb_done_upto.load();
-      auto &ovf496 = G.ovf_chunks; /* phase496 */
-      uint64_t csn496 = G.commit_seq_next;
+    { uint64_t done = g564.cb_done_upto.load();
+      auto &ovf496 = g564.ovf_chunks; /* phase496 */
+      uint64_t csn496 = g564.commit_seq_next;
       for (size_t i = 0; i < ovf496.size();) {
           auto &ch = ovf496[i];
           uint64_t ch_gen496 = ch.gen;
           if (ch_gen496 < csn496 && ch_gen496 <= done) {
-              freed += ch.cap; G.ovf_live_bytes -=
-                  std::min(G.ovf_live_bytes, (uint64_t)ch.cap);
+              freed += ch.cap; g564.ovf_live_bytes -=
+                  std::min(g564.ovf_live_bytes, (uint64_t)ch.cap);
               ovf496.erase(ovf496.begin() + i);
-              G.ovf_membership_gen++; /* phase377 */
+              g564.ovf_membership_gen++; /* phase377 */
           } else i++;
       } }
-    for (auto &kv : G.res) {
+    for (auto &kv : g564.res) {
         ResPtr &r = kv.second;
         size_t stag478 = r ? r->map_staging.capacity() : 0; /*478*/
         if (r && stag478 > (256u << 10) &&
-            !G.pending_maps.count(kv.first)) {
+            !g564.pending_maps.count(kv.first)) {
             freed += stag478;
             std::vector<uint8_t>().swap(r->map_staging);
         }
     }
-    G.fn_by_fnv.clear();
+    g564.fn_by_fnv.clear();
     /* Phase118 graded wg eviction (was phase116 whole clear
      * on any pressure): warn evicts oldest 50% of bytes,
      * critical evicts down to a 128MB floor, never whole
      * clear unless still over the floor (single huge entry).
      * Guest textures already adopted are separate Res
      * objects, untouched; pipeline policy above unchanged. */
-    { auto &wg_cache496 = G.wg_cache; /* phase496 */
-      auto &wg_lru496 = G.wg_lru;
-      uint64_t wg_bytes496 = G.wg_cache_bytes;
+    { auto &wg_cache496 = g564.wg_cache; /* phase496 */
+      auto &wg_lru496 = g564.wg_lru;
+      uint64_t wg_bytes496 = g564.wg_cache_bytes;
       uint64_t target = ac4_metal_wg_pressure_target(
           level, wg_bytes496);
       uint64_t wg_before = wg_bytes496;
@@ -14235,18 +14239,18 @@ void ac4_metal_memory_pressure(int level) {
               wg_bytes496 -= std::min(wg_bytes496,
                                            vit->second.bytes);
               wg_cache496.erase(vit);
-              G.wg_evicted++; G.wg_pressure_evicted++;
+              g564.wg_evicted++; g564.wg_pressure_evicted++;
           }
           wg_lru496.pop_front(); wg_lru_n496--;
       }
-      G.wg_cache_bytes = wg_bytes496;
+      g564.wg_cache_bytes = wg_bytes496;
       freed += wg_before - wg_bytes496; }
     st524.pressure_freed_mb += freed >> 20;
     fprintf(stderr,
         "[ac4-metal] memory pressure level=%d pipelines %zu->%zu "
         "tex_mb=%llu pressure_events=%llu freed_mb=%llu\n", level, before,
-        G.pipelines.size(),
-        (unsigned long long)(G.tex_resident_bytes >> 20),
+        g564.pipelines.size(),
+        (unsigned long long)(g564.tex_resident_bytes >> 20),
         (unsigned long long)st524.pressure_events,
         (unsigned long long)(freed >> 20));
     }

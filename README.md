@@ -1716,3 +1716,6 @@ HARDER batch, NO IPA: render-desc/render+compute-pipeline remaining cache/device
 
 ## Phase 563 local status (2026-12-29)
 HARDER batch, NO IPA: note-present-src remaining pres-src hot locals, counter pressrc2hotnc part2g. No pass removed/merged/skipped, phase229/368-562 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase563_local.md.
+
+## Phase 564 local status (2026-12-29)
+HARDER batch, NO IPA: build-whole-game + memory-pressure remaining archive/pressure hot locals, counter wholegamehotnc part2g. No pass removed/merged/skipped, phase229/368-563 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase564_local.md.
