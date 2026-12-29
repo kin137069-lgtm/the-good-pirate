@@ -1514,6 +1514,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase419: SRV Res+owner no-copy */
                  uint64_t srv_res_nocopy,
                           srv_res_nocopy_miss;
+                 /* phase420: strip-cut ranges no-copy */
+                 uint64_t strip_nocopy,
+                          strip_nocopy_idx;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6191,6 +6194,30 @@ static inline uint32_t ac4_metal_strip_ranges(const uint32_t *idx,
     uint32_t total=0,start=0;
     for(uint32_t i=0;i<=n;i++){
         if(i==n||idx[i]==cut){
+            if(i-start>=min_count){
+                if(total<max_ranges&&ranges){
+                    ranges[total*2]=start;
+                    ranges[total*2+1]=i-start; }
+                total++;
+            }
+            start=i+1;
+        }
+    }
+    return total;
+}
+/* phase420: 16-bit twin of ac4_metal_strip_ranges (cut
+ * 0xffff), identical runs/min_count/truncation, so a
+ * strip-cut draw ranges the IB contents in place instead
+ * of allocating + widening-copying the whole index run
+ * into a uint32 vector first (32-bit already in place:
+ * the helper only reads idx). Host-asserted equal to
+ * the widened 32-bit form. */
+static inline uint32_t ac4_metal_strip_ranges16(
+        const uint16_t *idx,uint32_t n,uint32_t min_count,
+        uint32_t *ranges,uint32_t max_ranges){
+    uint32_t total=0,start=0;
+    for(uint32_t i=0;i<=n;i++){
+        if(i==n||idx[i]==0xffffu){
             if(i-start>=min_count){
                 if(total<max_ranges&&ranges){
                     ranges[total*2]=start;

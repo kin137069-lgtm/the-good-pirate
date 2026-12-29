@@ -6619,14 +6619,24 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
             }
             if (!has_cut) G.stats.strip_scan_clean++;
             else {
-                std::vector<uint32_t> idx(indices);
-                for (uint32_t i = 0; i < indices; i++)
-                    idx[i] = isz == 2 ? ((const uint16_t *)src)[i]
-                                      : ((const uint32_t *)src)[i];
+                /* phase420: range IB contents in place
+                 * (was alloc + widening copy of the whole
+                 * run into a uint32 vector per strip-cut
+                 * draw); identical ranges/splits. */
                 ranges.resize(2 * (indices / 2 + 2));
-                uint32_t nr = ac4_metal_strip_ranges(idx.data(),
-                    indices, cut, c.topology == 5 ? 3 : 2,
-                    ranges.data(), (uint32_t)ranges.size() / 2);
+                uint32_t nr = isz == 2
+                    ? ac4_metal_strip_ranges16(
+                          (const uint16_t *)src, indices,
+                          c.topology == 5 ? 3 : 2,
+                          ranges.data(),
+                          (uint32_t)ranges.size() / 2)
+                    : ac4_metal_strip_ranges(
+                          (const uint32_t *)src, indices,
+                          cut, c.topology == 5 ? 3 : 2,
+                          ranges.data(),
+                          (uint32_t)ranges.size() / 2);
+                G.stats.strip_nocopy++;
+                G.stats.strip_nocopy_idx += indices;
                 ranges.resize(2 * std::min<uint32_t>(nr,
                     (uint32_t)ranges.size() / 2));
                 G.stats.strip_cut_draws++;

@@ -3397,5 +3397,23 @@ int main(void){
  assert(ac4_metal_srv_res_nocopy(7,7,0,0)==0);
  assert(ac4_metal_srv_res_nocopy(7,7,1,1)==0);
  assert(ac4_metal_srv_res_nocopy(0,7,0,1)==0);
+ /* phase420 strip-cut no-copy: 16-bit ranges equal the
+  * widened 32-bit form (runs, min_count, truncation) */
+ { const uint16_t s420[]={1,2,3,0xffff,4,5,0xffff,6,7,8,9};
+   const uint32_t w420[]={1,2,3,0xffff,4,5,0xffff,6,7,8,9};
+   uint32_t r16[8]={0},r32[8]={0};
+   assert(ac4_metal_strip_ranges16(s420,11,3,r16,4)==2);
+   assert(ac4_metal_strip_ranges(w420,11,0xffff,3,r32,4)==2);
+   assert(!memcmp(r16,r32,sizeof r16));
+   assert(r16[0]==0&&r16[1]==3&&r16[2]==7&&r16[3]==4);
+   assert(ac4_metal_strip_ranges16(s420,11,2,r16,4)==3);
+   assert(r16[2]==4&&r16[3]==2);
+   assert(ac4_metal_strip_ranges16(s420,11,2,r16,1)==3);
+   assert(ac4_metal_strip_ranges16(s420,0,2,r16,4)==0);
+   { const uint16_t c420[]={0xffff,0xffff};
+     assert(ac4_metal_strip_ranges16(c420,2,2,r16,4)==0); }
+   { const uint16_t t420[]={1,2,0xffff};
+     assert(ac4_metal_strip_ranges16(t420,3,2,r16,4)==1);
+     assert(r16[0]==0&&r16[1]==2); } }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

@@ -1279,3 +1279,6 @@ Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixe
 
 ## Phase 419 local status (2026-12-29)
 Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): SRV Res+owner no-copy (srv_res/srv_owner ResPtr slots copied per declared tex/buf slot per draw -> raw Res* into slots on exact phase366 hit, miss exact prior find_res fill, counter srvresnc part2d; srv hits995162 in 1.20). No pass removed, phase229/368-418 guarded, zero undos stay undone, host PASS incl 6 asserts, storage ~93.35GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase419_local.md.
+
+## Phase 420 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): strip-cut ranges no-copy (cut strip draw allocated + widening-copied whole index run per draw -> ranges IB contents in place, 32-bit direct + new strip_ranges16, identical splits, counter stripnc part2d). Tasked as 419, parallel 419 landed, renumbered. No pass removed, phase229/368-419 guarded, zero undos stay undone, host PASS incl 11 asserts, storage ~93.35GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase420_local.md.
