@@ -1009,13 +1009,14 @@ Res *find_res_raw(Ac4MetalHandle h) {
  * cache and per-ctx Res caches naming the handle/old
  * object, mirroring the release sweep. Passes kept. */
 void note_res_replace(Ac4MetalHandle h, const ResPtr &nw) {
+    auto &st525 = G.stats; /* phase525 */
     auto it = G.res.find(h);
     if (!ac4_metal_res_replace_stale(it != G.res.end(),
                                      it != G.res.end() &&
                                      it->second == nw))
         return;
     ResPtr old = it->second;
-    G.res_gen++; G.stats.res_replaces++;
+    G.res_gen++; st525.res_replaces++;
     logf_throttled("res replace stale caches dropped",
                    (uint32_t)h, old ? (uint32_t)old->kind : 0);
     if (G.ib_cache_h == h || G.ib_cache_res == h ||
@@ -1077,7 +1078,8 @@ void note_res_replace(Ac4MetalHandle h, const ResPtr &nw) {
  * can never resolve to the released resource. */
 const ResPtr &cached_res(ResPtr &slot, /* phase446 */
         Ac4MetalHandle &slot_h, Ac4MetalHandle h) {
-    if (h && slot_h == h) { G.stats.res_cache_hits++; return slot; } /*490 st below*/
+    auto &st525 = G.stats; /* phase525 */
+    if (h && slot_h == h) { st525.res_cache_hits++; return slot; } /*490 st below*/
     slot = find_res(h); slot_h = h; return slot;
 }
 /* Phase365: sampler Res via per-ctx cache (filled at set
@@ -1137,9 +1139,10 @@ Ac4MetalHandle res_key(Ac4MetalHandle h) {
  * stale), zero hash finds on hit; miss exact prior. */
 Ac4MetalHandle cached_res_key(Ac4MetalHandle cached_h,
         Ac4MetalHandle h, const ResPtr &r) {
+    auto &st525 = G.stats; /* phase525 */
     uint64_t k = ac4_metal_clear_res_key(cached_h, h, r != nullptr,
         r && r->kind == RK_VIEW, r ? r->resource : 0);
-    if (k) { G.stats.clear_res_cache_hits++; /*490*/
+    if (k) { st525.clear_res_cache_hits++; /*490*/
              return (Ac4MetalHandle)k; }
     return res_key(h);
 }
@@ -1222,6 +1225,10 @@ void find_ctx_cache_clear() {
 }
 /* Resolve view/swap/texture handle to texture + MTL format. */
 id<MTLTexture> tex_of(Ac4MetalHandle h, uint32_t *fmt_out = nullptr, ResPtr *owner = nullptr) {
+    auto &st525 = G.stats; /* phase525 */
+    if (ac4_metal_reswalkhot_local_nocopy(h != 0))
+        st525.reswalkhot_local_nocopy++;
+    else st525.reswalkhot_local_miss++;
     /* phase429: raw Res read; owner copy only when
      * wanted, from the same iterator (see header). */
     auto it = G.res.find(h);
@@ -1229,7 +1236,7 @@ id<MTLTexture> tex_of(Ac4MetalHandle h, uint32_t *fmt_out = nullptr, ResPtr *own
     Res *r = it->second.get();
     if (!r) return nil; /* exact prior find_res null */
     if (ac4_metal_res_raw_nocopy(1, owner != nullptr))
-        G.stats.res_raw_nocopy++; else G.stats.res_raw_owner++;
+        st525.res_raw_nocopy++; else st525.res_raw_owner++;
     /* phase490: r fields once per walk level. */
     int kind490 = r->kind; id<MTLTexture> tex490 = r->tex;
     uint32_t fmt490 = r->mtl_format;
@@ -1252,12 +1259,13 @@ id<MTLTexture> tex_of(Ac4MetalHandle h, uint32_t *fmt_out = nullptr, ResPtr *own
     return tex490;
 }
 id<MTLBuffer> buf_of(Ac4MetalHandle h, ResPtr *owner = nullptr) {
+    auto &st525 = G.stats; /* phase525 */
     auto it = G.res.find(h); /* phase429 raw */
     if (it == G.res.end()) return nil;
     Res *r = it->second.get();
     if (!r) return nil;
     if (ac4_metal_res_raw_nocopy(1, owner != nullptr))
-        G.stats.res_raw_nocopy++; else G.stats.res_raw_owner++;
+        st525.res_raw_nocopy++; else st525.res_raw_owner++;
     /* phase490: r fields once per walk level. */
     if (r->kind == RK_VIEW) return buf_of(r->resource, owner);
     id<MTLBuffer> buf490 = r->buf;
@@ -1295,9 +1303,10 @@ TexBufRes tex_buf_of(Ac4MetalHandle h, bool want_owner) {
 /* phase444: tex_of walk from an already-resolved
  * raw Res (see header); res_raw census exact. */
 id<MTLTexture> tex_of_raw(Res *r) {
+    auto &st525 = G.stats; /* phase525 */
     while (r) {
         if (ac4_metal_res_raw_nocopy(1, 0))
-            G.stats.res_raw_nocopy++;
+            st525.res_raw_nocopy++;
         if (r->kind != RK_VIEW) return r->tex;
         if (r->tex) return r->tex;
         r = find_res_raw(r->resource);
@@ -1356,14 +1365,15 @@ NSUInteger guest_buf_len(Ac4MetalHandle h, id<MTLBuffer> b) {
 /* phase441: raw content_gen bump (see header);
  * caller holds g_mu, owner read/mutated in-call. */
 void bump_content_gen_raw(Ac4MetalHandle h) {
+    auto &st525 = G.stats; /* phase525 */
     Res *owner = find_res_raw(h);
     while (owner && owner->kind == RK_VIEW)
         owner = find_res_raw(owner->resource);
     if (ac4_metal_cgen_bump_nocopy(owner != nullptr,
             owner && owner->buf != nil)) {
         owner->content_gen++;
-        G.stats.cgen_res_nocopy++;
-    } else G.stats.cgen_res_miss++;
+        st525.cgen_res_nocopy++;
+    } else st525.cgen_res_miss++;
 }
 uint32_t hash_words(const uint32_t *w, size_t n, uint32_t seed = 2166136261u) {
     uint32_t h = seed;
@@ -1371,6 +1381,7 @@ uint32_t hash_words(const uint32_t *w, size_t n, uint32_t seed = 2166136261u) {
     return h ? h : 1;
 }
 void record_pipeline_key(const Ac4PipelineKey &k, uint64_t h) {
+    auto &st525 = G.stats; /* phase525 */
     /* Phase88 O(1) exact dedup (see rec_key_set); same recorded
      * set/order/cap as the old linear scan, no behaviour change.
      * Round3: consecutive draws repeat the same key; last-key
@@ -1393,8 +1404,8 @@ void record_pipeline_key(const Ac4PipelineKey &k, uint64_t h) {
     if (ac4_metal_rec_key_cache_hit(
             G.rec_key_cache_valid[slot],
             G.rec_key_cache_hash[slot], h, key_eq)) {
-        G.stats.rec_key_cache_hits++; return; }
-    G.stats.rec_key_cache_miss++;
+        st525.rec_key_cache_hits++; return; }
+    st525.rec_key_cache_miss++;
     if (G.rec_key_set.insert(k).second) G.rec_keys.push_back(k);
     G.rec_key_cache[slot] = k;
     G.rec_key_cache_hash[slot] = h;
@@ -1432,14 +1443,16 @@ uint32_t bpp_for_mtl(uint32_t fmt) {
 }
 /* phase447: single raw walks (see header). */
 static void tb_count447(Res *r) {
+    auto &st525 = G.stats; /* phase525 */
     if (ac4_metal_tb_raw_nocopy(r != nullptr))
-        G.stats.tb_raw_nocopy++;
-    else G.stats.tb_raw_miss++; }
+        st525.tb_raw_nocopy++;
+    else st525.tb_raw_miss++; }
 id<MTLBuffer> buf_owner_raw(Ac4MetalHandle h, Res **owner) {
+    auto &st525 = G.stats; /* phase525 */
     Res *cur = find_res_raw(h); tb_count447(cur);
     *owner = nullptr;
     while (cur) {
-        G.stats.res_raw_owner++;
+        st525.res_raw_owner++;
         if (cur->kind != RK_VIEW) { *owner = cur;
             return cur->buf; }
         cur = find_res_raw(cur->resource);
@@ -1447,10 +1460,11 @@ id<MTLBuffer> buf_owner_raw(Ac4MetalHandle h, Res **owner) {
     return nil;
 }
 id<MTLTexture> tex_owner_raw(Ac4MetalHandle h, Res **owner) {
+    auto &st525 = G.stats; /* phase525 */
     Res *cur = find_res_raw(h); tb_count447(cur);
     *owner = nullptr;
     while (cur) {
-        G.stats.res_raw_owner++;
+        st525.res_raw_owner++;
         if (cur->kind == RK_VIEW && cur->tex) {
             *owner = find_res_raw(cur->resource);
             return cur->tex; }
@@ -1462,14 +1476,16 @@ id<MTLTexture> tex_owner_raw(Ac4MetalHandle h, Res **owner) {
 }
 /* phase451: map-family raw walks (see header). */
 static void map_count451(Res *r) {
+    auto &st525 = G.stats; /* phase525 */
     if (ac4_metal_map_raw_nocopy(r != nullptr))
-        G.stats.map_raw_nocopy++;
-    else G.stats.map_raw_miss++; }
+        st525.map_raw_nocopy++;
+    else st525.map_raw_miss++; }
 id<MTLBuffer> map_buf_raw(Ac4MetalHandle h, Res **owner) {
+    auto &st525 = G.stats; /* phase525 */
     Res *cur = find_res_raw(h); map_count451(cur);
     *owner = nullptr;
     while (cur) {
-        G.stats.res_raw_owner++;
+        st525.res_raw_owner++;
         if (cur->kind != RK_VIEW) { *owner = cur;
             return cur->buf; }
         cur = find_res_raw(cur->resource);
@@ -1477,10 +1493,11 @@ id<MTLBuffer> map_buf_raw(Ac4MetalHandle h, Res **owner) {
     return nil;
 }
 id<MTLTexture> map_tex_raw(Ac4MetalHandle h, Res **owner) {
+    auto &st525 = G.stats; /* phase525 */
     Res *cur = find_res_raw(h); map_count451(cur);
     *owner = nullptr;
     while (cur) {
-        G.stats.res_raw_owner++;
+        st525.res_raw_owner++;
         if (cur->kind == RK_VIEW && cur->tex) {
             *owner = find_res_raw(cur->resource);
             return cur->tex; }
@@ -1645,16 +1662,17 @@ uint32_t normalize_ds_fmt(uint32_t fmt) {
 void end_encoders(); /* phase74: queue recovery in ensure_cb */
 void commit_cb(bool wait = false);
 bool quarantined(uint64_t key) {
+    auto &st525 = G.stats; /* phase525 */
     if (!key) return false;
     /* phase394: verdict cache (see header); miss exact prior */
     uint64_t gen = G.q_gen.load();
     Global::QPlan &qp = G.q_plan[ac4_metal_q_plan_slot(key)];
     if (ac4_metal_q_plan_hit(qp.valid, qp.key, key,
             qp.gen, gen)) {
-        G.stats.q_plan_skip++;
+        st525.q_plan_skip++;
         return qp.verdict;
     }
-    G.stats.q_plan_miss++;
+    st525.q_plan_miss++;
     bool v = false;
     for (int i=0;i<8;i++) if (G.q_keys[i].load()==key) { v = true; break; }
     qp.key = key; qp.gen = gen; qp.verdict = v; qp.valid = true;
@@ -1662,6 +1680,7 @@ bool quarantined(uint64_t key) {
 }
 void note_op(uint32_t kind, uint32_t a, uint32_t b,
              uint32_t n = 0, uint32_t vbmin = 0) {
+    auto &st525 = G.stats; /* phase525 */
     /* phase106: was memmove of 1023 entries on every op once
      * full (~1000 draws/frame); circular overwrite instead.
      * Phase121: n/vbmin name the faulting draw shape. */
@@ -1675,7 +1694,7 @@ void note_op(uint32_t kind, uint32_t a, uint32_t b,
     } else {
         G.op_ring[op_head470] = {kind,a,b,n,vbmin};
         G.op_head = (op_head470 + 1) & 1023;
-        G.stats.op_ring_wraps++;
+        st525.op_ring_wraps++;
     }
 }
 void maybe_commit_segment() {
@@ -1690,6 +1709,7 @@ void maybe_commit_segment() {
     return;
 }
 void recover_queue_if_poisoned() {
+    auto &st525 = G.stats; /* phase525 */
     const bool poisoned470 = G.queue_poisoned.exchange(0);
     id<MTLDevice> dev470 = G.device; /* phase470 */
     if (poisoned470 && dev470) {
@@ -1698,7 +1718,7 @@ void recover_queue_if_poisoned() {
         G.queue_gen.fetch_add(1);
         fprintf(stderr, "[ac4-metal] command queue recreated after "
                 "cb error presents=%llu err=%llu gen=%llu\n",
-                (unsigned long long)G.stats.presents,
+                (unsigned long long)st525.presents,
                 (unsigned long long)G.cb_errors.load(),
                 (unsigned long long)G.queue_gen.load());
     }
@@ -1919,15 +1939,16 @@ void end_encoders() {
     G.benc = nil;
 }
 void discard_cb_after_exception(const char *where, NSException *e) {
+    auto &st525 = G.stats; /* phase525 */
     AC4Marker("[ac4-metal] stage %s encode exception skipped "
               "presents=%llu draws=%llu indexed=%llu: %s\n",
-              where, (unsigned long long)G.stats.presents,
-              (unsigned long long)G.stats.draws,
-              (unsigned long long)G.stats.draw_indexed,
+              where, (unsigned long long)st525.presents,
+              (unsigned long long)st525.draws,
+              (unsigned long long)st525.draw_indexed,
               e.reason ? e.reason.UTF8String : "?");
     end_encoders();
     if (G.cb) { G.cb = nil; G.seg_passes = 0; G.op_n = 0;
-                 G.stats.background_discards++; }
+                 st525.background_discards++; }
 }
 /* 0.92 contiguous CB-done watermark (see Global). Called
  * from completion handlers and from the commit-exception

@@ -2940,3 +2940,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 524 local (2026-12-29) - HARDER build-all/trim/bake/whole-game/pressure hot locals, NO IPA
 - build-all/trim/bake/whole-game/pressure hot locals G.stats x19 re-walks -> st524 ref once per fn, no handler capture, identical verdicts/order, counter buildallhotnc part2f 100->102. No pass removed/merged/skipped, phase229/368-523 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase524_local.md.
+
+## Phase 525 local (2026-12-29) - HARDER res-walk/cache/quarantine hot locals, NO IPA
+- res-walk/cache/quarantine hot locals G.stats x28 re-walks -> st525 ref once per fn, no handler capture, identical verdicts/order, counter reswalkhotnc part2f 102->104. No pass removed/merged/skipped, phase229/368-524 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase525_local.md.

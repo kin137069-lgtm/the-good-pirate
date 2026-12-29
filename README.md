@@ -1596,3 +1596,6 @@ HARDER batch, NO IPA: clear-rtv/uav + swapchain/init hot locals, counter clearho
 
 ## Phase 524 local status (2026-12-29)
 HARDER batch, NO IPA: build-all/trim/bake/whole-game/pressure hot locals, counter buildallhotnc part2f. No pass removed/merged/skipped, phase229/368-523 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase524_local.md.
+
+## Phase 525 local status (2026-12-29)
+HARDER batch, NO IPA: res-walk/cache/quarantine hot locals, counter reswalkhotnc part2f. No pass removed/merged/skipped, phase229/368-524 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase525_local.md.
