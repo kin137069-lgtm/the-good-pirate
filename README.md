@@ -1321,3 +1321,6 @@ Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixe
 
 ## Phase 433 local status (2026-12-29)
 Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): ctx raw read (find_ctx shared_ptr<Ctx> copy per D3D call -> raw Ctx* on exact cache hit under AC4_LOCK, miss exact prior map find/create, counter ctxrawnc part2d). No pass removed, phase229/368-432 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.41GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase433_local.md.
+
+## Phase 434 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): set-time Res fill direct to slot (replay CT_CB/CT_SRV/CT_UAV set-miss ResPtr local copy + slot copy-assign per bind change -> find_res straight into slot, owner/ring exact prior, CT_CB moves CbBind, counter setfillnc part2d; tasked 433, parallel 433 landed mid-inspection, renumbered, none swept). No pass removed, phase229/368-433 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.41GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase434_local.md.

@@ -1556,6 +1556,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase433: ctx raw read, no shared_ptr copy */
                  uint64_t ctx_raw_nocopy,
                           ctx_raw_miss;
+                 /* phase434: set-time Res fill direct to slot */
+                 uint64_t set_fill_nocopy,
+                          set_fill_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5875,6 +5878,22 @@ static inline int ac4_metal_sub_mip_nocopy(
 static inline int ac4_metal_ctx_raw_nocopy(
         int cache_hit){
     return cache_hit != 0; }
+/* phase434: set-time Res fill direct to slot.
+ * replay CT_CB/CT_SRV/CT_UAV set-miss fills copied
+ * the ResPtr through a local (find_res return copy
+ * + slot copy-assign + local dtor; CT_CB also via
+ * a CbBind copy-assign) on every actual bind change
+ * per slot, although the slot/owner identity and
+ * ring snapshot only need the one held copy each.
+ * Assign find_res straight into the slot (move-
+ * assign), read kind/resource/ring from the slot,
+ * owner copy/find_res exact prior; CT_CB moves the
+ * filled CbBind into cur. Identical Res/owner/ring
+ * values in every slot. Null Res (unbound/unknown
+ * handle) keeps exact prior null slots (miss). */
+static inline int ac4_metal_set_fill_nocopy(
+        int has_res){
+    return has_res != 0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

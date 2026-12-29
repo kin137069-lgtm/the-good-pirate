@@ -8845,10 +8845,12 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                 if (cmd.stage == AC4_STAGE_CS)
                     c.cs_input_gen++; /* phase418 */
                 CbBind b; b.h = cmd.hs[i];
-                ResPtr r = find_res(b.h);
-                b.res = r; /* round14 */
-                if (r && r->ring_valid) { b.ring=r->ring_buf; b.ring_off=r->ring_offset; b.ring_valid=true; }
-                cur = b;
+                b.res = find_res(b.h); /* phase434 direct */
+                if (ac4_metal_set_fill_nocopy(b.res != nullptr))
+                    G.stats.set_fill_nocopy++;
+                else G.stats.set_fill_miss++;
+                if (b.res && b.res->ring_valid) { b.ring=b.res->ring_buf; b.ring_off=b.res->ring_offset; b.ring_valid=true; }
+                cur = std::move(b);
             } else if (cmd.type == CT_SRV && cmd.stage>=0 && cmd.stage<6 && slot < 64) {
                 if ((cmd.stage == AC4_STAGE_VS ||
                      cmd.stage == AC4_STAGE_PS) &&
@@ -8875,12 +8877,16 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                 if (cmd.stage == AC4_STAGE_CS)
                     c.cs_input_gen++; /* phase418 */
                 c.srv[cmd.stage][slot] = cmd.hs[i];
-                ResPtr ur = cmd.hs[i] ? find_res(cmd.hs[i])
-                                      : nullptr; /* phase366 */
-                c.srv_res[cmd.stage][slot] = ur;
-                c.srv_owner[cmd.stage][slot] =
-                    (ur && ur->kind == RK_VIEW)
-                        ? find_res(ur->resource) : ur;
+                c.srv_res[cmd.stage][slot] = /* phase434 */
+                    cmd.hs[i] ? find_res(cmd.hs[i]) : nullptr;
+                { const Res *ur = c.srv_res[cmd.stage][slot].get();
+                  if (ac4_metal_set_fill_nocopy(ur != nullptr))
+                      G.stats.set_fill_nocopy++;
+                  else G.stats.set_fill_miss++;
+                  c.srv_owner[cmd.stage][slot] =
+                      (ur && ur->kind == RK_VIEW)
+                          ? find_res(ur->resource)
+                          : c.srv_res[cmd.stage][slot]; }
                 c.srv_res_h[cmd.stage][slot] = cmd.hs[i];
             }
             else if (cmd.type == CT_SAMPLER && cmd.stage>=0 && cmd.stage<6 && slot < 16) {
@@ -8924,12 +8930,16 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                 G.stats.set_res_miss++;
                 c.cs_input_gen++; /* phase418 re-resolve */
                 c.cs_uav[slot] = cmd.hs[i];
-                ResPtr ur = cmd.hs[i] ? find_res(cmd.hs[i])
-                                      : nullptr; /* phase368 */
-                c.cs_uav_res[slot] = ur;
-                c.cs_uav_owner[slot] =
-                    (ur && ur->kind == RK_VIEW)
-                        ? find_res(ur->resource) : ur;
+                c.cs_uav_res[slot] = /* phase434 */
+                    cmd.hs[i] ? find_res(cmd.hs[i]) : nullptr;
+                { const Res *ur = c.cs_uav_res[slot].get();
+                  if (ac4_metal_set_fill_nocopy(ur != nullptr))
+                      G.stats.set_fill_nocopy++;
+                  else G.stats.set_fill_miss++;
+                  c.cs_uav_owner[slot] =
+                      (ur && ur->kind == RK_VIEW)
+                          ? find_res(ur->resource)
+                          : c.cs_uav_res[slot]; }
                 c.cs_uav_res_h[slot] = cmd.hs[i];
             }
         } break; }
