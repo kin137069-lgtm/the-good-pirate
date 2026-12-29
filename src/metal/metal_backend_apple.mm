@@ -9699,7 +9699,7 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
     auto &clear_rtv545 = g574.clear_rtv;
     auto &clear_gen545 = g574.clear_gen;
     if (ac4_metal_clear2hot_local_nocopy(1)) g574.stats.clear2hot_local_nocopy++; else g574.stats.clear2hot_local_miss++;
-    if (ac4_metal_uavstage2hot_local_nocopy(1)) g574.stats.uavstage2hot_local_nocopy++; else g574.stats.uavstage2hot_local_miss++; /*624*/
+    if (ac4_metal_uavstagehot_local_nocopy(1)) g574.stats.uavstagehot_local_nocopy++; else g574.stats.uavstagehot_local_miss++; /*624*/
     auto &st523 = g574.stats; /* phase523 */
     if (ac4_metal_clearhot_local_nocopy(rtv != 0))
         st523.clearhot_local_nocopy++;
