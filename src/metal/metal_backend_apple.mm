@@ -14257,7 +14257,9 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
      * compile runs unlocked, pipeline/archive work locks briefly,
      * progress + perfTick stay live. */
     if (!g570.inited || !keys) return -1;
-    std::string sidecar = g570.archive_path + ".count";
+    if (ac4_metal_sidecarpathhot_local_nocopy(1)) st524.sidecarpathhot_local_nocopy++; else st524.sidecarpathhot_local_miss++; /*771*/
+    std::string sidecar; sidecar.reserve(g570.archive_path.size() + 6);
+    if (ac4_metal_sidecarpathhot_maybe(1)) { sidecar.append(g570.archive_path); sidecar.append(".count", 6); }
     /* Phase79: always walk ALL keys from 0 (archive hits are
      * cheap); resume-from-count hid skipped pipelines behind a
      * done marker. */

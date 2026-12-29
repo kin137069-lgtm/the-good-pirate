@@ -2343,3 +2343,6 @@ HARDER batch, NO IPA: recorded-keys path reserve+append, counter keyspathhot cen
 
 ## Phase 770 local status (2026-12-29)
 HARDER batch, NO IPA: recipe compaction tmp path reserve+append, counter rectmppathhot census. No pass removed/merged/skipped, phase229/368-769 guarded, host PASS, storage ~93.97GB/100GB, phone unproven. See build/boot/phase770_local.md.
+
+## Phase 771 local status (2026-12-29)
+HARDER batch, NO IPA: bake sidecar path reserve+append, counter sidecarpathhot census. No pass removed/merged/skipped, phase229/368-770 guarded, host PASS, storage ~93.97GB/100GB, phone unproven. See build/boot/phase771_local.md.
