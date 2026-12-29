@@ -1688,6 +1688,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase477: bakeall locals */
                  uint64_t bakeall_local_nocopy,
                           bakeall_local_miss;
+                 /* phase478: wgstats locals */
+                 uint64_t wgstats_local_nocopy,
+                          wgstats_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6540,6 +6543,12 @@ static inline int ac4_metal_prebuild_local_nocopy(
  * bake loop k.vs/ps/cs/state_fnv re-reads per key + archive empty per serialize; build-all ident loop hasSuffix x3 + NSFileManager defaultManager + strlen walk per file (14194); batch/final ok/fail/cs atomic load() x4 each repeated in log/progress/stats/return after workers joined.
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_bakeall_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase478 HARDER whole-game/pressure/stats locals:
+ * trim fn/pipe size + cap x2; whole-game e.fnv/blob_bytes/w/h/block re-reads per slice/mip (10279 entries) + td.textureType readback; recorded/dump rec_keys.size x2/x3; pressure/evict cap x2 + map_staging.capacity x2/res; stats r.kind/tex_bytes/alloc/byte_width re-reads + swap ResPtr copy per stats call.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_wgstats_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

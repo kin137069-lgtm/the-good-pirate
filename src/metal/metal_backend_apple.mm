@@ -2773,8 +2773,8 @@ void evict_pipelines_to(size_t cap) {
     }
 }
 void evict_pipelines() {
-    evict_pipelines_to(G.cfg.max_live_pipelines
-                       ? G.cfg.max_live_pipelines : 4096);
+    uint32_t cap478 = G.cfg.max_live_pipelines; /*478*/
+    evict_pipelines_to(cap478 ? cap478 : 4096);
 }
 void archive_add_render(MTLRenderPipelineDescriptor *d) {
     if (!G.archive) return;
@@ -12997,11 +12997,12 @@ void ac4_metal_trim_after_bake(void) {
     /* 0.93 prebuild: keep compiled functions resident (was
      * cleared, so the first unseen pipeline re-parsed MSL).
      * Memory-pressure handler still clears under pressure. */
-    G.stats.fn_kept_after_bake = G.fn_by_fnv.size();
-    G.stats.pipe_cap = G.cfg.max_live_pipelines;
+    size_t fn478 = G.fn_by_fnv.size(), pipe478 = G.pipelines.size(); /*478*/
+    uint32_t cap478 = G.cfg.max_live_pipelines;
+    G.stats.fn_kept_after_bake = fn478;
+    G.stats.pipe_cap = cap478;
     ac4_bake_log("trim after bake fn %zu->%zu kept pipelines %zu->%zu cap=%u",
-                 fn_before, G.fn_by_fnv.size(), pipe_before,
-                 G.pipelines.size(), G.cfg.max_live_pipelines);
+                 fn_before, fn478, pipe_before, pipe478, cap478);
 }
 
 /* Phase116 REAL whole-game first-launch build (Hamza
@@ -13071,18 +13072,23 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
         @autoreleasepool {
         Ac4AstcEntry e{}; void *blob = nullptr; uint32_t tot2 = 0;
         int rc = ac4_astc_sidecar_entry(i, &e, &blob, &tot2);
+        if (ac4_metal_wgstats_local_nocopy(blob != nullptr))
+            G.stats.wgstats_local_nocopy++;
+        else G.stats.wgstats_local_miss++;
         if (rc != 1 || !blob) { bad++; free(blob); continue; }
+        uint64_t fnv478 = e.fnv; uint32_t blob478 = e.blob_bytes,
+            ew478 = e.w, eh478 = e.h, bw478 = e.block_w,
+            bh478 = e.block_h; /*478 entry locals*/
         if (resident_only) { /* already resident: skip reload */
             std::lock_guard<std::recursive_mutex> _l(g_mu);
-            if (G.wg_cache.find(e.fnv) != G.wg_cache.end()) {
+            if (G.wg_cache.find(fnv478) != G.wg_cache.end()) {
                 free(blob); continue; } }
         /* Full-byte checksum of the real payload. */
         uint64_t h = 1469598103934665603ull;
         const uint8_t *bp = (const uint8_t *)blob;
-        for (uint32_t j = 0; j < e.blob_bytes; j++) {
+        for (uint32_t j = 0; j < blob478; j++) {
             h ^= bp[j]; h *= 1099511628211ull; }
-        uint32_t fmt = ac4_metal_astc_format_for_block(e.block_w,
-                                                       e.block_h);
+        uint32_t fmt = ac4_metal_astc_format_for_block(bw478, bh478);
         /* Phase118 cache-side geometry mirrors guest exactly
          * (phase85 guest geometry guarded): wg_mips =
          * min(e.mips, maxmips(halved)) - drop. Was e.mips-drop
@@ -13090,7 +13096,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
          * never adopted. Upload only wg_mips levels below. */
         uint32_t gmips = e.mips ? e.mips : 1;
         uint32_t w = 0, ht = 0, mips = 0, drop = 0;
-        ac4_metal_wg_geometry(e.w, e.h, e.mips,
+        ac4_metal_wg_geometry(ew478, eh478, e.mips,
                               G.cfg.texture_quality,
                               &w, &ht, &mips, &drop);
         uint32_t slices = e.slices ? e.slices : 1;
@@ -13098,14 +13104,15 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
         if (fmt) {
             MTLTextureDescriptor *td =
                 [[MTLTextureDescriptor alloc] init];
-            td.textureType = (slices == 6 && w == ht)
+            MTLTextureType tt478 = (slices == 6 && w == ht) /*478*/
                 ? MTLTextureTypeCube
                 : slices > 1 ? MTLTextureType2DArray
                              : MTLTextureType2D;
+            td.textureType = tt478;
             td.pixelFormat = (MTLPixelFormat)fmt;
             td.width = w; td.height = ht;
             td.mipmapLevelCount = mips;
-            td.arrayLength = td.textureType == MTLTextureType2DArray
+            td.arrayLength = tt478 == MTLTextureType2DArray
                 ? slices : 1;
             td.usage = MTLTextureUsageShaderRead |
                        MTLTextureUsagePixelFormatView;
@@ -13117,12 +13124,12 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
         size_t off = 0;
         for (uint32_t s2 = 0; ok && s2 < slices; s2++)
             for (uint32_t m = 0; m < gmips; m++) {
-                uint32_t mw = std::max(1u, (uint32_t)e.w >> m);
-                uint32_t mh = std::max(1u, (uint32_t)e.h >> m);
-                uint32_t pitch = ((mw + e.block_w - 1) / e.block_w) * 16;
-                uint32_t rows = (mh + e.block_h - 1) / e.block_h;
+                uint32_t mw = std::max(1u, ew478 >> m);
+                uint32_t mh = std::max(1u, eh478 >> m);
+                uint32_t pitch = ((mw + bw478 - 1) / bw478) * 16;
+                uint32_t rows = (mh + bh478 - 1) / bh478;
                 size_t bytes = (size_t)pitch * rows;
-                if (off + bytes > e.blob_bytes) { ok = false; break; }
+                if (off + bytes > blob478) { ok = false; break; }
                 /* Phase118 upload only wg_mips levels; tail
                  * levels still walked for blob validation. */
                 if (m >= drop && m < drop + mips) {
@@ -13138,27 +13145,27 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
                 off += bytes;
             }
         free(blob);
-        if (!ok || off != e.blob_bytes) { bad++; continue; }
+        if (!ok || off != blob478) { bad++; continue; }
         built++; up_bytes += kept;
         if (index.is_open())
-            index << i << " " << std::hex << e.fnv << " " << h
-                  << std::dec << " " << e.w << "x" << e.h
+            index << i << " " << std::hex << fnv478 << " " << h
+                  << std::dec << " " << ew478 << "x" << eh478
                   << " mips=" << (uint32_t)e.mips
                   << " slices=" << slices << " fmt=" << fmt
                   << " bytes=" << kept << "\n";
         { std::lock_guard<std::recursive_mutex> _l(g_mu);
-          auto old = G.wg_cache.find(e.fnv);
+          auto old = G.wg_cache.find(fnv478);
           if (old != G.wg_cache.end()) {
               G.wg_cache_bytes -= std::min(G.wg_cache_bytes,
                                            old->second.bytes);
               G.wg_lru.erase(old->second.lru);
               G.wg_cache.erase(old);
           }
-          G.wg_lru.push_back(e.fnv);
+          G.wg_lru.push_back(fnv478);
           Global::WgTex wt; wt.tex = tex; wt.w = w; wt.h = ht;
           wt.mips = mips; wt.slices = slices; wt.fmt = fmt;
           wt.bytes = kept; wt.lru = std::prev(G.wg_lru.end());
-          G.wg_cache[e.fnv] = wt;
+          G.wg_cache[fnv478] = wt;
           G.wg_cache_bytes += kept;
           while (G.wg_cache_bytes > cap && G.wg_lru.size() > 1) {
               uint64_t victim = G.wg_lru.front();
@@ -13271,20 +13278,22 @@ int ac4_metal_reload_whole_game_resident(
     return ac4_metal_build_whole_game_impl(progress, ctx, 1); }
 uint32_t ac4_metal_recorded_pipeline_keys(Ac4PipelineKey *out, uint32_t max) {
     AC4_LOCK();
-    uint32_t n = (uint32_t)std::min<size_t>(G.rec_keys.size(), max);
+    size_t tot478 = G.rec_keys.size(); /*478*/
+    uint32_t n = (uint32_t)std::min<size_t>(tot478, max);
     if (out && n) memcpy(out, G.rec_keys.data(), n * sizeof(Ac4PipelineKey));
-    return (uint32_t)G.rec_keys.size();
+    return (uint32_t)tot478;
 }
 int ac4_metal_dump_pipeline_keys(const char *path) {
     AC4_LOCK();
     if (!path || !path[0]) return -1;
     FILE *f = fopen(path, "wb"); if (!f) return -1;
+    size_t tot478 = G.rec_keys.size(); /*478*/
     size_t wr = fwrite(G.rec_keys.data(), sizeof(Ac4PipelineKey),
-                       G.rec_keys.size(), f);
-    bool ok = wr == G.rec_keys.size() && fclose(f) == 0;
+                       tot478, f);
+    bool ok = wr == tot478 && fclose(f) == 0;
     fprintf(stderr, "[ac4-metal] pipeline_keys dump %s keys=%u ok=%d\n",
-            path, (uint32_t)G.rec_keys.size(), ok ? 1 : 0);
-    return ok ? (int)G.rec_keys.size() : -1;
+            path, (uint32_t)tot478, ok ? 1 : 0);
+    return ok ? (int)tot478 : -1;
 }
 uint32_t ac4_metal_live_pipelines(void) {
     /* Phase82: perfTick (main) must never block on g_mu. */
@@ -13311,8 +13320,8 @@ void ac4_metal_memory_pressure(int level) {
      * path already enforces it). Blend/pending-clear caches
      * are tiny and dropping clears leaves stale RT contents,
      * so they are kept too. */
-    evict_pipelines_to(G.cfg.max_live_pipelines
-                       ? G.cfg.max_live_pipelines : 4096);
+    uint32_t cap478 = G.cfg.max_live_pipelines; /*478*/
+    evict_pipelines_to(cap478 ? cap478 : 4096);
     for (auto &kv : G.ctxs)
         if (!kv.second->deferred) kv.second->log.clear();
     /* Round7: pressure did ~nothing (evict-to-cap no-op under
@@ -13336,9 +13345,10 @@ void ac4_metal_memory_pressure(int level) {
       } }
     for (auto &kv : G.res) {
         ResPtr &r = kv.second;
-        if (r && r->map_staging.capacity() > (256u << 10) &&
+        size_t stag478 = r ? r->map_staging.capacity() : 0; /*478*/
+        if (r && stag478 > (256u << 10) &&
             !G.pending_maps.count(kv.first)) {
-            freed += r->map_staging.capacity();
+            freed += stag478;
             std::vector<uint8_t>().swap(r->map_staging);
         }
     }
@@ -13408,17 +13418,20 @@ void ac4_metal_stats(Ac4MetalStats *out) {
         uint64_t lb=0,lt=0,lv=0,ls=0,lsh=0,ph_live=0; /* round7 */
         for (auto &kv : G.res) {
             const ResPtr &r = kv.second; if (!r) continue;
-            if (r->kind == RK_TEXTURE) { lt++;
+            int kind478 = r->kind; /*478*/
+            if (kind478 == RK_TEXTURE) { lt++;
                 if (r->astc_placeholder) ph_live++;
-                if (r->tdesc.bind_flags & 0x60) rt += r->tex_bytes;
-                else samp += r->tex_bytes;
-            } else if (r->kind == RK_BUFFER) { lb++;
+                uint64_t tb478 = r->tex_bytes;
+                if (r->tdesc.bind_flags & 0x60) rt += tb478;
+                else samp += tb478;
+            } else if (kind478 == RK_BUFFER) { lb++;
                 if (r->buf) { buf += r->buf.length;
-                    if (r->alloc_bytes > r->bdesc.byte_width)
-                        pad += r->alloc_bytes - r->bdesc.byte_width; }
-            } else if (r->kind == RK_VIEW) lv++;
-            else if (r->kind == RK_STATE) ls++;
-            else if (r->kind == RK_SHADER) lsh++;
+                    uint64_t ab478 = r->alloc_bytes,
+                             bw478 = r->bdesc.byte_width;
+                    if (ab478 > bw478) pad += ab478 - bw478; }
+            } else if (kind478 == RK_VIEW) lv++;
+            else if (kind478 == RK_STATE) ls++;
+            else if (kind478 == RK_SHADER) lsh++;
         }
         last.live_buf=lb; last.live_tex=lt; last.live_view=lv;
         last.live_state=ls; last.live_shader=lsh;
@@ -13431,9 +13444,9 @@ void ac4_metal_stats(Ac4MetalStats *out) {
               + (16ull<<20) /* placeholder_buf */
               + (512ull*512*4) + (160ull*96*128*4) /* ph tex+3d */
               + G.ovf_live_bytes;
-          ResPtr sw=find_res(G.swapchain_h);
-          if (sw && sw->tex) fixed += (uint64_t)sw->tex.width
-              * sw->tex.height * 4;
+          Res *sw=find_res_raw(G.swapchain_h); /*478 no copy*/
+          if (sw && sw->tex) { id<MTLTexture> st478 = sw->tex;
+              fixed += (uint64_t)st478.width * st478.height * 4; }
           last.fixed_mb=fixed>>20; }
         last.tex_resident_mb = G.tex_resident_bytes >> 20;
         last.tex_rt_mb = rt >> 20;
