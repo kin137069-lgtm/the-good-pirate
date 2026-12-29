@@ -3881,7 +3881,7 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
     g562.pso_plan_valid = false; /* phase384: record/map state moves */
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
     record_pipeline_key(key, h); /* phase 29/379 */
-    auto it = g562.pipelines.find(h);
+    if (ac4_metal_pipefindhot_local_nocopy(1)) st498.pipefindhot_local_nocopy++; else st498.pipefindhot_local_miss++; auto it = ac4_metal_pipe_find_maybe(g562.pipelines.empty() ? 1 : 0) ? g562.pipelines.find(h) : g562.pipelines.end(); /*704*/
     if (it != g562.pipelines.end() && it->second.rps) {
         it->second.last_use = ++g562.pipe_tick;
         st498.pipe_cache_hits++; /* phase83 */
@@ -3972,7 +3972,7 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
     Ac4PipelineKey key{}; key.cs_fnv = cs_fnv;
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
     record_pipeline_key(key, h); /* phase 29/379 */
-    auto it = g562.pipelines.find(h);
+    if (ac4_metal_pipefindhot_local_nocopy(1)) st498.pipefindhot_local_nocopy++; else st498.pipefindhot_local_miss++; auto it = ac4_metal_pipe_find_maybe(g562.pipelines.empty() ? 1 : 0) ? g562.pipelines.find(h) : g562.pipelines.end(); /*704*/
     if (it != g562.pipelines.end() && it->second.cps) {
         it->second.last_use = ++g562.pipe_tick; return it->second.cps;
     }
