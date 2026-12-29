@@ -4579,7 +4579,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             else st504.clear_key_miss++;
             clr_key448 = clear_key_of_res(eff.rtv[i], rr448);
         } else clr_key448 = clear_key_of(eff.rtv[i]);
-        auto cl = clr539.find(clr_key448); /* round8 */
+        if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cl = ac4_metal_clear_find_maybe(clr539.empty() ? 1 : 0) ? clr539.find(clr_key448) : clr539.end(); /*700 round8*/
         if (cl != clr539.end()) {
             att.loadAction = MTLLoadActionClear;
             attached_la[i] = att.loadAction;
@@ -4675,7 +4675,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                  * clear_key_of counted nocopy iff Res
                  * found; unknown here, replayed below
                  * as nocopy only on slot path */ }
-            auto cl448 = cld539.find(dsv_key448);
+            if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cl448 = ac4_metal_clear_find_maybe(cld539.empty() ? 1 : 0) ? cld539.find(dsv_key448) : cld539.end(); /*700*/
             if (phs539) {
                 sa456.texture = t;
                 sa456.storeAction = MTLStoreActionStore;

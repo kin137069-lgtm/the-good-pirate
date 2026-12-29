@@ -3474,3 +3474,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 699 local (2026-12-29) - HARDER dc sig erase empty-skip, NO IPA
 - color/stencil/depth DontCare unlearn ran sig-set erase hash lookup per contradiction/used pass even when the learned set was empty (empty erase exactly 0, no blacklist) -> empty check first via header verdict at all 3 erase sites, identical unlearn/blacklist/streak verdicts and phase229 contract. Identical verdicts/order, counter dcerasehotnc census part2k. No pass removed/merged/skipped, phase229/368-698 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase699_local.md.
+
+## Phase 700 local (2026-12-29) - HARDER clear find empty-skip, NO IPA
+- render_desc ran clear_rtv/clear_dsv find hash lookup per colour/depth attachment even when no pending clear existed (empty find exactly end, Load/DontCare path unchanged) -> empty check first via header verdict at both find sites, identical clear/load/store/pass verdicts. Identical verdicts/order, counter clrfindhotnc census part2k. No pass removed/merged/skipped, phase229/368-699 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase700_local.md.
