@@ -3837,3 +3837,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 820 local (2026-12-29) - HARDER texture2d_ms find, NO IPA
 - shader texture2d_ms slot scan loop used string find per hit for the known-length needle (find_within_n over the cached src pointer/length with limit=length returns the identical match offsets in identical order, identical ms_tex_slots) -> via header verdict. Identical verdicts/order, counter msfindhot census part2n fmt/args exact (124). No pass removed/merged/skipped, phase229/368-819 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (124), storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase820_local.md.
+
+## Phase 821 local (2026-12-29) - HARDER texturecube find, NO IPA
+- shader texturecube slot scan loop used string find per hit for the known-length needle (find_within_n over the cached src pointer/length with limit=length returns the identical match offsets in identical order, identical cube_tex_slots) -> via header verdict. Identical verdicts/order, counter cubefindhot census part2n fmt/args exact (126). No pass removed/merged/skipped, phase229/368-820 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (126), storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase821_local.md.

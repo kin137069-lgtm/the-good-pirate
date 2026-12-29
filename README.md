@@ -2493,3 +2493,6 @@ HARDER batch, NO IPA: texture3d find, counter tex3dfindhot census. No pass remov
 
 ## Phase 820 local status (2026-12-29)
 HARDER batch, NO IPA: texture2d_ms find, counter msfindhot census. No pass removed/merged/skipped, phase229/368-819 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase820_local.md.
+
+## Phase 821 local status (2026-12-29)
+HARDER batch, NO IPA: texturecube find, counter cubefindhot census. No pass removed/merged/skipped, phase229/368-820 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase821_local.md.
