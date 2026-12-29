@@ -3390,3 +3390,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 671 local (2026-12-29) - HARDER IB span scan isz hoist, NO IPA
 - IB span scan branched on isz and re-cast src for every index -> one is16 verdict picks a typed 16-bit or 32-bit loop, identical mn/mx/any/has_cut and cache entry. Identical verdicts/order, counter ibscanhotnc census part2j 110->112. No pass removed/merged/skipped, phase229/368-670 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase671_local.md.
+
+## Phase 672 local (2026-12-29) - HARDER ASTC grey placeholder doubling fill, NO IPA
+- ASTC grey placeholder fill memcpy-ed the 16-byte block one block at a time over up to ~1MB row chunks -> seed 16 bytes then doubling memcpy capped at the exact old 16-byte-multiple total, identical buffer bytes. Identical verdicts/order, counter greyfillhotnc census part2j 112->114. No pass removed/merged/skipped, phase229/368-671 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase672_local.md.

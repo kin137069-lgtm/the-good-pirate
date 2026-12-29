@@ -2046,3 +2046,6 @@ HARDER batch, NO IPA: clear-flush any-scan break, counter clearanybreakhotnc cen
 
 ## Phase 671 local status (2026-12-29)
 HARDER batch, NO IPA: IB span scan isz hoist, counter ibscanhotnc census. No pass removed/merged/skipped, phase229/368-670 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase671_local.md.
+
+## Phase 672 local status (2026-12-29)
+HARDER batch, NO IPA: ASTC grey placeholder doubling fill, counter greyfillhotnc census. No pass removed/merged/skipped, phase229/368-671 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase672_local.md.

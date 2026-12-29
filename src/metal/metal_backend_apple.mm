@@ -12280,8 +12280,15 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
              * counting the small ones. */
             uint32_t chunk_rows = std::max(1u, (1u << 20) / pitch);
             std::vector<uint8_t> buf((size_t)pitch * chunk_rows);
-            for (size_t i = 0; i + 16 <= buf.size(); i += 16)
-                memcpy(buf.data() + i, grey, 16);
+            if (ac4_metal_greyfillhot_local_nocopy(1)) st516.greyfillhot_local_nocopy++; else st516.greyfillhot_local_miss++; /*672*/
+            { size_t total672 = ac4_metal_grey_fill_total((uint32_t)buf.size());
+              size_t filled672 = total672 ? 16 : 0;
+              if (filled672) memcpy(buf.data(), grey, 16);
+              while (filled672 < total672) {
+                  size_t chunk672 = filled672 < total672 - filled672
+                      ? filled672 : total672 - filled672;
+                  memcpy(buf.data() + filled672, buf.data(), chunk672);
+                  filled672 += chunk672; } }
             for (uint32_t s = 0; filled && s < slices; s++) {
                 for (uint32_t y0 = 0; y0 < mh; y0 += chunk_rows * blk) {
                     uint32_t hh = std::min(mh - y0, chunk_rows * blk);

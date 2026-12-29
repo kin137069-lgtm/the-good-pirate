@@ -4728,5 +4728,10 @@ int main(void){
  assert(ac4_metal_ib_scan_is16(4)==0);
  assert(ac4_metal_ib_scan_is16(0)==0);
  assert(ac4_metal_ibscanhot_local_nocopy(1)==1);
+ /* phase672: greyfillhot exact */
+ assert(ac4_metal_grey_fill_total(0)==0);
+ assert(ac4_metal_grey_fill_total(31)==16);
+ assert(ac4_metal_grey_fill_total(1048576)==1048576);
+ assert(ac4_metal_greyfillhot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
