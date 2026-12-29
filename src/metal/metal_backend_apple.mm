@@ -1996,9 +1996,10 @@ void end_encoders() {
                 pass_first_verts543 > 0 && pass_first_verts543 <= 6 &&
                 pass_first_vp_full543 && pass_first_sc_full543 &&
                 pass_first_blend_off543 && pass_first_depth_off543;
-            if (ok && !dc_sigs543.count(sig468) &&
+            if (ac4_metal_dclearncounthot_local_nocopy(1)) st507.dclearncounthot_local_nocopy++; else st507.dclearncounthot_local_miss++; /*695*/
+            if (ok && !(ac4_metal_dc_learn_count_needed(dc_sigs543.empty() ? 1 : 0) && dc_sigs543.count(sig468)) &&
                 ac4_metal_dc_learn_ok(
-                    dc_blacklist543.count(sig468) != 0)) {
+                    ac4_metal_dc_learn_count_needed(dc_blacklist543.empty() ? 1 : 0) && dc_blacklist543.count(sig468) != 0)) { /*695*/
                 if (dc_sigs543.size() > 4096) dc_sigs543.clear();
                 dc_sigs543.insert(sig468);
                 st507.dc_learned++;
@@ -2028,11 +2029,12 @@ void end_encoders() {
                     dc_gen543++; /* phase448 */
                 }
                 uint32_t st = ++stencil_unused_streak543[sig468];
+                if (ac4_metal_dclearncounthot_local_nocopy(1)) st507.dclearncounthot_local_nocopy++; else st507.dclearncounthot_local_miss++; /*695*/
                 if (ac4_metal_stencil_dc_learned(st) &&
-                    !stencil_dc_sigs543.count(sig468) &&
+                    !(ac4_metal_dc_learn_count_needed(stencil_dc_sigs543.empty() ? 1 : 0) && stencil_dc_sigs543.count(sig468)) &&
                     ac4_metal_dc_learn_ok(
-                        stencil_dc_blacklist543.count(
-                            sig468) != 0)) {
+                        ac4_metal_dc_learn_count_needed(stencil_dc_blacklist543.empty() ? 1 : 0) && stencil_dc_blacklist543.count(
+                            sig468) != 0)) { /*695*/
                     stencil_dc_sigs543.insert(sig468);
                     st507.stencil_learned++;
                 }
@@ -2058,11 +2060,12 @@ void end_encoders() {
                     dc_gen543++; /* phase448 */
                 }
                 uint32_t st = ++depth_unused_streak543[sig468];
+                if (ac4_metal_dclearncounthot_local_nocopy(1)) st507.dclearncounthot_local_nocopy++; else st507.dclearncounthot_local_miss++; /*695*/
                 if (ac4_metal_depth_dc_learned(st) &&
-                    !depth_dc_sigs543.count(sig468) &&
+                    !(ac4_metal_dc_learn_count_needed(depth_dc_sigs543.empty() ? 1 : 0) && depth_dc_sigs543.count(sig468)) &&
                     ac4_metal_dc_learn_ok(
-                        depth_dc_blacklist543.count(
-                            sig468) != 0)) {
+                        ac4_metal_dc_learn_count_needed(depth_dc_blacklist543.empty() ? 1 : 0) && depth_dc_blacklist543.count(
+                            sig468) != 0)) { /*695*/
                     depth_dc_sigs543.insert(sig468);
                     st507.depth_learned++;
                 }

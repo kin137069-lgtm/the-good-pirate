@@ -3459,3 +3459,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 694 local (2026-12-29) - HARDER census part2j split, NO IPA
 - census part2j had reached 156 format args approaching the 159 FORMAT-NIL that hit 1.21 -> split logging-only into part2j 78/78 and new part2k 80/80 including census2jsplit, incremented in the stats snapshot under its owned lock before the copy, identical counters and order otherwise. Identical verdicts/order, counter census2jsplitnc census. No pass removed/merged/skipped, phase229/368-693 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.90GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase694_local.md.
+
+## Phase 695 local (2026-12-29) - HARDER dc learn count empty-skip, NO IPA
+- color/stencil/depth DontCare learning ran sig+blacklist count hash lookups per candidate pass even when a set was empty (count exactly 0, empty blacklist = learn ok) -> empty check first per set via header verdict at all 3 learn sites, identical learn/blacklist verdicts and phase229 contract. Identical verdicts/order, counter dclearncounthotnc census. No pass removed/merged/skipped, phase229/368-694 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.90GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase695_local.md.
