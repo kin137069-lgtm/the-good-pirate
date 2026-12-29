@@ -13603,7 +13603,8 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
             st495.map_read++;
             Global::PendingMap pm; pm.h = res; pm.bytes = bytes;
             pm.preserve = true;
-            g565.pending_maps[res] = pm;
+            if (ac4_metal_pendmapinserthot_local_nocopy(1)) st495.pendmapinserthot_local_nocopy++; else st495.pendmapinserthot_local_miss++; /*687*/
+            g565.pending_maps.insert_or_assign(res, pm); /*687*/
             void *ring_c461 = (owner->ring_valid &&
                 owner->ring_buf) ? owner->ring_buf.contents
                                  : nullptr;
@@ -13661,7 +13662,8 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
                 Global::PendingMap pm; pm.h = res; pm.offset = soff;
                 pm.bytes = bytes; pm.ring = is_seg; pm.seg = sseg;
                 if (!is_seg) pm.ovf = sb;
-                g565.pending_maps[res] = pm;
+                if (ac4_metal_pendmapinserthot_local_nocopy(1)) st495.pendmapinserthot_local_nocopy++; else st495.pendmapinserthot_local_miss++; /*687*/
+                g565.pending_maps.insert_or_assign(res, pm); /*687*/
                 st495.map_rename_bytes += bytes; /* phase231 */
                 if (map_type == 4 && !(bind & 0x4u)) {
                     if (bind & 0x1u) st495.dyn_discard_vb++;
@@ -13709,7 +13711,8 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
                 Global::PendingMap pm; pm.h = res; pm.offset = soff;
                 pm.bytes = bytes; pm.ring = is_seg; pm.seg = sseg;
                 if (!is_seg) pm.ovf = sb;
-                g565.pending_maps[res] = pm;
+                if (ac4_metal_pendmapinserthot_local_nocopy(1)) st495.pendmapinserthot_local_nocopy++; else st495.pendmapinserthot_local_miss++; /*687*/
+                g565.pending_maps.insert_or_assign(res, pm); /*687*/
                 st495.map_rename_bytes += bytes; /* phase231 */
                 st495.noov_rename_lag++;
                 st495.noov_rename_bytes += bytes;
@@ -13747,7 +13750,8 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
         }
         Global::PendingMap pm; pm.h = res; pm.bytes = bytes; pm.ring = false;
         st495.map_backing_bytes += bytes; /* phase231 */
-        g565.pending_maps[res] = pm;
+        if (ac4_metal_pendmapinserthot_local_nocopy(1)) st495.pendmapinserthot_local_nocopy++; else st495.pendmapinserthot_local_miss++; /*687*/
+        g565.pending_maps.insert_or_assign(res, pm); /*687*/
         owner->ring_valid = false; g565.ring_gen++; /*410*/
         /* phase466: b.contents already read above
          * when a ring slice existed. */
@@ -13774,13 +13778,14 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
         uint32_t pitch466 = w * bpp_for_mtl(owner->mtl_format);
         owner->map_row_pitch = pitch466;
         size_t stage466 = (size_t)pitch466 * hgt;
-        if ((uint64_t)stage466 > (256ull<<20)) { logf_throttled("map texture too large",res); return nullptr; }
+        if (ac4_metal_map_stage_too_large((uint64_t)stage466)) /*687*/ { logf_throttled("map texture too large",res); return nullptr; }
         owner->map_staging.assign(stage466, 0);
         st495.tex_map++;
         st495.tex_map_bytes += stage466;
         if (row_pitch) *row_pitch = pitch466;
         Global::PendingMap pm; pm.h = res; pm.bytes = (uint32_t)stage466;
-        g565.pending_maps[res] = pm;
+        if (ac4_metal_pendmapinserthot_local_nocopy(1)) st495.pendmapinserthot_local_nocopy++; else st495.pendmapinserthot_local_miss++; /*687*/
+        g565.pending_maps.insert_or_assign(res, pm); /*687*/
         return owner->map_staging.data();
     }
     logf_throttled("map unknown resource", res, sub);

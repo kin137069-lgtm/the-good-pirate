@@ -4805,5 +4805,10 @@ int main(void){
  assert(ac4_metal_pipe_live_cap(4096)==4096u);
  assert(ac4_metal_pipe_live_cap(8192)==8192u);
  assert(ac4_metal_pipeinserthot_local_nocopy(1)==1);
+ /* phase687: pendmapinserthot exact */
+ assert(ac4_metal_map_stage_too_large(0)==0);
+ assert(ac4_metal_map_stage_too_large(256ull<<20)==0);
+ assert(ac4_metal_map_stage_too_large((256ull<<20)+1)==1);
+ assert(ac4_metal_pendmapinserthot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
