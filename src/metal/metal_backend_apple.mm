@@ -9229,7 +9229,12 @@ void impl_generate_mips_inner(Ac4MetalHandle srv) {
             vt460.width < ot460.width)
             G.stats.genmips_view_subset++; }
     uint32_t t_fmt460 = t ? (uint32_t)t.pixelFormat : 0;
-    if (!t || t.mipmapLevelCount <= 1 || t.sampleCount > 1 ||
+    NSUInteger t_mip485 = t ? t.mipmapLevelCount : 0;
+    NSUInteger t_samp485 = t ? t.sampleCount : 0;
+    if (ac4_metal_resolveclear_local_nocopy(t != nil))
+        G.stats.resolveclear_local_nocopy++;
+    else G.stats.resolveclear_local_miss++;
+    if (!t || t_mip485 <= 1 || t_samp485 > 1 ||
         is_depth_fmt(t_fmt460) ||
         is_astc_fmt(t_fmt460) ||
         ac4_metal_mtl_is_integer(t_fmt460)) {
@@ -9251,7 +9256,7 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
     id<MTLTexture> t = tex_of_raw(clr_r);
     uint32_t t_fmt460 = t ? (uint32_t)t.pixelFormat : 0;
     if (t && !is_depth_fmt(t_fmt460) &&
-        !is_astc_fmt(t_fmt460) && t.sampleCount == 1) {
+        !is_astc_fmt(t_fmt460) && (t ? t.sampleCount : 0) == 1) {
         /* Round8: double keeps UINT clear values exact (float
          * lost bits above 2^24). */
         double f[4];
@@ -9285,11 +9290,12 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
             bl447.guest, first, num, stride);
         if (!len) return;
         uint8_t pat[16]; memcpy(pat, v, 16);
+        uint8_t pat0_485 = pat[0];
         bool byte_pat = true;
-        for (int i = 1; i < 16; i++) if (pat[i] != pat[0]) byte_pat = false;
+        for (int i = 1; i < 16; i++) if (pat[i] != pat0_485) byte_pat = false;
         id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
         if (byte_pat) {
-            [enc fillBuffer:b range:NSMakeRange(off, len) value:pat[0]];
+            [enc fillBuffer:b range:NSMakeRange(off, len) value:pat0_485];
             return;
         }
         NSUInteger chunk = std::min<NSUInteger>(len, 256u << 10);
@@ -9322,7 +9328,10 @@ bool alloc_ring_slice(uint32_t bytes, id<MTLBuffer> *out_buf,
     auto &st484 = G.stats; /*484*/
     if (!G.ring[G.ring_seg]) return false;
     uint32_t aligned = ac4_metal_ring_align(bytes);
-    uint32_t need484 = need484; /*484*/
+    uint32_t need484 = aligned + 65536; /*485 fix 484 self-init*/
+    if (ac4_metal_ringalloc_local_nocopy(aligned != 0))
+        st484.ringalloc_local_nocopy++;
+    else st484.ringalloc_local_miss++;
     uint64_t csn484 = G.commit_seq_next;
     if (ac4_metal_ringupd_local_nocopy(need484 != 0))
         st484.ringupd_local_nocopy++;

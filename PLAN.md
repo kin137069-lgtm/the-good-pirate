@@ -2820,3 +2820,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 484 local (2026-12-29) - HARDER ring-alloc/update locals, NO IPA
 - aligned+65536 x7, commit_seq_next x4, G.stats walks ring/update, w*bpp x3, t getters, counter ringupdnc part2e. No pass removed/merged/skipped, phase229/368-483 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 103-error local baseline, storage ~93.76GB/100GB, no IPA/push, phone unproven. census 2e90. Notes build/boot/phase484_local.md.
+
+## Phase 485 local (2026-12-29) - HARDER resolve/genmips/clear-uav + ring need fix locals, NO IPA
+- phase484 need484 self-init UB fixed to aligned+65536 exact, ringalloc counter wired, genmips mip/sample locals, clear_uav pat0 local -> locals once, identical verdicts/order, counter resolveclearnc part2e 92->94. No pass removed/merged/skipped, phase229/368-484 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, storage ~93.76GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase485_local.md.
