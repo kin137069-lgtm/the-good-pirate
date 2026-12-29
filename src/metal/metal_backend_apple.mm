@@ -14494,7 +14494,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
                             function_for_fnv(fnv, st) : nil;
                         bool ph = true;
                         { std::lock_guard<std::recursive_mutex> _l(g_mu);
-                          auto pit = g570.fn_is_placeholder.find(fnv);
+                          if (ac4_metal_placefindhot_local_nocopy(1)) g570.stats.placefindhot_local_nocopy++; else g570.stats.placefindhot_local_miss++; auto pit = ac4_metal_place_find_maybe(g570.fn_is_placeholder.empty() ? 1 : 0) ? g570.fn_is_placeholder.find(fnv) : g570.fn_is_placeholder.end(); /*713*/
                           ph = pit == g570.fn_is_placeholder.end() ||
                                pit->second; }
                         real = fn && !ph;

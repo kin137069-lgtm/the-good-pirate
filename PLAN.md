@@ -3513,3 +3513,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 712 local (2026-12-29) - HARDER blend-state find empty-skip, NO IPA
 - bake render-pipeline creation ran blend_by_state_fnv find hash lookup per baked pipeline even when no blend state was recorded (empty find exactly end, nullptr-blend path unchanged) -> empty check first via header verdict, identical blend/pipeline/bake verdicts. Identical verdicts/order, counter blendfindhotnc census part2k. No pass removed/merged/skipped, phase229/368-711 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase712_local.md.
+
+## Phase 713 local (2026-12-29) - HARDER placeholder find empty-skip, NO IPA
+- bake real-function check ran fn_is_placeholder find hash lookup per parsed shader even when no placeholder was recorded (empty find exactly end, placeholder=true default unchanged) -> empty check first via header verdict, identical placeholder/real/CS-archive verdicts. Identical verdicts/order, counter placefindhotnc census part2k. No pass removed/merged/skipped, phase229/368-712 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase713_local.md.

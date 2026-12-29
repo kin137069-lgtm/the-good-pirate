@@ -2169,3 +2169,6 @@ HARDER batch, NO IPA: shader fn-by-fnv find empty-skip, counter fnbyfnvfindhotnc
 
 ## Phase 712 local status (2026-12-29)
 HARDER batch, NO IPA: blend-state find empty-skip, counter blendfindhotnc census part2k. No pass removed/merged/skipped, phase229/368-711 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase712_local.md.
+
+## Phase 713 local status (2026-12-29)
+HARDER batch, NO IPA: placeholder find empty-skip, counter placefindhotnc census part2k. No pass removed/merged/skipped, phase229/368-712 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase713_local.md.
