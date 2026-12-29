@@ -2904,3 +2904,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 512 local (2026-12-29) - HARDER clear-flush hot locals, NO IPA
 - flush_pending_clears_for G.stats x9 re-walks per clear flush -> st512 ref once, identical verdicts/order, counter clearflushhotnc part2f 76->78. No pass removed/merged/skipped, phase229/368-511 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase512_local.md.
+
+## Phase 513 local (2026-12-29) - HARDER genmips/sampler/state-cache hot locals, NO IPA
+- note_sampler_create x9 + cached depth/sampler state x5+x5 + impl_generate_mips_inner x11 G.stats re-walks -> st513 ref once, identical verdicts/order, counter genmipshotnc part2f 78->80. No pass removed/merged/skipped, phase229/368-512 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase513_local.md.

@@ -1560,3 +1560,6 @@ HARDER batch, NO IPA: ensure-cb snapshot hot locals, counter ensurecbhotnc part2
 
 ## Phase 512 local status (2026-12-29)
 HARDER batch, NO IPA: clear-flush hot locals, counter clearflushhotnc part2f. No pass removed/merged/skipped, phase229/368-511 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase512_local.md.
+
+## Phase 513 local status (2026-12-29)
+HARDER batch, NO IPA: genmips/sampler/state-cache hot locals, counter genmipshotnc part2f. No pass removed/merged/skipped, phase229/368-512 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase513_local.md.

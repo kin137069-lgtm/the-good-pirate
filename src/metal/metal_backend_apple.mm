@@ -2455,65 +2455,68 @@ id<MTLSamplerState> make_sampler_state(const std::vector<uint32_t> &w) {
 /* Round20 per-create sampler census (was inside
  * make_sampler_state; cache hits count identically). */
 void note_sampler_create(const std::vector<uint32_t> &w) {
+    auto &st513 = G.stats; /* phase513 */
     uint32_t filter = word_at(w,0,0x15);
     uint32_t fd[5]; ac4_metal_sampler_filter(filter, fd);
     bool comparison = fd[3] != 0;
     float bias = finite_or(fword_at(w,4,0),0);
     if (ac4_metal_lod_bias_nonzero(bias)) {
-        G.stats.sampler_lod_bias++;
-        if (bias < 0) G.stats.sampler_bias_neg++;
-        else G.stats.sampler_bias_pos++; }
+        st513.sampler_lod_bias++;
+        if (bias < 0) st513.sampler_bias_neg++;
+        else st513.sampler_bias_pos++; }
     uint32_t aniso479 = word_at(w,5,1); /*479: was x2*/
-    if (aniso479 > 1) G.stats.sampler_aniso++;
-    if (comparison) G.stats.sampler_cmp_create++;
-    if (filter & 0x40u) G.stats.sampler_aniso_true++;
+    if (aniso479 > 1) st513.sampler_aniso++;
+    if (comparison) st513.sampler_cmp_create++;
+    if (filter & 0x40u) st513.sampler_aniso_true++;
     else if (aniso479 > 1)
-        G.stats.sampler_aniso_suppressed++;
+        st513.sampler_aniso_suppressed++;
     if (ac4_metal_sampler_is_minmax(filter))
-        G.stats.sampler_minmax++;
+        st513.sampler_minmax++;
     float minlod = finite_or(fword_at(w,11,0),0);
     float maxlod = finite_or(fword_at(w,12,1000.0f),1000.0f);
     float lod_min = std::max(0.0f,std::min(1000.0f,minlod));
     float lod_max = std::max(lod_min,std::min(1000.0f,maxlod));
     if (comparison && lod_max > 0)
-        G.stats.cmp_sampler_lodmax_gt0++;
+        st513.cmp_sampler_lodmax_gt0++;
 }
 /* Round20 state cache: D3D11 runtime returns the existing
  * state object for an identical desc; guest churn creates
  * duplicates and every one made a new MTL state. Exact
  * words compared; cap 4096 distinct, beyond = bypass. */
 id<MTLDepthStencilState> cached_depth_state(
+    auto &st513 = G.stats; /* phase513 */
         const std::vector<uint32_t> &w) {
     uint64_t key = ac4_metal_state_key_hash(1, w.data(),
                                             (uint32_t)w.size());
     auto &bucket479 = G.state_cache[key]; /*479: 1 hash*/
     for (auto &e : bucket479)
         if (e.kind == 1 && e.words == w) {
-            G.stats.state_cache_hit++; return e.depth; }
-    G.stats.state_cache_miss++;
+            st513.state_cache_hit++; return e.depth; }
+    st513.state_cache_miss++;
     id<MTLDepthStencilState> st = make_depth_state(w);
-    if (G.stats.state_cache_distinct < 4096) {
+    if (st513.state_cache_distinct < 4096) {
         Global::StateCacheEnt e; e.kind = 1; e.words = w;
         e.depth = st; bucket479.push_back(e);
-        G.stats.state_cache_distinct++;
-    } else G.stats.state_cache_bypass++;
+        st513.state_cache_distinct++;
+    } else st513.state_cache_bypass++;
     return st;
 }
 id<MTLSamplerState> cached_sampler_state(
+    auto &st513 = G.stats; /* phase513 */
         const std::vector<uint32_t> &w) {
     uint64_t key = ac4_metal_state_key_hash(3, w.data(),
                                             (uint32_t)w.size());
     auto &bucket479 = G.state_cache[key]; /*479: 1 hash*/
     for (auto &e : bucket479)
         if (e.kind == 3 && e.words == w) {
-            G.stats.state_cache_hit++; return e.sampler; }
-    G.stats.state_cache_miss++;
+            st513.state_cache_hit++; return e.sampler; }
+    st513.state_cache_miss++;
     id<MTLSamplerState> st = make_sampler_state(w);
-    if (G.stats.state_cache_distinct < 4096) {
+    if (st513.state_cache_distinct < 4096) {
         Global::StateCacheEnt e; e.kind = 3; e.words = w;
         e.sampler = st; bucket479.push_back(e);
-        G.stats.state_cache_distinct++;
-    } else G.stats.state_cache_bypass++;
+        st513.state_cache_distinct++;
+    } else st513.state_cache_bypass++;
     return st;
 }
 
@@ -9379,51 +9382,55 @@ void impl_resolve(Ac4MetalHandle dst_h, uint32_t dst_sub,
                      nullptr, false);
 }
 void impl_generate_mips_inner(Ac4MetalHandle srv) {
+    auto &st513 = G.stats; /* phase513 */
+    if (ac4_metal_genmipshot_local_nocopy(srv != 0))
+        st513.genmipshot_local_nocopy++;
+    else st513.genmipshot_local_miss++;
     /* Round18: outcome census (was silent) + integer-format
      * guard (blit mip generation on UINT/SINT is a Metal
      * validation exception that discarded the whole CB). */
-    G.stats.genmips_calls++;
+    st513.genmips_calls++;
     /* phase443: one raw walk, no owner/view ResPtr
      * copies (see header); t/owner/vr exact prior. */
     Res *vr = find_res_raw(srv);
     Res *owner = nullptr; id<MTLTexture> t = nil;
     if (ac4_metal_genmip_res_nocopy(vr != nullptr)) {
-        G.stats.genmip_res_nocopy++;
+        st513.genmip_res_nocopy++;
         Res *cur = vr; uint64_t levels = 1;
         while (cur->kind == RK_VIEW && !cur->tex) {
             cur = find_res_raw(cur->resource);
             if (!cur) break;
             levels++;
         }
-        G.stats.res_raw_owner += levels;
+        st513.res_raw_owner += levels;
         if (cur) { t = cur->tex;
             owner = cur->kind == RK_VIEW
                 ? find_res_raw(cur->resource) : cur; }
-    } else G.stats.genmip_res_miss++;
+    } else st513.genmip_res_miss++;
     note_tex_read(t); /* 1.00 */
     if (vr && vr->kind == RK_VIEW && vr->tex && owner && owner->tex) {
         id<MTLTexture> vt460 = vr->tex, ot460 = owner->tex;
         if (vt460.mipmapLevelCount < ot460.mipmapLevelCount ||
             vt460.width < ot460.width)
-            G.stats.genmips_view_subset++; }
+            st513.genmips_view_subset++; }
     uint32_t t_fmt460 = t ? (uint32_t)t.pixelFormat : 0;
     NSUInteger t_mip485 = t ? t.mipmapLevelCount : 0;
     NSUInteger t_samp485 = t ? t.sampleCount : 0;
     if (ac4_metal_resolveclear_local_nocopy(t != nil))
-        G.stats.resolveclear_local_nocopy++;
-    else G.stats.resolveclear_local_miss++;
+        st513.resolveclear_local_nocopy++;
+    else st513.resolveclear_local_miss++;
     if (!t || t_mip485 <= 1 || t_samp485 > 1 ||
         is_depth_fmt(t_fmt460) ||
         is_astc_fmt(t_fmt460) ||
         ac4_metal_mtl_is_integer(t_fmt460)) {
-        G.stats.genmips_skip++; return; }
+        st513.genmips_skip++; return; }
     if (t_fmt460 == AC4_MTL_RGBA8_UNORM_SRGB ||
         t_fmt460 == AC4_MTL_BGRA8_UNORM_SRGB)
-        G.stats.genmips_srgb++;
+        st513.genmips_srgb++;
     id<MTLBlitCommandEncoder> enc = ensure_blit();
-    if (!enc) { G.stats.genmips_skip++; return; }
+    if (!enc) { st513.genmips_skip++; return; }
     [enc generateMipmapsForTexture:t];
-    G.stats.genmips_encoded++;
+    st513.genmips_encoded++;
 }
 void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float) {
     bump_content_gen_raw(uav); /* phase441 */
