@@ -7047,6 +7047,17 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                uint32_t start_instance, bool indexed, uint32_t indices,
                uint32_t start_index, int32_t base_vertex) {
     auto &st500 = G.stats; /* phase500 */
+    auto &rgen535 = G.res_gen; /* phase535 */
+    auto &clrv535 = G.clr_scan_valid;
+    auto &ibsp535 = G.ib_span_cache;
+    auto &scv535 = G.sc19_valid;
+    auto &scsc535 = G.sc19_sc;
+    auto &ibsg535 = G.ib_span_cache_gen;
+    auto &vbv535 = G.vbmin_plan_valid;
+    auto &ibcb535 = G.ib_cache_buf;
+    if (ac4_metal_drawscanhot_local_nocopy(indexed))
+        st500.drawscanhot_local_nocopy++;
+    else st500.drawscanhot_local_miss++;
     if (ac4_metal_drawhot_local_nocopy(indexed))
         st500.drawhot_local_nocopy++;
     else st500.drawhot_local_miss++;
@@ -7124,12 +7135,12 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
       /* phase390: identical scan inputs + clear/res
        * gens as a prior complete no-hit scan = still
        * no hit (see header); skip 192-slot scan. */
-      bool clr_same = G.clr_scan_valid &&
+      bool clr_same = clrv535 &&
           G.clr_scan_ctx_uid == c.ctx_uid &&
           G.clr_scan_input_gen == c.bind_input_gen;
-      if (ac4_metal_clr_scan_hit(G.clr_scan_valid,
+      if (ac4_metal_clr_scan_hit(clrv535,
               clr_same, G.clr_scan_clear_gen, G.clear_gen,
-              G.clr_scan_res_gen, G.res_gen)) {
+              G.clr_scan_res_gen, rgen535)) {
           st500.clr_scan_skip++;
           st500.clear_res_cache_hits +=
               G.clr_scan_replay;
@@ -7174,15 +7185,15 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
             scan_om(c.om_uav[i]);
         }
         if (nh) { flush_pending_clears_for(hits, nh);
-                  G.clr_scan_valid = false; }
+                  clrv535 = false; }
         else if (clr_complete) {
             G.clr_scan_ctx_uid = c.ctx_uid;
             G.clr_scan_input_gen = c.bind_input_gen;
             G.clr_scan_clear_gen = G.clear_gen;
-            G.clr_scan_res_gen = G.res_gen;
+            G.clr_scan_res_gen = rgen535;
             G.clr_scan_replay = clr_bound;
-            G.clr_scan_valid = true;
-        } else G.clr_scan_valid = false;
+            clrv535 = true;
+        } else clrv535 = false;
       }
     }
     /* phase404: VS/PS shader Res no-copy (see header);
@@ -7223,18 +7234,18 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
       /* phase398: identical inputs + res_gen =
        * identical verdict (see header); skip copy. */
       id<MTLTexture> rt19 = eff_first_tex(eff);
-      bool sc19_same = G.sc19_valid &&
+      bool sc19_same = scv535 &&
           G.sc19_ctx_uid == c.ctx_uid &&
           G.sc19_raster == c.raster &&
           G.sc19_raster_res_h == c.raster_res_h &&
           G.sc19_raster_res ==
               (const void*)c.raster_res.get() &&
           G.sc19_nsc == c.nsc &&
-          !memcmp(G.sc19_sc, c.sc[0], sizeof G.sc19_sc) &&
+          !memcmp(scsc535, c.sc[0], sizeof scsc535) &&
           G.sc19_tex ==
               (const void*)(__bridge void*)rt19;
-      if (ac4_metal_sc19_plan_hit(G.sc19_valid,
-              sc19_same, G.sc19_res_gen, G.res_gen)) {
+      if (ac4_metal_sc19_plan_hit(scv535,
+              sc19_same, G.sc19_res_gen, rgen535)) {
           st500.sc19_plan_skip++;
           if (G.sc19_value) {
               st500.sc_empty_skip++; return; }
@@ -7264,14 +7275,14 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
               G.sc19_raster_res =
                   (const void*)c.raster_res.get();
               G.sc19_nsc = c.nsc;
-              memcpy(G.sc19_sc, c.sc[0],
-                     sizeof G.sc19_sc);
+              memcpy(scsc535, c.sc[0],
+                     sizeof scsc535);
               G.sc19_tex =
                   (const void*)(__bridge void*)rt19;
-              G.sc19_res_gen = G.res_gen;
+              G.sc19_res_gen = rgen535;
               G.sc19_value = sc19_skip;
-              G.sc19_valid = true;
-          } else G.sc19_valid = false;
+              scv535 = true;
+          } else scv535 = false;
           if (sc19_skip) {
               st500.sc_empty_skip++; return; }
       } }
@@ -7331,12 +7342,12 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
       uint32_t vbmin121 = 0;
       /* phase395: identical VB inputs + res_gen =
        * identical vbmin (see header); skip scan. */
-      bool vbmin_same = G.vbmin_plan_valid &&
+      bool vbmin_same = vbv535 &&
           G.vbmin_plan_ctx_uid == c.ctx_uid &&
           G.vbmin_plan_input_gen == c.vb_input_gen;
-      if (ac4_metal_vbmin_plan_hit(G.vbmin_plan_valid,
+      if (ac4_metal_vbmin_plan_hit(vbv535,
               vbmin_same, G.vbmin_plan_res_gen,
-              G.res_gen)) {
+              rgen535)) {
           st500.vbmin_plan_skip++;
           vbmin121 = G.vbmin_plan_value;
       } else {
@@ -7351,9 +7362,9 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                       c.vb[s121].res->bdesc.byte_width;
           G.vbmin_plan_ctx_uid = c.ctx_uid;
           G.vbmin_plan_input_gen = c.vb_input_gen;
-          G.vbmin_plan_res_gen = G.res_gen;
+          G.vbmin_plan_res_gen = rgen535;
           G.vbmin_plan_value = vbmin121;
-          G.vbmin_plan_valid = true;
+          vbv535 = true;
       }
       uint64_t n121 = (uint64_t)(indexed ? indices : verts) * instances;
       note_op(1, vsr ? vsr->fnv : 0, psr2 ? psr2->fnv : 0,
@@ -7388,8 +7399,8 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                 ac4_metal_ring_avail(iblen454, slice_off));
             st500.res_cache_hits++;
         } else if (ac4_metal_ib_cache_hit(G.ib_cache_h, c.ib) &&
-            G.ib_cache_buf) {
-            ib = G.ib_cache_buf; st500.ib_cache_hits++;
+            ibcb535) {
+            ib = ibcb535; st500.ib_cache_hits++;
             iblen454 = ib.length; /* phase454: was guard read */
             /* Phase126: guest len, not pad-inclusive length. */
             guest_len = G.ib_cache_guest_len;
@@ -7399,7 +7410,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
             st500.ib_cache_misses++;
             G.ib_cache_h = ib ? c.ib : 0;
             G.ib_cache_res = ib ? res_key(c.ib) : 0;
-            G.ib_cache_buf = ib;
+            ibcb535 = ib;
             iblen454 = ib ? ib.length : 0;
             guest_len = ib ? (NSUInteger)ac4_metal_guest_len(
                 ib_owner ? ib_owner->bdesc.byte_width : 0,
@@ -7473,7 +7484,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                   Global::IbSpanFront &fr = G.ib_span_front[
                       ac4_metal_ib_span_front_slot(key)];
                   if (ac4_metal_ib_span_front_hit(fr.valid,
-                          fr.cache_gen, G.ib_span_cache_gen,
+                          fr.cache_gen, ibsg535,
                           fr.key, key, fr.e.uid,
                           ib_owner->uid, fr.e.gen,
                           ib_owner->content_gen,
@@ -7488,8 +7499,8 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                       hit = true;
                   } else {
                       st500.ib_span_front_miss++;
-                      auto it = G.ib_span_cache.find(key);
-                      if (it != G.ib_span_cache.end() &&
+                      auto it = ibsp535.find(key);
+                      if (it != ibsp535.end() &&
                           it->second.uid == ib_owner->uid &&
                           it->second.gen ==
                               ib_owner->content_gen &&
@@ -7504,7 +7515,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                           hit = true;
                           fr.valid = true; fr.key = key;
                           fr.cache_gen =
-                              G.ib_span_cache_gen;
+                              ibsg535;
                           fr.e = it->second;
                       }
                   }
@@ -7529,9 +7540,9 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                   st500.ib_scan_indices += indices;
                   if (use_cache) {
                       st500.ib_span_miss++;
-                      if (G.ib_span_cache.size() > 16384) {
-                          G.ib_span_cache.clear();
-                          G.ib_span_cache_gen++; /* 392 */
+                      if (ibsp535.size() > 16384) {
+                          ibsp535.clear();
+                          ibsg535++; /* 392 */
                       }
                       Global::IbSpan e;
                       e.uid = ib_owner->uid;
@@ -7541,12 +7552,12 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                       e.strip = strip_top; e.any = any;
                       e.has_cut = ib_has_cut;
                       e.mn = mn; e.mx = mx;
-                      G.ib_span_cache[key] = e;
+                      ibsp535[key] = e;
                       Global::IbSpanFront &fr =
                           G.ib_span_front[
                           ac4_metal_ib_span_front_slot(key)];
                       fr.valid = true; fr.key = key;
-                      fr.cache_gen = G.ib_span_cache_gen;
+                      fr.cache_gen = ibsg535;
                       fr.e = e;
                   }
               }

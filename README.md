@@ -1626,3 +1626,6 @@ HARDER batch, NO IPA: pipeline-ctx pso-plan/gen/res-gen hot locals, counter psop
 
 ## Phase 534 local status (2026-12-29)
 HARDER batch, NO IPA: present skip-held/encode/hold/frame-state hot locals, counter preskiphotnc part2f. No pass removed/merged/skipped, phase229/368-533 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase534_local.md.
+
+## Phase 535 local status (2026-12-29)
+HARDER batch, NO IPA: draw clr-scan/ib-span/sc19/res-gen hot locals, counter drawscanhotnc part2f. No pass removed/merged/skipped, phase229/368-534 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase535_local.md.
