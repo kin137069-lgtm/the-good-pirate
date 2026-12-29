@@ -3623,7 +3623,8 @@ void record_recipe(const Ac4PipelineKey &key, const BlendParsed *blend,
     else st522.recipehot_local_miss++;
     recipes_load_hashes();
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
-    if (recipe_hashes553.count(h)) return;
+    if (ac4_metal_reccounthot_local_nocopy(1)) st522.reccounthot_local_nocopy++; else st522.reccounthot_local_miss++; /*677*/
+    if (ac4_metal_recipe_hash_maybe(recipe_hashes553.empty() ? 1 : 0) && recipe_hashes553.count(h)) return;
     std::string p = recipes_path(); if (p.empty()) return;
     PipeRecipe r{}; r.magic = 0xAC4E8601u; r.version = 1;
     r.key = key; r.sample_count = sample_count; r.mode = (uint32_t)mode;
@@ -14170,8 +14171,8 @@ int ac4_metal_prebuild_recipes(void) {
         for (auto &e : seeded) {
             if (seed_total >= 4096) break; /* 0.93 all seeded */
             { std::lock_guard<std::recursive_mutex> _l(g_mu);
-              if (g570.recipe_hashes.count(
-                      ac4_metal_pipeline_key_hash(&e.key)))
+              if (ac4_metal_recipe_hash_maybe(g570.recipe_hashes.empty() ? 1 : 0) && g570.recipe_hashes.count(
+                      ac4_metal_pipeline_key_hash(&e.key))) /*677*/
                   continue; }
             seed_total++;
             uint32_t cs476 = e.key.cs_fnv, vs476 = e.key.vs_fnv,

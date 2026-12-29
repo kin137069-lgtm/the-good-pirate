@@ -3405,3 +3405,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 676 local (2026-12-29) - HARDER dc verdict empty-set count skip, NO IPA
 - dc verdict-cache miss ran up to 5 count hash lookups (dc/stencil/depth sigs + blacklists) even when a set was empty (count exactly 0, blacklist empty = learn ok) -> empty check first per set via header verdict, identical apply/stencil/depth verdicts and phase229 contract. Identical verdicts/order, counter dcvhotnc census part2j 120->122. No pass removed/merged/skipped, phase229/368-675 guarded, zero undos stay undone. Host PASS incl 4 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase676_local.md.
+
+## Phase 677 local (2026-12-29) - HARDER recipe-hash empty-set count skip, NO IPA
+- record_recipe and seeded warm ran recipe_hashes.count hash lookup per pipeline/recipe even when no recipe hash was recorded (empty set, count exactly 0) -> empty check first via header verdict, identical record/skip verdicts. Identical verdicts/order, counter reccounthotnc census part2j 122->124. No pass removed/merged/skipped, phase229/368-676 guarded, zero undos stay undone. Host PASS incl 4 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase677_local.md.

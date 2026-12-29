@@ -4753,5 +4753,10 @@ int main(void){
  assert(ac4_metal_dc_set_maybe(0)==1);
  assert(ac4_metal_dc_set_maybe(2)==0);
  assert(ac4_metal_dcvhot_local_nocopy(1)==1);
+ /* phase677: reccounthot exact */
+ assert(ac4_metal_recipe_hash_maybe(1)==0);
+ assert(ac4_metal_recipe_hash_maybe(0)==1);
+ assert(ac4_metal_recipe_hash_maybe(2)==0);
+ assert(ac4_metal_reccounthot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
