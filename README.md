@@ -2604,3 +2604,6 @@ HARDER batch, NO IPA: ensure cmp slots assign, counter enscmpassignhot census. N
 
 ## Phase 857 local status (2026-12-29)
 HARDER batch, NO IPA: ensure tex3d slots assign, counter enstex3dassignhot census. No pass removed/merged/skipped, phase229/368-856 guarded, host PASS, storage ~93.70GB/100GB, phone unproven. See build/boot/phase857_local.md.
+
+## Phase 858 local status (2026-12-29)
+HARDER batch, NO IPA: ensure ms slots assign, counter ensmsassignhot census. No pass removed/merged/skipped, phase229/368-857 guarded, host PASS, storage ~93.70GB/100GB, phone unproven. See build/boot/phase858_local.md.

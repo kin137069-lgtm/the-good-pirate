@@ -3231,8 +3231,7 @@ bool ensure_shader_fn(const ResPtr &r) { /* phase430 */
         if (ac4_metal_ensdepthassignhot_local_nocopy(1)) st526.ensdepthassignhot_local_nocopy++; else st526.ensdepthassignhot_local_miss++; if (ac4_metal_ensdepthassignhot_maybe(1)) g554.depth_slots_by_fnv[fnv491] = r->depth_tex_slots; else g554.depth_slots_by_fnv.insert_or_assign(fnv491, r->depth_tex_slots); /*855 identical copy store*/
         if (ac4_metal_enscmpassignhot_local_nocopy(1)) st526.enscmpassignhot_local_nocopy++; else st526.enscmpassignhot_local_miss++; if (ac4_metal_enscmpassignhot_maybe(1)) g554.cmp_slots_by_fnv[fnv491] = r->cmp_sampler_slots; else g554.cmp_slots_by_fnv.insert_or_assign(fnv491, r->cmp_sampler_slots); /*856 identical copy store*/
         if (ac4_metal_enstex3dassignhot_local_nocopy(1)) st526.enstex3dassignhot_local_nocopy++; else st526.enstex3dassignhot_local_miss++; if (ac4_metal_enstex3dassignhot_maybe(1)) g554.tex3d_slots_by_fnv[fnv491] = r->tex3d_tex_slots; else g554.tex3d_slots_by_fnv.insert_or_assign(fnv491, r->tex3d_tex_slots); /*857 identical copy store*/
-        g554.ms_slots_by_fnv.insert_or_assign(fnv491,
-            r->ms_tex_slots);
+        if (ac4_metal_ensmsassignhot_local_nocopy(1)) st526.ensmsassignhot_local_nocopy++; else st526.ensmsassignhot_local_miss++; if (ac4_metal_ensmsassignhot_maybe(1)) g554.ms_slots_by_fnv[fnv491] = r->ms_tex_slots; else g554.ms_slots_by_fnv.insert_or_assign(fnv491, r->ms_tex_slots); /*858 identical copy store*/
         g554.cube_slots_by_fnv.insert_or_assign(fnv491,
             r->cube_tex_slots);
         g554.array_slots_by_fnv.insert_or_assign(fnv491,
