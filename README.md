@@ -1377,3 +1377,6 @@ HARDER batch, NO IPA: map-family raw walks x10, counter maprawnc part2e. No pass
 
 ## Phase 452 local status (2026-12-29)
 HARDER batch, NO IPA: fx attachment size locals x7 sites/draw, counter fxattnc part2e. No pass removed, phase229/368-451 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase452_local.md.
+
+## Phase 453 local status (2026-12-29)
+HARDER batch, NO IPA: class/wrong-class property locals x6 sites, counter clspropnc part2e. No pass removed, phase229/368-452 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase453_local.md.

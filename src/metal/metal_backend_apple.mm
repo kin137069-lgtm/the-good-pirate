@@ -3621,11 +3621,17 @@ bool store_dc_attach(id<MTLTexture> t, uint64_t kind,
     uint64_t key = (uint64_t)(uintptr_t)t ^
                    (kind * 0x9e3779b97f4a7c15ull);
     Global::StoreTrack &tr = G.store_track[key];
-    if (tr.w != (uint32_t)t.width || tr.h != (uint32_t)t.height ||
-        tr.fmt != (uint32_t)t.pixelFormat) {
+    /* phase453: shape properties once (see header) */
+    uint32_t t_w453 = (uint32_t)t.width;
+    uint32_t t_h453 = (uint32_t)t.height;
+    uint32_t t_fmt453 = (uint32_t)t.pixelFormat;
+    if (ac4_metal_cls_prop_local_nocopy(1))
+        G.stats.cls_prop_local_nocopy++;
+    if (tr.w != t_w453 || tr.h != t_h453 ||
+        tr.fmt != t_fmt453) {
         tr = Global::StoreTrack{}; /* pointer reuse / shape change */
-        tr.w = (uint32_t)t.width; tr.h = (uint32_t)t.height;
-        tr.fmt = (uint32_t)t.pixelFormat;
+        tr.w = t_w453; tr.h = t_h453;
+        tr.fmt = t_fmt453;
     }
     if (ac4_metal_store_wasted(tr.pending, tr.read,
                                next_load_is_load)) {
@@ -4599,20 +4605,32 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
              * class placeholder loop; skip guest bind, same final. */
             bool wrong_class = false;
             if (t && sh && !sh->placeholder) {
+                /* phase453: properties once (see header) */
+                if (ac4_metal_cls_prop_local_nocopy(1))
+                    G.stats.cls_prop_local_nocopy++;
+                uint32_t t_fmt453 =
+                    ac4_metal_class_mask_has(cmask[0], slot)
+                    ? (uint32_t)t.pixelFormat : 0;
+                MTLTextureType t_ty453 =
+                    (ac4_metal_class_mask_has(cmask[2], slot) ||
+                     ac4_metal_class_mask_has(cmask[3], slot) ||
+                     ac4_metal_class_mask_has(cmask[4], slot) ||
+                     ac4_metal_class_mask_has(cmask[5], slot))
+                    ? t.textureType : MTLTextureType2D;
                 if (ac4_metal_class_mask_has(cmask[0], slot) &&
-                    !is_depth_fmt((uint32_t)t.pixelFormat)) wrong_class = true;
+                    !is_depth_fmt(t_fmt453)) wrong_class = true;
                 else if (ac4_metal_class_mask_has(cmask[2], slot) &&
-                    t.textureType != MTLTextureType3D) wrong_class = true;
+                    t_ty453 != MTLTextureType3D) wrong_class = true;
                 else if (ac4_metal_class_mask_has(cmask[3], slot) &&
-                    t.textureType != MTLTextureType2DMultisample &&
-                    t.textureType != MTLTextureType2DMultisampleArray) wrong_class = true;
+                    t_ty453 != MTLTextureType2DMultisample &&
+                    t_ty453 != MTLTextureType2DMultisampleArray) wrong_class = true;
                 else if (ac4_metal_class_mask_has(cmask[4], slot) &&
-                    t.textureType != MTLTextureTypeCube &&
-                    t.textureType != MTLTextureTypeCubeArray) wrong_class = true;
+                    t_ty453 != MTLTextureTypeCube &&
+                    t_ty453 != MTLTextureTypeCubeArray) wrong_class = true;
                 else if (ac4_metal_class_mask_has(cmask[5], slot) &&
-                    t.textureType != MTLTextureType2DArray &&
-                    t.textureType != MTLTextureType2DMultisampleArray) wrong_class = true;
-            }
+                    t_ty453 != MTLTextureType2DArray &&
+                    t_ty453 != MTLTextureType2DMultisampleArray) wrong_class = true;
+            } else if (!t) G.stats.cls_prop_local_miss++;
             if (t && !wrong_class) {
                 note_tex_read(t); /* 1.00 store-dc */
                 bc_set_tex(enc, vertex, t, (NSUInteger)slot);
@@ -5423,11 +5441,15 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         if (!sh || sh->placeholder) continue;
         for (int slot : sh->depth_tex_slots) {
             id<MTLTexture> t = srv_tex_of(c, stage, slot) /* phase366 */;
-            if (t && is_depth_fmt((uint32_t)t.pixelFormat)) continue;
+            uint32_t t_fmt453 = t ? (uint32_t)t.pixelFormat : 0;
+            if (ac4_metal_cls_prop_local_nocopy(t != nil))
+                G.stats.cls_prop_local_nocopy++;
+            else G.stats.cls_prop_local_miss++;
+            if (t && is_depth_fmt(t_fmt453)) continue;
             if (!G.placeholder_depth_tex) continue;
             G.stats.ph_depth++; if (t) G.stats.wrong_class_binds++;
             logf_throttled("depth slot placeholder bound", slot,
-                           t ? (uint32_t)t.pixelFormat : 0);
+                           t_fmt453);
             bc_set_tex(enc, vertex, G.placeholder_depth_tex, (NSUInteger)slot);
         }
         for (int slot : sh->cmp_sampler_slots) {
@@ -5445,11 +5467,16 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
          * 2D guest texture; class mismatch is a GPU-fault class. */
         for (int slot : sh->tex3d_tex_slots) {
             id<MTLTexture> t = srv_tex_of(c, stage, slot) /* phase366 */;
-            if (t && t.textureType == MTLTextureType3D) continue;
+            MTLTextureType t_ty453 = t ? t.textureType
+                : MTLTextureType2D;
+            if (ac4_metal_cls_prop_local_nocopy(t != nil))
+                G.stats.cls_prop_local_nocopy++;
+            else G.stats.cls_prop_local_miss++;
+            if (t && t_ty453 == MTLTextureType3D) continue;
             if (!G.placeholder_tex3d) continue;
             count_class_bind(3, t != nil);
             logf_throttled("tex3d slot placeholder bound", slot,
-                           t ? (uint32_t)t.textureType : 0);
+                           t ? (uint32_t)t_ty453 : 0);
             bc_set_tex(enc, vertex, G.placeholder_tex3d, (NSUInteger)slot);
         }
         /* Phase77: ms/cube/array classes, same rule. */
@@ -8029,11 +8056,15 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     if (!cs->placeholder) {
         for (int slot : cs->depth_tex_slots) {
             id<MTLTexture> t = srv_tex_of(c, AC4_STAGE_CS, slot) /* phase366 */;
-            if (t && is_depth_fmt((uint32_t)t.pixelFormat)) continue;
+            uint32_t t_fmt453 = t ? (uint32_t)t.pixelFormat : 0;
+            if (ac4_metal_cls_prop_local_nocopy(t != nil))
+                G.stats.cls_prop_local_nocopy++;
+            else G.stats.cls_prop_local_miss++;
+            if (t && is_depth_fmt(t_fmt453)) continue;
             if (!G.placeholder_depth_tex) continue;
             G.stats.ph_depth++; if (t) G.stats.wrong_class_binds++;
             logf_throttled("cs depth slot placeholder bound", slot,
-                           t ? (uint32_t)t.pixelFormat : 0);
+                           t_fmt453);
             cc_set_tex(enc, G.placeholder_depth_tex, (NSUInteger)slot);
         }
         for (int slot : cs->cmp_sampler_slots) {
@@ -8049,13 +8080,18 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             id<MTLTexture> t = nil;
             if (slot >= 16) t = cs_uav_tex_of(c, slot - 16); /* phase368 */
             else t = srv_tex_of(c, AC4_STAGE_CS, slot) /* phase366 */;
-            if (t && t.textureType == MTLTextureType3D) continue;
+            MTLTextureType t_ty453 = t ? t.textureType
+                : MTLTextureType2D;
+            if (ac4_metal_cls_prop_local_nocopy(t != nil))
+                G.stats.cls_prop_local_nocopy++;
+            else G.stats.cls_prop_local_miss++;
+            if (t && t_ty453 == MTLTextureType3D) continue;
             if (!G.placeholder_tex3d) continue;
             count_class_bind(3, t != nil);
             if (slot >= 16 && !c.cs_uav[slot - 16])
                 G.stats.uav_missing_dispatch++;
             logf_throttled("cs tex3d slot placeholder bound", slot,
-                           t ? (uint32_t)t.textureType : 0);
+                           t ? (uint32_t)t_ty453 : 0);
             cc_set_tex(enc, G.placeholder_tex3d, (NSUInteger)slot);
         }
         /* Phase77: ms/cube/array compute classes + lens bind. */

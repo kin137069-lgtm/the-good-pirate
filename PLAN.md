@@ -2721,3 +2721,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 452 local (2026-12-29) - HARDER fx attachment locals, NO IPA
 - Attachment width/height read up to 7x/draw in fixed-state block (fx compares, fill, vp fallback, scissor rects, clip) on same eff_first_tex -> read once into locals, identical verdicts/rects, nil exact, counter fxattnc part2e 24->26. No pass removed, phase229/368-451 guarded, zero undos stay undone. Host PASS incl 3 asserts, census 2e26, shim 94=HEAD, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase452_local.md.
+
+## Phase 453 local (2026-12-29) - HARDER class property locals, NO IPA
+- bind_srv wrong-class chain textureType up to 4x/SRV slot, render+CS depth pixelFormat 2x, tex3d textureType 2x, store_dc shape props 2x -> once into locals, identical verdicts/logs/shape, nil exact, counter clspropnc part2e 26->28. No pass removed, phase229/368-452 guarded, zero undos stay undone. Host PASS incl 3 asserts, census 2e28, shim 94=HEAD, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase453_local.md.

@@ -1613,6 +1613,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase452: fx attachment locals */
                  uint64_t fx_att_local_nocopy,
                           fx_att_local_miss;
+                 /* phase453: class property locals */
+                 uint64_t cls_prop_local_nocopy,
+                          cls_prop_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6239,6 +6242,22 @@ static inline int ac4_metal_map_raw_nocopy(
  * values/verdicts/rects; nil tex = exact prior 0s
  * and every use stays behind its prior nil guard. */
 static inline int ac4_metal_fx_att_local_nocopy(
+        int has_tex){
+    return has_tex != 0; }
+/* phase453 HARDER class property locals batch:
+ * bind_srv_sampler wrong-class chain read
+ * t.textureType up to 4x per declared SRV slot
+ * (else-if per class mask) + t.pixelFormat; the
+ * render+CS depth loops read t.pixelFormat 2x
+ * (verdict + log arg) and tex3d loops
+ * t.textureType 2x per class slot per draw/
+ * dispatch; store_dc_attach read width/height/
+ * pixelFormat in the shape compare and again in
+ * the shape assign per pass attach. Read each
+ * property once into a local (bind_srv reads only
+ * the properties its masks need, never adding a
+ * read), identical verdicts/logs/shape. */
+static inline int ac4_metal_cls_prop_local_nocopy(
         int has_tex){
     return has_tex != 0; }
 static inline int ac4_metal_pso_gen_hit(
