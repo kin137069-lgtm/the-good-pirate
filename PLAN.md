@@ -3528,3 +3528,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 717 local (2026-12-29) - HARDER shader slot-vector clear empty-skip, NO IPA
 - shader load cleared all 6 class slot vectors per shader even when a vector was already empty (empty clear exactly no-op, slot refill unchanged) -> empty check first via header verdict at all 6 clears, identical slot/class/placeholder verdicts. Identical verdicts/order, counter slotclearhot census part2k. No pass removed/merged/skipped, phase229/368-716 guarded, zero undos stay undone. Host PASS incl asserts, census part2k fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase717_local.md.
+
+## Phase 718 local (2026-12-29) - HARDER census part2k split, NO IPA
+- census part2k had reached 126 format args approaching the 159 FORMAT-NIL that hit 1.21 -> split logging-only into part2k 64/64 and new part2l 64/64 including census2ksplit, incremented in the stats snapshot under its owned lock before the copy, identical counters and order otherwise. Identical verdicts/order, counter census2ksplitnc census part2l. No pass removed/merged/skipped, phase229/368-717 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase718_local.md.

@@ -2419,6 +2419,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase717: slotclearhot locals */
                                                               uint64_t slotclearhot_local_nocopy,
                                                                        slotclearhot_local_miss;
+                                                              /* phase718: census2ksplit locals */
+                                                              uint64_t census2ksplit_local_nocopy,
+                                                                       census2ksplit_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -8798,6 +8801,10 @@ static inline int ac4_metal_clrflusherasehot_local_nocopy(
 static inline int ac4_metal_slot_clear_maybe(int set_empty){
     return set_empty == 0; }
 static inline int ac4_metal_slotclearhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase718 HARDER census2ksplit: identical verdicts/order. */
+static inline int ac4_metal_census2ksplit_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase710 HARDER listfindhot: identical verdicts/order. */
