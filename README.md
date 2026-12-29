@@ -2397,3 +2397,6 @@ HARDER batch, NO IPA: pipe-failed emplace, counter pipefailemplacehot census. No
 
 ## Phase 788 local status (2026-12-29)
 HARDER batch, NO IPA: cb-done stats fix + ahead emplace, counter cbdonefixhot census. No pass removed/merged/skipped, phase229/368-787 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase788_local.md.
+
+## Phase 789 local status (2026-12-29)
+HARDER batch, NO IPA: recorded key set emplace, counter reckeysetemplacehot census. No pass removed/merged/skipped, phase229/368-788 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase789_local.md.
