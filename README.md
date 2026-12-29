@@ -1779,3 +1779,6 @@ HARDER batch, NO IPA: note20/21 + ctx draw/dispatch/copy wrappers remaining hot 
 
 ## Phase 583 local status (2026-12-29)
 HARDER batch, NO IPA: sampler/stage/res-key/tex-buf/upd lookup helpers remaining hot locals, counter lookup2hotnc part2h. No pass removed/merged/skipped, phase229/368-582 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase583_local.md.
+
+## Phase 584 local status (2026-12-29)
+HARDER batch, NO IPA: tb/map/owner/buf-len raw helpers remaining hot locals, counter rawownhotnc part2h. No pass removed/merged/skipped, phase229/368-583 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase584_local.md.

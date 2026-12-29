@@ -1502,12 +1502,16 @@ uint32_t bpp_for_mtl(uint32_t fmt) {
 }
 /* phase447: single raw walks (see header). */
 static void tb_count447(Res *r) {
-    auto &st525 = G.stats; /* phase525 */
+    auto &g584 = G; /* phase584: refs once */
+    if (ac4_metal_rawownhot_local_nocopy(1)) g584.stats.rawownhot_local_nocopy++; else g584.stats.rawownhot_local_miss++;
+    auto &st525 = g584.stats; /* phase525 */
     if (ac4_metal_tb_raw_nocopy(r != nullptr))
         st525.tb_raw_nocopy++;
     else st525.tb_raw_miss++; }
 id<MTLBuffer> buf_owner_raw(Ac4MetalHandle h, Res **owner) {
-    auto &st525 = G.stats; /* phase525 */
+    auto &g584 = G; /* phase584: refs once */
+    if (ac4_metal_rawownhot_local_nocopy(1)) g584.stats.rawownhot_local_nocopy++; else g584.stats.rawownhot_local_miss++;
+    auto &st525 = g584.stats; /* phase525 */
     Res *cur = find_res_raw(h); tb_count447(cur);
     *owner = nullptr;
     while (cur) {
@@ -1519,7 +1523,9 @@ id<MTLBuffer> buf_owner_raw(Ac4MetalHandle h, Res **owner) {
     return nil;
 }
 id<MTLTexture> tex_owner_raw(Ac4MetalHandle h, Res **owner) {
-    auto &st525 = G.stats; /* phase525 */
+    auto &g584 = G; /* phase584: refs once */
+    if (ac4_metal_rawownhot_local_nocopy(1)) g584.stats.rawownhot_local_nocopy++; else g584.stats.rawownhot_local_miss++;
+    auto &st525 = g584.stats; /* phase525 */
     Res *cur = find_res_raw(h); tb_count447(cur);
     *owner = nullptr;
     while (cur) {
@@ -1535,12 +1541,16 @@ id<MTLTexture> tex_owner_raw(Ac4MetalHandle h, Res **owner) {
 }
 /* phase451: map-family raw walks (see header). */
 static void map_count451(Res *r) {
-    auto &st525 = G.stats; /* phase525 */
+    auto &g584 = G; /* phase584: refs once */
+    if (ac4_metal_rawownhot_local_nocopy(1)) g584.stats.rawownhot_local_nocopy++; else g584.stats.rawownhot_local_miss++;
+    auto &st525 = g584.stats; /* phase525 */
     if (ac4_metal_map_raw_nocopy(r != nullptr))
         st525.map_raw_nocopy++;
     else st525.map_raw_miss++; }
 id<MTLBuffer> map_buf_raw(Ac4MetalHandle h, Res **owner) {
-    auto &st525 = G.stats; /* phase525 */
+    auto &g584 = G; /* phase584: refs once */
+    if (ac4_metal_rawownhot_local_nocopy(1)) g584.stats.rawownhot_local_nocopy++; else g584.stats.rawownhot_local_miss++;
+    auto &st525 = g584.stats; /* phase525 */
     Res *cur = find_res_raw(h); map_count451(cur);
     *owner = nullptr;
     while (cur) {
@@ -1552,7 +1562,9 @@ id<MTLBuffer> map_buf_raw(Ac4MetalHandle h, Res **owner) {
     return nil;
 }
 id<MTLTexture> map_tex_raw(Ac4MetalHandle h, Res **owner) {
-    auto &st525 = G.stats; /* phase525 */
+    auto &g584 = G; /* phase584: refs once */
+    if (ac4_metal_rawownhot_local_nocopy(1)) g584.stats.rawownhot_local_nocopy++; else g584.stats.rawownhot_local_miss++;
+    auto &st525 = g584.stats; /* phase525 */
     Res *cur = find_res_raw(h); map_count451(cur);
     *owner = nullptr;
     while (cur) {
@@ -1573,7 +1585,9 @@ struct TbRaw447 { id<MTLTexture> t; id<MTLBuffer> b;
  * buf_view_offset when b non-nil and mode != 2. */
 TbRaw447 tex_buf_raw447(Ac4MetalHandle h, int mode,
                         bool want_buf) {
-    auto &st528 = G.stats; /* phase528 */
+    auto &g584 = G; /* phase584: refs once */
+    if (ac4_metal_rawownhot_local_nocopy(1)) g584.stats.rawownhot_local_nocopy++; else g584.stats.rawownhot_local_miss++;
+    auto &st528 = g584.stats; /* phase528 */
     TbRaw447 out{nil, nil, 0, nullptr, nullptr};
     Res *r = find_res_raw(h); tb_count447(r);
     out.ur = r;
@@ -1626,7 +1640,9 @@ struct BufLen447 { id<MTLBuffer> b; uint32_t len;
     uint32_t num, stride, first; uint64_t guest;
     NSUInteger off; Res *ur; };
 BufLen447 buf_len_raw447(Ac4MetalHandle h) {
-    auto &st528 = G.stats; /* phase528 */
+    auto &g584 = G; /* phase584: refs once */
+    if (ac4_metal_rawownhot_local_nocopy(1)) g584.stats.rawownhot_local_nocopy++; else g584.stats.rawownhot_local_miss++;
+    auto &st528 = g584.stats; /* phase528 */
     BufLen447 out{nil, 0, 0, 0, 0, 0, 0, nullptr};
     TbRaw447 tb = tex_buf_raw447(h, 2, true);
     out.b = tb.b; out.ur = tb.ur;
