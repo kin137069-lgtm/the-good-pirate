@@ -8980,6 +8980,10 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
     }
 }
 void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
+    auto &st497 = G.stats; /* phase497 */
+    if (ac4_metal_copyhot_local_nocopy(dst_h != 0))
+        st497.copyhot_local_nocopy++;
+    else st497.copyhot_local_miss++;
     bump_content_gen_raw(dst_h); /* phase441 */
     TexBufRes d442 = tex_buf_of(dst_h, false); /* phase442 */
     TexBufRes s442 = tex_buf_of(src_h, false);
@@ -8994,13 +8998,13 @@ void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
             sv = tex_reinterpret(st, (uint32_t)dt.pixelFormat);
             NSUInteger dt_sc460 = dt.sampleCount; /* phase460 */
             if (ac4_metal_tex_prop_local_nocopy(dt != nil))
-                G.stats.tex_prop_local_nocopy++;
-            else G.stats.tex_prop_local_miss++;
+                st497.tex_prop_local_nocopy++;
+            else st497.tex_prop_local_miss++;
             if (!sv || dt_sc460!=st.sampleCount || dt_sc460>1) {
-                G.stats.copy_break_skipped++;
+                st497.copy_break_skipped++;
                 logf_throttled("copyResource format/sample skipped",dst_h,src_h);
                 return; }
-        } else { G.stats.copy_break_skipped++;
+        } else { st497.copy_break_skipped++;
                  logf_throttled("copyResource: mismatched kinds", dst_h, src_h);
                  return; }
     }
@@ -9008,12 +9012,12 @@ void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
     if (db && sb) {
         NSUInteger n = std::min(guest_buf_len(dst_h, db),
                                 guest_buf_len(src_h, sb));
-        G.stats.copy_bytes += n; /* round3: was uncounted */
+        st497.copy_bytes += n; /* round3: was uncounted */
         note_ring_bind(sb); note_ring_bind(db); /* phase102 */
         [enc copyFromBuffer:sb sourceOffset:0 toBuffer:db destinationOffset:0 size:n];
     } else if (dt && st) {
         uint32_t dt_fmt458 = (uint32_t)dt.pixelFormat;
-        if (is_depth_fmt(dt_fmt458)) G.stats.depth_copies++;
+        if (is_depth_fmt(dt_fmt458)) st497.depth_copies++;
         NSUInteger slices = std::min(tex_slice_count(dt),
                                      tex_slice_count(st));
         NSUInteger mips = std::min(dt.mipmapLevelCount,
@@ -9029,7 +9033,7 @@ void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
                 min_w458 >> mip);
             NSUInteger h = std::max<NSUInteger>(1,
                 min_h458 >> mip);
-            G.stats.copy_bytes += (uint64_t)w * h *
+            st497.copy_bytes += (uint64_t)w * h *
                 bpp458; /* round3 */
             [enc copyFromTexture:sv sourceSlice:sl sourceLevel:mip
                     sourceOrigin:MTLOriginMake(0,0,0)
@@ -9044,9 +9048,10 @@ void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
 void sub_mip_slice(const Res *owner, /* phase432/442 */
                    id<MTLTexture> t, uint32_t sub,
                    uint32_t *mip, uint32_t *slice) {
+    auto &st497 = G.stats; /* phase497 */
     if (ac4_metal_sub_mip_nocopy(owner != nullptr))
-        G.stats.sub_mip_nocopy++;
-    else G.stats.sub_mip_miss++;
+        st497.sub_mip_nocopy++;
+    else st497.sub_mip_miss++;
     uint32_t mips = 1;
     if (owner && owner->kind == RK_TEXTURE)
         mips = owner->tdesc.mip_levels ? owner->tdesc.mip_levels
@@ -9056,6 +9061,7 @@ void sub_mip_slice(const Res *owner, /* phase432/442 */
 }
 bool impl_resolve_tex(id<MTLTexture> dt, uint32_t dmip, uint32_t dslice,
                       id<MTLTexture> st) {
+    auto &st497 = G.stats; /* phase497 */
     if (!dt || !st || st.sampleCount <= 1 || dt.sampleCount > 1)
         return false;
     if (!ac4_metal_resolve_range_ok(dmip,
@@ -9094,7 +9100,7 @@ bool impl_resolve_tex(id<MTLTexture> dt, uint32_t dmip, uint32_t dslice,
                 [cb renderCommandEncoderWithDescriptor:pd];
             if (enc) [enc endEncoding];
         } @catch (NSException *e) { return false; }
-        G.stats.resolves++; G.stats.depth_copies++;
+        st497.resolves++; st497.depth_copies++;
         return true;
     }
     end_encoders();
@@ -9115,15 +9121,16 @@ bool impl_resolve_tex(id<MTLTexture> dt, uint32_t dmip, uint32_t dslice,
                 e.reason ? e.reason.UTF8String : "?");
         return false;
     }
-    G.stats.resolves++;
+    st497.resolves++;
     return true;
 }
 void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
                       uint32_t dx, uint32_t dy, uint32_t dz,
                       Ac4MetalHandle src_h, uint32_t src_sub,
                       const uint32_t box[6], bool has_box) {
+    auto &st497 = G.stats; /* phase497 */
     bump_content_gen_raw(dst_h); /* phase441 */
-    G.stats.copy_regions++;
+    st497.copy_regions++;
     TexBufRes d442 = tex_buf_of(dst_h, true); /* phase442 */
     TexBufRes s442 = tex_buf_of(src_h, true);
     Res *downer = d442.owner, *sowner = s442.owner;
@@ -9141,8 +9148,8 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         }
         uint32_t dt_fmt459 = (uint32_t)dt.pixelFormat;
         if (ac4_metal_region_fmt_local_nocopy(dt != nil))
-            G.stats.region_fmt_local_nocopy++;
-        else G.stats.region_fmt_local_miss++;
+            st497.region_fmt_local_nocopy++;
+        else st497.region_fmt_local_miss++;
         id<MTLTexture> sv = tex_reinterpret(st, dt_fmt459);
         if (!sv ||
             dt_sc460 != st_sc460 || dt_sc460 > 1 ||
@@ -9170,13 +9177,15 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         NSUInteger h = std::min<NSUInteger>(
             std::min<uint32_t>(y1 > y0 ? y1 - y0 : 0, (uint32_t)sh - y0),
             dh - dy);
-        if (is_depth_fmt(dt_fmt459)) G.stats.depth_copies++;
+        if (is_depth_fmt(dt_fmt459)) st497.depth_copies++;
         /* phase129: depth/origins clamped to mip depths;
          * non-3D origins forced 0 (guest box z is 0 there,
          * exact prior; nonzero was a validation discard). */
         NSUInteger depth;
-        if (dt.textureType != MTLTextureType3D &&
-            st.textureType != MTLTextureType3D) {
+        MTLTextureType dt_ty497 = dt.textureType; /* phase497 */
+        MTLTextureType st_ty497 = st.textureType;
+        if (dt_ty497 != MTLTextureType3D &&
+            st_ty497 != MTLTextureType3D) {
             depth = 1; z0 = 0; dz = 0;
         } else {
             uint32_t sd = (uint32_t)std::max<NSUInteger>(
@@ -9187,7 +9196,7 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         }
         if (!w || !h || !depth) return;
         id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
-        G.stats.copy_bytes += (uint64_t)w * h * depth *
+        st497.copy_bytes += (uint64_t)w * h * depth *
             bpp_for_mtl(dt_fmt459); /* phase93 */
         [enc copyFromTexture:sv sourceSlice:sslice sourceLevel:smip
                 sourceOrigin:MTLOriginMake(x0, y0, z0)
@@ -9207,7 +9216,7 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         if (!n || x0 >= sl || dx >= dl) return; /* phase130 */
         n = std::min(n, std::min(sl - x0, dl - dx));
         id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
-        G.stats.copy_bytes += n; /* phase93 */
+        st497.copy_bytes += n; /* phase93 */
         note_ring_bind(sb); note_ring_bind(db); /* phase102 */
         [enc copyFromBuffer:sb sourceOffset:x0 toBuffer:db
           destinationOffset:dx size:n];
@@ -9237,15 +9246,16 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         w = std::min(w, tw - dx); h = std::min(h, th - dy);
         NSUInteger bpp = bpp_for_mtl(dt_fmt459); /* 459 */
         NSUInteger pitch = w * bpp;
+        NSUInteger pitch_h497 = pitch * h; /* phase497 */
         NSUInteger soff = has_box ? (NSUInteger)box[0] : 0;
-        if (soff + pitch * h > guest_buf_len(src_h, sb)) {
+        if (soff + pitch_h497 > guest_buf_len(src_h, sb)) {
             logf_throttled("copyRegion buf too small", dst_h, src_h);
             return;
         }
         id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
-        G.stats.copy_bytes += pitch * h;
+        st497.copy_bytes += pitch_h497;
         [enc copyFromBuffer:sb sourceOffset:soff sourceBytesPerRow:pitch
-            sourceBytesPerImage:pitch * h
+            sourceBytesPerImage:pitch_h497
                       sourceSize:MTLSizeMake(w, h, 1)
                        toTexture:dt destinationSlice:dslice
                 destinationLevel:dmip
@@ -9277,12 +9287,13 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
         w = std::min<NSUInteger>(w, tw - x0);
         h = std::min<NSUInteger>(h, th - y0);
         NSUInteger pitch = w * bpp_for_mtl(st_fmt459);
-        if ((NSUInteger)dx + pitch * h > guest_buf_len(dst_h, db)) {
+        NSUInteger pitch_h497 = pitch * h; /* phase497 */
+        if ((NSUInteger)dx + pitch_h497 > guest_buf_len(dst_h, db)) {
             logf_throttled("copyRegion dst buf too small", dst_h, src_h);
             return;
         }
         id<MTLBlitCommandEncoder> enc = ensure_blit(); if (!enc) return;
-        G.stats.copy_bytes += pitch * h;
+        st497.copy_bytes += pitch_h497;
         [enc copyFromTexture:st sourceSlice:sslice sourceLevel:smip
                 sourceOrigin:MTLOriginMake(x0, y0,
                     st_ty460 == MTLTextureType3D && has_box
@@ -9290,7 +9301,7 @@ void impl_copy_region_inner(Ac4MetalHandle dst_h, uint32_t dst_sub,
                   sourceSize:MTLSizeMake(w, h, 1)
                     toBuffer:db destinationOffset:dx
         destinationBytesPerRow:pitch
-      destinationBytesPerImage:pitch * h];
+      destinationBytesPerImage:pitch_h497];
         return;
     }
     logf_throttled("copyRegion: mismatched kinds", dst_h, src_h);

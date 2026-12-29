@@ -2856,3 +2856,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 496 local (2026-12-29) - HARDER whole-game cache/pressure locals, NO IPA
 - whole-game wg_cache/lru/bytes/size re-walks per texture (10279) + pressure ovf/wg re-walks per eviction, bytes write-back once -> locals once, identical verdicts/order, counter wgcachenc part2e 116->118. No pass removed/merged/skipped, phase229/368-495 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase496_local.md.
+
+## Phase 497 local (2026-12-29) - HARDER copy/resolve hot locals, NO IPA
+- impl_copy/copy_region/resolve/sub_mip G.stats re-walks per copy + pitch*h x3/branch + textureType re-reads -> locals once, identical verdicts/order, counter copyhotnc part2e 118->120. No pass removed/merged/skipped, phase229/368-496 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase497_local.md.
