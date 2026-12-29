@@ -2996,7 +2996,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
             r->color_outputs =
                 ac4_metal_color_outputs(srcp643); /* round16 */
             if (ac4_metal_coloroutshot_local_nocopy(1)) g573.stats.coloroutshot_local_nocopy++; else g573.stats.coloroutshot_local_miss++; /*632*/
-            { size_t cp = src.find("_count [[buffer(30)]]",0,21);
+            { if (ac4_metal_countfindhot_local_nocopy(1)) g573.stats.countfindhot_local_nocopy++; else g573.stats.countfindhot_local_miss++; size_t cp = ac4_metal_countfindhot_maybe(1) ? ac4_metal_find_within_n(srcp643, srcn643, 0, "_count [[buffer(30)]]", 21, srcn643) : src.find("_count [[buffer(30)]]",0,21); /*816*/
               r->bufinfo_count = cp != std::string::npos;
               r->bufinfo_slot = -1;
               if (r->bufinfo_count && cp > 1 && src[cp-1] >= '0' &&

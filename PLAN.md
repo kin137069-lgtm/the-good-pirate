@@ -3822,3 +3822,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 815 local (2026-12-29) - HARDER discard_fragment find, NO IPA
 - shader discard_fragment scan used string find for the known-length needle (find_within_n over the cached src pointer/length with limit=length returns the identical first-match verdict, identical class_flags DontCare bit) -> via header verdict. Identical verdicts/order, counter discardfindhot census part2n fmt/args exact (114). No pass removed/merged/skipped, phase229/368-814 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (114), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase815_local.md.
+
+## Phase 816 local (2026-12-29) - HARDER _count find, NO IPA
+- shader _count scan used string find for the known-length needle (find_within_n over the cached src pointer/length with limit=length returns the identical first-match offset, identical bufinfo_count/slot verdicts) -> via header verdict. Identical verdicts/order, counter countfindhot census part2n fmt/args exact (116). No pass removed/merged/skipped, phase229/368-815 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (116), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase816_local.md.
