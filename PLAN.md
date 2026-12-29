@@ -2769,3 +2769,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 468 local (2026-12-29) - HARDER end_encoders pass locals, NO IPA
 - end_encoders G.pass_sig ~23x/G.pass_draws 6x/dc-learn sum twice/encoder rechecks -> locals once, identical verdicts/order, counter endencnc part2e. No pass removed/merged/skipped, phase229/368-467 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, storage ~93.75GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase468_local.md.
+
+## Phase 469 local (2026-12-29) - HARDER commit_cb command-buffer locals, NO IPA
+- commit_cb G.cb 6x/op_head per element/handler GPU times+error/op-entry re-reads -> locals once, identical verdicts/order, counter commitcbnc part2e. No pass removed/merged/skipped, phase229/368-468 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, storage ~93.75GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase469_local.md.

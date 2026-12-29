@@ -1900,7 +1900,17 @@ void mark_cb_done(uint64_t commit_seq) {
 }
 void commit_cb(bool wait) {
     end_encoders();
-    if (G.cb && G.background.load()) {
+    /* phase469 HARDER commit_cb locals: G.cb
+     * checked 3x then messaged 3x, G.op_head per
+     * op-ring copy element, handler buf GPU
+     * start/end 3x each + buf.error 6x, op entry
+     * kind/a/b/n re-read per fault-loop element.
+     * Hoist; same CB/object/values/order. */
+    id<MTLCommandBuffer> cb469 = G.cb;
+    if (ac4_metal_commitcb_local_nocopy(cb469 != nil))
+        G.stats.commitcb_local_nocopy++;
+    else G.stats.commitcb_local_miss++;
+    if (cb469 && G.background.load()) {
         /* Phase 60: never submit GPU work from background
          * (0.58 log: repeated kIOGPUCommandBufferCallbackError
          * BackgroundExecutionNotPermitted). Discard encoded
@@ -1912,7 +1922,7 @@ void commit_cb(bool wait) {
         G.frame_commit_state = 2; G.stats.log113_frame_discarded++;
         return;
     }
-    if (G.cb && !wait && ac4_metal_skip_cb_drop(G.skip_encode,
+    if (cb469 && !wait && ac4_metal_skip_cb_drop(G.skip_encode,
             G.stats.draws + G.stats.draw_indexed - G.cb_snap_draws,
             G.stats.dispatches - G.cb_snap_dispatch)) {
         /* phase112: inert skip frame, see header. No sem
@@ -1925,7 +1935,7 @@ void commit_cb(bool wait) {
         G.frame_commit_state = 0; /* last good frame may blit */
         return;
     }
-    if (G.cb) {
+    if (cb469) {
         /* Phase 61: bound in-flight command buffers (max 3).
          * 0.58/0.59 both died silently at the logo->TitleScreen
          * transition with no signal/crash line, RAM far from cap:
@@ -1992,20 +2002,24 @@ void commit_cb(bool wait) {
         (void)seg_passes_done;
         struct OpsCap { Global::OpEnt v[1024]; } ops_cap;
         uint32_t ops_n = G.op_n;
+        const uint32_t op_head469 = G.op_head;
         for (uint32_t i=0;i<ops_n;i++)
-            ops_cap.v[i] = G.op_ring[(G.op_head + i) & 1023];
+            ops_cap.v[i] = G.op_ring[(op_head469 + i) & 1023];
         G.op_n = 0; G.op_head = 0;
         uint32_t lop_kind = G.last_op_kind.load();
         uint32_t lop_a = G.last_op_a.load(), lop_b = G.last_op_b.load();
         uint64_t lop_pres = G.last_op_presents.load();
-        [G.cb addCompletedHandler:^(id<MTLCommandBuffer> buf) {
-            if (buf.GPUEndTime > buf.GPUStartTime &&
-                buf.GPUEndTime - buf.GPUStartTime < 10.0) {
+        [cb469 addCompletedHandler:^(id<MTLCommandBuffer> buf) {
+            const double gpu_end469 = buf.GPUEndTime;
+            const double gpu_start469 = buf.GPUStartTime;
+            NSError *err469 = buf.error; /*469e*/
+            if (gpu_end469 > gpu_start469 &&
+                gpu_end469 - gpu_start469 < 10.0) {
                 /* phase91: 0.88 gpu_ms_max=6148139792071 (epoch
                  * minus near-zero start on error CBs) poisoned
                  * the verdict; reject implausible spans. */
-                uint64_t gms = (uint64_t)((buf.GPUEndTime -
-                    buf.GPUStartTime) * 1000.0);
+                uint64_t gms = (uint64_t)((gpu_end469 -
+                    gpu_start469) * 1000.0);
                 G.gpu_ms_sum.fetch_add(gms); G.gpu_cb_n.fetch_add(1); G.gpu_ms_last.store(gms);
                 if (ac4_metal_frame_cb(c_passes)) { /* phase111 */
                     G.gpu_ms_frame_last.store(gms);
@@ -2031,12 +2045,14 @@ void commit_cb(bool wait) {
                     G.stats.log231_worst_ring_kb = c_ring_kb;
                     { uint64_t keys[1024]; uint32_t ns[1024];
                       for (uint32_t i = 0; i < ops_n; i++) {
-                          keys[i] = ops_cap.v[i].kind == 2
+                          const Global::OpEnt &o469 =
+                              ops_cap.v[i];
+                          keys[i] = o469.kind == 2
                               ? (0x8000000000000000ull |
-                                 ops_cap.v[i].a)
-                              : (((uint64_t)ops_cap.v[i].a << 32) |
-                                 ops_cap.v[i].b);
-                          ns[i] = ops_cap.v[i].n; }
+                                 o469.a)
+                              : (((uint64_t)o469.a << 32) |
+                                 o469.b);
+                          ns[i] = o469.n; }
                       uint64_t tk = 0, ti = 0;
                       uint64_t td = ac4_metal_op_top(keys, ns,
                           ops_n, &tk, &ti);
@@ -2069,11 +2085,11 @@ void commit_cb(bool wait) {
                             lop_kind, lop_a, lop_b);
                 }
             }
-            if (buf.error) {
+            if (err469) {
                 G.swap415_last_fault_pres.store(pres);
                 if (!G.stats.log113_first_err_present) {
                     G.stats.log113_first_err_present = pres;
-                    G.stats.log113_first_err_code = (uint64_t)buf.error.code; }
+                    G.stats.log113_first_err_code = (uint64_t)err469.code; }
                 if (cb_gen == G.queue_gen.load())
                     G.queue_poisoned.store(1); /* phase74 recovery */
                 else G.stats.poison_stale_ignored++; /* 0.97 */
@@ -2087,7 +2103,7 @@ void commit_cb(bool wait) {
                      * when every op shares one key, twice. */
                     uint32_t lim = G.seg_limit.load();
                     uint32_t nl = lim > 4 ? 4 : (lim > 1 ? 1 : 1);
-                    if (buf.error.code == 3) { /* phase114 */
+                    if (err469.code == 3) { /* phase114 */
                         G.seg_limit.store(nl);
                         G.seg_limit_until.store(pres + 60);
                         G.stats.fault_isolate_level = nl; }
@@ -2117,13 +2133,15 @@ void commit_cb(bool wait) {
                       G.stats.fault_top_key = topk;
                       if (!G.stats.log113_first_err_topkey) G.stats.log113_first_err_topkey = topk;
                       uint64_t top_n_sum = 0; uint32_t top_n_max = 0, top_vbmin = 0;
-                      for (uint32_t i=0;i<ops_n;i++)
-                          if (key_of(ops_cap.v[i]) == topk) {
-                              top_n_sum += ops_cap.v[i].n;
-                              if (ops_cap.v[i].n > top_n_max) top_n_max = ops_cap.v[i].n;
-                              if (ops_cap.v[i].vbmin &&
-                                  (!top_vbmin || ops_cap.v[i].vbmin < top_vbmin))
-                                  top_vbmin = ops_cap.v[i].vbmin; }
+                      for (uint32_t i=0;i<ops_n;i++) {
+                          const Global::OpEnt &o469 =
+                              ops_cap.v[i];
+                          if (key_of(o469) == topk) {
+                              top_n_sum += o469.n;
+                              if (o469.n > top_n_max) top_n_max = o469.n;
+                              if (o469.vbmin &&
+                                  (!top_vbmin || o469.vbmin < top_vbmin))
+                                  top_vbmin = o469.vbmin; } }
                       fprintf(stderr, "[ac4-metal] fault cb distinct=%u top=%u/%016llx mid=%u/%08x/%08x top_n_sum=%llu top_n_max=%u top_vbmin=%u\n",
                         dk, top, (unsigned long long)topk,
                         ops_cap.v[ops_n/2].kind, ops_cap.v[ops_n/2].a, ops_cap.v[ops_n/2].b,
@@ -2139,7 +2157,7 @@ void commit_cb(bool wait) {
                      * when it repeats >=32 (Video_50: same top
                      * ~124/1024 in 16 faults, qkeys stayed 0). */
                     uint64_t cand = same ? k0 : topk;
-                    if (buf.error.code == 3 && cand && ac4_metal_fault_q_candidate((int)same, top)) {
+                    if (err469.code == 3 && cand && ac4_metal_fault_q_candidate((int)same, top)) {
                         G.stats.qtop_hits++;
                         for (int i=0;i<8;i++) {
                             uint64_t cur = G.q_fault_keys[i].load();
@@ -2166,8 +2184,8 @@ void commit_cb(bool wait) {
                             (unsigned long long)seq,
                             (unsigned long long)pres,
                             (unsigned long long)n,
-                            (long)buf.error.code,
-                            buf.error.localizedDescription.UTF8String);
+                            (long)err469.code,
+                            err469.localizedDescription.UTF8String);
                     AC4Marker("[ac4-metal] stage cb error last_op "
                             "kind=%u a=%08x b=%08x presents=%llu\n",
                             lop_kind, lop_a, lop_b,
@@ -2184,8 +2202,8 @@ void commit_cb(bool wait) {
             dispatch_semaphore_signal(G.cb_sem);
         }];
         @try {
-            [G.cb commit]; G.frame_commit_state = 1; G.stats.log113_frame_committed++;
-            if (wait) [G.cb waitUntilCompleted];
+            [cb469 commit]; G.frame_commit_state = 1; G.stats.log113_frame_committed++;
+            if (wait) [cb469 waitUntilCompleted];
         } @catch (NSException *e) {
             /* Commit never happened: completion handler will not
              * fire, so roll back the in-flight accounting or the

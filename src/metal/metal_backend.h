@@ -1661,6 +1661,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase468: endenc locals */
                  uint64_t endenc_local_nocopy,
                           endenc_local_miss;
+                 /* phase469: commitcb locals */
+                 uint64_t commitcb_local_nocopy,
+                          commitcb_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6459,6 +6462,12 @@ static inline int ac4_metal_replay_local_nocopy(
  * G.pass_sig ~23x + G.pass_draws 6x + dc-learn 6-field sum twice + encoder check/message in end_encoders
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_endenc_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase469 HARDER commit_cb command-buffer locals:
+ * G.cb checked/messaged 6x, G.op_head per op copy, handler GPU start/end 3x + error 6x, op kind/a/b/n per fault element
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_commitcb_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
