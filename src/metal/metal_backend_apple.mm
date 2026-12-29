@@ -11806,10 +11806,12 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
          * a new pipeline happened to be added. */
         if (ok) ad547.store(0);
         if (!g567.archive_path.empty()) {
-            std::string kp = g567.archive_path + ".keys";
+            if (ac4_metal_keyspathhot_local_nocopy(1)) st499.keyspathhot_local_nocopy++; else st499.keyspathhot_local_miss++; /*769*/
+            std::string kp; kp.reserve(g567.archive_path.size() + 5);
+            if (ac4_metal_keyspathhot_maybe(1)) { kp.append(g567.archive_path); kp.append(".keys", 5); }
             /* Round26: tmp+rename; truncating in place left a
              * torn recorded-keys file if killed mid-dump. */
-            std::string kt = kp + ".tmp";
+            std::string kt; kt.reserve(kp.size() + 4); kt.append(kp); kt.append(".tmp", 4); /*769*/
             FILE *kf = fopen(kt.c_str(), "wb");
             if (kf) { size_t wr = fwrite(rk547.data(),
                              sizeof(Ac4PipelineKey),

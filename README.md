@@ -2337,3 +2337,6 @@ HARDER batch, NO IPA: command log emplace_back, counter logemplacehot census. No
 
 ## Phase 768 local status (2026-12-29)
 HARDER batch, NO IPA: recipes path reserve+append, counter recpathhot census. No pass removed/merged/skipped, phase229/368-767 guarded, host PASS, storage ~93.97GB/100GB, phone unproven. See build/boot/phase768_local.md.
+
+## Phase 769 local status (2026-12-29)
+HARDER batch, NO IPA: recorded-keys path reserve+append, counter keyspathhot census. No pass removed/merged/skipped, phase229/368-768 guarded, host PASS, storage ~93.97GB/100GB, phone unproven. See build/boot/phase769_local.md.
