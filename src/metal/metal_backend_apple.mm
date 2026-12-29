@@ -2562,11 +2562,12 @@ std::string read_file(const std::string &path) {
     std::ostringstream ss; ss << in.rdbuf(); return ss.str();
 }
 id<MTLFunction> compile_msl(const std::string &src, const std::string &entry) {
+    auto &st526 = G.stats; /* phase526 */
     auto dev479 = G.device; /*479 locals*/
     const char *entry479 = entry.c_str();
     if (ac4_metal_statearch_local_nocopy(dev479 != nil))
-        G.stats.statearch_local_nocopy++;
-    else G.stats.statearch_local_miss++;
+        st526.statearch_local_nocopy++;
+    else st526.statearch_local_miss++;
     if (!dev479 || src.empty()) return nil;
     uint64_t fn_t0 = mono_us_now(); /* round10 */
     NSError *err = nil;
@@ -2602,6 +2603,7 @@ std::string placeholder_msl(int stage) {
            "fragment float4 ac4_placeholder_ps() { return float4(0.5,0.5,0.5,1.0); /* phase81 grey, never magenta */ }\n";
 }
 bool load_shader_function(const ResPtr &r) { /* phase430 */
+    auto &st526 = G.stats; /* phase526 */
     if (r->stage == AC4_STAGE_GS || r->stage == AC4_STAGE_HS || r->stage == AC4_STAGE_DS)
         return false; /* recorded only; draws counted + skipped */
     char fnv8[16]; snprintf(fnv8, sizeof fnv8, "%08x", r->fnv);
@@ -2709,11 +2711,12 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                         std::string("ac4_placeholder_") + stage_name(r->stage));
     r->placeholder = true;
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
-      G.stats.placeholder_shaders++; }
+      st526.placeholder_shaders++; }
     if (r->fn) logf_throttled("placeholder shader (no MSL)", r->fnv, (uint32_t)r->stage);
     return r->fn != nil;
 }
 id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
+    auto &st526 = G.stats; /* phase526 */
     /* Phase82 (Hamza 0.79 stuck Building shaders 0%): compile
      * OUTSIDE g_mu. The old build held AC4_LOCK for all 14194
      * serial compiles, so the main thread's 1s perfTick blocked
@@ -2734,8 +2737,8 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
     /* phase491: r fields once per publish. */
     Res *rp491 = r.get();
     if (ac4_metal_shmeta_local_nocopy(rp491->fn != nil))
-        G.stats.shmeta_local_nocopy++;
-    else G.stats.shmeta_local_miss++;
+        st526.shmeta_local_nocopy++;
+    else st526.shmeta_local_miss++;
     id<MTLFunction> fn491 = rp491->fn;
     G.fn_by_fnv[fnv] = fn491;
     G.tg_by_fnv[fnv] = {rp491->tg[0], rp491->tg[1], rp491->tg[2]};
@@ -2765,6 +2768,7 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
  * clamped against placeholder_buf zeros. Restore all metadata
  * on every cache hit. */
 void restore_shader_meta(const ResPtr &r) { /* phase430 */
+    auto &st526 = G.stats; /* phase526 */
     /* 0.94: metadata is immutable per fnv; restoring copied
      * 6 vectors + ~12 hash lookups on EVERY draw. Once only. */
     if (r->meta_restored_once) return;
@@ -2796,15 +2800,16 @@ void restore_shader_meta(const ResPtr &r) { /* phase430 */
         r->tg[0]=tg->second[0]; r->tg[1]=tg->second[1];
         r->tg[2]=tg->second[2];
     }
-    G.stats.meta_restored++;
+    st526.meta_restored++;
 }
 /* Phase 58: shaders compile lazily on first use, not at Create.
  * Device 0.56 spent ~80 s before first Present eagerly compiling
  * hundreds of pixel shaders the loading screen never binds. */
 bool ensure_shader_fn(const ResPtr &r) { /* phase430 */
+    auto &st526 = G.stats; /* phase526 */
     if (!ac4_metal_ensure_fn_nocopy(r != nullptr)) {
-        G.stats.ensure_fn_miss++; return false; }
-    G.stats.ensure_fn_nocopy++;
+        st526.ensure_fn_miss++; return false; }
+    st526.ensure_fn_nocopy++;
     uint32_t fnv491 = r->fnv; /* phase491 */
     if (r->fn) { /* phase78: fn may come from CreateShader cache */
         if (!r->meta_restored_once && G.fn_by_fnv.count(fnv491))
@@ -2844,13 +2849,17 @@ bool ensure_shader_fn(const ResPtr &r) { /* phase430 */
 
 /* ---- pipeline cache: capped live set, LRU eviction, binary archive ---- */
 void evict_pipelines_to(size_t cap) {
+    auto &st526 = G.stats; /* phase526 */
+    if (ac4_metal_shaderhot_local_nocopy(cap != 0))
+        st526.shaderhot_local_nocopy++;
+    else st526.shaderhot_local_miss++;
     /* phase493: map ref + size + oldest last_use locals;
      * erase of a live iterator drops size by exactly 1. */
     auto &pipes493 = G.pipelines;
     size_t n493 = pipes493.size();
     if (ac4_metal_evictarch_local_nocopy(n493 != 0))
-        G.stats.evictarch_local_nocopy++;
-    else G.stats.evictarch_local_miss++;
+        st526.evictarch_local_nocopy++;
+    else st526.evictarch_local_miss++;
     while (n493 > cap) {
         auto oldest = pipes493.begin();
         auto oldest_use493 = oldest->second.last_use;
@@ -2869,6 +2878,7 @@ void evict_pipelines() {
     evict_pipelines_to(cap478 ? cap478 : 4096);
 }
 void archive_add_render(MTLRenderPipelineDescriptor *d) {
+    auto &st526 = G.stats; /* phase526 */
     auto arch479 = G.archive; /*479*/
     if (!arch479) return;
     /* Phase82: 0.79 archive serialize FAILED "expecting 'fragment'
@@ -2883,7 +2893,7 @@ void archive_add_render(MTLRenderPipelineDescriptor *d) {
     if (@available(iOS 14.0, macOS 11.0, *)) {
         NSError *err = nil;
         @try { [arch479 addRenderPipelineFunctionsWithDescriptor:d error:&err]; }
-        @catch (NSException *e) { ac4_bake_log("archive addRender exception %s %s",e.name.UTF8String,e.reason.UTF8String); G.stats.arch_add_fail++; return; } /*493*/
+        @catch (NSException *e) { ac4_bake_log("archive addRender exception %s %s",e.name.UTF8String,e.reason.UTF8String); st526.arch_add_fail++; return; } /*493*/
         /* Round7: err was ignored and dirty set before the add,
          * so a failed/poisoning add (arch fail19 class) was
          * invisible and serialize retried a poisoned archive. */
@@ -2896,12 +2906,13 @@ void archive_add_render(MTLRenderPipelineDescriptor *d) {
     }
 }
 void archive_add_compute(MTLComputePipelineDescriptor *d) {
+    auto &st526 = G.stats; /* phase526 */
     auto arch479 = G.archive; /*479*/
     if (!arch479) return;
     if (@available(iOS 14.0, macOS 11.0, *)) {
         NSError *err = nil;
         @try { [arch479 addComputePipelineFunctionsWithDescriptor:d error:&err]; }
-        @catch (NSException *e) { ac4_bake_log("archive addCompute exception %s %s",e.name.UTF8String,e.reason.UTF8String); G.stats.arch_add_fail++; return; }
+        @catch (NSException *e) { ac4_bake_log("archive addCompute exception %s %s",e.name.UTF8String,e.reason.UTF8String); st526.arch_add_fail++; return; }
         auto &st493 = G.stats; /* phase493 */
         if (err) { st493.arch_add_fail++;
             ac4_bake_log("archive addCompute FAILED %s",err.localizedDescription.UTF8String);

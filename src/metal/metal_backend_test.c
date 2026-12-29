@@ -3919,5 +3919,9 @@ int main(void){
  assert(ac4_metal_reswalkhot_local_nocopy(1)==1);
  assert(ac4_metal_reswalkhot_local_nocopy(0)==0);
  assert(ac4_metal_reswalkhot_local_nocopy(2)==1);
+ /* phase526: shaderhot locals exact */
+ assert(ac4_metal_shaderhot_local_nocopy(1)==1);
+ assert(ac4_metal_shaderhot_local_nocopy(0)==0);
+ assert(ac4_metal_shaderhot_local_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

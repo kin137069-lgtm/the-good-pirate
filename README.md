@@ -1599,3 +1599,6 @@ HARDER batch, NO IPA: build-all/trim/bake/whole-game/pressure hot locals, counte
 
 ## Phase 525 local status (2026-12-29)
 HARDER batch, NO IPA: res-walk/cache/quarantine hot locals, counter reswalkhotnc part2f. No pass removed/merged/skipped, phase229/368-524 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase525_local.md.
+
+## Phase 526 local status (2026-12-29)
+HARDER batch, NO IPA: shader compile/function/archive hot locals, counter shaderhotnc part2f. No pass removed/merged/skipped, phase229/368-525 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase526_local.md.
