@@ -15060,9 +15060,11 @@ void ac4_metal_stats(Ac4MetalStats *out) {
           if (ac4_metal_framepcthot_local_nocopy(1)) g555.stats.framepcthot_local_nocopy++; else g555.stats.framepcthot_local_miss++;
           uint32_t i50 = 0, i95 = 0;
           ac4_metal_frame_order_idx(n, &i50, &i95);
-          last.frame_max_ms = *std::max_element(v, v + n);
           std::nth_element(v, v + i95, v + n);
           last.frame_p95_ms = v[i95];
+          if (ac4_metal_framep95maxhot_local_nocopy(1)) g555.stats.framep95maxhot_local_nocopy++; else g555.stats.framep95maxhot_local_miss++; /*669*/
+          last.frame_max_ms = ac4_metal_frame_p95_is_max(i95, n)
+              ? v[i95] : *std::max_element(v, v + n);
           if (ac4_metal_framepctskiphot_local_nocopy(1)) g555.stats.framepctskiphot_local_nocopy++; else g555.stats.framepctskiphot_local_miss++; /*665*/
           if (ac4_metal_frame_p50_nth_needed(i50, i95))
               std::nth_element(v, v + i50, v + i95 + 1);

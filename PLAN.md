@@ -3381,3 +3381,7 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
     ## Phase 668 local (2026-12-29) - HARDER texture sub mip single modulo, NO IPA
     - texture-init subresource loop computed sub % gmips twice per subresource (dropped-mip test, then mip index) -> one modulo in a local reused for both via header kept verdict, identical mip/slice/skip verdicts and upload order. Identical verdicts/order, counter submipmodhotnc census part2j 104->106. No pass removed/merged/skipped, phase229/368-667 guarded, zero undos stay undone. Host PASS incl 4 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase668_local.md.
     
+
+    ## Phase 669 local (2026-12-29) - HARDER frame p95-is-max skip max scan, NO IPA
+    - stats snapshot always ran max_element over all frame samples even when i95==n-1 (n<=20), where nth_element already placed the maximum at v[i95] -> nth_element first, max taken from v[i95] in that case, max_element over the same multiset otherwise; identical p50/p95/max. Identical verdicts/order, counter framep95maxhotnc census part2j 106->108. No pass removed/merged/skipped, phase229/368-668 guarded, zero undos stay undone. Host PASS incl 4 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase669_local.md.
+    

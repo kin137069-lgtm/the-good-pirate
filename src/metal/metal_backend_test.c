@@ -4712,5 +4712,11 @@ int main(void){
  assert(ac4_metal_sub_mip_kept(3,3)==1);
  assert(ac4_metal_sub_mip_kept(2,3)==0);
  assert(ac4_metal_submipmodhot_local_nocopy(1)==1);
+ /* phase669: framep95maxhot exact */
+ assert(ac4_metal_frame_p95_is_max(0,1)==1);
+ assert(ac4_metal_frame_p95_is_max(19,20)==1);
+ assert(ac4_metal_frame_p95_is_max(19,21)==0);
+ assert(ac4_metal_frame_p95_is_max(0,120)==0);
+ assert(ac4_metal_framep95maxhot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
