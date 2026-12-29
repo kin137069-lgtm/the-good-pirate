@@ -3573,3 +3573,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 732 local (2026-12-29) - HARDER state words resize+memcpy, NO IPA
 - create-state copied desc words via vector assign on a fresh Res (resize+memcpy writes the same words in the same order, identical state verdicts) -> resize+memcpy via header verdict, identical create-state verdicts. Identical verdicts/order, counter statewordshot census part2l. No pass removed/merged/skipped, phase229/368-731 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase732_local.md.
+
+## Phase 733 local (2026-12-29) - HARDER layout elems resize+memcpy, NO IPA
+- create-input-layout copied elems via vector assign on a fresh Res (resize+memcpy writes the same elems in the same order, identical layout verdicts) -> resize+memcpy via header verdict, identical create-layout verdicts. Identical verdicts/order, counter elemshot census part2l. No pass removed/merged/skipped, phase229/368-732 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (96), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase733_local.md.

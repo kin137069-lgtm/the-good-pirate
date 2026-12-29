@@ -2229,3 +2229,6 @@ HARDER batch, NO IPA: map staging resize+memset, counter mapstagehot census. No 
 
 ## Phase 732 local status (2026-12-29)
 HARDER batch, NO IPA: state words resize+memcpy, counter statewordshot census. No pass removed/merged/skipped, phase229/368-731 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase732_local.md.
+
+## Phase 733 local status (2026-12-29)
+HARDER batch, NO IPA: layout elems resize+memcpy, counter elemshot census. No pass removed/merged/skipped, phase229/368-732 guarded, host PASS, storage ~93.95GB/100GB, phone unproven. See build/boot/phase733_local.md.

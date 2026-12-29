@@ -12731,7 +12731,7 @@ void ac4_metal_create_input_layout_elems(Ac4MetalHandle h,
     auto r = std::make_shared<Res>(); r->kind = RK_LAYOUT;
     r->elem_count = elem_count; r->desc_fnv = desc_fnv;
     if (elems && elem_count)
-        r->elems.assign(elems, elems + std::min(elem_count, 31u));
+        { if (ac4_metal_elemshot_local_nocopy(1)) st517.elemshot_local_nocopy++; else st517.elemshot_local_miss++; if (ac4_metal_elemshot_maybe(1)) { uint32_t ne733 = std::min(elem_count, 31u); r->elems.resize(ne733); memcpy(r->elems.data(), elems, (size_t)ne733 * sizeof(Ac4InputElem)); } } /*733*/
     /* Round19: resolve APPEND offsets once at create so
      * descriptor/need/recipes agree; census the layout. */
     st517.layout_creates++;
