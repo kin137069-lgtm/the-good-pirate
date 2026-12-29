@@ -4190,7 +4190,7 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
  * and fetch_oob_guard (need_v/need_i/step_i, phase122/123
  * append/slot/step rules) ran per draw. Elems immutable
  * after publish, cache dies with the Res. */
-void ensure_layout_guard_cache(const ResPtr &layout) {
+void ensure_layout_guard_cache(Res *layout) { /* phase399 raw */
     if (!layout) return;
     if (ac4_metal_derived_cache_hit(layout->guard_valid)) {
         G.stats.guard_cache_hits++; return; }
@@ -4837,13 +4837,22 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
     uint32_t used19 = 0;
     { /* phase380 snapshot compare (layout identity via
        * cached Res ptr; used-mask from its guard cache) */
-      ResPtr layout380 = (c.layout_res_h == c.layout)
-          ? c.layout_res : find_res(c.layout);
+      ResPtr layout380_store;
+      Res *layout380;
+      if (ac4_metal_layout_state_cached(c.layout_res_h,
+                                       c.layout)) {
+          G.stats.layout_state_nocopy++;
+          layout380 = c.layout_res.get();
+      } else {
+          G.stats.layout_state_miss++;
+          layout380_store = find_res(c.layout);
+          layout380 = layout380_store.get();
+      }
       ensure_layout_guard_cache(layout380);
       uint32_t used380 = layout380
           ? layout380->guard_used_mask : 0;
       bool vb_same = G.vb_plan_valid &&
-          G.vb_plan_layout == (const void*)layout380.get() &&
+          G.vb_plan_layout == (const void*)layout380 &&
           G.vb_plan_used == used380;
       if (vb_same) for (int s380 = 0; s380 < 16; s380++) {
           const ResPtr &vr380 = c.vb[s380].res;
@@ -4868,7 +4877,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
               (const void*)c.vb[s380].res.get();
           G.vb_plan_ring_off[s380] = c.vb[s380].res
               ? c.vb[s380].res->ring_offset : 0; }
-      G.vb_plan_layout = (const void*)layout380.get();
+      G.vb_plan_layout = (const void*)layout380;
       G.vb_plan_used = used380;
       G.vb_plan_gen = G.res_gen;
       G.vb_plan_valid = true;
@@ -4877,8 +4886,17 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
        * left the previous draw's buffer bound in the
        * encoder (stale geometry); D3D reads 0. Bind the
        * zero placeholder for used slots with no valid VB. */
-      ResPtr layout19 = (c.layout_res_h == c.layout)
-          ? c.layout_res : find_res(c.layout); /* no cache-hit inflation */
+      ResPtr layout19_store; /* phase399 no-copy */
+      Res *layout19;
+      if (ac4_metal_layout_state_cached(c.layout_res_h,
+                                       c.layout)) {
+          G.stats.layout_state_nocopy++;
+          layout19 = c.layout_res.get();
+      } else {
+          G.stats.layout_state_miss++;
+          layout19_store = find_res(c.layout);
+          layout19 = layout19_store.get();
+      }
       /* Phase374: used-mask cached in layout Res; the
        * phase122 clamp (slot>=16 -> 15) is in the fill. */
       ensure_layout_guard_cache(layout19);
@@ -5395,13 +5413,22 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
 bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
                      uint32_t instances, uint32_t start_instance,
                      const ResPtr &vsh) {
-    ResPtr layout = (c.layout_res_h == c.layout)
-        ? c.layout_res : find_res(c.layout);
+    ResPtr layout_store; /* phase399 no-copy */
+    Res *layout;
+    if (ac4_metal_layout_state_cached(c.layout_res_h,
+                                     c.layout)) {
+        G.stats.layout_state_nocopy++;
+        layout = c.layout_res.get();
+    } else {
+        G.stats.layout_state_miss++;
+        layout_store = find_res(c.layout);
+        layout = layout_store.get();
+    }
     /* phase385 cap plan (see header): identical layout/
      * VS/VB inputs = identical caps, re-check spans only. */
     { bool gp_same = G.guard_plan_valid &&
           G.guard_plan_layout_h == c.layout &&
-          G.guard_plan_layout == (const void*)layout.get() &&
+          G.guard_plan_layout == (const void*)layout &&
           (!G.guard_plan_generic ||
            G.guard_plan_generic_from_layout ||
            (G.guard_plan_vs == (const void*)vsh.get() &&
@@ -5474,7 +5501,7 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
             const uint64_t *replay385,
             const uint64_t *replay_i385) {
         G.guard_plan_layout_h = c.layout;
-        G.guard_plan_layout = (const void*)layout.get();
+        G.guard_plan_layout = (const void*)layout;
         G.guard_plan_vs = (const void*)vsh.get();
         G.guard_plan_vs_fn = vsh
             ? (const void*)(__bridge void*)vsh->fn : nullptr;

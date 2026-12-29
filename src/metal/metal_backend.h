@@ -1438,6 +1438,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase398: scissor-empty verdict cache */
                  uint64_t sc19_plan_skip,
                           sc19_plan_miss;
+                 /* phase399: layout state no-copy */
+                 uint64_t layout_state_nocopy,
+                          layout_state_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5272,6 +5275,22 @@ static inline int ac4_metal_sc19_plan_hit(
         uint64_t cached_res_gen,uint64_t res_gen){
     return valid&&inputs_same&&
            cached_res_gen==res_gen; }
+/* phase399: layout state no-copy. apply_render_state
+ * (vb-plan compare, every draw) and fetch_oob_guard
+ * (every encoded draw) each copied the layout ResPtr
+ * (shared_ptr atomic pair) only to read identity /
+ * guard cache fields, although a matching cached
+ * handle already names the exact Res (release/361
+ * replace clear the slot, phase396 contract) and
+ * neither site mutates anything but the Res's own
+ * lazy guard cache, which ensure_layout_guard_cache
+ * now fills through the raw pointer. Matching handle
+ * reads/fills in place, mismatch exact prior
+ * find_res held in a local. Identical used-mask,
+ * caps and census. */
+static inline int ac4_metal_layout_state_cached(
+        uint64_t cached_h,uint64_t h){
+    return cached_h==h; }
 /* phase392: IB span front cache. Every indexed draw did
  * an unordered_map find on the phase105 span cache
  * (1084 draws worst 1.19 CB) although the span verdict
