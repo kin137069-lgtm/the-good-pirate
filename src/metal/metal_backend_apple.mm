@@ -3502,6 +3502,11 @@ MTLRenderPassDescriptor *pass_desc_template() {
         G.stats.pass_desc_new++;
     } else G.stats.pass_desc_reuse++;
     MTLRenderPassDescriptor *pd = G.pass_desc_template;
+    auto *da456 = pd.depthAttachment; /* phase456 */
+    auto *sa456 = pd.stencilAttachment;
+    if (ac4_metal_ds_att_local_nocopy(pd != nil))
+        G.stats.ds_att_local_nocopy++;
+    else G.stats.ds_att_local_miss++;
     for (int i = 0; i < 8; i++) {
         auto *a = pd.colorAttachments[i];
         a.texture = nil; a.resolveTexture = nil;
@@ -3511,24 +3516,24 @@ MTLRenderPassDescriptor *pass_desc_template() {
         a.storeAction = MTLStoreActionDontCare;
         a.clearColor = MTLClearColorMake(0,0,0,0);
     }
-    pd.depthAttachment.texture = nil;
-    pd.depthAttachment.resolveTexture = nil;
-    pd.depthAttachment.level = 0; pd.depthAttachment.slice = 0;
-    pd.depthAttachment.resolveLevel = 0;
-    pd.depthAttachment.resolveSlice = 0;
-    pd.depthAttachment.resolveDepthPlane = 0;
-    pd.depthAttachment.loadAction = MTLLoadActionDontCare;
-    pd.depthAttachment.storeAction = MTLStoreActionDontCare;
-    pd.depthAttachment.clearDepth = 1.0;
-    pd.stencilAttachment.texture = nil;
-    pd.stencilAttachment.resolveTexture = nil;
-    pd.stencilAttachment.level = 0; pd.stencilAttachment.slice = 0;
-    pd.stencilAttachment.resolveLevel = 0;
-    pd.stencilAttachment.resolveSlice = 0;
-    pd.stencilAttachment.resolveDepthPlane = 0;
-    pd.stencilAttachment.loadAction = MTLLoadActionDontCare;
-    pd.stencilAttachment.storeAction = MTLStoreActionDontCare;
-    pd.stencilAttachment.clearStencil = 0;
+    da456.texture = nil;
+    da456.resolveTexture = nil;
+    da456.level = 0; da456.slice = 0;
+    da456.resolveLevel = 0;
+    da456.resolveSlice = 0;
+    da456.resolveDepthPlane = 0;
+    da456.loadAction = MTLLoadActionDontCare;
+    da456.storeAction = MTLStoreActionDontCare;
+    da456.clearDepth = 1.0;
+    sa456.texture = nil;
+    sa456.resolveTexture = nil;
+    sa456.level = 0; sa456.slice = 0;
+    sa456.resolveLevel = 0;
+    sa456.resolveSlice = 0;
+    sa456.resolveDepthPlane = 0;
+    sa456.loadAction = MTLLoadActionDontCare;
+    sa456.storeAction = MTLStoreActionDontCare;
+    sa456.clearStencil = 0;
     pd.renderTargetArrayLength = 0;
     pd.renderTargetWidth = 0; pd.renderTargetHeight = 0;
     pd.defaultRasterSampleCount = 1;
@@ -3682,6 +3687,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     end_encoders();
     id<MTLCommandBuffer> cb = ensure_cb(); if (!cb) return nil;
     MTLRenderPassDescriptor *pd = pass_desc_template(); /* 0.93 reuse */
+    auto *da456 = pd.depthAttachment; /* phase456 */
+    auto *sa456 = pd.stencilAttachment;
     bool any = false; NSUInteger aw=0,ah=0,asc=0;
     uint64_t dc_sig = 1469598103934665603ull; /* 0.99 */
     for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
@@ -3849,8 +3856,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         if (t) {
             has_ds = true; /* round13 */
             if (!aw) { aw = tw450; ah = th450; asc = tsc450; }
-            pd.depthAttachment.texture = t; attached_ds = t; /* 0.96 */
-            pd.depthAttachment.storeAction = MTLStoreActionStore; any = true;
+            da456.texture = t; attached_ds = t; /* 0.96 */
+            da456.storeAction = MTLStoreActionStore; any = true;
             G.stats.attach_bytes += (uint64_t)tw450 * th450 *
                 bpp450 * 2 * tsc450; /* phase93 */
             G.stats.attach_store_bytes += (uint64_t)tw450 *
@@ -3879,9 +3886,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                  * as nocopy only on slot path */ }
             auto cl448 = G.clear_dsv.find(dsv_key448);
             if (G.pass_has_stencil) {
-                pd.stencilAttachment.texture = t;
-                pd.stencilAttachment.storeAction = MTLStoreActionStore;
-                pd.stencilAttachment.loadAction = MTLLoadActionLoad;
+                sa456.texture = t;
+                sa456.storeAction = MTLStoreActionStore;
+                sa456.loadAction = MTLLoadActionLoad;
                 /* 1.00 stencil-unused sig: prior identical
                  * passes never enabled stencil, so load+store
                  * of the stencil plane is pure traffic. A
@@ -3898,9 +3905,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 if (st_clear) G.pass_stencil_used = true;
                 if (!st_clear && tsc450 == 1 &&
                     dc_stencil448) { /* phase448 */
-                    pd.stencilAttachment.loadAction =
+                    sa456.loadAction =
                         MTLLoadActionDontCare;
-                    pd.stencilAttachment.storeAction =
+                    sa456.storeAction =
                         MTLStoreActionDontCare;
                     G.pass_stencil_dc = true;
                     uint64_t sb = (uint64_t)tw450 * th450;
@@ -3940,15 +3947,15 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 uint32_t cflags = (uint32_t)cl->second[2];
                 if (cflags & 1) {
                     any_clear = true; /* round13 */
-                    pd.depthAttachment.loadAction = MTLLoadActionClear;
-                    pd.depthAttachment.clearDepth = cl->second[0];
+                    da456.loadAction = MTLLoadActionClear;
+                    da456.clearDepth = cl->second[0];
                     G.stats.attach_bytes -= (uint64_t)tw450 *
                         th450 *
                         bpp450;
                 } else if (G.pass_depth_dc) { /* phase356 */
-                    pd.depthAttachment.loadAction =
+                    da456.loadAction =
                         MTLLoadActionDontCare;
-                } else { pd.depthAttachment.loadAction =
+                } else { da456.loadAction =
                         MTLLoadActionLoad; any_load = true;
                     load_bytes += (uint64_t)tw450 * th450 *
                         bpp450;
@@ -3956,21 +3963,21 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                         th450 *
                         bpp450; }
                 if ((cflags & 2) && is_stencil_fmt(fmt450)) {
-                    pd.stencilAttachment.loadAction = MTLLoadActionClear;
-                    pd.stencilAttachment.clearStencil = (uint32_t)cl->second[1];
+                    sa456.loadAction = MTLLoadActionClear;
+                    sa456.clearStencil = (uint32_t)cl->second[1];
                 }
                 G.clear_dsv.erase(cl); G.clear_gen++;
             } else if (G.pass_depth_dc) { /* phase356 */
-                pd.depthAttachment.loadAction =
+                da456.loadAction =
                     MTLLoadActionDontCare;
-            } else { pd.depthAttachment.loadAction =
+            } else { da456.loadAction =
                     MTLLoadActionLoad; any_load = true;
                 load_bytes += (uint64_t)tw450 * th450 *
                     bpp450;
                 G.stats.attach_load_bytes += (uint64_t)tw450 *
                     th450 * bpp450; }
             if (G.pass_depth_dc) { /* phase356 */
-                pd.depthAttachment.storeAction =
+                da456.storeAction =
                     MTLStoreActionDontCare;
                 /* Still evaluate prior pending write exactly;
                  * eligible=false so no double DontCare. */
@@ -3982,10 +3989,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
               uint64_t sb = (uint64_t)tw450 * th450 *
                   bpp450;
               if (store_dc_attach(t, 1,
-                      pd.depthAttachment.loadAction ==
+                      da456.loadAction ==
                           MTLLoadActionLoad,
                       sb, tsc450 == 1)) {
-                  pd.depthAttachment.storeAction =
+                  da456.storeAction =
                       MTLStoreActionDontCare;
                   G.stats.attach_store_bytes -=
                       std::min(G.stats.attach_store_bytes, sb);
@@ -8804,16 +8811,18 @@ bool impl_resolve_tex(id<MTLTexture> dt, uint32_t dmip, uint32_t dslice,
         end_encoders();
         id<MTLCommandBuffer> cb = ensure_cb(); if (!cb) return false;
         MTLRenderPassDescriptor *pd = pass_desc_template(); /* 0.93 reuse */
-        pd.depthAttachment.texture = st;
-        pd.depthAttachment.resolveTexture = dt;
-        pd.depthAttachment.resolveLevel = dmip;
-        pd.depthAttachment.resolveSlice = dslice;
-        pd.depthAttachment.loadAction = MTLLoadActionLoad;
-        pd.depthAttachment.storeAction = MTLStoreActionMultisampleResolve;
+        auto *da456 = pd.depthAttachment; /* phase456 */
+        auto *sa456 = pd.stencilAttachment;
+        da456.texture = st;
+        da456.resolveTexture = dt;
+        da456.resolveLevel = dmip;
+        da456.resolveSlice = dslice;
+        da456.loadAction = MTLLoadActionLoad;
+        da456.storeAction = MTLStoreActionMultisampleResolve;
         if (is_stencil_fmt((uint32_t)st.pixelFormat)) {
-            pd.stencilAttachment.texture = st;
-            pd.stencilAttachment.loadAction = MTLLoadActionLoad;
-            pd.stencilAttachment.storeAction = MTLStoreActionStore;
+            sa456.texture = st;
+            sa456.loadAction = MTLLoadActionLoad;
+            sa456.storeAction = MTLStoreActionStore;
         }
         @try {
             id<MTLRenderCommandEncoder> enc =

@@ -1622,6 +1622,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase455: CS fill count in bind loops */
                  uint64_t cs_fill_nocopy,
                           cs_fill_miss;
+                 /* phase456: DS attachment locals */
+                 uint64_t ds_att_local_nocopy,
+                          ds_att_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6293,6 +6296,17 @@ static inline int ac4_metal_key_prop_local_nocopy(
 static inline int ac4_metal_cs_fill_nocopy(
         int plan_miss){
     return plan_miss != 0; }
+/* phase456 HARDER DS attachment locals: pass_desc_
+ * template reset + ensure_render_encoder DS branch
+ * + depth resolve re-read pd.depthAttachment /
+ * pd.stencilAttachment ObjC property getters 45x
+ * total, ~20x per pass at ~127 passes/frame, for
+ * the same two attachment objects. Cache da/sa
+ * locals once per scope; identical fields/order/
+ * verdicts, phase229 DontCare untouched. */
+static inline int ac4_metal_ds_att_local_nocopy(
+        int has_pd){
+    return has_pd != 0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

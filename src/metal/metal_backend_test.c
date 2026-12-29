@@ -3630,5 +3630,10 @@ int main(void){
  assert(ac4_metal_cs_fill_nocopy(1)==1);
  assert(ac4_metal_cs_fill_nocopy(0)==0);
  assert(ac4_metal_cs_fill_nocopy(2)==1);
+ /* phase456: DS attachment locals exact (da/sa
+  * cached iff pass descriptor present) */
+ assert(ac4_metal_ds_att_local_nocopy(1)==1);
+ assert(ac4_metal_ds_att_local_nocopy(0)==0);
+ assert(ac4_metal_ds_att_local_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

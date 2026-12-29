@@ -2730,3 +2730,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 455 local (2026-12-29) - HARDER CS fill counts in bind loops, NO IPA
 - phase388 fill re-scanned 76 slots counting handles bind loops just walked -> accumulate counts in bind loops, exact predicates, identical replay388, counter csfillnc part2e 30->32. No pass removed, phase229/368-454 guarded, zero undos stay undone. Host PASS incl 3 asserts, census 2e32, shim 94=HEAD, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase455_local.md.
+
+## Phase 456 local (2026-12-29) - HARDER DS attachment locals, NO IPA
+- pd.depth/stencilAttachment getters 47x (template reset + ensure DS + depth resolve, ~20x/pass) -> da/sa locals once per scope, identical fields/order, counter dsattnc part2e 32->34. No pass removed, phase229/368-455 guarded, zero undos stay undone. Host PASS incl 3 asserts, census 2e34, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase456_local.md.
