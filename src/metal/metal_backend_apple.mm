@@ -9817,13 +9817,17 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
         if (any_clear_for_res(res_key(hs[i]))) any = true;
     if (!any) return;
     end_encoders();
+    /* phase658: one keys vector for all touched handles, was
+     * construct+reserve alloc per handle; cleared per use. */
+    std::vector<uint64_t> keys;
+    keys.reserve(clear_rtv545.size() > clear_dsv545.size()
+                 ? clear_rtv545.size()
+                 : clear_dsv545.size());
+    if (ac4_metal_clearkeyvechot_local_nocopy(1)) st512.clearkeyvechot_local_nocopy++; else st512.clearkeyvechot_local_miss++;
     for (int i = 0; i < n; i++) {
         Ac4MetalHandle hi481 = hs[i]; /*481*/
         Ac4MetalHandle res = res_key(hi481);
-        std::vector<uint64_t> keys;
-        keys.reserve(clear_rtv545.size() > clear_dsv545.size()
-                     ? clear_rtv545.size()
-                     : clear_dsv545.size()); /* phase591 */
+        keys.clear();
         if (ac4_metal_vecassignhot_local_nocopy(1)) st512.vecassignhot_local_nocopy++; else st512.vecassignhot_local_miss++;
         for (auto &kv : clear_rtv545)
             if (ac4_metal_clear_key_res(kv.first) == res)

@@ -3345,3 +3345,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 657 local (2026-12-29) - HARDER shader meta restore empty-vector skip, NO IPA
 - restore_shader_meta built a temporary empty vector and assigned it for each of 6 slot vectors when the fnv was missing from a map, even when the guest vector was already empty -> missing+empty skips the assign, missing+nonempty clears, found copies exactly as before, identical slot lists. Identical verdicts/order, counter metavecskiphotnc census part2j 82->84. No pass removed/merged/skipped, phase229/368-656 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase657_local.md.
+
+## Phase 658 local (2026-12-29) - HARDER clear-flush keys vector reuse, NO IPA
+- flush_pending_clears_for constructed+reserved a keys vector per touched handle -> one vector reserved once, cleared per handle/map, identical keys/order/passes. Counter clearkeyvechotnc census part2j 84->86. No pass removed/merged/skipped, phase229/368-657 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase658_local.md.

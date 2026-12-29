@@ -2001,3 +2001,6 @@ HARDER batch, NO IPA: frame percentile nth_element (was full insertion sort per 
 
 ## Phase 657 local status (2026-12-29)
 HARDER batch, NO IPA: shader meta restore empty-vector skip (6 slot vectors), counter metavecskiphotnc census. No pass removed/merged/skipped, phase229/368-656 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase657_local.md.
+
+## Phase 658 local status (2026-12-29)
+HARDER batch, NO IPA: clear-flush keys vector reuse, counter clearkeyvechotnc census. No pass removed/merged/skipped, phase229/368-657 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase658_local.md.
