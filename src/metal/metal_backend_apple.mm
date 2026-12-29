@@ -14022,11 +14022,10 @@ int ac4_metal_prebuild_recipes(void) {
           /* phase608: one hash (was count+insert); insert
            * under the same g_mu, set contents identical. */
           if (!g570.recipe_seed_hashes.insert(h).second) return;
-          PipeRecipe r{}; r.magic = 0xAC4E8601u;
-          r.version = 2; r.key = k; r.sample_count = 1;
-          r.mode = 1; /* generic descriptor */
           if (ac4_metal_recipemvhot_local_nocopy(1)) st514.recipemvhot_local_nocopy++; else st514.recipemvhot_local_miss++;
-          seed.push_back(std::move(r)); /* phase593 */
+          if (ac4_metal_seedrecipehot_local_nocopy(1)) st514.seedrecipehot_local_nocopy++; else st514.seedrecipehot_local_miss++; /*765*/
+          if (ac4_metal_seedrecipehot_maybe(1)) { auto &r765 = seed.emplace_back(); r765.magic = 0xAC4E8601u; r765.version = 2; r765.key = k; r765.sample_count = 1; r765.mode = 1; }
+          else { PipeRecipe r{}; r.magic = 0xAC4E8601u; r.version = 2; r.key = k; r.sample_count = 1; r.mode = 1; seed.push_back(std::move(r)); } /*765 in-place ~1KB record, was local+move*/
       };
       /* phase605: bulk-read seed/keys once (was per-record
        * fread); missing/empty/unreadable = no seed, exactly

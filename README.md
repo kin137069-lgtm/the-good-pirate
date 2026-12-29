@@ -2325,3 +2325,6 @@ HARDER batch, NO IPA: recipe dedupe in-place compaction, counter recipededuphot 
 
 ## Phase 764 local status (2026-12-29)
 HARDER batch, NO IPA: state-cache entry in-place emplace, counter stateenthot census. No pass removed/merged/skipped, phase229/368-763 guarded, host PASS, storage ~93.97GB/100GB, phone unproven. See build/boot/phase764_local.md.
+
+## Phase 765 local status (2026-12-29)
+HARDER batch, NO IPA: seed recipe in-place emplace, counter seedrecipehot census. No pass removed/merged/skipped, phase229/368-764 guarded, host PASS, storage ~93.97GB/100GB, phone unproven. See build/boot/phase765_local.md.
