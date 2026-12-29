@@ -1368,3 +1368,6 @@ HARDER batch, NO IPA: dc verdict cache + single DSV clear find + slot clear keys
 
 ## Phase 449 local status (2026-12-29)
 HARDER batch, NO IPA: clear/res key direct cache, counter clrkeycache part2e. No pass removed, phase229/368-448 guarded, host PASS, storage ~93.55GB/100GB, phone unproven. See build/boot/phase449_local.md.
+
+## Phase 450 local status (2026-12-29)
+HARDER batch, NO IPA: attach property locals, counter attachnc part2e. No pass removed, phase229/368-449 guarded, host PASS, storage ~93.55GB/100GB, phone unproven. See build/boot/phase450_local.md.

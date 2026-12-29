@@ -3717,19 +3717,26 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     uint64_t load_bytes = 0;
     for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
         id<MTLTexture> t = eff.tex[i]; if (!t) continue; /* phase364 */
-        if (!is_color_rt_fmt((uint32_t)t.pixelFormat)) { logf_throttled("rtv non-renderable skipped",eff.rtv[i],(uint32_t)t.pixelFormat); continue; }
-        if (!aw) { aw=t.width; ah=t.height; asc=t.sampleCount; }
-        else if (t.width!=aw||t.height!=ah||t.sampleCount!=asc) { logf_throttled("rtv size/sample mismatch skipped",eff.rtv[i]); continue; }
+        uint32_t fmt450 = (uint32_t)t.pixelFormat; /* 450 */
+        NSUInteger tw450 = t.width, th450 = t.height,
+                   tsc450 = t.sampleCount;
+        uint32_t bpp450 = bpp_for_mtl(fmt450);
+        if (ac4_metal_attach_local_nocopy(t != nil))
+            G.stats.attach_local_nocopy++;
+        else G.stats.attach_local_miss++;
+        if (!is_color_rt_fmt(fmt450)) { logf_throttled("rtv non-renderable skipped",eff.rtv[i],fmt450); continue; }
+        if (!aw) { aw=tw450; ah=th450; asc=tsc450; }
+        else if (tw450!=aw||th450!=ah||tsc450!=asc) { logf_throttled("rtv size/sample mismatch skipped",eff.rtv[i]); continue; }
         auto *att = pd.colorAttachments[i];
         att.texture = t; att.storeAction = MTLStoreActionStore; any = true;
         attached[i] = t; /* 0.96 */
         ncolor++;
-        G.stats.attach_store_bytes += (uint64_t)t.width * t.height *
-            bpp_for_mtl((uint32_t)t.pixelFormat) * t.sampleCount; /* round4/0.97 */
+        G.stats.attach_store_bytes += (uint64_t)tw450 * th450 *
+            bpp450 * tsc450; /* round4/0.97 */
         /* Phase93: Load+Store volume estimate (clear = store
          * only, adjusted below via clear hit). */
-        G.stats.attach_bytes += (uint64_t)t.width * t.height *
-            bpp_for_mtl((uint32_t)t.pixelFormat) * 2 * t.sampleCount;
+        G.stats.attach_bytes += (uint64_t)tw450 * th450 *
+            bpp450 * 2 * tsc450;
         uint64_t clr_key448; /* phase448 slot key */
         if (c.rt_res_h[i] == eff.rtv[i]) {
             Res *rr448 = c.rt_res[i].get();
@@ -3746,27 +3753,27 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                                                cl->second[2], cl->second[3]);
             any_clear = true; /* round13 */
             G.clear_rtv.erase(cl); G.clear_gen++;
-            G.stats.attach_bytes -= (uint64_t)t.width * t.height *
-                bpp_for_mtl((uint32_t)t.pixelFormat);
+            G.stats.attach_bytes -= (uint64_t)tw450 * th450 *
+                bpp450;
         } else if (dc_apply) { /* 0.99 learned DontCare */
             att.loadAction = MTLLoadActionDontCare;
             attached_la[i] = att.loadAction;
             G.stats.dc_load_passes++;
-            G.stats.dc_load_bytes += (uint64_t)t.width * t.height *
-                bpp_for_mtl((uint32_t)t.pixelFormat);
-            G.stats.attach_bytes -= (uint64_t)t.width * t.height *
-                bpp_for_mtl((uint32_t)t.pixelFormat);
+            G.stats.dc_load_bytes += (uint64_t)tw450 * th450 *
+                bpp450;
+            G.stats.attach_bytes -= (uint64_t)tw450 * th450 *
+                bpp450;
         } else { att.loadAction = MTLLoadActionLoad;
             attached_la[i] = att.loadAction; any_load = true;
-            load_bytes += (uint64_t)t.width * t.height *
-                bpp_for_mtl((uint32_t)t.pixelFormat); /* round13 */
-            G.stats.attach_load_bytes += (uint64_t)t.width *
-                t.height * bpp_for_mtl((uint32_t)t.pixelFormat); }
+            load_bytes += (uint64_t)tw450 * th450 *
+                bpp450; /* round13 */
+            G.stats.attach_load_bytes += (uint64_t)tw450 *
+                th450 * bpp450; }
         { /* 1.00 learned store DontCare (never swapchain/MSAA) */
-          uint64_t sb = (uint64_t)t.width * t.height *
-              bpp_for_mtl((uint32_t)t.pixelFormat);
+          uint64_t sb = (uint64_t)tw450 * th450 *
+              bpp450;
           bool elig = !eff.fallback &&
-              eff.rtv[i] != G.swapchain_h && t.sampleCount == 1;
+              eff.rtv[i] != G.swapchain_h && tsc450 == 1;
           if (store_dc_attach(t, 0,
                   att.loadAction == MTLLoadActionLoad, sb, elig)) {
               att.storeAction = MTLStoreActionDontCare;
@@ -3793,22 +3800,30 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     }
     if (eff.dsv) {
         id<MTLTexture> t = eff.ds_tex; /* phase364 */
-        if (t && !is_depth_fmt((uint32_t)t.pixelFormat)) { logf_throttled("dsv non-depth skipped",eff.dsv,(uint32_t)t.pixelFormat); t=nil; }
-        if (t && aw && (t.width!=aw||t.height!=ah||t.sampleCount!=asc)) { logf_throttled("dsv size/sample mismatch skipped",eff.dsv); t=nil; }
+        uint32_t fmt450 = t ? (uint32_t)t.pixelFormat : 0;
+        NSUInteger tw450 = t ? t.width : 0,
+                   th450 = t ? t.height : 0,
+                   tsc450 = t ? t.sampleCount : 0;
+        uint32_t bpp450 = bpp_for_mtl(fmt450);
+        if (ac4_metal_attach_local_nocopy(t != nil))
+            G.stats.attach_local_nocopy++;
+        else G.stats.attach_local_miss++;
+        if (t && !is_depth_fmt(fmt450)) { logf_throttled("dsv non-depth skipped",eff.dsv,fmt450); t=nil; }
+        if (t && aw && (tw450!=aw||th450!=ah||tsc450!=asc)) { logf_throttled("dsv size/sample mismatch skipped",eff.dsv); t=nil; }
         if (t) {
             has_ds = true; /* round13 */
-            if (!aw) { aw = t.width; ah = t.height; asc = t.sampleCount; }
+            if (!aw) { aw = tw450; ah = th450; asc = tsc450; }
             pd.depthAttachment.texture = t; attached_ds = t; /* 0.96 */
             pd.depthAttachment.storeAction = MTLStoreActionStore; any = true;
-            G.stats.attach_bytes += (uint64_t)t.width * t.height *
-                bpp_for_mtl((uint32_t)t.pixelFormat) * 2 * t.sampleCount; /* phase93 */
-            G.stats.attach_store_bytes += (uint64_t)t.width *
-                t.height * bpp_for_mtl((uint32_t)t.pixelFormat);
+            G.stats.attach_bytes += (uint64_t)tw450 * th450 *
+                bpp450 * 2 * tsc450; /* phase93 */
+            G.stats.attach_store_bytes += (uint64_t)tw450 *
+                th450 * bpp450;
             /* Phase 69: pipeline declares stencil format whenever
              * ds is D32F_S8, so the pass must attach stencil every
              * time, not only on a pending clear (mismatch class). */
             G.pass_has_stencil = is_stencil_fmt(
-                (uint32_t)t.pixelFormat);
+                fmt450);
             G.pass_stencil_used = false;
             G.pass_stencil_dc = false;
             uint64_t dsv_key448; /* phase448 once */
@@ -3845,14 +3860,14 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 bool st_clear = cl448 != G.clear_dsv.end() &&
                     ((uint32_t)cl448->second[2] & 2);
                 if (st_clear) G.pass_stencil_used = true;
-                if (!st_clear && t.sampleCount == 1 &&
+                if (!st_clear && tsc450 == 1 &&
                     dc_stencil448) { /* phase448 */
                     pd.stencilAttachment.loadAction =
                         MTLLoadActionDontCare;
                     pd.stencilAttachment.storeAction =
                         MTLStoreActionDontCare;
                     G.pass_stencil_dc = true;
-                    uint64_t sb = (uint64_t)t.width * t.height;
+                    uint64_t sb = (uint64_t)tw450 * th450;
                     G.stats.stencil_dc_passes++;
                     G.stats.stencil_dc_bytes += sb;
                     G.stats.attach_store_bytes -=
@@ -3871,11 +3886,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             bool depth_clear = cl != G.clear_dsv.end() &&
                 ((uint32_t)cl->second[2] & 1);
             if (depth_clear) G.pass_depth_used = true;
-            if (!depth_clear && t.sampleCount == 1 &&
+            if (!depth_clear && tsc450 == 1 &&
                 dc_depth448) { /* phase448 */
                 G.pass_depth_dc = true;
-                uint64_t sb = (uint64_t)t.width * t.height *
-                    bpp_for_mtl((uint32_t)t.pixelFormat);
+                uint64_t sb = (uint64_t)tw450 * th450 *
+                    bpp450;
                 G.stats.depth_dc_passes++;
                 G.stats.depth_dc_bytes += sb * 2;
                 G.stats.attach_bytes -=
@@ -3891,20 +3906,20 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     any_clear = true; /* round13 */
                     pd.depthAttachment.loadAction = MTLLoadActionClear;
                     pd.depthAttachment.clearDepth = cl->second[0];
-                    G.stats.attach_bytes -= (uint64_t)t.width *
-                        t.height *
-                        bpp_for_mtl((uint32_t)t.pixelFormat);
+                    G.stats.attach_bytes -= (uint64_t)tw450 *
+                        th450 *
+                        bpp450;
                 } else if (G.pass_depth_dc) { /* phase356 */
                     pd.depthAttachment.loadAction =
                         MTLLoadActionDontCare;
                 } else { pd.depthAttachment.loadAction =
                         MTLLoadActionLoad; any_load = true;
-                    load_bytes += (uint64_t)t.width * t.height *
-                        bpp_for_mtl((uint32_t)t.pixelFormat);
-                    G.stats.attach_load_bytes += (uint64_t)t.width *
-                        t.height *
-                        bpp_for_mtl((uint32_t)t.pixelFormat); }
-                if ((cflags & 2) && is_stencil_fmt((uint32_t)t.pixelFormat)) {
+                    load_bytes += (uint64_t)tw450 * th450 *
+                        bpp450;
+                    G.stats.attach_load_bytes += (uint64_t)tw450 *
+                        th450 *
+                        bpp450; }
+                if ((cflags & 2) && is_stencil_fmt(fmt450)) {
                     pd.stencilAttachment.loadAction = MTLLoadActionClear;
                     pd.stencilAttachment.clearStencil = (uint32_t)cl->second[1];
                 }
@@ -3914,26 +3929,26 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     MTLLoadActionDontCare;
             } else { pd.depthAttachment.loadAction =
                     MTLLoadActionLoad; any_load = true;
-                load_bytes += (uint64_t)t.width * t.height *
-                    bpp_for_mtl((uint32_t)t.pixelFormat);
-                G.stats.attach_load_bytes += (uint64_t)t.width *
-                    t.height * bpp_for_mtl((uint32_t)t.pixelFormat); }
+                load_bytes += (uint64_t)tw450 * th450 *
+                    bpp450;
+                G.stats.attach_load_bytes += (uint64_t)tw450 *
+                    th450 * bpp450; }
             if (G.pass_depth_dc) { /* phase356 */
                 pd.depthAttachment.storeAction =
                     MTLStoreActionDontCare;
                 /* Still evaluate prior pending write exactly;
                  * eligible=false so no double DontCare. */
                 store_dc_attach(t, 1, false,
-                    (uint64_t)t.width * t.height *
-                        bpp_for_mtl((uint32_t)t.pixelFormat),
+                    (uint64_t)tw450 * th450 *
+                        bpp450,
                     false);
             } else { /* 1.00 learned depth store DontCare */
-              uint64_t sb = (uint64_t)t.width * t.height *
-                  bpp_for_mtl((uint32_t)t.pixelFormat);
+              uint64_t sb = (uint64_t)tw450 * th450 *
+                  bpp450;
               if (store_dc_attach(t, 1,
                       pd.depthAttachment.loadAction ==
                           MTLLoadActionLoad,
-                      sb, t.sampleCount == 1)) {
+                      sb, tsc450 == 1)) {
                   pd.depthAttachment.storeAction =
                       MTLStoreActionDontCare;
                   G.stats.attach_store_bytes -=

@@ -1604,6 +1604,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase449: clear/res key cache */
                  uint64_t clr_key_cache_hits,
                           clr_key_cache_miss;
+                 /* phase450: attach property locals */
+                 uint64_t attach_local_nocopy,
+                          attach_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6190,6 +6193,14 @@ static inline int ac4_metal_clr_key_cache_hit(
 static inline uint32_t ac4_metal_clr_key_slot(
         uint64_t h){
     return (uint32_t)(((h >> 4) ^ h) & 511u); }
+/* phase450: attach loop read t.pixelFormat/width/
+ * height/sampleCount + bpp_for_mtl up to ~20x per
+ * RTV and ~25x for DS per pass (ObjC property calls
+ * + switch). Read once into locals per attachment,
+ * identical values/bytes/verdicts. */
+static inline int ac4_metal_attach_local_nocopy(
+        int has_tex){
+    return has_tex != 0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

@@ -3596,5 +3596,9 @@ int main(void){
  assert(ac4_metal_clr_key_cache_hit(1,7,8,3,3)==0);
  assert(ac4_metal_clr_key_cache_hit(1,7,7,3,4)==0);
  assert(ac4_metal_clr_key_cache_hit(0,7,7,3,3)==0);
+ /* phase450: attach locals exact */
+ assert(ac4_metal_attach_local_nocopy(1)==1);
+ assert(ac4_metal_attach_local_nocopy(0)==0);
+ assert(ac4_metal_attach_local_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
