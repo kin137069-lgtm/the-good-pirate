@@ -9895,9 +9895,10 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
         if (ac4_metal_clrkeyclearhot_local_nocopy(1)) st512.clrkeyclearhot_local_nocopy++; else st512.clrkeyclearhot_local_miss++; /*720*/
         if (ac4_metal_clrkey_clear_maybe(keys.empty() ? 1 : 0)) keys.clear(); /*720*/
         if (ac4_metal_vecassignhot_local_nocopy(1)) st512.vecassignhot_local_nocopy++; else st512.vecassignhot_local_miss++;
+        if (ac4_metal_clrkeyemplacehot_local_nocopy(1)) st512.clrkeyemplacehot_local_nocopy++; else st512.clrkeyemplacehot_local_miss++; /*777*/
         for (auto &kv : clear_rtv545)
             if (ac4_metal_clear_key_res(kv.first) == res)
-                keys.push_back(kv.first);
+                { if (ac4_metal_clrkeyemplacehot_maybe(1)) keys.emplace_back(kv.first); else keys.push_back(kv.first); }
         for (uint64_t k : keys) {
             /* Attachment must be the cleared mip/slice: bind a
              * view handle whose subset matches when the caller
@@ -9933,7 +9934,7 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
         if (ac4_metal_clrkey_clear_maybe(keys.empty() ? 1 : 0)) keys.clear(); /*720*/
         for (auto &kv : clear_dsv545)
             if (ac4_metal_clear_key_res(kv.first) == res)
-                keys.push_back(kv.first);
+                keys.emplace_back(kv.first); /*777*/
         for (uint64_t k : keys) {
             Ac4MetalHandle bind = hi481; /*481*/
             if (clear_key_of(bind) != k) {

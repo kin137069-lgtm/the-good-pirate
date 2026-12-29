@@ -3705,3 +3705,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 776 local (2026-12-29) - HARDER shader slot emplace_back, NO IPA
 - shader load push_back copy-constructed every parsed depth/cmp/tex3d/ms/cube/array slot int into its class vector (emplace_back constructs the same int in place at all 6 sites, identical slots/order and bind verdicts) -> via header verdict. Identical verdicts/order, counter slotemplacehot census part2m. No pass removed/merged/skipped, phase229/368-775 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (112), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase776_local.md.
+
+## Phase 777 local (2026-12-29) - HARDER clear-keys emplace_back, NO IPA
+- pending-clear flush push_back copy-constructed every matching rtv/dsv key into the shared keys vector (emplace_back constructs the same key in place at both sites, identical keys/order and clear verdicts) -> via header verdict. Identical verdicts/order, counter clrkeyemplacehot census part2m. No pass removed/merged/skipped, phase229/368-776 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (114), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase777_local.md.
