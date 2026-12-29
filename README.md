@@ -2550,3 +2550,6 @@ HARDER batch, NO IPA: recipe dst emplace, counter recipedstemplacehot census. No
 
 ## Phase 839 local status (2026-12-29)
 HARDER batch, NO IPA: count assign, counter countassignhot census. No pass removed/merged/skipped, phase229/368-838 guarded, host PASS, storage ~93.69GB/100GB, phone unproven. See build/boot/phase839_local.md.
+
+## Phase 840 local status (2026-12-29)
+HARDER batch, NO IPA: lens assign, counter lensassignhot census. No pass removed/merged/skipped, phase229/368-839 guarded, host PASS, storage ~93.69GB/100GB, phone unproven. See build/boot/phase840_local.md.

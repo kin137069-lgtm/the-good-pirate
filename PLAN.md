@@ -3894,3 +3894,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 839 local (2026-12-29) - HARDER count assign, NO IPA
 - bufinfo count meta store used insert_or_assign per shader (operator[] assignment stores the identical bufinfo_slot under the identical fnv key, identical count_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter countassignhot census part2n fmt/args exact (162). No pass removed/merged/skipped, phase229/368-838 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (162), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase839_local.md.
+
+## Phase 840 local (2026-12-29) - HARDER lens assign, NO IPA
+- bufinfo lens meta store used insert_or_assign per shader (operator[] assignment stores the identical buf_lens under the identical fnv key, identical lens_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter lensassignhot census part2n fmt/args exact (164). No pass removed/merged/skipped, phase229/368-839 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (164), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase840_local.md.
