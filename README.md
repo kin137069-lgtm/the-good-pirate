@@ -2541,3 +2541,6 @@ HARDER batch, NO IPA: function firstObject, counter fnfirsthot census. No pass r
 
 ## Phase 836 local status (2026-12-29)
 HARDER batch, NO IPA: array slot emplace, counter arrayslotemplacehot census. No pass removed/merged/skipped, phase229/368-835 guarded, host PASS, storage ~93.69GB/100GB, phone unproven. See build/boot/phase836_local.md.
+
+## Phase 837 local status (2026-12-29)
+HARDER batch, NO IPA: clear dsv key emplace, counter clrdsvkeyemplacehot census. No pass removed/merged/skipped, phase229/368-836 guarded, host PASS, storage ~93.69GB/100GB, phone unproven. See build/boot/phase837_local.md.

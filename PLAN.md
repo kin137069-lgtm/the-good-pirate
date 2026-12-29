@@ -3885,3 +3885,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 836 local (2026-12-29) - HARDER array slot emplace, NO IPA
 - shader texture2d_array slot record used unconditional emplace_back per hit (emplace_back(slot) vs push_back(slot) for an int appends the identical slot in identical order under the identical slot-range guard, identical array_tex_slots) -> via header verdict. Identical verdicts/order, counter arrayslotemplacehot census part2n fmt/args exact (156). No pass removed/merged/skipped, phase229/368-835 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (156), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase836_local.md.
+
+## Phase 837 local (2026-12-29) - HARDER clear dsv key emplace, NO IPA
+- clear-flush dsv key record used unconditional emplace_back per hit (emplace_back(kv.first) vs push_back(kv.first) for a uint64 appends the identical key in identical order, identical clear-flush keys) -> via header verdict. Identical verdicts/order, counter clrdsvkeyemplacehot census part2n fmt/args exact (158). No pass removed/merged/skipped, phase229/368-836 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (158), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase837_local.md.

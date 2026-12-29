@@ -9928,7 +9928,7 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
         if (ac4_metal_clrkey_clear_maybe(keys.empty() ? 1 : 0)) keys.clear(); /*720*/
         for (auto &kv : clear_dsv545)
             if (ac4_metal_clear_key_res(kv.first) == res)
-                keys.emplace_back(kv.first); /*777*/
+                { if (ac4_metal_clrdsvkeyemplacehot_local_nocopy(1)) st512.clrdsvkeyemplacehot_local_nocopy++; else st512.clrdsvkeyemplacehot_local_miss++; if (ac4_metal_clrdsvkeyemplacehot_maybe(1)) keys.emplace_back(kv.first); else keys.push_back(kv.first); } /*837 777*/
         for (uint64_t k : keys) {
             Ac4MetalHandle bind = hi481; /*481*/
             if (clear_key_of(bind) != k) {
