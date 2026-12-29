@@ -1893,3 +1893,6 @@ HARDER batch, NO IPA: whole-game index FILE write, counter wgfilehotnc census. N
 
 ## Phase 621 local status (2026-12-29)
 HARDER batch, NO IPA: progress resume read_file first line, counter progreadhotnc census. No pass removed/merged/skipped, phase229/368-620 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase621_local.md.
+
+## Phase 622 local status (2026-12-29)
+HARDER batch, NO IPA: build identity FNV pointer walk, counter identfnvhotnc census. No pass removed/merged/skipped, phase229/368-621 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase622_local.md.

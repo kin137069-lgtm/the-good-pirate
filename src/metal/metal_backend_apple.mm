@@ -14190,6 +14190,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     if (ac4_metal_buildnamehot_local_nocopy(n > 0)) st524.buildnamehot_local_nocopy++; else st524.buildnamehot_local_miss++; /*610*/
     if (ac4_metal_buildsuffixhot_local_nocopy(n > 0)) st524.buildsuffixhot_local_nocopy++; else st524.buildsuffixhot_local_miss++; /*619*/
     if (ac4_metal_progreadhot_local_nocopy(n > 0)) st524.progreadhot_local_nocopy++; else st524.progreadhot_local_miss++; /*621*/
+    if (ac4_metal_identfnvhot_local_nocopy(n > 0)) st524.identfnvhot_local_nocopy++; else st524.identfnvhot_local_miss++; /*622*/
     std::string p601; p601.reserve(g570.msl_dir.size() + 32); /*601 reused ident path*/
     for (NSString *f in msl) {
         const char *b = f.UTF8String; /*477 suffix via cstr*/
@@ -14202,7 +14203,10 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
             b[bl477-5]=='s') nps++; /*619 .msl guaranteed by filter*/
         else if (bl477 >= 7 && b[bl477-7]=='_' && b[bl477-6]=='c' &&
             b[bl477-5]=='s') ncs++; /*619 .msl guaranteed by filter*/
-        for (size_t i = 0; i < bl477; i++) { ident ^= (uint8_t)b[i]; ident *= 1099511628211ull; }
+        { const uint8_t *bp622 = (const uint8_t *)b,
+              *be622 = bp622 + bl477; /*622 pointer walk*/
+          while (bp622 < be622) { ident ^= *bp622++;
+              ident *= 1099511628211ull; } }
         /* phase597: stat() for size only; attributesOfItemAtPath
          * built an NSDictionary + path NSString per file
          * (14194) just to read fileSize. Same sz for the
@@ -14223,8 +14227,10 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
      * the set, written by translate_all_msl.py) into ident when
      * present; absent = exact prior identity. */
     { std::string man = read_file(g570.msl_dir + "/shader_manifest.txt");
-      for (char ch : man) { ident ^= (uint8_t)ch;
-                            ident *= 1099511628211ull; }
+      { const uint8_t *mp622 = (const uint8_t *)man.data(),
+            *me622 = mp622 + man.size(); /*622*/
+        while (mp622 < me622) { ident ^= *mp622++;
+            ident *= 1099511628211ull; } }
       if (!man.empty())
           ac4_bake_log("shader build manifest %s", man.c_str()); }
     std::string prog_path = g570.archive_path + ".shader-build-progress";

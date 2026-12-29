@@ -3237,3 +3237,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 621 local (2026-12-29) - HARDER progress resume read_file first line, NO IPA
 - shader-build and whole-game resume each constructed std::ifstream + getline for one progress line -> read_file (phase616 fopen/fread) truncated at first newline, identical first line (missing file = empty as ifstream gave) and identical sscanf resume verdicts. Identical verdicts/order, counter progreadhotnc census part2i 82->84. No pass removed/merged/skipped, phase229/368-620 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase621_local.md.
+
+## Phase 622 local (2026-12-29) - HARDER build identity FNV pointer walk, NO IPA
+- build-all identity folded every MSL name (14194) by index loop and the manifest by range-for iterator -> raw pointer/end walks, identical FNV byte order, identity and resume verdict. Identical verdicts/order, counter identfnvhotnc census part2i 84->86. No pass removed/merged/skipped, phase229/368-621 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase622_local.md.
