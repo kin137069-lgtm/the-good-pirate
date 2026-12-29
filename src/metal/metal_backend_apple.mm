@@ -3552,8 +3552,19 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
  * re-snapshotted at execute time, so this is no worse there.
  * Verdict counter logs how often the set-time snapshot was stale. */
 id<MTLBuffer> cb_latest(const CbBind &b, NSUInteger *off_out) {
-    ResPtr r = b.res; /* round14 cache, release-cleared */
-    if (r) G.stats.res_cache_hits++; else r = find_res(b.h);
+    /* phase402: held Res read in place (see header);
+     * miss exact prior find_res held in local. */
+    ResPtr r_store;
+    const Res *r;
+    if (ac4_metal_cb_latest_cached(b.res != nullptr)) {
+        G.stats.cb_latest_nocopy++;
+        G.stats.res_cache_hits++;
+        r = b.res.get();
+    } else {
+        G.stats.cb_latest_miss++;
+        r_store = find_res(b.h);
+        r = r_store.get();
+    }
     if (r && r->ring_valid && r->ring_buf) {
         if (!b.ring_valid || b.ring != r->ring_buf ||
             b.ring_off != r->ring_offset) {

@@ -1447,6 +1447,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase401: CS hazard verdict cache */
                  uint64_t hz_plan_skip,
                           hz_plan_miss;
+                 /* phase402: cb_latest Res no-copy */
+                 uint64_t cb_latest_nocopy,
+                          cb_latest_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5220,6 +5223,20 @@ static inline int ac4_metal_vbmin_plan_hit(
         uint64_t cached_res_gen,uint64_t res_gen){
     return valid&&inputs_same&&
            cached_res_gen==res_gen; }
+/* phase402: cb_latest Res no-copy. cb_latest copied
+ * the CbBind held ResPtr (shared_ptr atomic refcount
+ * pair) on every call -- bind_cb VS/PS slots outside
+ * the cb-plan hit, CS CB loop, rain/fog samples --
+ * only to read ring_valid/ring_buf/ring_offset,
+ * although the held Res is set at CT_CB bind and
+ * reset on release/replace in every ctx, so a held
+ * Res already names the exact resource and nothing
+ * in cb_latest mutates it. Held Res reads in place
+ * no copy; no held Res = exact prior find_res held
+ * in a local. Identical slice/stale census. */
+static inline int ac4_metal_cb_latest_cached(
+        int has_held_res){
+    return has_held_res; }
 /* phase396: scene-census state no-copy. note_scene_draw
  * runs on every encoded draw and copied the raster/
  * depth/blend ResPtr slots (3 shared_ptr atomic

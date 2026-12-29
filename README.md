@@ -1225,3 +1225,6 @@ Keep the passes, speed them up (Hamza: new IPA at phase400): placeholder 14/15 p
 
 ## Phase 401 local status (2026-12-29)
 Keep the passes, speed them up (local only after phase400 test 1.21): CS hazard verdict cache (per-dispatch hazard derivation/overlap/prev-rebuild -> cached verdict keyed ctx/cs_input_gen/res_gen/exact prev-UAV set, complete-resolution fill only, counter hz). Tasked as 398, parallel 398-400 landed, renumbered. No pass removed, phase229/390-400 guarded, host PASS incl 5 asserts, storage ~92.90GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase401_local.md.
+
+## Phase 402 local status (2026-12-29)
+Keep the passes, speed them up (local only after phase400 test 1.21): cb_latest Res no-copy (held CbBind ResPtr copied per call only to read ring fields -> held Res reads in place, no-held exact prior find_res, counter cblatest). No pass removed, phase229/390-401 guarded, zero undos stay undone, host PASS incl 2 asserts, storage ~93.26GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase402_local.md.
