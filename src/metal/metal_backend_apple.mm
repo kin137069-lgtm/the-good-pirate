@@ -6267,11 +6267,16 @@ enum CmdType { CT_SHADER, CT_CB, CT_SRV, CT_SAMPLER, CT_UAV, CT_LAYOUT, CT_VB,
     CT_COPY_REGION, CT_RESOLVE, CT_GEN_MIPS, CT_CLEAR_UAV, CT_RT_UAV,
     CT_CLEAR_STATE };
 void record(Ctx &c, Cmd cmd) {
-    if (c.log.size() > 262144) { c.log.clear();
-        G.stats.def_log_trunc++; } /* bounded; round20 counted
+    auto &st501 = G.stats; /* phase501 */
+    if (ac4_metal_recordhot_local_nocopy(!c.log.empty()))
+        st501.recordhot_local_nocopy++;
+    else st501.recordhot_local_miss++;
+    auto &log501 = c.log;
+    if (log501.size() > 262144) { log501.clear();
+        st501.def_log_trunc++; } /* bounded; round20 counted
         (was silent: Execute replayed only the tail) */
-    c.log.push_back(std::move(cmd));
-    G.stats.commands++;
+    log501.push_back(std::move(cmd));
+    st501.commands++;
 }
 void flush_pending_clears_for(const Ac4MetalHandle *hs, int n); /* round2 fwd */
 /* Round13 per-draw pass census note (counters only): quad
@@ -6316,26 +6321,26 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
     const Res *raster; /* phase446 raw miss */
     if (ac4_metal_pass_first_res_cached(c.raster_res_h,
                                         c.raster)) {
-        G.stats.pass_first_res_nocopy++;
+        st482.pass_first_res_nocopy++;
         raster = c.raster_res.get();
     } else {
-        G.stats.pass_first_res_miss++;
+        st482.pass_first_res_miss++;
         raster = find_res_raw(c.raster);
         if (ac4_metal_miss_raw_nocopy(raster != nullptr))
-            G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
+            st482.miss_raw_nocopy++; else st482.miss_raw_miss++;
     }
     bool scissor = raster && raster->raster.scissor;
     { /* 0.99 DontCare learn inputs (first draw only) */
       const Res *bl; /* phase446 raw miss */
       if (ac4_metal_pass_first_res_cached(c.blend_res_h,
                                           c.blend)) {
-          G.stats.pass_first_res_nocopy++;
+          st482.pass_first_res_nocopy++;
           bl = c.blend_res.get();
       } else {
-          G.stats.pass_first_res_miss++;
+          st482.pass_first_res_miss++;
           bl = find_res_raw(c.blend);
           if (ac4_metal_miss_raw_nocopy(bl != nullptr))
-              G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
+              st482.miss_raw_nocopy++; else st482.miss_raw_miss++;
       }
       bool boff = !c.blend || (bl && !bl->blend.alpha_to_coverage);
       if (boff && bl) for (uint32_t i = 0; i < G.pass_ncolor && i < 8; i++)
@@ -6345,13 +6350,13 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
       if (ac4_metal_pass_first_res_cached(
               c.shader_res_h[AC4_STAGE_PS],
               c.shader[AC4_STAGE_PS])) {
-          G.stats.pass_first_res_nocopy++;
+          st482.pass_first_res_nocopy++;
           psh99 = c.shader_res[AC4_STAGE_PS].get();
       } else {
-          G.stats.pass_first_res_miss++;
+          st482.pass_first_res_miss++;
           psh99 = find_res_raw(c.shader[AC4_STAGE_PS]);
           if (ac4_metal_miss_raw_nocopy(psh99 != nullptr))
-              G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
+              st482.miss_raw_nocopy++; else st482.miss_raw_miss++;
       }
       if (psh99 && (psh99->class_flags & 0x10000u)) boff = false;
       G.pass_first_ps = psh99 ? psh99->fnv : 0;
@@ -6361,13 +6366,13 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
           const Res *dp; /* phase446 raw miss */
           if (ac4_metal_pass_first_res_cached(
                   c.depth_res_h, c.depth)) {
-              G.stats.pass_first_res_nocopy++;
+              st482.pass_first_res_nocopy++;
               dp = c.depth_res.get();
           } else {
-              G.stats.pass_first_res_miss++;
+              st482.pass_first_res_miss++;
               dp = find_res_raw(c.depth);
               if (ac4_metal_miss_raw_nocopy(dp != nullptr))
-                  G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
+                  st482.miss_raw_nocopy++; else st482.miss_raw_miss++;
           }
           if (dp && dp->words.size() > 3)
               doff = (!dp->words[0] || dp->words[2] == 8) &&

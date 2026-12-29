@@ -1524,3 +1524,6 @@ HARDER batch, NO IPA: present hot locals, counter preshotnc part2e. No pass remo
 
 ## Phase 500 local status (2026-12-29)
 HARDER batch, NO IPA: draw hot locals, counter drawhotnc part2e. No pass removed/merged/skipped, phase229/368-499 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase500_local.md.
+
+## Phase 501 local status (2026-12-29)
+HARDER batch, NO IPA: record/note-draw hot locals, counter recordhotnc part2e. No pass removed/merged/skipped, phase229/368-500 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase501_local.md.
