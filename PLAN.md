@@ -3504,3 +3504,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 709 local (2026-12-29) - HARDER IB span find empty-skip, NO IPA
 - indexed-draw span lookup ran ibsp535 find hash lookup on every front-cache miss even when the span cache was empty (empty find exactly end, scan/store path unchanged) -> empty check first via header verdict, identical span hit/miss/strip-cut verdicts. Identical verdicts/order, counter ibspanfindhotnc census part2k. No pass removed/merged/skipped, phase229/368-708 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase709_local.md.
+
+## Phase 710 local (2026-12-29) - HARDER command-list find empty-skip, NO IPA
+- execute-command-list ran lists find hash lookup per execute even when no command list was stored (empty find exactly end, unknown-list path unchanged) -> empty check first via header verdict, identical execute/restore/unknown verdicts. Identical verdicts/order, counter listfindhotnc census part2k. No pass removed/merged/skipped, phase229/368-709 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase710_local.md.

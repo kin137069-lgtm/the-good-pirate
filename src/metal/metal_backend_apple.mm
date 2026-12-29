@@ -13522,7 +13522,7 @@ void ac4_metal_ctx_execute_command_list_restore(Ac4MetalHandle ctx,
         st480.def_execute_on_deferred++;
         return;
     }
-    auto it = g579.lists.find(list);
+    if (ac4_metal_listfindhot_local_nocopy(1)) st480.listfindhot_local_nocopy++; else st480.listfindhot_local_miss++; auto it = ac4_metal_list_find_maybe(g579.lists.empty() ? 1 : 0) ? g579.lists.find(list) : g579.lists.end(); /*710*/
     /* phase474: it->second read once. */
     auto cmds474 = it != g579.lists.end() ? it->second
         : decltype(it->second){};
