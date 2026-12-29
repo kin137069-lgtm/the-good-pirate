@@ -4830,5 +4830,10 @@ int main(void){
  assert(ac4_metal_clear_dsv_key_present(1)==1);
  assert(ac4_metal_clear_dsv_key_present(8192)==1);
  assert(ac4_metal_clrdsvinserthot_local_nocopy(1)==1);
+ /* phase692: blendinserthot exact */
+ assert(ac4_metal_blend_state_kind_ok(0)==1);
+ assert(ac4_metal_blend_state_kind_ok(1)==0);
+ assert(ac4_metal_blend_state_kind_ok(3)==0);
+ assert(ac4_metal_blendinserthot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
