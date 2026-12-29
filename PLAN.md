@@ -3945,3 +3945,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 856 local (2026-12-29) - HARDER ensure cmp slots assign, NO IPA
 - ensure-shader comparison-sampler slot meta store used insert_or_assign per shader (operator[] copy-assignment stores the identical slot vector under the identical fnv key, identical cmp_slots_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter enscmpassignhot census part2o fmt/args exact (110). No pass removed/merged/skipped, phase229/368-855 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (110), storage ~93.70GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase856_local.md.
+
+## Phase 857 local (2026-12-29) - HARDER ensure tex3d slots assign, NO IPA
+- ensure-shader texture3d slot meta store used insert_or_assign per shader (operator[] copy-assignment stores the identical slot vector under the identical fnv key, identical tex3d_slots_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter enstex3dassignhot census part2o fmt/args exact (112). No pass removed/merged/skipped, phase229/368-856 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (112), storage ~93.70GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase857_local.md.
