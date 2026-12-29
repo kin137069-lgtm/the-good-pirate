@@ -11480,7 +11480,8 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
           uint32_t ms = (uint32_t)((now - lpt547) * 1000.0);
           if (ms > 5000) ms = 5000;
           g567.frame_ms[fh547] = ms;
-          fh547 = (fh547 + 1) % 120;
+          if (ac4_metal_frameheadhot_local_nocopy(1)) st499.frameheadhot_local_nocopy++; else st499.frameheadhot_local_miss++; /*667*/
+          fh547 = ac4_metal_frame_head_next(fh547);
           if (fn547 < 120) fn547++; }
       lpt547 = now; } /* vsync is the layer's displaySync */
     if (g567.background.load()) {

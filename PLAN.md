@@ -3373,3 +3373,7 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 666 local (2026-12-29) - HARDER dc learn count order, NO IPA
 - stencil/depth DontCare learning hashed the blacklist set before the learned-sig set, so every already-learned sig (the steady state) paid both hash lookups -> learned-sig count first, blacklist count only for a genuinely new sig; counts are pure and &&-commutative, identical learn verdicts and phase229 blacklist contract. Identical verdicts/order, counter dclearnorderhotnc census part2j 100->102. No pass removed/merged/skipped, phase229/368-665 guarded, zero undos stay undone. Host PASS incl 4 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase666_local.md.
+
+    ## Phase 667 local (2026-12-29) - HARDER present frame head wrap, NO IPA
+    - present advanced the 120-sample frame ring head with a modulo division per present -> conditional wrap via header helper; frame_head inits 0 and this is its only assignment (frame_ms[120] is indexed by it just above, so head<120 invariant), identical head sequence and samples. Identical verdicts/order, counter frameheadhotnc census part2j 102->104. No pass removed/merged/skipped, phase229/368-666 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase667_local.md.
+    

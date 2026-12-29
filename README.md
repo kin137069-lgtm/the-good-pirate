@@ -2029,3 +2029,7 @@ HARDER batch, NO IPA: frame percentile equal-index skip, counter framepctskiphot
 
 ## Phase 666 local status (2026-12-29)
 HARDER batch, NO IPA: dc learn count order, counter dclearnorderhotnc census. No pass removed/merged/skipped, phase229/368-665 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase666_local.md.
+
+    ## Phase 667 local status (2026-12-29)
+    HARDER batch, NO IPA: present frame head wrap, counter frameheadhotnc census. No pass removed/merged/skipped, phase229/368-666 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase667_local.md.
+    
