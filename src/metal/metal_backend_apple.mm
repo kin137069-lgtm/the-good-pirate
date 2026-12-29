@@ -2045,43 +2045,76 @@ void mark_cb_done(uint64_t commit_seq) {
 }
 void commit_cb(bool wait) {
     auto &st509 = G.stats; /* phase509 */
-    if (ac4_metal_commithot_local_nocopy(G.cb != nil))
+    auto &cb544 = G.cb;
+    auto &background544 = G.background;
+    auto &ring_touched_mask544 = G.ring_touched_mask;
+    auto &seg_passes544 = G.seg_passes;
+    auto &op_n544 = G.op_n;
+    auto &frame_commit_state544 = G.frame_commit_state;
+    auto &skip_encode544 = G.skip_encode;
+    auto &cb_snap_draws544 = G.cb_snap_draws;
+    auto &cb_snap_dispatch544 = G.cb_snap_dispatch;
+    auto &cb_sem544 = G.cb_sem;
+    auto &cb_timeouts544 = G.cb_timeouts;
+    auto &cb_inflight544 = G.cb_inflight;
+    auto &ring_seg544 = G.ring_seg;
+    auto &commit_seq_next544 = G.commit_seq_next;
+    auto &ring_inflight544 = G.ring_inflight;
+    auto &cb_snap_passes544 = G.cb_snap_passes;
+    auto &cb_snap_indices544 = G.cb_snap_indices;
+    auto &cb_snap_copy544 = G.cb_snap_copy;
+    auto &cb_snap_attach544 = G.cb_snap_attach;
+    auto &cb_snap_binds544 = G.cb_snap_binds;
+    auto &cb_snap_maps544 = G.cb_snap_maps;
+    auto &cb_snap_ring544 = G.cb_snap_ring;
+    auto &cb_snap_passpix544 = G.cb_snap_passpix;
+    auto &queue_gen544 = G.queue_gen;
+    auto &op_ring544 = G.op_ring;
+    auto &op_head544 = G.op_head;
+    auto &last_op_kind544 = G.last_op_kind;
+    auto &last_op_a544 = G.last_op_a;
+    auto &last_op_b544 = G.last_op_b;
+    auto &last_op_presents544 = G.last_op_presents;
+    if (ac4_metal_cbcommithot_local_nocopy(cb544 != nil))
+        st509.cbcommithot_local_nocopy++;
+    else st509.cbcommithot_local_miss++;
+    if (ac4_metal_commithot_local_nocopy(cb544 != nil))
         st509.commithot_local_nocopy++;
     else st509.commithot_local_miss++;
     end_encoders();
-    /* phase469 HARDER commit_cb locals: G.cb
-     * checked 3x then messaged 3x, G.op_head per
+    /* phase469 HARDER commit_cb locals: cb544
+     * checked 3x then messaged 3x, op_head544 per
      * op-ring copy element, handler buf GPU
      * start/end 3x each + buf.error 6x, op entry
      * kind/a/b/n re-read per fault-loop element.
      * Hoist; same CB/object/values/order. */
-    id<MTLCommandBuffer> cb469 = G.cb;
+    id<MTLCommandBuffer> cb469 = cb544;
     if (ac4_metal_commitcb_local_nocopy(cb469 != nil))
         st509.commitcb_local_nocopy++;
     else st509.commitcb_local_miss++;
-    if (cb469 && G.background.load()) {
+    if (cb469 && background544.load()) {
         /* Phase 60: never submit GPU work from background
          * (0.58 log: repeated kIOGPUCommandBufferCallbackError
          * BackgroundExecutionNotPermitted). Discard encoded
          * work; guest state/CPU uploads are unaffected and the
          * next foreground present redraws. */
-        G.cb = nil; G.ring_touched_mask = 0; /* round2 */
-        G.seg_passes = 0; G.op_n = 0;
+        cb544 = nil; ring_touched_mask544 = 0; /* round2 */
+        seg_passes544 = 0; op_n544 = 0;
         st509.background_discards++;
-        G.frame_commit_state = 2; st509.log113_frame_discarded++;
+        frame_commit_state544 = 2; st509.log113_frame_discarded++;
         return;
     }
-    if (cb469 && !wait && ac4_metal_skip_cb_drop(G.skip_encode,
-            st509.draws + st509.draw_indexed - G.cb_snap_draws,
-            st509.dispatches - G.cb_snap_dispatch)) {
+    if (cb469 && !wait && ac4_metal_skip_cb_drop(skip_encode544,
+            st509.draws + st509.draw_indexed - cb_snap_draws544,
+            st509.dispatches - cb_snap_dispatch544)) {
         /* phase112: inert skip frame, see header. No sem
          * wait (no tout), no GPU queue slot, no stale clear
          * executing after the real frame. Copies in it were
          * already timeout-discarded in 1.10 (tout138). */
-        G.cb = nil; G.ring_touched_mask = 0;
-        G.seg_passes = 0; G.op_n = 0;
+        cb544 = nil; ring_touched_mask544 = 0;
+        seg_passes544 = 0; op_n544 = 0;
         st509.skip_cb_dropped++;
-        G.frame_commit_state = 0; /* last good frame may blit */
+        frame_commit_state544 = 0; /* last good frame may blit */
         return;
     }
     if (cb469) {
@@ -2095,31 +2128,31 @@ void commit_cb(bool wait) {
          * handlers take no lock, so waiting here cannot deadlock
          * against them. */
         uint64_t commit_t0 = mono_us_now();
-        long commit_wait_rc = dispatch_semaphore_wait(G.cb_sem,
+        long commit_wait_rc = dispatch_semaphore_wait(cb_sem544,
                 dispatch_time(DISPATCH_TIME_NOW, 200000000));
         stat_time_add(st509.commit_wait_us,
                       st509.commit_wait_max_us,
                       mono_us_now() - commit_t0);
         if (commit_wait_rc != 0) { /* phase92 UNDO phase91 2s wait exactly: 0.89 proof fps0.5 frame_p95 2090ms tout52 err5 gpu_ms_max9879 black diagonal vs 0.88 fps3.5 blocks; the 2s backpressure floored fps and fixed nothing, so restore proven 200ms bound. Per-CB last_op + gpu_ms guard logging kept (judged useful, not harmful). */
-            G.cb_timeouts.fetch_add(1);
+            cb_timeouts544.fetch_add(1);
             fprintf(stderr, "[ac4-metal] cb bound timeout inflight=%llu "
                     "presents=%llu; discarding\n",
-                    (unsigned long long)G.cb_inflight.load(),
+                    (unsigned long long)cb_inflight544.load(),
                     (unsigned long long)st509.presents);
-            G.cb = nil; G.ring_touched_mask = 0; /* round2 */
-            G.seg_passes = 0; G.op_n = 0;
+            cb544 = nil; ring_touched_mask544 = 0; /* round2 */
+            seg_passes544 = 0; op_n544 = 0;
             st509.seg_discards++; /* 0.97 tail segment only */
-            G.frame_commit_state = 2; st509.log113_frame_discarded++;
+            frame_commit_state544 = 2; st509.log113_frame_discarded++;
             return;
         }
         /* Phase93 round2: tag every seg mapped into this CB
          * (slices may span segs), not only the current seg. */
-        uint32_t seg_mask = G.ring_touched_mask | (1u << G.ring_seg);
-        G.ring_touched_mask = 0;
-        uint64_t commit_seq = G.commit_seq_next++;
+        uint32_t seg_mask = ring_touched_mask544 | (1u << ring_seg544);
+        ring_touched_mask544 = 0;
+        uint64_t commit_seq = commit_seq_next544++;
         for (int i = 0; i < 3; i++)
-            if (seg_mask & (1u << i)) G.ring_inflight[i].fetch_add(1);
-        G.cb_inflight.fetch_add(1);
+            if (seg_mask & (1u << i)) ring_inflight544[i].fetch_add(1);
+        cb_inflight544.fetch_add(1);
         /* Phase 67 discriminating markers: cb sequence + presents at
          * commit, completion sampled, error always (cap 20), flushed.
          * Silent-kill cause unproven; these separate GPU error /
@@ -2133,35 +2166,53 @@ void commit_cb(bool wait) {
         /* Phase93: this CB's encoded composition; slow-CB log
          * in the handler separates pass-traffic vs indices vs
          * copy vs dispatch as the seconds-long GPU hog. */
-        uint64_t c_passes = st509.render_passes - G.cb_snap_passes;
+        uint64_t c_passes = st509.render_passes - cb_snap_passes544;
         uint64_t c_draws = st509.draws + st509.draw_indexed
-                           - G.cb_snap_draws;
-        uint64_t c_indices = st509.indices_total - G.cb_snap_indices;
-        uint64_t c_dispatch = st509.dispatches - G.cb_snap_dispatch;
-        uint64_t c_copy_mb = (st509.copy_bytes - G.cb_snap_copy) >> 20;
-        uint64_t c_attach_mb = (st509.attach_bytes - G.cb_snap_attach) >> 20;
-        uint64_t c_binds = st509.bind_api_calls - G.cb_snap_binds;
-        uint64_t c_maps = st509.maps - G.cb_snap_maps; /* phase231 */
+                           - cb_snap_draws544;
+        uint64_t c_indices = st509.indices_total - cb_snap_indices544;
+        uint64_t c_dispatch = st509.dispatches - cb_snap_dispatch544;
+        uint64_t c_copy_mb = (st509.copy_bytes - cb_snap_copy544) >> 20;
+        uint64_t c_attach_mb = (st509.attach_bytes - cb_snap_attach544) >> 20;
+        uint64_t c_binds = st509.bind_api_calls - cb_snap_binds544;
+        uint64_t c_maps = st509.maps - cb_snap_maps544; /* phase231 */
         uint64_t c_ring_kb =
-            (st509.ring_alloc_bytes - G.cb_snap_ring) >> 10;
+            (st509.ring_alloc_bytes - cb_snap_ring544) >> 10;
         uint64_t c_passpix_k =
-            (st509.pass_pixels - G.cb_snap_passpix) >> 10;
-        uint64_t cb_gen = G.queue_gen.load(); /* 0.97 */
-        uint32_t seg_passes_done = G.seg_passes; G.seg_passes = 0;
+            (st509.pass_pixels - cb_snap_passpix544) >> 10;
+        uint64_t cb_gen = queue_gen544.load(); /* 0.97 */
+        uint32_t seg_passes_done = seg_passes544; seg_passes544 = 0;
         (void)seg_passes_done;
         struct OpsCap { Global::OpEnt v[1024]; } ops_cap;
-        uint32_t ops_n = G.op_n;
-        const uint32_t op_head469 = G.op_head;
+        uint32_t ops_n = op_n544;
+        const uint32_t op_head469 = op_head544;
         for (uint32_t i=0;i<ops_n;i++)
-            ops_cap.v[i] = G.op_ring[(op_head469 + i) & 1023];
-        G.op_n = 0; G.op_head = 0;
-        uint32_t lop_kind = G.last_op_kind.load();
-        uint32_t lop_a = G.last_op_a.load(), lop_b = G.last_op_b.load();
-        uint64_t lop_pres = G.last_op_presents.load();
+            ops_cap.v[i] = op_ring544[(op_head469 + i) & 1023];
+        op_n544 = 0; op_head544 = 0;
+        uint32_t lop_kind = last_op_kind544.load();
+        uint32_t lop_a = last_op_a544.load(), lop_b = last_op_b544.load();
+        uint64_t lop_pres = last_op_presents544.load();
         [cb469 addCompletedHandler:^(id<MTLCommandBuffer> buf) {
             auto &st530 = G.stats; /* phase530 in-handler */
-            auto &st530 = G.stats; /* phase530 in-handler */
-            const double gpu_end469 = buf.GPUEndTime;
+            const double gpu_end469            auto &gpu_ms_sum544h = G.gpu_ms_sum;
+            auto &gpu_cb_n544h = G.gpu_cb_n;
+            auto &gpu_ms_last544h = G.gpu_ms_last;
+            auto &gpu_ms_frame_last544h = G.gpu_ms_frame_last;
+            auto &gpu_ms_max544h = G.gpu_ms_max;
+            auto &swap415_last_fault_pres544h = G.swap415_last_fault_pres;
+            auto &queue_gen544h = G.queue_gen;
+            auto &queue_poisoned544h = G.queue_poisoned;
+            auto &seg_limit544h = G.seg_limit;
+            auto &seg_limit_until544h = G.seg_limit_until;
+            auto &q_fault_keys544h = G.q_fault_keys;
+            auto &q_fault_n544h = G.q_fault_n;
+            auto &q_keys544h = G.q_keys;
+            auto &q_gen544h = G.q_gen;
+            auto &cb_errors544h = G.cb_errors;
+            auto &cb_completed544h = G.cb_completed;
+            auto &cb_inflight544h = G.cb_inflight;
+            auto &ring_inflight544h = G.ring_inflight;
+            auto &cb_sem544h = G.cb_sem;
+ = buf.GPUEndTime;
             const double gpu_start469 = buf.GPUStartTime;
             NSError *err469 = buf.error; /*469e*/
             if (gpu_end469 > gpu_start469 &&
@@ -2171,13 +2222,13 @@ void commit_cb(bool wait) {
                  * the verdict; reject implausible spans. */
                 uint64_t gms = (uint64_t)((gpu_end469 -
                     gpu_start469) * 1000.0);
-                G.gpu_ms_sum.fetch_add(gms); G.gpu_cb_n.fetch_add(1); G.gpu_ms_last.store(gms);
+                gpu_ms_sum544h.fetch_add(gms); gpu_cb_n544h.fetch_add(1); gpu_ms_last544h.store(gms);
                 if (ac4_metal_frame_cb(c_passes)) { /* phase111 */
-                    G.gpu_ms_frame_last.store(gms);
+                    gpu_ms_frame_last544h.store(gms);
                     st530.frame_gpu_ms_last = gms;
                 } else st530.tiny_cb_completions++;
-                uint64_t cur = G.gpu_ms_max.load();
-                while (gms > cur && !G.gpu_ms_max.compare_exchange_weak(cur, gms)) {}
+                uint64_t cur = gpu_ms_max544h.load();
+                while (gms > cur && !gpu_ms_max544h.compare_exchange_weak(cur, gms)) {}
                 if (gms > st530.log113_worst_gpu_ms) {
                     st530.log113_worst_gpu_ms = gms;
                     st530.log113_worst_seq = seq;
@@ -2237,12 +2288,12 @@ void commit_cb(bool wait) {
                 }
             }
             if (err469) {
-                G.swap415_last_fault_pres.store(pres);
+                swap415_last_fault_pres544h.store(pres);
                 if (!st530.log113_first_err_present) {
                     st530.log113_first_err_present = pres;
                     st530.log113_first_err_code = (uint64_t)err469.code; }
-                if (cb_gen == G.queue_gen.load())
-                    G.queue_poisoned.store(1); /* phase74 recovery */
+                if (cb_gen == queue_gen544h.load())
+                    queue_poisoned544h.store(1); /* phase74 recovery */
                 else st530.poison_stale_ignored++; /* 0.97 */
                 st530.fault_cb_ops = ops_n;
                 if (ops_n) { /* phase114: 1.12 err code1 innocent-
@@ -2252,11 +2303,11 @@ void commit_cb(bool wait) {
                      * code3-only exact prior. */
                     /* 0.97 adaptive isolation + quarantine only
                      * when every op shares one key, twice. */
-                    uint32_t lim = G.seg_limit.load();
+                    uint32_t lim = seg_limit544h.load();
                     uint32_t nl = lim > 4 ? 4 : (lim > 1 ? 1 : 1);
                     if (err469.code == 3) { /* phase114 */
-                        G.seg_limit.store(nl);
-                        G.seg_limit_until.store(pres + 60);
+                        seg_limit544h.store(nl);
+                        seg_limit_until544h.store(pres + 60);
                         st530.fault_isolate_level = nl; }
                     auto key_of = [](const Global::OpEnt &o)->uint64_t{
                         return o.kind == 2
@@ -2311,24 +2362,24 @@ void commit_cb(bool wait) {
                     if (err469.code == 3 && cand && ac4_metal_fault_q_candidate((int)same, top)) {
                         st530.qtop_hits++;
                         for (int i=0;i<8;i++) {
-                            uint64_t cur = G.q_fault_keys[i].load();
+                            uint64_t cur = q_fault_keys544h[i].load();
                             if (cur == cand || (!cur &&
-                                G.q_fault_keys[i].compare_exchange_strong(cur,cand))) {
-                                if (G.q_fault_n[i].fetch_add(1)+1 >=
+                                q_fault_keys544h[i].compare_exchange_strong(cur,cand))) {
+                                if (q_fault_n544h[i].fetch_add(1)+1 >=
                                     ac4_metal_fault_q_threshold((int)same)) {
                                     bool added=false;
                                     for (int j=0;j<8;j++) {
-                                        uint64_t q=G.q_keys[j].load();
+                                        uint64_t q=q_keys544h[j].load();
                                         if (q==cand) { added=true; break; }
-                                        if (!q && G.q_keys[j].compare_exchange_strong(q,cand)) {
-                                            added=true; st530.qtop_added++; G.q_gen.fetch_add(1); break; } } /* phase394 */
+                                        if (!q && q_keys544h[j].compare_exchange_strong(q,cand)) {
+                                            added=true; st530.qtop_added++; q_gen544h.fetch_add(1); break; } } /* phase394 */
                                     if (added) {
                                         uint32_t nq=0;
-                                        for (int j=0;j<8;j++) if (G.q_keys[j].load()) nq++;
+                                        for (int j=0;j<8;j++) if (q_keys544h[j].load()) nq++;
                                         st530.quarantine_keys = nq; } }
                                 break; } } }
                 }
-                uint64_t n = G.cb_errors.fetch_add(1) + 1;
+                uint64_t n = cb_errors544h.fetch_add(1) + 1;
                 if (n <= 20) {
                     AC4Marker("[ac4-metal] stage cb error seq=%llu "
                             "presents=%llu #%llu code=%ld: %s\n",
@@ -2345,15 +2396,15 @@ void commit_cb(bool wait) {
                 AC4Marker("[ac4-metal] stage cb completed seq=%llu "
                         "presents=%llu\n", (unsigned long long)seq,
                         (unsigned long long)pres); }
-            G.cb_completed.fetch_add(1);
-            G.cb_inflight.fetch_sub(1);
+            cb_completed544h.fetch_add(1);
+            cb_inflight544h.fetch_sub(1);
             for (int i = 0; i < 3; i++)
-                if (seg_mask & (1u << i)) G.ring_inflight[i].fetch_sub(1);
+                if (seg_mask & (1u << i)) ring_inflight544h[i].fetch_sub(1);
             mark_cb_done(commit_seq); /* 0.92 contiguous */
-            dispatch_semaphore_signal(G.cb_sem);
+            dispatch_semaphore_signal(cb_sem544h);
         }];
         @try {
-            [cb469 commit]; G.frame_commit_state = 1; st509.log113_frame_committed++;
+            [cb469 commit]; frame_commit_state544 = 1; st509.log113_frame_committed++;
             if (wait) [cb469 waitUntilCompleted];
         } @catch (NSException *e) {
             /* Commit never happened: completion handler will not
@@ -2364,14 +2415,14 @@ void commit_cb(bool wait) {
                       (unsigned long long)seq,
                       (unsigned long long)pres,
                       e.reason ? e.reason.UTF8String : "?");
-            G.cb_inflight.fetch_sub(1);
+            cb_inflight544.fetch_sub(1);
             for (int i = 0; i < 3; i++)
-                if (seg_mask & (1u << i)) G.ring_inflight[i].fetch_sub(1);
+                if (seg_mask & (1u << i)) ring_inflight544[i].fetch_sub(1);
             mark_cb_done(commit_seq); /* 0.92: no handler fires */
-            dispatch_semaphore_signal(G.cb_sem);
+            dispatch_semaphore_signal(cb_sem544);
         }
-        G.seg_passes = 0; G.op_n = 0;
-        G.cb = nil;
+        seg_passes544 = 0; op_n544 = 0;
+        cb544 = nil;
     }
 }
 id<MTLBlitCommandEncoder> ensure_blit() {

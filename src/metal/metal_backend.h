@@ -1880,6 +1880,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase543: endencpasshot locals */
                                                               uint64_t endencpasshot_local_nocopy,
                                                                        endencpasshot_local_miss;
+                                                              /* phase544: cbcommithot locals */
+                                                              uint64_t cbcommithot_local_nocopy,
+                                                                       cbcommithot_local_miss;
                                                               /* phase540: applybchot locals */
                                                               uint64_t applybchot_local_nocopy,
                                                                        applybchot_local_miss;
@@ -7086,6 +7089,10 @@ static inline int ac4_metal_rencpasshot_local_nocopy(
     return has_obj != 0; }
 /* phase543 HARDER end-encoders pass/dc-learn/plan-valid hot locals: locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_endencpasshot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase544 HARDER commit-cb + completion-handler hot locals + duplicate st530 decl removed: locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_cbcommithot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase540 HARDER apply-render bc/ph1415/ring hot locals: G.* x32 re-walks -> local refs once per fn.

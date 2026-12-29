@@ -2997,3 +2997,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 543 local (2026-12-29) - HARDER end-encoders pass/dc-learn/plan-valid hot locals, NO IPA
 - end_encoders pass/dc-learn/plan-valid hot locals G.* x106 re-walks -> local refs once per fn (phase229 dc-learn/blacklist logic untouched) -> local refs once per fn/handler, identical verdicts/order, counter endencpasshotnc part2f 138->140. No pass removed/merged/skipped, phase229/368-542 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase543_local.md.
+
+## Phase 544 local (2026-12-29) - HARDER commit-cb + completion-handler hot locals + duplicate st530 decl removed, NO IPA
+- commit_cb/handler hot locals G.* x85 re-walks -> local refs once per fn/handler (handler refs declared in-handler, no outer capture); duplicate phase530 st530 declaration in handler removed (would not compile) -> local refs once per fn/handler, identical verdicts/order, counter cbcommithotnc part2f 140->142. No pass removed/merged/skipped, phase229/368-543 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase544_local.md.

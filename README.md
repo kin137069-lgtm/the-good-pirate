@@ -1653,3 +1653,6 @@ HARDER batch, NO IPA: draw clr-scan/sc19/vbmin/ib plan hot locals, counter drawp
 
 ## Phase 543 local status (2026-12-29)
 HARDER batch, NO IPA: end-encoders pass/dc-learn/plan-valid hot locals, counter endencpasshotnc part2f. No pass removed/merged/skipped, phase229/368-542 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase543_local.md.
+
+## Phase 544 local status (2026-12-29)
+HARDER batch, NO IPA: commit-cb + completion-handler hot locals + duplicate st530 decl removed, counter cbcommithotnc part2f. No pass removed/merged/skipped, phase229/368-543 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase544_local.md.
