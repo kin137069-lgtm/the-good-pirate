@@ -1505,6 +1505,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase416: CB-plan generation shortcut */
                  uint64_t cb_gen_skip,
                           cb_gen_miss;
+                 /* phase417: scene-census verdict cache */
+                 uint64_t scene_verdict_skip,
+                          scene_verdict_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5306,6 +5309,24 @@ static inline int ac4_metal_cb_latest_cached(
 static inline int ac4_metal_scene_state_cached(
         uint64_t cached_h,uint64_t h){
     return cached_h==h; }
+/* phase417: scene-census verdict cache. note_scene_draw
+ * re-resolved raster/depth/blend and re-derived the
+ * cull/depth/blend-on census verdicts on every encoded
+ * draw (~340k draws in 1.20), although those verdicts
+ * read only Res fields written once at create_state
+ * (words/raster/blend parsed there, grep-proven sole
+ * writes) and the resolved Res identity is fully named
+ * by handle + cached slot handle/ptr + res_gen
+ * (release/replace reset the slots in every ctx and
+ * bump res_gen; a create under a previously-unknown
+ * handle also bumps it via note_res_replace). Identical
+ * identity = identical verdicts, replayed with the exact
+ * scene_state nocopy/miss census delta of the fill; any
+ * mismatch runs the exact prior resolution. */
+static inline int ac4_metal_scene_verdict_hit(
+        int valid,int inputs_same,
+        uint64_t cached_gen,uint64_t gen){
+    return valid&&inputs_same&&cached_gen==gen; }
 /* phase397: eff pending-clear verdict cache. Tasked as
  * phase396; parallel phase396 scene-census landed
  * mid-inspection, waited/renumbered, none swept.

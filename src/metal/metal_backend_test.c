@@ -3328,6 +3328,13 @@ int main(void){
  assert(ac4_metal_cb_gen_hit(1,1,1,1,7,8,9,9)==0);
  assert(ac4_metal_cb_gen_hit(1,1,1,1,7,7,9,10)==0);
  assert(ac4_metal_cb_gen_hit(1,1,1,1,0,0,0,0)==1);
+ /* phase417 scene-census verdict cache: identical
+  * identity+res-gen replays verdict, else exact prior */
+ assert(ac4_metal_scene_verdict_hit(1,1,9,9)==1);
+ assert(ac4_metal_scene_verdict_hit(0,1,9,9)==0);
+ assert(ac4_metal_scene_verdict_hit(1,0,9,9)==0);
+ assert(ac4_metal_scene_verdict_hit(1,1,9,10)==0);
+ assert(ac4_metal_scene_verdict_hit(1,1,0,0)==1);
  /* phase409 PSO-plan generation shortcut */
  assert(ac4_metal_pso_gen_hit(1,1,1,1,7,7)==1);
  assert(ac4_metal_pso_gen_hit(0,1,1,1,7,7)==0);

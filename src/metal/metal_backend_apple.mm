@@ -600,6 +600,17 @@ struct Global {
     uint64_t cb_gen_ctx_uid = 0, cb_gen_input_gen = 0,
              cb_gen_ring_gen = 0;
     uint32_t cb_plan_mask[2] = {};
+    /* phase417: last scene-census verdict (see header).
+     * Not encoder-bound; replay = scene_state nocopy/
+     * miss deltas a repeat of the fill would produce. */
+    Ac4MetalHandle scene_verdict_h[3] = {};
+    Ac4MetalHandle scene_verdict_res_h[3] = {};
+    const void *scene_verdict_res[3] = {};
+    int scene_verdict_cull = 0, scene_verdict_depth = 0;
+    bool scene_verdict_blend_on = false;
+    uint64_t scene_verdict_replay[2] = {};
+    uint64_t scene_verdict_gen = 0;
+    bool scene_verdict_valid = false;
     /* phase383: last fixed-state block snapshot (live
      * encoder, cleared end_encoders). replay = census
      * deltas a repeat of the fill would produce. */
@@ -5604,6 +5615,39 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
     case 3: G.stats.inst_big++; break;
     default: break;
     }
+    /* phase417: identical raster/depth/blend identity
+     * + res_gen = identical cull/depth/blend verdicts
+     * (see header); hit replays verdict + scene_state
+     * census delta, miss exact prior below. */
+    { bool sv_same = G.scene_verdict_valid &&
+          G.scene_verdict_h[0] == c.raster &&
+          G.scene_verdict_h[1] == c.depth &&
+          G.scene_verdict_h[2] == c.blend &&
+          G.scene_verdict_res_h[0] == c.raster_res_h &&
+          G.scene_verdict_res_h[1] == c.depth_res_h &&
+          G.scene_verdict_res_h[2] == c.blend_res_h &&
+          G.scene_verdict_res[0] ==
+              (const void*)c.raster_res.get() &&
+          G.scene_verdict_res[1] ==
+              (const void*)c.depth_res.get() &&
+          G.scene_verdict_res[2] ==
+              (const void*)c.blend_res.get();
+      int sv_cull, sv_depth; bool sv_blend_on;
+      if (ac4_metal_scene_verdict_hit(
+              G.scene_verdict_valid, sv_same,
+              G.scene_verdict_gen, G.res_gen)) {
+          G.stats.scene_verdict_skip++;
+          G.stats.scene_state_nocopy +=
+              G.scene_verdict_replay[0];
+          G.stats.scene_state_miss +=
+              G.scene_verdict_replay[1];
+          sv_cull = G.scene_verdict_cull;
+          sv_depth = G.scene_verdict_depth;
+          sv_blend_on = G.scene_verdict_blend_on;
+      } else {
+          G.stats.scene_verdict_miss++;
+          uint64_t sv_nc0 = G.stats.scene_state_nocopy;
+          uint64_t sv_mi0 = G.stats.scene_state_miss;
     /* Direct slot reads: cached_res would inflate the
      * round14 res_cache_hits counter three times per draw.
      * phase396: matching cached handle reads the Res in
@@ -5620,13 +5664,8 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
         raster_store = find_res(c.raster);
         raster = raster_store.get();
     }
-    switch (ac4_metal_cull_bucket(raster ? raster->raster.cull
-                                         : 3)) {
-    case 0: G.stats.cull_none_draws++; break;
-    case 1: G.stats.cull_front_draws++; break;
-    case 2: G.stats.cull_back_draws++; break;
-    default: break;
-    }
+    sv_cull = ac4_metal_cull_bucket(raster
+        ? raster->raster.cull : 3);
     const Res *depth; /* phase396 no-copy, see above */
     if (ac4_metal_scene_state_cached(c.depth_res_h,
                                      c.depth)) {
@@ -5641,11 +5680,7 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
     if (depth && depth->words.size() > 1) {
         den = depth->words[0]; dwr = depth->words[1];
     }
-    switch (ac4_metal_depth_class(den, dwr)) {
-    case 1: G.stats.depth_nowrite_draws++; break;
-    case 2: G.stats.depth_off_draws++; break;
-    default: break;
-    }
+    sv_depth = ac4_metal_depth_class(den, dwr);
     const Res *blend; /* phase396 no-copy, see above */
     if (ac4_metal_scene_state_cached(c.blend_res_h,
                                      c.blend)) {
@@ -5656,8 +5691,42 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
         blend_store = find_res(c.blend);
         blend = blend_store.get();
     }
-    if (blend && blend->blend.rt[0].enable)
-        G.stats.blend_on_draws++;
+    sv_blend_on = blend && blend->blend.rt[0].enable;
+          G.scene_verdict_h[0] = c.raster;
+          G.scene_verdict_h[1] = c.depth;
+          G.scene_verdict_h[2] = c.blend;
+          G.scene_verdict_res_h[0] = c.raster_res_h;
+          G.scene_verdict_res_h[1] = c.depth_res_h;
+          G.scene_verdict_res_h[2] = c.blend_res_h;
+          G.scene_verdict_res[0] =
+              (const void*)c.raster_res.get();
+          G.scene_verdict_res[1] =
+              (const void*)c.depth_res.get();
+          G.scene_verdict_res[2] =
+              (const void*)c.blend_res.get();
+          G.scene_verdict_cull = sv_cull;
+          G.scene_verdict_depth = sv_depth;
+          G.scene_verdict_blend_on = sv_blend_on;
+          G.scene_verdict_replay[0] =
+              G.stats.scene_state_nocopy - sv_nc0;
+          G.scene_verdict_replay[1] =
+              G.stats.scene_state_miss - sv_mi0;
+          G.scene_verdict_gen = G.res_gen;
+          G.scene_verdict_valid = true;
+      }
+      switch (sv_cull) {
+      case 0: G.stats.cull_none_draws++; break;
+      case 1: G.stats.cull_front_draws++; break;
+      case 2: G.stats.cull_back_draws++; break;
+      default: break;
+      }
+      switch (sv_depth) {
+      case 1: G.stats.depth_nowrite_draws++; break;
+      case 2: G.stats.depth_off_draws++; break;
+      default: break;
+      }
+      if (sv_blend_on) G.stats.blend_on_draws++;
+    }
     if (psh && idx) { /* phase104 per-PS drawn indices */
         /* Phase378: cached node pointer in the shader Res
          * (was unordered_map operator[] hash find on every
@@ -9015,6 +9084,7 @@ void ac4_metal_shutdown(void) {
     G.vbmin_plan_valid = false; /* phase395 */
     G.eff_clr_valid = false; /* phase397 */
     G.hz_valid = false; /* phase401 */
+    G.scene_verdict_valid = false; /* phase417 */
     for (int i = 0; i < 14; i++)
         G.cs_plan_cb_buf[i] = G.cs_plan_cb_note[i] = nil;
     for (int i = 0; i < 31; i++)
