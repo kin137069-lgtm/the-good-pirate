@@ -3933,18 +3933,28 @@ bool pass_matches(const EffRT &e) { /* round3 hoist */
 id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         const EffRT &eff) { /* round3 hoist */
     auto &st504 = G.stats; /* phase504 */
+    auto &renc539 = G.renc; /* phase539 */
+    auto &pddc539 = G.pass_depth_dc;
+    auto &cld539 = G.clear_dsv;
+    auto &phs539 = G.pass_has_stencil;
+    auto &psu539 = G.pass_stencil_used;
+    auto &psdc539 = G.pass_stencil_dc;
+    auto &clr539 = G.clear_rtv;
+    if (ac4_metal_rencpasshot_local_nocopy(eff.nrtv != 0))
+        st504.rencpasshot_local_nocopy++;
+    else st504.rencpasshot_local_miss++;
     if (ac4_metal_renderenc_local_nocopy(eff.nrtv != 0))
         st504.renderenc_local_nocopy++;
     else st504.renderenc_local_miss++;
     /* 0.95: deferred in-pass clear must restart so LoadClear
      * consumption applies it; reused encoder would drop it. */
     if (pass_matches(eff) && !eff_has_pending_clear(eff))
-        return G.renc;
+        return renc539;
     maybe_commit_segment(); /* 0.97: commit tail at pass boundary;
         commit_cb ends encoders, pass state below re-created */
-    if (G.renc && eff_has_pending_clear(eff))
+    if (renc539 && eff_has_pending_clear(eff))
         st504.clear_coalesced++;
-    if (G.renc) st504.pass_break_rt++; /* round2 */
+    if (renc539) st504.pass_break_rt++; /* round2 */
     end_encoders();
     id<MTLCommandBuffer> cb = ensure_cb(); if (!cb) return nil;
     MTLRenderPassDescriptor *pd = pass_desc_template(); /* 0.93 reuse */
@@ -4011,9 +4021,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
       dc_stencil448 = dv.stencil;
       dc_depth448 = dv.depth;
     }
-    G.pass_has_stencil = G.pass_stencil_used =
-        G.pass_stencil_dc = false; /* 1.00 */
-    G.pass_depth_used = G.pass_depth_dc = false; /* phase356 */
+    phs539 = psu539 =
+        psdc539 = false; /* 1.00 */
+    G.pass_depth_used = pddc539 = false; /* phase356 */
     id<MTLTexture> attached[8] = {}; id<MTLTexture> attached_ds = nil; /* 0.96 */
     MTLLoadAction attached_la[8] = {}; /* phase415 */
     uint32_t ncolor = 0; bool any_load = false; /* round4 */
@@ -4049,14 +4059,14 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             else st504.clear_key_miss++;
             clr_key448 = clear_key_of_res(eff.rtv[i], rr448);
         } else clr_key448 = clear_key_of(eff.rtv[i]);
-        auto cl = G.clear_rtv.find(clr_key448); /* round8 */
-        if (cl != G.clear_rtv.end()) {
+        auto cl = clr539.find(clr_key448); /* round8 */
+        if (cl != clr539.end()) {
             att.loadAction = MTLLoadActionClear;
             attached_la[i] = att.loadAction;
             att.clearColor = MTLClearColorMake(cl->second[0], cl->second[1],
                                                cl->second[2], cl->second[3]);
             any_clear = true; /* round13 */
-            G.clear_rtv.erase(cl); G.clear_gen++;
+            clr539.erase(cl); G.clear_gen++;
             st504.attach_bytes -= (uint64_t)tw450 * th450 *
                 bpp450;
         } else if (dc_apply) { /* 0.99 learned DontCare */
@@ -4126,10 +4136,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             /* Phase 69: pipeline declares stencil format whenever
              * ds is D32F_S8, so the pass must attach stencil every
              * time, not only on a pending clear (mismatch class). */
-            G.pass_has_stencil = is_stencil_fmt(
+            phs539 = is_stencil_fmt(
                 fmt450);
-            G.pass_stencil_used = false;
-            G.pass_stencil_dc = false;
+            psu539 = false;
+            psdc539 = false;
             uint64_t dsv_key448; /* phase448 once */
             bool dsv_res448 = false;
             if (c.rt_res_h[8] == eff.dsv) {
@@ -4145,8 +4155,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                  * clear_key_of counted nocopy iff Res
                  * found; unknown here, replayed below
                  * as nocopy only on slot path */ }
-            auto cl448 = G.clear_dsv.find(dsv_key448);
-            if (G.pass_has_stencil) {
+            auto cl448 = cld539.find(dsv_key448);
+            if (phs539) {
                 sa456.texture = t;
                 sa456.storeAction = MTLStoreActionStore;
                 sa456.loadAction = MTLLoadActionLoad;
@@ -4161,16 +4171,16 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                         st504.clear_key_nocopy++;
                     else st504.clear_key_miss++;
                 }
-                bool st_clear = cl448 != G.clear_dsv.end() &&
+                bool st_clear = cl448 != cld539.end() &&
                     ((uint32_t)cl448->second[2] & 2);
-                if (st_clear) G.pass_stencil_used = true;
+                if (st_clear) psu539 = true;
                 if (!st_clear && tsc450 == 1 &&
                     dc_stencil448) { /* phase448 */
                     sa456.loadAction =
                         MTLLoadActionDontCare;
                     sa456.storeAction =
                         MTLStoreActionDontCare;
-                    G.pass_stencil_dc = true;
+                    psdc539 = true;
                     uint64_t sb = (uint64_t)tw450 * th450;
                     st504.stencil_dc_passes++;
                     st504.stencil_dc_bytes += sb;
@@ -4187,12 +4197,12 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
              * itself is kept exactly; only attachment
              * traffic is cut. */
             auto cl = cl448; /* phase448 single find */
-            bool depth_clear = cl != G.clear_dsv.end() &&
+            bool depth_clear = cl != cld539.end() &&
                 ((uint32_t)cl->second[2] & 1);
             if (depth_clear) G.pass_depth_used = true;
             if (!depth_clear && tsc450 == 1 &&
                 dc_depth448) { /* phase448 */
-                G.pass_depth_dc = true;
+                pddc539 = true;
                 uint64_t sb = (uint64_t)tw450 * th450 *
                     bpp450;
                 st504.depth_dc_passes++;
@@ -4202,7 +4212,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 st504.attach_store_bytes -=
                     std::min(st504.attach_store_bytes, sb);
             }
-            if (cl != G.clear_dsv.end()) {
+            if (cl != cld539.end()) {
                 /* Round2: respect D3D11_CLEAR_DEPTH=1/STENCIL=2;
                  * depth-only clear must not clear stencil. */
                 uint32_t cflags = (uint32_t)cl->second[2];
@@ -4213,7 +4223,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     st504.attach_bytes -= (uint64_t)tw450 *
                         th450 *
                         bpp450;
-                } else if (G.pass_depth_dc) { /* phase356 */
+                } else if (pddc539) { /* phase356 */
                     da456.loadAction =
                         MTLLoadActionDontCare;
                 } else { da456.loadAction =
@@ -4227,8 +4237,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     sa456.loadAction = MTLLoadActionClear;
                     sa456.clearStencil = (uint32_t)cl->second[1];
                 }
-                G.clear_dsv.erase(cl); G.clear_gen++;
-            } else if (G.pass_depth_dc) { /* phase356 */
+                cld539.erase(cl); G.clear_gen++;
+            } else if (pddc539) { /* phase356 */
                 da456.loadAction =
                     MTLLoadActionDontCare;
             } else { da456.loadAction =
@@ -4237,7 +4247,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     bpp450;
                 st504.attach_load_bytes += (uint64_t)tw450 *
                     th450 * bpp450; }
-            if (G.pass_depth_dc) { /* phase356 */
+            if (pddc539) { /* phase356 */
                 da456.storeAction =
                     MTLStoreActionDontCare;
                 /* Still evaluate prior pending write exactly;
@@ -4263,7 +4273,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         }
     }
     if (!any) return nil;
-    @try { G.renc = [cb renderCommandEncoderWithDescriptor:pd]; } @catch(NSException*e){ fprintf(stderr,"[metal] render encoder exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
+    @try { renc539 = [cb renderCommandEncoderWithDescriptor:pd]; } @catch(NSException*e){ fprintf(stderr,"[metal] render encoder exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
     st504.render_passes++; G.seg_passes++; /* phase86/0.97 */
     if (any_load) st504.load_action_passes++; /* round4 */
     if (ncolor > 1) st504.mrt_passes++;
@@ -4304,7 +4314,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         G.pass_tex[i] = eff.tex[i]; } /* phase364 */
     G.pass_ds_tex = eff.ds_tex;
     (void)attached; (void)attached_ds;
-    return G.renc;
+    return renc539;
 }
 /* Phase 71: resolve a CB's ring slice at draw/dispatch encode
  * time, not at SetConstantBuffers time. The guest updates CB
