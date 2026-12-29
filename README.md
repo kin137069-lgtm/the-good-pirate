@@ -1482,3 +1482,6 @@ HARDER batch, NO IPA: resolve/genmips/clear-uav + ring need fix locals, counter 
 
 ## Phase 486 local status (2026-12-29)
 HARDER batch, NO IPA: bind-cache/ring-bind locals, counter bindcachenc part2e. No pass removed/merged/skipped, phase229/368-485 guarded, host PASS, storage ~93.76GB/100GB, phone unproven. See build/boot/phase486_local.md.
+
+## Phase 487 local status (2026-12-29)
+HARDER batch, NO IPA: srv/cb bind-loop locals, counter srvbindnc part2e. No pass removed/merged/skipped, phase229/368-486 guarded, host PASS, storage ~93.76GB/100GB, phone unproven. See build/boot/phase487_local.md.

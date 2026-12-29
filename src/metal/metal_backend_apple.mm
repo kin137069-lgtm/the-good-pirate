@@ -4326,24 +4326,32 @@ void bind_cb(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex,
      * binds placeholder (phase59 fault guard). */
     /* 0.93 bind plan: iterate declared slots only (prebuilt
      * mask from shader signature), not a 14-slot scan/draw. */
+    /* phase487: placeholder + cb row locals once per
+     * bind_cb (was G.placeholder_buf re-read 3x/slot). */
+    auto &st487 = G.stats;
+    if (ac4_metal_srvbind_local_nocopy(sh != nullptr))
+        st487.srvbind_local_nocopy++;
+    else st487.srvbind_local_miss++;
+    id<MTLBuffer> ph_buf487 = G.placeholder_buf;
+    const CbBind *cb_row487 = c.cb[stage];
     uint32_t cb_mask = (sh && sh->slots_parsed)
         ? (sh->slot_buf_mask & 0x3fffu) : 0x3fffu;
     while (cb_mask) {
         int slot = __builtin_ctz(cb_mask);
         cb_mask &= cb_mask - 1;
-        const CbBind &b = c.cb[stage][slot];
-        if (!b.h) { if (G.placeholder_buf)
-            bc_set_buf(enc, vertex, G.placeholder_buf, 0, (NSUInteger)slot);
+        const CbBind &b = cb_row487[slot];
+        if (!b.h) { if (ph_buf487)
+            bc_set_buf(enc, vertex, ph_buf487, 0, (NSUInteger)slot);
             continue; }
         NSUInteger off = 0;
         id<MTLBuffer> buf = cb_latest(b, &off);
         if (!buf) { /* 0.96: nil-fetch fault class, placeholder */
-            if (G.placeholder_buf)
-                bc_set_buf(enc, vertex, G.placeholder_buf, 0,
+            if (ph_buf487)
+                bc_set_buf(enc, vertex, ph_buf487, 0,
                            (NSUInteger)slot);
             continue; }
         if (off + 16 > buf.length) { logf_throttled("cb offset oob placeholder",slot,(uint32_t)off);
-            if (G.placeholder_buf) bc_set_buf(enc, vertex, G.placeholder_buf, 0, (NSUInteger)slot);
+            if (ph_buf487) bc_set_buf(enc, vertex, ph_buf487, 0, (NSUInteger)slot);
             continue; }
         bc_set_buf(enc, vertex, buf, off, (NSUInteger)slot);
     }
@@ -4694,21 +4702,31 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
      * prior encoder state there cannot fault. Unparsed shader
      * keeps exact prior full scan. */
     bool parsed = sh && sh->slots_parsed;
+    /* phase487: masks/placeholders locals once (were
+     * sh->slot_*_mask + G.placeholder_* per slot). */
+    uint32_t tex_mask487 = parsed ? sh->slot_tex_mask : 0;
+    uint32_t buf_mask487 = parsed ? sh->slot_buf_mask : 0;
+    uint32_t samp_mask487 = parsed ? sh->slot_samp_mask : 0;
+    bool sh_ph487 = sh && sh->placeholder;
+    id<MTLTexture> ph_tex487 = G.placeholder_tex;
+    id<MTLBuffer> ph_buf487 = G.placeholder_buf;
+    id<MTLSamplerState> ph_cmp487 = G.placeholder_cmp_sampler;
+    id<MTLSamplerState> def_samp487 = G.default_sampler;
     const uint32_t *cmask = ensure_class_masks(sh); /* phase376 */
     /* 0.93 bind plan: declared-slot iteration only. */
     /* 0.95: tex bits 16-30 are PS UAVs, owned by the UAV loop
      * below; leaking them here bound placeholder then real UAV
      * every draw and inflated ph_srv ~12k/frame. */
     uint32_t srv_mask = parsed
-        ? ((sh->slot_tex_mask & 0xffffu) |
-           ((sh->slot_buf_mask >> 16) & 0x7fffu)) & 0x7fffffffu
+        ? ((tex_mask487 & 0xffffu) |
+           ((buf_mask487 >> 16) & 0x7fffu)) & 0x7fffffffu
         : 0x7fffffffu;
     while (srv_mask) {
         int slot = __builtin_ctz(srv_mask);
         srv_mask &= srv_mask - 1;
-        bool want_tex = !parsed || (sh->slot_tex_mask & (1u << slot));
+        bool want_tex = !parsed || (tex_mask487 & (1u << slot));
         bool want_buf = slot < 15 &&
-            (!parsed || (sh->slot_buf_mask & (1u << (16 + slot))));
+            (!parsed || (buf_mask487 & (1u << (16 + slot))));
         id<MTLTexture> t; id<MTLBuffer> b; NSUInteger boff;
         srv_tex_buf(c, stage, slot, want_buf, t, b, boff);
         /* phase366: cached Res+owner, zero finds on hit */
@@ -4716,7 +4734,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
             /* 0.97: wrong-class guest tex would be overwritten by
              * class placeholder loop; skip guest bind, same final. */
             bool wrong_class = false;
-            if (t && sh && !sh->placeholder) {
+            if (t && sh && !sh_ph487) {
                 /* phase453: properties once (see header) */
                 if (ac4_metal_cls_prop_local_nocopy(1))
                     G.stats.cls_prop_local_nocopy++;
@@ -4746,11 +4764,11 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
             if (t && !wrong_class) {
                 note_tex_read(t); /* 1.00 store-dc */
                 bc_set_tex(enc, vertex, t, (NSUInteger)slot);
-            } else if (G.placeholder_tex && !class_tex_owned(sh, slot)) {
+            } else if (ph_tex487 && !class_tex_owned(sh, slot)) {
                 /* 1.00: ph_srv was counted per draw even on
                  * bc-cache hits (3.28M); count actual encodes,
                  * hits separately. Final state identical. */
-                if (bc_set_tex(enc, vertex, G.placeholder_tex,
+                if (bc_set_tex(enc, vertex, ph_tex487,
                                (NSUInteger)slot))
                     G.stats.placeholder_srv_binds++;
                 else G.stats.ph_srv_cache_hits++;
@@ -4759,23 +4777,23 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
         if (want_buf) {
             if (b) bc_set_buf(enc, vertex, b, boff,
                               (NSUInteger)(16 + slot));
-            else if (G.placeholder_buf)
-                bc_set_buf(enc, vertex, G.placeholder_buf, 0,
+            else if (ph_buf487)
+                bc_set_buf(enc, vertex, ph_buf487, 0,
                            (NSUInteger)(16 + slot));
         }
     }
-    uint32_t samp_mask = parsed ? (sh->slot_samp_mask & 0xffffu)
+    uint32_t samp_mask = parsed ? (samp_mask487 & 0xffffu)
                                 : 0xffffu;
     while (samp_mask) {
         int slot = __builtin_ctz(samp_mask);
         samp_mask &= samp_mask - 1;
         const ResPtr &s = sampler_res_of(c, stage, slot); /* 365/412 */
-        bool cmp_owned = sh && !sh->placeholder &&
+        bool cmp_owned = sh && !sh_ph487 &&
             ac4_metal_class_mask_has(cmask[1], slot) &&
-            G.placeholder_cmp_sampler &&
+            ph_cmp487 &&
             !(s && s->sampler_state && s->sampler_comparison);
         if (cmp_owned) continue; /* 0.96 class loop binds it */
-        id<MTLSamplerState> ss = (s && s->sampler_state) ? s->sampler_state : G.default_sampler;
+        id<MTLSamplerState> ss = (s && s->sampler_state) ? s->sampler_state : def_samp487;
         if (!ss) continue;
         bc_set_samp(enc, vertex, ss, (NSUInteger)slot);
     }

@@ -2826,3 +2826,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 486 local (2026-12-29) - HARDER bind-cache/ring-bind locals, NO IPA
 - note_ring_bind ring/touched/ovf/commit/presents/stats locals per bind, identical verdicts/order -> locals once, identical verdicts/order, counter bindcachenc part2e 96->98. No pass removed/merged/skipped, phase229/368-485 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, storage ~93.76GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase486_local.md.
+
+## Phase 487 local (2026-12-29) - HARDER srv/cb bind-loop locals, NO IPA
+- bind_cb G.placeholder_buf 3x/slot + cb row, bind_srv_sampler sh slot masks/G placeholders/default sampler per slot -> locals once, identical verdicts/order, counter srvbindnc part2e 98->100. No pass removed/merged/skipped, phase229/368-486 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, storage ~93.76GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase487_local.md.
