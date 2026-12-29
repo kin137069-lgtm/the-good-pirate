@@ -3078,3 +3078,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 568 local (2026-12-29) - HARDER init + shutdown remaining cfg/res/plan hot locals, NO IPA
 - ac4_metal_init/ac4_metal_shutdown per init/shutdown remaining G.* x89 re-walks -> local g568 ref once per fn, handler lines excluded where present. Identical verdicts/order, counter initshuthot part2g 118->120. No pass removed/merged/skipped, phase229/368-567 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase568_local.md.
+
+## Phase 569 local (2026-12-29) - HARDER note-ring-bind + bc-set buf/tex/samp remaining bind hot locals, NO IPA
+- note_ring_bind/bc_set_buf/bc_set_tex/bc_set_samp per bind remaining G.* x19 re-walks -> local g569 ref once per fn, handler lines excluded where present. Identical verdicts/order, counter ringbind2hot part2g 120->122. No pass removed/merged/skipped, phase229/368-568 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase569_local.md.

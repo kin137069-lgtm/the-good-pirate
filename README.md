@@ -1734,3 +1734,6 @@ HARDER batch, NO IPA: res/ctx lookup + clear-key/any-clear remaining hot locals,
 
 ## Phase 568 local status (2026-12-29)
 HARDER batch, NO IPA: init + shutdown remaining cfg/res/plan hot locals, counter initshuthot part2g. No pass removed/merged/skipped, phase229/368-567 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase568_local.md.
+
+## Phase 569 local status (2026-12-29)
+HARDER batch, NO IPA: note-ring-bind + bc-set buf/tex/samp remaining bind hot locals, counter ringbind2hot part2g. No pass removed/merged/skipped, phase229/368-568 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase569_local.md.

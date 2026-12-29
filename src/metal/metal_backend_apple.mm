@@ -4597,17 +4597,19 @@ void bc_reset_if_needed() {
  * bc-cache hit path must mark too, the draw still reads
  * the slice in this CB. */
 void note_ring_bind(id<MTLBuffer> buf) {
-    auto &st486 = G.stats; /* phase486 */
+    auto &g569 = G; /* phase569: refs once */
+    if (ac4_metal_ringbind2hot_local_nocopy(buf != nil)) g569.stats.ringbind2hot_local_nocopy++; else g569.stats.ringbind2hot_local_miss++;
+    auto &st486 = g569.stats; /* phase486 */
     if (ac4_metal_bindcache_local_nocopy(buf != nil))
         st486.bindcache_local_nocopy++;
     else st486.bindcache_local_miss++;
     if (!buf) return;
-    auto *ring486 = G.ring;
+    auto *ring486 = g569.ring;
     for (int i = 0; i < 3; i++) if (buf == ring486[i]) {
-        uint32_t before = G.ring_touched_mask;
+        uint32_t before = g569.ring_touched_mask;
         uint32_t after486 =
             ac4_metal_ring_touch_mask(before, i);
-        G.ring_touched_mask = after486;
+        g569.ring_touched_mask = after486;
         st486.ring_bind_touches++;
         if (after486 != before)
             st486.ring_bind_seg_new++;
@@ -4624,10 +4626,10 @@ void note_ring_bind(id<MTLBuffer> buf) {
      * mutation below identical; miss scans exact prior
      * and fills. Positive hit re-verifies chunk identity. */
     uintptr_t bp = (uintptr_t)(__bridge void *)buf;
-    auto &ce = G.ovf_bind_cache[ac4_metal_ovf_bind_slot(bp)];
-    auto &chunks486 = G.ovf_chunks;
-    uint64_t mgen486 = G.ovf_membership_gen;
-    uint64_t csn486 = G.commit_seq_next;
+    auto &ce = g569.ovf_bind_cache[ac4_metal_ovf_bind_slot(bp)];
+    auto &chunks486 = g569.ovf_chunks;
+    uint64_t mgen486 = g569.ovf_membership_gen;
+    uint64_t csn486 = g569.commit_seq_next;
     if (ac4_metal_ovf_bind_hit(ce.ptr, ce.gen, bp, mgen486)) {
         if (ce.idx < 0) { st486.ovf_bind_cache_hits++; return; }
         if ((size_t)ce.idx < chunks486.size() &&
@@ -4663,11 +4665,13 @@ void note_ring_bind(id<MTLBuffer> buf) {
 }
 void bc_set_buf(id<MTLRenderCommandEncoder> enc, bool vertex,
                 id<MTLBuffer> buf, NSUInteger off, NSUInteger idx) {
+    auto &g569 = G; /* phase569: refs once */
+    if (ac4_metal_ringbind2hot_local_nocopy(buf != nil)) g569.stats.ringbind2hot_local_nocopy++; else g569.stats.ringbind2hot_local_miss++;
     note_ring_bind(buf); /* phase102 */
     bc_reset_if_needed();
-    id<MTLBuffer> __strong *slot = vertex ? &G.bc_vbuf[idx] : &G.bc_fbuf[idx];
-    NSUInteger *soff = vertex ? &G.bc_vbuf_off[idx] : &G.bc_fbuf_off[idx];
-    auto &st492 = G.stats; /* phase492 */
+    id<MTLBuffer> __strong *slot = vertex ? &g569.bc_vbuf[idx] : &g569.bc_fbuf[idx];
+    NSUInteger *soff = vertex ? &g569.bc_vbuf_off[idx] : &g569.bc_fbuf_off[idx];
+    auto &st492 = g569.stats; /* phase492 */
     if (*slot == buf && *soff == off) {
         st492.red_bind_buf++; return; } /* round13 */
     *slot = buf; *soff = off; st492.bind_api_calls++;
@@ -4677,9 +4681,11 @@ void bc_set_buf(id<MTLRenderCommandEncoder> enc, bool vertex,
 }
 bool bc_set_tex(id<MTLRenderCommandEncoder> enc, bool vertex,
                 id<MTLTexture> tex, NSUInteger idx) {
+    auto &g569 = G; /* phase569: refs once */
+    if (ac4_metal_ringbind2hot_local_nocopy(tex != nil)) g569.stats.ringbind2hot_local_nocopy++; else g569.stats.ringbind2hot_local_miss++;
     bc_reset_if_needed();
-    id<MTLTexture> __strong *slot = vertex ? &G.bc_vtex[idx] : &G.bc_ftex[idx];
-    auto &st492 = G.stats; /* phase492 */
+    id<MTLTexture> __strong *slot = vertex ? &g569.bc_vtex[idx] : &g569.bc_ftex[idx];
+    auto &st492 = g569.stats; /* phase492 */
     if (*slot == tex) { st492.red_bind_tex++; return false; }
     *slot = tex; st492.bind_api_calls++;
     st492.bind_tex_calls++; /* phase231 */
@@ -4689,9 +4695,11 @@ bool bc_set_tex(id<MTLRenderCommandEncoder> enc, bool vertex,
 }
 void bc_set_samp(id<MTLRenderCommandEncoder> enc, bool vertex,
                  id<MTLSamplerState> ss, NSUInteger idx) {
+    auto &g569 = G; /* phase569: refs once */
+    if (ac4_metal_ringbind2hot_local_nocopy(ss != nil)) g569.stats.ringbind2hot_local_nocopy++; else g569.stats.ringbind2hot_local_miss++;
     bc_reset_if_needed();
-    id<MTLSamplerState> __strong *slot = vertex ? &G.bc_vsamp[idx] : &G.bc_fsamp[idx];
-    auto &st492 = G.stats; /* phase492 */
+    id<MTLSamplerState> __strong *slot = vertex ? &g569.bc_vsamp[idx] : &g569.bc_fsamp[idx];
+    auto &st492 = g569.stats; /* phase492 */
     if (*slot == ss) { st492.red_bind_samp++; return; }
     *slot = ss; st492.bind_api_calls++;
     st492.bind_samp_calls++; /* phase231 */

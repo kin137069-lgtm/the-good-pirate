@@ -1967,6 +1967,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                /* phase568: initshuthot locals */
                                                               uint64_t initshuthot_local_nocopy,
                                                                        initshuthot_local_miss;
+                /* phase569: ringbind2hot locals */
+                                                              uint64_t ringbind2hot_local_nocopy,
+                                                                       ringbind2hot_local_miss;
                 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7314,6 +7317,11 @@ static inline int ac4_metal_reslookuphot_local_nocopy(
 /* phase568 HARDER init + shutdown remaining cfg/res/plan hot locals: G.* re-walks -> local refs once per fn.
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_initshuthot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase569 HARDER note-ring-bind + bc-set buf/tex/samp remaining bind hot locals: G.* re-walks -> local refs once per fn.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_ringbind2hot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
