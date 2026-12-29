@@ -1592,6 +1592,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase444: clear tex+key 1-resolve */
                  uint64_t clear_res_nocopy,
                           clear_res_miss;
+                 /* phase446: miss-path raw batch */
+                 uint64_t miss_raw_nocopy,
+                          miss_raw_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6099,6 +6102,29 @@ static inline int ac4_metal_upd_res_nocopy(
  * exact per level/call. Fallback-swapchain RTV
  * keeps exact prior clear_key_of(new handle). */
 static inline int ac4_metal_clear_res_nocopy(
+        int has_res){
+    return has_res != 0; }
+/* phase446 HARDER batch: every remaining draw/
+ * dispatch miss-path ResPtr store copy in one
+ * phase. cached_res returned the slot ResPtr by
+ * value (atomic pair + store copy-assign + temp
+ * dtor) at its 7 miss callers (fx depth/raster,
+ * PSO layout/blend, VS/PS/CS shader); it now
+ * returns the slot by const& and callers point
+ * at the slot, identical identity (slot held by
+ * ctx under g_mu, refilled only on handle change
+ * at those same entry sites, never mid-use).
+ * The 13 find_res miss stores (dc-sig PS,
+ * cb_latest, VB-plan layout x2, pass-first
+ * raster/blend/PS/depth, scene raster/depth/
+ * blend, fetch-guard layout, IB-span owner via
+ * buf_of) copied ResPtr only to read fields
+ * in-call under g_mu; find_res_raw / raw view
+ * walk gives identical Res, null exact, IB
+ * res_raw owner census replayed per walk level.
+ * Per-site counters unchanged; miss_raw counts
+ * each converted raw read. */
+static inline int ac4_metal_miss_raw_nocopy(
         int has_res){
     return has_res != 0; }
 static inline int ac4_metal_pso_gen_hit(

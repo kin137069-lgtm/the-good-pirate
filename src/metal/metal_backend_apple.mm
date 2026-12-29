@@ -1066,8 +1066,8 @@ void note_res_replace(Ac4MetalHandle h, const ResPtr &nw) {
 /* Round14: handle-checked Res cache slot. Release clears
  * matching slots in every ctx, so a reused handle value
  * can never resolve to the released resource. */
-ResPtr cached_res(ResPtr &slot, Ac4MetalHandle &slot_h,
-                  Ac4MetalHandle h) {
+const ResPtr &cached_res(ResPtr &slot, /* phase446 */
+        Ac4MetalHandle &slot_h, Ac4MetalHandle h) {
     if (h && slot_h == h) { G.stats.res_cache_hits++; return slot; }
     slot = find_res(h); slot_h = h; return slot;
 }
@@ -3496,19 +3496,18 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
      * simply misses (Load, exact prior safe path). */
     { /* phase427: dc-sig PS Res no-copy (see header);
        * miss exact prior find_res held in a local. */
-      ResPtr psh229_store;
-      const ResPtr *psh229_p;
+      const Res *psh229; /* phase446 raw miss */
       if (ac4_metal_dc_sig_res_cached(
               c.shader_res_h[AC4_STAGE_PS],
               c.shader[AC4_STAGE_PS])) {
           G.stats.dc_sig_res_nocopy++;
-          psh229_p = &c.shader_res[AC4_STAGE_PS];
+          psh229 = c.shader_res[AC4_STAGE_PS].get();
       } else {
           G.stats.dc_sig_res_miss++;
-          psh229_store = find_res(c.shader[AC4_STAGE_PS]);
-          psh229_p = &psh229_store;
+          psh229 = find_res_raw(c.shader[AC4_STAGE_PS]);
+          if (ac4_metal_miss_raw_nocopy(psh229 != nullptr))
+              G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
       }
-      const ResPtr &psh229 = *psh229_p;
       dc_sig = ac4_metal_dc_sig_mix(dc_sig,
                    psh229 ? psh229->fnv : 0);
       dc_sig = ac4_metal_dc_sig_mix(dc_sig,
@@ -3796,16 +3795,16 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
 id<MTLBuffer> cb_latest(const CbBind &b, NSUInteger *off_out) {
     /* phase402: held Res read in place (see header);
      * miss exact prior find_res held in local. */
-    ResPtr r_store;
-    const Res *r;
+    const Res *r; /* phase446 raw miss */
     if (ac4_metal_cb_latest_cached(b.res != nullptr)) {
         G.stats.cb_latest_nocopy++;
         G.stats.res_cache_hits++;
         r = b.res.get();
     } else {
         G.stats.cb_latest_miss++;
-        r_store = find_res(b.h);
-        r = r_store.get();
+        r = find_res_raw(b.h);
+        if (ac4_metal_miss_raw_nocopy(r != nullptr))
+            G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
     }
     if (r && r->ring_valid && r->ring_buf) {
         if (!b.ring_valid || b.ring != r->ring_buf ||
@@ -4747,17 +4746,15 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           memcpy(fx_bc_sc, G.bc_sc, sizeof fx_bc_sc);
     /* phase423: depth Res no-copy (see header);
      * miss exact prior cached_res held in a local. */
-    ResPtr depth_store;
-    const ResPtr *depth_p;
+    const ResPtr *depth_p; /* phase446 slot */
     if (ac4_metal_fx_res_cached(c.depth_res_h, c.depth)) {
         G.stats.fx_res_nocopy++;
         G.stats.res_cache_hits++;
         depth_p = &c.depth_res;
     } else {
         G.stats.fx_res_nocopy_miss++;
-        depth_store = cached_res(c.depth_res,
+        depth_p = &cached_res(c.depth_res,
             c.depth_res_h, c.depth);
-        depth_p = &depth_store;
     }
     const ResPtr &depth = *depth_p;
     if (depth && depth->words.size() > 3 && depth->words[3])
@@ -4776,17 +4773,15 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         [enc setStencilReferenceValue:c.stencil_ref]; }
     else G.stats.red_blend_vp_sc++; /* round13 */
     /* phase423: raster Res no-copy, same as depth. */
-    ResPtr raster_store;
-    const ResPtr *raster_p;
+    const ResPtr *raster_p; /* phase446 slot */
     if (ac4_metal_fx_res_cached(c.raster_res_h, c.raster)) {
         G.stats.fx_res_nocopy++;
         G.stats.res_cache_hits++;
         raster_p = &c.raster_res;
     } else {
         G.stats.fx_res_nocopy_miss++;
-        raster_store = cached_res(c.raster_res,
+        raster_p = &cached_res(c.raster_res,
             c.raster_res_h, c.raster);
-        raster_p = &raster_store;
     }
     const ResPtr &raster = *raster_p;
     RasterParsed rp = raster ? raster->raster : RasterParsed{};
@@ -5331,16 +5326,16 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
     uint32_t used19 = 0;
     { /* phase380 snapshot compare (layout identity via
        * cached Res ptr; used-mask from its guard cache) */
-      ResPtr layout380_store;
-      Res *layout380;
+      Res *layout380; /* phase446 raw miss */
       if (ac4_metal_layout_state_cached(c.layout_res_h,
                                        c.layout)) {
           G.stats.layout_state_nocopy++;
           layout380 = c.layout_res.get();
       } else {
           G.stats.layout_state_miss++;
-          layout380_store = find_res(c.layout);
-          layout380 = layout380_store.get();
+          layout380 = find_res_raw(c.layout);
+          if (ac4_metal_miss_raw_nocopy(layout380 != nullptr))
+              G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
       }
       ensure_layout_guard_cache(layout380);
       uint32_t used380 = layout380
@@ -5397,16 +5392,16 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
        * left the previous draw's buffer bound in the
        * encoder (stale geometry); D3D reads 0. Bind the
        * zero placeholder for used slots with no valid VB. */
-      ResPtr layout19_store; /* phase399 no-copy */
-      Res *layout19;
+      Res *layout19; /* phase446 raw miss */
       if (ac4_metal_layout_state_cached(c.layout_res_h,
                                        c.layout)) {
           G.stats.layout_state_nocopy++;
           layout19 = c.layout_res.get();
       } else {
           G.stats.layout_state_miss++;
-          layout19_store = find_res(c.layout);
-          layout19 = layout19_store.get();
+          layout19 = find_res_raw(c.layout);
+          if (ac4_metal_miss_raw_nocopy(layout19 != nullptr))
+              G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
       }
       /* Phase374: used-mask cached in layout Res; the
        * phase122 clamp (slot>=16 -> 15) is in the fill. */
@@ -5577,8 +5572,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     key.vs_fnv = vs->fnv; key.ps_fnv = ps ? ps->fnv : 0;
     /* phase406: layout Res no-copy (see header);
      * miss exact prior cached_res held in a local. */
-    ResPtr layout_store;
-    const ResPtr *layout_p;
+    const ResPtr *layout_p; /* phase446 slot */
     if (ac4_metal_pso_res_cached(c.layout_res_h,
             c.layout)) {
         G.stats.pso_res_nocopy++;
@@ -5586,9 +5580,8 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         layout_p = &c.layout_res;
     } else {
         G.stats.pso_res_miss++;
-        layout_store = cached_res(c.layout_res,
+        layout_p = &cached_res(c.layout_res,
             c.layout_res_h, c.layout);
-        layout_p = &layout_store;
     }
     const ResPtr &layout = *layout_p;
     key.layout_fnv = layout ? layout->desc_fnv : 0;
@@ -5624,8 +5617,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         }
     }
     /* phase406: blend Res no-copy, same as layout. */
-    ResPtr blend_store;
-    const ResPtr *blend_p;
+    const ResPtr *blend_p; /* phase446 slot */
     if (ac4_metal_pso_res_cached(c.blend_res_h,
             c.blend)) {
         G.stats.pso_res_nocopy++;
@@ -5633,9 +5625,8 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         blend_p = &c.blend_res;
     } else {
         G.stats.pso_res_miss++;
-        blend_store = cached_res(c.blend_res,
+        blend_p = &cached_res(c.blend_res,
             c.blend_res_h, c.blend);
-        blend_p = &blend_store;
     }
     const ResPtr &blend = *blend_p;
     uint32_t words_hash = 0;
@@ -5785,63 +5776,62 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
          c.vp[0][3] == (float)G.pass_h);
     /* phase426: pass-first Res no-copy (see header);
      * miss exact prior find_res held in a local. */
-    ResPtr raster_store, bl_store, psh99_store, dp_store;
-    const ResPtr *raster_p;
+    const Res *raster; /* phase446 raw miss */
     if (ac4_metal_pass_first_res_cached(c.raster_res_h,
                                         c.raster)) {
         G.stats.pass_first_res_nocopy++;
-        raster_p = &c.raster_res;
+        raster = c.raster_res.get();
     } else {
         G.stats.pass_first_res_miss++;
-        raster_store = find_res(c.raster);
-        raster_p = &raster_store;
+        raster = find_res_raw(c.raster);
+        if (ac4_metal_miss_raw_nocopy(raster != nullptr))
+            G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
     }
-    const ResPtr &raster = *raster_p;
     bool scissor = raster && raster->raster.scissor;
     { /* 0.99 DontCare learn inputs (first draw only) */
-      const ResPtr *bl_p; /* phase426 no-copy */
+      const Res *bl; /* phase446 raw miss */
       if (ac4_metal_pass_first_res_cached(c.blend_res_h,
                                           c.blend)) {
           G.stats.pass_first_res_nocopy++;
-          bl_p = &c.blend_res;
+          bl = c.blend_res.get();
       } else {
           G.stats.pass_first_res_miss++;
-          bl_store = find_res(c.blend);
-          bl_p = &bl_store;
+          bl = find_res_raw(c.blend);
+          if (ac4_metal_miss_raw_nocopy(bl != nullptr))
+              G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
       }
-      const ResPtr &bl = *bl_p;
       bool boff = !c.blend || (bl && !bl->blend.alpha_to_coverage);
       if (boff && bl) for (uint32_t i = 0; i < G.pass_ncolor && i < 8; i++)
           if (bl->blend.rt[i].enable || bl->blend.rt[i].mask != 0xf)
               boff = false;
-      const ResPtr *psh99_p; /* phase426 no-copy */
+      const Res *psh99; /* phase446 raw miss */
       if (ac4_metal_pass_first_res_cached(
               c.shader_res_h[AC4_STAGE_PS],
               c.shader[AC4_STAGE_PS])) {
           G.stats.pass_first_res_nocopy++;
-          psh99_p = &c.shader_res[AC4_STAGE_PS];
+          psh99 = c.shader_res[AC4_STAGE_PS].get();
       } else {
           G.stats.pass_first_res_miss++;
-          psh99_store = find_res(c.shader[AC4_STAGE_PS]);
-          psh99_p = &psh99_store;
+          psh99 = find_res_raw(c.shader[AC4_STAGE_PS]);
+          if (ac4_metal_miss_raw_nocopy(psh99 != nullptr))
+              G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
       }
-      const ResPtr &psh99 = *psh99_p;
       if (psh99 && (psh99->class_flags & 0x10000u)) boff = false;
       G.pass_first_ps = psh99 ? psh99->fnv : 0;
       G.pass_first_blend_off = boff;
       bool doff = !G.pass_has_ds;
       if (!doff) {
-          const ResPtr *dp_p; /* phase426 no-copy */
+          const Res *dp; /* phase446 raw miss */
           if (ac4_metal_pass_first_res_cached(
                   c.depth_res_h, c.depth)) {
               G.stats.pass_first_res_nocopy++;
-              dp_p = &c.depth_res;
+              dp = c.depth_res.get();
           } else {
               G.stats.pass_first_res_miss++;
-              dp_store = find_res(c.depth);
-              dp_p = &dp_store;
+              dp = find_res_raw(c.depth);
+              if (ac4_metal_miss_raw_nocopy(dp != nullptr))
+                  G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
           }
-          const ResPtr &dp = *dp_p;
           if (dp && dp->words.size() > 3)
               doff = (!dp->words[0] || dp->words[2] == 8) &&
                      !dp->words[3];
@@ -5934,16 +5924,16 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
      * phase396: matching cached handle reads the Res in
      * place (no shared_ptr copy); mismatch exact prior
      * find_res held in the *_store local. */
-    ResPtr raster_store, depth_store, blend_store;
-    const Res *raster;
+    const Res *raster; /* phase446 raw miss */
     if (ac4_metal_scene_state_cached(c.raster_res_h,
                                      c.raster)) {
         G.stats.scene_state_nocopy++;
         raster = c.raster_res.get();
     } else {
         G.stats.scene_state_miss++;
-        raster_store = find_res(c.raster);
-        raster = raster_store.get();
+        raster = find_res_raw(c.raster);
+        if (ac4_metal_miss_raw_nocopy(raster != nullptr))
+            G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
     }
     sv_cull = ac4_metal_cull_bucket(raster
         ? raster->raster.cull : 3);
@@ -5954,8 +5944,9 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
         depth = c.depth_res.get();
     } else {
         G.stats.scene_state_miss++;
-        depth_store = find_res(c.depth);
-        depth = depth_store.get();
+        depth = find_res_raw(c.depth);
+        if (ac4_metal_miss_raw_nocopy(depth != nullptr))
+            G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
     }
     uint32_t den = 1, dwr = 1; /* D3D11 defaults */
     if (depth && depth->words.size() > 1) {
@@ -5969,8 +5960,9 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
         blend = c.blend_res.get();
     } else {
         G.stats.scene_state_miss++;
-        blend_store = find_res(c.blend);
-        blend = blend_store.get();
+        blend = find_res_raw(c.blend);
+        if (ac4_metal_miss_raw_nocopy(blend != nullptr))
+            G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
     }
     sv_blend_on = blend && blend->blend.rt[0].enable;
           G.scene_verdict_h[0] = c.raster;
@@ -6069,16 +6061,16 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
 bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
                      uint32_t instances, uint32_t start_instance,
                      const ResPtr &vsh) {
-    ResPtr layout_store; /* phase399 no-copy */
-    Res *layout;
+    Res *layout; /* phase446 raw miss */
     if (ac4_metal_layout_state_cached(c.layout_res_h,
                                      c.layout)) {
         G.stats.layout_state_nocopy++;
         layout = c.layout_res.get();
     } else {
         G.stats.layout_state_miss++;
-        layout_store = find_res(c.layout);
-        layout = layout_store.get();
+        layout = find_res_raw(c.layout);
+        if (ac4_metal_miss_raw_nocopy(layout != nullptr))
+            G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
     }
     /* phase385 cap plan (see header): identical layout/
      * VS/VB inputs = identical caps, re-check spans only. */
@@ -6499,8 +6491,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
     }
     /* phase404: VS/PS shader Res no-copy (see header);
      * miss exact prior cached_res held in a local. */
-    ResPtr vsh_store, psh_store;
-    const ResPtr *vsh_p, *psh_p;
+    const ResPtr *vsh_p, *psh_p; /* phase446 slot */
     if (ac4_metal_shader_res_cached(
             c.shader_res_h[AC4_STAGE_VS],
             c.shader[AC4_STAGE_VS])) {
@@ -6509,10 +6500,9 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         vsh_p = &c.shader_res[AC4_STAGE_VS];
     } else {
         G.stats.sh_res_miss++;
-        vsh_store = cached_res(c.shader_res[AC4_STAGE_VS],
+        vsh_p = &cached_res(c.shader_res[AC4_STAGE_VS],
             c.shader_res_h[AC4_STAGE_VS],
             c.shader[AC4_STAGE_VS]);
-        vsh_p = &vsh_store;
     }
     if (ac4_metal_shader_res_cached(
             c.shader_res_h[AC4_STAGE_PS],
@@ -6522,10 +6512,9 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         psh_p = &c.shader_res[AC4_STAGE_PS];
     } else {
         G.stats.sh_res_miss++;
-        psh_store = cached_res(c.shader_res[AC4_STAGE_PS],
+        psh_p = &cached_res(c.shader_res[AC4_STAGE_PS],
             c.shader_res_h[AC4_STAGE_PS],
             c.shader[AC4_STAGE_PS]);
-        psh_p = &psh_store;
     }
     const ResPtr &vsh = *vsh_p;
     const ResPtr &psh = *psh_p;
@@ -6745,11 +6734,19 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
               /* phase408: ibr already the exact owner
                * identity; only a null owner re-resolves
                * via the exact prior buf_of local. */
-              ResPtr ib_owner_store;
-              const Res *ib_owner = ibr;
-              if (!ib_owner) {
-                  buf_of(c.ib, &ib_owner_store);
-                  ib_owner = ib_owner_store.get();
+              const Res *ib_owner = ibr; /* phase446 */
+              if (!ib_owner) { /* raw buf_of owner walk,
+                   * res_raw owner census exact per level */
+                  Res *cur446 = find_res_raw(c.ib);
+                  while (cur446) {
+                      G.stats.res_raw_owner++;
+                      if (cur446->kind != RK_VIEW) break;
+                      cur446 = find_res_raw(cur446->resource);
+                  }
+                  ib_owner = cur446;
+                  if (ac4_metal_miss_raw_nocopy(
+                          ib_owner != nullptr))
+                      G.stats.miss_raw_nocopy++; else G.stats.miss_raw_miss++;
               }
               uint64_t key = 0; bool use_cache = ib_owner && ib_owner->uid;
               if (use_cache) {
@@ -7304,8 +7301,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     if (G.skip_encode) { G.stats.skip_draws++; return; } /* 0.99 */
     /* phase424: CS shader Res no-copy (see header);
      * miss exact prior cached_res held in a local. */
-    ResPtr cs_store;
-    const ResPtr *cs_p;
+    const ResPtr *cs_p; /* phase446 slot */
     if (ac4_metal_cs_shader_res_cached(
             c.shader_res_h[AC4_STAGE_CS],
             c.shader[AC4_STAGE_CS])) {
@@ -7314,10 +7310,9 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         cs_p = &c.shader_res[AC4_STAGE_CS];
     } else {
         G.stats.cs_res_nocopy_miss++;
-        cs_store = cached_res(c.shader_res[AC4_STAGE_CS],
+        cs_p = &cached_res(c.shader_res[AC4_STAGE_CS],
             c.shader_res_h[AC4_STAGE_CS],
             c.shader[AC4_STAGE_CS]);
-        cs_p = &cs_store;
     }
     const ResPtr &cs = *cs_p;
     /* Round17: zero-dimension Dispatch is a D3D11 no-op

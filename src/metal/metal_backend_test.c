@@ -3576,5 +3576,10 @@ int main(void){
  assert(ac4_metal_clear_res_nocopy(1)==1);
  assert(ac4_metal_clear_res_nocopy(0)==0);
  assert(ac4_metal_clear_res_nocopy(2)==1);
+ /* phase446: miss-path raw batch exact (raw/slot
+  * read iff Res found, else exact prior null) */
+ assert(ac4_metal_miss_raw_nocopy(1)==1);
+ assert(ac4_metal_miss_raw_nocopy(0)==0);
+ assert(ac4_metal_miss_raw_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
