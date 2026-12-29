@@ -4531,14 +4531,15 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
       } else {
           st504.dc_vcache_miss++;
           if (ac4_metal_dcvhot_local_nocopy(1)) st504.dcvhot_local_nocopy++; else st504.dcvhot_local_miss++; /*676*/
-          dv.apply = ac4_metal_dc_set_maybe(g561.dc_sigs.empty() ? 1 : 0) && g561.dc_sigs.count(dc_sig) != 0 &&
+          if (ac4_metal_dccounthot_local_nocopy(1)) st504.dccounthot_local_nocopy++; else st504.dccounthot_local_miss++; /*794*/
+          dv.apply = ac4_metal_dc_set_maybe(g561.dc_sigs.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? g561.dc_sigs.find(dc_sig) != g561.dc_sigs.end() : g561.dc_sigs.count(dc_sig) != 0) &&
               ac4_metal_dc_learn_ok(
-                  ac4_metal_dc_set_maybe(g561.dc_blacklist.empty() ? 1 : 0) && g561.dc_blacklist.count(dc_sig) != 0);
+                  ac4_metal_dc_set_maybe(g561.dc_blacklist.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? g561.dc_blacklist.find(dc_sig) != g561.dc_blacklist.end() : g561.dc_blacklist.count(dc_sig) != 0) != 0);
           dv.stencil =
-              ac4_metal_dc_set_maybe(g561.stencil_dc_sigs.empty() ? 1 : 0) && g561.stencil_dc_sigs.count(dc_sig) != 0;
-          dv.depth = ac4_metal_dc_set_maybe(g561.depth_dc_sigs.empty() ? 1 : 0) && g561.depth_dc_sigs.count(dc_sig) &&
+              ac4_metal_dc_set_maybe(g561.stencil_dc_sigs.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? g561.stencil_dc_sigs.find(dc_sig) != g561.stencil_dc_sigs.end() : g561.stencil_dc_sigs.count(dc_sig) != 0) != 0;
+          dv.depth = ac4_metal_dc_set_maybe(g561.depth_dc_sigs.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? g561.depth_dc_sigs.find(dc_sig) != g561.depth_dc_sigs.end() : g561.depth_dc_sigs.count(dc_sig) != 0) &&
               ac4_metal_dc_learn_ok(
-                  ac4_metal_dc_set_maybe(g561.depth_dc_blacklist.empty() ? 1 : 0) && g561.depth_dc_blacklist.count(dc_sig) != 0);
+                  ac4_metal_dc_set_maybe(g561.depth_dc_blacklist.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? g561.depth_dc_blacklist.find(dc_sig) != g561.depth_dc_blacklist.end() : g561.depth_dc_blacklist.count(dc_sig) != 0) != 0);
           dv.sig = dc_sig; dv.gen = g561.dc_gen;
           dv.valid = true;
       }

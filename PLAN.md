@@ -3756,3 +3756,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 793 local (2026-12-29) - HARDER pending-clear count find, NO IPA
 - eff_has_pending_clear tested clear_rtv/clear_dsv membership via unordered_map count per RTV/DSV (find != end is the identical membership verdict for unique keys) -> via header verdict. Identical verdicts/order, counter clrcounthot census part2m. No pass removed/merged/skipped, phase229/368-792 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (146), storage ~93.91GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase793_local.md.
+
+## Phase 794 local (2026-12-29) - HARDER dont-care verdict count find, NO IPA
+- dc verdict cache miss tested the five dc sig/blacklist unordered_sets via count (find != end is the identical membership verdict for unique keys, phase229 contract unchanged) -> via header verdict. Identical verdicts/order, counter dccounthot census part2m. No pass removed/merged/skipped, phase229/368-793 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (148), storage ~93.91GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase794_local.md.

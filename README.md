@@ -2412,3 +2412,6 @@ HARDER batch, NO IPA: fn-by-fnv count find, counter fncounthot census. No pass r
 
 ## Phase 793 local status (2026-12-29)
 HARDER batch, NO IPA: pending-clear count find, counter clrcounthot census. No pass removed/merged/skipped, phase229/368-792 guarded, host PASS, storage ~93.91GB/100GB, phone unproven. See build/boot/phase793_local.md.
+
+## Phase 794 local status (2026-12-29)
+HARDER batch, NO IPA: dont-care verdict count find, counter dccounthot census. No pass removed/merged/skipped, phase229/368-793 guarded, host PASS, storage ~93.91GB/100GB, phone unproven. See build/boot/phase794_local.md.
