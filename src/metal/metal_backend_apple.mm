@@ -12331,22 +12331,26 @@ void ac4_metal_ctx_execute_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list)
 void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
                     uint32_t map_type, uint32_t flags, uint32_t *row_pitch) {
     AC4_LOCK();
+    auto &st495 = G.stats; /* phase495 */
     if (row_pitch) *row_pitch = 0;
     Res *owner; id<MTLBuffer> b = map_buf_raw(res, &owner); /*451*/
-    G.stats.maps++;
+    if (ac4_metal_maphot_local_nocopy(b != nil))
+        st495.maphot_local_nocopy++;
+    else st495.maphot_local_miss++;
+    st495.maps++;
     { /* Round20 Map flags/type/context census (flags were
        * dropped): DO_NOT_WAIT never blocks here, invalid
        * type and deferred bad-type are exposure. */
       uint32_t fm = ac4_metal_map_flag_mask(flags);
-      if (fm & 1) G.stats.map_do_not_wait++;
-      if (fm & 2) G.stats.map_unknown_flags++;
+      if (fm & 1) st495.map_do_not_wait++;
+      if (fm & 2) st495.map_unknown_flags++;
       if (!ac4_metal_map_type_valid(map_type))
-          G.stats.map_invalid_type++;
+          st495.map_invalid_type++;
       Ctx *mctx = find_ctx_raw(ctx); /* phase433 */
-      if (mctx->deferred) { G.stats.map_deferred++;
+      if (mctx->deferred) { st495.map_deferred++;
           if (!ac4_metal_map_deferred_ok(map_type))
-              G.stats.map_deferred_badtype++; }
-      if (b && sub) G.stats.map_buf_sub++; }
+              st495.map_deferred_badtype++; }
+      if (b && sub) st495.map_buf_sub++; }
     if (b && owner) {
         uint32_t bind = owner->bdesc.bind_flags;
         /* Phase126: cap at allocation (256MB clamp at create);
@@ -12361,7 +12365,7 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
          * WRITE keep backing (partial update); CB and dynamic
          * VB/IB WRITE_DISCARD rename into the ring. */
         if (ac4_metal_map_read_only(map_type)) {
-            G.stats.map_read++;
+            st495.map_read++;
             Global::PendingMap pm; pm.h = res; pm.bytes = bytes;
             pm.preserve = true;
             G.pending_maps[res] = pm;
@@ -12373,11 +12377,11 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
                        owner->ring_offset;
             return b.contents;
         }
-        if (map_type == 5) G.stats.map_nooverwrite++;
-        else if (map_type == 2 || map_type == 3) G.stats.map_write++;
+        if (map_type == 5) st495.map_nooverwrite++;
+        else if (map_type == 2 || map_type == 3) st495.map_write++;
         if (map_type == 4 && (bind & 0x3u) && !(bind & 0x4u) &&
             bytes > (2u << 20))
-            G.stats.dyn_discard_big++;
+            st495.dyn_discard_big++;
         /* Phase105 skip-frame Map bypass: 1.03 maps_pf
          * stayed 1978 even when passes_pf fell to 8, guest
          * Map/ring churn continued through skipped frames.
@@ -12392,22 +12396,26 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
          * reuse the slice. Reuse NOT implemented: reader set
          * (copy/clear/UAV/deferred replay/committed CB) not
          * provably closed host-side; count proves size. */
-        if (!G.skip_encode &&
-            ac4_metal_map_rename(bind, map_type, bytes) &&
+        /* phase495: pure rename verdict + skip flag once
+         * (was rename x3, skip_encode x3 per buffer Map;
+         * atomic lag loads kept per-branch exact). */
+        bool rename495 = ac4_metal_map_rename(bind, map_type, bytes);
+        bool skip495 = G.skip_encode;
+        if (!skip495 &&
+            rename495 &&
             ac4_metal_map_coalesce_opp(owner->ring_valid,
                 owner->last_map_epoch, G.encode_epoch,
                 owner->last_map_commit, G.commit_seq_next)) {
             G.map_coalesce_opp++;
             G.map_coalesce_bytes += bytes;
         }
-        bool skip_bypass = G.skip_encode &&
-            (ac4_metal_map_rename(bind, map_type, bytes) ||
+        bool skip_bypass = skip495 &&
+            (rename495 ||
              ac4_metal_noov_rename_lag(bind, map_type, bytes,
                  (uint64_t)G.cb_inflight.load(),
                  G.gpu_ms_last.load()));
-        if (skip_bypass) G.stats.skip_map_bypass++;
-        if (!G.skip_encode &&
-            ac4_metal_map_rename(bind, map_type, bytes)) {
+        if (skip_bypass) st495.skip_map_bypass++;
+        if (!skip495 && rename495) {
             id<MTLBuffer> sb = nil; uint32_t soff = 0, sseg = 0;
             bool is_seg = false;
             bool sb_ok461 = alloc_ring_slice(bytes, &sb, &soff,
@@ -12419,14 +12427,14 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
                 pm.bytes = bytes; pm.ring = is_seg; pm.seg = sseg;
                 if (!is_seg) pm.ovf = sb;
                 G.pending_maps[res] = pm;
-                G.stats.map_rename_bytes += bytes; /* phase231 */
+                st495.map_rename_bytes += bytes; /* phase231 */
                 if (map_type == 4 && !(bind & 0x4u)) {
-                    if (bind & 0x1u) G.stats.dyn_discard_vb++;
-                    else G.stats.dyn_discard_ib++;
+                    if (bind & 0x1u) st495.dyn_discard_vb++;
+                    else st495.dyn_discard_ib++;
                 }
                 return (uint8_t *)sb_c461 + soff;
             }
-            G.stats.ring_backing_maps++;
+            st495.ring_backing_maps++;
             logf_throttled("CB ring full; mapping backing store", res, bytes);
         }
         /* Phase102: lagging VB/IB partial Map renames with a
@@ -12434,7 +12442,7 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
          * caught-up GPU keeps the exact prior backing path.
          * Copy source is the latest slice when renamed before,
          * else backing, so repeated partial updates compose. */
-        if (!G.skip_encode &&
+        if (!skip495 &&
             ac4_metal_noov_rename_lag(bind, map_type, bytes,
                 (uint64_t)G.cb_inflight.load(),
                 G.gpu_ms_last.load())) {
@@ -12467,12 +12475,12 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
                 pm.bytes = bytes; pm.ring = is_seg; pm.seg = sseg;
                 if (!is_seg) pm.ovf = sb;
                 G.pending_maps[res] = pm;
-                G.stats.map_rename_bytes += bytes; /* phase231 */
-                G.stats.noov_rename_lag++;
-                G.stats.noov_rename_bytes += bytes;
+                st495.map_rename_bytes += bytes; /* phase231 */
+                st495.noov_rename_lag++;
+                st495.noov_rename_bytes += bytes;
                 return (uint8_t *)sb_c461 + soff;
             }
-            G.stats.noov_backing_lag++;
+            st495.noov_backing_lag++;
         } else if ((bind & 0x3u) && !(bind & 0x8cu) &&
                    (map_type == 2 || map_type == 3 ||
                     map_type == 5) &&
@@ -12480,7 +12488,7 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
                     G.gpu_ms_last.load() > 200)) {
             /* Lagging but ineligible (over 2MB cap): census
              * only, exact prior backing path below. */
-            G.stats.noov_backing_lag++;
+            st495.noov_backing_lag++;
         }
         /* Phase102: latest contents may live in a renamed
          * slice; a partial backing Map must start from them,
@@ -12503,14 +12511,14 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
                        b.length));
         }
         Global::PendingMap pm; pm.h = res; pm.bytes = bytes; pm.ring = false;
-        G.stats.map_backing_bytes += bytes; /* phase231 */
+        st495.map_backing_bytes += bytes; /* phase231 */
         G.pending_maps[res] = pm;
         owner->ring_valid = false; G.ring_gen++; /*410*/
         /* phase466: b.contents already read above
          * when a ring slice existed. */
         if (ac4_metal_map_rest_local_nocopy(b_c461 != nullptr))
-            G.stats.map_rest_local_nocopy++;
-        else G.stats.map_rest_local_miss++;
+            st495.map_rest_local_nocopy++;
+        else st495.map_rest_local_miss++;
         return b_c461 ? b_c461 : b.contents;
     }
     id<MTLTexture> t = map_tex_raw(res, &owner); /*451*/
@@ -12522,7 +12530,7 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
         ac4_metal_sub_decode(sub,
             owner->tdesc.mip_levels ? owner->tdesc.mip_levels : 1,
             &mip, &slice);
-        if (slice) G.stats.map_tex_slice++;
+        if (slice) st495.map_tex_slice++;
         /* phase135: mip_dim, guest mip_levels raw (shift UB) */
         uint32_t w = ac4_metal_mip_dim(owner->tdesc.width, mip);
         uint32_t hgt = ac4_metal_mip_dim(owner->tdesc.height, mip);
@@ -12533,8 +12541,8 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
         size_t stage466 = (size_t)pitch466 * hgt;
         if ((uint64_t)stage466 > (256ull<<20)) { logf_throttled("map texture too large",res); return nullptr; }
         owner->map_staging.assign(stage466, 0);
-        G.stats.tex_map++;
-        G.stats.tex_map_bytes += stage466;
+        st495.tex_map++;
+        st495.tex_map_bytes += stage466;
         if (row_pitch) *row_pitch = pitch466;
         Global::PendingMap pm; pm.h = res; pm.bytes = (uint32_t)stage466;
         G.pending_maps[res] = pm;
@@ -12545,7 +12553,8 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
 }
 void ac4_metal_unmap(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub) {
     AC4_LOCK(); (void)ctx;
-    G.stats.unmaps++;
+    auto &st495 = G.stats; /* phase495 */
+    st495.unmaps++;
     auto it = G.pending_maps.find(res);
     if (it == G.pending_maps.end()) return;
     Global::PendingMap pm = it->second;
@@ -12582,6 +12591,7 @@ void ac4_metal_unmap_data(Ac4MetalHandle ctx, Ac4MetalHandle res,
                           uint32_t sub, const void *data, size_t bytes,
                           uint32_t row_pitch) {
     AC4_LOCK(); (void)ctx;
+    auto &st495 = G.stats; /* phase495 */
     /* Phase 58: guest wrote through its own VA; copy the bytes into
      * the Metal destination the pending map reserved. */
     auto it = G.pending_maps.find(res);
@@ -12618,7 +12628,7 @@ void ac4_metal_unmap_data(Ac4MetalHandle ctx, Ac4MetalHandle res,
                 impl_update(res, sub, data, bytes,
                             row_pitch ? row_pitch : pitch466);
                 it->second.uploaded = true;
-                G.stats.tex_map_direct++;
+                st495.tex_map_direct++;
             } else if (t && tex_owner) {
                 /* Phase 60: repack rows when the guest pitch
                  * differs from the staging pitch instead of
