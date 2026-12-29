@@ -2814,3 +2814,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 482 local (2026-12-29) - HARDER store-track/pass-match locals, NO IPA
 - note_tex_read G.stats/store_track/it->second re-walks per SRV/UAV tex, store_dc_attach tr pending/read/learned/streak/bytes re-reads, pass_matches e.tex/G.pass_tex re-index per slot -> locals once, identical verdicts/order, counter storetracknc part2e 84->86. No pass removed/merged/skipped, phase229/368-481 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, storage ~93.76GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase482_local.md.
+
+## Phase 483 local (2026-12-29) - HARDER dispatch head/plan locals, NO IPA
+- G.stats walks in impl_dispatch, cs fnv x5, effects_quality x2, cs slot/mask fields x10 tail compare, counter dispatchnc part2e. No pass removed/merged/skipped, phase229/368-482 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 103-error local baseline, storage ~93.76GB/100GB, no IPA/push, phone unproven. census 2e88. Notes build/boot/phase483_local.md.

@@ -1706,6 +1706,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase482: notescene locals */
                  uint64_t notescene_local_nocopy,
                           notescene_local_miss;
+                 /* phase483: dispatch locals */
+                 uint64_t dispatch_local_nocopy,
+                          dispatch_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6594,6 +6597,12 @@ static inline int ac4_metal_storetrack_local_nocopy(
  * verts*instances x2 in note_pass_draw, G.stats walks per census counter in both note fns, pass_w/h x2, vsh/psh shared_ptr field walks + psh->fnv x6 in scene census
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_notescene_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase483 HARDER dispatch head/plan locals:
+ * G.stats walks throughout impl_dispatch, cs shared_ptr fnv x5 + effects_quality x2 + cs slot/mask fields x10 in tail compare
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_dispatch_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

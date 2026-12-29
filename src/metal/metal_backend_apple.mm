@@ -7730,27 +7730,34 @@ static void cs_plan_fill(Ctx &c, const ResPtr &cs,
     G.cs_plan_valid = true;
 }
 void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
-    if (G.skip_encode) { G.stats.skip_draws++; return; } /* 0.99 */
+    auto &st483 = G.stats; /*483*/
+    if (G.skip_encode) { st483.skip_draws++; return; } /* 0.99 */
     /* phase424: CS shader Res no-copy (see header);
      * miss exact prior cached_res held in a local. */
     const ResPtr *cs_p; /* phase446 slot */
     if (ac4_metal_cs_shader_res_cached(
             c.shader_res_h[AC4_STAGE_CS],
             c.shader[AC4_STAGE_CS])) {
-        G.stats.cs_res_nocopy++;
-        G.stats.res_cache_hits++;
+        st483.cs_res_nocopy++;
+        st483.res_cache_hits++;
         cs_p = &c.shader_res[AC4_STAGE_CS];
     } else {
-        G.stats.cs_res_nocopy_miss++;
+        st483.cs_res_nocopy_miss++;
         cs_p = &cached_res(c.shader_res[AC4_STAGE_CS],
             c.shader_res_h[AC4_STAGE_CS],
             c.shader[AC4_STAGE_CS]);
     }
     const ResPtr &cs = *cs_p;
+    const Res *csr483 = cs.get(); /*483*/
+    uint32_t csfnv483 = csr483 ? csr483->fnv : 0;
+    int fxq483 = G.cfg.effects_quality;
+    if (ac4_metal_dispatch_local_nocopy(csr483 != nullptr))
+        st483.dispatch_local_nocopy++;
+    else st483.dispatch_local_miss++;
     /* Round17: zero-dimension Dispatch is a D3D11 no-op
      * (was max(1,x): one group ran with stale constants). */
     if (ac4_metal_dispatch_zero(x, y, z)) {
-        G.stats.cs_zero_groups++; return; }
+        st483.cs_zero_groups++; return; }
     /* Phase85 low-fx preset: volumetric fog CS pair skipped.
      * 0.82 proof: u0 never bound (fog_uav=0/390, om_clobber=0),
      * placeholder writes + GPU hang/tout every present, white
@@ -7760,9 +7767,9 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
      * volume writer); phase85 listed only 721a1299/
      * 34051fcf, so 6 variants still dispatched at fx0
      * into the placeholder/real volume. */
-    if (cs && G.cfg.effects_quality == 0 &&
-        ac4_metal_cs_class(cs->fnv) == 1) {
-        G.stats.fog_skipped_fx++; return; }
+    if (csr483 && fxq483 == 0 &&
+        ac4_metal_cs_class(csfnv483) == 1) {
+        st483.fog_skipped_fx++; return; }
     /* Phase92 low-fx preset: rain CS class skipped (all 19
      * RainDropSystemConstantscb/RainDrops/RainBlocking CS
      * variants in the 14194 census, not only the 4 seen).
@@ -7777,10 +7784,10 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
      * path. rain_loop samples cb2.v[27].x before skipping
      * so the verdict proves/refutes the huge-loop cause;
      * rain_skip>0 with err_new=0/fps up = fix judged. */
-    if (cs && G.cfg.effects_quality == 0 &&
-        ac4_metal_cs_class(cs->fnv) == 2) {
+    if (csr483 && fxq483 == 0 &&
+        ac4_metal_cs_class(csfnv483) == 2) {
         {
-            if (cs->fnv == 0x16d7116cu) {
+            if (csfnv483 == 0x16d7116cu) {
                 const CbBind &b2 = c.cb[AC4_STAGE_CS][2];
                 NSUInteger off2 = 0;
                 id<MTLBuffer> buf2 = b2.h ? cb_latest(b2, &off2) : nil;
@@ -7790,13 +7797,13 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                 if (buf2_c461 && off2 + 27*16 + 4 <= buf2.length) {
                     int32_t v; memcpy(&v,
                         (const char *)buf2_c461 + off2 + 27*16, 4);
-                    G.stats.last_rain_cb2_loop = v;
+                    st483.last_rain_cb2_loop = v;
                 }
             }
-            G.stats.rain_skipped_fx++; return; }
+            st483.rain_skipped_fx++; return; }
     }
     if (!cs || !ensure_shader_fn(cs)) {
-        G.stats.skipped_no_pipeline++;
+        st483.skipped_no_pipeline++;
         logf_throttled("dispatch skipped: no CS", c.shader[AC4_STAGE_CS]);
         return; }
     if (!G.clear_rtv.empty() || !G.clear_dsv.empty()) {
@@ -7810,11 +7817,11 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
               G.cs_clr_scan_valid, cs_clr_same,
               G.cs_clr_scan_clear_gen, G.clear_gen,
               G.cs_clr_scan_res_gen, G.res_gen)) {
-          G.stats.cs_clr_scan_skip++;
-          G.stats.clear_res_cache_hits +=
+          st483.cs_clr_scan_skip++;
+          st483.clear_res_cache_hits +=
               G.cs_clr_scan_replay;
       } else {
-        G.stats.cs_clr_scan_miss++;
+        st483.cs_clr_scan_miss++;
         Ac4MetalHandle hits[16]; int nh = 0;
         bool cs_clr_complete = true;
         uint64_t cs_clr_bound = 0;
@@ -7857,12 +7864,12 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         } else G.cs_clr_scan_valid = false;
       }
     }
-    if (quarantined(0x8000000000000000ull | cs->fnv)) {
-        G.stats.quarantine_skips++; return; }
-    id<MTLComputePipelineState> pso = compute_pipeline(cs->fnv, cs->fn);
-    if (!pso) { G.stats.skipped_no_pipeline++; return; }
+    if (quarantined(0x8000000000000000ull | csfnv483)) {
+        st483.quarantine_skips++; return; }
+    id<MTLComputePipelineState> pso = compute_pipeline(csfnv483, csr483->fn);
+    if (!pso) { st483.skipped_no_pipeline++; return; }
     if (!G.cenc) maybe_commit_segment(); /* 0.97 */
-    if (!G.cenc) { if (G.renc) G.stats.pass_break_dispatch++; /* round2 */
+    if (!G.cenc) { if (G.renc) st483.pass_break_dispatch++; /* round2 */
                    end_encoders(); id<MTLCommandBuffer> cb = ensure_cb();
                    if (!cb) return;
                    @try { G.cenc = [cb computeCommandEncoder]; }
@@ -7875,8 +7882,8 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     cc_reset_if_needed(); /* phase360 */
     if (G.cc_pso != pso) { G.cc_pso = pso;
         [enc setComputePipelineState:pso];
-        G.stats.cs_bind_encodes++; }
-    else G.stats.cs_bind_hits++;
+        st483.cs_bind_encodes++; }
+    else st483.cs_bind_hits++;
     /* Phase64: same unbound-slot guard as render (phase59); a CS
      * fetch from a nil binding is a GPU-fault/validation class.
      * Real binds below overwrite their slots. */
@@ -7885,7 +7892,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     /* 0.97 desired-state: placeholders only where guest bind
      * missing/wrong-kind (below, after real binds); was
      * placeholder-first triple-bind every dispatch. */
-    G.stats.cs_bind_calls++;
+    st483.cs_bind_calls++;
     /* Phase360: bound masks filled by the bind loops
      * themselves; the old placeholder scan re-resolved
      * every CB/SRV/UAV/sampler handle a second time per
@@ -7914,23 +7921,23 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         G.cs_gen_input_gen == c.cs_input_gen,
         G.cs_gen_ring_gen, G.ring_gen,
         G.cs_plan_gen, G.res_gen);
-    if (cs_gen_hit418) G.stats.cs_gen_skip++;
-    else if (G.cs_plan_valid) G.stats.cs_gen_miss++;
+    if (cs_gen_hit418) st483.cs_gen_skip++;
+    else if (G.cs_plan_valid) st483.cs_gen_miss++;
     if (ac4_metal_cs_plan_hit(G.cs_plan_valid,
             cs_gen_hit418 || cs_plan_inputs_same(c, cs),
             G.cs_plan_gen, G.res_gen)) {
         cs_plan_hit389 = true;
-        G.stats.cs_plan_skip++;
+        st483.cs_plan_skip++;
         G.cs_gen_input_gen = c.cs_input_gen; /* 418 */
         G.cs_gen_ring_gen = G.ring_gen;
-        G.stats.res_cache_hits += G.cs_plan_replay[0];
-        G.stats.cb_stale_resolves += G.cs_plan_replay[1];
-        G.stats.srv_res_cache_hits += G.cs_plan_replay[2];
-        G.stats.samp_res_cache_hits += G.cs_plan_replay[3];
-        G.stats.cs_uav_cache_hits += G.cs_plan_replay[4];
-        G.stats.cs_srv_buf_binds += G.cs_plan_replay[5];
-        G.stats.cs_uav_tex_binds += G.cs_plan_replay[6];
-        G.stats.cs_uav_buf_binds += G.cs_plan_replay[7];
+        st483.res_cache_hits += G.cs_plan_replay[0];
+        st483.cb_stale_resolves += G.cs_plan_replay[1];
+        st483.srv_res_cache_hits += G.cs_plan_replay[2];
+        st483.samp_res_cache_hits += G.cs_plan_replay[3];
+        st483.cs_uav_cache_hits += G.cs_plan_replay[4];
+        st483.cs_srv_buf_binds += G.cs_plan_replay[5];
+        st483.cs_uav_tex_binds += G.cs_plan_replay[6];
+        st483.cs_uav_buf_binds += G.cs_plan_replay[7];
         for (int slot = 0; slot < 14; slot++)
             if (G.cs_plan_cb_note[slot])
                 note_ring_bind(G.cs_plan_cb_note[slot]);
@@ -7944,11 +7951,11 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         tex_bound = G.cs_plan_bound[1];
         samp_bound = G.cs_plan_bound[2];
     } else {
-    G.stats.cs_plan_miss++;
-    uint64_t cs388_s1 = G.stats.cb_stale_resolves,
-             cs388_s6 = G.stats.cs_srv_buf_binds,
-             cs388_s7 = G.stats.cs_uav_tex_binds,
-             cs388_s8 = G.stats.cs_uav_buf_binds;
+    st483.cs_plan_miss++;
+    uint64_t cs388_s1 = st483.cb_stale_resolves,
+             cs388_s6 = st483.cs_srv_buf_binds,
+             cs388_s7 = st483.cs_uav_tex_binds,
+             cs388_s8 = st483.cs_uav_buf_binds;
     uint64_t fill455[4] = {}; /* phase455 counts */
     for (int slot = 0; slot < 14; slot++) {
         const CbBind &b = c.cb[AC4_STAGE_CS][slot];
@@ -7970,7 +7977,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         if (t) { note_tex_read(t);
             tex_bound |= (1u << slot);
             cc_set_tex(enc, t, (NSUInteger)slot); }
-        else if (b) { G.stats.cs_srv_buf_binds++; buf_bound |= (1u << (16 + slot)); cc_set_buf(enc, b, boff, (NSUInteger)(16 + slot)); }
+        else if (b) { st483.cs_srv_buf_binds++; buf_bound |= (1u << (16 + slot)); cc_set_buf(enc, b, boff, (NSUInteger)(16 + slot)); }
     }
     for (int slot = 0; slot < 16; slot++) {
         if (c.sampler[AC4_STAGE_CS][slot]) fill455[2]++;
@@ -7985,24 +7992,24 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         id<MTLTexture> t; id<MTLBuffer> b; NSUInteger boff;
         cs_uav_tex_buf(c, slot, 24 + slot < 31, t, b, boff);
         if (t) { note_tex_read(t);
-            G.stats.cs_uav_tex_binds++; tex_bound |= (1u << (16 + slot));
+            st483.cs_uav_tex_binds++; tex_bound |= (1u << (16 + slot));
             cc_set_tex(enc, t, (NSUInteger)(16 + slot)); }
         else if (b)
-            if (24+slot<31) { G.stats.cs_uav_buf_binds++; buf_bound |= (1u << (24 + slot)); cc_set_buf(enc, b, boff, (NSUInteger)(24 + slot)); }
+            if (24+slot<31) { st483.cs_uav_buf_binds++; buf_bound |= (1u << (24 + slot)); cc_set_buf(enc, b, boff, (NSUInteger)(24 + slot)); }
     }
     { /* phase388 fill: repeat census (cache hits a
        * repeat would produce + logical bind deltas) */
       uint64_t replay388[8] = {};
       if (ac4_metal_cs_fill_nocopy(1))
-          G.stats.cs_fill_nocopy++;
+          st483.cs_fill_nocopy++;
       replay388[0] = fill455[0]; /* phase455 */
-      replay388[1] = G.stats.cb_stale_resolves - cs388_s1;
+      replay388[1] = st483.cb_stale_resolves - cs388_s1;
       replay388[2] = fill455[1];
       replay388[3] = fill455[2];
       replay388[4] = fill455[3];
-      replay388[5] = G.stats.cs_srv_buf_binds - cs388_s6;
-      replay388[6] = G.stats.cs_uav_tex_binds - cs388_s7;
-      replay388[7] = G.stats.cs_uav_buf_binds - cs388_s8;
+      replay388[5] = st483.cs_srv_buf_binds - cs388_s6;
+      replay388[6] = st483.cs_uav_tex_binds - cs388_s7;
+      replay388[7] = st483.cs_uav_buf_binds - cs388_s8;
       cs_plan_fill(c, cs, buf_bound, tex_bound,
                    samp_bound, replay388);
     }
@@ -8015,16 +8022,16 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
      * the exact prior tail (fill at its end). */
     { bool tail_same389 = G.cstail_valid &&
           G.cstail_cs == (const void*)cs.get() &&
-          G.cstail_masks[0] == cs->slot_buf_mask &&
-          G.cstail_masks[1] == cs->slot_tex_mask &&
-          G.cstail_masks[2] == cs->slot_samp_mask &&
-          G.cstail_parsed == cs->slots_parsed &&
-          G.cstail_bufinfo == cs->bufinfo_count &&
-          G.cstail_bufinfo_slot == cs->bufinfo_slot &&
-          G.cstail_lens == cs->buf_lens &&
-          G.cstail_placeholder == cs->placeholder &&
-          cs->class_mask_valid &&
-          !memcmp(G.cstail_class_masks, cs->class_slot_mask,
+          G.cstail_masks[0] == csr483->slot_buf_mask &&
+          G.cstail_masks[1] == csr483->slot_tex_mask &&
+          G.cstail_masks[2] == csr483->slot_samp_mask &&
+          G.cstail_parsed == csr483->slots_parsed &&
+          G.cstail_bufinfo == csr483->bufinfo_count &&
+          G.cstail_bufinfo_slot == csr483->bufinfo_slot &&
+          G.cstail_lens == csr483->buf_lens &&
+          G.cstail_placeholder == csr483->placeholder &&
+          csr483->class_mask_valid &&
+          !memcmp(G.cstail_class_masks, csr483->class_slot_mask,
                   sizeof G.cstail_class_masks) &&
           G.cstail_ph[0] ==
               (const void*)(__bridge void*)G.placeholder_tex &&
@@ -8060,56 +8067,56 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
       if (ac4_metal_cstail_plan_hit(G.cstail_valid,
               cs_plan_hit389, tail_same389,
               G.cstail_gen, G.res_gen)) {
-          G.stats.cstail_plan_skip++;
-          G.stats.cs_bind_hits += G.cstail_replay[0];
-          G.stats.cs_bind_encodes += G.cstail_replay[1];
-          G.stats.cs_ph_binds += G.cstail_replay[2];
-          G.stats.cs_bind_calls += G.cstail_replay[3];
-          G.stats.cs_bufinfo_real += G.cstail_replay[4];
-          G.stats.ph_depth += G.cstail_replay[5];
-          G.stats.ph_cmp += G.cstail_replay[6];
-          G.stats.ph_tex3d += G.cstail_replay[7];
-          G.stats.ph_ms += G.cstail_replay[8];
-          G.stats.ph_cube += G.cstail_replay[9];
-          G.stats.ph_array += G.cstail_replay[10];
-          G.stats.wrong_class_binds += G.cstail_replay[11];
-          G.stats.uav_missing_dispatch += G.cstail_replay[12];
-          G.stats.srv_res_cache_hits += G.cstail_replay[13];
-          G.stats.srv_res_cache_miss += G.cstail_replay[14];
-          G.stats.samp_res_cache_hits += G.cstail_replay[15];
-          G.stats.samp_res_cache_miss += G.cstail_replay[16];
-          G.stats.cs_uav_cache_hits += G.cstail_replay[17];
-          G.stats.cs_uav_cache_miss += G.cstail_replay[18];
-          G.stats.class_mask_cache_hits += G.cstail_replay[19];
-          G.stats.class_mask_cache_miss += G.cstail_replay[20];
-          G.stats.cs_lens_view_clamp += G.cstail_replay[21];
+          st483.cstail_plan_skip++;
+          st483.cs_bind_hits += G.cstail_replay[0];
+          st483.cs_bind_encodes += G.cstail_replay[1];
+          st483.cs_ph_binds += G.cstail_replay[2];
+          st483.cs_bind_calls += G.cstail_replay[3];
+          st483.cs_bufinfo_real += G.cstail_replay[4];
+          st483.ph_depth += G.cstail_replay[5];
+          st483.ph_cmp += G.cstail_replay[6];
+          st483.ph_tex3d += G.cstail_replay[7];
+          st483.ph_ms += G.cstail_replay[8];
+          st483.ph_cube += G.cstail_replay[9];
+          st483.ph_array += G.cstail_replay[10];
+          st483.wrong_class_binds += G.cstail_replay[11];
+          st483.uav_missing_dispatch += G.cstail_replay[12];
+          st483.srv_res_cache_hits += G.cstail_replay[13];
+          st483.srv_res_cache_miss += G.cstail_replay[14];
+          st483.samp_res_cache_hits += G.cstail_replay[15];
+          st483.samp_res_cache_miss += G.cstail_replay[16];
+          st483.cs_uav_cache_hits += G.cstail_replay[17];
+          st483.cs_uav_cache_miss += G.cstail_replay[18];
+          st483.class_mask_cache_hits += G.cstail_replay[19];
+          st483.class_mask_cache_miss += G.cstail_replay[20];
+          st483.cs_lens_view_clamp += G.cstail_replay[21];
       } else {
-      G.stats.cstail_plan_miss++;
+      st483.cstail_plan_miss++;
       uint64_t tail_s389[22] = {
-          G.stats.cs_bind_hits, G.stats.cs_bind_encodes,
-          G.stats.cs_ph_binds, G.stats.cs_bind_calls,
-          G.stats.cs_bufinfo_real, G.stats.ph_depth,
-          G.stats.ph_cmp, G.stats.ph_tex3d, G.stats.ph_ms,
-          G.stats.ph_cube, G.stats.ph_array,
-          G.stats.wrong_class_binds,
-          G.stats.uav_missing_dispatch,
-          G.stats.srv_res_cache_hits,
-          G.stats.srv_res_cache_miss,
-          G.stats.samp_res_cache_hits,
-          G.stats.samp_res_cache_miss,
-          G.stats.cs_uav_cache_hits,
-          G.stats.cs_uav_cache_miss,
-          G.stats.class_mask_cache_hits,
-          G.stats.class_mask_cache_miss,
-          G.stats.cs_lens_view_clamp };
+          st483.cs_bind_hits, st483.cs_bind_encodes,
+          st483.cs_ph_binds, st483.cs_bind_calls,
+          st483.cs_bufinfo_real, st483.ph_depth,
+          st483.ph_cmp, st483.ph_tex3d, st483.ph_ms,
+          st483.ph_cube, st483.ph_array,
+          st483.wrong_class_binds,
+          st483.uav_missing_dispatch,
+          st483.srv_res_cache_hits,
+          st483.srv_res_cache_miss,
+          st483.samp_res_cache_hits,
+          st483.samp_res_cache_miss,
+          st483.cs_uav_cache_hits,
+          st483.cs_uav_cache_miss,
+          st483.class_mask_cache_hits,
+          st483.class_mask_cache_miss,
+          st483.cs_lens_view_clamp };
       uint32_t tail_bound389[3] = { buf_bound, tex_bound,
                                     samp_bound };
     /* 0.97 missing-only placeholders, identical final state.
      * Phase360: cs_ph_binds counts actual encodes only
      * (1.00 ph_srv lesson); cache hits are cs_bind_hits. */
     {
-        if (cs->bufinfo_count) buf_bound |= (1u << 30);
-        if (cs->buf_lens) buf_bound |= (1u << 15);
+        if (csr483->bufinfo_count) buf_bound |= (1u << 30);
+        if (csr483->buf_lens) buf_bound |= (1u << 15);
         const uint32_t *cmask = ensure_class_masks(cs);
         auto class_owned = [&](int slot)->bool{ /* phase376 */
             return ac4_metal_class_mask_has(cmask[0], slot) ||
@@ -8119,47 +8126,47 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                    ac4_metal_class_mask_has(cmask[5], slot); };
         if (G.placeholder_buf) {
             uint32_t m = ac4_metal_cs_placeholder_mask(
-                cs->slot_buf_mask, buf_bound, cs->slots_parsed,
+                csr483->slot_buf_mask, buf_bound, csr483->slots_parsed,
                 0x7fffffffu);
             while (m) { int i = __builtin_ctz(m); m &= m - 1;
                 if (cc_set_buf(enc, G.placeholder_buf, 0,
                                (NSUInteger)i)) {
-                    G.stats.cs_ph_binds++;
-                    G.stats.cs_bind_calls++; } } }
+                    st483.cs_ph_binds++;
+                    st483.cs_bind_calls++; } } }
         if (G.placeholder_tex) {
             uint32_t m = ac4_metal_cs_placeholder_mask(
-                cs->slot_tex_mask, tex_bound, cs->slots_parsed,
+                csr483->slot_tex_mask, tex_bound, csr483->slots_parsed,
                 0x7fffffffu);
             while (m) { int i = __builtin_ctz(m); m &= m - 1;
                 if (class_owned(i)) continue;
                 if (cc_set_tex(enc, G.placeholder_tex,
                                (NSUInteger)i)) {
-                    G.stats.cs_ph_binds++;
-                    G.stats.cs_bind_calls++; } } }
+                    st483.cs_ph_binds++;
+                    st483.cs_bind_calls++; } } }
         if (G.default_sampler) {
             uint32_t m = ac4_metal_cs_placeholder_mask(
-                cs->slot_samp_mask, samp_bound,
-                cs->slots_parsed, 0xffffu);
+                csr483->slot_samp_mask, samp_bound,
+                csr483->slots_parsed, 0xffffu);
             while (m) { int i = __builtin_ctz(m); m &= m - 1;
                 if (ac4_metal_class_mask_has(cmask[1], i)) continue;
                 if (cc_set_samp(enc, G.default_sampler,
                                 (NSUInteger)i)) {
-                    G.stats.cs_ph_binds++;
-                    G.stats.cs_bind_calls++; } } }
+                    st483.cs_ph_binds++;
+                    st483.cs_bind_calls++; } } }
     }
     /* Phase64: bufinfo count uniform at buffer(30) (was illegal
      * 31); bind placeholder (zero count) only for shaders that
      * declare it, after real binds so UAV6/SRV14 users keep 30. */
-    if (cs->bufinfo_count) {
+    if (csr483->bufinfo_count) {
         /* Round17: real element count (was zero placeholder:
          * count-bounded loops ran zero times). View
          * NumElements, else clamped view bytes / stride. */
         uint32_t cnt = 0;
-        Ac4MetalHandle uh = (cs->bufinfo_slot >= 0 &&
-            cs->bufinfo_slot < 64) ? c.cs_uav[cs->bufinfo_slot] : 0;
+        Ac4MetalHandle uh = (csr483->bufinfo_slot >= 0 &&
+            csr483->bufinfo_slot < 64) ? c.cs_uav[csr483->bufinfo_slot] : 0;
         if (uh) { /* phase368 cached Res+owner */
             Res *r, *o; /* phase422 */
-            if (cs_uav_res_of(c, cs->bufinfo_slot, r, o) &&
+            if (cs_uav_res_of(c, csr483->bufinfo_slot, r, o) &&
                 o && o->buf) {
                 uint32_t num = 0, stride = 0;
                 if (r && r->kind == RK_VIEW &&
@@ -8184,9 +8191,9 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             G.cc_buf[30] = nil; /* setBytes owns slot 30 */
             G.cc_buf_off[30] = ~(NSUInteger)0;
             [enc setBytes:&cnt length:sizeof(cnt) atIndex:30];
-            G.stats.cs_bind_encodes++;
-        } else G.stats.cs_bind_hits++;
-        G.stats.cs_bufinfo_real++;
+            st483.cs_bind_encodes++;
+        } else st483.cs_bind_hits++;
+        st483.cs_bufinfo_real++;
     }
     /* Phase 76: compute path never got the phase63 class-correct
      * placeholders. 0.74 first dispatches: ec9cee57 declares
@@ -8198,16 +8205,16 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
      * Bind class-correct placeholders when the guest binding is
      * missing or the wrong class; right-class guest binds (real
      * depth tex, comparison sampler, 3D UAV/SRV) are untouched. */
-    if (!cs->placeholder) {
+    if (!csr483->placeholder) {
         for (int slot : cs->depth_tex_slots) {
             id<MTLTexture> t = srv_tex_of(c, AC4_STAGE_CS, slot) /* phase366 */;
             uint32_t t_fmt453 = t ? (uint32_t)t.pixelFormat : 0;
             if (ac4_metal_cls_prop_local_nocopy(t != nil))
-                G.stats.cls_prop_local_nocopy++;
-            else G.stats.cls_prop_local_miss++;
+                st483.cls_prop_local_nocopy++;
+            else st483.cls_prop_local_miss++;
             if (t && is_depth_fmt(t_fmt453)) continue;
             if (!G.placeholder_depth_tex) continue;
-            G.stats.ph_depth++; if (t) G.stats.wrong_class_binds++;
+            st483.ph_depth++; if (t) st483.wrong_class_binds++;
             logf_throttled("cs depth slot placeholder bound", slot,
                            t_fmt453);
             cc_set_tex(enc, G.placeholder_depth_tex, (NSUInteger)slot);
@@ -8216,7 +8223,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             const ResPtr &sr = sampler_res_of(c, AC4_STAGE_CS, slot); /* 365/412 */
             if (sr && sr->sampler_state && sr->sampler_comparison) continue;
             if (!G.placeholder_cmp_sampler) continue;
-            G.stats.ph_cmp++;
+            st483.ph_cmp++;
             logf_throttled("cs comparison sampler placeholder bound", slot,
                            sr ? 1 : 0);
             cc_set_samp(enc, G.placeholder_cmp_sampler, (NSUInteger)slot);
@@ -8228,13 +8235,13 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             MTLTextureType t_ty453 = t ? t.textureType
                 : MTLTextureType2D;
             if (ac4_metal_cls_prop_local_nocopy(t != nil))
-                G.stats.cls_prop_local_nocopy++;
-            else G.stats.cls_prop_local_miss++;
+                st483.cls_prop_local_nocopy++;
+            else st483.cls_prop_local_miss++;
             if (t && t_ty453 == MTLTextureType3D) continue;
             if (!G.placeholder_tex3d) continue;
             count_class_bind(3, t != nil);
             if (slot >= 16 && !c.cs_uav[slot - 16])
-                G.stats.uav_missing_dispatch++;
+                st483.uav_missing_dispatch++;
             logf_throttled("cs tex3d slot placeholder bound", slot,
                            t ? (uint32_t)t_ty453 : 0);
             cc_set_tex(enc, G.placeholder_tex3d, (NSUInteger)slot);
@@ -8252,29 +8259,29 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                 if (tex_class_ok(t, cls)) continue;
                 count_class_bind(cls, t != nil);
                 if (slot >= 16 && !c.cs_uav[slot - 16])
-                    G.stats.uav_missing_dispatch++;
+                    st483.uav_missing_dispatch++;
                 logf_throttled("cs class slot placeholder bound", slot,
                                (uint32_t)cls);
                 cc_set_tex(enc, ph, (NSUInteger)slot);
             }
         }
     }
-    if (cs->buf_lens) {
+    if (csr483->buf_lens) {
         uint32_t lens[31];
         fill_buf_lens(c, AC4_STAGE_CS, true, lens,
-                      cs->slots_parsed ? cs->slot_buf_mask
+                      csr483->slots_parsed ? csr483->slot_buf_mask
                                        : 0xffffffffu);
         cc_reset_if_needed(); /* phase360 value cache */
         if (G.cc_lens_valid &&
             !memcmp(G.cc_lens, lens, sizeof lens)) {
-            G.stats.cs_bind_hits++;
+            st483.cs_bind_hits++;
         } else {
             memcpy(G.cc_lens, lens, sizeof lens);
             G.cc_lens_valid = true;
             G.cc_buf[15] = nil; /* setBytes owns slot 15 */
             G.cc_buf_off[15] = ~(NSUInteger)0;
             [enc setBytes:lens length:sizeof(lens) atIndex:15];
-            G.stats.cs_bind_encodes++;
+            st483.cs_bind_encodes++;
         }
     }
       /* phase389 fill: only a cs-plan-hit dispatch whose
@@ -8282,25 +8289,25 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
        * bufinfo slots cs-plan-covered, bufinfo/lens
        * resolved via cached owner+buf (see header). */
       { uint64_t tail_d389[22] = {
-            G.stats.cs_bind_hits, G.stats.cs_bind_encodes,
-            G.stats.cs_ph_binds, G.stats.cs_bind_calls,
-            G.stats.cs_bufinfo_real, G.stats.ph_depth,
-            G.stats.ph_cmp, G.stats.ph_tex3d, G.stats.ph_ms,
-            G.stats.ph_cube, G.stats.ph_array,
-            G.stats.wrong_class_binds,
-            G.stats.uav_missing_dispatch,
-            G.stats.srv_res_cache_hits,
-            G.stats.srv_res_cache_miss,
-            G.stats.samp_res_cache_hits,
-            G.stats.samp_res_cache_miss,
-            G.stats.cs_uav_cache_hits,
-            G.stats.cs_uav_cache_miss,
-            G.stats.class_mask_cache_hits,
-            G.stats.class_mask_cache_miss,
-            G.stats.cs_lens_view_clamp };
+            st483.cs_bind_hits, st483.cs_bind_encodes,
+            st483.cs_ph_binds, st483.cs_bind_calls,
+            st483.cs_bufinfo_real, st483.ph_depth,
+            st483.ph_cmp, st483.ph_tex3d, st483.ph_ms,
+            st483.ph_cube, st483.ph_array,
+            st483.wrong_class_binds,
+            st483.uav_missing_dispatch,
+            st483.srv_res_cache_hits,
+            st483.srv_res_cache_miss,
+            st483.samp_res_cache_hits,
+            st483.samp_res_cache_miss,
+            st483.cs_uav_cache_hits,
+            st483.cs_uav_cache_miss,
+            st483.class_mask_cache_hits,
+            st483.class_mask_cache_miss,
+            st483.cs_lens_view_clamp };
         for (int i389 = 0; i389 < 22; i389++)
             tail_d389[i389] -= tail_s389[i389];
-        bool ok389 = cs_plan_hit389 && cs->class_mask_valid &&
+        bool ok389 = cs_plan_hit389 && csr483->class_mask_valid &&
             !tail_d389[1] && !tail_d389[2] && !tail_d389[3] &&
             !tail_d389[14] && !tail_d389[16] &&
             !tail_d389[18] && !tail_d389[20];
@@ -8318,17 +8325,17 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         if (ok389) for (int slot389 : cs->cmp_sampler_slots)
             if (!ac4_metal_cstail_covered(slot389, 16))
                 ok389 = false;
-        if (ok389 && cs->bufinfo_count) {
+        if (ok389 && csr483->bufinfo_count) {
             if (!ac4_metal_cstail_covered(
-                    cs->bufinfo_slot, 15))
+                    csr483->bufinfo_slot, 15))
                 ok389 = false;
-            else if (c.cs_uav[cs->bufinfo_slot] &&
-                     !(c.cs_uav_owner[cs->bufinfo_slot] &&
-                       c.cs_uav_owner[cs->bufinfo_slot]->buf))
+            else if (c.cs_uav[csr483->bufinfo_slot] &&
+                     !(c.cs_uav_owner[csr483->bufinfo_slot] &&
+                       c.cs_uav_owner[csr483->bufinfo_slot]->buf))
                 ok389 = false; }
-        if (ok389 && cs->buf_lens) {
-            uint32_t mask389 = cs->slots_parsed
-                ? cs->slot_buf_mask : 0xffffffffu;
+        if (ok389 && csr483->buf_lens) {
+            uint32_t mask389 = csr483->slots_parsed
+                ? csr483->slot_buf_mask : 0xffffffffu;
             for (int i389 = 0; i389 < 15 && ok389; i389++) {
                 if (c.srv[AC4_STAGE_CS][i389] &&
                     (mask389 & (1u << (16 + i389))) &&
@@ -8342,15 +8349,15 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                     ok389 = false; } }
         if (ok389) {
             G.cstail_cs = (const void*)cs.get();
-            G.cstail_masks[0] = cs->slot_buf_mask;
-            G.cstail_masks[1] = cs->slot_tex_mask;
-            G.cstail_masks[2] = cs->slot_samp_mask;
-            G.cstail_parsed = cs->slots_parsed;
-            G.cstail_bufinfo = cs->bufinfo_count;
-            G.cstail_bufinfo_slot = cs->bufinfo_slot;
-            G.cstail_lens = cs->buf_lens;
-            G.cstail_placeholder = cs->placeholder;
-            memcpy(G.cstail_class_masks, cs->class_slot_mask,
+            G.cstail_masks[0] = csr483->slot_buf_mask;
+            G.cstail_masks[1] = csr483->slot_tex_mask;
+            G.cstail_masks[2] = csr483->slot_samp_mask;
+            G.cstail_parsed = csr483->slots_parsed;
+            G.cstail_bufinfo = csr483->bufinfo_count;
+            G.cstail_bufinfo_slot = csr483->bufinfo_slot;
+            G.cstail_lens = csr483->buf_lens;
+            G.cstail_placeholder = csr483->placeholder;
+            memcpy(G.cstail_class_masks, csr483->class_slot_mask,
                    sizeof G.cstail_class_masks);
             G.cstail_ph[0] =
                 (const void*)(__bridge void*)G.placeholder_tex;
@@ -8391,14 +8398,14 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     } /* phase389 tail plan */
     note_op(2, cs->fnv, 0);
     G.last_op_kind.store(2); G.last_op_a.store(cs->fnv);
-    G.last_op_b.store(0); G.last_op_presents.store(G.stats.presents);
-    if (!G.stats.dispatches)
-        { AC4Marker("[ac4-metal] stage first dispatch cs=%08x presents=%llu\n", cs->fnv, (unsigned long long)G.stats.presents); }
+    G.last_op_b.store(0); G.last_op_presents.store(st483.presents);
+    if (!st483.dispatches)
+        { AC4Marker("[ac4-metal] stage first dispatch cs=%08x presents=%llu\n", cs->fnv, (unsigned long long)st483.presents); }
     /* Phase 74: D3D11 dispatch group limit is 65535/dim; a
      * garbage count would fault/timeout the GPU queue. */
     if (x > 65535 || y > 65535 || z > 65535) {
         logf_throttled("dispatch groups clamped", x, y);
-        G.stats.cs_groups_clamped++; }
+        st483.cs_groups_clamped++; }
     x = std::min(x, 65535u); y = std::min(y, 65535u);
     z = std::min(z, 65535u);
     MTLSize groups = MTLSizeMake(x, y, z); /* round17 zero handled above */
@@ -8410,8 +8417,8 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     if (fog_cs) {
         id<MTLTexture> fu = cs_uav_tex_of(c, 0); /* phase368 */
         if (fu && fu.textureType == MTLTextureType3D)
-            G.stats.fog_dispatch_uav_ok++;
-        else G.stats.fog_dispatch_uav_missing++;
+            st483.fog_dispatch_uav_ok++;
+        else st483.fog_dispatch_uav_missing++;
         int64_t loopv = -999999;
         const CbBind &b2 = c.cb[AC4_STAGE_CS][2];
         NSUInteger off2 = 0; id<MTLBuffer> buf2 = b2.h ? cb_latest(b2, &off2) : nil;
@@ -8423,7 +8430,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             int32_t v; memcpy(&v, (const char *)buf2_c461 + off2 + 17*16 + 12, 4);
             loopv = v;
         }
-        G.stats.last_fog_cb2_loop = loopv;
+        st483.last_fog_cb2_loop = loopv;
         static unsigned fog_logs = 0;
         if (++fog_logs <= 4 || fog_logs % 120 == 0)
             fprintf(stderr, "[ac4-metal] fog cs=%08x u0=%s cb2h=%x "
@@ -8432,14 +8439,14 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                     b2.h, (unsigned long)off2,
                     (unsigned long)buf2_len461,
                     (long long)loopv,
-                    (unsigned long long)G.stats.presents);
+                    (unsigned long long)st483.presents);
     }
     { static unsigned disp_logs = 0;
       if (++disp_logs <= 16) {
           fprintf(stderr, "[ac4-metal] dispatch #%u cs=%08x "
                   "groups=%u,%u,%u tg=%u,%u,%u presents=%llu uav:",
                   disp_logs, cs->fnv, x, y, z, cs->tg[0], cs->tg[1],
-                  cs->tg[2], (unsigned long long)G.stats.presents);
+                  cs->tg[2], (unsigned long long)st483.presents);
           for (int slot = 0; slot < 16; slot++) {
               Ac4MetalHandle uh = c.cs_uav[slot]; if (!uh) continue;
               TbRaw447 tb447 = /* phase447 */
@@ -8476,7 +8483,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     NSUInteger maxtg = pso.maxTotalThreadsPerThreadgroup ? pso.maxTotalThreadsPerThreadgroup : 1024;
     while ((uint64_t)tx*ty*tz > maxtg) { if (tz>1) tz--; else if (ty>1) ty--; else if (tx>1) tx--; else break; }
     if (tx != cs->tg[0] || ty != cs->tg[1] || tz != cs->tg[2])
-        G.stats.cs_tg_shrunk++; /* round17 exposure: coverage/TGSM shape changed */
+        st483.cs_tg_shrunk++; /* round17 exposure: coverage/TGSM shape changed */
     MTLSize tg = MTLSizeMake(tx,ty,tz);
     /* Round17 UAV hazard barrier: D3D11 dispatches are
      * sequential, Metal dispatches in one compute encoder
@@ -8508,16 +8515,16 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         uint64_t hz_replay_new = 0;
         if (ac4_metal_hz_plan_hit(G.hz_valid, hz_same,
                 G.hz_res_gen, G.res_gen)) {
-            G.stats.hz_plan_skip++;
-            G.stats.clear_res_cache_hits += G.hz_replay;
+            st483.hz_plan_skip++;
+            st483.clear_res_cache_hits += G.hz_replay;
             hz_verdict_new = G.hz_verdict;
             hz_nnext_new = G.hz_nnext;
             for (uint32_t i = 0; i < hz_nnext_new; i++)
                 hz_next_new[i] = G.hz_next[i];
         } else {
-            G.stats.hz_plan_miss++;
+            st483.hz_plan_miss++;
             uint64_t hz_hits0 =
-                G.stats.clear_res_cache_hits;
+                st483.clear_res_cache_hits;
             bool hz_complete = true;
             hz_nprev_snap =
                 (uint32_t)G.cs_prev_uav_res.size();
@@ -8563,16 +8570,16 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                         cached_res_key(c.cs_uav_res_h[i],
                             c.cs_uav[i], c.cs_uav_res[i]); }
             hz_replay_new =
-                G.stats.clear_res_cache_hits - hz_hits0;
+                st483.clear_res_cache_hits - hz_hits0;
             hz_fill = hz_complete;
             if (!hz_complete) G.hz_valid = false;
         }
         if (hz_verdict_new == 1) {
             [enc memoryBarrierWithScope:
                 MTLBarrierScopeBuffers | MTLBarrierScopeTextures];
-            G.stats.cs_hazard_barriers++;
+            st483.cs_hazard_barriers++;
         } else if (hz_verdict_new == 2)
-            G.stats.cs_hazard_none++;
+            st483.cs_hazard_none++;
         bool hz_next_same =
             hz_nnext_new == G.cs_prev_uav_res.size();
         for (uint32_t i = 0;
@@ -8603,37 +8610,37 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     { /* round17 census: encoded dispatch shape + class */
         uint64_t ng = (uint64_t)x * y * z;
         uint64_t nt = ng * tx * ty * tz;
-        G.stats.cs_groups_total += ng;
-        G.stats.cs_threads_total += nt;
+        st483.cs_groups_total += ng;
+        st483.cs_threads_total += nt;
         switch (ac4_metal_tg_bucket(tx * ty * tz)) {
-        case 0: G.stats.cs_tg_le64++; break;
-        case 1: G.stats.cs_tg_le256++; break;
-        case 2: G.stats.cs_tg_le512++; break;
-        default: G.stats.cs_tg_big++; break; }
+        case 0: st483.cs_tg_le64++; break;
+        case 1: st483.cs_tg_le256++; break;
+        case 2: st483.cs_tg_le512++; break;
+        default: st483.cs_tg_big++; break; }
         switch (ac4_metal_cs_class(cs->fnv)) {
-        case 1: G.stats.cs_fog_disp++;
-                G.stats.cs_fog_threads += nt; break;
-        case 2: G.stats.cs_rain_disp++;
-                G.stats.cs_rain_threads += nt; break;
-        case 3: G.stats.cs_ssr_disp++; break;
-        case 4: G.stats.cs_blur_disp++; break;
-        case 5: G.stats.cs_depthdown_disp++; break;
-        case 6: G.stats.cs_shadow_disp++; break;
-        default: G.stats.cs_other_disp++;
-                 G.stats.cs_other_threads += nt; break; }
+        case 1: st483.cs_fog_disp++;
+                st483.cs_fog_threads += nt; break;
+        case 2: st483.cs_rain_disp++;
+                st483.cs_rain_threads += nt; break;
+        case 3: st483.cs_ssr_disp++; break;
+        case 4: st483.cs_blur_disp++; break;
+        case 5: st483.cs_depthdown_disp++; break;
+        case 6: st483.cs_shadow_disp++; break;
+        default: st483.cs_other_disp++;
+                 st483.cs_other_threads += nt; break; }
     }
-    if (!G.stats.dispatches) {
+    if (!st483.dispatches) {
         AC4Marker("[ac4-metal] stage first dispatch encoded "
                 "cs=%08x presents=%llu\n", cs->fnv,
-                (unsigned long long)G.stats.presents); }
-    G.stats.dispatches++; G.encode_epoch++; /* phase118 */
+                (unsigned long long)st483.presents); }
+    st483.dispatches++; G.encode_epoch++; /* phase118 */
     } @catch (NSException *e) {
         fprintf(stderr, "[ac4-metal] dispatch encode exception skipped "
                 "presents=%llu: %s\n",
-                (unsigned long long)G.stats.presents,
+                (unsigned long long)st483.presents,
                 e.reason ? e.reason.UTF8String : "?");
         end_encoders();
-        if (G.cb) { G.cb = nil; G.stats.background_discards++; }
+        if (G.cb) { G.cb = nil; st483.background_discards++; }
     }
 }
 void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
