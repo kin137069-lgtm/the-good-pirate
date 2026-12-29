@@ -3520,5 +3520,10 @@ int main(void){
  assert(ac4_metal_lazy_fill_nocopy(1)==1);
  assert(ac4_metal_lazy_fill_nocopy(0)==0);
  assert(ac4_metal_lazy_fill_nocopy(2)==1);
+ /* phase436: VB/IB fill direct exact
+  * (owner into slot, null = miss/null slot) */
+ assert(ac4_metal_vb_ib_fill_nocopy(1)==1);
+ assert(ac4_metal_vb_ib_fill_nocopy(0)==0);
+ assert(ac4_metal_vb_ib_fill_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

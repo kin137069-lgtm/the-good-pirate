@@ -1562,6 +1562,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase435: lazy-fill Res direct to slot */
                  uint64_t lazy_fill_nocopy,
                           lazy_fill_miss;
+                 /* phase436: VB/IB Res fill direct to slot */
+                 uint64_t vb_ib_fill_nocopy,
+                          vb_ib_fill_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5914,6 +5917,24 @@ static inline int ac4_metal_set_fill_nocopy(
 static inline int ac4_metal_lazy_fill_nocopy(
         int has_res){
     return has_res != 0; }
+/* phase436: VB/IB Res fill direct to slot.
+ * replay CT_VB/CT_IB set-miss fills copied the
+ * owner ResPtr through a local (buf_of copy-assign
+ * into the local + slot copy-assign + local dtor)
+ * on every actual VB/IB bind change, although the
+ * slot only needs the one held copy (phase434 did
+ * CB/SRV/UAV, phase435 the lazy fills; VB/IB were
+ * the remaining set fills). Reset the slot, then
+ * buf_of writes the owner straight into it: the
+ * reset is load-bearing, buf_of leaves *owner
+ * untouched on unknown/null/view-resource-miss,
+ * and the exact prior fresh local was null there,
+ * so the slot ended null. Identical owner identity
+ * in the slot either way; buf_of return still
+ * ignored, exact prior. */
+static inline int ac4_metal_vb_ib_fill_nocopy(
+        int has_owner){
+    return has_owner != 0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

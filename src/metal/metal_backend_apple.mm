@@ -8974,8 +8974,12 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
             else { G.stats.set_res_miss++;
                 c.vb_input_gen++; /* phase395 */
                 c.vb[cmd.slot+i].h = cmd.hs[i];
-                ResPtr owner; buf_of(cmd.hs[i], &owner);
-                c.vb[cmd.slot+i].res = owner; } /* round14 */
+                c.vb[cmd.slot+i].res.reset(); /* phase436 */
+                buf_of(cmd.hs[i], &c.vb[cmd.slot+i].res);
+                if (ac4_metal_vb_ib_fill_nocopy(
+                        c.vb[cmd.slot+i].res != nullptr))
+                    G.stats.vb_ib_fill_nocopy++;
+                else G.stats.vb_ib_fill_miss++; }
             { uint32_t ns409 = i < cmd.words.size()/2
                   ? cmd.words[i] : 0;
               if (c.vb[cmd.slot+i].stride != ns409)
@@ -8996,8 +9000,13 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
             G.stats.set_res_skip++;
         else { G.stats.set_res_miss++;
             c.ib = nih;
-            ResPtr owner; buf_of(c.ib, &owner);
-            c.ib_res = owner; c.ib_res_h = c.ib; } /* round14 */
+            c.ib_res.reset(); /* phase436 direct fill */
+            buf_of(c.ib, &c.ib_res);
+            if (ac4_metal_vb_ib_fill_nocopy(
+                    c.ib_res != nullptr))
+                G.stats.vb_ib_fill_nocopy++;
+            else G.stats.vb_ib_fill_miss++;
+            c.ib_res_h = c.ib; }
         c.ib_format = cmd.a[0]; c.ib_offset = cmd.a[1]; } break;
     case CT_TOPO: c.topology = cmd.a[0]; break;
     case CT_RT: {
