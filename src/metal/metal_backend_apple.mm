@@ -11795,8 +11795,16 @@ void ac4_metal_ctx_set_vertex_buffers(Ac4MetalHandle ctx, uint32_t slot,
     AC4_LOCK();
     n = ac4_metal_bind_count(slot, n, 16); /* phase138 */
     Cmd cmd = make_cmd(CT_VB, 0, slot, bufs, n);
-    for (uint32_t i = 0; i < n; i++) cmd.words.push_back(strides ? strides[i] : 0);
-    for (uint32_t i = 0; i < n; i++) cmd.words.push_back(offsets ? offsets[i] : 0);
+    /* phase474: strides/offsets null check per slot
+     * -> branch once, identical words/order. */
+    if (strides) for (uint32_t i = 0; i < n; i++)
+        cmd.words.push_back(strides[i]);
+    else for (uint32_t i = 0; i < n; i++)
+        cmd.words.push_back(0);
+    if (offsets) for (uint32_t i = 0; i < n; i++)
+        cmd.words.push_back(offsets[i]);
+    else for (uint32_t i = 0; i < n; i++)
+        cmd.words.push_back(0);
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_set_index_buffer(Ac4MetalHandle ctx, Ac4MetalHandle buf,
@@ -11814,7 +11822,9 @@ void ac4_metal_ctx_set_render_targets(Ac4MetalHandle ctx,
     const Ac4MetalHandle *rtvs, uint32_t n, Ac4MetalHandle dsv) {
     AC4_LOCK();
     Cmd cmd = make_cmd(CT_RT, 0, 0, rtvs, std::min(n, 8u));
-    while (cmd.hs.size() < 8) cmd.hs.push_back(0);
+    /* phase474: hs.size() per pad push -> count. */
+    for (size_t pad474 = cmd.hs.size(); pad474 < 8; pad474++)
+        cmd.hs.push_back(0);
     cmd.hs.push_back(dsv); cmd.a[0] = n;
     apply_and_record(ctx, std::move(cmd));
 }
@@ -11838,8 +11848,9 @@ void ac4_metal_ctx_set_viewports(Ac4MetalHandle ctx, const float *vp6, uint32_t 
     AC4_LOCK();
     Cmd cmd = make_cmd(CT_VP, 0, 0, nullptr, 0); cmd.a[0] = n;
     if (vp6) { /* bit-cast all viewports into words for exact replay */
-        cmd.words.resize(std::min(n, 16u) * 6);
-        memcpy(cmd.words.data(), vp6, cmd.words.size() * 4);
+        size_t nwords474 = std::min(n, 16u) * 6; /*474*/
+        cmd.words.resize(nwords474);
+        memcpy(cmd.words.data(), vp6, nwords474 * 4);
     }
     apply_and_record(ctx, std::move(cmd));
 }
@@ -11918,10 +11929,12 @@ void ac4_metal_ctx_copy_subresource_region(Ac4MetalHandle ctx,
     AC4_LOCK();
     Ac4MetalHandle hs[2] = {dst, src};
     Cmd cmd = make_cmd(CT_COPY_REGION, 0, 0, hs, 2);
-    cmd.words = {dst_sub, dx, dy, dz, src_sub, box6 ? 1u : 0u,
-                 box6 ? box6[0] : 0, box6 ? box6[1] : 0,
-                 box6 ? box6[2] : 0, box6 ? box6[3] : 0,
-                 box6 ? box6[4] : 0, box6 ? box6[5] : 0};
+    /* phase474: box6 null check 7x -> branch once. */
+    if (box6) cmd.words = {dst_sub, dx, dy, dz, src_sub, 1u,
+                 box6[0], box6[1], box6[2],
+                 box6[3], box6[4], box6[5]};
+    else cmd.words = {dst_sub, dx, dy, dz, src_sub, 0u,
+                 0, 0, 0, 0, 0, 0};
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_resolve_subresource(Ac4MetalHandle ctx,
@@ -11989,11 +12002,25 @@ void ac4_metal_ctx_set_render_targets_uavs(Ac4MetalHandle ctx,
     bool keep = (nrtv == 0xffffffffu);
     cmd.a = {keep ? 0 : std::min(nrtv, 8u), uav_start,
              std::min(nuav, 64u), keep ? 1u : 0u};
-    for (uint32_t i = 0; i < 8; i++)
-        cmd.hs.push_back(!keep && rtvs && i < nrtv ? rtvs[i] : 0);
+    /* phase474: keep/rtvs checks + cmd.a[2] re-read
+     * per slot -> locals/branch once. */
+    uint32_t nuav474 = cmd.a[2];
+    if (ac4_metal_cmdrec_local_nocopy(rtvs != nullptr))
+        G.stats.cmdrec_local_nocopy++;
+    else G.stats.cmdrec_local_miss++;
+    if (!keep && rtvs) {
+        uint32_t nrtv474 = std::min(nrtv, 8u);
+        for (uint32_t i = 0; i < nrtv474; i++)
+            cmd.hs.push_back(rtvs[i]);
+        for (uint32_t i = nrtv474; i < 8; i++)
+            cmd.hs.push_back(0);
+    } else for (uint32_t i = 0; i < 8; i++)
+        cmd.hs.push_back(0);
     cmd.hs.push_back(dsv);
-    for (uint32_t i = 0; i < cmd.a[2]; i++)
-        cmd.hs.push_back(uavs ? uavs[i] : 0);
+    if (uavs) for (uint32_t i = 0; i < nuav474; i++)
+        cmd.hs.push_back(uavs[i]);
+    else for (uint32_t i = 0; i < nuav474; i++)
+        cmd.hs.push_back(0);
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_clear_state(Ac4MetalHandle ctx) {
@@ -12021,9 +12048,10 @@ void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list) 
         G.lists[list] = std::make_shared<std::vector<Cmd>>();
         return;
     }
-    if (c->log.empty()) G.stats.def_finish_empty++;
-    if (c->log.size() > G.stats.def_list_max_cmds)
-        G.stats.def_list_max_cmds = c->log.size();
+    size_t logn474 = c->log.size(); /* phase474 */
+    if (!logn474) G.stats.def_finish_empty++;
+    if (logn474 > G.stats.def_list_max_cmds)
+        G.stats.def_list_max_cmds = logn474;
     G.lists[list] = std::make_shared<std::vector<Cmd>>(
         std::move(c->log));
     bool def = c->deferred;
@@ -12043,7 +12071,10 @@ void ac4_metal_ctx_execute_command_list_restore(Ac4MetalHandle ctx,
         return;
     }
     auto it = G.lists.find(list);
-    if (it == G.lists.end() || !it->second) {
+    /* phase474: it->second read once. */
+    auto cmds474 = it != G.lists.end() ? it->second
+        : decltype(it->second){};
+    if (!cmds474) {
         G.stats.def_execute_unknown++;
         logf_throttled("execute unknown command list", list);
         return;
@@ -12051,7 +12082,7 @@ void ac4_metal_ctx_execute_command_list_restore(Ac4MetalHandle ctx,
     /* Round20: shared list, no deep copy. Replay never
      * re-enters guest code, and the shared_ptr keeps the
      * list alive if replay releases its handle. */
-    auto cmds = it->second;
+    auto cmds = cmds474;
     Ctx saved;
     std::vector<Cmd> saved_log;
     if (restore_state) {

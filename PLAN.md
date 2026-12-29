@@ -2784,3 +2784,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 473 local (2026-12-29) - HARDER release slot-sweep locals, NO IPA
 - r raw/kind/tex/resident locals, per-ctx cb/vb refs + raw-pointer slot compares -> locals once, identical clears/resident/verdicts, counter releasenc part2e. No pass removed/merged/skipped, phase229/368-472 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 89-error baseline, storage ~93.75GB/100GB, no IPA/push, phone unproven. census 2e68. Notes build/boot/phase473_local.md.
+
+## Phase 474 local (2026-12-29) - HARDER command-record wrapper locals, NO IPA
+- VB/RT/VP/copy-region/RT-UAV/finish/execute re-reads -> locals/branch once, identical Cmd words/hs/order/verdicts, counter cmdrecnc part2e; census whole-call syntax verified (stray append parens removed). No pass removed/merged/skipped, phase229/368-473 guarded, zero undos stay undone. Host PASS incl 3 asserts, shim zero new vs 89-error baseline, storage ~93.75GB/100GB, no IPA/push, phone unproven. census 2e70. Notes build/boot/phase474_local.md.
