@@ -1742,6 +1742,10 @@ id<MTLCommandBuffer> ensure_cb() {
     return cb470;
 }
 void end_encoders() {
+    auto &st507 = G.stats; /* phase507 */
+    if (ac4_metal_endenchot_local_nocopy(G.renc != nil))
+        st507.endenchot_local_nocopy++;
+    else st507.endenchot_local_miss++;
     /* Round13 pass census at encoder end (counters only;
      * judged here because draws-per-pass / post-quad /
      * DontCare-candidate are only known once the pass ends).
@@ -1757,32 +1761,32 @@ void end_encoders() {
     if (ac4_metal_endenc_local_nocopy(
             renc468 != nil || cenc468 != nil ||
             benc468 != nil))
-        G.stats.endenc_local_nocopy++;
-    else G.stats.endenc_local_miss++;
+        st507.endenc_local_nocopy++;
+    else st507.endenc_local_miss++;
     if (renc468) {
         const uint64_t sig468 = G.pass_sig; /*468s*/
         const uint64_t draws468 = G.pass_draws; /*468d*/
         switch (ac4_metal_pass_draw_bucket(draws468)) {
-        case 0: G.stats.pass_empty++;
-            if (G.pass_any_clear) G.stats.pass_clear_only++;
+        case 0: st507.pass_empty++;
+            if (G.pass_any_clear) st507.pass_clear_only++;
             break;
-        case 1: G.stats.pass_1draw++; break;
-        case 2: G.stats.pass_2_8++; break;
-        case 3: G.stats.pass_9_64++; break;
-        default: G.stats.pass_65p++; break;
+        case 1: st507.pass_1draw++; break;
+        case 2: st507.pass_2_8++; break;
+        case 3: st507.pass_9_64++; break;
+        default: st507.pass_65p++; break;
         }
         if (ac4_metal_is_post_quad(G.pass_ncolor, draws468,
                 G.pass_max_verts, G.pass_max_inst))
-            G.stats.post_quad_passes++;
+            st507.post_quad_passes++;
         if (G.pass_ds_atlas) {
-            G.stats.ds_only_atlas_draws += draws468;
-            G.stats.ds_only_atlas_indices += G.pass_indices;
+            st507.ds_only_atlas_draws += draws468;
+            st507.ds_only_atlas_indices += G.pass_indices;
         }
         if (ac4_metal_dontcare_candidate(G.pass_any_load,
                 G.pass_first_verts, G.pass_first_vp_full,
                 G.pass_first_sc_full)) {
-            G.stats.dontcare_cand_passes++;
-            G.stats.dontcare_cand_bytes += G.pass_load_bytes;
+            st507.dontcare_cand_passes++;
+            st507.dontcare_cand_bytes += G.pass_load_bytes;
         }
         /* 0.99 learned DontCare load: 0.98 dontcare_cand
          * 71328 passes/97455MB upper bound, attach_ld
@@ -1792,13 +1796,13 @@ void end_encoders() {
          * has no discard: loaded color is overwritten unread
          * on every pixel, so next identical pass loads
          * DontCare. Any shape change unlearns. DS load kept. */
-        auto dc_sum468 = []() {
-            return G.stats.dc_learned +
-                G.stats.dc_unlearned +
-                G.stats.stencil_learned +
-                G.stats.stencil_unlearned +
-                G.stats.depth_learned +
-                G.stats.depth_unlearned; };
+        auto dc_sum468 = [&st507]() {
+            return st507.dc_learned +
+                st507.dc_unlearned +
+                st507.stencil_learned +
+                st507.stencil_unlearned +
+                st507.depth_learned +
+                st507.depth_unlearned; };
         uint64_t dc448_learn0 = dc_sum468(); /*448*/
         if (sig468 && G.pass_ncolor) {
             bool ok = G.pass_first_seen &&
@@ -1810,7 +1814,7 @@ void end_encoders() {
                     G.dc_blacklist.count(sig468) != 0)) {
                 if (G.dc_sigs.size() > 4096) G.dc_sigs.clear();
                 G.dc_sigs.insert(sig468);
-                G.stats.dc_learned++;
+                st507.dc_learned++;
             } else if (!ok && G.pass_first_seen &&
                        G.dc_sigs.erase(sig468)) {
                 /* phase229: contradiction after apply = proven
@@ -1818,7 +1822,7 @@ void end_encoders() {
                 if (G.dc_blacklist.size() > 4096)
                     G.dc_blacklist.clear();
                 G.dc_blacklist.insert(sig468);
-                G.stats.dc_unlearned++;
+                st507.dc_unlearned++;
             }
         }
         /* 1.00 stencil-unused sig learning (x2, see header). */
@@ -1828,7 +1832,7 @@ void end_encoders() {
                     if (G.stencil_dc_blacklist.size() > 4096)
                         G.stencil_dc_blacklist.clear();
                     G.stencil_dc_blacklist.insert(sig468);
-                    G.stats.stencil_unlearned++; }
+                    st507.stencil_unlearned++; }
                 G.stencil_unused_streak[sig468] = 0;
             } else {
                 if (G.stencil_unused_streak.size() > 4096) {
@@ -1843,7 +1847,7 @@ void end_encoders() {
                             sig468) != 0) &&
                     !G.stencil_dc_sigs.count(sig468)) {
                     G.stencil_dc_sigs.insert(sig468);
-                    G.stats.stencil_learned++;
+                    st507.stencil_learned++;
                 }
             }
         }
@@ -1858,7 +1862,7 @@ void end_encoders() {
                     if (G.depth_dc_blacklist.size() > 4096)
                         G.depth_dc_blacklist.clear();
                     G.depth_dc_blacklist.insert(sig468);
-                    G.stats.depth_unlearned++; }
+                    st507.depth_unlearned++; }
                 G.depth_unused_streak[sig468] = 0;
             } else {
                 if (G.depth_unused_streak.size() > 4096) {
@@ -1873,7 +1877,7 @@ void end_encoders() {
                             sig468) != 0) &&
                     !G.depth_dc_sigs.count(sig468)) {
                     G.depth_dc_sigs.insert(sig468);
-                    G.stats.depth_learned++;
+                    st507.depth_learned++;
                 }
             }
         }
