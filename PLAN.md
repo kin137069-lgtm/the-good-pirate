@@ -3507,3 +3507,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 710 local (2026-12-29) - HARDER command-list find empty-skip, NO IPA
 - execute-command-list ran lists find hash lookup per execute even when no command list was stored (empty find exactly end, unknown-list path unchanged) -> empty check first via header verdict, identical execute/restore/unknown verdicts. Identical verdicts/order, counter listfindhotnc census part2k. No pass removed/merged/skipped, phase229/368-709 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase710_local.md.
+
+## Phase 711 local (2026-12-29) - HARDER shader fn-by-fnv find empty-skip, NO IPA
+- ensure-shader-fn and create-shader ran fn_by_fnv find hash lookup per shader even when no function was cached yet (empty find exactly end, compile/record path unchanged) -> empty check first via header verdict at both find sites, identical cached-fn/meta-restore/compile verdicts. Identical verdicts/order, counter fnbyfnvfindhotnc census part2k. No pass removed/merged/skipped, phase229/368-710 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase711_local.md.

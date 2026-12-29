@@ -3230,7 +3230,7 @@ bool ensure_shader_fn(const ResPtr &r) { /* phase430 */
     int stage491 = r->stage;
     if (stage491 == AC4_STAGE_GS || stage491 == AC4_STAGE_HS ||
         stage491 == AC4_STAGE_DS) return false;
-    auto cached = g554.fn_by_fnv.find(fnv491);
+    if (ac4_metal_fnbyfnvfindhot_local_nocopy(1)) st526.fnbyfnvfindhot_local_nocopy++; else st526.fnbyfnvfindhot_local_miss++; auto cached = ac4_metal_fn_by_fnv_find_maybe(g554.fn_by_fnv.empty() ? 1 : 0) ? g554.fn_by_fnv.find(fnv491) : g554.fn_by_fnv.end(); /*711*/
     if (cached != g554.fn_by_fnv.end() && cached->second) {
         r->fn = cached->second;
         restore_shader_meta(r); /* phase78 */
@@ -12694,7 +12694,7 @@ void ac4_metal_create_shader(Ac4MetalHandle h, int stage, uint32_t dxbc_fnv,
     /* Phase 58 lazy: record only. ensure_shader_fn compiles on
      * first bind-to-draw/dispatch (or bake). Eager compile of
      * hundreds of PS at Create blocked first Present ~80 s. */
-    auto cached = g575.fn_by_fnv.find(dxbc_fnv);
+    if (ac4_metal_fnbyfnvfindhot_local_nocopy(1)) st527.fnbyfnvfindhot_local_nocopy++; else st527.fnbyfnvfindhot_local_miss++; auto cached = ac4_metal_fn_by_fnv_find_maybe(g575.fn_by_fnv.empty() ? 1 : 0) ? g575.fn_by_fnv.find(dxbc_fnv) : g575.fn_by_fnv.end(); /*711*/
     /* phase472: cached->second read once. */
     auto fn472 = cached != g575.fn_by_fnv.end()
         ? cached->second : decltype(cached->second){};
