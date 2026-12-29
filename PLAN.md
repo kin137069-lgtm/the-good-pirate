@@ -3750,3 +3750,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 791 local (2026-12-29) - HARDER recipe dedupe seen emplace, NO IPA
 - recipe dedupe insert copy-constructed every (version,key-hash) into the seen set per record (emplace constructs the same hash in place, identical .second dupe verdicts, first-occurrence order and dupe count) -> via header verdict. Identical verdicts/order, counter seenemplacehot census part2m. No pass removed/merged/skipped, phase229/368-790 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (142), storage ~93.90GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase791_local.md.
+
+## Phase 792 local (2026-12-29) - HARDER fn-by-fnv count find, NO IPA
+- ensure_shader_fn tested fn_by_fnv membership via unordered_map count per cached shader (find != end is the identical membership verdict for unique keys, no count walk) -> via header verdict. Identical verdicts/order, counter fncounthot census part2m. No pass removed/merged/skipped, phase229/368-791 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (144), storage ~93.91GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase792_local.md.

@@ -2406,3 +2406,6 @@ HARDER batch, NO IPA: seed hash emplace, counter seedhashemplacehot census. No p
 
 ## Phase 791 local status (2026-12-29)
 HARDER batch, NO IPA: recipe dedupe seen emplace, counter seenemplacehot census. No pass removed/merged/skipped, phase229/368-790 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase791_local.md.
+
+## Phase 792 local status (2026-12-29)
+HARDER batch, NO IPA: fn-by-fnv count find, counter fncounthot census. No pass removed/merged/skipped, phase229/368-791 guarded, host PASS, storage ~93.91GB/100GB, phone unproven. See build/boot/phase792_local.md.
