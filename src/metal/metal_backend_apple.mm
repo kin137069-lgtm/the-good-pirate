@@ -3007,7 +3007,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                 if (a == std::string::npos) continue;
                 int slot = ac4_metal_parse_slot_num(srcp643 + a + 10); /*615*/
                 if (slot >= 0 && slot < 31)
-                    r->depth_tex_slots.push_back(slot);
+                    if (ac4_metal_slotemplacehot_local_nocopy(1)) g573.stats.slotemplacehot_local_nocopy++; else g573.stats.slotemplacehot_local_miss++; if (ac4_metal_slotemplacehot_maybe(1)) r->depth_tex_slots.emplace_back(slot); else r->depth_tex_slots.push_back(slot); /*776*/
             }
             for (size_t pos = 0; (pos = src.find(
                      "/* comparison sampler */",pos,24)) !=
@@ -3016,7 +3016,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                 if (a == std::string::npos) continue;
                 int slot = ac4_metal_parse_slot_num(srcp643 + a + 10); /*615*/
                 if (slot >= 0 && slot < 16)
-                    r->cmp_sampler_slots.push_back(slot);
+                    r->cmp_sampler_slots.emplace_back(slot); /*776*/
             }
             for (size_t pos = 0; (pos = src.find("texture3d",pos,9)) !=
                      std::string::npos; pos += 9) {
@@ -3024,7 +3024,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                 if (a == std::string::npos) continue;
                 int slot = ac4_metal_parse_slot_num(srcp643 + a + 10); /*615*/
                 if (slot >= 0 && slot < 31)
-                    r->tex3d_tex_slots.push_back(slot);
+                    r->tex3d_tex_slots.emplace_back(slot); /*776*/
             }
             /* Phase77: remaining declared texture classes. A 2D
              * BGRA placeholder (or wrong-class guest texture) at a
@@ -3036,21 +3036,21 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                 size_t a = ac4_metal_find_within_n(srcp643, srcn643, pos, "[[texture(", 10, 64); /*599*/
                 if (a == std::string::npos) continue;
                 int slot = ac4_metal_parse_slot_num(srcp643 + a + 10); /*615*/
-                if (slot >= 0 && slot < 31) r->ms_tex_slots.push_back(slot);
+                if (slot >= 0 && slot < 31) r->ms_tex_slots.emplace_back(slot); /*776*/
             }
             for (size_t pos = 0; (pos = src.find("texturecube",pos,11)) !=
                      std::string::npos; pos += 11) {
                 size_t a = ac4_metal_find_within_n(srcp643, srcn643, pos, "[[texture(", 10, 64); /*599*/
                 if (a == std::string::npos) continue;
                 int slot = ac4_metal_parse_slot_num(srcp643 + a + 10); /*615*/
-                if (slot >= 0 && slot < 31) r->cube_tex_slots.push_back(slot);
+                if (slot >= 0 && slot < 31) r->cube_tex_slots.emplace_back(slot); /*776*/
             }
             for (size_t pos = 0; (pos = src.find("texture2d_array",pos,15)) !=
                      std::string::npos; pos += 15) {
                 size_t a = ac4_metal_find_within_n(srcp643, srcn643, pos, "[[texture(", 10, 64); /*599*/
                 if (a == std::string::npos) continue;
                 int slot = ac4_metal_parse_slot_num(srcp643 + a + 10); /*615*/
-                if (slot >= 0 && slot < 31) r->array_tex_slots.push_back(slot);
+                if (slot >= 0 && slot < 31) r->array_tex_slots.emplace_back(slot); /*776*/
             }
             if (ac4_metal_entrycstrhot_local_nocopy(1)) g573.stats.entrycstrhot_local_nocopy++; else g573.stats.entrycstrhot_local_miss++; /*644*/
             if (ac4_metal_phmslhot_local_nocopy(1)) g573.stats.phmslhot_local_nocopy++; else g573.stats.phmslhot_local_miss++; /*645*/

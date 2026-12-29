@@ -2358,3 +2358,6 @@ HARDER batch, NO IPA: wholegame progress/index paths reserve+append, counter wgp
 
 ## Phase 775 local status (2026-12-29)
 HARDER batch, NO IPA: wholegame progress tmp path reserve+append, counter wgtmppathhot census. No pass removed/merged/skipped, phase229/368-774 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase775_local.md.
+
+## Phase 776 local status (2026-12-29)
+HARDER batch, NO IPA: shader slot emplace_back, counter slotemplacehot census. No pass removed/merged/skipped, phase229/368-775 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase776_local.md.
