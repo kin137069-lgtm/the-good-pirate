@@ -2070,6 +2070,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase601: buildpathhot locals */
                                                               uint64_t buildpathhot_local_nocopy,
                                                                        buildpathhot_local_miss;
+                                                              /* phase602: shnamehot locals */
+                                                              uint64_t shnamehot_local_nocopy,
+                                                                       shnamehot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7623,6 +7626,34 @@ static inline int ac4_metal_progwritehot_local_nocopy(
     return has_obj != 0; }
 /* phase601 HARDER build-all ident path reuse: identical verdicts/bytes/order. */
 static inline int ac4_metal_buildpathhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase602: canonical <fnv8>_<vs|ps|cs>.msl fast parse.
+ * Returns 1 only for that exact shape (8 hex digits, known
+ * stage, .msl end); anything else returns 0 and the caller
+ * runs the exact prior sscanf verdict, so no name changes
+ * meaning. */
+static inline int ac4_metal_parse_msl_name_fast(
+        const char *s, unsigned *fnv_out, int *stage_out){
+    if(!s) return 0;
+    unsigned v=0;
+    for(int i=0;i<8;i++){ char c=s[i]; unsigned d;
+        if(c>='0'&&c<='9') d=(unsigned)(c-'0');
+        else if(c>='a'&&c<='f') d=(unsigned)(c-'a'+10);
+        else if(c>='A'&&c<='F') d=(unsigned)(c-'A'+10);
+        else return 0;
+        v=(v<<4)|d; }
+    if(s[8]!='_') return 0;
+    int st;
+    if(s[9]=='v'&&s[10]=='s') st=AC4_STAGE_VS;
+    else if(s[9]=='p'&&s[10]=='s') st=AC4_STAGE_PS;
+    else if(s[9]=='c'&&s[10]=='s') st=AC4_STAGE_CS;
+    else return 0;
+    if(s[11]!='.'||s[12]!='m'||s[13]!='s'||s[14]!='l'||s[15])
+        return 0;
+    *fnv_out=v; *stage_out=st; return 1; }
+/* phase602 HARDER shader-build filename fast parse: identical verdicts/bytes/order. */
+static inline int ac4_metal_shnamehot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

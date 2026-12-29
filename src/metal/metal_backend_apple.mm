@@ -14100,6 +14100,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     if (ac4_metal_buildidenthot_local_nocopy(n > 0)) st524.buildidenthot_local_nocopy++; else st524.buildidenthot_local_miss++;
     if (ac4_metal_progwritehot_local_nocopy(n > 0)) st524.progwritehot_local_nocopy++; else st524.progwritehot_local_miss++; /*600*/
     if (ac4_metal_buildpathhot_local_nocopy(n > 0)) st524.buildpathhot_local_nocopy++; else st524.buildpathhot_local_miss++; /*601*/
+    if (ac4_metal_shnamehot_local_nocopy(n > 0)) st524.shnamehot_local_nocopy++; else st524.shnamehot_local_miss++; /*602*/
     std::string p601; p601.reserve(g570.msl_dir.size() + 32); /*601 reused ident path*/
     for (NSString *f in msl) {
         const char *b = f.UTF8String; /*477 suffix via cstr*/
@@ -14172,12 +14173,21 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
             for (uint32_t i = base + (uint32_t)w; i < end; i += WORKERS) {
                 @autoreleasepool {
                     NSString *f = msl[i]; /* <fnv8>_<stage>.msl */
-                    unsigned fnv = 0; char stage[8] = {0};
+                    unsigned fnv = 0; int st = -1;
                     bool real = false;
-                    if (sscanf(f.UTF8String, "%8x_%7[^.]", &fnv, stage) == 2) {
-                        int st = !strcmp(stage,"vs") ? AC4_STAGE_VS :
+                    /* phase602: canonical-name fast parse; any
+                     * non-canonical name falls back to the exact
+                     * prior sscanf+strcmp verdict. */
+                    bool parsed602 = ac4_metal_parse_msl_name_fast(
+                        f.UTF8String, &fnv, &st) != 0;
+                    if (!parsed602) { char stage[8] = {0};
+                        if (sscanf(f.UTF8String, "%8x_%7[^.]",
+                                   &fnv, stage) == 2) {
+                            st = !strcmp(stage,"vs") ? AC4_STAGE_VS :
                                  !strcmp(stage,"ps") ? AC4_STAGE_PS :
                                  !strcmp(stage,"cs") ? AC4_STAGE_CS : -1;
+                            parsed602 = true; } }
+                    if (parsed602) {
                         /* Phase 63: placeholder fallback = FAILED. */
                         id<MTLFunction> fn = st >= 0 ?
                             function_for_fnv(fnv, st) : nil;

@@ -3177,3 +3177,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 601 local (2026-12-29) - HARDER build-all ident path reuse, NO IPA
 - build-all-shaders identity loop allocated+reserved a fresh std::string path per MSL file (14194 allocs) for the phase597 stat -> one reserved buffer cleared/refilled per file, same path bytes/stat/ident. Identical verdicts/order, counter buildpathhotnc part2h 114->116. No pass removed/merged/skipped, phase229/368-600 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase601_local.md.
+
+## Phase 602 local (2026-12-29) - HARDER shader-build filename fast parse, NO IPA
+- shader-build workers ran sscanf(%8x_%7[^.]) + up to 3 strcmp per MSL file (14194) -> canonical <fnv8>_<vs|ps|cs>.msl fast parse in header, any non-canonical name falls back to exact prior sscanf verdict. Identical fnv/stage/verdicts/order, counter shnamehotnc part2h 116->118. No pass removed/merged/skipped, phase229/368-601 guarded, zero undos stay undone. Host PASS incl asserts, census part2h fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase602_local.md.

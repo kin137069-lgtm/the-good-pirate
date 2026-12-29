@@ -4253,5 +4253,16 @@ int main(void){
  assert(ac4_metal_buildpathhot_local_nocopy(1)==1);
  assert(ac4_metal_buildpathhot_local_nocopy(0)==0);
  assert(ac4_metal_buildpathhot_local_nocopy(2)==1);
+ /* phase602: shnamehot locals exact */
+ assert(ac4_metal_shnamehot_local_nocopy(1)==1);
+ assert(ac4_metal_shnamehot_local_nocopy(0)==0);
+ { unsigned fv=0; int sg=-9; /* phase602 fast parse exact */
+   assert(ac4_metal_parse_msl_name_fast("0123abcd_vs.msl",&fv,&sg)==1&&fv==0x0123abcdu&&sg==AC4_STAGE_VS);
+   assert(ac4_metal_parse_msl_name_fast("ABCDEF01_ps.msl",&fv,&sg)==1&&fv==0xabcdef01u&&sg==AC4_STAGE_PS);
+   assert(ac4_metal_parse_msl_name_fast("0000000f_cs.msl",&fv,&sg)==1&&fv==15u&&sg==AC4_STAGE_CS);
+   assert(ac4_metal_parse_msl_name_fast("0123abcd_gs.msl",&fv,&sg)==0);
+   assert(ac4_metal_parse_msl_name_fast("123abcd_vs.msl",&fv,&sg)==0);
+   assert(ac4_metal_parse_msl_name_fast("0123abcd_vs.mslx",&fv,&sg)==0);
+   assert(ac4_metal_parse_msl_name_fast(NULL,&fv,&sg)==0); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
