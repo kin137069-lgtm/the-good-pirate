@@ -14412,7 +14412,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
          * nil attributes gave); ident is resume identity, so
          * any exotic mismatch only forces a rebuild. */
         unsigned long long sz = 0;
-        { p601.clear(); p601 += g570.msl_dir; p601.push_back('/'); /*685*/
+        { if (ac4_metal_identpclearhot_maybe(p601.empty() ? 1 : 0)) p601.clear(); p601 += g570.msl_dir; p601.push_back('/'); /*723 685*/
           p601.append(b, bl477); /*601 same path bytes, no per-file alloc*/
           struct stat sb597;
           if (::stat(p601.c_str(), &sb597) == 0)
@@ -14424,7 +14424,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
      * bundled content manifest (shader_manifest.txt, sha256 of
      * the set, written by translate_all_msl.py) into ident when
      * present; absent = exact prior identity. */
-    { p601.clear(); p601 += g570.msl_dir;
+    { if (ac4_metal_identpclearhot_local_nocopy(1)) st524.identpclearhot_local_nocopy++; else st524.identpclearhot_local_miss++; if (ac4_metal_identpclearhot_maybe(p601.empty() ? 1 : 0)) p601.clear(); p601 += g570.msl_dir; /*723*/
         if (ac4_metal_identpathhot_local_nocopy(1)) st524.identpathhot_local_nocopy++; else st524.identpathhot_local_miss++; /*685*/
         p601.append("/shader_manifest.txt",
             ac4_metal_manifest_suffix_len()); /*685 known length, was strlen append*/
