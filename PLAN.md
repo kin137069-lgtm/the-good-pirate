@@ -3876,3 +3876,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 833 local (2026-12-29) - HARDER msl sort skip, NO IPA
 - build-all msl list sortUsingSelector ran even with 0/1 files (sorting 0/1 elements is exactly identity, identical msl order and count verdicts) -> via header verdict. Identical verdicts/order, counter mslsorthot census part2n fmt/args exact (150). No pass removed/merged/skipped, phase229/368-832 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (150), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase833_local.md.
+
+## Phase 834 local (2026-12-29) - HARDER msl name length, NO IPA
+- build-all msl suffix check strlen-scanned each filename (lengthOfBytesUsingEncoding returns the identical UTF-8 byte length, identical .msl suffix verdicts) -> via header verdict. Identical verdicts/order, counter msllenhot census part2n fmt/args exact (152). No pass removed/merged/skipped, phase229/368-833 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (152), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase834_local.md.

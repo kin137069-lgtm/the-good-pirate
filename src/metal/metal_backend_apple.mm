@@ -14358,7 +14358,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
         [NSMutableArray arrayWithCapacity:files.count]; /*597*/
     for (NSString *f in files) { /*619 suffix via cstr, same .msl verdict*/
         const char *fb619 = f.UTF8String;
-        size_t fl619 = fb619 ? strlen(fb619) : 0;
+        if (ac4_metal_msllenhot_local_nocopy(1)) st524.msllenhot_local_nocopy++; else st524.msllenhot_local_miss++; size_t fl619 = fb619 ? (ac4_metal_msllenhot_maybe(1) ? [f lengthOfBytesUsingEncoding:NSUTF8StringEncoding] : strlen(fb619)) : 0; /*834 identical byte length*/
         if (fl619 >= 4 && !memcmp(fb619 + fl619 - 4, ".msl", 4))
             [msl addObject:f]; }
     if (ac4_metal_mslsorthot_local_nocopy(1)) st524.mslsorthot_local_nocopy++; else st524.mslsorthot_local_miss++; if (ac4_metal_mslsorthot_maybe(msl.count > 1 ? 1 : 0)) [msl sortUsingSelector:@selector(compare:)]; /*833 trivial sort identity*/
