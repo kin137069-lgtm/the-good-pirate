@@ -2820,7 +2820,7 @@ void ac4_bake_log(const char *fmt,...){
     if (!cached606) {
         if (bake_f606) { fclose(bake_f606); bake_f606 = nullptr; }
         bake_dir606 = dir;
-        if (ac4_metal_bakelogpathhot_local_nocopy(1)) G.stats.bakelogpathhot_local_nocopy++; else G.stats.bakelogpathhot_local_miss++; std::string bakep772; bakep772.reserve(bake_dir606.size() + 13); if (ac4_metal_bakelogpathhot_maybe(1)) { bakep772.append(bake_dir606); bakep772.append("/ac4-bake.log", 13); } bake_f606 = fopen(bakep772.c_str(), "a"); /*772*/
+        if (ac4_metal_bakelogpathhot_local_nocopy(1)) G.stats.bakelogpathhot_local_nocopy++; else G.stats.bakelogpathhot_local_miss++; std::string bakep772; bakep772.reserve(bake_dir606.size() + 13); if (ac4_metal_bakelogpathhot_maybe(1)) { if (ac4_metal_bakelogappendhot_local_nocopy(1)) G.stats.bakelogappendhot_local_nocopy++; else G.stats.bakelogappendhot_local_miss++; if (ac4_metal_bakelogappendhot_maybe(1)) bakep772.append(bake_dir606.data(), bake_dir606.size()); else bakep772.append(bake_dir606); bakep772.append("/ac4-bake.log", 13); } bake_f606 = fopen(bakep772.c_str(), "a"); /*808*/
         if (!bake_f606) { if (ac4_metal_bakedirclrhot_local_nocopy(1)) G.stats.bakedirclrhot_local_nocopy++; else G.stats.bakedirclrhot_local_miss++; if (ac4_metal_bakedirclrhot_maybe(bake_dir606.empty() ? 1 : 0)) bake_dir606.clear(); return; } /*728*/
     }
     va_list ap;va_start(ap,fmt);vfprintf(bake_f606,fmt,ap);va_end(ap);

@@ -2454,3 +2454,6 @@ HARDER batch, NO IPA: recipe tmp path append, counter rectmpappendhot census. No
 
 ## Phase 807 local status (2026-12-29)
 HARDER batch, NO IPA: sidecar path append, counter sidecarappendhot census. No pass removed/merged/skipped, phase229/368-806 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase807_local.md.
+
+## Phase 808 local status (2026-12-29)
+HARDER batch, NO IPA: bake log path append, counter bakelogappendhot census. No pass removed/merged/skipped, phase229/368-807 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase808_local.md.
