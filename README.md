@@ -1743,3 +1743,6 @@ HARDER batch, NO IPA: prebuild-recipes + bake-pipelines + build-all-shaders rema
 
 ## Phase 571 local status (2026-12-29)
 HARDER batch, NO IPA: record-pipeline-key + quarantine + cb-done/blit remaining hot locals, counter reckeyhotnc part2g. No pass removed/merged/skipped, phase229/368-570 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase571_local.md.
+
+## Phase 572 local status (2026-12-29)
+HARDER batch, NO IPA: depth/sampler state make+cache remaining hot locals, counter statecachehotnc part2g. No pass removed/merged/skipped, phase229/368-571 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase572_local.md.

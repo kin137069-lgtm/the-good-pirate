@@ -3087,3 +3087,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 571 local (2026-12-29) - HARDER record-pipeline-key + quarantine + cb-done/blit remaining hot locals, NO IPA
 - record_pipeline_key/quarantined/discard_cb_after_exception/mark_cb_done/ensure_blit per key/cb/blit G.* x32 re-walks -> local g571 ref once per fn, no handler/lambda capture, order unchanged, identical verdicts/order, counter reckeyhotnc part2g 124->126. No pass removed/merged/skipped, phase229/368-570 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase571_local.md.
+
+## Phase 572 local (2026-12-29) - HARDER depth/sampler state make+cache remaining hot locals, NO IPA
+- make_depth_state/make_sampler_state/note_sampler_create/cached_depth_state/cached_sampler_state per state create G.* x7 re-walks -> local g572 ref once per fn, no handler/lambda capture, order unchanged, identical verdicts/order, counter statecachehotnc part2g 126->128. No pass removed/merged/skipped, phase229/368-571 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase572_local.md.

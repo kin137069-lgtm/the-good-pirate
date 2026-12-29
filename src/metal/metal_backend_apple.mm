@@ -2609,6 +2609,8 @@ RasterParsed parse_raster(const std::vector<uint32_t> &w) {
     return r;
 }
 id<MTLDepthStencilState> make_depth_state(const std::vector<uint32_t> &w) {
+    auto &g572 = G; /* phase572: refs once */
+    if (ac4_metal_statecachehot_local_nocopy(1)) g572.stats.statecachehot_local_nocopy++; else g572.stats.statecachehot_local_miss++;
     MTLDepthStencilDescriptor *d = [[MTLDepthStencilDescriptor alloc] init];
     bool depth_enable = word_at(w,0,1) != 0;
     d.depthCompareFunction = depth_enable ? compare_fn(word_at(w,2,2))
@@ -2628,9 +2630,11 @@ id<MTLDepthStencilState> make_depth_state(const std::vector<uint32_t> &w) {
             if (side == 0) d.frontFaceStencil = s; else d.backFaceStencil = s;
         }
     }
-    @try { return [G.device newDepthStencilStateWithDescriptor:d]; } @catch(NSException*e){ fprintf(stderr,"[metal] depthstate exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
+    @try { return [g572.device newDepthStencilStateWithDescriptor:d]; } @catch(NSException*e){ fprintf(stderr,"[metal] depthstate exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
 }
 id<MTLSamplerState> make_sampler_state(const std::vector<uint32_t> &w) {
+    auto &g572 = G; /* phase572: refs once */
+    if (ac4_metal_statecachehot_local_nocopy(1)) g572.stats.statecachehot_local_nocopy++; else g572.stats.statecachehot_local_miss++;
     MTLSamplerDescriptor *d = [[MTLSamplerDescriptor alloc] init];
     uint32_t filter = word_at(w,0,0x15);
     uint32_t fd[5]; ac4_metal_sampler_filter(filter, fd);
@@ -2659,13 +2663,15 @@ id<MTLSamplerState> make_sampler_state(const std::vector<uint32_t> &w) {
       d.borderColor = bc==2 ? MTLSamplerBorderColorOpaqueWhite
                     : bc==0 ? MTLSamplerBorderColorTransparentBlack
                             : MTLSamplerBorderColorOpaqueBlack; }
-    @try { return [G.device newSamplerStateWithDescriptor:d]; } @catch(NSException*e){ fprintf(stderr,"[metal] sampler exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
+    @try { return [g572.device newSamplerStateWithDescriptor:d]; } @catch(NSException*e){ fprintf(stderr,"[metal] sampler exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
 }
 
 /* Round20 per-create sampler census (was inside
  * make_sampler_state; cache hits count identically). */
 void note_sampler_create(const std::vector<uint32_t> &w) {
-    auto &st513 = G.stats; /* phase513 */
+    auto &g572 = G; /* phase572: refs once */
+    if (ac4_metal_statecachehot_local_nocopy(1)) g572.stats.statecachehot_local_nocopy++; else g572.stats.statecachehot_local_miss++;
+    auto &st513 = g572.stats; /* phase513 */
     uint32_t filter = word_at(w,0,0x15);
     uint32_t fd[5]; ac4_metal_sampler_filter(filter, fd);
     bool comparison = fd[3] != 0;
@@ -2695,10 +2701,12 @@ void note_sampler_create(const std::vector<uint32_t> &w) {
  * words compared; cap 4096 distinct, beyond = bypass. */
 id<MTLDepthStencilState> cached_depth_state(
         const std::vector<uint32_t> &w) {
-    auto &st513 = G.stats; /* phase513 */
+    auto &g572 = G; /* phase572: refs once */
+    if (ac4_metal_statecachehot_local_nocopy(1)) g572.stats.statecachehot_local_nocopy++; else g572.stats.statecachehot_local_miss++;
+    auto &st513 = g572.stats; /* phase513 */
     uint64_t key = ac4_metal_state_key_hash(1, w.data(),
                                             (uint32_t)w.size());
-    auto &bucket479 = G.state_cache[key]; /*479: 1 hash*/
+    auto &bucket479 = g572.state_cache[key]; /*479: 1 hash*/
     for (auto &e : bucket479)
         if (e.kind == 1 && e.words == w) {
             st513.state_cache_hit++; return e.depth; }
@@ -2713,10 +2721,12 @@ id<MTLDepthStencilState> cached_depth_state(
 }
 id<MTLSamplerState> cached_sampler_state(
         const std::vector<uint32_t> &w) {
-    auto &st513 = G.stats; /* phase513 */
+    auto &g572 = G; /* phase572: refs once */
+    if (ac4_metal_statecachehot_local_nocopy(1)) g572.stats.statecachehot_local_nocopy++; else g572.stats.statecachehot_local_miss++;
+    auto &st513 = g572.stats; /* phase513 */
     uint64_t key = ac4_metal_state_key_hash(3, w.data(),
                                             (uint32_t)w.size());
-    auto &bucket479 = G.state_cache[key]; /*479: 1 hash*/
+    auto &bucket479 = g572.state_cache[key]; /*479: 1 hash*/
     for (auto &e : bucket479)
         if (e.kind == 3 && e.words == w) {
             st513.state_cache_hit++; return e.sampler; }
