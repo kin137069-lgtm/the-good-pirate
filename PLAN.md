@@ -3759,3 +3759,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 794 local (2026-12-29) - HARDER dont-care verdict count find, NO IPA
 - dc verdict cache miss tested the five dc sig/blacklist unordered_sets via count (find != end is the identical membership verdict for unique keys, phase229 contract unchanged) -> via header verdict. Identical verdicts/order, counter dccounthot census part2m. No pass removed/merged/skipped, phase229/368-793 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (148), storage ~93.91GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase794_local.md.
+
+## Phase 795 local (2026-12-29) - HARDER pending-maps count find, NO IPA
+- memory-pressure staging sweep tested pending_maps membership via unordered_map count per large-staging res (find == end is the identical absence verdict for unique keys) -> via header verdict. Identical verdicts/order, counter pendcounthot census part2m. No pass removed/merged/skipped, phase229/368-794 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (150), storage ~93.91GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase795_local.md.
