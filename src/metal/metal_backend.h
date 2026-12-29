@@ -1429,6 +1429,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase395: VB-min scan skip */
                  uint64_t vbmin_plan_skip,
                           vbmin_plan_miss;
+                 /* phase396: scene-census state no-copy */
+                 uint64_t scene_state_nocopy,
+                          scene_state_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5202,6 +5205,20 @@ static inline int ac4_metal_vbmin_plan_hit(
         uint64_t cached_res_gen,uint64_t res_gen){
     return valid&&inputs_same&&
            cached_res_gen==res_gen; }
+/* phase396: scene-census state no-copy. note_scene_draw
+ * runs on every encoded draw and copied the raster/
+ * depth/blend ResPtr slots (3 shared_ptr atomic
+ * refcount pairs per draw, ~340k draws in 1.20) only
+ * to read cull/depth-words/blend-enable, although the
+ * cached slot already names the exact Res whenever its
+ * handle matches (release/replace clear the slots, so
+ * a matching handle can never be stale) and nothing
+ * inside the census mutates those slots. Matching
+ * handle = read the cached Res in place, no copy;
+ * mismatch = exact prior find_res held in a local. */
+static inline int ac4_metal_scene_state_cached(
+        uint64_t cached_h,uint64_t h){
+    return cached_h==h; }
 /* phase392: IB span front cache. Every indexed draw did
  * an unordered_map find on the phase105 span cache
  * (1084 draws worst 1.19 CB) although the span verdict

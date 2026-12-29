@@ -5223,9 +5223,21 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
     default: break;
     }
     /* Direct slot reads: cached_res would inflate the
-     * round14 res_cache_hits counter three times per draw. */
-    ResPtr raster = (c.raster_res_h == c.raster)
-        ? c.raster_res : find_res(c.raster);
+     * round14 res_cache_hits counter three times per draw.
+     * phase396: matching cached handle reads the Res in
+     * place (no shared_ptr copy); mismatch exact prior
+     * find_res held in the *_store local. */
+    ResPtr raster_store, depth_store, blend_store;
+    const Res *raster;
+    if (ac4_metal_scene_state_cached(c.raster_res_h,
+                                     c.raster)) {
+        G.stats.scene_state_nocopy++;
+        raster = c.raster_res.get();
+    } else {
+        G.stats.scene_state_miss++;
+        raster_store = find_res(c.raster);
+        raster = raster_store.get();
+    }
     switch (ac4_metal_cull_bucket(raster ? raster->raster.cull
                                          : 3)) {
     case 0: G.stats.cull_none_draws++; break;
@@ -5233,8 +5245,16 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
     case 2: G.stats.cull_back_draws++; break;
     default: break;
     }
-    ResPtr depth = (c.depth_res_h == c.depth)
-        ? c.depth_res : find_res(c.depth);
+    const Res *depth; /* phase396 no-copy, see above */
+    if (ac4_metal_scene_state_cached(c.depth_res_h,
+                                     c.depth)) {
+        G.stats.scene_state_nocopy++;
+        depth = c.depth_res.get();
+    } else {
+        G.stats.scene_state_miss++;
+        depth_store = find_res(c.depth);
+        depth = depth_store.get();
+    }
     uint32_t den = 1, dwr = 1; /* D3D11 defaults */
     if (depth && depth->words.size() > 1) {
         den = depth->words[0]; dwr = depth->words[1];
@@ -5244,8 +5264,16 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
     case 2: G.stats.depth_off_draws++; break;
     default: break;
     }
-    ResPtr blend = (c.blend_res_h == c.blend)
-        ? c.blend_res : find_res(c.blend);
+    const Res *blend; /* phase396 no-copy, see above */
+    if (ac4_metal_scene_state_cached(c.blend_res_h,
+                                     c.blend)) {
+        G.stats.scene_state_nocopy++;
+        blend = c.blend_res.get();
+    } else {
+        G.stats.scene_state_miss++;
+        blend_store = find_res(c.blend);
+        blend = blend_store.get();
+    }
     if (blend && blend->blend.rt[0].enable)
         G.stats.blend_on_draws++;
     if (psh && idx) { /* phase104 per-PS drawn indices */

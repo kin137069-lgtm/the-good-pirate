@@ -3209,6 +3209,12 @@ int main(void){
  assert(ac4_metal_vbmin_plan_hit(1,0,9,9)==0);
  assert(ac4_metal_vbmin_plan_hit(1,1,9,10)==0);
  assert(ac4_metal_vbmin_plan_hit(1,1,10,9)==0);
+ /* phase396 scene-census state no-copy */
+ assert(ac4_metal_scene_state_cached(42,42)==1);
+ assert(ac4_metal_scene_state_cached(0,0)==1);
+ assert(ac4_metal_scene_state_cached(41,42)==0);
+ assert(ac4_metal_scene_state_cached(42,0)==0);
+ assert(ac4_metal_scene_state_cached(0,42)==0);
  /* phase382 bind-plan generation shortcut hit */
  assert(ac4_metal_bp_gen_hit(1,1,1,1,7,7)==1);
  assert(ac4_metal_bp_gen_hit(0,1,1,1,7,7)==0);

@@ -1207,3 +1207,6 @@ Keep the passes, speed them up (local only after phase380 test): dispatch clear-
 
 ## Phase 395 local status (2026-12-29)
 Keep the passes, speed them up (local only after phase380 test): VB-min scan skip (16 VB slots scanned per encoded draw for phase121 note_op vbmin -> cached value keyed ctx uid + vb_input_gen + res_gen, repeat skips, mismatch exact prior scan, counter vbmin). Tasked as 394, parallel 394 landed, renumbered. No pass removed, phase229/390-394 guarded, host PASS incl 5 asserts, storage ~92.88GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase395_local.md.
+
+## Phase 396 local status (2026-12-29)
+Keep the passes, speed them up (local only after phase380 test): scene-census state no-copy (raster/depth/blend ResPtr copied per encoded draw only to read cull/depth/blend -> matching cached handle reads Res in place, mismatch exact prior find_res, counter scenestate). No pass removed, phase229/390-395 guarded, host PASS incl 5 asserts, storage ~92.88GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase396_local.md.
