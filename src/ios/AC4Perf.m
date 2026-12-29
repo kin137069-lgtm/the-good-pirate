@@ -632,7 +632,7 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.skip_cb_dropped,
                (unsigned long long)st.skip_hold_reentry,
                (unsigned long long)st.skip_hold_max);
-        AC4Log(@"AC4CENSUS92 part=2e/9 swap415=load%llu/clear%llu/dc%llu blitdc%llu/nowrite%llu/faultnear%llu torndc%llu lastpasses%llu clrresnc%llu/%llu updresnc%llu/%llu missrawnc%llu/%llu tbrawnc%llu/%llu dcvnc%llu/%llu clrkeycache%llu/%llu attachnc%llu/%llu maprawnc%llu/%llu fxattnc%llu/%llu clspropnc%llu/%llu keypropnc%llu/%llu csfillnc%llu/%llu dsattnc%llu/%llu descpropnc%llu/%llu copyfmtnc%llu/%llu regionfmtnc%llu/%llu texpropnc%llu/%llu bufpropnc%llu/%llu texcreatenc%llu/%llu viewcreatenc%llu/%llu presnc%llu/%llu createrestnc%llu/%llu maprestnc%llu/%llu replaync%llu/%llu endencnc%llu/%llu commitcbnc%llu/%llu ensurenc%llu/%llu swapnc%llu/%llu statecrenc%llu/%llu releasenc%llu/%llu cmdrecnc%llu/%llu ctxnotenc%llu/%llu prebuildnc%llu/%llu bakeallnc%llu/%llu wgstatsnc%llu/%llu statearchnc%llu/%llu initcmdnc%llu/%llu clearflushnc%llu/%llu storetracknc%llu/%llu notescenenc%llu/%llu dispatchnc%llu/%llu ringallocnc%llu/%llu ringupdnc%llu/%llu resolveclearnc%llu/%llu bindcachenc%llu/%llu srvbindnc%llu/%llu lensfillnc%llu/%llu classbindnc%llu/%llu rescachenc%llu/%llu shmetanc%llu/%llu cblatestnc%llu/%llu evictarchnc%llu/%llu pressrcnc%llu/%llu maphotnc%llu/%llu wgcachenc%llu/%llu copyhotnc%llu/%llu psohotnc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2e/9 swap415=load%llu/clear%llu/dc%llu blitdc%llu/nowrite%llu/faultnear%llu torndc%llu lastpasses%llu clrresnc%llu/%llu updresnc%llu/%llu missrawnc%llu/%llu tbrawnc%llu/%llu dcvnc%llu/%llu clrkeycache%llu/%llu attachnc%llu/%llu maprawnc%llu/%llu fxattnc%llu/%llu clspropnc%llu/%llu keypropnc%llu/%llu csfillnc%llu/%llu dsattnc%llu/%llu descpropnc%llu/%llu copyfmtnc%llu/%llu regionfmtnc%llu/%llu texpropnc%llu/%llu bufpropnc%llu/%llu texcreatenc%llu/%llu viewcreatenc%llu/%llu presnc%llu/%llu createrestnc%llu/%llu maprestnc%llu/%llu replaync%llu/%llu endencnc%llu/%llu commitcbnc%llu/%llu ensurenc%llu/%llu swapnc%llu/%llu statecrenc%llu/%llu releasenc%llu/%llu cmdrecnc%llu/%llu ctxnotenc%llu/%llu prebuildnc%llu/%llu bakeallnc%llu/%llu wgstatsnc%llu/%llu statearchnc%llu/%llu initcmdnc%llu/%llu clearflushnc%llu/%llu storetracknc%llu/%llu notescenenc%llu/%llu dispatchnc%llu/%llu ringallocnc%llu/%llu ringupdnc%llu/%llu resolveclearnc%llu/%llu bindcachenc%llu/%llu srvbindnc%llu/%llu lensfillnc%llu/%llu classbindnc%llu/%llu rescachenc%llu/%llu shmetanc%llu/%llu cblatestnc%llu/%llu evictarchnc%llu/%llu pressrcnc%llu/%llu maphotnc%llu/%llu wgcachenc%llu/%llu copyhotnc%llu/%llu psohotnc%llu/%llu preshotnc%llu/%llu",
                (unsigned long long)st.swap415_pass_load,
                (unsigned long long)st.swap415_pass_clear,
                (unsigned long long)st.swap415_pass_dc,
@@ -754,7 +754,9 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.copyhot_local_nocopy,
                (unsigned long long)st.copyhot_local_miss,
                (unsigned long long)st.psohot_local_nocopy,
-               (unsigned long long)st.psohot_local_miss);
+               (unsigned long long)st.psohot_local_miss,
+               (unsigned long long)st.preshot_local_nocopy,
+               (unsigned long long)st.preshot_local_miss);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "

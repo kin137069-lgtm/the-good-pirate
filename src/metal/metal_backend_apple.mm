@@ -10450,6 +10450,10 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
      * life of the thread (RAM climb class). */
     @autoreleasepool {
     AC4_LOCK(); (void)sync_interval;
+    auto &st499 = G.stats; /* phase499 */
+    if (ac4_metal_preshot_local_nocopy(h != 0))
+        st499.preshot_local_nocopy++;
+    else st499.preshot_local_miss++;
     /* Round21: DO_NOT_WAIT would have returned
      * DXGI_ERROR_WAS_STILL_DRAWING when the guarded present
      * bound (2 inflight blit CBs) is full. Counted only:
@@ -10457,7 +10461,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
      * frames against the dirty-retry path that works. */
     if ((present_flags & 0x8u) &&
         G.present_cb_inflight.load() >= 2)
-        G.stats.pres_would_still++;
+        st499.pres_would_still++;
     { struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
       double now = ts.tv_sec + ts.tv_nsec / 1e9;
       if (G.last_present_t > 0) {
@@ -10471,10 +10475,10 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
         /* Phase 60: no nextDrawable/blit/presentDrawable and no
          * GPU submission while backgrounded. */
         end_encoders();
-        if (G.cb) { G.cb = nil; G.stats.background_discards++; }
+        if (G.cb) { G.cb = nil; st499.background_discards++; }
         note_present_src(h, tex_of(h), "background",
                          0, 0, 0, false); /* phase391 */
-        G.stats.presents++; G.stats.background_presents++;
+        st499.presents++; st499.background_presents++;
         /* Phase 72: pace background presents to ~30fps. Without a
          * drawable there is no vsync block, so the guest spun
          * presenting/discarding as fast as it could encode (0.70
@@ -10519,8 +10523,9 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
          * frames (state 0) still blit last good. */
         G.present_dirty = false;
         pres_outcome391 = "tornskip"; /* phase391 */
-        G.stats.log113_torn_blit_skipped++; }
-    if (G.present_dirty && G.layer && swap_tex &&
+        st499.log113_torn_blit_skipped++; }
+    auto layer499 = G.layer; /* phase499 */
+    if (G.present_dirty && layer499 && swap_tex &&
         G.present_cb_inflight.load() < 2) {
         /* phase464: swap/layer props once per present
          * (swap width/height 4x each, pixelFormat 4x,
@@ -10529,24 +10534,24 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
         NSUInteger sh464 = swap_tex.height;
         MTLPixelFormat sfmt464 = swap_tex.pixelFormat;
         if (ac4_metal_present_local_nocopy(swap_tex != nil))
-            G.stats.present_local_nocopy++;
-        else G.stats.present_local_miss++;
-        CGSize lds464 = G.layer.drawableSize;
+            st499.present_local_nocopy++;
+        else st499.present_local_miss++;
+        CGSize lds464 = layer499.drawableSize;
         if (lds464.width != sw464 || lds464.height != sh464)
-            G.layer.drawableSize = CGSizeMake(sw464, sh464);
-        if (G.layer.pixelFormat != sfmt464)
-            G.layer.pixelFormat = sfmt464;
+            layer499.drawableSize = CGSizeMake(sw464, sh464);
+        if (layer499.pixelFormat != sfmt464)
+            layer499.pixelFormat = sfmt464;
         id<CAMetalDrawable> drawable = nil;
         uint64_t dw_t0 = mono_us_now(); /* round7 */
         /* Round8: round7 stat_time between @try/@catch broke
          * CI 50925140051 compile; timing after the pair. */
-        @try { drawable = [G.layer nextDrawable]; }
+        @try { drawable = [layer499 nextDrawable]; }
         @catch (NSException *e) {
             logf_throttled("nextDrawable exception");
             drawable = nil;
         }
-        stat_time_add(G.stats.drawable_wait_us,
-                      G.stats.drawable_wait_max_us,
+        stat_time_add(st499.drawable_wait_us,
+                      st499.drawable_wait_max_us,
                       mono_us_now() - dw_t0);
         id<MTLTexture> dtex464 = drawable
             ? drawable.texture : nil; /* phase464 */
@@ -10554,11 +10559,11 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             pres_dw391 = dtex464.width;
             pres_dh391 = dtex464.height;
             pres_dfmt391 = (uint64_t)dtex464.pixelFormat; }
-        if (!drawable) { G.stats.drawable_skips++;
+        if (!drawable) { st499.drawable_skips++;
                          pres_outcome391 = "nodrawable";
-                         G.stats.present_blit_retries++; }
+                         st499.present_blit_retries++; }
         else if (pres_dfmt391 != (uint64_t)sfmt464) {
-            G.stats.drawable_fmt_mismatch++; /* round21 */
+            st499.drawable_fmt_mismatch++; /* round21 */
             pres_outcome391 = "fmtmismatch"; /* phase391 */
             logf_throttled("present format mismatch copy skipped",
                 (uint32_t)pres_dfmt391, (uint32_t)sfmt464);
@@ -10576,7 +10581,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
                 id<MTLTexture> dt = dtex464;
                 if (pres_dw391 != sw464 ||
                     pres_dh391 != sh464)
-                    G.stats.drawable_crop++; /* round21 min-copy */
+                    st499.drawable_crop++; /* round21 min-copy */
                 bool pcb_counted = false, pcb_committed = false;
                 @try {
                 [enc copyFromTexture:swap_tex sourceSlice:0 sourceLevel:0
@@ -10590,9 +10595,9 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
                    destinationOrigin:MTLOriginMake(0,0,0)];
                 [enc endEncoding];
                 [pcb presentDrawable:drawable];
-                G.stats.present_blits++;
+                st499.present_blits++;
                 pres_outcome391 = "blit"; /* phase391 */
-                G.stats.log113_last_blit_present = G.stats.presents;
+                st499.log113_last_blit_present = st499.presents;
                 G.present_dirty = false;
                 G.present_cb_inflight.fetch_add(1);
                 pcb_counted = true;
@@ -10617,38 +10622,39 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
                         G.present_dirty = true;
                         G.present_cb_inflight.fetch_sub(1);
                     }
-                    G.stats.present_blit_retries++;
+                    st499.present_blit_retries++;
                     fprintf(stderr, "[ac4-metal] present blit exception "
                             "presents=%llu: %s\n",
-                            (unsigned long long)G.stats.presents,
+                            (unsigned long long)st499.presents,
                             e.reason ? e.reason.UTF8String : "?");
                 }
-            } else { G.stats.present_blit_retries++;
+            } else { st499.present_blit_retries++;
                      pres_outcome391 = "noenc"; }
         }
-    } else if (G.present_dirty) G.stats.present_blit_retries++;
+    } else if (G.present_dirty) st499.present_blit_retries++;
     note_present_src(h, swap_tex, pres_outcome391,
                      pres_dw391, pres_dh391, pres_dfmt391,
                      G.frame_commit_state == 2); /* phase391 */
     { /* phase415 logging only, every pass kept */
       uint64_t lf = G.swap415_last_fault_pres.load();
-      int fault_near = lf && G.stats.presents >= lf &&
-          G.stats.presents - lf <= 2;
+      uint64_t presents499 = st499.presents; /* phase499 */
+      int fault_near = lf && presents499 >= lf &&
+          presents499 - lf <= 2;
       uint32_t m = ac4_metal_swap415_class(
           G.swap415_frame_passes, G.swap415_last_dc,
           pres_outcome391[0] == 'b' &&
               pres_outcome391[1] == 'l',
           G.frame_commit_state == 2, fault_near);
-      if (m & 1u) G.stats.swap415_blit_dc++;
-      if (m & 2u) G.stats.swap415_blit_nowrite++;
-      if (m & 4u) G.stats.swap415_blit_faultnear++;
-      if (m & 8u) G.stats.swap415_torn_dc++;
-      G.stats.swap415_last_passes =
+      if (m & 1u) st499.swap415_blit_dc++;
+      if (m & 2u) st499.swap415_blit_nowrite++;
+      if (m & 4u) st499.swap415_blit_faultnear++;
+      if (m & 8u) st499.swap415_torn_dc++;
+      st499.swap415_last_passes =
           G.swap415_frame_passes;
       G.swap415_frame_passes = 0;
       G.swap415_last_dc = 0;
     }
-    G.stats.presents++;
+    st499.presents++;
     { /* 0.99 GPU-saturation frame skip: 0.98 scene CB
        * gpu 3.5-7.3s, sem2 full, 200ms commit wait then
        * whole frame discarded (disc322 tout230), ring
@@ -10686,31 +10692,31 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
           G.skip_encode = true; G.skip_streak++;
           if (G.skip_hold) { /* phase112: re-entry is a held
               * frame, never reset (1.10 holdin136 hold9) */
-              G.skip_held++; G.stats.skip_hold_reentry++;
-              G.stats.skip_hold_frames++;
+              G.skip_held++; st499.skip_hold_reentry++;
+              st499.skip_hold_frames++;
           } else G.skip_held = 0;
           G.skip_hold = true;
-          if (G.skip_held > G.stats.skip_hold_max)
-              G.stats.skip_hold_max = G.skip_held;
-          G.stats.skip_hold_entries++;
-          G.stats.skip_frames++;
-          G.stats.skip_trig_disc++;
+          if (G.skip_held > st499.skip_hold_max)
+              st499.skip_hold_max = G.skip_held;
+          st499.skip_hold_entries++;
+          st499.skip_frames++;
+          st499.skip_trig_disc++;
       } else if (ac4_metal_skip_hold(G.skip_hold,
               G.cb_inflight.load(), G.skip_held)) {
           G.skip_encode = true; G.skip_held++;
-          if (G.skip_held > G.stats.skip_hold_max)
-              G.stats.skip_hold_max = G.skip_held;
-          G.stats.skip_frames++;
-          G.stats.skip_hold_frames++;
+          if (G.skip_held > st499.skip_hold_max)
+              st499.skip_hold_max = G.skip_held;
+          st499.skip_frames++;
+          st499.skip_hold_frames++;
       } else {
-          if (G.skip_hold) G.stats.skip_hold_release++;
+          if (G.skip_hold) st499.skip_hold_release++;
           G.skip_hold = false; G.skip_held = 0;
           /* 200-500ms keeps proven 1.04 one-skip shape. */
           if (ac4_metal_skip_on_discard(tout_delta,
                   G.gpu_ms_last.load())) {
               G.skip_encode = true; G.skip_streak++;
-              G.stats.skip_frames++;
-              G.stats.skip_trig_disc++;
+              st499.skip_frames++;
+              st499.skip_trig_disc++;
           } else {
               G.skip_encode = false; G.skip_streak = 0;
           }
@@ -10722,8 +10728,8 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
      * Serialize + dump recorded keys every 600 presents when
      * dirty; next launch building/bake hits the archive. */
     if (G.archive_dirty.load() &&
-        G.stats.presents - G.last_archive_present >= 600) {
-        G.last_archive_present = G.stats.presents;
+        st499.presents - G.last_archive_present >= 600) {
+        G.last_archive_present = st499.presents;
         bool ok = archive_serialize();
         /* Round7: dirty was cleared before serialize, so a
          * failed serialize (arch fail19) never retried until
@@ -10748,7 +10754,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
         fprintf(stderr, "[ac4-metal] archive serialize ok=%d "
                 "keys=%zu presents=%llu\n", ok ? 1 : 0,
                 G.rec_keys.size(),
-                (unsigned long long)G.stats.presents);
+                (unsigned long long)st499.presents);
     }
     rotate_ring(); /* round2 */
     /* Frame boundary: immediate logs are replay scratch, but a

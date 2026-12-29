@@ -1757,6 +1757,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase498: psohot locals */
                  uint64_t psohot_local_nocopy,
                           psohot_local_miss;
+                 /* phase499: preshot locals */
+                 uint64_t preshot_local_nocopy,
+                          preshot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6735,6 +6738,11 @@ static inline int ac4_metal_copyhot_local_nocopy(
 /* phase498 HARDER pipeline-cache hot locals: render/compute pipeline G.stats re-walks + key vs/ps/ds/rt0 field re-reads per pipeline lookup/compile
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_psohot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase499 HARDER present hot locals: present_ex G.stats re-walks per present + G.layer x5 + presents re-reads, completion-handler G.stats kept (no captured ref)
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_preshot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

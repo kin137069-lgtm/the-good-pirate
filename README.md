@@ -1518,3 +1518,6 @@ HARDER batch, NO IPA: copy/resolve hot locals, counter copyhotnc part2e. No pass
 
 ## Phase 498 local status (2026-12-29)
 HARDER batch, NO IPA: pipeline-cache hot locals, counter psohotnc part2e. No pass removed/merged/skipped, phase229/368-497 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase498_local.md.
+
+## Phase 499 local status (2026-12-29)
+HARDER batch, NO IPA: present hot locals, counter preshotnc part2e. No pass removed/merged/skipped, phase229/368-498 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase499_local.md.

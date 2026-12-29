@@ -2862,3 +2862,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 498 local (2026-12-29) - HARDER pipeline-cache hot locals, NO IPA
 - render/compute pipeline G.stats re-walks + key vs/ps/ds/rt0 field re-reads per pipeline lookup/compile -> locals once, identical verdicts/order, counter psohotnc part2e 120->122. No pass removed/merged/skipped, phase229/368-497 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase498_local.md.
+
+## Phase 499 local (2026-12-29) - HARDER present hot locals, NO IPA
+- present_ex G.stats re-walks per present + G.layer x5 + presents re-reads, completion-handler G.stats kept (no captured ref) -> locals once, identical verdicts/order, counter preshotnc part2e 122->124. No pass removed/merged/skipped, phase229/368-498 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase499_local.md.
