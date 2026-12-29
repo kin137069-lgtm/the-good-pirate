@@ -3864,3 +3864,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 829 local (2026-12-29) - HARDER hs resize, NO IPA
 - set-render-targets hs resize(8) ran even when hs already held 8 handles (same-size resize is exactly a no-op, identical hs handles/order and dsv append) -> via header verdict. Identical verdicts/order, counter hsresizehot census part2n fmt/args exact (142). No pass removed/merged/skipped, phase229/368-828 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (142), storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase829_local.md.
+
+## Phase 830 local (2026-12-29) - HARDER archive path string, NO IPA
+- archive serialize path NSString built via stringWithUTF8String strlen scan (initWithBytes with the known archive_path length returns the identical path string, identical serialize verdicts) -> via header verdict. Identical verdicts/order, counter archpathstrhot census part2n fmt/args exact (144). No pass removed/merged/skipped, phase229/368-829 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (144), storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase830_local.md.

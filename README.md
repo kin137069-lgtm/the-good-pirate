@@ -2520,3 +2520,6 @@ HARDER batch, NO IPA: seeded recipe find, counter seedrecfindhot census. No pass
 
 ## Phase 829 local status (2026-12-29)
 HARDER batch, NO IPA: hs resize, counter hsresizehot census. No pass removed/merged/skipped, phase229/368-828 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase829_local.md.
+
+## Phase 830 local status (2026-12-29)
+HARDER batch, NO IPA: archive path string, counter archpathstrhot census. No pass removed/merged/skipped, phase229/368-829 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase830_local.md.

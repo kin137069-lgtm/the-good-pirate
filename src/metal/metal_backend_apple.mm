@@ -3402,7 +3402,7 @@ bool archive_serialize() {
          * really serializing (was built before the skip
          * check on every batch call). */
         NSFileManager *fm479 = [NSFileManager defaultManager];
-        NSString *path = [NSString stringWithUTF8String:archive_path493.c_str()];
+        if (ac4_metal_archpathstrhot_local_nocopy(1)) st493.archpathstrhot_local_nocopy++; else st493.archpathstrhot_local_miss++; NSString *path = ac4_metal_archpathstrhot_maybe(1) ? [[NSString alloc] initWithBytes:archive_path493.data() length:archive_path493.size() encoding:NSUTF8StringEncoding] : [NSString stringWithUTF8String:archive_path493.c_str()]; /*830 known length, identical path*/
         NSString *dir = [path stringByDeletingLastPathComponent];
         [fm479 createDirectoryAtPath:dir
             withIntermediateDirectories:YES attributes:nil error:nil];
