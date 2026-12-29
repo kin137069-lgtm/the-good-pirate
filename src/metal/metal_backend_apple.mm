@@ -14645,9 +14645,10 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
                     : (float)(i + 1) / (float)total * 0.95f, ctx);
             if (!resident_only && !prog_path.empty()) {
                 const std::string &tmp = prog_tmp611wg; /*611*/
-                char b600[96]; snprintf(b600, sizeof b600,
-                    "v116 tex_done=%u tex_total=%u\n",
-                    (unsigned)(i + 1), total); /*600*/
+                char b600[96]; /*636 manual v116 line, same bytes*/
+                ac4_metal_format_wg_progress(b600,
+                    (unsigned)(i + 1), total);
+                if (ac4_metal_wgprogfmthot_local_nocopy(1)) st524.wgprogfmthot_local_nocopy++; else st524.wgprogfmthot_local_miss++;
                 ac4_metal_write_small_file(tmp.c_str(), b600);
                 rename(tmp.c_str(), prog_path.c_str());
             }

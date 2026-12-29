@@ -2173,6 +2173,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase635: shprogfmthot locals */
                                                               uint64_t shprogfmthot_local_nocopy,
                                                                        shprogfmthot_local_miss;
+                                                              /* phase636: wgprogfmthot locals */
+                                                              uint64_t wgprogfmthot_local_nocopy,
+                                                                       wgprogfmthot_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7949,6 +7952,21 @@ static inline int ac4_metal_format_shader_progress(
     *o++='\n'; *o=0; return (int)(o-buf); }
 /* phase635 HARDER shprogfmthot: identical verdicts/bytes/order. */
 static inline int ac4_metal_shprogfmthot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase636 HARDER wgprogfmthot helper:
+ * "v116 tex_done=%u tex_total=%u\n" manual
+ * digits (phase-shprogfmt appends), buf>=96. */
+static inline int ac4_metal_format_wg_progress(
+        char *buf, uint32_t done, uint32_t total){
+    char *o=buf;
+    o=ac4_metal_fmt_str(o,"v116 tex_done=");
+    o=ac4_metal_fmt_u64dec(o,done);
+    o=ac4_metal_fmt_str(o," tex_total=");
+    o=ac4_metal_fmt_u64dec(o,total);
+    *o++='\n'; *o=0; return (int)(o-buf); }
+/* phase636 HARDER wgprogfmthot: identical verdicts/bytes/order. */
+static inline int ac4_metal_wgprogfmthot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase620 HARDER wgfilehot: identical verdicts/bytes/order. */

@@ -4447,5 +4447,19 @@ int main(void){
           "n=4294967295 done=4294967295 ok=4294967295 "
           "fail=4294967295 cs_ok=4294967295 "
           "cs_fail=4294967295\n")); }
+ /* phase636: wgprogfmthot locals exact */
+ assert(ac4_metal_wgprogfmthot_local_nocopy(1)==1);
+ assert(ac4_metal_wgprogfmthot_local_nocopy(0)==0);
+ assert(ac4_metal_wgprogfmthot_local_nocopy(2)==1);
+ { char b636[96];
+   ac4_metal_format_wg_progress(b636,0,0);
+   assert(!strcmp(b636,"v116 tex_done=0 tex_total=0\n"));
+   ac4_metal_format_wg_progress(b636,64,10279);
+   assert(!strcmp(b636,
+          "v116 tex_done=64 tex_total=10279\n"));
+   ac4_metal_format_wg_progress(b636,4294967295u,
+       4294967295u);
+   assert(!strcmp(b636,"v116 tex_done=4294967295 "
+          "tex_total=4294967295\n")); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
