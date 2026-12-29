@@ -4645,5 +4645,10 @@ int main(void){
  assert(ac4_metal_ovf_chunk_keep(10,10,99)==1);
  assert(ac4_metal_ovf_chunk_keep(5,10,4)==1);
  assert(ac4_metal_ovfcompacthot_local_nocopy(1)==1);
+ /* phase656: framepcthot exact */
+ { uint32_t a=9,b=9; ac4_metal_frame_order_idx(120,&a,&b); assert(a==60&&b==114); }
+ { uint32_t a=9,b=9; ac4_metal_frame_order_idx(1,&a,&b); assert(a==0&&b==0); }
+ { uint32_t a=9,b=9; ac4_metal_frame_order_idx(20,&a,&b); assert(a==10&&b==19); }
+ assert(ac4_metal_framepcthot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

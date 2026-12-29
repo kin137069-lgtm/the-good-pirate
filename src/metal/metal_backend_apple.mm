@@ -15015,11 +15015,17 @@ void ac4_metal_stats(Ac4MetalStats *out) {
     }
     { uint32_t n = g555.frame_n; last.frame_samples = n;
       if (n) { uint32_t v[120]; memcpy(v, g555.frame_ms, n * 4);
-          for (uint32_t i = 1; i < n; i++) { uint32_t x = v[i], j = i;
-              while (j && v[j-1] > x) { v[j] = v[j-1]; j--; } v[j] = x; }
-          last.frame_p50_ms = v[n / 2];
-          last.frame_p95_ms = v[std::min(n - 1, (n * 95) / 100)];
-          last.frame_max_ms = v[n - 1]; }
+          /* phase656: nth_element order stats, was full
+           * insertion sort per stats snapshot; p50/p95/max
+           * are the identical sorted-order values. */
+          if (ac4_metal_framepcthot_local_nocopy(1)) g555.stats.framepcthot_local_nocopy++; else g555.stats.framepcthot_local_miss++;
+          uint32_t i50 = 0, i95 = 0;
+          ac4_metal_frame_order_idx(n, &i50, &i95);
+          last.frame_max_ms = *std::max_element(v, v + n);
+          std::nth_element(v, v + i95, v + n);
+          last.frame_p95_ms = v[i95];
+          std::nth_element(v, v + i50, v + i95 + 1);
+          last.frame_p50_ms = v[i50]; }
       last.discarded_frames = g555.cb_timeouts.load() +
           last.background_discards +
           last.present_drawable_skipped_inflight; }

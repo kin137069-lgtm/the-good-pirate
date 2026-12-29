@@ -1995,3 +1995,6 @@ HARDER batch, NO IPA: census part2j arg bug fix (stray ), from 653 split removed
 
 ## Phase 655 local status (2026-12-29)
 HARDER batch, NO IPA: ovf chunk single-pass compaction (was O(n^2) erase-shift), counter ovfcompacthotnc census. No pass removed/merged/skipped, phase229/368-654 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase655_local.md.
+
+## Phase 656 local status (2026-12-29)
+HARDER batch, NO IPA: frame percentile nth_element (was full insertion sort per snapshot), counter framepcthotnc census. No pass removed/merged/skipped, phase229/368-655 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase656_local.md.

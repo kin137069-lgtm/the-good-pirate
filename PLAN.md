@@ -3339,3 +3339,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 655 local (2026-12-29) - HARDER ovf chunk single-pass compaction, NO IPA
 - memory-pressure ovf chunk free erased vector element i per freed chunk, shifting the tail each time O(n^2) -> single-pass write-index compaction, survivors keep exact order, freed bytes and membership-gen increments identical. Identical verdicts/order, counter ovfcompacthotnc census part2j 78->80. No pass removed/merged/skipped, phase229/368-654 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase655_local.md.
+
+## Phase 656 local (2026-12-29) - HARDER frame percentile nth_element, NO IPA
+- stats snapshot insertion-sorted all frame samples (n<=120) every call just for p50/p95/max -> max_element + nth_element at p95 then p50 inside the p95 prefix, identical sorted-order values incl duplicates. Identical verdicts/order, counter framepcthotnc census part2j 80->82. No pass removed/merged/skipped, phase229/368-655 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase656_local.md.

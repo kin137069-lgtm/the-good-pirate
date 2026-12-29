@@ -2233,6 +2233,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase655: ovfcompacthot locals */
                                                               uint64_t ovfcompacthot_local_nocopy,
                                                                        ovfcompacthot_local_miss;
+                                                              /* phase656: framepcthot locals */
+                                                              uint64_t framepcthot_local_nocopy,
+                                                                       framepcthot_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -8259,6 +8262,15 @@ static inline int ac4_metal_ovf_chunk_keep(
         uint64_t gen, uint64_t csn, uint64_t done){
     return !(gen < csn && gen <= done); }
 static inline int ac4_metal_ovfcompacthot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase656 HARDER framepcthot: sorted-order indices. */
+static inline void ac4_metal_frame_order_idx(
+        uint32_t n, uint32_t *i50, uint32_t *i95){
+    *i50 = n / 2;
+    uint32_t x = (n * 95) / 100;
+    *i95 = x < n - 1 ? x : n - 1; }
+static inline int ac4_metal_framepcthot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase620 HARDER wgfilehot: identical verdicts/bytes/order. */
