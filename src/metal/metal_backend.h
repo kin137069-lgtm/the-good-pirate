@@ -1718,6 +1718,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase485: resolveclear locals */
                  uint64_t resolveclear_local_nocopy,
                           resolveclear_local_miss;
+                 /* phase486: bindcache locals */
+                 uint64_t bindcache_local_nocopy,
+                          bindcache_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6630,6 +6633,12 @@ static inline int ac4_metal_ringupd_local_nocopy(
  * phase484 need484 self-init (UB, intended aligned+65536 x7) fixed exact + ringalloc counter wired; genmips t.mipmapLevelCount/sampleCount re-reads, clear_uav v/pat/chunk re-walks, resolve hs locals.
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_resolveclear_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase486 HARDER bind-cache/ring-bind locals:
+ * note_ring_bind G.ring/ring_touched_mask/ovf_chunks/commit_seq_next/presents/stats re-walks per bind (13018 binds worst CB), bc_set_buf/tex/samp G.stats walks per bind.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_bindcache_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

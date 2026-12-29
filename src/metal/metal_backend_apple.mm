@@ -4219,14 +4219,20 @@ void bc_reset_if_needed() {
  * bc-cache hit path must mark too, the draw still reads
  * the slice in this CB. */
 void note_ring_bind(id<MTLBuffer> buf) {
+    auto &st486 = G.stats; /* phase486 */
+    if (ac4_metal_bindcache_local_nocopy(buf != nil))
+        st486.bindcache_local_nocopy++;
+    else st486.bindcache_local_miss++;
     if (!buf) return;
-    for (int i = 0; i < 3; i++) if (buf == G.ring[i]) {
+    auto *ring486 = G.ring;
+    for (int i = 0; i < 3; i++) if (buf == ring486[i]) {
         uint32_t before = G.ring_touched_mask;
-        G.ring_touched_mask =
+        uint32_t after486 =
             ac4_metal_ring_touch_mask(before, i);
-        G.stats.ring_bind_touches++;
-        if (G.ring_touched_mask != before)
-            G.stats.ring_bind_seg_new++;
+        G.ring_touched_mask = after486;
+        st486.ring_bind_touches++;
+        if (after486 != before)
+            st486.ring_bind_seg_new++;
         return;
     }
     /* Overflow chunk bound in this CB: recycle must wait
@@ -4241,36 +4247,39 @@ void note_ring_bind(id<MTLBuffer> buf) {
      * and fills. Positive hit re-verifies chunk identity. */
     uintptr_t bp = (uintptr_t)(__bridge void *)buf;
     auto &ce = G.ovf_bind_cache[ac4_metal_ovf_bind_slot(bp)];
-    if (ac4_metal_ovf_bind_hit(ce.ptr, ce.gen, bp,
-                               G.ovf_membership_gen)) {
-        if (ce.idx < 0) { G.stats.ovf_bind_cache_hits++; return; }
-        if ((size_t)ce.idx < G.ovf_chunks.size() &&
-            G.ovf_chunks[ce.idx].buf == buf) {
-            G.stats.ovf_bind_cache_hits++;
-            auto &ch = G.ovf_chunks[ce.idx];
-            if (ch.gen < G.commit_seq_next) {
-                ch.gen = G.commit_seq_next;
-                ch.last_present = G.stats.presents;
-                G.stats.ring_bind_seg_new++;
+    auto &chunks486 = G.ovf_chunks;
+    uint64_t mgen486 = G.ovf_membership_gen;
+    uint64_t csn486 = G.commit_seq_next;
+    if (ac4_metal_ovf_bind_hit(ce.ptr, ce.gen, bp, mgen486)) {
+        if (ce.idx < 0) { st486.ovf_bind_cache_hits++; return; }
+        if ((size_t)ce.idx < chunks486.size() &&
+            chunks486[ce.idx].buf == buf) {
+            st486.ovf_bind_cache_hits++;
+            auto &ch = chunks486[ce.idx];
+            if (ch.gen < csn486) {
+                ch.gen = csn486;
+                ch.last_present = st486.presents;
+                st486.ring_bind_seg_new++;
             }
-            G.stats.ring_bind_touches++;
+            st486.ring_bind_touches++;
             return;
         }
         /* identity mismatch: fall through to exact scan */
     }
-    G.stats.ovf_bind_cache_miss++;
+    st486.ovf_bind_cache_miss++;
     int32_t found = -1;
-    for (size_t i = 0; i < G.ovf_chunks.size(); i++)
-        if (buf == G.ovf_chunks[i].buf) { found = (int32_t)i; break; }
-    ce.ptr = bp; ce.gen = G.ovf_membership_gen; ce.idx = found;
+    size_t nch486 = chunks486.size();
+    for (size_t i = 0; i < nch486; i++)
+        if (buf == chunks486[i].buf) { found = (int32_t)i; break; }
+    ce.ptr = bp; ce.gen = mgen486; ce.idx = found;
     if (found >= 0) {
-        auto &ch = G.ovf_chunks[found];
-        if (ch.gen < G.commit_seq_next) {
-            ch.gen = G.commit_seq_next;
-            ch.last_present = G.stats.presents;
-            G.stats.ring_bind_seg_new++;
+        auto &ch = chunks486[found];
+        if (ch.gen < csn486) {
+            ch.gen = csn486;
+            ch.last_present = st486.presents;
+            st486.ring_bind_seg_new++;
         }
-        G.stats.ring_bind_touches++;
+        st486.ring_bind_touches++;
         return;
     }
 }
