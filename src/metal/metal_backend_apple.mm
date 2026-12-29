@@ -3739,8 +3739,7 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
         /* Round19: recipe elems recorded before append
          * resolution may carry 0xffffffff; resolve a copy
          * (layout creates already store resolved elems). */
-        std::vector<Ac4InputElem> elems19(vl->elems->begin(),
-                                          vl->elems->begin() + n);
+        std::vector<Ac4InputElem> elems19; if (ac4_metal_elemcopyhot_local_nocopy(1)) st521.elemcopyhot_local_nocopy++; else st521.elemcopyhot_local_miss++; if (ac4_metal_elemcopyhot_maybe(1)) { elems19.resize(n); if (n) memcpy(elems19.data(), vl->elems->data(), (size_t)n * sizeof(Ac4InputElem)); } /*740*/
         ac4_metal_resolve_append(elems19.data(), n);
         uint32_t need[16] = {};
         uint32_t inst_step678[16] = {}; bool inst678[16] = {};

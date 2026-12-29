@@ -3594,3 +3594,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 739 local (2026-12-29) - HARDER ovf resize same-size skip, NO IPA
 - memory-pressure ovf compaction resized the chunk vector per pressure pass even when nothing was freed and w equals size (same-size resize exactly no-op, survivor order unchanged) -> size check first via header verdict, identical pressure verdicts. Identical verdicts/order, counter ovfresizehot census part2l. No pass removed/merged/skipped, phase229/368-738 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase739_local.md.
+
+## Phase 740 local (2026-12-29) - HARDER layout elems copy resize+memcpy, NO IPA
+- vertex-descriptor miss copied layout elems via vector range-construct (resize+memcpy writes the same elems in the same order before append resolution, identical descriptor verdicts) -> resize+memcpy via header verdict, identical pipeline verdicts. Identical verdicts/order, counter elemcopyhot census part2l. No pass removed/merged/skipped, phase229/368-739 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase740_local.md.
