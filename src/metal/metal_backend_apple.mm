@@ -13410,11 +13410,13 @@ size_t ac4_metal_readback_data(Ac4MetalHandle res, uint32_t sub,
  * creation simply misses the archive and compiles. */
 
 int ac4_metal_prebuild_recipes(void) {
-    auto &st514 = G.stats; /* phase514 */
-    if (ac4_metal_prebuildhot_local_nocopy(G.inited))
+    auto &g570 = G; /* phase570: refs once */
+    if (ac4_metal_prebuild2hot_local_nocopy(1)) g570.stats.prebuild2hot_local_nocopy++; else g570.stats.prebuild2hot_local_miss++;
+    auto &st514 = g570.stats; /* phase514 */
+    if (ac4_metal_prebuildhot_local_nocopy(g570.inited))
         st514.prebuildhot_local_nocopy++;
     else st514.prebuildhot_local_miss++;
-    if (!G.inited) return 0;
+    if (!g570.inited) return 0;
     uint64_t pre_t0 = mono_us_now(); /* round10 */
     std::string p;
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
@@ -13438,15 +13440,15 @@ int ac4_metal_prebuild_recipes(void) {
       auto add_seed_key = [&](const Ac4PipelineKey &k) {
           if (!k.vs_fnv && !k.cs_fnv) return;
           uint64_t h = ac4_metal_pipeline_key_hash(&k);
-          if (G.recipe_seed_hashes.count(h)) return;
+          if (g570.recipe_seed_hashes.count(h)) return;
           PipeRecipe r{}; r.magic = 0xAC4E8601u;
           r.version = 2; r.key = k; r.sample_count = 1;
           r.mode = 1; /* generic descriptor */
           seed.push_back(r);
-          G.recipe_seed_hashes.insert(h);
+          g570.recipe_seed_hashes.insert(h);
       };
-      if (!G.recipes_seed_path.empty()) {
-          FILE *sf = fopen(G.recipes_seed_path.c_str(), "rb");
+      if (!g570.recipes_seed_path.empty()) {
+          FILE *sf = fopen(g570.recipes_seed_path.c_str(), "rb");
           if (sf) {
               PipeRecipe r;
               while (seed.size() < 4096 &&
@@ -13457,8 +13459,8 @@ int ac4_metal_prebuild_recipes(void) {
               fclose(sf);
           }
       }
-      if (!G.archive_path.empty()) {
-          FILE *kf = fopen((G.archive_path + ".keys").c_str(), "rb");
+      if (!g570.archive_path.empty()) {
+          FILE *kf = fopen((g570.archive_path + ".keys").c_str(), "rb");
           if (kf) {
               Ac4PipelineKey k; size_t read_n = 0;
               while (read_n < 4096 &&
@@ -13478,8 +13480,8 @@ int ac4_metal_prebuild_recipes(void) {
       }
       ac4_bake_log("pipeline recipes seed merge added=%zu "
                    "seed_file_total=%zu exact_known=%zu",
-                   seed.size(), G.recipe_seed_hashes.size(),
-                   G.recipe_hashes.size());
+                   seed.size(), g570.recipe_seed_hashes.size(),
+                   g570.recipe_hashes.size());
     }
     FILE *fp = fopen(p.c_str(), "rb"); if (!fp) return 0;
     std::vector<PipeRecipe> exact, seeded;
@@ -13569,7 +13571,7 @@ int ac4_metal_prebuild_recipes(void) {
         for (auto &e : seeded) {
             if (seed_total >= 4096) break; /* 0.93 all seeded */
             { std::lock_guard<std::recursive_mutex> _l(g_mu);
-              if (G.recipe_hashes.count(
+              if (g570.recipe_hashes.count(
                       ac4_metal_pipeline_key_hash(&e.key)))
                   continue; }
             seed_total++;
@@ -13617,20 +13619,22 @@ int ac4_metal_prebuild_recipes(void) {
 }
 int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
                              void (*progress)(float, void *), void *ctx) {
-    auto &st524 = G.stats; /* phase524 */
+    auto &g570 = G; /* phase570: refs once */
+    if (ac4_metal_prebuild2hot_local_nocopy(keys != nullptr)) g570.stats.prebuild2hot_local_nocopy++; else g570.stats.prebuild2hot_local_miss++;
+    auto &st524 = g570.stats; /* phase524 */
     /* Phase82: no outer AC4_LOCK (see function_for_fnv); shader
      * compile runs unlocked, pipeline/archive work locks briefly,
      * progress + perfTick stay live. */
-    if (!G.inited || !keys) return -1;
-    std::string sidecar = G.archive_path + ".count";
+    if (!g570.inited || !keys) return -1;
+    std::string sidecar = g570.archive_path + ".count";
     /* Phase79: always walk ALL keys from 0 (archive hits are
      * cheap); resume-from-count hid skipped pipelines behind a
      * done marker. */
     uint32_t start = 0; (void)sidecar;
     uint32_t done = start;
-    ac4_bake_log("bake begin ALL n=%u start=%u msl_dir=%s archive=%s",n,start,G.msl_dir.c_str(),G.archive_path.c_str());
+    ac4_bake_log("bake begin ALL n=%u start=%u msl_dir=%s archive=%s",n,start,g570.msl_dir.c_str(),g570.archive_path.c_str());
     uint32_t skipped = 0;
-    bool arch477 = !G.archive_path.empty(); /*477*/
+    bool arch477 = !g570.archive_path.empty(); /*477*/
     for (uint32_t i = start; i < n; i++) {
         const Ac4PipelineKey &k = keys[i];
         uint32_t vs477=k.vs_fnv, ps477=k.ps_fnv, cs477=k.cs_fnv,
@@ -13657,9 +13661,9 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
                 id<MTLFunction> ps = ps477 ? function_for_fnv(ps477, AC4_STAGE_PS) : nil;
                 ac4_bake_log("bake %u step=render-create vs=%p ps=%p",i+1,(__bridge void*)vs,(__bridge void*)ps);
                 std::lock_guard<std::recursive_mutex> _l(g_mu);
-                auto bit = G.blend_by_state_fnv.find(state477);
+                auto bit = g570.blend_by_state_fnv.find(state477);
                 ok = vs && render_pipeline(k, vs, ps,
-                                bit == G.blend_by_state_fnv.end() ? nullptr : &bit->second,
+                                bit == g570.blend_by_state_fnv.end() ? nullptr : &bit->second,
                                 1, nullptr, true, true) != nil; /* phase83 bake: archive-only */
             }
         } @catch (NSException *e) {
@@ -13692,12 +13696,14 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
     return (int)(n - skipped);
 }
 void ac4_metal_note_shaders_built(uint32_t n) { /* phase114 */
-    auto &st524 = G.stats; /* phase524 */
+    auto &st524 = g570.stats; /* phase524 */
     std::lock_guard<std::recursive_mutex> _l(g_mu);
     if (n > st524.shaders_built) st524.shaders_built = n;
 }
 int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
-    auto &st524 = G.stats; /* phase524 */
+    auto &g570 = G; /* phase570: refs once */
+    if (ac4_metal_prebuild2hot_local_nocopy(progress != nullptr)) g570.stats.prebuild2hot_local_nocopy++; else g570.stats.prebuild2hot_local_miss++;
+    auto &st524 = g570.stats; /* phase524 */
     if (ac4_metal_buildallhot_local_nocopy(progress != nullptr))
         st524.buildallhot_local_nocopy++;
     else st524.buildallhot_local_miss++;
@@ -13711,9 +13717,9 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
      * Progress fires every 16 completions from workers; the UI
      * block dispatch_asyncs to main, which is no longer blocked
      * in perfTick on g_mu. */
-    if (!G.inited || G.msl_dir.empty()) return -1;
+    if (!g570.inited || g570.msl_dir.empty()) return -1;
     uint64_t build_t0 = mono_us_now(); /* round10 */
-    NSString *dir = [NSString stringWithUTF8String:G.msl_dir.c_str()];
+    NSString *dir = [NSString stringWithUTF8String:g570.msl_dir.c_str()];
     NSArray<NSString *> *files = [[NSFileManager defaultManager]
         contentsOfDirectoryAtPath:dir error:nil];
     NSMutableArray<NSString *> *msl = [NSMutableArray array];
@@ -13741,14 +13747,14 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
      * bundled content manifest (shader_manifest.txt, sha256 of
      * the set, written by translate_all_msl.py) into ident when
      * present; absent = exact prior identity. */
-    { std::string man = read_file(G.msl_dir + "/shader_manifest.txt");
+    { std::string man = read_file(g570.msl_dir + "/shader_manifest.txt");
       for (char ch : man) { ident ^= (uint8_t)ch;
                             ident *= 1099511628211ull; }
       if (!man.empty())
           ac4_bake_log("shader build manifest %s", man.c_str()); }
-    std::string prog_path = G.archive_path + ".shader-build-progress";
+    std::string prog_path = g570.archive_path + ".shader-build-progress";
     uint32_t start = 0, ok0 = 0, fail0 = 0, cs_ok0 = 0, cs_fail0 = 0;
-    if (!G.archive_path.empty()) {
+    if (!g570.archive_path.empty()) {
         std::ifstream in(prog_path);
         std::string line; std::getline(in, line);
         unsigned long long idr = 0; uint32_t nr = 0;
@@ -13759,7 +13765,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
          * pipelines into the fresh archive. */
         unsigned long long arch_sz = [[NSFileManager
             defaultManager] attributesOfItemAtPath:
-            [NSString stringWithUTF8String:G.archive_path.c_str()]
+            [NSString stringWithUTF8String:g570.archive_path.c_str()]
             error:nil].fileSize;
         if (arch_sz > 0 && sscanf(line.c_str(),
                    "v82 ident=%llx n=%u done=%u ok=%u fail=%u cs_ok=%u cs_fail=%u",
@@ -13772,7 +13778,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
     std::atomic<uint32_t> ok{ok0}, fail{fail0}, cs_ok{cs_ok0},
         cs_fail{cs_fail0}, completed{start};
     ac4_bake_log("shader build begin ALL n=%u start=%u workers=4 batch=512 dir=%s",
-                 n, start, G.msl_dir.c_str());
+                 n, start, g570.msl_dir.c_str());
     if (progress) progress(n ? (float)start / (float)n : 1.0f, ctx);
     const uint32_t BATCH = 512, WORKERS = 4;
     for (uint32_t base = start; base < n; base += BATCH) {
@@ -13797,8 +13803,8 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
                             function_for_fnv(fnv, st) : nil;
                         bool ph = true;
                         { std::lock_guard<std::recursive_mutex> _l(g_mu);
-                          auto pit = G.fn_is_placeholder.find(fnv);
-                          ph = pit == G.fn_is_placeholder.end() ||
+                          auto pit = g570.fn_is_placeholder.find(fnv);
+                          ph = pit == g570.fn_is_placeholder.end() ||
                                pit->second; }
                         real = fn && !ph;
                         /* Phase81: every CS pipeline into archive. */
@@ -13827,7 +13833,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
                  csok477=cs_ok.load(), csfail477=cs_fail.load(); /*477*/
         ac4_bake_log("shader build batch done=%u/%u ok=%u fail=%u cs_ok=%u cs_fail=%u",
                      end, n, ok477, fail477, csok477, csfail477);
-        if (!G.archive_path.empty() && end < n) {
+        if (!g570.archive_path.empty() && end < n) {
             std::string tmp = prog_path + ".tmp";
             { std::ofstream out(tmp, std::ios::trunc);
               out << "v82 ident=" << std::hex << ident << std::dec
@@ -13849,9 +13855,9 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
      * Identity (names+sizes) change resets it as before. */
     uint32_t okf477=ok.load(), failf477=fail.load(),
              csokf477=cs_ok.load(), csfailf477=cs_fail.load(); /*477*/
-    if (!G.archive_path.empty() && failf477 == 0)
+    if (!g570.archive_path.empty() && failf477 == 0)
         remove(prog_path.c_str());
-    else if (!G.archive_path.empty()) {
+    else if (!g570.archive_path.empty()) {
         std::string tmp = prog_path + ".tmp";
         { std::ofstream out(tmp, std::ios::trunc);
           out << "v82 ident=" << std::hex << ident << std::dec

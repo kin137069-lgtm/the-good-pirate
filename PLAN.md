@@ -3081,3 +3081,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 569 local (2026-12-29) - HARDER note-ring-bind + bc-set buf/tex/samp remaining bind hot locals, NO IPA
 - note_ring_bind/bc_set_buf/bc_set_tex/bc_set_samp per bind remaining G.* x19 re-walks -> local g569 ref once per fn, handler lines excluded where present. Identical verdicts/order, counter ringbind2hot part2g 120->122. No pass removed/merged/skipped, phase229/368-568 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase569_local.md.
+
+## Phase 570 local (2026-12-29) - HARDER prebuild-recipes + bake-pipelines + build-all-shaders remaining first-launch hot locals, NO IPA
+- ac4_metal_prebuild_recipes/ac4_metal_bake_pipelines/ac4_metal_build_all_shaders per first-launch build remaining G.* x35 re-walks -> local g570 ref once per fn, handler lines excluded where present. Identical verdicts/order, counter prebuild2hot part2g 122->124. No pass removed/merged/skipped, phase229/368-569 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase570_local.md.

@@ -1737,3 +1737,6 @@ HARDER batch, NO IPA: init + shutdown remaining cfg/res/plan hot locals, counter
 
 ## Phase 569 local status (2026-12-29)
 HARDER batch, NO IPA: note-ring-bind + bc-set buf/tex/samp remaining bind hot locals, counter ringbind2hot part2g. No pass removed/merged/skipped, phase229/368-568 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase569_local.md.
+
+## Phase 570 local status (2026-12-29)
+HARDER batch, NO IPA: prebuild-recipes + bake-pipelines + build-all-shaders remaining first-launch hot locals, counter prebuild2hot part2g. No pass removed/merged/skipped, phase229/368-569 guarded, host PASS, storage ~93.80GB/100GB, phone unproven. See build/boot/phase570_local.md.
