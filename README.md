@@ -2178,3 +2178,6 @@ HARDER batch, NO IPA: wg resident/evict find empty-skip, counter wgfind2hotnc ce
 
 ## Phase 715 local status (2026-12-29)
 HARDER batch, NO IPA: release erase empty-skip, counter relerasehot census. No pass removed/merged/skipped, phase229/368-714 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase715_local.md.
+
+## Phase 716 local status (2026-12-29)
+HARDER batch, NO IPA: clear-flush erase empty-skip, counter clrflusherasehot census. No pass removed/merged/skipped, phase229/368-715 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase716_local.md.

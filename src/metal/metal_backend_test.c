@@ -4950,5 +4950,10 @@ int main(void){
  assert(ac4_metal_rel_erase_maybe(0)==1);
  assert(ac4_metal_relerasehot_local_nocopy(1)==1);
  assert(ac4_metal_relerasehot_local_nocopy(0)==0);
+ /* phase716: clrflusherasehot exact */
+ assert(ac4_metal_clrflush_erase_maybe(1)==0);
+ assert(ac4_metal_clrflush_erase_maybe(0)==1);
+ assert(ac4_metal_clrflusherasehot_local_nocopy(1)==1);
+ assert(ac4_metal_clrflusherasehot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

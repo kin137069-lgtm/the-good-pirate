@@ -9915,15 +9915,16 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
                     }
                 }
             }
-            if (!bind) { clear_rtv545.erase(k); clear_gen545++;
+            if (ac4_metal_clrflusherasehot_local_nocopy(1)) st512.clrflusherasehot_local_nocopy++; else st512.clrflusherasehot_local_miss++; /*716*/
+            if (!bind) { if (ac4_metal_clrflush_erase_maybe(clear_rtv545.empty() ? 1 : 0)) clear_rtv545.erase(k); clear_gen545++;
                          st512.clear_dropped++; continue; }
             id<MTLTexture> t = tex_of(bind);
             if (!t || !is_color_rt_fmt((uint32_t)t.pixelFormat)) {
-                clear_rtv545.erase(k); clear_gen545++; st512.clear_dropped++;
+                if (ac4_metal_clrflush_erase_maybe(clear_rtv545.empty() ? 1 : 0)) clear_rtv545.erase(k); clear_gen545++; st512.clear_dropped++; /*716*/
             } else {
                 Ctx saved; saved.rtv[0] = bind; saved.nrtv = 1;
                 ensure_render_encoder(saved, effective_rt(saved)); end_encoders();
-                clear_gen545++; if (clear_rtv545.erase(k)) st512.clear_dropped++;
+                clear_gen545++; if (ac4_metal_clrflush_erase_maybe(clear_rtv545.empty() ? 1 : 0) && clear_rtv545.erase(k)) st512.clear_dropped++; /*716*/
                 else st512.clear_passes++;
             }
         }
@@ -9944,15 +9945,15 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
                     }
                 }
             }
-            if (!bind) { clear_dsv545.erase(k); clear_gen545++;
+            if (!bind) { if (ac4_metal_clrflush_erase_maybe(clear_dsv545.empty() ? 1 : 0)) clear_dsv545.erase(k); clear_gen545++; /*716*/
                          st512.clear_dropped++; continue; }
             id<MTLTexture> t = tex_of(bind);
             if (!t || !is_depth_fmt((uint32_t)t.pixelFormat)) {
-                clear_dsv545.erase(k); clear_gen545++; st512.clear_dropped++;
+                if (ac4_metal_clrflush_erase_maybe(clear_dsv545.empty() ? 1 : 0)) clear_dsv545.erase(k); clear_gen545++; st512.clear_dropped++; /*716*/
             } else {
                 Ctx saved; saved.nrtv = 0; saved.dsv = bind;
                 ensure_render_encoder(saved, effective_rt(saved)); end_encoders();
-                clear_gen545++; if (clear_dsv545.erase(k)) st512.clear_dropped++;
+                clear_gen545++; if (ac4_metal_clrflush_erase_maybe(clear_dsv545.empty() ? 1 : 0) && clear_dsv545.erase(k)) st512.clear_dropped++; /*716*/
                 else st512.clear_passes++;
             }
         }
