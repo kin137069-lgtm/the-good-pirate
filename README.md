@@ -1794,3 +1794,6 @@ HARDER batch, NO IPA: remaining direct-G cached-res/record/encode-timer/tex-rein
 
 ## Phase 588 local status (2026-12-29)
 HARDER batch, NO IPA: ctx set-vertex-buffers/render-targets/render-targets-uavs Cmd vector reserve hot locals, counter cmdreservehotnc part2h. No pass removed/merged/skipped, phase229/368-587 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase588_local.md.
+
+## Phase 589 local status (2026-12-29)
+HARDER batch, NO IPA: remaining ctx setter/clear/update/copy-region/resolve wrappers hot locals, counter ctxsethotnc part2h. No pass removed/merged/skipped, phase229/368-588 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase589_local.md.

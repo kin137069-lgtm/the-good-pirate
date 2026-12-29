@@ -12720,25 +12720,35 @@ void ac4_metal_release(Ac4MetalHandle h) {
 }
 
 void ac4_metal_ctx_set_shader(Ac4MetalHandle ctx, int stage, Ac4MetalHandle sh) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_SHADER, stage, 0, &sh, 1));
 }
 void ac4_metal_ctx_set_cbuffers(Ac4MetalHandle ctx, int stage, uint32_t slot,
                                 const Ac4MetalHandle *bufs, uint32_t n) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_CB, stage, slot, bufs,
         ac4_metal_bind_count(slot, n, 14))); /* phase138 */
 }
 void ac4_metal_ctx_set_srvs(Ac4MetalHandle ctx, int stage, uint32_t slot,
                             const Ac4MetalHandle *views, uint32_t n) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_SRV, stage, slot, views,
         ac4_metal_bind_count(slot, n, 64))); /* phase138 */
 }
 void ac4_metal_ctx_set_samplers(Ac4MetalHandle ctx, int stage, uint32_t slot,
                                 const Ac4MetalHandle *states, uint32_t n) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_SAMPLER, stage, slot, states,
         ac4_metal_bind_count(slot, n, 16))); /* phase138 */
 }
 void ac4_metal_ctx_set_uavs(Ac4MetalHandle ctx, uint32_t slot,
                             const Ac4MetalHandle *views, uint32_t n) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_UAV, AC4_STAGE_CS, slot, views,
         ac4_metal_bind_count(slot, n, 64))); /* phase138 */
 }
@@ -12830,6 +12840,8 @@ void ac4_metal_note21(uint32_t kind, uint32_t n) {
     default: break; }
 }
 void ac4_metal_ctx_set_input_layout(Ac4MetalHandle ctx, Ac4MetalHandle layout) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_LAYOUT, 0, 0, &layout, 1));
 }
 void ac4_metal_ctx_set_vertex_buffers(Ac4MetalHandle ctx, uint32_t slot,
@@ -12855,11 +12867,15 @@ void ac4_metal_ctx_set_vertex_buffers(Ac4MetalHandle ctx, uint32_t slot,
 }
 void ac4_metal_ctx_set_index_buffer(Ac4MetalHandle ctx, Ac4MetalHandle buf,
                                     uint32_t format, uint32_t offset) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK();
     Cmd cmd = make_cmd(CT_IB, 0, 0, &buf, 1); cmd.a = {format, offset, 0, 0};
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_set_topology(Ac4MetalHandle ctx, uint32_t topology) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK();
     Cmd cmd = make_cmd(CT_TOPO, 0, 0, nullptr, 0); cmd.a[0] = topology;
     apply_and_record(ctx, std::move(cmd));
@@ -12879,6 +12895,8 @@ void ac4_metal_ctx_set_render_targets(Ac4MetalHandle ctx,
 }
 void ac4_metal_ctx_set_blend(Ac4MetalHandle ctx, Ac4MetalHandle st,
                              const float factor[4], uint32_t mask) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK();
     Cmd cmd = make_cmd(CT_BLEND, 0, 0, &st, 1); cmd.a[0] = mask;
     if (factor) memcpy(cmd.f.data(), factor, 16); /*475*/
@@ -12886,14 +12904,20 @@ void ac4_metal_ctx_set_blend(Ac4MetalHandle ctx, Ac4MetalHandle st,
 }
 void ac4_metal_ctx_set_depth_state(Ac4MetalHandle ctx, Ac4MetalHandle st,
                                    uint32_t stencil_ref) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK();
     Cmd cmd = make_cmd(CT_DEPTH, 0, 0, &st, 1); cmd.a[0] = stencil_ref;
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_set_rasterizer(Ac4MetalHandle ctx, Ac4MetalHandle st) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK(); apply_and_record(ctx, make_cmd(CT_RASTER, 0, 0, &st, 1));
 }
 void ac4_metal_ctx_set_viewports(Ac4MetalHandle ctx, const float *vp6, uint32_t n) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK();
     Cmd cmd = make_cmd(CT_VP, 0, 0, nullptr, 0); cmd.a[0] = n;
     if (vp6) { /* bit-cast all viewports into words for exact replay */
@@ -12918,6 +12942,8 @@ void ac4_metal_ctx_set_scissors(Ac4MetalHandle ctx, const int32_t *rects4, uint3
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_clear_rtv(Ac4MetalHandle ctx, Ac4MetalHandle rtv, const float rgba[4]) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK();
     Cmd cmd = make_cmd(CT_CLEAR_RTV, 0, 0, &rtv, 1);
     if (rgba) memcpy(cmd.f.data(), rgba, 16); /*475*/
@@ -12925,6 +12951,8 @@ void ac4_metal_ctx_clear_rtv(Ac4MetalHandle ctx, Ac4MetalHandle rtv, const float
 }
 void ac4_metal_ctx_clear_dsv(Ac4MetalHandle ctx, Ac4MetalHandle dsv,
                              uint32_t flags, float depth, uint32_t stencil) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK();
     Cmd cmd = make_cmd(CT_CLEAR_DSV, 0, 0, &dsv, 1);
     cmd.a = {flags, stencil, 0, 0}; cmd.f[0] = depth;
@@ -12990,6 +13018,8 @@ void ac4_metal_ctx_copy_resource(Ac4MetalHandle ctx, Ac4MetalHandle dst,
 }
 void ac4_metal_ctx_update_subresource(Ac4MetalHandle ctx, Ac4MetalHandle dst,
     uint32_t sub, const void *data, size_t bytes, uint32_t row_pitch) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK();
     Cmd cmd = make_cmd(CT_UPDATE, 0, 0, &dst, 1);
     cmd.a = {sub, row_pitch, 0, 0};
@@ -13004,6 +13034,8 @@ void ac4_metal_ctx_copy_subresource_region(Ac4MetalHandle ctx,
     Ac4MetalHandle dst, uint32_t dst_sub, uint32_t dx, uint32_t dy,
     uint32_t dz, Ac4MetalHandle src, uint32_t src_sub,
     const uint32_t box6[6]) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK();
     Ac4MetalHandle hs[2] = {dst, src};
     Cmd cmd = make_cmd(CT_COPY_REGION, 0, 0, hs, 2);
@@ -13018,6 +13050,8 @@ void ac4_metal_ctx_copy_subresource_region(Ac4MetalHandle ctx,
 void ac4_metal_ctx_resolve_subresource(Ac4MetalHandle ctx,
     Ac4MetalHandle dst, uint32_t dst_sub, Ac4MetalHandle src,
     uint32_t src_sub, uint32_t format) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK(); (void)format;
     Ac4MetalHandle hs[2] = {dst, src};
     Cmd cmd = make_cmd(CT_RESOLVE, 0, 0, hs, 2);
@@ -13075,6 +13109,8 @@ void ac4_metal_ctx_note_unforwarded(Ac4MetalHandle ctx,
 }
 void ac4_metal_ctx_clear_uav(Ac4MetalHandle ctx, Ac4MetalHandle uav,
                              const uint32_t values4[4], int is_float) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK();
     Cmd cmd = make_cmd(CT_CLEAR_UAV, 0, 0, &uav, 1);
     cmd.a = {(uint32_t)(is_float ? 1 : 0), 0, 0, 0};
@@ -13119,6 +13155,8 @@ void ac4_metal_ctx_set_render_targets_uavs(Ac4MetalHandle ctx,
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_clear_state(Ac4MetalHandle ctx) {
+    auto &g589 = G; /* phase589: refs once */
+    if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK();
     apply_and_record(ctx, make_cmd(CT_CLEAR_STATE, 0, 0, nullptr, 0));
 }
