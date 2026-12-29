@@ -3353,5 +3353,13 @@ int main(void){
  assert(ac4_metal_present_src_reason(2084,0,1,0,15)==0);
  assert(ac4_metal_present_src_reason(2084,0,0,1,0)==8);
  assert(ac4_metal_present_src_reason(256,1,1,1,9999)==15);
+ /* phase415 swap-write census class */
+ assert(ac4_metal_swap415_class(3,1,1,0,0)==1);
+ assert(ac4_metal_swap415_class(0,0,1,0,0)==2);
+ assert(ac4_metal_swap415_class(2,0,1,0,1)==4);
+ assert(ac4_metal_swap415_class(2,1,0,1,0)==8);
+ assert(ac4_metal_swap415_class(2,0,1,0,0)==0);
+ assert(ac4_metal_swap415_class(0,1,0,1,1)==0);
+ assert(ac4_metal_swap415_class(1,1,1,0,1)==5);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

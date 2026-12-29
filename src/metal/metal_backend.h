@@ -1483,6 +1483,25 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase413: guard-plan generation shortcut */
                  uint64_t guard_gen_skip,
                           guard_gen_miss;
+                 /* phase415: 1.21 swap-write census
+                  * (logging only). pres391 proved the
+                  * presented source never changes, so
+                  * glyph/cyan/staircase corruption is
+                  * inside swap contents or a stale
+                  * tornskip drawable. Count swap-attached
+                  * passes by load action, blits whose
+                  * last swap pass loaded DontCare, blits
+                  * with no swap write this frame, and
+                  * blits within 2 presents of a faulted
+                  * CB, to name the sink before any fix. */
+                 uint64_t swap415_pass_load,
+                          swap415_pass_clear,
+                          swap415_pass_dc,
+                          swap415_blit_dc,
+                          swap415_blit_nowrite,
+                          swap415_blit_faultnear,
+                          swap415_torn_dc,
+                          swap415_last_passes;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5528,6 +5547,20 @@ static inline int ac4_metal_vb_res_nocopy(int has_res){
  * the exact prior find_res fill and then references
  * the filled slot. samp engaged 1870622 in 1.20, so
  * this path is proven hot on device. */
+/* phase415 swap-write census class bits:
+ * 1 blit after DontCare-load swap pass, 2 blit with no
+ * swap write this frame, 4 blit near a faulted CB,
+ * 8 tornskip frame whose last swap pass loaded
+ * DontCare. Logging only. */
+static inline uint32_t ac4_metal_swap415_class(
+        uint64_t swap_passes,int last_dc,int blit,
+        int torn,int fault_near){
+    uint32_t m=0;
+    if(blit&&swap_passes&&last_dc) m|=1u;
+    if(blit&&!swap_passes) m|=2u;
+    if(blit&&fault_near) m|=4u;
+    if(torn&&swap_passes&&last_dc) m|=8u;
+    return m; }
 static inline int ac4_metal_samp_res_nocopy(
         uint64_t cached_h,uint64_t h){
     return h && cached_h==h; }

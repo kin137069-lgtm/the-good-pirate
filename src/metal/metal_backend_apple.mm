@@ -478,6 +478,10 @@ struct Global {
     /* 0.99 frame-skip + DontCare-learn + PS pixel census */
     bool skip_encode = false; uint32_t skip_streak = 0;
     int frame_commit_state = 0; /* phase113 0 skip/none 1 committed 2 discarded */
+    uint64_t swap415_frame_passes = 0; /* phase415 */
+    int swap415_last_dc = 0;
+    std::atomic<uint64_t> swap415_last_fault_pres{0};
+    id<MTLTexture> swap_tex_cached = nil;
     bool skip_hold = false; uint32_t skip_held = 0; /* phase109 */
     std::atomic<uint64_t> gpu_ms_last{0};
     std::atomic<uint64_t> gpu_ms_frame_last{0}; /* phase111 */
@@ -1711,6 +1715,7 @@ void commit_cb(bool wait) {
                 }
             }
             if (buf.error) {
+                G.swap415_last_fault_pres.store(pres);
                 if (!G.stats.log113_first_err_present) {
                     G.stats.log113_first_err_present = pres;
                     G.stats.log113_first_err_code = (uint64_t)buf.error.code; }
@@ -3351,6 +3356,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         G.pass_stencil_dc = false; /* 1.00 */
     G.pass_depth_used = G.pass_depth_dc = false; /* phase356 */
     id<MTLTexture> attached[8] = {}; id<MTLTexture> attached_ds = nil; /* 0.96 */
+    MTLLoadAction attached_la[8] = {}; /* phase415 */
     uint32_t ncolor = 0; bool any_load = false; /* round4 */
     bool any_clear = false, has_ds = false; /* round13 */
     uint64_t load_bytes = 0;
@@ -3372,6 +3378,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         auto cl = G.clear_rtv.find(clear_key_of(eff.rtv[i])); /* round8 */
         if (cl != G.clear_rtv.end()) {
             att.loadAction = MTLLoadActionClear;
+            attached_la[i] = att.loadAction;
             att.clearColor = MTLClearColorMake(cl->second[0], cl->second[1],
                                                cl->second[2], cl->second[3]);
             any_clear = true; /* round13 */
@@ -3380,12 +3387,14 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 bpp_for_mtl((uint32_t)t.pixelFormat);
         } else if (dc_apply) { /* 0.99 learned DontCare */
             att.loadAction = MTLLoadActionDontCare;
+            attached_la[i] = att.loadAction;
             G.stats.dc_load_passes++;
             G.stats.dc_load_bytes += (uint64_t)t.width * t.height *
                 bpp_for_mtl((uint32_t)t.pixelFormat);
             G.stats.attach_bytes -= (uint64_t)t.width * t.height *
                 bpp_for_mtl((uint32_t)t.pixelFormat);
-        } else { att.loadAction = MTLLoadActionLoad; any_load = true;
+        } else { att.loadAction = MTLLoadActionLoad;
+            attached_la[i] = att.loadAction; any_load = true;
             load_bytes += (uint64_t)t.width * t.height *
                 bpp_for_mtl((uint32_t)t.pixelFormat); /* round13 */
             G.stats.attach_load_bytes += (uint64_t)t.width *
@@ -3401,6 +3410,23 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
               G.stats.attach_store_bytes -= sb;
               G.stats.attach_bytes -= sb;
           } }
+    }
+    /* phase415: swap-write census (logging only) */
+    for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
+        if (!attached[i]) continue;
+        if (eff.rtv[i] != G.swapchain_h &&
+            !(G.swap_tex_cached &&
+              attached[i] == G.swap_tex_cached))
+            continue;
+        G.swap415_frame_passes++;
+        MTLLoadAction la = attached_la[i];
+        if (la == MTLLoadActionClear)
+            G.stats.swap415_pass_clear++;
+        else if (la == MTLLoadActionDontCare)
+            G.stats.swap415_pass_dc++;
+        else G.stats.swap415_pass_load++;
+        G.swap415_last_dc =
+            la == MTLLoadActionDontCare ? 1 : 0;
     }
     if (eff.dsv) {
         id<MTLTexture> t = eff.ds_tex; /* phase364 */
@@ -9210,6 +9236,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
     end_encoders();
     if (h && tex_of(h)) G.swapchain_h = h; /* phase59 authoritative */
     id<MTLTexture> swap_tex = tex_of(h);
+    if (swap_tex) G.swap_tex_cached = swap_tex; /* phase415 */
     /* Phase93 decoupled present: 0.90 encoded the blit into the
      * frame CB, so the 200ms commit bound discarded blit+frame
      * together (disc_new>presents) and the inflight>=2 guard
@@ -9340,6 +9367,24 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
     note_present_src(h, swap_tex, pres_outcome391,
                      pres_dw391, pres_dh391, pres_dfmt391,
                      G.frame_commit_state == 2); /* phase391 */
+    { /* phase415 logging only, every pass kept */
+      uint64_t lf = G.swap415_last_fault_pres.load();
+      int fault_near = lf && G.stats.presents >= lf &&
+          G.stats.presents - lf <= 2;
+      uint32_t m = ac4_metal_swap415_class(
+          G.swap415_frame_passes, G.swap415_last_dc,
+          pres_outcome391[0] == 'b' &&
+              pres_outcome391[1] == 'l',
+          G.frame_commit_state == 2, fault_near);
+      if (m & 1u) G.stats.swap415_blit_dc++;
+      if (m & 2u) G.stats.swap415_blit_nowrite++;
+      if (m & 4u) G.stats.swap415_blit_faultnear++;
+      if (m & 8u) G.stats.swap415_torn_dc++;
+      G.stats.swap415_last_passes =
+          G.swap415_frame_passes;
+      G.swap415_frame_passes = 0;
+      G.swap415_last_dc = 0;
+    }
     G.stats.presents++;
     { /* 0.99 GPU-saturation frame skip: 0.98 scene CB
        * gpu 3.5-7.3s, sem2 full, 200ms commit wait then

@@ -1264,3 +1264,6 @@ Keep the passes, speed them up (local only after phase400 test 1.21): guard-plan
 
 ## Phase 414 local status (2026-12-29)
 1.21 verdict (pics+Drive logs): blocks/FPS not fixed (menu17.5 torn, Cape2-5 blocks, wheel1fps black/cyan), err17 vs1.20 err33 but disc/torn/tout133 vs64/64/65, pres391 proves presented source always the same swap texture (corruption inside swap/stale tornskip, not wrong present), counters381-400 absent because census part2c FORMAT-NIL at 159 args. Split part2c into 2c91+2d94 logging only, no phase undone on absent counters, phase229/368-413 guarded, storage ~93.28GB/100GB, NO IPA until sure/Hamza asks. See build/boot/phase414_local.md.
+
+## Phase 415 local status (2026-12-29)
+1.21 evidence, logging only: pres391 proved presented source never changes (corruption inside swap/stale tornskip, disc/torn/tout133, err17), so swap-write census counts swap passes by load action and per-present blitdc/nowrite/faultnear/torndc to name the sink before any fix, census part2e. No pass removed, phase229/368-414 guarded, host PASS incl 7 asserts, storage ~93.28GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase415_local.md.
