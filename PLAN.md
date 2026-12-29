@@ -3951,3 +3951,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 858 local (2026-12-29) - HARDER ensure ms slots assign, NO IPA
 - ensure-shader multisample slot meta store used insert_or_assign per shader (operator[] copy-assignment stores the identical slot vector under the identical fnv key, identical ms_slots_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter ensmsassignhot census part2o fmt/args exact (114). No pass removed/merged/skipped, phase229/368-857 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (114), storage ~93.70GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase858_local.md.
+
+## Phase 859 local (2026-12-29) - HARDER ensure cube slots assign, NO IPA
+- ensure-shader cube slot meta store used insert_or_assign per shader (operator[] copy-assignment stores the identical slot vector under the identical fnv key, identical cube_slots_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter enscubeassignhot census part2o fmt/args exact (116). No pass removed/merged/skipped, phase229/368-858 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (116), storage ~93.70GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase859_local.md.
