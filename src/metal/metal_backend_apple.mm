@@ -12950,12 +12950,13 @@ void ac4_metal_release(Ac4MetalHandle h) {
     if (tex473) { /* 1.00 pointer-reuse guard */
         g565.store_track_gen++; /* phase377 */
         uint64_t texkey473 = (uint64_t)(uintptr_t)tex473;
+        if (ac4_metal_relerasehot_local_nocopy(1)) st527.relerasehot_local_nocopy++; else st527.relerasehot_local_miss++; /*715*/
         for (uint64_t kind = 0; kind < 2; kind++)
-            g565.store_track.erase(texkey473 ^
+            if (ac4_metal_rel_erase_maybe(g565.store_track.empty() ? 1 : 0)) g565.store_track.erase(texkey473 ^
                 (kind * 0x9e3779b97f4a7c15ull));
     }
     g565.res_gen++; /* 1.00 bind-plan handle-reuse guard */
-    g565.res.erase(h); g565.pending_maps.erase(h);
+    if (ac4_metal_rel_erase_maybe(g565.res.empty() ? 1 : 0)) g565.res.erase(h); if (ac4_metal_rel_erase_maybe(g565.pending_maps.empty() ? 1 : 0)) g565.pending_maps.erase(h); /*715*/
     for (auto it = g565.clear_rtv.begin(); it != g565.clear_rtv.end();)
         if (ac4_metal_clear_key_for_res(it->first, clear_res))
             { it = g565.clear_rtv.erase(it); g565.clear_gen++; }
@@ -12964,7 +12965,7 @@ void ac4_metal_release(Ac4MetalHandle h) {
         if (ac4_metal_clear_key_for_res(it->first, clear_res))
             { it = g565.clear_dsv.erase(it); g565.clear_gen++; }
         else ++it;
-    g565.lists.erase(h);
+    if (ac4_metal_rel_erase_maybe(g565.lists.empty() ? 1 : 0)) g565.lists.erase(h); /*715*/
     /* Round14: clear per-ctx Res caches naming h (or its
      * resource) so handle reuse cannot serve the released
      * resource; bindings then fail lookup exactly as prior. */
