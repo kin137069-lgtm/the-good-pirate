@@ -10640,6 +10640,14 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
     @autoreleasepool {
     AC4_LOCK(); (void)sync_interval;
     auto &st499 = G.stats; /* phase499 */
+    auto &skh534 = G.skip_held; /* phase534 */
+    auto &ske534 = G.skip_encode;
+    auto &skho534 = G.skip_hold;
+    auto &fcs534 = G.frame_commit_state;
+    auto &sks534 = G.skip_streak;
+    if (ac4_metal_preskiphot_local_nocopy(h != 0))
+        st499.preskiphot_local_nocopy++;
+    else st499.preskiphot_local_miss++;
     if (ac4_metal_preshot_local_nocopy(h != 0))
         st499.preshot_local_nocopy++;
     else st499.preshot_local_miss++;
@@ -10698,13 +10706,13 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
     note_tex_read(swap_tex); /* 1.00 present reads swapchain */
     flush_pending_clears_for(&h, 1); /* round2 clear+present */
     G.present_dirty = true;
-    G.frame_commit_state = 0;
+    fcs534 = 0;
     const char *pres_outcome391 =
         swap_tex ? "retry" : "notex"; /* phase391 */
     uint64_t pres_dw391 = 0, pres_dh391 = 0,
              pres_dfmt391 = 0;
     commit_cb();
-    if (G.frame_commit_state == 2) {
+    if (fcs534 == 2) {
         /* phase113: frame CB timeout-discarded/faulted path;
          * blitting now reads a partially written swapchain
          * (Video_70 magenta/grey staircase). Freeze last
@@ -10824,7 +10832,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
     } else if (G.present_dirty) st499.present_blit_retries++;
     note_present_src(h, swap_tex, pres_outcome391,
                      pres_dw391, pres_dh391, pres_dfmt391,
-                     G.frame_commit_state == 2); /* phase391 */
+                     fcs534 == 2); /* phase391 */
     { /* phase415 logging only, every pass kept */
       uint64_t lf = G.swap415_last_fault_pres.load();
       uint64_t presents499 = st499.presents; /* phase499 */
@@ -10834,7 +10842,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
           G.swap415_frame_passes, G.swap415_last_dc,
           pres_outcome391[0] == 'b' &&
               pres_outcome391[1] == 'l',
-          G.frame_commit_state == 2, fault_near);
+          fcs534 == 2, fault_near);
       if (m & 1u) st499.swap415_blit_dc++;
       if (m & 2u) st499.swap415_blit_nowrite++;
       if (m & 4u) st499.swap415_blit_faultnear++;
@@ -10856,7 +10864,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
        * up to 3 frames (guest logic/sound/control run,
        * present blits the last completed swapchain), then
        * encode one. Menu gpu~20ms/inflight<2: never skips. */
-      bool was_skip = G.skip_encode;
+      bool was_skip = ske534;
       if (was_skip) usleep(16000); /* pace, no spin */
       /* phase104: 1.02 err=0 (fault fixed) but scene CBs
        * still 2-9s GPU, disc409/tout251: most encoded scene
@@ -10879,36 +10887,36 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
        * exactly to 1.04 one skip frame per discard. */
       if (ac4_metal_skip_hold_entry(tout_delta,
               G.gpu_ms_frame_last.load())) { /* phase111 */
-          G.skip_encode = true; G.skip_streak++;
-          if (G.skip_hold) { /* phase112: re-entry is a held
+          ske534 = true; sks534++;
+          if (skho534) { /* phase112: re-entry is a held
               * frame, never reset (1.10 holdin136 hold9) */
-              G.skip_held++; st499.skip_hold_reentry++;
+              skh534++; st499.skip_hold_reentry++;
               st499.skip_hold_frames++;
-          } else G.skip_held = 0;
-          G.skip_hold = true;
-          if (G.skip_held > st499.skip_hold_max)
-              st499.skip_hold_max = G.skip_held;
+          } else skh534 = 0;
+          skho534 = true;
+          if (skh534 > st499.skip_hold_max)
+              st499.skip_hold_max = skh534;
           st499.skip_hold_entries++;
           st499.skip_frames++;
           st499.skip_trig_disc++;
-      } else if (ac4_metal_skip_hold(G.skip_hold,
-              G.cb_inflight.load(), G.skip_held)) {
-          G.skip_encode = true; G.skip_held++;
-          if (G.skip_held > st499.skip_hold_max)
-              st499.skip_hold_max = G.skip_held;
+      } else if (ac4_metal_skip_hold(skho534,
+              G.cb_inflight.load(), skh534)) {
+          ske534 = true; skh534++;
+          if (skh534 > st499.skip_hold_max)
+              st499.skip_hold_max = skh534;
           st499.skip_frames++;
           st499.skip_hold_frames++;
       } else {
-          if (G.skip_hold) st499.skip_hold_release++;
-          G.skip_hold = false; G.skip_held = 0;
+          if (skho534) st499.skip_hold_release++;
+          skho534 = false; skh534 = 0;
           /* 200-500ms keeps proven 1.04 one-skip shape. */
           if (ac4_metal_skip_on_discard(tout_delta,
                   G.gpu_ms_last.load())) {
-              G.skip_encode = true; G.skip_streak++;
+              ske534 = true; sks534++;
               st499.skip_frames++;
               st499.skip_trig_disc++;
           } else {
-              G.skip_encode = false; G.skip_streak = 0;
+              ske534 = false; sks534 = 0;
           }
       }
     }
