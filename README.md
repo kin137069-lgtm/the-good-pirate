@@ -1977,3 +1977,6 @@ HARDER batch, NO IPA: shader entry NSString known length, counter entrynshotnc c
 
 ## Phase 649 local status (2026-12-29)
 HARDER batch, NO IPA: render pipeline key locals bug fix (self-init vs/ps/ds/rt0 -> key fields), counter pipekeyhotnc census. No pass removed/merged/skipped, phase229/368-648 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase649_local.md.
+
+## Phase 650 local status (2026-12-29)
+HARDER batch, NO IPA: pipeline eviction batch select (one scan + nth_element exact k oldest), counter evictbatchhotnc census. No pass removed/merged/skipped, phase229/368-649 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase650_local.md.

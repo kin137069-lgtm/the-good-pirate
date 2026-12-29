@@ -3256,6 +3256,31 @@ void evict_pipelines_to(size_t cap) {
     if (ac4_metal_evictarch_local_nocopy(n493 != 0))
         st526.evictarch_local_nocopy++;
     else st526.evictarch_local_miss++;
+    size_t evict650 = n493 > cap ? n493 - cap : 0;
+    if (ac4_metal_evictbatchhot_local_nocopy(evict650 > 1 && evict650 < n493)) st526.evictbatchhot_local_nocopy++; else st526.evictbatchhot_local_miss++; /*650*/
+    if (evict650 > 1 && evict650 < n493) {
+        /*650 one scan + exact k-oldest select; (last_use,
+         * iteration index) is the repeated-scan order. */
+        struct Cand650 { decltype(pipes493.begin()) it;
+                         uint64_t use; size_t idx; };
+        std::vector<Cand650> cand650; cand650.reserve(n493);
+        size_t idx650 = 0;
+        for (auto it650 = pipes493.begin();
+             it650 != pipes493.end(); ++it650, ++idx650)
+            cand650.push_back({it650, it650->second.last_use,
+                               idx650});
+        std::nth_element(cand650.begin(),
+            cand650.begin() + (ptrdiff_t)evict650,
+            cand650.end(),
+            [](const Cand650 &a650, const Cand650 &b650) {
+                return a650.use != b650.use
+                    ? a650.use < b650.use
+                    : a650.idx < b650.idx; });
+        for (size_t i650 = 0; i650 < evict650; i650++)
+            pipes493.erase(cand650[i650].it);
+        g573.evictions += evict650; n493 = cap;
+        g573.pso_plan_valid = false; /* phase384 */
+    }
     while (n493 > cap) {
         auto oldest = pipes493.begin();
         auto oldest_use493 = oldest->second.last_use;
