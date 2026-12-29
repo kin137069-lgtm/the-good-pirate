@@ -3366,3 +3366,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 664 local (2026-12-29) - HARDER render-target/UAV handles bulk insert, NO IPA
 - set_render_targets_uavs push_back-looped RTVs, zero pads and UAVs one handle at a time -> range insert + resize(8) pad + range/fill insert for UAVs, identical hs contents/order and cmd.a verdicts. Identical verdicts/order, counter rtuavbulkhotnc census part2j 96->98. No pass removed/merged/skipped, phase229/368-663 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase664_local.md.
+
+## Phase 665 local (2026-12-29) - HARDER frame percentile equal-index skip, NO IPA
+- stats snapshot always ran the second nth_element for p50 even when i50==i95 (tiny sample counts), where v[i95] from the first nth_element already is the p50 sorted-order value -> skip only that redundant call, identical p50/p95/max. Identical verdicts/order, counter framepctskiphotnc census part2j 98->100. No pass removed/merged/skipped, phase229/368-664 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2j fmt/args exact, storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase665_local.md.

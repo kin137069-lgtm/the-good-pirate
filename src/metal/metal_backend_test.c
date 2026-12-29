@@ -4690,5 +4690,10 @@ int main(void){
  assert(ac4_metal_rtuav_hs_total(4)==13);
  assert(ac4_metal_rtuav_hs_total(100)==73);
  assert(ac4_metal_rtuavbulkhot_local_nocopy(1)==1);
+ /* phase665: framepctskiphot exact */
+ assert(ac4_metal_frame_p50_nth_needed(0,0)==0);
+ assert(ac4_metal_frame_p50_nth_needed(10,19)==1);
+ assert(ac4_metal_frame_p50_nth_needed(5,5)==0);
+ assert(ac4_metal_framepctskiphot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

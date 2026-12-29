@@ -2022,3 +2022,6 @@ HARDER batch, NO IPA: render-target pad resize, counter rtpadresizehotnc census.
 
 ## Phase 664 local status (2026-12-29)
 HARDER batch, NO IPA: render-target/UAV handles bulk insert, counter rtuavbulkhotnc census. No pass removed/merged/skipped, phase229/368-663 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase664_local.md.
+
+## Phase 665 local status (2026-12-29)
+HARDER batch, NO IPA: frame percentile equal-index skip, counter framepctskiphotnc census. No pass removed/merged/skipped, phase229/368-664 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase665_local.md.
