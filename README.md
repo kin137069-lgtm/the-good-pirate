@@ -1815,3 +1815,6 @@ HARDER batch, NO IPA: shader-load sized read_file + lazy MSL candidate paths, co
 
 ## Phase 595 local status (2026-12-29)
 HARDER batch, NO IPA: shader-meta publish insert-or-assign/move + find-only restore, counter shmetapubhotnc part2h. No pass removed/merged/skipped, phase229/368-594 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase595_local.md.
+
+## Phase 596 local status (2026-12-29)
+HARDER batch, NO IPA: parse-slot-masks single-pass scan, counter shparsehotnc part2h. No pass removed/merged/skipped, phase229/368-595 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase596_local.md.

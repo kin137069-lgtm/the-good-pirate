@@ -4216,5 +4216,18 @@ int main(void){
  assert(ac4_metal_shmetapubhot_local_nocopy(1)==1);
  assert(ac4_metal_shmetapubhot_local_nocopy(0)==0);
  assert(ac4_metal_shmetapubhot_local_nocopy(2)==1);
+ /* phase596: shparsehot locals exact */
+ assert(ac4_metal_shparsehot_local_nocopy(1)==1);
+ assert(ac4_metal_shparsehot_local_nocopy(0)==0);
+ assert(ac4_metal_shparsehot_local_nocopy(2)==1);
+ { uint32_t bm=9,tm=9,sm=9; /* phase596 single-pass exact */
+   assert(ac4_metal_parse_slot_masks(
+     "[[buffer(30)]] [[buffer(31)]] [[texture(0)]]"
+     "[[sampler(15)]] [[sampler(16)]] [[ buffer ( 2 ) ]]"
+     "[[texturex(3)]] [[color(0)]]",&bm,&tm,&sm)==1);
+   assert(bm==((1u<<30)|(1u<<2))&&tm==(1u<<0)&&sm==(1u<<15));
+   assert(ac4_metal_parse_slot_masks(
+     "[[buffer(31)]] [[sampler(16)]]",&bm,&tm,&sm)==0);
+   assert(bm==0&&tm==0&&sm==0); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

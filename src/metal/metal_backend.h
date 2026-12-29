@@ -2051,6 +2051,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase595: shmetapubhot locals */
                                                               uint64_t shmetapubhot_local_nocopy,
                                                                        shmetapubhot_local_miss;
+                                                              /* phase596: shparsehot locals */
+                                                              uint64_t shparsehot_local_nocopy,
+                                                                       shparsehot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -3418,21 +3421,32 @@ static inline int ac4_metal_parse_slot_masks(const char *src,
     *buf_mask=*tex_mask=*samp_mask=0;
     if(!src) return 0;
     int found=0;
+    /* phase596: single pass over "[[" occurrences instead of
+     * 3 full strstr scans (one per name) over every MSL source
+     * at first-launch load. Identical masks/found: each name
+     * check is independent OR-accumulation, and the span a
+     * per-name scan consumed past "[[" (spaces, name letters,
+     * '(', digits) contains no '[', so no "[[" occurrence the
+     * old scans examined is skipped here. */
     const char *names[3]={"buffer","texture","sampler"};
     uint32_t *outs[3]={buf_mask,tex_mask,samp_mask};
     int lims[3]={31,31,16};
-    for(int k=0;k<3;k++){
-        const char *p=src; size_t nl=0; while(names[k][nl]) nl++;
-        while((p=strstr(p,"[["))!=NULL){
-            p+=2; while(*p==' '||*p=='\t') p++;
-            if(strncmp(p,names[k],nl)!=0) continue;
-            p+=nl; while(*p==' '||*p=='\t') p++;
-            if(*p!='(') continue;
-            p++; while(*p==' '||*p=='\t') p++;
-            if(*p<'0'||*p>'9') continue;
-            int v=0; while(*p>='0'&&*p<='9'){ v=v*10+(*p-'0'); p++; }
+    const char *p=src;
+    while((p=strstr(p,"[["))!=NULL){
+        const char *base=p+2;
+        while(*base==' '||*base=='\t') base++;
+        for(int k=0;k<3;k++){
+            size_t nl=0; while(names[k][nl]) nl++;
+            if(strncmp(base,names[k],nl)!=0) continue;
+            const char *q=base+nl;
+            while(*q==' '||*q=='\t') q++;
+            if(*q!='(') continue;
+            q++; while(*q==' '||*q=='\t') q++;
+            if(*q<'0'||*q>'9') continue;
+            int v=0; while(*q>='0'&&*q<='9'){ v=v*10+(*q-'0'); q++; }
             if(v<lims[k]){ *outs[k]|=(1u<<v); found=1; }
         }
+        p=base;
     }
     return found;
 }
@@ -7529,6 +7543,10 @@ static inline int ac4_metal_shaderloadhot_local_nocopy(
     return has_obj != 0; }
 /* phase595 HARDER shader-meta publish insert-or-assign/move + find-only restore: identical verdicts/bytes/order. */
 static inline int ac4_metal_shmetapubhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase596 HARDER parse-slot-masks single-pass scan: identical verdicts/bytes/order. */
+static inline int ac4_metal_shparsehot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
