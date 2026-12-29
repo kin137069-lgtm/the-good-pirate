@@ -1198,3 +1198,6 @@ Zero-counter undo + present-source logging (Hamza go-ahead, local only after pha
 
 ## Phase 392 local status (2026-12-29)
 Keep the passes, speed them up (local only after phase380 test): IB span front cache (per-indexed-draw unordered_map find on the phase105 span cache -> direct-mapped 256-entry front cache, identical entry only on exact uid/content-gen/offset/count/isz/strip + cache-gen match, mismatch exact prior find/scan, counter ibfront). No pass removed, phase229/390/391 guarded, host PASS incl 11 asserts, storage ~92.88GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase392_local.md.
+
+## Phase 393 local status (2026-12-29)
+Keep the passes, speed them up (local only after phase380 test): dispatch clear-scan skip, twin of phase390 draw scan (128 CS reader slots scanned per dispatch with a clear pending -> complete no-hit scan cached by ctx uid + cs_input_gen + clear_gen + res_gen, repeat skips + replays census, mismatch exact prior scan, counter csclrscan). Tasked as 392, parallel 392 landed, renumbered. No pass removed, phase229/390-392 guarded, host PASS incl 6 asserts, storage ~92.88GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase393_local.md.

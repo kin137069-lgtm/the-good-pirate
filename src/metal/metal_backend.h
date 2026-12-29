@@ -1420,6 +1420,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase392: IB span front cache */
                  uint64_t ib_span_front_hits,
                           ib_span_front_miss;
+                 /* phase393: dispatch clear-scan skip */
+                 uint64_t cs_clr_scan_skip,
+                          cs_clr_scan_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5133,6 +5136,26 @@ static inline int ac4_metal_clr_scan_hit(
 static inline int ac4_metal_clr_slot_ok(
         uint64_t h,uint64_t res_h,int has_res){
     return !h||(res_h==h&&has_res); }
+/* phase393: dispatch twin of phase390. impl_dispatch
+ * still scanned all 128 CS reader slots (CS SRV64 +
+ * CS UAV64), each any_clear_for_res linear over both
+ * clear maps, on every dispatch with a clear pending,
+ * although CS handles mutate only in replay CT_SRV
+ * (stage CS) / CT_UAV (grep-proven sole assignment
+ * sites). A prior complete no-hit scan (every bound
+ * slot ac4_metal_clr_slot_ok, so no later create or
+ * lazy fill can change its key) plus unchanged ctx
+ * uid + cs_input_gen + clear_gen + res_gen proves a
+ * repeat scan finds no hit: skip it, replay the
+ * clear_res_cache_hits census. Any hit / incomplete
+ * slot / gen change re-runs exact prior scan+flush. */
+static inline int ac4_metal_cs_clr_scan_hit(
+        int valid,int inputs_same,
+        uint64_t cached_clear_gen,uint64_t clear_gen,
+        uint64_t cached_res_gen,uint64_t res_gen){
+    return valid&&inputs_same&&
+           cached_clear_gen==clear_gen&&
+           cached_res_gen==res_gen; }
 /* phase392: IB span front cache. Every indexed draw did
  * an unordered_map find on the phase105 span cache
  * (1084 draws worst 1.19 CB) although the span verdict

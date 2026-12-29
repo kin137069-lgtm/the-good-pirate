@@ -234,6 +234,9 @@ struct Ctx {
      * sampler or OM UAV handle change in replay. */
     uint64_t ctx_uid = g_next_ctx_uid.fetch_add(1);
     uint64_t bind_input_gen = 0;
+    /* phase393: bumps only on actual CS SRV / CS UAV
+     * handle change in replay (sole assignment sites). */
+    uint64_t cs_input_gen = 0;
     Ac4MetalHandle shader[6] = {};
     CbBind cb[6][14];
     Ac4MetalHandle srv[6][64] = {}, sampler[6][16] = {};
@@ -765,6 +768,13 @@ struct Global {
     uint64_t clr_scan_ctx_uid = 0, clr_scan_input_gen = 0;
     uint64_t clr_scan_clear_gen = 0, clr_scan_res_gen = 0;
     uint64_t clr_scan_replay = 0;
+    /* phase393: dispatch twin, cs_input_gen-keyed. */
+    bool cs_clr_scan_valid = false;
+    uint64_t cs_clr_scan_ctx_uid = 0,
+             cs_clr_scan_input_gen = 0;
+    uint64_t cs_clr_scan_clear_gen = 0,
+             cs_clr_scan_res_gen = 0;
+    uint64_t cs_clr_scan_replay = 0;
     /* triple-buffered constant-buffer Map ring */
     id<MTLBuffer> ring[3] = {nil,nil,nil};
     uint32_t ring_seg_bytes = 0, ring_seg = 0, ring_cursor = 0;
@@ -6386,22 +6396,62 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
         logf_throttled("dispatch skipped: no CS", c.shader[AC4_STAGE_CS]);
         return; }
     if (!G.clear_rtv.empty() || !G.clear_dsv.empty()) {
+      /* phase393: identical scan inputs + clear/res
+       * gens as a prior complete no-hit scan = still
+       * no hit (see header); skip 128-slot scan. */
+      bool cs_clr_same = G.cs_clr_scan_valid &&
+          G.cs_clr_scan_ctx_uid == c.ctx_uid &&
+          G.cs_clr_scan_input_gen == c.cs_input_gen;
+      if (ac4_metal_cs_clr_scan_hit(
+              G.cs_clr_scan_valid, cs_clr_same,
+              G.cs_clr_scan_clear_gen, G.clear_gen,
+              G.cs_clr_scan_res_gen, G.res_gen)) {
+          G.stats.cs_clr_scan_skip++;
+          G.stats.clear_res_cache_hits +=
+              G.cs_clr_scan_replay;
+      } else {
+        G.stats.cs_clr_scan_miss++;
         Ac4MetalHandle hits[16]; int nh = 0;
+        bool cs_clr_complete = true;
+        uint64_t cs_clr_bound = 0;
         for (int i = 0; i < 64 && nh < 16; i++) {
             Ac4MetalHandle a = c.srv[AC4_STAGE_CS][i];
             Ac4MetalHandle b = c.cs_uav[i];
             /* phase371: cached key once/slot (was res_key
              * twice per hit), miss exact prior */
-            if (a) { Ac4MetalHandle k = cached_res_key(
+            if (a) {
+                if (!ac4_metal_clr_slot_ok(a,
+                        c.srv_res_h[AC4_STAGE_CS][i],
+                        c.srv_res[AC4_STAGE_CS][i] !=
+                            nullptr))
+                    cs_clr_complete = false;
+                else cs_clr_bound++;
+                Ac4MetalHandle k = cached_res_key(
                     c.srv_res_h[AC4_STAGE_CS][i], a,
                     c.srv_res[AC4_STAGE_CS][i]);
                 if (any_clear_for_res(k)) hits[nh++] = k; }
-            if (b && nh < 16) { Ac4MetalHandle k =
+            if (b && nh < 16) {
+                if (!ac4_metal_clr_slot_ok(b,
+                        c.cs_uav_res_h[i],
+                        c.cs_uav_res[i] != nullptr))
+                    cs_clr_complete = false;
+                else cs_clr_bound++;
+                Ac4MetalHandle k =
                     cached_res_key(c.cs_uav_res_h[i], b,
                                    c.cs_uav_res[i]);
                 if (any_clear_for_res(k)) hits[nh++] = k; }
         }
-        if (nh) flush_pending_clears_for(hits, nh);
+        if (nh) { flush_pending_clears_for(hits, nh);
+                  G.cs_clr_scan_valid = false; }
+        else if (cs_clr_complete) {
+            G.cs_clr_scan_ctx_uid = c.ctx_uid;
+            G.cs_clr_scan_input_gen = c.cs_input_gen;
+            G.cs_clr_scan_clear_gen = G.clear_gen;
+            G.cs_clr_scan_res_gen = G.res_gen;
+            G.cs_clr_scan_replay = cs_clr_bound;
+            G.cs_clr_scan_valid = true;
+        } else G.cs_clr_scan_valid = false;
+      }
     }
     if (quarantined(0x8000000000000000ull | cs->fnv)) {
         G.stats.quarantine_skips++; return; }
@@ -7853,6 +7903,9 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                      cmd.stage == AC4_STAGE_PS) &&
                     c.srv[cmd.stage][slot] != cmd.hs[i])
                     c.bind_input_gen++; /* phase382 */
+                if (cmd.stage == AC4_STAGE_CS &&
+                    c.srv[cmd.stage][slot] != cmd.hs[i])
+                    c.cs_input_gen++; /* phase393 */
                 /* phase386: identical handle, complete cached
                  * Res+owner = no re-resolve (see header). */
                 { const ResPtr &ur0 = c.srv_res[cmd.stage][slot];
@@ -7897,6 +7950,8 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                 c.sampler_res_h[cmd.stage][slot] = cmd.hs[i];
             }
             else if (cmd.type == CT_UAV && slot < 64) {
+                if (c.cs_uav[slot] != cmd.hs[i])
+                    c.cs_input_gen++; /* phase393 */
                 { const ResPtr &ur0 = c.cs_uav_res[slot];
                   if (ac4_metal_set_res_skip( /* phase386 */
                           c.cs_uav[slot] == cmd.hs[i] &&
@@ -8235,6 +8290,7 @@ void ac4_metal_shutdown(void) {
     G.cs_plan_valid = false; /* phase388 */
     G.cstail_valid = false; /* phase389 */
     G.clr_scan_valid = false; /* phase390 */
+    G.cs_clr_scan_valid = false; /* phase393 */
     for (int i = 0; i < 14; i++)
         G.cs_plan_cb_buf[i] = G.cs_plan_cb_note[i] = nil;
     for (int i = 0; i < 31; i++)
