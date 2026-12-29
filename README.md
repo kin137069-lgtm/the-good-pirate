@@ -1968,3 +1968,6 @@ HARDER batch, NO IPA: placeholder MSL literal + compile src C-string, counter ph
 
 ## Phase 646 local status (2026-12-29)
 HARDER batch, NO IPA: build-all fallback stage direct chars, counter stagenamehotnc census. No pass removed/merged/skipped, phase229/368-645 guarded, host PASS, storage ~93.84GB/100GB, phone unproven. See build/boot/phase646_local.md.
+
+## Phase 647 local status (2026-12-29)
+HARDER batch, NO IPA: build identity fold+length single pass, counter identlenhotnc census. No pass removed/merged/skipped, phase229/368-646 guarded, host PASS, storage ~93.84GB/100GB, phone unproven. See build/boot/phase647_local.md.

@@ -2206,6 +2206,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase646: stagenamehot locals */
                                                               uint64_t stagenamehot_local_nocopy,
                                                                        stagenamehot_local_miss;
+                                                              /* phase647: identlenhot locals */
+                                                              uint64_t identlenhot_local_nocopy,
+                                                                       identlenhot_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -8185,6 +8188,18 @@ static inline int ac4_metal_stage_from_2name(const char *s){
            s[0]=='c' ? AC4_STAGE_CS : -1; }
 /* phase646 HARDER stagenamehot: identical verdicts/bytes/order. */
 static inline int ac4_metal_stagenamehot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase647: fold name bytes into ident FNV in one pass,
+ * returning length (was strlen pass + fold pass). */
+static inline uint64_t ac4_metal_ident_fold_name(
+        uint64_t ident, const char *name, size_t *len){
+    const uint8_t *p=(const uint8_t *)name; size_t n=0;
+    while(p[n]){ ident ^= p[n++]; ident *= 1099511628211ull; }
+    if(len) *len=n;
+    return ident; }
+/* phase647 HARDER identlenhot: identical verdicts/bytes/order. */
+static inline int ac4_metal_identlenhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase620 HARDER wgfilehot: identical verdicts/bytes/order. */

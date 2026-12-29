@@ -4602,5 +4602,15 @@ int main(void){
  assert(ac4_metal_stagenamehot_local_nocopy(1)==1);
  assert(ac4_metal_stagenamehot_local_nocopy(0)==0);
  assert(ac4_metal_stagenamehot_local_nocopy(2)==1);
+ /* phase647: identlenhot locals exact */
+ { size_t ln647=99; uint64_t id647=ac4_metal_ident_fold_name(1469598103934665603ull,"abc_vs.msl",&ln647);
+   assert(ln647==10); uint64_t ref647=1469598103934665603ull;
+   for(const char *p647="abc_vs.msl";*p647;p647++){ref647^=(uint8_t)*p647;ref647*=1099511628211ull;}
+   assert(id647==ref647); }
+ { size_t ln647=99; assert(ac4_metal_ident_fold_name(42,"",&ln647)==42&&ln647==0); }
+ assert(ac4_metal_ident_fold_name(7,"x",NULL)!=7);
+ assert(ac4_metal_identlenhot_local_nocopy(1)==1);
+ assert(ac4_metal_identlenhot_local_nocopy(0)==0);
+ assert(ac4_metal_identlenhot_local_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

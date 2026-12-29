@@ -3312,3 +3312,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 646 local (2026-12-29) - HARDER build-all fallback stage direct chars, NO IPA
 - build-all non-canonical name fallback ran up to 3 strcmp for vs/ps/cs per worker file -> header 2-char dispatch with identical stage verdicts incl longer/empty names rejected (host-asserted). Identical verdicts/order, counter stagenamehotnc census part2i 132->134. No pass removed/merged/skipped, phase229/368-645 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.84GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase646_local.md.
+
+## Phase 647 local (2026-12-29) - HARDER build identity fold+length single pass, NO IPA
+- build-all ident loop ran strlen per MSL name (14194) then a second pass folding the same bytes into the FNV ident -> one header fold pass returning length, identical ident, stage counts and path bytes (host-asserted vs reference fold). Identical verdicts/order, counter identlenhotnc census part2i 134->136. No pass removed/merged/skipped, phase229/368-646 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.84GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase647_local.md.
