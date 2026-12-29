@@ -1261,3 +1261,6 @@ Keep the passes, speed them up (local only after phase400 test 1.21): sampler Re
 
 ## Phase 413 local status (2026-12-29)
 Keep the passes, speed them up (local only after phase400 test 1.21): guard-plan generation shortcut (16 VB slots re-compared per draw after guard head matched -> head same + ctx uid/vb_input_gen/ring_gen/res_gen skips loop, mismatch exact prior compare, counter guardgen). Tasked as 412, parallel 412 landed, renumbered. No pass removed, phase229/390-412 guarded, zero undos stay undone, host PASS incl 7 asserts, storage ~93.27GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase413_local.md.
+
+## Phase 414 local status (2026-12-29)
+1.21 verdict (pics+Drive logs): blocks/FPS not fixed (menu17.5 torn, Cape2-5 blocks, wheel1fps black/cyan), err17 vs1.20 err33 but disc/torn/tout133 vs64/64/65, pres391 proves presented source always the same swap texture (corruption inside swap/stale tornskip, not wrong present), counters381-400 absent because census part2c FORMAT-NIL at 159 args. Split part2c into 2c91+2d94 logging only, no phase undone on absent counters, phase229/368-413 guarded, storage ~93.28GB/100GB, NO IPA until sure/Hamza asks. See build/boot/phase414_local.md.
