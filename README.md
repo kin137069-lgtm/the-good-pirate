@@ -1632,3 +1632,6 @@ HARDER batch, NO IPA: draw clr-scan/ib-span/sc19/res-gen hot locals, counter dra
 
 ## Phase 536 local status (2026-12-29)
 HARDER batch, NO IPA: effective-rt eff-plan/gen/res-gen hot locals, counter effplanhotnc part2f. No pass removed/merged/skipped, phase229/368-535 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase536_local.md.
+
+## Phase 537 local status (2026-12-29)
+HARDER batch, NO IPA: note-scene verdict/ps-census hot locals, counter scenehotnc part2f. No pass removed/merged/skipped, phase229/368-536 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase537_local.md.

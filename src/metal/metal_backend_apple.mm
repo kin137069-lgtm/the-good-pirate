@@ -6546,6 +6546,17 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
                      uint32_t instances) {
     auto &st482 = G.stats; /*482*/
     uint64_t idx = (uint64_t)verts_or_indices * instances;
+    auto &svh537 = G.scene_verdict_h; /* phase537 */
+    auto &svrh537 = G.scene_verdict_res_h;
+    auto &svr537 = G.scene_verdict_res;
+    auto &pscg537 = G.ps_census_gen;
+    auto &svrp537 = G.scene_verdict_replay;
+    auto &psi537 = G.ps_indices;
+    auto &psp537 = G.ps_pixels;
+    auto &svv537 = G.scene_verdict_valid;
+    if (ac4_metal_scenehot_local_nocopy(vsh != nullptr))
+        st482.scenehot_local_nocopy++;
+    else st482.scenehot_local_miss++;
     const Res *v482 = vsh.get(), *p482 = psh.get(); /*482*/
     uint32_t cls = (v482 ? v482->class_flags : 0) |
                    (p482 ? p482->class_flags : 0);
@@ -6587,28 +6598,28 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
      * + res_gen = identical cull/depth/blend verdicts
      * (see header); hit replays verdict + scene_state
      * census delta, miss exact prior below. */
-    { bool sv_same = G.scene_verdict_valid &&
-          G.scene_verdict_h[0] == c.raster &&
-          G.scene_verdict_h[1] == c.depth &&
-          G.scene_verdict_h[2] == c.blend &&
-          G.scene_verdict_res_h[0] == c.raster_res_h &&
-          G.scene_verdict_res_h[1] == c.depth_res_h &&
-          G.scene_verdict_res_h[2] == c.blend_res_h &&
-          G.scene_verdict_res[0] ==
+    { bool sv_same = svv537 &&
+          svh537[0] == c.raster &&
+          svh537[1] == c.depth &&
+          svh537[2] == c.blend &&
+          svrh537[0] == c.raster_res_h &&
+          svrh537[1] == c.depth_res_h &&
+          svrh537[2] == c.blend_res_h &&
+          svr537[0] ==
               (const void*)c.raster_res.get() &&
-          G.scene_verdict_res[1] ==
+          svr537[1] ==
               (const void*)c.depth_res.get() &&
-          G.scene_verdict_res[2] ==
+          svr537[2] ==
               (const void*)c.blend_res.get();
       int sv_cull, sv_depth; bool sv_blend_on;
       if (ac4_metal_scene_verdict_hit(
-              G.scene_verdict_valid, sv_same,
+              svv537, sv_same,
               G.scene_verdict_gen, G.res_gen)) {
           st482.scene_verdict_skip++;
           st482.scene_state_nocopy +=
-              G.scene_verdict_replay[0];
+              svrp537[0];
           st482.scene_state_miss +=
-              G.scene_verdict_replay[1];
+              svrp537[1];
           sv_cull = G.scene_verdict_cull;
           sv_depth = G.scene_verdict_depth;
           sv_blend_on = G.scene_verdict_blend_on;
@@ -6662,27 +6673,27 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
             st482.miss_raw_nocopy++; else st482.miss_raw_miss++;
     }
     sv_blend_on = blend && blend->blend.rt[0].enable;
-          G.scene_verdict_h[0] = c.raster;
-          G.scene_verdict_h[1] = c.depth;
-          G.scene_verdict_h[2] = c.blend;
-          G.scene_verdict_res_h[0] = c.raster_res_h;
-          G.scene_verdict_res_h[1] = c.depth_res_h;
-          G.scene_verdict_res_h[2] = c.blend_res_h;
-          G.scene_verdict_res[0] =
+          svh537[0] = c.raster;
+          svh537[1] = c.depth;
+          svh537[2] = c.blend;
+          svrh537[0] = c.raster_res_h;
+          svrh537[1] = c.depth_res_h;
+          svrh537[2] = c.blend_res_h;
+          svr537[0] =
               (const void*)c.raster_res.get();
-          G.scene_verdict_res[1] =
+          svr537[1] =
               (const void*)c.depth_res.get();
-          G.scene_verdict_res[2] =
+          svr537[2] =
               (const void*)c.blend_res.get();
           G.scene_verdict_cull = sv_cull;
           G.scene_verdict_depth = sv_depth;
           G.scene_verdict_blend_on = sv_blend_on;
-          G.scene_verdict_replay[0] =
+          svrp537[0] =
               st482.scene_state_nocopy - sv_nc0;
-          G.scene_verdict_replay[1] =
+          svrp537[1] =
               st482.scene_state_miss - sv_mi0;
           G.scene_verdict_gen = G.res_gen;
-          G.scene_verdict_valid = true;
+          svv537 = true;
       }
       switch (sv_cull) {
       case 0: st482.cull_none_draws++; break;
@@ -6706,19 +6717,19 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
         if (ac4_metal_ps_census_cache_hit(
                 psh->ps_indices_slot != nullptr,
                 psh->ps_census_fnv, pfnv482,
-                psh->ps_census_gen, G.ps_census_gen) &&
-            G.ps_indices.size() <= 8192) {
+                psh->ps_census_gen, pscg537) &&
+            psi537.size() <= 8192) {
             st482.ps_census_cache_hits++;
             *psh->ps_indices_slot += idx;
         } else {
             st482.ps_census_cache_miss++;
-            if (G.ps_indices.size() > 8192) {
-                G.ps_census_gen++; G.ps_indices.clear(); }
-            uint64_t &slot = G.ps_indices[pfnv482];
+            if (psi537.size() > 8192) {
+                pscg537++; psi537.clear(); }
+            uint64_t &slot = psi537[pfnv482];
             slot += idx; /* idx incl instances */
             psh->ps_indices_slot = &slot;
             psh->ps_census_fnv = pfnv482;
-            psh->ps_census_gen = G.ps_census_gen;
+            psh->ps_census_gen = pscg537;
         }
     }
     if (verts_or_indices > 0 && verts_or_indices <= 6 &&
@@ -6731,19 +6742,19 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
                 if (ac4_metal_ps_census_cache_hit(
                         psh->ps_pixels_slot != nullptr,
                         psh->ps_census_fnv, pfnv482,
-                        psh->ps_census_gen, G.ps_census_gen) &&
-                    G.ps_pixels.size() <= 8192) {
+                        psh->ps_census_gen, pscg537) &&
+                    psp537.size() <= 8192) {
                     st482.ps_census_cache_hits++;
                     *psh->ps_pixels_slot += pix;
                 } else {
                     st482.ps_census_cache_miss++;
-                    if (G.ps_pixels.size() > 8192) {
-                        G.ps_census_gen++; G.ps_pixels.clear(); }
-                    uint64_t &slot = G.ps_pixels[pfnv482];
+                    if (psp537.size() > 8192) {
+                        pscg537++; psp537.clear(); }
+                    uint64_t &slot = psp537[pfnv482];
                     slot += pix;
                     psh->ps_pixels_slot = &slot;
                     psh->ps_census_fnv = pfnv482;
-                    psh->ps_census_gen = G.ps_census_gen;
+                    psh->ps_census_gen = pscg537;
                 }
             }
         }

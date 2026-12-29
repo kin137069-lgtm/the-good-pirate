@@ -703,7 +703,7 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.release_local_miss,
                (unsigned long long)st.cmdrec_local_nocopy,
                (unsigned long long)st.cmdrec_local_miss);
-        AC4Log(@"AC4CENSUS92 part=2f/9 ctxnotenc%llu/%llu prebuildnc%llu/%llu bakeallnc%llu/%llu wgstatsnc%llu/%llu statearchnc%llu/%llu initcmdnc%llu/%llu clearflushnc%llu/%llu storetracknc%llu/%llu notescenenc%llu/%llu dispatchnc%llu/%llu ringallocnc%llu/%llu ringupdnc%llu/%llu resolveclearnc%llu/%llu bindcachenc%llu/%llu srvbindnc%llu/%llu lensfillnc%llu/%llu classbindnc%llu/%llu rescachenc%llu/%llu shmetanc%llu/%llu cblatestnc%llu/%llu evictarchnc%llu/%llu pressrcnc%llu/%llu maphotnc%llu/%llu wgcachenc%llu/%llu copyhotnc%llu/%llu psohotnc%llu/%llu preshotnc%llu/%llu drawhotnc%llu/%llu recordhotnc%llu/%llu guardhotnc%llu/%llu applystatenc%llu/%llu renderencnc%llu/%llu pipectxnc%llu/%llu replayhotnc%llu/%llu endenchotnc%llu/%llu commithotnc%llu/%llu fmt18hotnc%llu/%llu ensurecbhotnc%llu/%llu clearflushhotnc%llu/%llu genmipshotnc%llu/%llu prebuildhotnc%llu/%llu viewcreatehotnc%llu/%llu texcreatehotnc%llu/%llu layouthotnc%llu/%llu statehotnc%llu/%llu rthotnc%llu/%llu effrthotnc%llu/%llu renderdeschotnc%llu/%llu srvreshotnc%llu/%llu clearhotnc%llu/%llu buildallhotnc%llu/%llu reswalkhotnc%llu/%llu shaderhotnc%llu/%llu ctxhotnc%llu/%llu updwalkhotnc%llu/%llu anyclrnc%llu/%llu cbhandhotnc%llu/%llu fxplanhotnc%llu/%llu cstailhotnc%llu/%llu psoplanhotnc%llu/%llu preskiphotnc%llu/%llu drawscanhotnc%llu/%llu effplanhotnc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2f/9 ctxnotenc%llu/%llu prebuildnc%llu/%llu bakeallnc%llu/%llu wgstatsnc%llu/%llu statearchnc%llu/%llu initcmdnc%llu/%llu clearflushnc%llu/%llu storetracknc%llu/%llu notescenenc%llu/%llu dispatchnc%llu/%llu ringallocnc%llu/%llu ringupdnc%llu/%llu resolveclearnc%llu/%llu bindcachenc%llu/%llu srvbindnc%llu/%llu lensfillnc%llu/%llu classbindnc%llu/%llu rescachenc%llu/%llu shmetanc%llu/%llu cblatestnc%llu/%llu evictarchnc%llu/%llu pressrcnc%llu/%llu maphotnc%llu/%llu wgcachenc%llu/%llu copyhotnc%llu/%llu psohotnc%llu/%llu preshotnc%llu/%llu drawhotnc%llu/%llu recordhotnc%llu/%llu guardhotnc%llu/%llu applystatenc%llu/%llu renderencnc%llu/%llu pipectxnc%llu/%llu replayhotnc%llu/%llu endenchotnc%llu/%llu commithotnc%llu/%llu fmt18hotnc%llu/%llu ensurecbhotnc%llu/%llu clearflushhotnc%llu/%llu genmipshotnc%llu/%llu prebuildhotnc%llu/%llu viewcreatehotnc%llu/%llu texcreatehotnc%llu/%llu layouthotnc%llu/%llu statehotnc%llu/%llu rthotnc%llu/%llu effrthotnc%llu/%llu renderdeschotnc%llu/%llu srvreshotnc%llu/%llu clearhotnc%llu/%llu buildallhotnc%llu/%llu reswalkhotnc%llu/%llu shaderhotnc%llu/%llu ctxhotnc%llu/%llu updwalkhotnc%llu/%llu anyclrnc%llu/%llu cbhandhotnc%llu/%llu fxplanhotnc%llu/%llu cstailhotnc%llu/%llu psoplanhotnc%llu/%llu preskiphotnc%llu/%llu drawscanhotnc%llu/%llu effplanhotnc%llu/%llu scenehotnc%llu/%llu",
                (unsigned long long)st.ctxnote_local_nocopy,
                (unsigned long long)st.ctxnote_local_miss,
                (unsigned long long)st.prebuild_local_nocopy,
@@ -829,7 +829,9 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.drawscanhot_local_nocopy,
                (unsigned long long)st.drawscanhot_local_miss,
                (unsigned long long)st.effplanhot_local_nocopy,
-               (unsigned long long)st.effplanhot_local_miss);
+               (unsigned long long)st.effplanhot_local_miss,
+               (unsigned long long)st.scenehot_local_nocopy,
+               (unsigned long long)st.scenehot_local_miss);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
