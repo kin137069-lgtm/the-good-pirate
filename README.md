@@ -2424,3 +2424,6 @@ HARDER batch, NO IPA: census part2m split, counter census2msplit census. No pass
 
 ## Phase 797 local status (2026-12-29)
 HARDER batch, NO IPA: resource map insert_or_assign, counter resassignhot census. No pass removed/merged/skipped, phase229/368-796 guarded, host PASS, storage ~93.91GB/100GB, phone unproven. See build/boot/phase797_local.md.
+
+## Phase 798 local status (2026-12-29)
+HARDER batch, NO IPA: read_file uninit buffer, counter readfilebufhot census. No pass removed/merged/skipped, phase229/368-797 guarded, host PASS, storage ~93.91GB/100GB, phone unproven. See build/boot/phase798_local.md.

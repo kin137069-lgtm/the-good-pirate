@@ -2856,11 +2856,14 @@ std::string read_file(const std::string &path) {
         n616 = ftell(f616);
         if (n616 <= 0 || fseek(f616, 0, SEEK_SET) != 0) {
             fclose(f616); return std::string(); } }
-    std::string s616((size_t)n616, '\0');
-    size_t got616 = fread(&s616[0], 1, (size_t)n616, f616);
+    std::unique_ptr<char[]> buf798; std::string s616;
+    if (ac4_metal_readfilebufhot_local_nocopy(1)) g616.stats.readfilebufhot_local_nocopy++; else g616.stats.readfilebufhot_local_miss++;
+    int use798 = ac4_metal_readfilebufhot_maybe(1);
+    if (use798) buf798.reset(new char[(size_t)n616]); else s616.assign((size_t)n616, '\0'); /*798 uninit, fread+got trim identical bytes*/
+    size_t got616 = fread(use798 ? buf798.get() : &s616[0], 1, (size_t)n616, f616);
     fclose(f616);
-    if (ac4_metal_readresizehot_local_nocopy(1)) g616.stats.readresizehot_local_nocopy++; else g616.stats.readresizehot_local_miss++; if (ac4_metal_readresizehot_maybe((long)s616.size(), (long)got616)) s616.resize(got616); /*729*/
-    return s616;
+    if (ac4_metal_readresizehot_local_nocopy(1)) g616.stats.readresizehot_local_nocopy++; else g616.stats.readresizehot_local_miss++; if (!use798 && ac4_metal_readresizehot_maybe((long)s616.size(), (long)got616)) s616.resize(got616); /*729*/
+    return use798 ? std::string(buf798.get(), got616) : s616;
 }
 id<MTLFunction> compile_msl(const char *src, const char *entry, size_t entry_len) { /*648 entry len known*/
     auto &g573 = G; /* phase573: refs once */
