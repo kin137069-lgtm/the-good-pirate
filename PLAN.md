@@ -2829,3 +2829,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 487 local (2026-12-29) - HARDER srv/cb bind-loop locals, NO IPA
 - bind_cb G.placeholder_buf 3x/slot + cb row, bind_srv_sampler sh slot masks/G placeholders/default sampler per slot -> locals once, identical verdicts/order, counter srvbindnc part2e 98->100. No pass removed/merged/skipped, phase229/368-486 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, storage ~93.76GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase487_local.md.
+
+## Phase 488 local (2026-12-29) - HARDER buf-lens fill locals, NO IPA
+- fill_buf_lens c.srv[stage] row + buf_mask 16/24 shifts + G.stats per slot, view_num_stride vdesc/bdesc re-reads -> locals once, identical verdicts/order, counter lensfillnc part2e 100->102. No pass removed/merged/skipped, phase229/368-487 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, storage ~93.76GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase488_local.md.

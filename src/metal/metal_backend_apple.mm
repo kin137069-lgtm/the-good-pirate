@@ -4851,9 +4851,12 @@ void view_num_stride(Ac4MetalHandle h, uint32_t *num,
     Res *r = find_res_raw(h); /* phase429 */
     *num = 0; *stride = 0; if (first) *first = 0;
     if (r && r->kind == RK_VIEW && r->vdesc.dimension == 1) {
-        *num = r->vdesc.b; if (first) *first = r->vdesc.a;
+        /* phase488: vdesc fields locals once */
+        uint32_t num488 = r->vdesc.b, first488 = r->vdesc.a;
+        *num = num488; if (first) *first = first488;
         Res *o = find_res_raw(r->resource); /* phase429 */
-        *stride = (o && o->bdesc.stride) ? o->bdesc.stride
+        uint32_t stride488 = o ? o->bdesc.stride : 0;
+        *stride = stride488 ? stride488
             : bpp_for_mtl(r->mtl_format);
     }
 }
@@ -4873,9 +4876,18 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
      * exactly as before, without ~60 find_res/draw resolving
      * every SRV/UAV slot. Unparsed shader passes all-ones. */
     memset(lens, 0, 31 * sizeof(uint32_t));
+    /* phase488: srv row + shifted masks + stats locals
+     * once (were c.srv[stage] + 16/24 shifts per slot). */
+    auto &st488 = G.stats;
+    if (ac4_metal_lensfill_local_nocopy(buf_mask != 0))
+        st488.lensfill_local_nocopy++;
+    else st488.lensfill_local_miss++;
+    const Ac4MetalHandle *srv_row488 = c.srv[stage];
+    uint32_t srv_lens_mask488 = buf_mask >> 16;
+    uint32_t uav_lens_mask488 = buf_mask >> 24;
     for (int slot = 0; slot < 15; slot++) {
-        Ac4MetalHandle h = c.srv[stage][slot];
-        if (h && 16 + slot < 31 && (buf_mask & (1u << (16 + slot)))) {
+        Ac4MetalHandle h = srv_row488[slot];
+        if (h && 16 + slot < 31 && (srv_lens_mask488 & (1u << slot))) {
             /* phase369: cached SRV Res+owner (366), zero
              * finds on hit; fallback exact prior. */
             Res *ur, *uo; /* phase419 */
@@ -4887,7 +4899,7 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
                     buf_len_raw447(h);
                 if (bl447.b) lens[16 + slot] = bl447.len; }
         }
-        if (with_uav && slot < 7 && (buf_mask & (1u << (24 + slot)))) {
+        if (with_uav && slot < 7 && (uav_lens_mask488 & (1u << slot))) {
             if (stage == AC4_STAGE_CS) { /* phase368 */
                 Res *ur, *uo; /* phase422 */
                 if (c.cs_uav[slot] &&
@@ -4917,7 +4929,7 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
             }
         }
     }
-    G.stats.lens_binds++;
+    st488.lens_binds++;
 }
 /* Phase374: lazy-fill the layout Res guard/used cache
  * with the exact derivations apply_render_state (used19)

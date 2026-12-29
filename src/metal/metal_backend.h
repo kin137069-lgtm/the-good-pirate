@@ -1724,6 +1724,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase487: srvbind locals */
                  uint64_t srvbind_local_nocopy,
                           srvbind_local_miss;
+                 /* phase488: lensfill locals */
+                 uint64_t lensfill_local_nocopy,
+                          lensfill_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6647,6 +6650,11 @@ static inline int ac4_metal_bindcache_local_nocopy(
 /* phase487 HARDER srv/cb bind-loop locals: locals once,
  * identical verdicts/bytes/order. */
 static inline int ac4_metal_srvbind_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase488 HARDER buf-lens fill locals: locals once,
+ * identical verdicts/bytes/order. */
+static inline int ac4_metal_lensfill_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
