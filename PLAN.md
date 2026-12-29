@@ -3468,3 +3468,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 697 local (2026-12-29) - HARDER cb-done ahead empty erase skip, NO IPA
 - mark_cb_done ran cb_done_ahead.erase hash lookup on every in-order completion even when no ahead set existed (empty erase exactly 0) -> empty check first via header verdict, identical watermark/store verdicts. Identical verdicts/order, counter cbdonehotnc census. No pass removed/merged/skipped, phase229/368-696 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.90GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase697_local.md.
+
+## Phase 698 local (2026-12-29) - HARDER dc streak try_emplace increment, NO IPA
+- stencil/depth unused-streak increment used operator[] (hash walk + default-construct then pre-increment in place) per unused pass -> try_emplace(sig,0) constructs only when absent, next value via header helper, same stored streak/learn verdicts and phase229 contract. Identical verdicts/order, counter streakinchotnc census. No pass removed/merged/skipped, phase229/368-697 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.90GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase698_local.md.

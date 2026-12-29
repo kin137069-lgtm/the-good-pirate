@@ -2028,7 +2028,7 @@ void end_encoders() {
                     stencil_dc_sigs543.clear();
                     dc_gen543++; /* phase448 */
                 }
-                uint32_t st = ++stencil_unused_streak543[sig468];
+                if (ac4_metal_streakinchot_local_nocopy(1)) st507.streakinchot_local_nocopy++; else st507.streakinchot_local_miss++; auto streak_it698 = stencil_unused_streak543.try_emplace(sig468, 0).first; uint32_t st = ac4_metal_streak_next(streak_it698->second); streak_it698->second = st; /*698 try_emplace constructs 0 only when absent, same stored streak*/
                 if (ac4_metal_dclearncounthot_local_nocopy(1)) st507.dclearncounthot_local_nocopy++; else st507.dclearncounthot_local_miss++; /*695*/
                 if (ac4_metal_stencil_dc_learned(st) &&
                     !(ac4_metal_dc_learn_count_needed(stencil_dc_sigs543.empty() ? 1 : 0) && stencil_dc_sigs543.count(sig468)) &&
@@ -2059,7 +2059,7 @@ void end_encoders() {
                     depth_dc_sigs543.clear();
                     dc_gen543++; /* phase448 */
                 }
-                uint32_t st = ++depth_unused_streak543[sig468];
+                if (ac4_metal_streakinchot_local_nocopy(1)) st507.streakinchot_local_nocopy++; else st507.streakinchot_local_miss++; auto streak_it698 = depth_unused_streak543.try_emplace(sig468, 0).first; uint32_t st = ac4_metal_streak_next(streak_it698->second); streak_it698->second = st; /*698*/
                 if (ac4_metal_dclearncounthot_local_nocopy(1)) st507.dclearncounthot_local_nocopy++; else st507.dclearncounthot_local_miss++; /*695*/
                 if (ac4_metal_depth_dc_learned(st) &&
                     !(ac4_metal_dc_learn_count_needed(depth_dc_sigs543.empty() ? 1 : 0) && depth_dc_sigs543.count(sig468)) &&
