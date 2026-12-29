@@ -2376,3 +2376,6 @@ HARDER batch, NO IPA: overflow chunk emplace_back, counter ovfchunkemplacehot ce
 
 ## Phase 781 local status (2026-12-29)
 HARDER batch, NO IPA: candidate path append, counter candpathappendhot census. No pass removed/merged/skipped, phase229/368-780 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase781_local.md.
+
+## Phase 782 local status (2026-12-29)
+HARDER batch, NO IPA: identity path append, counter identpathappendhot census. No pass removed/merged/skipped, phase229/368-781 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase782_local.md.

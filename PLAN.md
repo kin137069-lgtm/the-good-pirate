@@ -3720,3 +3720,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 781 local (2026-12-29) - HARDER candidate path append, NO IPA
 - MSL candidate path built via operator+= plus push_back('/') per candidate (append with explicit data/size and suffix length 1 writes identical path bytes, identical candidate order and read verdicts) -> via header verdict. Identical verdicts/order, counter candpathappendhot census part2m. No pass removed/merged/skipped, phase229/368-780 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (122), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase781_local.md.
+
+## Phase 782 local (2026-12-29) - HARDER identity path append, NO IPA
+- shader-build identity path built via operator+= plus push_back('/') per MSL file (append with explicit data/size and suffix length 1 writes identical path bytes, identical stat/identity verdicts) -> via header verdict. Identical verdicts/order, counter identpathappendhot census part2m. No pass removed/merged/skipped, phase229/368-781 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (124), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase782_local.md.
