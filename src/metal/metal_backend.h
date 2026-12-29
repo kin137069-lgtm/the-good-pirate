@@ -1739,6 +1739,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase492: cblatest locals */
                  uint64_t cblatest_local_nocopy,
                           cblatest_local_miss;
+                 /* phase493: evictarch locals */
+                 uint64_t evictarch_local_nocopy,
+                          evictarch_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6687,6 +6690,11 @@ static inline int ac4_metal_shmeta_local_nocopy(
 /* phase492 HARDER cb-latest/bc-set/rotate locals: cb_latest b/r ring fields + stats per CB slot/draw, bc_set_* stats, bc_reset array bases, rotate_ring seg/inflight re-walks
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_cblatest_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase493 HARDER pipeline-evict/archive locals: evict_pipelines_to G.pipelines/size/end + oldest->second.last_use per element per eviction, archive stats/path re-walks
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_evictarch_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

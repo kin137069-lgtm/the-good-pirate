@@ -2844,3 +2844,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 492 local (2026-12-29) - HARDER cb-latest/bc-set/rotate locals, NO IPA
 - cb_latest b/r ring fields + stats per CB slot/draw, bc_set_* stats, bc_reset array bases, rotate_ring seg/inflight re-walks -> locals once, identical verdicts/order, counter cblatestnc part2e 108->110. No pass removed/merged/skipped, phase229/368-491 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase492_local.md.
+
+## Phase 493 local (2026-12-29) - HARDER pipeline-evict/archive locals, NO IPA
+- evict_pipelines_to G.pipelines/size/end + oldest->second.last_use per element per eviction, archive stats/path re-walks -> locals once, identical verdicts/order, counter evictarchnc part2e 110->112. No pass removed/merged/skipped, phase229/368-492 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase493_local.md.

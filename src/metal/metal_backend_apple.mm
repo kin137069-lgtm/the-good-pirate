@@ -2808,11 +2808,23 @@ bool ensure_shader_fn(const ResPtr &r) { /* phase430 */
 
 /* ---- pipeline cache: capped live set, LRU eviction, binary archive ---- */
 void evict_pipelines_to(size_t cap) {
-    while (G.pipelines.size() > cap) {
-        auto oldest = G.pipelines.begin();
-        for (auto it = G.pipelines.begin(); it != G.pipelines.end(); ++it)
-            if (it->second.last_use < oldest->second.last_use) oldest = it;
-        G.pipelines.erase(oldest); G.evictions++;
+    /* phase493: map ref + size + oldest last_use locals;
+     * erase of a live iterator drops size by exactly 1. */
+    auto &pipes493 = G.pipelines;
+    size_t n493 = pipes493.size();
+    if (ac4_metal_evictarch_local_nocopy(n493 != 0))
+        G.stats.evictarch_local_nocopy++;
+    else G.stats.evictarch_local_miss++;
+    while (n493 > cap) {
+        auto oldest = pipes493.begin();
+        auto oldest_use493 = oldest->second.last_use;
+        auto end493 = pipes493.end();
+        for (auto it = pipes493.begin(); it != end493; ++it) {
+            auto use493 = it->second.last_use;
+            if (use493 < oldest_use493) {
+                oldest = it; oldest_use493 = use493; }
+        }
+        pipes493.erase(oldest); G.evictions++; n493--;
         G.pso_plan_valid = false; /* phase384: map entry gone */
     }
 }
@@ -2835,14 +2847,15 @@ void archive_add_render(MTLRenderPipelineDescriptor *d) {
     if (@available(iOS 14.0, macOS 11.0, *)) {
         NSError *err = nil;
         @try { [arch479 addRenderPipelineFunctionsWithDescriptor:d error:&err]; }
-        @catch (NSException *e) { ac4_bake_log("archive addRender exception %s %s",e.name.UTF8String,e.reason.UTF8String); G.stats.arch_add_fail++; return; }
+        @catch (NSException *e) { ac4_bake_log("archive addRender exception %s %s",e.name.UTF8String,e.reason.UTF8String); G.stats.arch_add_fail++; return; } /*493*/
         /* Round7: err was ignored and dirty set before the add,
          * so a failed/poisoning add (arch fail19 class) was
          * invisible and serialize retried a poisoned archive. */
-        if (err) { G.stats.arch_add_fail++;
+        auto &st493 = G.stats; /* phase493 */
+        if (err) { st493.arch_add_fail++;
             ac4_bake_log("archive addRender FAILED %s",err.localizedDescription.UTF8String);
             return; }
-        G.stats.arch_add_ok++; /* round10 */
+        st493.arch_add_ok++; /* round10 */
         G.archive_dirty.store(1); /* phase74: serialize periodically */
     }
 }
@@ -2853,19 +2866,22 @@ void archive_add_compute(MTLComputePipelineDescriptor *d) {
         NSError *err = nil;
         @try { [arch479 addComputePipelineFunctionsWithDescriptor:d error:&err]; }
         @catch (NSException *e) { ac4_bake_log("archive addCompute exception %s %s",e.name.UTF8String,e.reason.UTF8String); G.stats.arch_add_fail++; return; }
-        if (err) { G.stats.arch_add_fail++; /* round7, as render */
+        auto &st493 = G.stats; /* phase493 */
+        if (err) { st493.arch_add_fail++;
             ac4_bake_log("archive addCompute FAILED %s",err.localizedDescription.UTF8String);
             return; }
-        G.stats.arch_add_ok++; /* round10 */
+        st493.arch_add_ok++; /* round10 */
         G.archive_dirty.store(1);
     }
 }
 bool archive_serialize() {
     auto arch479 = G.archive; /*479 locals*/
-    if (!arch479 || G.archive_path.empty()) return false;
+    auto &archive_path493 = G.archive_path; /* phase493 */
+    auto &st493 = G.stats;
+    if (!arch479 || archive_path493.empty()) return false;
     if (@available(iOS 14.0, macOS 11.0, *)) {
         NSFileManager *fm479 = [NSFileManager defaultManager];
-        NSString *path = [NSString stringWithUTF8String:G.archive_path.c_str()];
+        NSString *path = [NSString stringWithUTF8String:archive_path493.c_str()];
         /* Round10: build_all serialized the WHOLE archive after
          * every 512-batch (28 writes) although VS/PS functions are
          * never archive-added (only CS66 + bake/recipe/runtime
@@ -2875,7 +2891,7 @@ bool archive_serialize() {
          * (round7 retry semantics kept, now centralised). */
         if (!G.archive_dirty.load() &&
             [fm479 fileExistsAtPath:path]) {
-            G.stats.archive_serialize_skipped++;
+            st493.archive_serialize_skipped++;
             return true;
         }
         NSString *dir = [path stringByDeletingLastPathComponent];
@@ -2884,11 +2900,11 @@ bool archive_serialize() {
         NSError *err = nil;
         uint64_t t0 = mono_us_now();
         @try { bool ok=[arch479 serializeToURL:[NSURL fileURLWithPath:path] error:&err];
-               G.stats.archive_serialize_us += mono_us_now() - t0;
-               if(ok){ G.stats.archive_ok++; G.archive_dirty.store(0);
-                   G.stats.archive_bytes =
+               st493.archive_serialize_us += mono_us_now() - t0;
+               if(ok){ st493.archive_ok++; G.archive_dirty.store(0);
+                   st493.archive_bytes =
                      [fm479 attributesOfItemAtPath:path error:nil].fileSize; }
-               else G.stats.archive_fail++;
+               else st493.archive_fail++;
                if(!ok) fprintf(stderr,"[ac4-metal] archive serialize FAILED %s\n",err?err.localizedDescription.UTF8String:"?");
                return ok; } @catch(NSException*e){ ac4_bake_log("archive serialize exception %s",e.reason?e.reason.UTF8String:"?"); return false; }
     }
