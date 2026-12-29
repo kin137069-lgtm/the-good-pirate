@@ -8943,10 +8943,14 @@ id<MTLTexture> tex_reinterpret(id<MTLTexture> t, uint32_t fmt) {
  * otherwise wait for the next render pass). No-op when empty,
  * which is the common case after guest draws. */
 void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
+    auto &st512 = G.stats; /* phase512 */
+    if (ac4_metal_clearflushhot_local_nocopy(n > 0))
+        st512.clearflushhot_local_nocopy++;
+    else st512.clearflushhot_local_miss++;
     if (G.skip_encode) { /* phase112: draws skipped, no reader;
         * pending clear applies on next real pass/present */
         if (!G.clear_rtv.empty() || !G.clear_dsv.empty())
-            G.stats.skip_clear_pended++;
+            st512.skip_clear_pended++;
         return; }
     if (G.clear_rtv.empty() && G.clear_dsv.empty()) return;
     /* Round2: flush only resources the caller touches. Round8:
@@ -8986,15 +8990,15 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
                 }
             }
             if (!bind) { G.clear_rtv.erase(k); G.clear_gen++;
-                         G.stats.clear_dropped++; continue; }
+                         st512.clear_dropped++; continue; }
             id<MTLTexture> t = tex_of(bind);
             if (!t || !is_color_rt_fmt((uint32_t)t.pixelFormat)) {
-                G.clear_rtv.erase(k); G.clear_gen++; G.stats.clear_dropped++;
+                G.clear_rtv.erase(k); G.clear_gen++; st512.clear_dropped++;
             } else {
                 Ctx saved; saved.rtv[0] = bind; saved.nrtv = 1;
                 ensure_render_encoder(saved, effective_rt(saved)); end_encoders();
-                G.clear_gen++; if (G.clear_rtv.erase(k)) G.stats.clear_dropped++;
-                else G.stats.clear_passes++;
+                G.clear_gen++; if (G.clear_rtv.erase(k)) st512.clear_dropped++;
+                else st512.clear_passes++;
             }
         }
         keys.clear();
@@ -9015,15 +9019,15 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
                 }
             }
             if (!bind) { G.clear_dsv.erase(k); G.clear_gen++;
-                         G.stats.clear_dropped++; continue; }
+                         st512.clear_dropped++; continue; }
             id<MTLTexture> t = tex_of(bind);
             if (!t || !is_depth_fmt((uint32_t)t.pixelFormat)) {
-                G.clear_dsv.erase(k); G.clear_gen++; G.stats.clear_dropped++;
+                G.clear_dsv.erase(k); G.clear_gen++; st512.clear_dropped++;
             } else {
                 Ctx saved; saved.nrtv = 0; saved.dsv = bind;
                 ensure_render_encoder(saved, effective_rt(saved)); end_encoders();
-                G.clear_gen++; if (G.clear_dsv.erase(k)) G.stats.clear_dropped++;
-                else G.stats.clear_passes++;
+                G.clear_gen++; if (G.clear_dsv.erase(k)) st512.clear_dropped++;
+                else st512.clear_passes++;
             }
         }
     }
@@ -10857,7 +10861,7 @@ void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
 /* Round18 BC/format/misc create census (2D/1D/3D shared). */
 static void count_tex_format18(const Ac4Tex2DDesc *d,
                                uint32_t mtl_format) {
-    auto &st510 = G.stats; /* phase510 */
+    auto &st510 = G.stats; /* phase512 */
     if (ac4_metal_fmt18hot_local_nocopy(d != nullptr))
         st510.fmt18hot_local_nocopy++;
     else st510.fmt18hot_local_miss++;

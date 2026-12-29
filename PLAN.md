@@ -2901,3 +2901,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 511 local (2026-12-29) - HARDER ensure-cb snapshot hot locals, NO IPA
 - ensure_cb G.stats x13 re-walks per command-buffer snapshot/ensure outside phase470 scope, no handler in scope -> locals once, identical verdicts/order, counter ensurecbhotnc part2f 74->76. No pass removed/merged/skipped, phase229/368-510 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase511_local.md.
+
+## Phase 512 local (2026-12-29) - HARDER clear-flush hot locals, NO IPA
+- flush_pending_clears_for G.stats x9 re-walks per clear flush -> st512 ref once, identical verdicts/order, counter clearflushhotnc part2f 76->78. No pass removed/merged/skipped, phase229/368-511 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase512_local.md.
