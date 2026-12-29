@@ -3765,3 +3765,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 796 local (2026-12-29) - HARDER census part2m split, NO IPA
 - Census part2m 150 args split into part2m 76/76 and part2n 76/76 (74 carried + split counter pair), identical counters/order, before FORMAT-NIL limit -> via header verdict. Identical verdicts/order, counter census2msplit census part2m 150 split into part2m 76/76 and part2n 76/76. No pass removed/merged/skipped, phase229/368-795 guarded, zero undos stay undone. Host PASS incl asserts, census part2m 150 split into part2m 76/76 and part2n 76/76, storage ~93.91GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase796_local.md.
+
+## Phase 797 local (2026-12-29) - HARDER resource map insert_or_assign, NO IPA
+- resource creation stored ResPtr via res[h]=r subscript (default-construct plus assign, or overwrite) at all 10 sites; insert_or_assign(h,r) writes the identical map entry, identical replace/lookup verdicts and note_res_replace order -> via header verdict. Identical verdicts/order, counter resassignhot census part2n fmt/args exact (78). No pass removed/merged/skipped, phase229/368-796 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (78), storage ~93.91GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase797_local.md.
