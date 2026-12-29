@@ -3236,10 +3236,7 @@ bool ensure_shader_fn(const ResPtr &r) { /* phase430 */
         if (ac4_metal_ensarrayassignhot_local_nocopy(1)) st526.ensarrayassignhot_local_nocopy++; else st526.ensarrayassignhot_local_miss++; if (ac4_metal_ensarrayassignhot_maybe(1)) g554.array_slots_by_fnv[fnv491] = r->array_tex_slots; else g554.array_slots_by_fnv.insert_or_assign(fnv491, r->array_tex_slots); /*860 identical copy store*/
         if (ac4_metal_enslensassignhot_local_nocopy(1)) st526.enslensassignhot_local_nocopy++; else st526.enslensassignhot_local_miss++; if (ac4_metal_enslensassignhot_maybe(1)) g554.lens_by_fnv[fnv491] = r->buf_lens; else g554.lens_by_fnv.insert_or_assign(fnv491, r->buf_lens); /*861 identical copy store*/
         if (ac4_metal_enscountassignhot_local_nocopy(1)) st526.enscountassignhot_local_nocopy++; else st526.enscountassignhot_local_miss++; if (ac4_metal_enscountassignhot_maybe(1)) g554.count_by_fnv[fnv491] = r->bufinfo_slot; else g554.count_by_fnv.insert_or_assign(fnv491, r->bufinfo_slot); /*862 identical copy store*/
-        g554.slot_masks_by_fnv.insert_or_assign(fnv491,
-            std::array<uint32_t,4>{r->slot_buf_mask,
-            r->slot_tex_mask, r->slot_samp_mask,
-            r->slots_parsed ? 1u : 0u}); /* phase93 */
+        if (ac4_metal_ensmaskassignhot_local_nocopy(1)) st526.ensmaskassignhot_local_nocopy++; else st526.ensmaskassignhot_local_miss++; if (ac4_metal_ensmaskassignhot_maybe(1)) g554.slot_masks_by_fnv[fnv491] = std::array<uint32_t,4>{r->slot_buf_mask, r->slot_tex_mask, r->slot_samp_mask, r->slots_parsed ? 1u : 0u}; else g554.slot_masks_by_fnv.insert_or_assign(fnv491, std::array<uint32_t,4>{r->slot_buf_mask, r->slot_tex_mask, r->slot_samp_mask, r->slots_parsed ? 1u : 0u}); /* phase93 */ /*863 identical copy store*/
         g554.class_by_fnv.insert_or_assign(fnv491,
             r->class_flags | (r->color_outputs << 8)); /* round16 */
         g554.tg_by_fnv.insert_or_assign(fnv491,

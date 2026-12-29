@@ -3963,3 +3963,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 862 local (2026-12-29) - HARDER ensure count assign, NO IPA
 - ensure-shader count meta store used insert_or_assign per shader (operator[] copy-assignment stores the identical bufinfo slot value under the identical fnv key, identical count_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter enscountassignhot census part2o fmt/args exact (122). No pass removed/merged/skipped, phase229/368-861 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (122), storage ~93.70GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase862_local.md.
+
+## Phase 863 local (2026-12-29) - HARDER ensure slot masks assign, NO IPA
+- ensure-shader slot-masks meta store used insert_or_assign per shader (operator[] copy-assignment stores the identical slot-mask array under the identical fnv key, identical slot_masks_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter ensmaskassignhot census part2o fmt/args exact (124). No pass removed/merged/skipped, phase229/368-862 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (124), storage ~93.70GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase863_local.md.
