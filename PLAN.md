@@ -3012,3 +3012,9 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 548 local (2026-12-29) - HARDER ring-alloc + bc-reset hot locals, NO IPA
 - alloc_ring_slice ring/ovf + bc_reset_if_needed bc-cache G.* x54 re-walks -> local ref once per fn, no handler in scope. Identical verdicts/order, counter ringalloc2hotnc part2g 74->76. No pass removed/merged/skipped, phase229/368-547 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase548_local.md.
+
+## Phase 549 local (2026-12-29) - HARDER eff-pending-clear + effective-rt remaining hot locals, NO IPA
+- eff_has_pending_clear clear-map/eff-clr plan + effective_rt eff-plan remaining G.* x50 re-walks -> local ref once per fn, no handler in scope. Identical verdicts/order, counter effclrhotnc part2g 76->78. No pass removed/merged/skipped, phase229/368-548 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase549_local.md.
+
+## Phase 548 local (2026-12-29) - HARDER cc bind-cache buf/tex/samp/pso/lens/bufinfo hot locals, NO IPA
+- cc_reset/cc_set_buf/tex/samp + dispatch cc_pso/bufinfo/lens G.cc_* x29 re-walks per dispatch/bind -> local refs once (refs, so reset mutations stay visible). Identical verdicts/order, counter ccbindhotnc part2g 74->76. No pass removed/merged/skipped, phase229/368-547 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase548_local.md.

@@ -3703,17 +3703,18 @@ id<MTLTexture> rt_tex_of(Ctx &c, int slot, Ac4MetalHandle h) {
         ? (ur->tex ? ur->tex : (uo ? uo->tex : nil)) : ur->tex;
 }
 EffRT effective_rt(Ctx &c) {
-    auto &st520 = G.stats; /* phase520 */
-    auto &efv536 = G.eff_plan_valid; /* phase536 */
-    auto &efrp536 = G.eff_plan_replay;
-    auto &efuid536 = G.eff_plan_ctx_uid;
-    auto &efgig536 = G.eff_gen_input_gen;
-    auto &efgen536 = G.eff_plan_gen;
-    auto &rgen536 = G.res_gen;
-    auto &efn536 = G.eff_plan_nrtv;
-    auto &efd536 = G.eff_plan_dsv;
-    auto &efrtv536 = G.eff_plan_rtv;
-    auto &eftx536 = G.eff_plan_tex;
+    auto &g549 = G; /* phase549 HARDER hot local */
+    auto &st520 = g549.stats; /* phase520 */
+    auto &efv536 = g549.eff_plan_valid; /* phase536 */
+    auto &efrp536 = g549.eff_plan_replay;
+    auto &efuid536 = g549.eff_plan_ctx_uid;
+    auto &efgig536 = g549.eff_gen_input_gen;
+    auto &efgen536 = g549.eff_plan_gen;
+    auto &rgen536 = g549.res_gen;
+    auto &efn536 = g549.eff_plan_nrtv;
+    auto &efd536 = g549.eff_plan_dsv;
+    auto &efrtv536 = g549.eff_plan_rtv;
+    auto &eftx536 = g549.eff_plan_tex;
     if (ac4_metal_effplanhot_local_nocopy(1))
         st520.effplanhot_local_nocopy++;
     else st520.effplanhot_local_miss++;
@@ -3754,16 +3755,16 @@ EffRT effective_rt(Ctx &c) {
           if (!ac4_metal_eff_plan_slot_ok(h387,
                   c.rt_res_h[i], ur387 != nullptr, vno387,
                   uo387 && uo387->kind == RK_VIEW) ||
-              G.eff_plan_res_h[i] != c.rt_res_h[i] ||
-              G.eff_plan_res[i] != (const void*)ur387 ||
-              G.eff_plan_owner[i] != (const void*)uo387) {
+              g549.eff_plan_res_h[i] != c.rt_res_h[i] ||
+              g549.eff_plan_res[i] != (const void*)ur387 ||
+              g549.eff_plan_owner[i] != (const void*)uo387) {
               same387 = false; break; }
           id<MTLTexture> t387 = ur387->kind == RK_VIEW
               ? (ur387->tex ? ur387->tex
                             : (uo387 ? uo387->tex : nil))
               : ur387->tex;
           id<MTLTexture> plan387 = i < 8
-              ? eftx536[i] : G.eff_plan_ds_tex;
+              ? eftx536[i] : g549.eff_plan_ds_tex;
           if (t387 != plan387) { same387 = false; break; }
       }
       if (ac4_metal_eff_plan_hit(efv536, same387,
@@ -3779,7 +3780,7 @@ EffRT effective_rt(Ctx &c) {
           for (int i = 0; i < 8; i++) {
               e.rtv[i] = efrtv536[i];
               e.tex[i] = eftx536[i]; }
-          e.ds_tex = G.eff_plan_ds_tex;
+          e.ds_tex = g549.eff_plan_ds_tex;
           return e;
       }
       st520.eff_plan_miss++;
@@ -3797,11 +3798,11 @@ EffRT effective_rt(Ctx &c) {
         e.ds_tex = t; /* phase370 */
         any_ds = t && is_depth_fmt((uint32_t)t.pixelFormat); }
     if (e.nrtv || e.dsv) st520.eff_tex_reuse++; /* phase364 */
-    if (!any_color && !any_ds && G.swapchain_h) {
-        id<MTLTexture> t = tex_of(G.swapchain_h);
+    if (!any_color && !any_ds && g549.swapchain_h) {
+        id<MTLTexture> t = tex_of(g549.swapchain_h);
         if (t && is_color_rt_fmt((uint32_t)t.pixelFormat)) {
             for (uint32_t i = 0; i < 8; i++) { e.rtv[i] = 0; e.tex[i] = nil; }
-            e.rtv[0] = G.swapchain_h; e.tex[0] = t; e.nrtv = 1;
+            e.rtv[0] = g549.swapchain_h; e.tex[0] = t; e.nrtv = 1;
             e.dsv = 0; e.ds_tex = nil;
             e.fallback = true;
         }
@@ -3831,12 +3832,12 @@ EffRT effective_rt(Ctx &c) {
                 eftx536[i] = e.tex[i]; }
             efn536 = e.nrtv;
             efd536 = e.dsv;
-            G.eff_plan_ds_tex = e.ds_tex;
+            g549.eff_plan_ds_tex = e.ds_tex;
             for (int i = 0; i < 9; i++) {
-                G.eff_plan_res_h[i] = c.rt_res_h[i];
-                G.eff_plan_res[i] =
+                g549.eff_plan_res_h[i] = c.rt_res_h[i];
+                g549.eff_plan_res[i] =
                     (const void*)c.rt_res[i].get();
-                G.eff_plan_owner[i] =
+                g549.eff_plan_owner[i] =
                     (const void*)c.rt_owner[i].get(); }
             efrp536[0] = hits387;
             efrp536[1] =
@@ -3901,20 +3902,24 @@ MTLRenderPassDescriptor *pass_desc_template() {
     return pd;
 }
 bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
-    auto &st522 = G.stats; /* phase522 */
-    if (G.clear_rtv.empty() && G.clear_dsv.empty()) return false;
+    auto &g549 = G; /* phase549 HARDER hot local */
+    if (ac4_metal_effclrhot_local_nocopy(1))
+        g549.stats.effclrhot_local_nocopy++;
+    else g549.stats.effclrhot_local_miss++;
+    auto &st522 = g549.stats; /* phase522 */
+    if (g549.clear_rtv.empty() && g549.clear_dsv.empty()) return false;
     /* phase397: identical handles + clear/res gens =
      * identical verdict (see header); skip key scan. */
-    bool eff_clr_same = G.eff_clr_valid &&
-        G.eff_clr_nrtv == e.nrtv && G.eff_clr_dsv == e.dsv;
+    bool eff_clr_same = g549.eff_clr_valid &&
+        g549.eff_clr_nrtv == e.nrtv && g549.eff_clr_dsv == e.dsv;
     for (int i = 0; eff_clr_same && i < 8; i++)
-        if (G.eff_clr_rtv[i] != e.rtv[i])
+        if (g549.eff_clr_rtv[i] != e.rtv[i])
             eff_clr_same = false;
-    if (ac4_metal_eff_clr_plan_hit(G.eff_clr_valid,
-            eff_clr_same, G.eff_clr_clear_gen, G.clear_gen,
-            G.eff_clr_res_gen, G.res_gen)) {
+    if (ac4_metal_eff_clr_plan_hit(g549.eff_clr_valid,
+            eff_clr_same, g549.eff_clr_clear_gen, g549.clear_gen,
+            g549.eff_clr_res_gen, g549.res_gen)) {
         st522.eff_clr_plan_skip++;
-        return G.eff_clr_value;
+        return g549.eff_clr_value;
     }
     st522.eff_clr_plan_miss++;
     bool hit = false, complete = true;
@@ -3923,25 +3928,25 @@ bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
             Res *r = find_res_raw(e.rtv[i]); /* phase431 */
             if (!r) complete = false;
             /* phase529: empty map count is exactly 0. */
-            if (!G.clear_rtv.empty() && G.clear_rtv.count(
+            if (!g549.clear_rtv.empty() && g549.clear_rtv.count(
                     clear_key_of_res(e.rtv[i], r)))
                 hit = true;
         }
     if (e.dsv) {
         Res *r = find_res_raw(e.dsv); /* phase431 */
         if (!r) complete = false;
-        if (!G.clear_dsv.empty() &&
-            G.clear_dsv.count(clear_key_of_res(e.dsv, r)))
+        if (!g549.clear_dsv.empty() &&
+            g549.clear_dsv.count(clear_key_of_res(e.dsv, r)))
             hit = true; /* phase529 empty=0 */
     }
     if (complete) {
         for (int i = 0; i < 8; i++)
-            G.eff_clr_rtv[i] = e.rtv[i];
-        G.eff_clr_nrtv = e.nrtv; G.eff_clr_dsv = e.dsv;
-        G.eff_clr_clear_gen = G.clear_gen;
-        G.eff_clr_res_gen = G.res_gen;
-        G.eff_clr_value = hit; G.eff_clr_valid = true;
-    } else G.eff_clr_valid = false;
+            g549.eff_clr_rtv[i] = e.rtv[i];
+        g549.eff_clr_nrtv = e.nrtv; g549.eff_clr_dsv = e.dsv;
+        g549.eff_clr_clear_gen = g549.clear_gen;
+        g549.eff_clr_res_gen = g549.res_gen;
+        g549.eff_clr_value = hit; g549.eff_clr_valid = true;
+    } else g549.eff_clr_valid = false;
     return hit;
 }
 /* 1.00: mark a texture read (SRV/UAV/copy/resolve/present/
@@ -7904,15 +7909,25 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
  * binds, exactly as the uncached code did (phase102: the
  * slice is read by this CB even on a cache hit). */
 void cc_reset_if_needed() {
-    if (G.cc_valid) return;
+    /* phase548: cc bind-cache arrays/flags refs once. */
+    auto &cc_buf548 = G.cc_buf;
+    auto &cc_buf_off548 = G.cc_buf_off;
+    auto &cc_tex548 = G.cc_tex;
+    auto &cc_samp548 = G.cc_samp;
+    auto &cc_valid548 = G.cc_valid;
+    auto &st548 = G.stats;
+    if (ac4_metal_ccbindhot_local_nocopy(1))
+        st548.ccbindhot_local_nocopy++;
+    else st548.ccbindhot_local_miss++;
+    if (cc_valid548) return;
     for (int i = 0; i < 31; i++) {
-        G.cc_buf[i] = nil; G.cc_buf_off[i] = ~(NSUInteger)0;
-        G.cc_tex[i] = nil;
+        cc_buf548[i] = nil; cc_buf_off548[i] = ~(NSUInteger)0;
+        cc_tex548[i] = nil;
     }
-    for (int i = 0; i < 16; i++) G.cc_samp[i] = nil;
+    for (int i = 0; i < 16; i++) cc_samp548[i] = nil;
     G.cc_pso = nil;
     G.cc_lens_valid = G.cc_bufinfo_valid = false;
-    G.cc_valid = true;
+    cc_valid548 = true;
 }
 bool cc_set_buf(id<MTLComputeCommandEncoder> enc,
                 id<MTLBuffer> buf, NSUInteger off, NSUInteger idx,
@@ -7920,9 +7935,11 @@ bool cc_set_buf(id<MTLComputeCommandEncoder> enc,
     auto &st500 = G.stats; /* phase500 */
     if (note_ring) note_ring_bind(buf); /* phase102 */
     cc_reset_if_needed();
-    if (G.cc_buf[idx] == buf && G.cc_buf_off[idx] == off) {
+    auto &cc_buf548 = G.cc_buf; /* phase548 */
+    auto &cc_buf_off548 = G.cc_buf_off;
+    if (cc_buf548[idx] == buf && cc_buf_off548[idx] == off) {
         st500.cs_bind_hits++; return false; }
-    G.cc_buf[idx] = buf; G.cc_buf_off[idx] = off;
+    cc_buf548[idx] = buf; cc_buf_off548[idx] = off;
     if (idx == 15) G.cc_lens_valid = false; /* setBytes slot */
     if (idx == 30) G.cc_bufinfo_valid = false;
     st500.cs_bind_encodes++;
@@ -7933,9 +7950,10 @@ bool cc_set_tex(id<MTLComputeCommandEncoder> enc,
                 id<MTLTexture> tex, NSUInteger idx) {
     auto &st500 = G.stats; /* phase500 */
     cc_reset_if_needed();
-    if (G.cc_tex[idx] == tex) {
+    auto &cc_tex548 = G.cc_tex; /* phase548 */
+    if (cc_tex548[idx] == tex) {
         st500.cs_bind_hits++; return false; }
-    G.cc_tex[idx] = tex; st500.cs_bind_encodes++;
+    cc_tex548[idx] = tex; st500.cs_bind_encodes++;
     [enc setTexture:tex atIndex:idx];
     return true;
 }
@@ -7943,9 +7961,10 @@ bool cc_set_samp(id<MTLComputeCommandEncoder> enc,
                  id<MTLSamplerState> ss, NSUInteger idx) {
     auto &st500 = G.stats; /* phase500 */
     cc_reset_if_needed();
-    if (G.cc_samp[idx] == ss) {
+    auto &cc_samp548 = G.cc_samp; /* phase548 */
+    if (cc_samp548[idx] == ss) {
         st500.cs_bind_hits++; return false; }
-    G.cc_samp[idx] = ss; st500.cs_bind_encodes++;
+    cc_samp548[idx] = ss; st500.cs_bind_encodes++;
     [enc setSamplerState:ss atIndex:idx];
     return true;
 }
@@ -8397,7 +8416,8 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     id<MTLComputeCommandEncoder> enc = cenc541;
     @try {
     cc_reset_if_needed(); /* phase360 */
-    if (G.cc_pso != pso) { G.cc_pso = pso;
+    auto &cc_pso548 = G.cc_pso; /* phase548 */
+    if (cc_pso548 != pso) { cc_pso548 = pso;
         [enc setComputePipelineState:pso];
         st483.cs_bind_encodes++; }
     else st483.cs_bind_hits++;
@@ -8703,10 +8723,14 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
             }
         }
         cc_reset_if_needed(); /* phase360 value cache */
-        if (!G.cc_bufinfo_valid || G.cc_bufinfo != cnt) {
-            G.cc_bufinfo = cnt; G.cc_bufinfo_valid = true;
-            G.cc_buf[30] = nil; /* setBytes owns slot 30 */
-            G.cc_buf_off[30] = ~(NSUInteger)0;
+        auto &cc_bufinfo548 = G.cc_bufinfo; /* phase548 */
+        auto &cc_bufinfo_valid548 = G.cc_bufinfo_valid;
+        auto &cc_buf548 = G.cc_buf;
+        auto &cc_buf_off548 = G.cc_buf_off;
+        if (!cc_bufinfo_valid548 || cc_bufinfo548 != cnt) {
+            cc_bufinfo548 = cnt; cc_bufinfo_valid548 = true;
+            cc_buf548[30] = nil; /* setBytes owns slot 30 */
+            cc_buf_off548[30] = ~(NSUInteger)0;
             [enc setBytes:&cnt length:sizeof(cnt) atIndex:30];
             st483.cs_bind_encodes++;
         } else st483.cs_bind_hits++;
@@ -8789,14 +8813,18 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                       csr483->slots_parsed ? csr483->slot_buf_mask
                                        : 0xffffffffu);
         cc_reset_if_needed(); /* phase360 value cache */
-        if (G.cc_lens_valid &&
-            !memcmp(G.cc_lens, lens, sizeof lens)) {
+        auto &cc_lens548 = G.cc_lens; /* phase548 */
+        auto &cc_lens_valid548 = G.cc_lens_valid;
+        auto &cc_buf548 = G.cc_buf;
+        auto &cc_buf_off548 = G.cc_buf_off;
+        if (cc_lens_valid548 &&
+            !memcmp(cc_lens548, lens, sizeof lens)) {
             st483.cs_bind_hits++;
         } else {
-            memcpy(G.cc_lens, lens, sizeof lens);
-            G.cc_lens_valid = true;
-            G.cc_buf[15] = nil; /* setBytes owns slot 15 */
-            G.cc_buf_off[15] = ~(NSUInteger)0;
+            memcpy(cc_lens548, lens, sizeof lens);
+            cc_lens_valid548 = true;
+            cc_buf548[15] = nil; /* setBytes owns slot 15 */
+            cc_buf_off548[15] = ~(NSUInteger)0;
             [enc setBytes:lens length:sizeof(lens) atIndex:15];
             st483.cs_bind_encodes++;
         }

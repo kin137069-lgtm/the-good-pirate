@@ -4016,5 +4016,13 @@ int main(void){
  assert(ac4_metal_ringalloc2hot_local_nocopy(1)==1);
  assert(ac4_metal_ringalloc2hot_local_nocopy(0)==0);
  assert(ac4_metal_ringalloc2hot_local_nocopy(2)==1);
+ /* phase549: effclrhot locals exact */
+ assert(ac4_metal_effclrhot_local_nocopy(1)==1);
+ assert(ac4_metal_effclrhot_local_nocopy(0)==0);
+ assert(ac4_metal_effclrhot_local_nocopy(2)==1);
+ /* phase548: ccbindhot locals exact */
+ assert(ac4_metal_ccbindhot_local_nocopy(1)==1);
+ assert(ac4_metal_ccbindhot_local_nocopy(0)==0);
+ assert(ac4_metal_ccbindhot_local_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

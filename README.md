@@ -1668,3 +1668,9 @@ HARDER batch, NO IPA: present dirty/inflight/rec/frame hot locals, counter presd
 
 ## Phase 548 local status (2026-12-29)
 HARDER batch, NO IPA: ring-alloc + bc-reset hot locals, counter ringalloc2hotnc part2g. No pass removed/merged/skipped, phase229/368-547 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase548_local.md.
+
+## Phase 549 local status (2026-12-29)
+HARDER batch, NO IPA: eff-pending-clear + effective-rt remaining hot locals, counter effclrhotnc part2g. No pass removed/merged/skipped, phase229/368-548 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase549_local.md.
+
+## Phase 548 local status (2026-12-29)
+HARDER batch, NO IPA: cc bind-cache buf/tex/samp/pso/lens/bufinfo hot locals, counter ccbindhotnc part2g. No pass removed/merged/skipped, phase229/368-547 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase548_local.md.
