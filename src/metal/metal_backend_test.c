@@ -4718,5 +4718,10 @@ int main(void){
  assert(ac4_metal_frame_p95_is_max(19,21)==0);
  assert(ac4_metal_frame_p95_is_max(0,120)==0);
  assert(ac4_metal_framep95maxhot_local_nocopy(1)==1);
+ /* phase670: clearanybreakhot exact */
+ assert(ac4_metal_clear_any_scan_needed(0,0,3)==1);
+ assert(ac4_metal_clear_any_scan_needed(1,1,3)==0);
+ assert(ac4_metal_clear_any_scan_needed(0,3,3)==0);
+ assert(ac4_metal_clearanybreakhot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

@@ -9831,7 +9831,8 @@ void flush_pending_clears_for(const Ac4MetalHandle *hs, int n) {
      * view identity reconstructed from the key. Invalid
      * entries drop instead of retrying forever. */
     bool any = false;
-    for (int i = 0; i < n; i++)
+    if (ac4_metal_clearanybreakhot_local_nocopy(1)) st512.clearanybreakhot_local_nocopy++; else st512.clearanybreakhot_local_miss++; /*670*/
+    for (int i = 0; i < n && ac4_metal_clear_any_scan_needed(any ? 1 : 0, (uint32_t)i, (uint32_t)n); i++)
         if (any_clear_for_res(res_key(hs[i]))) any = true;
     if (!any) return;
     end_encoders();
