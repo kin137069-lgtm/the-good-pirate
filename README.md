@@ -1389,3 +1389,6 @@ HARDER batch, NO IPA: CS plan fill counts accumulated in bind loops, counter csf
 
 ## Phase 456 local status (2026-12-29)
 HARDER batch, NO IPA: DS attachment object locals, counter dsattnc part2e. No pass removed, phase229/368-455 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase456_local.md.
+
+## Phase 457 local status (2026-12-29)
+HARDER batch, NO IPA: render_desc descriptor locals, counter descpropnc part2e. No pass removed, phase229/368-456 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase457_local.md.

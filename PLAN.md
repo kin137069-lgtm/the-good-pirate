@@ -2733,3 +2733,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 456 local (2026-12-29) - HARDER DS attachment locals, NO IPA
 - pd.depth/stencilAttachment getters 47x (template reset + ensure DS + depth resolve, ~20x/pass) -> da/sa locals once per scope, identical fields/order, counter dsattnc part2e 32->34. No pass removed, phase229/368-455 guarded, zero undos stay undone. Host PASS incl 3 asserts, census 2e34, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase456_local.md.
+
+## Phase 457 local (2026-12-29) - HARDER render_desc locals, NO IPA
+- att.pixelFormat 19x/RT blend chain, rasterSampleCount readback, vd.attributes/layouts subscripts 3-4x, vs.vertexAttributes per generic elem -> locals once, identical descriptor, counter descpropnc part2e 34->36. Tasked 456, parallel 456 landed, renumbered. No pass removed, phase229/368-456 guarded. Host PASS incl 3 asserts, census 2e36, shim 80=baseline, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase457_local.md.

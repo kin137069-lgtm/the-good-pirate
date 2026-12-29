@@ -1625,6 +1625,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase456: DS attachment locals */
                  uint64_t ds_att_local_nocopy,
                           ds_att_local_miss;
+                 /* phase457: descprop locals */
+                 uint64_t desc_prop_local_nocopy,
+                          desc_prop_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6307,6 +6310,20 @@ static inline int ac4_metal_cs_fill_nocopy(
 static inline int ac4_metal_ds_att_local_nocopy(
         int has_pd){
     return has_pd != 0; }
+/* phase457 HARDER render_desc descriptor locals:
+ * att.pixelFormat was re-read 19x per RT in the
+ * integer-format blend chain (value just assigned
+ * from sanitize_rt_fmt), d.rasterSampleCount
+ * re-read after assign, vd.attributes[i]/
+ * vd.layouts[idx] ObjC subscripts 3-4x per elem/
+ * slot (exact + generic), vs.vertexAttributes
+ * array+count re-read per generic elem. Locals
+ * once, identical descriptor/verdicts; generic
+ * count read only where prior read it (no read
+ * added on layout_elems path). */
+static inline int ac4_metal_desc_prop_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

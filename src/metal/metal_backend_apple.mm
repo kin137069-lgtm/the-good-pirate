@@ -3000,26 +3000,31 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
         const Ac4PipelineKey &key, const BlendParsed *blend, uint32_t sample_count,
         const VtxLayout *vl, int vtx_mode) { /* 0 exact 1 generic 2 none */
     uint32_t layout_elems = vl ? vl->elem_count : 0;
+    if (ac4_metal_desc_prop_local_nocopy(1))
+        G.stats.desc_prop_local_nocopy++; /* phase457 */
     MTLRenderPipelineDescriptor *d = [[MTLRenderPipelineDescriptor alloc] init];
     d.vertexFunction = vs; d.fragmentFunction = ps;
-    d.rasterSampleCount = sample_count ? sample_count : 1;
-    if (blend && d.rasterSampleCount>1) d.alphaToCoverageEnabled = blend->alpha_to_coverage;
+    uint32_t rsc457 = sample_count ? sample_count : 1;
+    d.rasterSampleCount = rsc457;
+    if (blend && rsc457>1) d.alphaToCoverageEnabled = blend->alpha_to_coverage;
     for (int i = 0; i < 8; i++) {
         if (!key.rt_formats[i]) continue;
         auto *att = d.colorAttachments[i];
-        att.pixelFormat = (MTLPixelFormat)sanitize_rt_fmt(key.rt_formats[i]);
+        MTLPixelFormat att_fmt457 =
+            (MTLPixelFormat)sanitize_rt_fmt(key.rt_formats[i]);
+        att.pixelFormat = att_fmt457; /* phase457 */
         if (blend) {
             const auto &rt = blend->rt[blend->independent ? i : 0];
-            att.blendingEnabled = rt.enable && att.pixelFormat!=MTLPixelFormatR32Uint && att.pixelFormat!=MTLPixelFormatR32Sint
-                && att.pixelFormat!=MTLPixelFormatRGBA8Uint && att.pixelFormat!=MTLPixelFormatRGBA8Sint
-                && att.pixelFormat!=MTLPixelFormatRGBA16Uint && att.pixelFormat!=MTLPixelFormatRGBA16Sint
-                && att.pixelFormat!=MTLPixelFormatRGBA32Uint && att.pixelFormat!=MTLPixelFormatRGBA32Sint
-                && att.pixelFormat!=MTLPixelFormatRG16Uint && att.pixelFormat!=MTLPixelFormatRG16Sint
-                && att.pixelFormat!=MTLPixelFormatRG32Uint && att.pixelFormat!=MTLPixelFormatRG32Sint
-                && att.pixelFormat!=MTLPixelFormatR8Uint && att.pixelFormat!=MTLPixelFormatR8Sint
-                && att.pixelFormat!=MTLPixelFormatR16Uint && att.pixelFormat!=MTLPixelFormatR16Sint
-                && att.pixelFormat!=MTLPixelFormatRG8Uint && att.pixelFormat!=MTLPixelFormatRG8Sint
-                && att.pixelFormat!=MTLPixelFormatRGB10A2Uint;
+            att.blendingEnabled = rt.enable && att_fmt457!=MTLPixelFormatR32Uint && att_fmt457!=MTLPixelFormatR32Sint
+                && att_fmt457!=MTLPixelFormatRGBA8Uint && att_fmt457!=MTLPixelFormatRGBA8Sint
+                && att_fmt457!=MTLPixelFormatRGBA16Uint && att_fmt457!=MTLPixelFormatRGBA16Sint
+                && att_fmt457!=MTLPixelFormatRGBA32Uint && att_fmt457!=MTLPixelFormatRGBA32Sint
+                && att_fmt457!=MTLPixelFormatRG16Uint && att_fmt457!=MTLPixelFormatRG16Sint
+                && att_fmt457!=MTLPixelFormatRG32Uint && att_fmt457!=MTLPixelFormatRG32Sint
+                && att_fmt457!=MTLPixelFormatR8Uint && att_fmt457!=MTLPixelFormatR8Sint
+                && att_fmt457!=MTLPixelFormatR16Uint && att_fmt457!=MTLPixelFormatR16Sint
+                && att_fmt457!=MTLPixelFormatRG8Uint && att_fmt457!=MTLPixelFormatRG8Sint
+                && att_fmt457!=MTLPixelFormatRGB10A2Uint;
             att.sourceRGBBlendFactor = blend_factor(rt.src);
             att.destinationRGBBlendFactor = blend_factor(rt.dst);
             att.rgbBlendOperation = blend_op(rt.op);
@@ -3074,9 +3079,10 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             const Ac4InputElem &e = elems19[i];
             uint32_t slot = std::min(e.slot, 15u);
             MTLVertexFormat f = vertex_format(e.format);
-            vd.attributes[i].format = f;
-            vd.attributes[i].offset = std::min(e.offset, 2047u);
-            vd.attributes[i].bufferIndex = ac4_metal_vb_buffer_index(slot);
+            auto *vd_att457 = vd.attributes[i]; /* phase457 */
+            vd_att457.format = f;
+            vd_att457.offset = std::min(e.offset, 2047u);
+            vd_att457.bufferIndex = ac4_metal_vb_buffer_index(slot);
             need[slot] = std::max(need[slot],
                                   e.offset + vertex_format_bytes(f));
         }
@@ -3085,15 +3091,17 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             uint32_t stride = vl->strides[slot] ? vl->strides[slot]
                                                 : need[slot];
             stride = std::max(stride, need[slot]);
-            vd.layouts[ac4_metal_vb_buffer_index(slot)].stride = std::min(2048u, stride);
-            vd.layouts[ac4_metal_vb_buffer_index(slot)].stepFunction =
+            auto *vd_lay457 =
+                vd.layouts[ac4_metal_vb_buffer_index(slot)];
+            vd_lay457.stride = std::min(2048u, stride);
+            vd_lay457.stepFunction =
                 MTLVertexStepFunctionPerVertex;
             for (uint32_t i = 0; i < n; i++) {
                 const Ac4InputElem &e = elems19[i];
                 if (std::min(e.slot, 15u) == slot && e.slot_class == 1) {
-                    vd.layouts[ac4_metal_vb_buffer_index(slot)].stepFunction =
+                    vd_lay457.stepFunction =
                         MTLVertexStepFunctionPerInstance;
-                    vd.layouts[ac4_metal_vb_buffer_index(slot)].stepRate =
+                    vd_lay457.stepRate =
                         std::max(1u, e.step_rate);
                 }
             }
@@ -3103,8 +3111,9 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
         d.vertexDescriptor = vd;
         }
     } else if (vtx_mode <= 1) {
-        if (!layout_elems && vs && vs.vertexAttributes.count>0)
-            layout_elems = (uint32_t)vs.vertexAttributes.count;
+        if (!layout_elems && vs) { /* phase457 */
+            NSUInteger vs_n457 = vs.vertexAttributes.count;
+            if (vs_n457 > 0) layout_elems = (uint32_t)vs_n457; }
         if (layout_elems) {
             /* Generic fallback (bake / no elements forwarded):
              * float4 attributes, stride elem_count*16, stream 0. */
@@ -3120,6 +3129,9 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
             } else {
             G.stats.vtx_desc_miss++;
             MTLVertexDescriptor *vd = [MTLVertexDescriptor vertexDescriptor];
+            auto vs_atts457 = vs ? vs.vertexAttributes : nil;
+            NSUInteger vs_att_n457 =
+                vs_atts457 ? vs_atts457.count : 0; /* phase457 */
             for (uint32_t i = 0; i < n; i++) {
                 /* Phase79: generic/bake descriptor must match the
                  * VS stage_in types. Float4 for an int4/uint4
@@ -3128,8 +3140,8 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
                  * built and gameplay compiled async (skip_pipe,
                  * fps6-10). Type each attribute from reflection. */
                 MTLVertexFormat f = MTLVertexFormatFloat4;
-                if (vs && i < vs.vertexAttributes.count) {
-                    switch (vs.vertexAttributes[i].attributeType) {
+                if (vs && i < vs_att_n457) {
+                    switch (vs_atts457[i].attributeType) {
                     case MTLDataTypeInt: f = MTLVertexFormatInt; break;
                     case MTLDataTypeInt2: f = MTLVertexFormatInt2; break;
                     case MTLDataTypeInt3: f = MTLVertexFormatInt3; break;
@@ -3144,12 +3156,14 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
                     default: break;
                     }
                 }
-                vd.attributes[i].format = f;
-                vd.attributes[i].offset = i * 16;
-                vd.attributes[i].bufferIndex = 30;
+                auto *vd_att457 = vd.attributes[i];
+                vd_att457.format = f;
+                vd_att457.offset = i * 16;
+                vd_att457.bufferIndex = 30;
             }
-            vd.layouts[30].stride = std::min(2048u, std::max(16u, std::min(layout_elems,16u) * 16));
-            vd.layouts[30].stepFunction = MTLVertexStepFunctionPerVertex;
+            auto *vd_lay457 = vd.layouts[30]; /* phase457 */
+            vd_lay457.stride = std::min(2048u, std::max(16u, std::min(layout_elems,16u) * 16));
+            vd_lay457.stepFunction = MTLVertexStepFunctionPerVertex;
             if (G.vtx_desc_cache.size() < 8192)
                 G.vtx_desc_cache[vd_key] = vd;
             d.vertexDescriptor = vd;
