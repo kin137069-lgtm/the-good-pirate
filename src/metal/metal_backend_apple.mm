@@ -2761,8 +2761,10 @@ std::string read_file(const std::string &path) {
     std::ostringstream ss; ss << in.rdbuf(); return ss.str();
 }
 id<MTLFunction> compile_msl(const std::string &src, const std::string &entry) {
-    auto &st526 = G.stats; /* phase526 */
-    auto dev479 = G.device; /*479 locals*/
+    auto &g573 = G; /* phase573: refs once */
+    if (ac4_metal_pipearchivehot_local_nocopy(1)) g573.stats.pipearchivehot_local_nocopy++; else g573.stats.pipearchivehot_local_miss++;
+    auto &st526 = g573.stats; /* phase526 */
+    auto dev479 = g573.device; /*479 locals*/
     const char *entry479 = entry.c_str();
     if (ac4_metal_statearch_local_nocopy(dev479 != nil))
         st526.statearch_local_nocopy++;
@@ -2786,7 +2788,7 @@ id<MTLFunction> compile_msl(const std::string &src, const std::string &entry) {
     if (!fn) { auto fnames479 = lib.functionNames; /*479: 1 array*/
         if (fnames479.count > 0)
             fn = [lib newFunctionWithName:fnames479[0]]; }
-    G.fn_compile_n++; G.fn_compile_us += mono_us_now() - fn_t0;
+    g573.fn_compile_n++; g573.fn_compile_us += mono_us_now() - fn_t0;
     return fn;
 }
 std::string placeholder_msl(int stage) {
@@ -2802,17 +2804,19 @@ std::string placeholder_msl(int stage) {
            "fragment float4 ac4_placeholder_ps() { return float4(0.5,0.5,0.5,1.0); /* phase81 grey, never magenta */ }\n";
 }
 bool load_shader_function(const ResPtr &r) { /* phase430 */
-    auto &st526 = G.stats; /* phase526 */
+    auto &g573 = G; /* phase573: refs once */
+    if (ac4_metal_pipearchivehot_local_nocopy(1)) g573.stats.pipearchivehot_local_nocopy++; else g573.stats.pipearchivehot_local_miss++;
+    auto &st526 = g573.stats; /* phase526 */
     if (r->stage == AC4_STAGE_GS || r->stage == AC4_STAGE_HS || r->stage == AC4_STAGE_DS)
         return false; /* recorded only; draws counted + skipped */
     char fnv8[16]; snprintf(fnv8, sizeof fnv8, "%08x", r->fnv);
     std::string entry = std::string("ac4_") + stage_name(r->stage) + "_" + fnv8;
-    if (!G.msl_dir.empty()) {
+    if (!g573.msl_dir.empty()) {
         std::string cand[4] = {
-            G.msl_dir + "/" + fnv8 + "_" + stage_name(r->stage) + ".msl",
-            G.msl_dir + "/" + std::to_string(r->fnv) + "_" + stage_name(r->stage) + ".msl",
-            G.msl_dir + "/" + stage_name(r->stage) + "_" + fnv8 + ".msl",
-            G.msl_dir + "/" + fnv8 + ".msl" };
+            g573.msl_dir + "/" + fnv8 + "_" + stage_name(r->stage) + ".msl",
+            g573.msl_dir + "/" + std::to_string(r->fnv) + "_" + stage_name(r->stage) + ".msl",
+            g573.msl_dir + "/" + stage_name(r->stage) + "_" + fnv8 + ".msl",
+            g573.msl_dir + "/" + fnv8 + ".msl" };
         for (auto &p : cand) {
             std::string src = read_file(p);
             if (src.empty()) continue;
@@ -3057,13 +3061,15 @@ bool ensure_shader_fn(const ResPtr &r) { /* phase430 */
 
 /* ---- pipeline cache: capped live set, LRU eviction, binary archive ---- */
 void evict_pipelines_to(size_t cap) {
-    auto &st526 = G.stats; /* phase526 */
+    auto &g573 = G; /* phase573: refs once */
+    if (ac4_metal_pipearchivehot_local_nocopy(1)) g573.stats.pipearchivehot_local_nocopy++; else g573.stats.pipearchivehot_local_miss++;
+    auto &st526 = g573.stats; /* phase526 */
     if (ac4_metal_shaderhot_local_nocopy(cap != 0))
         st526.shaderhot_local_nocopy++;
     else st526.shaderhot_local_miss++;
     /* phase493: map ref + size + oldest last_use locals;
      * erase of a live iterator drops size by exactly 1. */
-    auto &pipes493 = G.pipelines;
+    auto &pipes493 = g573.pipelines;
     size_t n493 = pipes493.size();
     if (ac4_metal_evictarch_local_nocopy(n493 != 0))
         st526.evictarch_local_nocopy++;
@@ -3077,17 +3083,21 @@ void evict_pipelines_to(size_t cap) {
             if (use493 < oldest_use493) {
                 oldest = it; oldest_use493 = use493; }
         }
-        pipes493.erase(oldest); G.evictions++; n493--;
-        G.pso_plan_valid = false; /* phase384: map entry gone */
+        pipes493.erase(oldest); g573.evictions++; n493--;
+        g573.pso_plan_valid = false; /* phase384: map entry gone */
     }
 }
 void evict_pipelines() {
-    uint32_t cap478 = G.cfg.max_live_pipelines; /*478*/
+    auto &g573 = G; /* phase573: refs once */
+    if (ac4_metal_pipearchivehot_local_nocopy(1)) g573.stats.pipearchivehot_local_nocopy++; else g573.stats.pipearchivehot_local_miss++;
+    uint32_t cap478 = g573.cfg.max_live_pipelines; /*478*/
     evict_pipelines_to(cap478 ? cap478 : 4096);
 }
 void archive_add_render(MTLRenderPipelineDescriptor *d) {
-    auto &st526 = G.stats; /* phase526 */
-    auto arch479 = G.archive; /*479*/
+    auto &g573 = G; /* phase573: refs once */
+    if (ac4_metal_pipearchivehot_local_nocopy(1)) g573.stats.pipearchivehot_local_nocopy++; else g573.stats.pipearchivehot_local_miss++;
+    auto &st526 = g573.stats; /* phase526 */
+    auto arch479 = g573.archive; /*479*/
     if (!arch479) return;
     /* Phase82: 0.79 archive serialize FAILED "expecting 'fragment'
      * stage in pipeline no. 34" -- a depth-only/no-PS descriptor
@@ -3105,34 +3115,38 @@ void archive_add_render(MTLRenderPipelineDescriptor *d) {
         /* Round7: err was ignored and dirty set before the add,
          * so a failed/poisoning add (arch fail19 class) was
          * invisible and serialize retried a poisoned archive. */
-        auto &st493 = G.stats; /* phase493 */
+        auto &st493 = g573.stats; /* phase493 */
         if (err) { st493.arch_add_fail++;
             ac4_bake_log("archive addRender FAILED %s",err.localizedDescription.UTF8String);
             return; }
         st493.arch_add_ok++; /* round10 */
-        G.archive_dirty.store(1); /* phase74: serialize periodically */
+        g573.archive_dirty.store(1); /* phase74: serialize periodically */
     }
 }
 void archive_add_compute(MTLComputePipelineDescriptor *d) {
-    auto &st526 = G.stats; /* phase526 */
-    auto arch479 = G.archive; /*479*/
+    auto &g573 = G; /* phase573: refs once */
+    if (ac4_metal_pipearchivehot_local_nocopy(1)) g573.stats.pipearchivehot_local_nocopy++; else g573.stats.pipearchivehot_local_miss++;
+    auto &st526 = g573.stats; /* phase526 */
+    auto arch479 = g573.archive; /*479*/
     if (!arch479) return;
     if (@available(iOS 14.0, macOS 11.0, *)) {
         NSError *err = nil;
         @try { [arch479 addComputePipelineFunctionsWithDescriptor:d error:&err]; }
         @catch (NSException *e) { ac4_bake_log("archive addCompute exception %s %s",e.name.UTF8String,e.reason.UTF8String); st526.arch_add_fail++; return; }
-        auto &st493 = G.stats; /* phase493 */
+        auto &st493 = g573.stats; /* phase493 */
         if (err) { st493.arch_add_fail++;
             ac4_bake_log("archive addCompute FAILED %s",err.localizedDescription.UTF8String);
             return; }
         st493.arch_add_ok++; /* round10 */
-        G.archive_dirty.store(1);
+        g573.archive_dirty.store(1);
     }
 }
 bool archive_serialize() {
-    auto arch479 = G.archive; /*479 locals*/
-    auto &archive_path493 = G.archive_path; /* phase493 */
-    auto &st493 = G.stats;
+    auto &g573 = G; /* phase573: refs once */
+    if (ac4_metal_pipearchivehot_local_nocopy(1)) g573.stats.pipearchivehot_local_nocopy++; else g573.stats.pipearchivehot_local_miss++;
+    auto arch479 = g573.archive; /*479 locals*/
+    auto &archive_path493 = g573.archive_path; /* phase493 */
+    auto &st493 = g573.stats;
     if (!arch479 || archive_path493.empty()) return false;
     if (@available(iOS 14.0, macOS 11.0, *)) {
         NSFileManager *fm479 = [NSFileManager defaultManager];
@@ -3144,7 +3158,7 @@ bool archive_serialize() {
          * Skip when nothing was added since the last successful
          * serialize and the file exists; dirty clears only on ok
          * (round7 retry semantics kept, now centralised). */
-        if (!G.archive_dirty.load() &&
+        if (!g573.archive_dirty.load() &&
             [fm479 fileExistsAtPath:path]) {
             st493.archive_serialize_skipped++;
             return true;
@@ -3156,7 +3170,7 @@ bool archive_serialize() {
         uint64_t t0 = mono_us_now();
         @try { bool ok=[arch479 serializeToURL:[NSURL fileURLWithPath:path] error:&err];
                st493.archive_serialize_us += mono_us_now() - t0;
-               if(ok){ st493.archive_ok++; G.archive_dirty.store(0);
+               if(ok){ st493.archive_ok++; g573.archive_dirty.store(0);
                    st493.archive_bytes =
                      [fm479 attributesOfItemAtPath:path error:nil].fileSize; }
                else st493.archive_fail++;

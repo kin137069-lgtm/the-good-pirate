@@ -3090,3 +3090,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 572 local (2026-12-29) - HARDER depth/sampler state make+cache remaining hot locals, NO IPA
 - make_depth_state/make_sampler_state/note_sampler_create/cached_depth_state/cached_sampler_state per state create G.* x7 re-walks -> local g572 ref once per fn, no handler/lambda capture, order unchanged, identical verdicts/order, counter statecachehotnc part2g 126->128. No pass removed/merged/skipped, phase229/368-571 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase572_local.md.
+
+## Phase 573 local (2026-12-29) - HARDER shader compile/load + pipeline evict + archive remaining hot locals, NO IPA
+- compile_msl/load_shader_function/evict_pipelines_to/evict_pipelines/archive_add_render/archive_add_compute/archive_serialize per compile/evict/archive G.* x28 re-walks -> local g573 ref once per fn, no handler/lambda capture, order unchanged, identical verdicts/order, counter pipearchivehotnc part2g 128->130. No pass removed/merged/skipped, phase229/368-572 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase573_local.md.
