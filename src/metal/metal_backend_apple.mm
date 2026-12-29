@@ -6430,8 +6430,13 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
               G.stats.sc_empty_skip++; return; }
       } else {
           G.stats.sc19_plan_miss++;
-          ResPtr raster19 = (c.raster_res_h == c.raster)
-              ? c.raster_res : find_res(c.raster);
+          const Res *raster19 = /* phase439 raw */
+              (c.raster_res_h == c.raster)
+              ? c.raster_res.get()
+              : find_res_raw(c.raster);
+          if (ac4_metal_sc19_res_nocopy(raster19 != nullptr))
+              G.stats.sc19_res_nocopy++;
+          else G.stats.sc19_res_miss++;
           bool sc19_skip = false;
           if (raster19 && raster19->raster.scissor &&
               c.nsc) {

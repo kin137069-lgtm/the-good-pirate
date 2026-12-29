@@ -1571,6 +1571,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase438: clear-scan OM Res raw read */
                  uint64_t clr_om_res_nocopy,
                           clr_om_res_miss;
+                 /* phase439: sc19 raster Res raw */
+                 uint64_t sc19_res_nocopy,
+                          sc19_res_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5967,6 +5970,19 @@ static inline int ac4_metal_om_uav_res_nocopy(
  * identical Res identity, null stays null, so
  * clr_complete and the clear key are exact prior. */
 static inline int ac4_metal_clr_om_res_nocopy(
+        int has_res){
+    return has_res != 0; }
+/* phase439: sc19 raster Res raw read, no ResPtr
+ * copy. The phase398 sc19 plan-miss path copied
+ * the raster ResPtr (slot copy on cache match,
+ * find_res copy otherwise) only to read
+ * raster.scissor in-call, draw under g_mu - the
+ * raw contract of phases 419/422/437/438. Slot
+ * match reads c.raster_res.get() in place,
+ * mismatch find_res_raw; identical Res identity,
+ * null stays null, sc19 verdict/plan fill exact
+ * prior, phase398 plan itself untouched. */
+static inline int ac4_metal_sc19_res_nocopy(
         int has_res){
     return has_res != 0; }
 static inline int ac4_metal_pso_gen_hit(
