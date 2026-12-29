@@ -14621,8 +14621,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
     std::string prog_path, index_path;
     uint32_t start = 0, total = 0;
     if (!resident_only && !g564.archive_path.empty()) {
-        prog_path = g564.archive_path + ".wholegame116-progress";
-        index_path = g564.archive_path + ".wholegame116-index";
+        if (ac4_metal_wgpathshot_local_nocopy(1)) st524.wgpathshot_local_nocopy++; else st524.wgpathshot_local_miss++; if (ac4_metal_wgpathshot_maybe(1)) { prog_path.reserve(g564.archive_path.size() + 22); prog_path.append(g564.archive_path); prog_path.append(".wholegame116-progress", 22); index_path.reserve(g564.archive_path.size() + 19); index_path.append(g564.archive_path); index_path.append(".wholegame116-index", 19); } /*774*/
         std::string line = read_file(prog_path); /*621*/
         { size_t nl621 = line.find('\n');
           if (nl621 != std::string::npos) line.resize(nl621); }

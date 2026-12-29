@@ -2352,3 +2352,6 @@ HARDER batch, NO IPA: bake log path reserve+append, counter bakelogpathhot censu
 
 ## Phase 773 local status (2026-12-29)
 HARDER batch, NO IPA: seed keys path reserve+append, counter seedkeyspathhot census. No pass removed/merged/skipped, phase229/368-772 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase773_local.md.
+
+## Phase 774 local status (2026-12-29)
+HARDER batch, NO IPA: wholegame progress/index paths reserve+append, counter wgpathshot census. No pass removed/merged/skipped, phase229/368-773 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase774_local.md.

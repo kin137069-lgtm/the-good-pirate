@@ -3696,3 +3696,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 773 local (2026-12-29) - HARDER seed keys path reserve+append, NO IPA
 - seed load built archive_path + ".keys" via operator+ (temporary plus strlen of suffix); reserve plus append with explicit suffix length 5 writes identical path bytes, identical seed verdicts -> via header verdict. Identical verdicts/order, counter seedkeyspathhot census part2m. No pass removed/merged/skipped, phase229/368-772 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (106), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase773_local.md.
+
+## Phase 774 local (2026-12-29) - HARDER wholegame progress/index paths reserve+append, NO IPA
+- wholegame built archive_path + ".wholegame116-progress" and + ".wholegame116-index" via operator+ (temporaries plus strlen of suffixes); reserve plus append with explicit suffix lengths 22 and 19 writes identical path bytes, identical resume/index verdicts -> via header verdict. Identical verdicts/order, counter wgpathshot census part2m. No pass removed/merged/skipped, phase229/368-773 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (108), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase774_local.md.
