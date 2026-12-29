@@ -1553,6 +1553,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase432: sub-mip owner Res no-copy */
                  uint64_t sub_mip_nocopy,
                           sub_mip_miss;
+                 /* phase433: ctx raw read, no shared_ptr copy */
+                 uint64_t ctx_raw_nocopy,
+                          ctx_raw_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5856,6 +5859,22 @@ static inline int ac4_metal_clear_key_nocopy(
 static inline int ac4_metal_sub_mip_nocopy(
         int has_owner){
     return has_owner != 0; }
+/* phase433: ctx raw read, no shared_ptr copy.
+ * find_ctx returned shared_ptr<Ctx> BY VALUE
+ * (atomic refcount pair) on every D3D call through
+ * apply_and_record (~10k calls/frame scene, its own
+ * round3 comment), although every caller only uses
+ * the Ctx in-call under AC4_LOCK and G.ctxs plus the
+ * single-entry cache hold the shared_ptr for the
+ * whole call (ctxs entries written only by find_ctx
+ * create + alias_context, which clears the cache;
+ * shutdown clears both). Cache hit returns the raw
+ * Ctx* with no copy; miss runs the exact prior map
+ * find/create + cache fill. h=0 keeps the exact
+ * prior cache-clear + dummy-entry path (miss). */
+static inline int ac4_metal_ctx_raw_nocopy(
+        int cache_hit){
+    return cache_hit != 0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

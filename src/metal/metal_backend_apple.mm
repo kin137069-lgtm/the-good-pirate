@@ -1153,24 +1153,32 @@ bool any_clear_for_res(Ac4MetalHandle res) {
         if (ac4_metal_clear_key_res(kv.first) == res) return true;
     return false;
 }
-std::shared_ptr<Ctx> find_ctx(Ac4MetalHandle h) {
-    /* Round3: setters call find_ctx per D3D call (~10k/frame);
-     * single-entry cache, invalidated where ctxs[h] is replaced
-     * (alias_context, shutdown). Same object returned. */
-    static Ac4MetalHandle last_h = 0;
-    static std::shared_ptr<Ctx> last_c;
-    if (!h) { last_h = 0; last_c.reset(); } /* cache-clear path */
-    else if (h == last_h && last_c) return last_c;
+/* Round3: setters call find_ctx per D3D call (~10k/frame);
+ * single-entry cache, invalidated where ctxs[h] is replaced
+ * (alias_context, shutdown). Same object returned.
+ * phase433: raw Ctx* on cache hit, no shared_ptr copy
+ * (see header); miss exact prior map find/create. */
+static Ac4MetalHandle ctx_cache_h = 0;
+static std::shared_ptr<Ctx> ctx_cache_c;
+Ctx *find_ctx_raw(Ac4MetalHandle h) {
+    if (ac4_metal_ctx_raw_nocopy(
+            h && h == ctx_cache_h && ctx_cache_c)) {
+        G.stats.ctx_raw_nocopy++;
+        return ctx_cache_c.get(); }
+    G.stats.ctx_raw_miss++;
+    if (!h) { ctx_cache_h = 0; ctx_cache_c.reset(); }
     auto it = G.ctxs.find(h);
     std::shared_ptr<Ctx> c;
     if (it != G.ctxs.end()) c = it->second;
     else { c = std::make_shared<Ctx>(); G.ctxs[h] = c; }
-    last_h = h; last_c = c; return c;
+    ctx_cache_h = h; ctx_cache_c = c; return c.get();
 }
+std::shared_ptr<Ctx> find_ctx(Ac4MetalHandle h) {
+    find_ctx_raw(h); return ctx_cache_c; }
 void find_ctx_cache_clear() {
     /* alias/shutdown replace map entries; drop cached pair by
      * re-pointing through a sentinel lookup next call. */
-    find_ctx(0);
+    find_ctx_raw(0);
 }
 /* Resolve view/swap/texture handle to texture + MTL format. */
 id<MTLTexture> tex_of(Ac4MetalHandle h, uint32_t *fmt_out = nullptr, ResPtr *owner = nullptr) {
@@ -9107,7 +9115,7 @@ Cmd make_cmd(int type, int stage, uint32_t slot,
     return cmd;
 }
 void apply_and_record(Ac4MetalHandle ctx_h, Cmd cmd) {
-    auto c = find_ctx(ctx_h);
+    Ctx *c = find_ctx_raw(ctx_h); /* phase433 */
     if (c->deferred) {
         replay(*c, cmd, false);
         if (cmd.type == CT_DRAW || cmd.type == CT_DRAW_IDX ||
@@ -9423,7 +9431,7 @@ void ac4_metal_alias_context(Ac4MetalHandle alias, Ac4MetalHandle target) {
     G.ctxs[alias] = find_ctx(target); find_ctx_cache_clear();
 }
 void ac4_metal_ctx_set_deferred(Ac4MetalHandle ctx, int deferred) {
-    AC4_LOCK(); find_ctx(ctx)->deferred = deferred != 0;
+    AC4_LOCK(); find_ctx_raw(ctx)->deferred = deferred != 0;
 }
 /* Phase93 round2: rotate to a segment the GPU is not reading;
  * round1 rotated unconditionally, overwriting slices in
@@ -11224,12 +11232,12 @@ void ac4_metal_ctx_flush(Ac4MetalHandle ctx) {
     AC4_LOCK(); (void)ctx;
     G.stats.flush_calls++; /* round20 */
     commit_cb();
-    auto c = find_ctx(ctx);
+    Ctx *c = find_ctx_raw(ctx); /* phase433 */
     if (!c->deferred) c->log.clear();
 }
 void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list) {
     AC4_LOCK();
-    auto c = find_ctx(ctx);
+    Ctx *c = find_ctx_raw(ctx); /* phase433 */
     G.stats.def_finish++;
     if (!c->deferred) {
         /* Round20: Finish on the immediate context is invalid
@@ -11254,7 +11262,7 @@ void ac4_metal_ctx_execute_command_list_restore(Ac4MetalHandle ctx,
     Ac4MetalHandle list, int restore_state) {
     AC4_LOCK();
     if (restore_state) G.stats.def_restore++;
-    auto c = find_ctx(ctx);
+    Ctx *c = find_ctx_raw(ctx); /* phase433 */
     if (c->deferred) {
         /* Round20: ExecuteCommandList is immediate-only in
          * D3D11; was: replayed with encode=true on the
@@ -11315,7 +11323,7 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
       if (fm & 2) G.stats.map_unknown_flags++;
       if (!ac4_metal_map_type_valid(map_type))
           G.stats.map_invalid_type++;
-      auto mctx = find_ctx(ctx);
+      Ctx *mctx = find_ctx_raw(ctx); /* phase433 */
       if (mctx->deferred) { G.stats.map_deferred++;
           if (!ac4_metal_map_deferred_ok(map_type))
               G.stats.map_deferred_badtype++; }

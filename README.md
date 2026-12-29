@@ -1318,3 +1318,6 @@ Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixe
 
 ## Phase 432 local status (2026-12-29)
 Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): sub-mip owner Res no-copy (sub_mip_slice took owner ResPtr by value per copy/resolve/update/readback decode, last by-value ResPtr param in backend -> const ResPtr&, every caller holds owner local whole call, counter submipnc part2d; tasked 431, parallel 431 landed mid-inspection, renumbered, none swept). No pass removed, phase229/368-431 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.41GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase432_local.md.
+
+## Phase 433 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): ctx raw read (find_ctx shared_ptr<Ctx> copy per D3D call -> raw Ctx* on exact cache hit under AC4_LOCK, miss exact prior map find/create, counter ctxrawnc part2d). No pass removed, phase229/368-432 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.41GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase433_local.md.
