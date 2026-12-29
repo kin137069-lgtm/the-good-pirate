@@ -8642,10 +8642,14 @@ NSUInteger tex_slice_count(id<MTLTexture> t) {
 id<MTLTexture> tex_reinterpret(id<MTLTexture> t, uint32_t fmt) {
     /* Round8: same-format depth copy is legal D3D + Metal blit;
      * it was skipped, leaving stale depth for post/shadow. */
-    if (!t || (uint32_t)t.pixelFormat == fmt) return t;
-    if (is_depth_fmt(fmt) || is_depth_fmt((uint32_t)t.pixelFormat) ||
-        is_astc_fmt(fmt) || is_astc_fmt((uint32_t)t.pixelFormat) ||
-        bpp_for_mtl(fmt) != bpp_for_mtl((uint32_t)t.pixelFormat) ||
+    uint32_t t_fmt458 = t ? (uint32_t)t.pixelFormat : 0;
+    if (ac4_metal_copy_fmt_local_nocopy(t != nil))
+        G.stats.copy_fmt_local_nocopy++;
+    else G.stats.copy_fmt_local_miss++;
+    if (!t || t_fmt458 == fmt) return t; /* phase458 */
+    if (is_depth_fmt(fmt) || is_depth_fmt(t_fmt458) ||
+        is_astc_fmt(fmt) || is_astc_fmt(t_fmt458) ||
+        bpp_for_mtl(fmt) != bpp_for_mtl(t_fmt458) ||
         t.sampleCount > 1)
         return nil;
     id<MTLTexture> v = nil;
@@ -8769,19 +8773,25 @@ void impl_copy_inner(Ac4MetalHandle dst_h, Ac4MetalHandle src_h) {
         note_ring_bind(sb); note_ring_bind(db); /* phase102 */
         [enc copyFromBuffer:sb sourceOffset:0 toBuffer:db destinationOffset:0 size:n];
     } else if (dt && st) {
-        if (is_depth_fmt((uint32_t)dt.pixelFormat)) G.stats.depth_copies++;
+        uint32_t dt_fmt458 = (uint32_t)dt.pixelFormat;
+        if (is_depth_fmt(dt_fmt458)) G.stats.depth_copies++;
         NSUInteger slices = std::min(tex_slice_count(dt),
                                      tex_slice_count(st));
         NSUInteger mips = std::min(dt.mipmapLevelCount,
                                    st.mipmapLevelCount);
+        /* phase458: size/bpp getters once, not per
+         * slice x mip iteration */
+        NSUInteger min_w458 = std::min(st.width, dt.width);
+        NSUInteger min_h458 = std::min(st.height, dt.height);
+        NSUInteger bpp458 = bpp_for_mtl(dt_fmt458);
         for (NSUInteger sl = 0; sl < slices; sl++)
           for (NSUInteger mip = 0; mip < mips; mip++) {
             NSUInteger w = std::max<NSUInteger>(1,
-                std::min(st.width, dt.width) >> mip);
+                min_w458 >> mip);
             NSUInteger h = std::max<NSUInteger>(1,
-                std::min(st.height, dt.height) >> mip);
+                min_h458 >> mip);
             G.stats.copy_bytes += (uint64_t)w * h *
-                bpp_for_mtl((uint32_t)dt.pixelFormat); /* round3 */
+                bpp458; /* round3 */
             [enc copyFromTexture:sv sourceSlice:sl sourceLevel:mip
                     sourceOrigin:MTLOriginMake(0,0,0)
                       sourceSize:MTLSizeMake(w, h, 1)
@@ -8815,12 +8825,14 @@ bool impl_resolve_tex(id<MTLTexture> dt, uint32_t dmip, uint32_t dslice,
         logf_throttled("resolve mip/slice oob skipped",
                        dmip, dslice); /* phase131 */
         return false; }
-    if (dt.pixelFormat != st.pixelFormat) {
+    uint32_t dt_fmt458 = (uint32_t)dt.pixelFormat;
+    uint32_t st_fmt458 = (uint32_t)st.pixelFormat;
+    if (dt_fmt458 != st_fmt458) { /* phase458 */
         logf_throttled("resolve format skipped",
-                       (uint32_t)st.pixelFormat, (uint32_t)dt.pixelFormat);
+                       st_fmt458, dt_fmt458);
         return false;
     }
-    if (is_depth_fmt((uint32_t)st.pixelFormat)) {
+    if (is_depth_fmt(st_fmt458)) {
         /* Round8 depth resolve via depth attachment (was skipped). */
         end_encoders();
         id<MTLCommandBuffer> cb = ensure_cb(); if (!cb) return false;
@@ -8833,7 +8845,7 @@ bool impl_resolve_tex(id<MTLTexture> dt, uint32_t dmip, uint32_t dslice,
         da456.resolveSlice = dslice;
         da456.loadAction = MTLLoadActionLoad;
         da456.storeAction = MTLStoreActionMultisampleResolve;
-        if (is_stencil_fmt((uint32_t)st.pixelFormat)) {
+        if (is_stencil_fmt(st_fmt458)) { /* phase458 */
             sa456.texture = st;
             sa456.loadAction = MTLLoadActionLoad;
             sa456.storeAction = MTLStoreActionStore;

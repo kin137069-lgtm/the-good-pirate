@@ -2736,3 +2736,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 457 local (2026-12-29) - HARDER render_desc locals, NO IPA
 - att.pixelFormat 19x/RT blend chain, rasterSampleCount readback, vd.attributes/layouts subscripts 3-4x, vs.vertexAttributes per generic elem -> locals once, identical descriptor, counter descpropnc part2e 34->36. Tasked 456, parallel 456 landed, renumbered. No pass removed, phase229/368-456 guarded. Host PASS incl 3 asserts, census 2e36, shim 80=baseline, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase457_local.md.
+
+## Phase 458 local (2026-12-29) - HARDER copy/resolve fmt locals, NO IPA
+- tex_reinterpret fmt 4x, copy_inner fmt/size getters per slice x mip, resolve fmt 6x -> locals/hoist once, identical verdicts/extents/bytes, counter copyfmtnc part2e 36->38. No pass removed, phase229/368-457 guarded, zero undos stay undone. Host PASS incl 3 asserts, census 2e38, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase458_local.md.
