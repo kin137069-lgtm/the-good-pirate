@@ -3801,3 +3801,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 808 local (2026-12-29) - HARDER bake log path append, NO IPA
 - bake log path appended bake_dir606 via append(string) (append with explicit data/size writes identical path bytes before the known-length /ac4-bake.log suffix, identical bake-log open verdicts) -> via header verdict. Identical verdicts/order, counter bakelogappendhot census part2n fmt/args exact (100). No pass removed/merged/skipped, phase229/368-807 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (100), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase808_local.md.
+
+## Phase 809 local (2026-12-29) - HARDER keys tmp path append, NO IPA
+- recorded-keys tmp path appended kp via append(string) (append with explicit data/size writes identical path bytes before the known-length .tmp suffix, identical keys dump/rename verdicts) -> via header verdict. Identical verdicts/order, counter keystmpappendhot census part2n fmt/args exact (102). No pass removed/merged/skipped, phase229/368-808 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (102), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase809_local.md.

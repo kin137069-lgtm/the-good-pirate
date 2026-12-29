@@ -5417,5 +5417,10 @@ int main(void){
  assert(ac4_metal_bakelogappendhot_maybe(0)==0);
  assert(ac4_metal_bakelogappendhot_local_nocopy(1)==1);
  assert(ac4_metal_bakelogappendhot_local_nocopy(0)==0);
+ /* phase809: keystmpappendhot exact */
+ assert(ac4_metal_keystmpappendhot_maybe(1)==1);
+ assert(ac4_metal_keystmpappendhot_maybe(0)==0);
+ assert(ac4_metal_keystmpappendhot_local_nocopy(1)==1);
+ assert(ac4_metal_keystmpappendhot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
