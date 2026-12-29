@@ -3510,3 +3510,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 711 local (2026-12-29) - HARDER shader fn-by-fnv find empty-skip, NO IPA
 - ensure-shader-fn and create-shader ran fn_by_fnv find hash lookup per shader even when no function was cached yet (empty find exactly end, compile/record path unchanged) -> empty check first via header verdict at both find sites, identical cached-fn/meta-restore/compile verdicts. Identical verdicts/order, counter fnbyfnvfindhotnc census part2k. No pass removed/merged/skipped, phase229/368-710 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase711_local.md.
+
+## Phase 712 local (2026-12-29) - HARDER blend-state find empty-skip, NO IPA
+- bake render-pipeline creation ran blend_by_state_fnv find hash lookup per baked pipeline even when no blend state was recorded (empty find exactly end, nullptr-blend path unchanged) -> empty check first via header verdict, identical blend/pipeline/bake verdicts. Identical verdicts/order, counter blendfindhotnc census part2k. No pass removed/merged/skipped, phase229/368-711 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase712_local.md.

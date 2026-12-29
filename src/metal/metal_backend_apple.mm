@@ -14298,7 +14298,7 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
                 id<MTLFunction> ps = ps477 ? function_for_fnv(ps477, AC4_STAGE_PS) : nil;
                 ac4_bake_log("bake %u step=render-create vs=%p ps=%p",i+1,(__bridge void*)vs,(__bridge void*)ps);
                 std::lock_guard<std::recursive_mutex> _l(g_mu);
-                auto bit = g570.blend_by_state_fnv.find(state477);
+                if (ac4_metal_blendfindhot_local_nocopy(1)) g570.stats.blendfindhot_local_nocopy++; else g570.stats.blendfindhot_local_miss++; auto bit = ac4_metal_blend_find_maybe(g570.blend_by_state_fnv.empty() ? 1 : 0) ? g570.blend_by_state_fnv.find(state477) : g570.blend_by_state_fnv.end(); /*712*/
                 ok = vs && render_pipeline(k, vs, ps,
                                 bit == g570.blend_by_state_fnv.end() ? nullptr : &bit->second,
                                 1, nullptr, true, true) != nil; /* phase83 bake: archive-only */
