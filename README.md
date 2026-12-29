@@ -2109,3 +2109,6 @@ HARDER batch, NO IPA: clear-dsv insert_or_assign (clearDSV), counter clrdsvinser
 
 ## Phase 692 local status (2026-12-29)
 HARDER batch, NO IPA: blend-state cache insert_or_assign (create_state kind 0), counter blendinserthotnc census. No pass removed/merged/skipped, phase229/368-691 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase692_local.md.
+
+## Phase 693 local status (2026-12-29)
+HARDER batch, NO IPA: store-track try_emplace (store_dc_attach), counter storeemplacehotnc census. No pass removed/merged/skipped, phase229/368-692 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase693_local.md.

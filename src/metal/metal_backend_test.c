@@ -4835,5 +4835,11 @@ int main(void){
  assert(ac4_metal_blend_state_kind_ok(1)==0);
  assert(ac4_metal_blend_state_kind_ok(3)==0);
  assert(ac4_metal_blendinserthot_local_nocopy(1)==1);
+ /* phase693: storeemplacehot exact */
+ assert(ac4_metal_store_track_key_ok(0,0)==0);
+ assert(ac4_metal_store_track_key_ok(4096,0)==1);
+ assert(ac4_metal_store_track_key_ok(4096,1)==1);
+ assert(ac4_metal_store_track_key_ok(4096,2)==0);
+ assert(ac4_metal_storeemplacehot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

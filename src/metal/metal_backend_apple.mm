@@ -4385,7 +4385,7 @@ bool store_dc_attach(id<MTLTexture> t, uint64_t kind,
     if (track482.size() > 4096) track482.clear();
     uint64_t key = (uint64_t)(uintptr_t)t ^
                    (kind * 0x9e3779b97f4a7c15ull);
-    Global::StoreTrack &tr = track482[key];
+    if (ac4_metal_storeemplacehot_local_nocopy(ac4_metal_store_track_key_ok((uint64_t)(uintptr_t)t, kind))) st482.storeemplacehot_local_nocopy++; else st482.storeemplacehot_local_miss++; Global::StoreTrack &tr = track482.try_emplace(key).first->second; /*693*/
     /* phase453: shape properties once (see header) */
     uint32_t t_w453 = (uint32_t)t.width;
     uint32_t t_h453 = (uint32_t)t.height;
