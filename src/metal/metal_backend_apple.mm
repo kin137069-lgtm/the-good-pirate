@@ -14296,7 +14296,8 @@ int ac4_metal_bake_pipelines(const Ac4PipelineKey *keys, uint32_t n,
         if (!ok) { skipped++; ac4_bake_log("bake pipeline %u/%u SKIPPED (bake continues)",i+1,n); }
         done = i + 1;
         ac4_bake_log("bake pipeline %u/%u done ok=%d skipped_total=%u",done,n,ok?1:0,skipped);
-        if (done % 32 == 0 || done == n) {
+        if (ac4_metal_progmodhot_local_nocopy(1)) st524.progmodhot_local_nocopy++; else st524.progmodhot_local_miss++; /*684*/
+        if (ac4_metal_counter_due_pow2(done, 31u) || done == n) { /*684 was done%32*/
             ac4_bake_log("bake archive serialize at %u",done);
             @try { std::lock_guard<std::recursive_mutex> _l(g_mu);
                    archive_serialize(); }
@@ -14496,7 +14497,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
                     }
                 }
                 uint32_t c = ++(*completedp);
-                if (progress && (c % 16 == 0 || c == n))
+                if (progress && (ac4_metal_counter_due_pow2(c, 15u) || c == n)) /*684 was c%16*/
                     progress((float)c / (float)n, ctx);
             }
         });

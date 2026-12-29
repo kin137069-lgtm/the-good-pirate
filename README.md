@@ -2082,3 +2082,6 @@ HARDER batch, NO IPA: ctx cache insert_or_assign, counter ctxinserthotnc census.
 
 ## Phase 683 local status (2026-12-29)
 HARDER batch, NO IPA: command-list insert_or_assign, counter listinserthotnc census. No pass removed/merged/skipped, phase229/368-682 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase683_local.md.
+
+## Phase 684 local status (2026-12-29)
+HARDER batch, NO IPA: progress modulo mask, counter progmodhotnc census. No pass removed/merged/skipped, phase229/368-683 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase684_local.md.

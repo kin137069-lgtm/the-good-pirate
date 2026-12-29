@@ -4788,5 +4788,12 @@ int main(void){
  assert(ac4_metal_def_finish_immediate(1)==0);
  assert(ac4_metal_def_finish_immediate(7)==0);
  assert(ac4_metal_listinserthot_local_nocopy(1)==1);
+ /* phase684: progmodhot exact */
+ assert(ac4_metal_counter_due_pow2(0,31)==1);
+ assert(ac4_metal_counter_due_pow2(32,31)==1);
+ assert(ac4_metal_counter_due_pow2(33,31)==0);
+ assert(ac4_metal_counter_due_pow2(16,15)==1);
+ assert(ac4_metal_counter_due_pow2(17,15)==0);
+ assert(ac4_metal_progmodhot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

@@ -3426,3 +3426,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 683 local (2026-12-29) - HARDER command-list insert_or_assign, NO IPA
 - finish_command_list stored both the immediate-empty list and the deferred log list via lists[list] operator[] (default-construct shared_ptr then move-assign per Finish) -> insert_or_assign at both sites, identical stored list contents/order and deferred reset. Identical verdicts/order, counter listinserthotnc census part2j 134->136. No pass removed/merged/skipped, phase229/368-682 guarded, zero undos stay undone. Host PASS incl 4 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase683_local.md.
+
+## Phase 684 local (2026-12-29) - HARDER progress modulo mask, NO IPA
+- bake archive-serialize cadence ran done%32 division per pipeline and shader-build progress ran c%16 division per completion -> power-of-two mask verdict (done&31, c&15), identical cadence/progress/serialize points. Identical verdicts/order, counter progmodhotnc census part2j 136->138. No pass removed/merged/skipped, phase229/368-683 guarded, zero undos stay undone. Host PASS incl 6 asserts, census part2j fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase684_local.md.
