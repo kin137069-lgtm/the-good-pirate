@@ -2487,3 +2487,6 @@ HARDER batch, NO IPA: depth find, counter depthfindhot census. No pass removed/m
 
 ## Phase 818 local status (2026-12-29)
 HARDER batch, NO IPA: comparison sampler find, counter cmpfindhot census. No pass removed/merged/skipped, phase229/368-817 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase818_local.md.
+
+## Phase 819 local status (2026-12-29)
+HARDER batch, NO IPA: texture3d find, counter tex3dfindhot census. No pass removed/merged/skipped, phase229/368-818 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase819_local.md.

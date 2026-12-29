@@ -3016,8 +3016,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                 if (slot >= 0 && slot < 16)
                     r->cmp_sampler_slots.emplace_back(slot); /*776*/
             }
-            for (size_t pos = 0; (pos = src.find("texture3d",pos,9)) !=
-                     std::string::npos; pos += 9) {
+            if (ac4_metal_tex3dfindhot_local_nocopy(1)) g573.stats.tex3dfindhot_local_nocopy++; else g573.stats.tex3dfindhot_local_miss++; for (size_t pos = 0; (pos = ac4_metal_tex3dfindhot_maybe(1) ? ac4_metal_find_within_n(srcp643, srcn643, pos, "texture3d", 9, srcn643) : src.find("texture3d",pos,9)) != std::string::npos; pos += 9) { /*819*/
                 size_t a = ac4_metal_find_within_n(srcp643, srcn643, pos, "[[texture(", 10, 64); /*599*/
                 if (a == std::string::npos) continue;
                 int slot = ac4_metal_parse_slot_num(srcp643 + a + 10); /*615*/
