@@ -1547,6 +1547,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase430: ensure-fn Res no-copy */
                  uint64_t ensure_fn_nocopy,
                           ensure_fn_miss;
+                 /* phase431: clear-key Res raw read */
+                 uint64_t clear_key_nocopy,
+                          clear_key_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5815,6 +5818,22 @@ static inline int ac4_metal_res_raw_nocopy(
  * mutation and compile behaviour. Null Res still
  * returns false exact prior (counted miss). */
 static inline int ac4_metal_ensure_fn_nocopy(
+        int has_res){
+    return has_res != 0; }
+/* phase431: clear-key Res raw read.
+ * res_key/clear_key_of copied the ResPtr out of
+ * G.res (shared_ptr atomic refcount pair) on every
+ * call -- per pass attach (eff RT/DSV clear lookup),
+ * per guest clear, and per handle in the hazard
+ * clear scans -- only to read kind/resource/view
+ * subset fields, and eff_has_pending_clear copied
+ * per RTV/DSV on its plan miss. All callers run
+ * under g_mu (same lock phase429 raw reads rely
+ * on; G.res mutated only under it) and read the
+ * fields in-call only, so find_res_raw gives the
+ * identical Res/key with no copy. Null Res keeps
+ * the exact prior handle-as-key result (miss). */
+static inline int ac4_metal_clear_key_nocopy(
         int has_res){
     return has_res != 0; }
 static inline int ac4_metal_pso_gen_hit(

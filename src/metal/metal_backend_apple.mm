@@ -1109,7 +1109,10 @@ const ResPtr &stage_res_of(Ctx &c, int stage) { /* phase425 */
  * RTV/SRV/UAV are distinct view handles over one resource, so
  * exact-handle keying missed alias reads and rebinds. */
 Ac4MetalHandle res_key(Ac4MetalHandle h) {
-    ResPtr r = find_res(h);
+    /* phase431: raw read, no ResPtr copy (see header) */
+    Res *r = find_res_raw(h);
+    if (ac4_metal_clear_key_nocopy(r != nullptr))
+        G.stats.clear_key_nocopy++; else G.stats.clear_key_miss++;
     return (r && r->kind == RK_VIEW && r->resource) ? r->resource : h;
 }
 /* Phase371: same key from the phase366/368 cached
@@ -1127,7 +1130,7 @@ Ac4MetalHandle cached_res_key(Ac4MetalHandle cached_h,
  * phase397: key derived from the caller's single
  * find_res result; clear_key_of was find_res +
  * res_key(h) re-find, identical key by construction. */
-uint64_t clear_key_of_res(Ac4MetalHandle h, const ResPtr &r) {
+uint64_t clear_key_of_res(Ac4MetalHandle h, const Res *r) { /* phase431 */
     uint32_t mip0=0, levels=0, slice0=0, slices=1;
     if (r && r->kind == RK_VIEW)
         ac4_metal_view_subset(r->view_kind, r->vdesc.dimension,
@@ -1138,7 +1141,10 @@ uint64_t clear_key_of_res(Ac4MetalHandle h, const ResPtr &r) {
     return ac4_metal_clear_key(res, mip0, slice0);
 }
 uint64_t clear_key_of(Ac4MetalHandle h) {
-    return clear_key_of_res(h, find_res(h));
+    Res *r = find_res_raw(h); /* phase431 raw */
+    if (ac4_metal_clear_key_nocopy(r != nullptr))
+        G.stats.clear_key_nocopy++; else G.stats.clear_key_miss++;
+    return clear_key_of_res(h, r);
 }
 bool any_clear_for_res(Ac4MetalHandle res) {
     for (auto &kv : G.clear_rtv)
@@ -3256,14 +3262,14 @@ bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
     bool hit = false, complete = true;
     for (uint32_t i = 0; i < e.nrtv && i < 8; i++)
         if (e.rtv[i]) {
-            ResPtr r = find_res(e.rtv[i]);
+            Res *r = find_res_raw(e.rtv[i]); /* phase431 */
             if (!r) complete = false;
             if (G.clear_rtv.count(
                     clear_key_of_res(e.rtv[i], r)))
                 hit = true;
         }
     if (e.dsv) {
-        ResPtr r = find_res(e.dsv);
+        Res *r = find_res_raw(e.dsv); /* phase431 */
         if (!r) complete = false;
         if (G.clear_dsv.count(clear_key_of_res(e.dsv, r)))
             hit = true;

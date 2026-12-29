@@ -3495,5 +3495,10 @@ int main(void){
  assert(ac4_metal_ensure_fn_nocopy(1)==1);
  assert(ac4_metal_ensure_fn_nocopy(0)==0);
  assert(ac4_metal_ensure_fn_nocopy(2)==1);
+ /* phase431: clear-key raw read exact
+  * (non-null Res read raw, null = miss/handle key) */
+ assert(ac4_metal_clear_key_nocopy(1)==1);
+ assert(ac4_metal_clear_key_nocopy(0)==0);
+ assert(ac4_metal_clear_key_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
