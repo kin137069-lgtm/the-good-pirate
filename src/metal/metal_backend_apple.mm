@@ -1704,6 +1704,10 @@ void recover_queue_if_poisoned() {
     }
 }
 id<MTLCommandBuffer> ensure_cb() {
+    auto &st511 = G.stats; /* phase511 */
+    if (ac4_metal_ensurecbhot_local_nocopy(G.cb != nil || G.queue != nil))
+        st511.ensurecbhot_local_nocopy++;
+    else st511.ensurecbhot_local_miss++;
     /* Phase 68: log-not-abort sweep. Draw/dispatch encode were
      * guarded (phase63/67); encoder/command-buffer creation,
      * blit/copy/update encode, present and commit were not, so a
@@ -1718,20 +1722,20 @@ id<MTLCommandBuffer> ensure_cb() {
     id<MTLCommandQueue> queue470 = G.queue;
     if (ac4_metal_ensure_local_nocopy(
             cb470 != nil || queue470 != nil))
-        G.stats.ensure_local_nocopy++;
-    else G.stats.ensure_local_miss++;
+        st511.ensure_local_nocopy++;
+    else st511.ensure_local_miss++;
     if (!cb470 && queue470) {
         /* Phase93 composition snapshot for slow-CB log. */
-        G.cb_snap_passes = G.stats.render_passes;
-        G.cb_snap_draws = G.stats.draws + G.stats.draw_indexed;
-        G.cb_snap_indices = G.stats.indices_total;
-        G.cb_snap_dispatch = G.stats.dispatches;
-        G.cb_snap_copy = G.stats.copy_bytes;
-        G.cb_snap_attach = G.stats.attach_bytes;
-        G.cb_snap_binds = G.stats.bind_api_calls;
-        G.cb_snap_maps = G.stats.maps; /* phase231 */
-        G.cb_snap_ring = G.stats.ring_alloc_bytes;
-        G.cb_snap_passpix = G.stats.pass_pixels;
+        G.cb_snap_passes = st511.render_passes;
+        G.cb_snap_draws = st511.draws + st511.draw_indexed;
+        G.cb_snap_indices = st511.indices_total;
+        G.cb_snap_dispatch = st511.dispatches;
+        G.cb_snap_copy = st511.copy_bytes;
+        G.cb_snap_attach = st511.attach_bytes;
+        G.cb_snap_binds = st511.bind_api_calls;
+        G.cb_snap_maps = st511.maps; /* phase231 */
+        G.cb_snap_ring = st511.ring_alloc_bytes;
+        G.cb_snap_passpix = st511.pass_pixels;
         G.op_n = 0; /* 0.97 op ring per CB segment */
         @try { cb470 = [queue470 commandBuffer];
                G.cb = cb470; }
