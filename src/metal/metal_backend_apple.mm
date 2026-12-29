@@ -842,6 +842,10 @@ struct Global {
      * insert/erase; clr_scan_* caches a no-hit draw
      * scan (see header). */
     uint64_t clear_gen = 1;
+    /* phase529: any-clear verdict cache (see header). */
+    struct AnyClrEnt { Ac4MetalHandle res = 0;
+        uint64_t gen = 0; bool valid = false, value = false; };
+    AnyClrEnt anyclr_cache[128];
     bool clr_scan_valid = false;
     uint64_t clr_scan_ctx_uid = 0, clr_scan_input_gen = 0;
     uint64_t clr_scan_clear_gen = 0, clr_scan_res_gen = 0;
@@ -1189,11 +1193,24 @@ const Global::ClrKeyEnt &clr_key_entry449(
     return e;
 }
 bool any_clear_for_res(Ac4MetalHandle res) {
+    /* phase529: cached verdict, miss exact prior scan. */
+    auto &e529 = G.anyclr_cache[
+        ac4_metal_anyclr_cache_slot(res)];
+    if (ac4_metal_anyclr_cache_hit(e529.valid,
+            e529.res == res, e529.gen == G.clear_gen)) {
+        G.stats.anyclr_cache_nocopy++;
+        return e529.value; }
+    G.stats.anyclr_cache_miss++;
+    bool hit529 = false;
     for (auto &kv : G.clear_rtv)
-        if (ac4_metal_clear_key_res(kv.first) == res) return true;
-    for (auto &kv : G.clear_dsv)
-        if (ac4_metal_clear_key_res(kv.first) == res) return true;
-    return false;
+        if (ac4_metal_clear_key_res(kv.first) == res) {
+            hit529 = true; break; }
+    if (!hit529) for (auto &kv : G.clear_dsv)
+        if (ac4_metal_clear_key_res(kv.first) == res) {
+            hit529 = true; break; }
+    e529.res = res; e529.gen = G.clear_gen;
+    e529.value = hit529; e529.valid = true;
+    return hit529;
 }
 /* Round3: setters call find_ctx per D3D call (~10k/frame);
  * single-entry cache, invalidated where ctxs[h] is replaced
@@ -3767,15 +3784,17 @@ bool eff_has_pending_clear(const EffRT &e) { /* 0.95 */
         if (e.rtv[i]) {
             Res *r = find_res_raw(e.rtv[i]); /* phase431 */
             if (!r) complete = false;
-            if (G.clear_rtv.count(
+            /* phase529: empty map count is exactly 0. */
+            if (!G.clear_rtv.empty() && G.clear_rtv.count(
                     clear_key_of_res(e.rtv[i], r)))
                 hit = true;
         }
     if (e.dsv) {
         Res *r = find_res_raw(e.dsv); /* phase431 */
         if (!r) complete = false;
-        if (G.clear_dsv.count(clear_key_of_res(e.dsv, r)))
-            hit = true;
+        if (!G.clear_dsv.empty() &&
+            G.clear_dsv.count(clear_key_of_res(e.dsv, r)))
+            hit = true; /* phase529 empty=0 */
     }
     if (complete) {
         for (int i = 0; i < 8; i++)

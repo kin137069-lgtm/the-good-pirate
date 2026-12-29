@@ -3931,5 +3931,14 @@ int main(void){
  assert(ac4_metal_updwalkhot_local_nocopy(1)==1);
  assert(ac4_metal_updwalkhot_local_nocopy(0)==0);
  assert(ac4_metal_updwalkhot_local_nocopy(2)==1);
+ /* phase529: anyclr cache hit/slot exact */
+ assert(ac4_metal_anyclr_cache_hit(1,1,1)==1);
+ assert(ac4_metal_anyclr_cache_hit(0,1,1)==0);
+ assert(ac4_metal_anyclr_cache_hit(1,0,1)==0);
+ assert(ac4_metal_anyclr_cache_hit(1,1,0)==0);
+ assert(ac4_metal_anyclr_cache_slot(0)<128);
+ assert(ac4_metal_anyclr_cache_slot(0xdeadbeefu)==
+        ac4_metal_anyclr_cache_slot(0xdeadbeefu));
+ assert(ac4_metal_anyclr_cache_slot(0xffffffffu)<128);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

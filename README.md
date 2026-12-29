@@ -1608,3 +1608,6 @@ HARDER batch, NO IPA: ctx draw/setter/flush + create-tex/shader hot locals, coun
 
 ## Phase 528 local status (2026-12-29)
 HARDER batch, NO IPA: upd/tex-buf/buf-len walk + encode-timer hot locals, counter updwalkhotnc part2f. No pass removed/merged/skipped, phase229/368-527 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase528_local.md.
+
+## Phase 529 local status (2026-12-29)
+HARDER batch, NO IPA: any-clear verdict cache + eff empty-count skip, counter anyclrnc part2f. No pass removed/merged/skipped, phase229/368-528 guarded, host PASS, storage ~93.78GB/100GB, phone unproven. See build/boot/phase529_local.md.

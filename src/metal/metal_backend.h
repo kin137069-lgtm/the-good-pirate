@@ -1844,6 +1844,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase528: updwalkhot locals */
                                                               uint64_t updwalkhot_local_nocopy,
                                                                        updwalkhot_local_miss;
+                                                              /* phase529: anyclr cache */
+                                                              uint64_t anyclr_cache_nocopy,
+                                                                       anyclr_cache_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6976,6 +6979,19 @@ static inline int ac4_metal_ctxhot_local_nocopy(
 static inline int ac4_metal_updwalkhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
+/* phase529 HARDER any-clear verdict cache: any_clear_for_res
+ * linearly scanned BOTH pending-clear maps per bound slot
+ * (draw scan up to 192 slots, dispatch + flush twins), same
+ * res repeated across slots/draws. clear_gen bumps at EVERY
+ * clear-map insert/erase (phase390 audit), so (res,clear_gen)
+ * proves the identical verdict; direct-mapped 128 entries,
+ * miss runs the exact prior double scan and refills. */
+static inline int ac4_metal_anyclr_cache_hit(
+        int valid,int res_same,int gen_same){
+    return valid&&res_same&&gen_same; }
+static inline unsigned ac4_metal_anyclr_cache_slot(
+        uint32_t res){
+    return (unsigned)(((uint64_t)res*2654435761ull)>>57)&127u; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

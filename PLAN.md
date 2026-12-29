@@ -2952,3 +2952,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 528 local (2026-12-29) - HARDER upd/tex-buf/buf-len walk + encode-timer hot locals, NO IPA
 - upd/tex-buf/buf-len walk + encode-timer hot locals G.stats x8 re-walks -> st528 ref once per fn, no handler capture, identical verdicts/order, counter updwalkhotnc part2f 108->110. No pass removed/merged/skipped, phase229/368-527 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase528_local.md.
+
+## Phase 529 local (2026-12-29) - HARDER any-clear verdict cache + eff empty-count skip, NO IPA
+- any_clear_for_res linear double-map scan per bound slot (draw up to 192, dispatch/flush twins) -> 128-entry (res,clear_gen)-keyed verdict cache, miss exact prior scan; eff_has_pending_clear empty-map count skip (exactly 0). Identical verdicts/order, counter anyclrnc part2f 110->112. No pass removed/merged/skipped, phase229/368-528 guarded, zero undos stay undone. Host PASS incl 7 asserts, census part2f fmt/args exact 112, storage ~93.78GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase529_local.md.
