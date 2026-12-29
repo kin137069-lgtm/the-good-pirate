@@ -3009,3 +3009,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 547 local (2026-12-29) - HARDER present dirty/inflight/rec/frame hot locals, NO IPA
 - ac4_metal_present_ex present_dirty/inflight/rec_keys/frame/swap415/archive G.* x33 re-walks per present -> local refs once, completion handler lines excluded (keep G.* exact, no outer capture); also fixes phase546 split double-paren on part2g last arg ()); -> );). Identical verdicts/order, counter presdirtyhotnc part2g 72->74. No pass removed/merged/skipped, phase229/368-546 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase547_local.md.
+
+## Phase 548 local (2026-12-29) - HARDER ring-alloc + bc-reset hot locals, NO IPA
+- alloc_ring_slice ring/ovf + bc_reset_if_needed bc-cache G.* x54 re-walks -> local ref once per fn, no handler in scope. Identical verdicts/order, counter ringalloc2hotnc part2g 74->76. No pass removed/merged/skipped, phase229/368-547 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2g fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase548_local.md.

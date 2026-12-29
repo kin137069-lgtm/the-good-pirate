@@ -4012,5 +4012,9 @@ int main(void){
  assert(ac4_metal_presdirtyhot_local_nocopy(1)==1);
  assert(ac4_metal_presdirtyhot_local_nocopy(0)==0);
  assert(ac4_metal_presdirtyhot_local_nocopy(2)==1);
+ /* phase548: ringalloc2hot locals exact */
+ assert(ac4_metal_ringalloc2hot_local_nocopy(1)==1);
+ assert(ac4_metal_ringalloc2hot_local_nocopy(0)==0);
+ assert(ac4_metal_ringalloc2hot_local_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

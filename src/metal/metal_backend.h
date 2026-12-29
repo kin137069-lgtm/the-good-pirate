@@ -1898,6 +1898,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase547: presdirtyhot locals */
                                                               uint64_t presdirtyhot_local_nocopy,
                                                                        presdirtyhot_local_miss;
+                                                              /* phase548: ringalloc2hot locals */
+                                                              uint64_t ringalloc2hot_local_nocopy,
+                                                                       ringalloc2hot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7130,6 +7133,11 @@ static inline int ac4_metal_census2f_split_needed(
 /* phase547 HARDER present dirty/inflight/rec/frame hot locals: G.* x33 re-walks -> local refs once per fn.
  * Locals once, identical verdicts/bytes/order. */
 static inline int ac4_metal_presdirtyhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase548 HARDER ring-alloc + bc-reset hot locals: G.* re-walks -> local ref once per fn.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_ringalloc2hot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

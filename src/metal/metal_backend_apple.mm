@@ -4494,33 +4494,34 @@ id<MTLBuffer> cb_latest(const CbBind &b, NSUInteger *off_out) {
 }
 /* Phase 72 cached encoder binds (see Global bc_*). */
 void bc_reset_if_needed() {
-    if (G.bc_valid) return;
+    auto &g548 = G; /* phase548 HARDER hot local */
+    if (g548.bc_valid) return;
     /* phase492: array bases once per reset. */
-    auto *vbuf492 = G.bc_vbuf; auto *fbuf492 = G.bc_fbuf;
-    auto *vbuf_off492 = G.bc_vbuf_off;
-    auto *fbuf_off492 = G.bc_fbuf_off;
-    auto *vtex492 = G.bc_vtex; auto *ftex492 = G.bc_ftex;
-    auto *vsamp492 = G.bc_vsamp; auto *fsamp492 = G.bc_fsamp;
+    auto *vbuf492 = g548.bc_vbuf; auto *fbuf492 = g548.bc_fbuf;
+    auto *vbuf_off492 = g548.bc_vbuf_off;
+    auto *fbuf_off492 = g548.bc_fbuf_off;
+    auto *vtex492 = g548.bc_vtex; auto *ftex492 = g548.bc_ftex;
+    auto *vsamp492 = g548.bc_vsamp; auto *fsamp492 = g548.bc_fsamp;
     for (int i = 0; i < 31; i++) {
         vbuf492[i] = nil; fbuf492[i] = nil;
         vbuf_off492[i] = fbuf_off492[i] = ~(NSUInteger)0;
         vtex492[i] = nil; ftex492[i] = nil;
     }
     for (int i = 0; i < 16; i++) vsamp492[i] = fsamp492[i] = nil;
-    G.bc_pso = nil; G.bc_depth = nil; G.bc_stencil_ref = 0xffffffffu;
-    G.bc_sample_mask_valid = false; /* round13 */
-    G.bc_cull = G.bc_winding = G.bc_fill = -1;
-    G.bc_lens_valid[0] = G.bc_lens_valid[1] = false; /* round3 */
-    G.bc_dbias = G.bc_slope = G.bc_dclamp = 1e30f;
+    g548.bc_pso = nil; g548.bc_depth = nil; g548.bc_stencil_ref = 0xffffffffu;
+    g548.bc_sample_mask_valid = false; /* round13 */
+    g548.bc_cull = g548.bc_winding = g548.bc_fill = -1;
+    g548.bc_lens_valid[0] = g548.bc_lens_valid[1] = false; /* round3 */
+    g548.bc_dbias = g548.bc_slope = g548.bc_dclamp = 1e30f;
     /* memcpy, not fill loops: clang patternizes those to
      * memset_pattern16, a new TBD import (phase85 lesson). */
     { static const float nb[4] = {1e30f,1e30f,1e30f,1e30f};
       static const int64_t ns[4] = {-1,-1,-1,-1};
       static const double nv[6] = {1e30,1e30,1e30,1e30,1e30,1e30};
-      memcpy(G.bc_blend, nb, sizeof nb);
-      memcpy(G.bc_sc, ns, sizeof ns);
-      memcpy(G.bc_vp, nv, sizeof nv); }
-    G.bc_valid = true;
+      memcpy(g548.bc_blend, nb, sizeof nb);
+      memcpy(g548.bc_sc, ns, sizeof ns);
+      memcpy(g548.bc_vp, nv, sizeof nv); }
+    g548.bc_valid = true;
 }
 /* Phase102: mark a ring segment read by the live CB (see
  * ac4_metal_ring_touch_mask). Three pointer compares; the
@@ -9871,43 +9872,47 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
 bool alloc_ring_slice(uint32_t bytes, id<MTLBuffer> *out_buf,
                       uint32_t *out_off, uint32_t *out_seg,
                       bool *out_is_seg) {
-    auto &st484 = G.stats; /*484*/
-    if (!G.ring[G.ring_seg]) return false;
+    auto &g548 = G; /* phase548 HARDER hot local */
+    if (ac4_metal_ringalloc2hot_local_nocopy(1))
+        g548.stats.ringalloc2hot_local_nocopy++;
+    else g548.stats.ringalloc2hot_local_miss++;
+    auto &st484 = g548.stats; /*484*/
+    if (!g548.ring[g548.ring_seg]) return false;
     uint32_t aligned = ac4_metal_ring_align(bytes);
     uint32_t need484 = aligned + 65536; /*485 fix 484 self-init*/
     if (ac4_metal_ringalloc_local_nocopy(aligned != 0))
         st484.ringalloc_local_nocopy++;
     else st484.ringalloc_local_miss++;
-    uint64_t csn484 = G.commit_seq_next;
+    uint64_t csn484 = g548.commit_seq_next;
     if (ac4_metal_ringupd_local_nocopy(need484 != 0))
         st484.ringupd_local_nocopy++;
     else st484.ringupd_local_miss++;
-    if (G.ring_cursor + need484 > G.ring_seg_bytes) { /* 0.96 end guard */
+    if (g548.ring_cursor + need484 > g548.ring_seg_bytes) { /* 0.96 end guard */
         uint32_t mask = 0;
         for (int i = 0; i < 3; i++)
-            if (G.ring_inflight[i].load() > 0) mask |= (1u << i);
-        int pick = ac4_metal_ring_pick_seg((int)G.ring_seg, mask);
-        if (pick != (int)G.ring_seg) {
-            G.ring_seg = (uint32_t)pick; G.ring_cursor = 0;
+            if (g548.ring_inflight[i].load() > 0) mask |= (1u << i);
+        int pick = ac4_metal_ring_pick_seg((int)g548.ring_seg, mask);
+        if (pick != (int)g548.ring_seg) {
+            g548.ring_seg = (uint32_t)pick; g548.ring_cursor = 0;
             st484.ring_seg_switches++;
         }
     }
-    if (G.ring_cursor + need484 <= G.ring_seg_bytes) { /* 0.96: shader struct/VB fetch may read past guest size (D3D OOB=0); backing stores have +64KB pad, ring slices had none -> segment-end page fault */
+    if (g548.ring_cursor + need484 <= g548.ring_seg_bytes) { /* 0.96: shader struct/VB fetch may read past guest size (D3D OOB=0); backing stores have +64KB pad, ring slices had none -> segment-end page fault */
         *out_off = G.ring_cursor; G.ring_cursor += aligned;
-        G.ring_touched_mask |= (1u << G.ring_seg);
+        g548.ring_touched_mask |= (1u << g548.ring_seg);
         *out_buf = G.ring[G.ring_seg];
         *out_seg = G.ring_seg; *out_is_seg = true;
         st484.ring_alloc_bytes += aligned;
         return true;
     }
     st484.ring_full_maps++; /* phase93 */
-    uint64_t done = G.cb_done_upto.load();
+    uint64_t done = g548.cb_done_upto.load();
     Global::OvfChunk *chunk = nullptr;
-    for (auto &ch : G.ovf_chunks) {
+    for (auto &ch : g548.ovf_chunks) {
         if (ch.gen == csn484 &&
             ch.cursor + need484 <= ch.cap) { chunk = &ch; break; } /* 0.96 */
     }
-    if (!chunk) for (auto &ch : G.ovf_chunks) {
+    if (!chunk) for (auto &ch : g548.ovf_chunks) {
         if (ch.gen < csn484 && ch.gen <= done &&
             st484.presents >= ch.last_present + 3 &&
             need484 <= ch.cap) { /* 0.96 */
@@ -9917,18 +9922,18 @@ bool alloc_ring_slice(uint32_t bytes, id<MTLBuffer> *out_buf,
     }
     /* 0.92: overflow cap 32->64MB (0.91 ring-full x620000
      * backing maps; see AC4Settings cbRingMB). */
-    if (!chunk && G.ovf_live_bytes < (64ull << 20)) {
+    if (!chunk && g548.ovf_live_bytes < (64ull << 20)) {
         uint32_t cap = std::max(2u << 20, need484); /* 0.96 */
-        id<MTLBuffer> nb = [G.device newBufferWithLength:cap
+        id<MTLBuffer> nb = [g548.device newBufferWithLength:cap
             options:MTLResourceStorageModeShared |
                     MTLResourceHazardTrackingModeUntracked]; /* phase114 */
         if (nb) {
             Global::OvfChunk ch; ch.buf = nb; ch.cap = cap;
             ch.gen = csn484;
-            G.ovf_chunks.push_back(ch);
-            G.ovf_membership_gen++; /* phase377 */
-            G.ovf_live_bytes += cap;
-            chunk = &G.ovf_chunks.back();
+            g548.ovf_chunks.push_back(ch);
+            g548.ovf_membership_gen++; /* phase377 */
+            g548.ovf_live_bytes += cap;
+            chunk = &g548.ovf_chunks.back();
         }
     }
     if (chunk && chunk->cursor + need484 <= chunk->cap) { /* 0.96 */
