@@ -2083,6 +2083,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase605: recipebulkhot locals */
                                                               uint64_t recipebulkhot_local_nocopy,
                                                                        recipebulkhot_local_miss;
+                                                              /* phase606: bakeloghot locals */
+                                                              uint64_t bakeloghot_local_nocopy,
+                                                                       bakeloghot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7694,6 +7697,10 @@ static inline size_t ac4_metal_record_count(
     return rec_size ? bytes / rec_size : 0; }
 /* phase605 HARDER recipe files bulk read: identical verdicts/bytes/order. */
 static inline int ac4_metal_recipebulkhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase606 HARDER bake-log cached append handle: identical verdicts/bytes/order. */
+static inline int ac4_metal_bakeloghot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(

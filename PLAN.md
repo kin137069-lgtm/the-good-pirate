@@ -3189,3 +3189,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 605 local (2026-12-29) - HARDER recipe files bulk read, NO IPA
 - prebuild_recipes read seed, .keys and the main recipes file one record per fread (1000B/record, ~2.3MB) -> bulk read each file once and walk records in memory, same order/caps/magic/version split, partial tail ignored, fopen-failure return kept for main file. Identical verdicts/order, counter recipebulkhotnc part2h 122->124. No pass removed/merged/skipped, phase229/368-604 guarded, zero undos stay undone. Host PASS incl asserts, census part2h fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase605_local.md.
+
+## Phase 606 local (2026-12-29) - HARDER bake-log cached append handle, NO IPA
+- ac4_bake_log did fopen+fclose plus a path-string alloc per line (bake pipelines log ~6 lines each, whole-game/shader batches too) -> cached append FILE* under the same mutex, reopen only on AC4_LOG_DIR change/open failure, fflush+fsync per line kept. Identical log bytes/order, counter bakeloghotnc part2h 124->126. No pass removed/merged/skipped, phase229/368-605 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2h fmt/args exact, storage ~93.82GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase606_local.md.

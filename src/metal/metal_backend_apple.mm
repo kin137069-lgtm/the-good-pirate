@@ -2792,10 +2792,25 @@ const char *stage_name(int stage) {
 void ac4_bake_log(const char *fmt,...){
     static std::mutex bake_mu; std::lock_guard<std::mutex> _bl(bake_mu);
     const char *dir=getenv("AC4_LOG_DIR"); if(!dir)return;
-    std::string p=std::string(dir)+"/ac4-bake.log";
-    FILE *f=fopen(p.c_str(),"a"); if(!f)return;
-    va_list ap;va_start(ap,fmt);vfprintf(f,fmt,ap);va_end(ap);
-    fputc('\n',f);fflush(f);fsync(fileno(f));fclose(f);}
+    /* phase606: cached append handle (was fopen+fclose and a
+     * path-string alloc per line; bake pipelines log ~6 lines
+     * each). Same mutex, same bytes/order, fflush+fsync per
+     * line kept; reopen only when AC4_LOG_DIR changes or the
+     * open fails (retried next line, as before). Launch trim
+     * runs before the first bake line; append mode writes at
+     * current EOF. */
+    static FILE *bake_f606 = nullptr;
+    static std::string bake_dir606;
+    bool cached606 = bake_f606 && bake_dir606 == dir;
+    if (ac4_metal_bakeloghot_local_nocopy(cached606)) G.stats.bakeloghot_local_nocopy++; else G.stats.bakeloghot_local_miss++; /*606*/
+    if (!cached606) {
+        if (bake_f606) { fclose(bake_f606); bake_f606 = nullptr; }
+        bake_dir606 = dir;
+        bake_f606 = fopen((bake_dir606 + "/ac4-bake.log").c_str(), "a");
+        if (!bake_f606) { bake_dir606.clear(); return; }
+    }
+    va_list ap;va_start(ap,fmt);vfprintf(bake_f606,fmt,ap);va_end(ap);
+    fputc('\n',bake_f606);fflush(bake_f606);fsync(fileno(bake_f606));}
 std::string read_file(const std::string &path) {
     /* phase594: sized single read; ostringstream<<rdbuf streamed
      * every MSL source (14194 first-launch) through streambuf
