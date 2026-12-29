@@ -3900,3 +3900,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 841 local (2026-12-29) - HARDER placeholder assign, NO IPA
 - placeholder meta store used insert_or_assign per shader (operator[] assignment stores the identical placeholder flag under the identical fnv key, identical fn_is_placeholder verdicts) -> via header verdict. Identical verdicts/order, counter placeassignhot census part2n fmt/args exact (166). No pass removed/merged/skipped, phase229/368-840 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (166), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase841_local.md.
+
+## Phase 842 local (2026-12-29) - HARDER class assign, NO IPA
+- class meta store used insert_or_assign per shader (operator[] assignment stores the identical class_flags|color_outputs<<8 value under the identical fnv key, identical class_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter classassignhot census part2n fmt/args exact (168). No pass removed/merged/skipped, phase229/368-841 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (168), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase842_local.md.

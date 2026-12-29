@@ -3117,8 +3117,7 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
         std::array<uint32_t,4>{rp491->slot_buf_mask,
         rp491->slot_tex_mask, rp491->slot_samp_mask,
         rp491->slots_parsed ? 1u : 0u}); /* phase93 */
-    g554.class_by_fnv.insert_or_assign(fnv, rp491->class_flags |
-        (rp491->color_outputs << 8)); /* round16 */
+    if (ac4_metal_classassignhot_local_nocopy(1)) st526.classassignhot_local_nocopy++; else st526.classassignhot_local_miss++; if (ac4_metal_classassignhot_maybe(1)) g554.class_by_fnv[fnv] = rp491->class_flags | (rp491->color_outputs << 8); else g554.class_by_fnv.insert_or_assign(fnv, rp491->class_flags | (rp491->color_outputs << 8)); /*842 identical store, round16*/
     return fn491;
 }
 
