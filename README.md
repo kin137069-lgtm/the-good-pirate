@@ -2205,3 +2205,6 @@ HARDER batch, NO IPA: build ident path clear empty-skip, counter identpclearhot 
 
 ## Phase 724 local status (2026-12-29)
 HARDER batch, NO IPA: shader candidate path clear empty-skip, counter candpclearhot census. No pass removed/merged/skipped, phase229/368-723 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase724_local.md.
+
+## Phase 725 local status (2026-12-29)
+HARDER batch, NO IPA: shutdown map clear empty-skip, counter shutclearhot census. No pass removed/merged/skipped, phase229/368-724 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase725_local.md.

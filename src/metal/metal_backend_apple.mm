@@ -11198,7 +11198,7 @@ void ac4_metal_shutdown(void) {
     if (!g568.inited) return;
     commit_cb(true);
     archive_serialize();
-    g568.res.clear(); g568.ctxs.clear(); g568.lists.clear(); g568.pipelines.clear();
+    if (ac4_metal_shutclearhot_local_nocopy(1)) g568.stats.shutclearhot_local_nocopy++; else g568.stats.shutclearhot_local_miss++; if (ac4_metal_shutclearhot_maybe(g568.res.empty() ? 1 : 0)) g568.res.clear(); if (ac4_metal_shutclearhot_maybe(g568.ctxs.empty() ? 1 : 0)) g568.ctxs.clear(); if (ac4_metal_shutclearhot_maybe(g568.lists.empty() ? 1 : 0)) g568.lists.clear(); if (ac4_metal_shutclearhot_maybe(g568.pipelines.empty() ? 1 : 0)) g568.pipelines.clear(); /*725*/
     g568.pso_plan_valid = false; g568.pso_plan_pso = nil; /* phase384 */
     g568.guard_plan_valid = false; /* phase385 */
     g568.eff_plan_valid = false; /* phase387 */
@@ -11220,11 +11220,11 @@ void ac4_metal_shutdown(void) {
         g568.cs_plan_uav_tex[i] = nil, g568.cs_plan_uav_buf[i] = nil;
     for (int i = 0; i < 16; i++)
         g568.cs_plan_samp_state[i] = nil;
-    g568.state_cache.clear(); /* round20 */
+    if (ac4_metal_shutclearhot_maybe(g568.state_cache.empty() ? 1 : 0)) g568.state_cache.clear(); /*725 round20*/
     g568.ib_cache_h = 0; g568.ib_cache_res = 0; g568.ib_cache_buf = nil;
     g568.ib_cache_guest_len = 0; /* phase126 */
     find_ctx_cache_clear();
-    g568.fn_by_fnv.clear(); g568.archive = nil; g568.layer = nil;
+    if (ac4_metal_shutclearhot_maybe(g568.fn_by_fnv.empty() ? 1 : 0)) g568.fn_by_fnv.clear(); g568.archive = nil; /*725*/ g568.layer = nil;
     for (int i = 0; i < 3; i++) g568.ring[i] = nil;
     g568.queue = nil; g568.device = nil; g568.inited = false;
 }
