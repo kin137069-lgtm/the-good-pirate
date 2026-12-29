@@ -2202,3 +2202,6 @@ HARDER batch, NO IPA: shader tg find explicit length, counter tgfindhot census. 
 
 ## Phase 723 local status (2026-12-29)
 HARDER batch, NO IPA: build ident path clear empty-skip, counter identpclearhot census. No pass removed/merged/skipped, phase229/368-722 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase723_local.md.
+
+## Phase 724 local status (2026-12-29)
+HARDER batch, NO IPA: shader candidate path clear empty-skip, counter candpclearhot census. No pass removed/merged/skipped, phase229/368-723 guarded, host PASS, storage ~93.94GB/100GB, phone unproven. See build/boot/phase724_local.md.

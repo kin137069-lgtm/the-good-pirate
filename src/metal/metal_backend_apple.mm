@@ -2942,7 +2942,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
         p.reserve(g573.msl_dir.size() + 24);
         if (ac4_metal_candpathhot_local_nocopy(1)) g573.stats.candpathhot_local_nocopy++; else g573.stats.candpathhot_local_miss++; /*639*/
         for (int ci594 = 0; ci594 < 4; ci594++) {
-            p.clear();
+            if (ac4_metal_candpclearhot_local_nocopy(1)) g573.stats.candpclearhot_local_nocopy++; else g573.stats.candpclearhot_local_miss++; if (ac4_metal_candpclearhot_maybe(p.empty() ? 1 : 0)) p.clear(); /*724*/
             p += g573.msl_dir; p.push_back('/');
             char suf639[32]; /*639 manual suffix, same bytes*/
             int sl639 = ac4_metal_candidate_suffix(suf639,

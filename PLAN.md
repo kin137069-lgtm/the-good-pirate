@@ -3546,3 +3546,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 723 local (2026-12-29) - HARDER build ident path clear empty-skip, NO IPA
 - build-all identity loop cleared the reused path string per shader name even on the first/empty iteration (empty clear exactly no-op, path refill unchanged) -> empty check first via header verdict at both ident path clears, identical identity/resume verdicts. Identical verdicts/order, counter identpclearhot census part2l. No pass removed/merged/skipped, phase229/368-722 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase723_local.md.
+
+## Phase 724 local (2026-12-29) - HARDER shader candidate path clear empty-skip, NO IPA
+- shader candidate loop cleared the reused path string per candidate even when already empty (empty clear exactly no-op, candidate refill unchanged) -> empty check first via header verdict, identical candidate/read verdicts. Identical verdicts/order, counter candpclearhot census part2l. No pass removed/merged/skipped, phase229/368-723 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.94GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase724_local.md.
