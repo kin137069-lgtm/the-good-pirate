@@ -3285,3 +3285,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 637 local (2026-12-29) - HARDER whole-game index line manual format, NO IPA
 - whole-game index write (per texture, 10279) ran snprintf with 9 conversions -> manual dec/hex digits, byte-identical line incl 0 and UINT32/UINT64_MAX and snprintf cap/truncation verdict (host-asserted), same fwrite/fallback order. Identical verdicts/order, counter wgidxfmthotnc census part2i 114->116. No pass removed/merged/skipped, phase229/368-636 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase637_local.md.
+
+## Phase 638 local (2026-12-29) - HARDER shader entry name manual format no reserve alloc, NO IPA
+- shader load (14194) built entry name via reserve(16) heap alloc + 4 strlen appends for the fixed 15-char ac4_<stage>_<fnv8> -> manual copy into stack buffer + SSO string(15), byte-identical entry for vs/ps/cs (host-asserted). Identical verdicts/order, counter entrynamehotnc census part2i 116->118. No pass removed/merged/skipped, phase229/368-637 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase638_local.md.

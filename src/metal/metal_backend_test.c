@@ -4494,5 +4494,16 @@ int main(void){
          11,6,208,123456789ull);
      assert(!strcmp(t637,"10278 d"));
      assert(m637>8); } }
+ /* phase638: entrynamehot locals exact */
+ assert(ac4_metal_entrynamehot_local_nocopy(1)==1);
+ assert(ac4_metal_entrynamehot_local_nocopy(0)==0);
+ assert(ac4_metal_entrynamehot_local_nocopy(2)==1);
+ { char b638[16]; int n638;
+   n638=ac4_metal_format_entry_name(b638,"vs","00000000");
+   assert(n638==15&&!strcmp(b638,"ac4_vs_00000000"));
+   n638=ac4_metal_format_entry_name(b638,"ps","deadbeef");
+   assert(n638==15&&!strcmp(b638,"ac4_ps_deadbeef"));
+   n638=ac4_metal_format_entry_name(b638,"cs","ffffffff");
+   assert(n638==15&&!strcmp(b638,"ac4_cs_ffffffff")); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

@@ -2902,9 +2902,10 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
             fnvdec604[i627] = rev627[rn627 - 1 - i627];
         fnvdec604[rn627] = 0; }
     if (ac4_metal_shpathhot_local_nocopy(stg604 != nullptr)) g573.stats.shpathhot_local_nocopy++; else g573.stats.shpathhot_local_miss++; /*604*/
-    std::string entry; entry.reserve(16);
-    entry += "ac4_"; entry += stg604;
-    entry += "_"; entry += fnv8;
+    char entry638[16]; /*638 manual entry, no reserve alloc*/
+    ac4_metal_format_entry_name(entry638, stg604, fnv8);
+    if (ac4_metal_entrynamehot_local_nocopy(1)) g573.stats.entrynamehot_local_nocopy++; else g573.stats.entrynamehot_local_miss++;
+    std::string entry(entry638, 15);
     if (!g573.msl_dir.empty()) {
         /* phase594: build each candidate path only when reached;
          * first-hit shaders previously paid 3 dead path builds

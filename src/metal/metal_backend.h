@@ -2179,6 +2179,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase637: wgidxfmthot locals */
                                                               uint64_t wgidxfmthot_local_nocopy,
                                                                        wgidxfmthot_local_miss;
+                                                              /* phase638: entrynamehot locals */
+                                                              uint64_t entrynamehot_local_nocopy,
+                                                                       entrynamehot_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -8004,6 +8007,21 @@ static inline int ac4_metal_format_wg_progress(
     *o++='\n'; *o=0; return (int)(o-buf); }
 /* phase636 HARDER wgprogfmthot: identical verdicts/bytes/order. */
 static inline int ac4_metal_wgprogfmthot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase638 HARDER entrynamehot helper: entry name
+ * "ac4_<stage2>_<fnv8>" 15 chars manual copy (stage is
+ * always 2 chars from stage_name, fnv8 always 8), buf>=16,
+ * byte-identical; caller string SSO, no reserve alloc. */
+static inline int ac4_metal_format_entry_name(
+        char *buf, const char *stage, const char *fnv8){
+    char *o=buf;
+    *o++='a'; *o++='c'; *o++='4'; *o++='_';
+    *o++=stage[0]; *o++=stage[1]; *o++='_';
+    for(int i=0;i<8;i++) *o++=fnv8[i];
+    *o=0; return 15; }
+/* phase638 HARDER entrynamehot: identical verdicts/bytes/order. */
+static inline int ac4_metal_entrynamehot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase620 HARDER wgfilehot: identical verdicts/bytes/order. */

@@ -1941,3 +1941,6 @@ HARDER batch, NO IPA: whole-game progress line manual format, counter wgprogfmth
 
 ## Phase 637 local status (2026-12-29)
 HARDER batch, NO IPA: whole-game index line manual format, counter wgidxfmthotnc census. No pass removed/merged/skipped, phase229/368-636 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase637_local.md.
+
+## Phase 638 local status (2026-12-29)
+HARDER batch, NO IPA: shader entry name manual format no reserve alloc, counter entrynamehotnc census. No pass removed/merged/skipped, phase229/368-637 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase638_local.md.
