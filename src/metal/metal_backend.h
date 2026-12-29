@@ -1559,6 +1559,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase434: set-time Res fill direct to slot */
                  uint64_t set_fill_nocopy,
                           set_fill_miss;
+                 /* phase435: lazy-fill Res direct to slot */
+                 uint64_t lazy_fill_nocopy,
+                          lazy_fill_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5892,6 +5895,23 @@ static inline int ac4_metal_ctx_raw_nocopy(
  * values in every slot. Null Res (unbound/unknown
  * handle) keeps exact prior null slots (miss). */
 static inline int ac4_metal_set_fill_nocopy(
+        int has_res){
+    return has_res != 0; }
+/* phase435: lazy-fill Res direct to slot.
+ * rt_tex_of/srv_res_of/cs_uav_res_of cache-miss
+ * lazy fills copied Res+owner ResPtr through
+ * locals (find_res return copy + owner copy/
+ * find_res + two slot copy-assigns + two local
+ * dtors) on every miss, although the slots only
+ * need the one held copy each - the phase434
+ * set-time twin those fills missed. Assign
+ * find_res straight into the Res slot (move-
+ * assign), owner slot = find_res(resource) for
+ * a view else the one necessary copy of the Res
+ * slot. Identical Res/owner identity in every
+ * slot. Null Res keeps exact prior null slots
+ * (miss). */
+static inline int ac4_metal_lazy_fill_nocopy(
         int has_res){
     return has_res != 0; }
 static inline int ac4_metal_pso_gen_hit(

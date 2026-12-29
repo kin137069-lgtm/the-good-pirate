@@ -3063,10 +3063,16 @@ id<MTLTexture> rt_tex_of(Ctx &c, int slot, Ac4MetalHandle h) {
     } else {
         G.stats.rt_res_cache_miss++;
         G.stats.rt_res_nocopy_miss++;
-        ResPtr fr = find_res(h);
-        ResPtr fo = (fr && fr->kind == RK_VIEW)
-            ? find_res(fr->resource) : fr;
-        c.rt_res[slot] = fr; c.rt_owner[slot] = fo;
+        c.rt_res[slot] = find_res(h); /* phase435 direct */
+        c.rt_owner[slot] =
+            (c.rt_res[slot] &&
+             c.rt_res[slot]->kind == RK_VIEW)
+            ? find_res(c.rt_res[slot]->resource)
+            : c.rt_res[slot];
+        if (ac4_metal_lazy_fill_nocopy(
+                c.rt_res[slot] != nullptr))
+            G.stats.lazy_fill_nocopy++;
+        else G.stats.lazy_fill_miss++;
         c.rt_res_h[slot] = h;
         ur = c.rt_res[slot].get();
         uo = c.rt_owner[slot].get();
@@ -3975,11 +3981,17 @@ bool srv_res_of(Ctx &c, int stage, int slot,
     } else {
         if (h) { G.stats.srv_res_cache_miss++;
                  G.stats.srv_res_nocopy_miss++; }
-        ResPtr fr = find_res(h);
-        ResPtr fo = (fr && fr->kind == RK_VIEW)
-            ? find_res(fr->resource) : fr;
-        c.srv_res[stage][slot] = fr;
-        c.srv_owner[stage][slot] = fo;
+        c.srv_res[stage][slot] =
+            find_res(h); /* phase435 direct */
+        c.srv_owner[stage][slot] =
+            (c.srv_res[stage][slot] &&
+             c.srv_res[stage][slot]->kind == RK_VIEW)
+            ? find_res(c.srv_res[stage][slot]->resource)
+            : c.srv_res[stage][slot];
+        if (ac4_metal_lazy_fill_nocopy(
+                c.srv_res[stage][slot] != nullptr))
+            G.stats.lazy_fill_nocopy++;
+        else G.stats.lazy_fill_miss++;
         c.srv_res_h[stage][slot] = h;
         ur = c.srv_res[stage][slot].get();
         uo = c.srv_owner[stage][slot].get();
@@ -4057,11 +4069,17 @@ bool cs_uav_res_of(Ctx &c, int slot,
     } else {
         if (h) { G.stats.cs_uav_cache_miss++;
                  G.stats.cs_uav_res_nocopy_miss++; }
-        ResPtr fr = find_res(h);
-        ResPtr fo = (fr && fr->kind == RK_VIEW)
-            ? find_res(fr->resource) : fr;
-        c.cs_uav_res[slot] = fr;
-        c.cs_uav_owner[slot] = fo;
+        c.cs_uav_res[slot] =
+            find_res(h); /* phase435 direct */
+        c.cs_uav_owner[slot] =
+            (c.cs_uav_res[slot] &&
+             c.cs_uav_res[slot]->kind == RK_VIEW)
+            ? find_res(c.cs_uav_res[slot]->resource)
+            : c.cs_uav_res[slot];
+        if (ac4_metal_lazy_fill_nocopy(
+                c.cs_uav_res[slot] != nullptr))
+            G.stats.lazy_fill_nocopy++;
+        else G.stats.lazy_fill_miss++;
         c.cs_uav_res_h[slot] = h;
         ur = c.cs_uav_res[slot].get();
         uo = c.cs_uav_owner[slot].get();

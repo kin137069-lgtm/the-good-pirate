@@ -3515,5 +3515,10 @@ int main(void){
  assert(ac4_metal_set_fill_nocopy(1)==1);
  assert(ac4_metal_set_fill_nocopy(0)==0);
  assert(ac4_metal_set_fill_nocopy(2)==1);
+ /* phase435: lazy-fill direct exact
+  * (non-null Res into slot, null = miss/null slots) */
+ assert(ac4_metal_lazy_fill_nocopy(1)==1);
+ assert(ac4_metal_lazy_fill_nocopy(0)==0);
+ assert(ac4_metal_lazy_fill_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

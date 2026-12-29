@@ -1324,3 +1324,6 @@ Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixe
 
 ## Phase 434 local status (2026-12-29)
 Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): set-time Res fill direct to slot (replay CT_CB/CT_SRV/CT_UAV set-miss ResPtr local copy + slot copy-assign per bind change -> find_res straight into slot, owner/ring exact prior, CT_CB moves CbBind, counter setfillnc part2d; tasked 433, parallel 433 landed mid-inspection, renumbered, none swept). No pass removed, phase229/368-433 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.41GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase434_local.md.
+
+## Phase 435 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): lazy-fill Res direct to slot (rt/srv/cs_uav lazy-fill misses copied Res+owner ResPtr through locals + two slot copy-assigns -> find_res straight into Res slot, owner exact prior, counter lazyfillnc part2d; parallel phase435 withdrew uncommitted, none swept). No pass removed, phase229/368-434 guarded, zero undos stay undone, host PASS incl 3 asserts, storage ~93.41GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase435_local.md.
