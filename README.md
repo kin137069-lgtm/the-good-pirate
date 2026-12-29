@@ -1971,3 +1971,6 @@ HARDER batch, NO IPA: build-all fallback stage direct chars, counter stagenameho
 
 ## Phase 647 local status (2026-12-29)
 HARDER batch, NO IPA: build identity fold+length single pass, counter identlenhotnc census. No pass removed/merged/skipped, phase229/368-646 guarded, host PASS, storage ~93.84GB/100GB, phone unproven. See build/boot/phase647_local.md.
+
+## Phase 648 local status (2026-12-29)
+HARDER batch, NO IPA: shader entry NSString known length, counter entrynshotnc census. No pass removed/merged/skipped, phase229/368-647 guarded, host PASS, storage ~93.84GB/100GB, phone unproven. See build/boot/phase648_local.md.

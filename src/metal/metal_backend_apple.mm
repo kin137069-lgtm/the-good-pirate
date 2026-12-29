@@ -2846,7 +2846,7 @@ std::string read_file(const std::string &path) {
     s616.resize(got616);
     return s616;
 }
-id<MTLFunction> compile_msl(const char *src, const char *entry) { /*645 src cstr, was string& + placeholder string construct*/
+id<MTLFunction> compile_msl(const char *src, const char *entry, size_t entry_len) { /*648 entry len known*/
     auto &g573 = G; /* phase573: refs once */
     if (ac4_metal_pipearchivehot_local_nocopy(1)) g573.stats.pipearchivehot_local_nocopy++; else g573.stats.pipearchivehot_local_miss++;
     auto &st526 = g573.stats; /* phase526 */
@@ -2869,8 +2869,10 @@ id<MTLFunction> compile_msl(const char *src, const char *entry) { /*645 src cstr
         if (e.length > 240) e = [e substringToIndex:240];
         ac4_bake_log("MSL compile failed entry=%s err=%s",entry479,e.UTF8String);
         logf_throttled("MSL compile failed"); return nil; }
+    if (ac4_metal_entrynshot_local_nocopy(entry_len > 0)) st526.entrynshot_local_nocopy++; else st526.entrynshot_local_miss++; /*648*/
     id<MTLFunction> fn = [lib newFunctionWithName:
-        [NSString stringWithUTF8String:entry479]];
+        [[NSString alloc] initWithBytes:entry479 length:entry_len
+            encoding:NSUTF8StringEncoding]]; /*648 was stringWithUTF8String strlen scan*/
     if (!fn) { auto fnames479 = lib.functionNames; /*479: 1 array*/
         if (fnames479.count > 0)
             fn = [lib newFunctionWithName:fnames479[0]]; }
@@ -3035,17 +3037,18 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
             }
             if (ac4_metal_entrycstrhot_local_nocopy(1)) g573.stats.entrycstrhot_local_nocopy++; else g573.stats.entrycstrhot_local_miss++; /*644*/
             if (ac4_metal_phmslhot_local_nocopy(1)) g573.stats.phmslhot_local_nocopy++; else g573.stats.phmslhot_local_miss++; /*645*/
-            r->fn = compile_msl(src.c_str(), entry638);
+            r->fn = compile_msl(src.c_str(), entry638, 15); /*648*/
             if (r->fn) { r->placeholder = false; return true; }
         }
     }
     char phentry644[32]; /*644 stack placeholder entry*/
+    size_t phlen648 = 0;
     { char *o644 = ac4_metal_fmt_str(phentry644,
           "ac4_placeholder_");
       o644 = ac4_metal_fmt_str(o644, stage_name(r->stage));
-      *o644 = 0; }
+      *o644 = 0; phlen648 = (size_t)(o644 - phentry644); }
     r->fn = compile_msl(placeholder_msl(r->stage),
-                        phentry644);
+                        phentry644, phlen648); /*648*/
     r->placeholder = true;
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
       st526.placeholder_shaders++; }
