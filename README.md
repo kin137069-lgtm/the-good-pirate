@@ -2427,3 +2427,6 @@ HARDER batch, NO IPA: resource map insert_or_assign, counter resassignhot census
 
 ## Phase 798 local status (2026-12-29)
 HARDER batch, NO IPA: read_file uninit buffer, counter readfilebufhot census. No pass removed/merged/skipped, phase229/368-797 guarded, host PASS, storage ~93.91GB/100GB, phone unproven. See build/boot/phase798_local.md.
+
+## Phase 799 local status (2026-12-29)
+HARDER batch, NO IPA: manifest path append, counter manpathappendhot census. No pass removed/merged/skipped, phase229/368-798 guarded, host PASS, storage ~93.91GB/100GB, phone unproven. See build/boot/phase799_local.md.

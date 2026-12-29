@@ -14419,7 +14419,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
      * bundled content manifest (shader_manifest.txt, sha256 of
      * the set, written by translate_all_msl.py) into ident when
      * present; absent = exact prior identity. */
-    { if (ac4_metal_identpclearhot_local_nocopy(1)) st524.identpclearhot_local_nocopy++; else st524.identpclearhot_local_miss++; if (ac4_metal_identpclearhot_maybe(p601.empty() ? 1 : 0)) p601.clear(); p601 += g570.msl_dir; /*723*/
+    { if (ac4_metal_identpclearhot_local_nocopy(1)) st524.identpclearhot_local_nocopy++; else st524.identpclearhot_local_miss++; if (ac4_metal_identpclearhot_maybe(p601.empty() ? 1 : 0)) p601.clear(); if (ac4_metal_manpathappendhot_local_nocopy(1)) st524.manpathappendhot_local_nocopy++; else st524.manpathappendhot_local_miss++; if (ac4_metal_manpathappendhot_maybe(1)) p601.append(g570.msl_dir.data(), g570.msl_dir.size()); else p601 += g570.msl_dir; /*799 723*/
         if (ac4_metal_identpathhot_local_nocopy(1)) st524.identpathhot_local_nocopy++; else st524.identpathhot_local_miss++; /*685*/
         p601.append("/shader_manifest.txt",
             ac4_metal_manifest_suffix_len()); /*685 known length, was strlen append*/
