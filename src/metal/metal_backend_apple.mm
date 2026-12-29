@@ -14154,7 +14154,7 @@ int ac4_metal_prebuild_recipes(void) {
         if (after476 < before) {
             if (ac4_metal_rectmppathhot_local_nocopy(1)) st514.rectmppathhot_local_nocopy++; else st514.rectmppathhot_local_miss++; /*770*/
             std::string tmp; tmp.reserve(p.size() + 4);
-            if (ac4_metal_rectmppathhot_maybe(1)) { tmp.append(p); tmp.append(".tmp", 4); }
+            if (ac4_metal_rectmppathhot_maybe(1)) { if (ac4_metal_rectmpappendhot_local_nocopy(1)) st514.rectmpappendhot_local_nocopy++; else st514.rectmpappendhot_local_miss++; if (ac4_metal_rectmpappendhot_maybe(1)) tmp.append(p.data(), p.size()); else tmp.append(p); tmp.append(".tmp", 4); } /*806*/
             FILE *out = fopen(tmp.c_str(), "wb");
             if (out) {
                 if (!exact.empty()) fwrite(exact.data(), /*476*/

@@ -2448,3 +2448,6 @@ HARDER batch, NO IPA: recipes path append, counter recpathappendhot census. No p
 
 ## Phase 805 local status (2026-12-29)
 HARDER batch, NO IPA: keys path append, counter keyspathappendhot census. No pass removed/merged/skipped, phase229/368-804 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase805_local.md.
+
+## Phase 806 local status (2026-12-29)
+HARDER batch, NO IPA: recipe tmp path append, counter rectmpappendhot census. No pass removed/merged/skipped, phase229/368-805 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase806_local.md.
