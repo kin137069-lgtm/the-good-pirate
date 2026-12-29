@@ -1503,3 +1503,6 @@ HARDER batch, NO IPA: cb-latest/bc-set/rotate locals, counter cblatestnc part2e.
 
 ## Phase 493 local status (2026-12-29)
 HARDER batch, NO IPA: pipeline-evict/archive locals, counter evictarchnc part2e. No pass removed/merged/skipped, phase229/368-492 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase493_local.md.
+
+## Phase 494 local status (2026-12-29)
+HARDER batch, NO IPA: present-source census locals, counter pressrcnc part2e. No pass removed/merged/skipped, phase229/368-493 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase494_local.md.

@@ -10345,7 +10345,11 @@ void rotate_ring() {
 void note_present_src(Ac4MetalHandle h, id<MTLTexture> tex,
                       const char *outcome, uint64_t dw,
                       uint64_t dh, uint64_t dfmt, bool torn) {
-    uint64_t present = G.stats.presents;
+    auto &st494 = G.stats; /* phase494 */
+    if (ac4_metal_pressrc_local_nocopy(tex != nil))
+        st494.pressrc_local_nocopy++;
+    else st494.pressrc_local_miss++;
+    uint64_t present = st494.presents;
     ResPtr r = find_res(h);
     ResPtr owner = (r && r->kind == RK_VIEW)
         ? find_res(r->resource) : r;
@@ -10359,22 +10363,21 @@ void note_present_src(Ac4MetalHandle h, id<MTLTexture> tex,
         G.pres_src_uid != uid || G.pres_src_tex != texp ||
         G.pres_src_fmt != fmt || G.pres_src_w != w ||
         G.pres_src_hgt != hgt;
-    if (changed) G.stats.pres_src_changes++;
+    if (changed) st494.pres_src_changes++;
     G.pres_src_h = h; G.pres_src_uid = uid;
     G.pres_src_tex = texp; G.pres_src_fmt = fmt;
     G.pres_src_w = w; G.pres_src_hgt = hgt;
-    G.stats.pres_src_last_h = h;
-    G.stats.pres_src_last_uid = uid;
-    G.stats.pres_src_last_fmt = fmt;
-    G.stats.pres_src_last_w = w;
-    G.stats.pres_src_last_hgt = hgt;
-    if (torn) G.stats.pres_src_torn_presents++;
-    bool first_err_new = G.stats.log113_first_err_present &&
-        G.stats.log113_first_err_present !=
-            G.pres_src_first_err;
+    st494.pres_src_last_h = h;
+    st494.pres_src_last_uid = uid;
+    st494.pres_src_last_fmt = fmt;
+    st494.pres_src_last_w = w;
+    st494.pres_src_last_hgt = hgt;
+    if (torn) st494.pres_src_torn_presents++;
+    uint64_t first_err494 = st494.log113_first_err_present;
+    bool first_err_new = first_err494 &&
+        first_err494 != G.pres_src_first_err;
     if (first_err_new)
-        G.pres_src_first_err =
-            G.stats.log113_first_err_present;
+        G.pres_src_first_err = first_err494;
     uint64_t since = G.pres_src_logged
         ? present - G.pres_src_last_log : 9999;
     uint32_t reason = ac4_metal_present_src_reason(
@@ -10382,7 +10385,7 @@ void note_present_src(Ac4MetalHandle h, id<MTLTexture> tex,
     if (!reason) return;
     G.pres_src_logged = true;
     G.pres_src_last_log = present;
-    G.stats.pres_src_logs++;
+    st494.pres_src_logs++;
     AC4Marker("[ac4-metal] AC4PRES391 present=%llu "
         "reason=%u outcome=%s h=%llu swap_h=%llu uid=%llu "
         "kind=%d resource=%llu fmt=%llu size=%llux%llu "
@@ -10407,17 +10410,17 @@ void note_present_src(Ac4MetalHandle h, id<MTLTexture> tex,
         (unsigned long long)dfmt,
         G.frame_commit_state, G.present_dirty ? 1 : 0,
         G.present_cb_inflight.load(),
-        (unsigned long long)G.stats.cb_errors,
-        (unsigned long long)G.stats.seg_discards,
-        (unsigned long long)G.stats.log113_torn_blit_skipped,
-        (unsigned long long)G.stats.present_cb_errors,
-        (unsigned long long)G.stats.log113_first_err_present,
-        (unsigned long long)G.stats.log113_first_err_code,
-        (unsigned long long)G.stats.log113_first_err_topkey,
-        (unsigned long long)G.stats.fault_top_key,
-        (unsigned long long)G.stats.fault_top_repeat,
-        (unsigned long long)G.stats.fault_distinct,
-        (unsigned long long)G.stats.log113_last_blit_present);
+        (unsigned long long)st494.cb_errors,
+        (unsigned long long)st494.seg_discards,
+        (unsigned long long)st494.log113_torn_blit_skipped,
+        (unsigned long long)st494.present_cb_errors,
+        (unsigned long long)first_err494,
+        (unsigned long long)st494.log113_first_err_code,
+        (unsigned long long)st494.log113_first_err_topkey,
+        (unsigned long long)st494.fault_top_key,
+        (unsigned long long)st494.fault_top_repeat,
+        (unsigned long long)st494.fault_distinct,
+        (unsigned long long)st494.log113_last_blit_present);
 }
 void ac4_metal_present(Ac4MetalHandle h, uint32_t sync_interval) {
     ac4_metal_present_ex(h, sync_interval, 0);
