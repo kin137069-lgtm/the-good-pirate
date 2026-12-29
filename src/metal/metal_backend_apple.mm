@@ -1438,6 +1438,36 @@ id<MTLTexture> tex_owner_raw(Ac4MetalHandle h, Res **owner) {
     }
     return nil;
 }
+/* phase451: map-family raw walks (see header). */
+static void map_count451(Res *r) {
+    if (ac4_metal_map_raw_nocopy(r != nullptr))
+        G.stats.map_raw_nocopy++;
+    else G.stats.map_raw_miss++; }
+id<MTLBuffer> map_buf_raw(Ac4MetalHandle h, Res **owner) {
+    Res *cur = find_res_raw(h); map_count451(cur);
+    *owner = nullptr;
+    while (cur) {
+        G.stats.res_raw_owner++;
+        if (cur->kind != RK_VIEW) { *owner = cur;
+            return cur->buf; }
+        cur = find_res_raw(cur->resource);
+    }
+    return nil;
+}
+id<MTLTexture> map_tex_raw(Ac4MetalHandle h, Res **owner) {
+    Res *cur = find_res_raw(h); map_count451(cur);
+    *owner = nullptr;
+    while (cur) {
+        G.stats.res_raw_owner++;
+        if (cur->kind == RK_VIEW && cur->tex) {
+            *owner = find_res_raw(cur->resource);
+            return cur->tex; }
+        if (cur->kind != RK_VIEW) { *owner = cur;
+            return cur->tex; }
+        cur = find_res_raw(cur->resource);
+    }
+    return nil;
+}
 struct TbRaw447 { id<MTLTexture> t; id<MTLBuffer> b;
                   NSUInteger boff; Res *ur; Res *leaf; };
 /* mode: 0 = buf iff !t (want_buf), 1 = buf always,
@@ -11748,7 +11778,7 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
                     uint32_t map_type, uint32_t flags, uint32_t *row_pitch) {
     AC4_LOCK();
     if (row_pitch) *row_pitch = 0;
-    ResPtr owner; id<MTLBuffer> b = buf_of(res, &owner);
+    Res *owner; id<MTLBuffer> b = map_buf_raw(res, &owner); /*451*/
     G.stats.maps++;
     { /* Round20 Map flags/type/context census (flags were
        * dropped): DO_NOT_WAIT never blocks here, invalid
@@ -11908,7 +11938,7 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
         owner->ring_valid = false; G.ring_gen++; /*410*/
         return b.contents;
     }
-    id<MTLTexture> t = tex_of(res, nullptr, &owner);
+    id<MTLTexture> t = map_tex_raw(res, &owner); /*451*/
     if (t && owner && owner->kind == RK_TEXTURE) {
         /* Round20: decode slice too (was sub%levels only,
          * array/cube slice maps staged slice 0 geometry;
@@ -11941,7 +11971,7 @@ void ac4_metal_unmap(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub) {
     if (it == G.pending_maps.end()) return;
     Global::PendingMap pm = it->second;
     G.pending_maps.erase(it);
-    ResPtr owner; id<MTLBuffer> b = buf_of(res, &owner);
+    Res *owner; id<MTLBuffer> b = map_buf_raw(res, &owner); /*451*/
     if (b && owner) {
         if (pm.preserve) return; /* round14 READ map */
         owner->content_gen++; /* phase105 write map */
@@ -11961,7 +11991,7 @@ void ac4_metal_unmap(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub) {
         }
         return;
     }
-    ResPtr tex_owner; id<MTLTexture> t = tex_of(res, nullptr, &tex_owner);
+    Res *tex_owner; id<MTLTexture> t = map_tex_raw(res, &tex_owner); /*451*/
     if (t && tex_owner && !pm.uploaded &&
         !tex_owner->map_staging.empty())
         impl_update(res, sub, tex_owner->map_staging.data(),
@@ -11977,7 +12007,7 @@ void ac4_metal_unmap_data(Ac4MetalHandle ctx, Ac4MetalHandle res,
     auto it = G.pending_maps.find(res);
     if (data && bytes && it != G.pending_maps.end()) {
         Global::PendingMap pm = it->second;
-        ResPtr owner; id<MTLBuffer> b = buf_of(res, &owner);
+        Res *owner; id<MTLBuffer> b = map_buf_raw(res, &owner); /*451*/
         if (b && owner && !pm.preserve) {
             owner->content_gen++; /* phase105 */
             size_t n = std::min(bytes, (size_t)pm.bytes);
@@ -11989,8 +12019,8 @@ void ac4_metal_unmap_data(Ac4MetalHandle ctx, Ac4MetalHandle res,
             else
                 memcpy(b.contents, data, std::min(n, (size_t)b.length));
         } else {
-            ResPtr tex_owner;
-            id<MTLTexture> t = tex_of(res, nullptr, &tex_owner);
+            Res *tex_owner;
+            id<MTLTexture> t = map_tex_raw(res, &tex_owner); /*451*/
             if (t && tex_owner &&
                 (!row_pitch || row_pitch == tex_owner->map_row_pitch) &&
                 bytes >= tex_owner->map_staging.size() &&
@@ -12031,7 +12061,7 @@ void ac4_metal_unmap_data(Ac4MetalHandle ctx, Ac4MetalHandle res,
     /* Phase 69 green verdict: first plane-sized unmaps log the
      * staging mean (640x360 chroma ~128 vs 0, 1280x720 Y). */
     if (data && bytes) {
-        ResPtr o2; id<MTLTexture> t2 = tex_of(res, nullptr, &o2);
+        Res *o2; id<MTLTexture> t2 = map_tex_raw(res, &o2); /*451*/
         static unsigned plane_unmaps = 0;
         if (t2 && ((t2.width == 640 && t2.height == 360) ||
                    (t2.width == 1280 && t2.height == 720)) &&
@@ -12055,9 +12085,13 @@ size_t ac4_metal_readback_data(Ac4MetalHandle res, uint32_t sub,
                                uint32_t *row_pitch) {
     AC4_LOCK(); (void)sub;
     if (!dst || !bytes) return 0;
-    ResPtr owner; id<MTLBuffer> b = buf_of(res, &owner);
+    Res *owner; id<MTLBuffer> b = map_buf_raw(res, &owner); /*451*/
     if (b) {
-        size_t n = std::min(bytes, (size_t)guest_buf_len(res, b));
+        size_t n = std::min(bytes, (size_t)((owner &&
+            owner->bdesc.byte_width) /*451 leaf guest*/
+            ? std::min<NSUInteger>(
+                  owner->bdesc.byte_width, b.length)
+            : b.length));
         /* Round14: latest contents may live in a ring slice;
          * backing readback returned stale zeros for CBs. */
         if (owner && owner->ring_valid && owner->ring_buf &&
@@ -12068,12 +12102,12 @@ size_t ac4_metal_readback_data(Ac4MetalHandle res, uint32_t sub,
         if (row_pitch) *row_pitch = (uint32_t)n;
         return n;
     }
-    id<MTLTexture> t = tex_of(res, nullptr, &owner);
+    id<MTLTexture> t = map_tex_raw(res, &owner); /*451*/
     if (t && owner && owner->kind == RK_TEXTURE &&
         t.storageMode == MTLStorageModeShared && t.sampleCount == 1 &&
         !is_depth_fmt((uint32_t)t.pixelFormat) &&
         !is_astc_fmt((uint32_t)t.pixelFormat)) {
-        uint32_t mip, slice; sub_mip_slice(owner.get(), t, sub, &mip, &slice);
+        uint32_t mip, slice; sub_mip_slice(owner, t, sub, &mip, &slice); /*451*/
         /* Phase134: readback was the last subresource path
          * without a range check (update/copyRegion/resolve
          * all guard): sub_mip_slice decodes against the

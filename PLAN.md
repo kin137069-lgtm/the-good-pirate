@@ -2715,3 +2715,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 450 local (2026-12-29) - HARDER attach locals, NO IPA
 - RTV/DS attach property+bpp reads ~20-25x/pass -> once into locals, identical verdicts, counter attachnc part2e 20->22. No pass removed, phase229/368-449 guarded. Host PASS, census 2c91/2d150/2e22, shim 94=HEAD, storage ~93.55GB, no IPA/push, phone unproven. Notes build/boot/phase450_local.md.
+
+## Phase 451 local (2026-12-29) - HARDER map-family raw batch, NO IPA
+- Map/Unmap/UnmapData/Readback x10 owner ResPtr copies (Map/Unmap x883k host) -> raw walks mirror buf_of/tex_of, census replayed, readback guest from leaf, counter maprawnc part2e 22->24. Tasked 446, parallel 446-450 landed, renumbered, none swept. No pass removed, phase229/368-450 guarded. Host PASS, census 2e24, shim 94=HEAD, storage ~93.55GB, no IPA/push, phone unproven. Notes build/boot/phase451_local.md.

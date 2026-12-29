@@ -1607,6 +1607,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase450: attach property locals */
                  uint64_t attach_local_nocopy,
                           attach_local_miss;
+                 /* phase451: map-family raw batch */
+                 uint64_t map_raw_nocopy,
+                          map_raw_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6201,6 +6204,26 @@ static inline uint32_t ac4_metal_clr_key_slot(
 static inline int ac4_metal_attach_local_nocopy(
         int has_tex){
     return has_tex != 0; }
+/* phase451 HARDER map-family batch: Map/Unmap/
+ * UnmapData/Readback (host census Map/Unmap x883k)
+ * each buf_of(&owner)/tex_of(&owner) copied the
+ * owner ResPtr (atomic pair + assign + dtor) only
+ * to read/mutate fields in-call under g_mu; no
+ * called path releases/replaces the handle mid-
+ * call (alloc_ring/find_ctx/impl_update grep-
+ * checked, AC4_LOCK held), so G.res ownership
+ * keeps the raw Res live exactly. Single raw
+ * walks mirror buf_of/tex_of exactly (leaf buf
+ * owner even buf nil, ASTC view tex stop with
+ * resource-Res owner, broken chain nil tex +
+ * null owner -- every caller short-circuits on
+ * nil tex/buf first), res_raw owner census
+ * replayed per prior walk level; readback guest
+ * len from the same leaf owner instead of a
+ * second guest_buf_len walk, identical value. */
+static inline int ac4_metal_map_raw_nocopy(
+        int has_res){
+    return has_res != 0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,
