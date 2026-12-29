@@ -7668,6 +7668,10 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                uint32_t start_instance, bool indexed, uint32_t indices,
                uint32_t start_index, int32_t base_vertex) {
     auto &g560 = G; /* phase560 */
+    auto &skip_encode545 = g560.skip_encode; /* 1.23 CI fix: phase545 aliases */
+    auto &clear_rtv545 = g560.clear_rtv;
+    auto &clear_dsv545 = g560.clear_dsv;
+    auto &clear_gen545 = g560.clear_gen;
     if (ac4_metal_drawnotehot_local_nocopy(1))
         g560.stats.drawnotehot_local_nocopy++;
     else g560.stats.drawnotehot_local_miss++;
@@ -8697,6 +8701,10 @@ static void cs_plan_fill(Ctx &c, const ResPtr &cs,
 }
 void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
     auto &g551 = G; /* phase551 HARDER hot local */
+    auto &skip_encode545 = g551.skip_encode; /* 1.23 CI fix */
+    auto &clear_rtv545 = g551.clear_rtv;
+    auto &clear_dsv545 = g551.clear_dsv;
+    auto &clear_gen545 = g551.clear_gen;
     if (ac4_metal_dispatchhot2_local_nocopy(1))
         g551.stats.dispatchhot2_local_nocopy++;
     else g551.stats.dispatchhot2_local_miss++;
@@ -9646,6 +9654,9 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
 }
 void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
     auto &g574 = G; /* phase574: refs once */
+    auto &skip_encode545 = g574.skip_encode; /* 1.23 CI fix */
+    auto &clear_rtv545 = g574.clear_rtv;
+    auto &clear_gen545 = g574.clear_gen;
     if (ac4_metal_clear2hot_local_nocopy(1)) g574.stats.clear2hot_local_nocopy++; else g574.stats.clear2hot_local_miss++;
     if (ac4_metal_uavstagehot_local_nocopy(1)) g574.stats.uavstagehot_local_nocopy++; else g574.stats.uavstagehot_local_miss++; /*624*/
     auto &st523 = g574.stats; /* phase523 */
@@ -9723,6 +9734,9 @@ void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
 }
 void impl_clear_dsv(Ctx &c, Ac4MetalHandle dsv, uint32_t flags, float depth, uint32_t stencil) {
     auto &g574 = G; /* phase574: refs once */
+    auto &skip_encode545 = g574.skip_encode; /* 1.23 CI fix */
+    auto &clear_dsv545 = g574.clear_dsv;
+    auto &clear_gen545 = g574.clear_gen;
     if (ac4_metal_clear2hot_local_nocopy(1)) g574.stats.clear2hot_local_nocopy++; else g574.stats.clear2hot_local_miss++;
     auto &st481 = g574.stats; /*481*/
     uint64_t key = clear_key_of(dsv); /* round8 */
