@@ -12837,7 +12837,10 @@ void ac4_metal_ctx_set_vertex_buffers(Ac4MetalHandle ctx, uint32_t slot,
     const uint32_t *offsets, uint32_t n) {
     AC4_LOCK();
     n = ac4_metal_bind_count(slot, n, 16); /* phase138 */
+    auto &g588 = G; /* phase588: refs once */
+    if (ac4_metal_cmdreservehot_local_nocopy(1)) g588.stats.cmdreservehot_local_nocopy++; else g588.stats.cmdreservehot_local_miss++;
     Cmd cmd = make_cmd(CT_VB, 0, slot, bufs, n);
+    cmd.words.reserve(2u * n); /* phase588: strides+offsets, no realloc */
     /* phase474: strides/offsets null check per slot
      * -> branch once, identical words/order. */
     if (strides) for (uint32_t i = 0; i < n; i++)
@@ -12864,7 +12867,10 @@ void ac4_metal_ctx_set_topology(Ac4MetalHandle ctx, uint32_t topology) {
 void ac4_metal_ctx_set_render_targets(Ac4MetalHandle ctx,
     const Ac4MetalHandle *rtvs, uint32_t n, Ac4MetalHandle dsv) {
     AC4_LOCK();
+    auto &g588 = G; /* phase588: refs once */
+    if (ac4_metal_cmdreservehot_local_nocopy(1)) g588.stats.cmdreservehot_local_nocopy++; else g588.stats.cmdreservehot_local_miss++;
     Cmd cmd = make_cmd(CT_RT, 0, 0, rtvs, std::min(n, 8u));
+    cmd.hs.reserve(9); /* phase588: 8 RTV pad + DSV, no realloc */
     /* phase474: hs.size() per pad push -> count. */
     for (size_t pad474 = cmd.hs.size(); pad474 < 8; pad474++)
         cmd.hs.push_back(0);
@@ -13080,6 +13086,8 @@ void ac4_metal_ctx_clear_uav(Ac4MetalHandle ctx, Ac4MetalHandle uav,
 void ac4_metal_ctx_set_render_targets_uavs(Ac4MetalHandle ctx,
     const Ac4MetalHandle *rtvs, uint32_t nrtv, Ac4MetalHandle dsv,
     uint32_t uav_start, const Ac4MetalHandle *uavs, uint32_t nuav) {
+    auto &g588 = G; /* phase588: refs once */
+    if (ac4_metal_cmdreservehot_local_nocopy(1)) g588.stats.cmdreservehot_local_nocopy++; else g588.stats.cmdreservehot_local_miss++;
     auto &g587 = G; /* phase587: refs once */
     if (ac4_metal_lastghot_local_nocopy(1)) g587.stats.lastghot_local_nocopy++; else g587.stats.lastghot_local_miss++;
     auto &st527 = g587.stats; /* phase527 */
@@ -13091,6 +13099,7 @@ void ac4_metal_ctx_set_render_targets_uavs(Ac4MetalHandle ctx,
     /* phase474: keep/rtvs checks + cmd.a[2] re-read
      * per slot -> locals/branch once. */
     uint32_t nuav474 = cmd.a[2];
+    cmd.hs.reserve(9u + nuav474); /* phase588: 8 RTV + DSV + UAVs */
     if (ac4_metal_cmdrec_local_nocopy(rtvs != nullptr))
         st527.cmdrec_local_nocopy++;
     else st527.cmdrec_local_miss++;

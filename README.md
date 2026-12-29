@@ -1791,3 +1791,6 @@ HARDER batch, NO IPA: class-placeholder/count + view-len/fill-lens/layout-guard 
 
 ## Phase 587 local status (2026-12-29)
 HARDER batch, NO IPA: remaining direct-G cached-res/record/encode-timer/tex-reinterpret/ring-slice/apply/set-bg/present-handler/fmt18/uav-counts/scissors/instanced/minlod/rt-uav/flush/live-pipelines hot locals, counter lastghotnc part2h. No pass removed/merged/skipped, phase229/368-586 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase587_local.md.
+
+## Phase 588 local status (2026-12-29)
+HARDER batch, NO IPA: ctx set-vertex-buffers/render-targets/render-targets-uavs Cmd vector reserve hot locals, counter cmdreservehotnc part2h. No pass removed/merged/skipped, phase229/368-587 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase588_local.md.

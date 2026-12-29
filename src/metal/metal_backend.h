@@ -2027,6 +2027,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase587: lastghot locals */
                                                               uint64_t lastghot_local_nocopy,
                                                                        lastghot_local_miss;
+                                                              /* phase588: cmdreservehot locals */
+                                                              uint64_t cmdreservehot_local_nocopy,
+                                                                       cmdreservehot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -7473,6 +7476,10 @@ static inline int ac4_metal_classlenshot_local_nocopy(
     return has_obj != 0; }
 /* phase587 HARDER remaining direct-G cached-res/record/encode-timer/tex-reinterpret/ring-slice/apply/set-bg/present-handler/fmt18/uav-counts/scissors/instanced/minlod/rt-uav/flush/live-pipelines hot locals: remaining hot locals, identical verdicts/bytes/order. */
 static inline int ac4_metal_lastghot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase588 HARDER ctx set-vertex-buffers/render-targets/render-targets-uavs Cmd vector reserve hot locals: remaining hot locals, identical verdicts/bytes/order. */
+static inline int ac4_metal_cmdreservehot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
