@@ -2883,3 +2883,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 505 local (2026-12-29) - HARDER pipeline-for-ctx hot locals, NO IPA
 - pipeline_for_ctx G.stats x38 re-walks per draw pipeline lookup, no completion handler in scope -> locals once, identical verdicts/order, counter pipectxnc part2e 134->136. No pass removed/merged/skipped, phase229/368-504 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase505_local.md.
+
+## Phase 506 local (2026-12-29) - HARDER replay hot locals, NO IPA
+- replay G.stats x28 re-walks per replayed command, no completion handler in scope -> locals once, identical verdicts/order, counter replayhotnc part2e 136->138. No pass removed/merged/skipped, phase229/368-505 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2e fmt/args exact, shim zero new vs local baseline, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase506_local.md.

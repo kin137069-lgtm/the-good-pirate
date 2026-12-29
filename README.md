@@ -1539,3 +1539,6 @@ HARDER batch, NO IPA: ensure-render-encoder hot locals, counter renderencnc part
 
 ## Phase 505 local status (2026-12-29)
 HARDER batch, NO IPA: pipeline-for-ctx hot locals, counter pipectxnc part2e. No pass removed/merged/skipped, phase229/368-504 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase505_local.md.
+
+## Phase 506 local status (2026-12-29)
+HARDER batch, NO IPA: replay hot locals, counter replayhotnc part2e. No pass removed/merged/skipped, phase229/368-505 guarded, host PASS, storage ~93.77GB/100GB, phone unproven. See build/boot/phase506_local.md.

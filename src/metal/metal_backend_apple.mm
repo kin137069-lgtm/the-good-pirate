@@ -9666,6 +9666,10 @@ void impl_update(Ac4MetalHandle dst_h, uint32_t sub, const void *data,
     @try { impl_update_inner(dst_h, sub, data, bytes, row_pitch); }
     @catch (NSException *e) { discard_cb_after_exception("update", e); } }
 void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
+    auto &st506 = G.stats; /* phase506 */
+    if (ac4_metal_replayhot_local_nocopy(encode))
+        st506.replayhot_local_nocopy++;
+    else st506.replayhot_local_miss++;
     /* Phase 58: deferred contexts record state only; encoding
      * happens at ExecuteCommandList. Before, deferred draws encoded
      * at record time AND the list handle was read from the wrong
@@ -9682,8 +9686,8 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
     const size_t nwords467 = cmd.words.size();
     if (ac4_metal_replay_local_nocopy(
             nhs467 || nwords467))
-        G.stats.replay_local_nocopy++;
-    else G.stats.replay_local_miss++;
+        st506.replay_local_nocopy++;
+    else st506.replay_local_miss++;
     switch (type467) {
     case CT_SHADER: if (stage467>=0 && stage467<6) c.shader[stage467] = cmd.hs.empty()?0:cmd.hs[0]; break;
     case CT_CB: case CT_SRV: case CT_SAMPLER: case CT_UAV: {
@@ -9697,7 +9701,7 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                 if (ac4_metal_set_res_skip(cur.h == h467,
                         cur.res != nullptr ||
                             (!h467 && !cur.res), 1)) {
-                    G.stats.set_res_skip++;
+                    st506.set_res_skip++;
                     { id<MTLBuffer> nr416 = nil;
                       uint32_t no416 = 0; bool nv416 = false;
                       if (cur.res && cur.res->ring_valid) {
@@ -9722,7 +9726,7 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                       cur.ring_valid = nv416; }
                     continue;
                 }
-                G.stats.set_res_miss++;
+                st506.set_res_miss++;
                 if (stage467 == AC4_STAGE_VS ||
                     stage467 == AC4_STAGE_PS)
                     c.cb_input_gen++; /* phase416 */
@@ -9731,8 +9735,8 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                 CbBind b; b.h = h467;
                 b.res = find_res(b.h); /* phase434 direct */
                 if (ac4_metal_set_fill_nocopy(b.res != nullptr))
-                    G.stats.set_fill_nocopy++;
-                else G.stats.set_fill_miss++;
+                    st506.set_fill_nocopy++;
+                else st506.set_fill_miss++;
                 if (b.res && b.res->ring_valid) { b.ring=b.res->ring_buf; b.ring_off=b.res->ring_offset; b.ring_valid=true; }
                 cur = std::move(b);
             } else if (type467 == CT_SRV && stage467>=0 && stage467<6 && slot < 64) {
@@ -9756,8 +9760,8 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                           !ur0 || ur0->kind != RK_VIEW ||
                               c.srv_owner[stage467][slot] ||
                               !ur0->resource)) {
-                      G.stats.set_res_skip++; continue; } }
-                G.stats.set_res_miss++;
+                      st506.set_res_skip++; continue; } }
+                st506.set_res_miss++;
                 if (stage467 == AC4_STAGE_CS)
                     c.cs_input_gen++; /* phase418 */
                 c.srv[stage467][slot] = h467;
@@ -9765,8 +9769,8 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                     h467 ? find_res(h467) : nullptr;
                 { const Res *ur = c.srv_res[stage467][slot].get();
                   if (ac4_metal_set_fill_nocopy(ur != nullptr))
-                      G.stats.set_fill_nocopy++;
-                  else G.stats.set_fill_miss++;
+                      st506.set_fill_nocopy++;
+                  else st506.set_fill_miss++;
                   c.srv_owner[stage467][slot] =
                       (ur && ur->kind == RK_VIEW)
                           ? find_res(ur->resource)
@@ -9788,8 +9792,8 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                         c.sampler_res[stage467][slot] != nullptr ||
                             (!h467 &&
                              !c.sampler_res[stage467][slot]), 1)) {
-                    G.stats.set_res_skip++; continue; }
-                G.stats.set_res_miss++;
+                    st506.set_res_skip++; continue; }
+                st506.set_res_miss++;
                 if (stage467 == AC4_STAGE_CS)
                     c.cs_input_gen++; /* phase418 */
                 c.sampler[stage467][slot] = h467;
@@ -9810,16 +9814,16 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                           !ur0 || ur0->kind != RK_VIEW ||
                               c.cs_uav_owner[slot] ||
                               !ur0->resource)) {
-                      G.stats.set_res_skip++; continue; } }
-                G.stats.set_res_miss++;
+                      st506.set_res_skip++; continue; } }
+                st506.set_res_miss++;
                 c.cs_input_gen++; /* phase418 re-resolve */
                 c.cs_uav[slot] = h467;
                 c.cs_uav_res[slot] = /* phase434 */
                     h467 ? find_res(h467) : nullptr;
                 { const Res *ur = c.cs_uav_res[slot].get();
                   if (ac4_metal_set_fill_nocopy(ur != nullptr))
-                      G.stats.set_fill_nocopy++;
-                  else G.stats.set_fill_miss++;
+                      st506.set_fill_nocopy++;
+                  else st506.set_fill_miss++;
                   c.cs_uav_owner[slot] =
                       (ur && ur->kind == RK_VIEW)
                           ? find_res(ur->resource)
@@ -9838,16 +9842,16 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                     c.vb[vslot467].h == h467,
                     c.vb[vslot467].res != nullptr ||
                         (!h467 && !c.vb[vslot467].res), 1))
-                G.stats.set_res_skip++;
-            else { G.stats.set_res_miss++;
+                st506.set_res_skip++;
+            else { st506.set_res_miss++;
                 c.vb_input_gen++; /* phase395 */
                 c.vb[vslot467].h = h467;
                 c.vb[vslot467].res.reset(); /* phase436 */
                 buf_of(h467, &c.vb[vslot467].res);
                 if (ac4_metal_vb_ib_fill_nocopy(
                         c.vb[vslot467].res != nullptr))
-                    G.stats.vb_ib_fill_nocopy++;
-                else G.stats.vb_ib_fill_miss++; }
+                    st506.vb_ib_fill_nocopy++;
+                else st506.vb_ib_fill_miss++; }
             { uint32_t ns409 = i < nwords467/2
                   ? cmd.words[i] : 0;
               if (c.vb[vslot467].stride != ns409)
@@ -9865,15 +9869,15 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
         if (ac4_metal_set_res_skip(c.ib == nih &&
                 c.ib_res_h == nih,
                 c.ib_res != nullptr || (!nih && !c.ib_res), 1))
-            G.stats.set_res_skip++;
-        else { G.stats.set_res_miss++;
+            st506.set_res_skip++;
+        else { st506.set_res_miss++;
             c.ib = nih;
             c.ib_res.reset(); /* phase436 direct fill */
             buf_of(c.ib, &c.ib_res);
             if (ac4_metal_vb_ib_fill_nocopy(
                     c.ib_res != nullptr))
-                G.stats.vb_ib_fill_nocopy++;
-            else G.stats.vb_ib_fill_miss++;
+                st506.vb_ib_fill_nocopy++;
+            else st506.vb_ib_fill_miss++;
             c.ib_res_h = c.ib; }
         c.ib_format = cmd.a[0]; c.ib_offset = cmd.a[1]; } break;
     case CT_TOPO: c.topology = cmd.a[0]; break;
@@ -9886,7 +9890,7 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
         for (uint32_t i = 0; same && i < 8; i++)
             if (c.rtv[i] != (i < nhs467 ? cmd.hs[i] : 0))
                 same = false;
-        if (same) { G.stats.om_dedup++; break; }
+        if (same) { st506.om_dedup++; break; }
         c.rt_input_gen++; /* phase407 */
         c.nrtv = nn;
         for (uint32_t i = 0; i < 8; i++) c.rtv[i] = i < nhs467 ? cmd.hs[i] : 0;
@@ -9994,15 +9998,15 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
             /* Phase84 verdict: would this OM bind have clobbered
              * a live CS UAV in the old shared array? */
             if (c.cs_uav[cmd.a[1] + i] && c.cs_uav[cmd.a[1] + i] != nu)
-                G.stats.om_uav_would_clobber_cs++;
+                st506.om_uav_would_clobber_cs++;
             if (c.om_uav[cmd.a[1] + i] != nu)
                 c.bind_input_gen++; /* phase382 */
             /* phase386/391: same handle already bound
              * = no state change (no OM Res cache to
              * refill after the 362 undo). */
             if (c.om_uav[cmd.a[1] + i] == nu) {
-                G.stats.set_res_skip++; continue; }
-            G.stats.set_res_miss++;
+                st506.set_res_skip++; continue; }
+            st506.set_res_miss++;
             c.om_uav[cmd.a[1] + i] = nu;
         }
         break; }
