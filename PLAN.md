@@ -3480,3 +3480,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 701 local (2026-12-29) - HARDER shader fn find empty-skip, NO IPA
 - function_for_fnv ran fn_by_fnv find hash lookup on entry and again under the publish lock even when the cache was empty (empty find exactly end, compile/publish path unchanged) -> empty check first via header verdict at both find sites, identical function/cache/meta verdicts. Identical verdicts/order, counter fnfindhotnc census part2k. No pass removed/merged/skipped, phase229/368-700 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase701_local.md.
+
+## Phase 702 local (2026-12-29) - HARDER vtx-desc find empty-skip, NO IPA
+- both vertex-descriptor cache paths ran vtx_desc_cache find with a long string key even when the cache was empty (empty find exactly end, miss/build path unchanged) -> empty check first via header verdict at both find sites, identical descriptor/hit/miss verdicts. Identical verdicts/order, counter vtxfindhotnc census part2k. No pass removed/merged/skipped, phase229/368-701 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase702_local.md.

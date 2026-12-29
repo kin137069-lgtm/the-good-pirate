@@ -3723,7 +3723,7 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
                n * sizeof(Ac4InputElem));
         memcpy(&vd_key[1 + n * sizeof(Ac4InputElem)],
                vl->strides, sizeof vl->strides);
-        auto vd_it = g562.vtx_desc_cache.find(vd_key);
+        if (ac4_metal_vtxfindhot_local_nocopy(1)) st521.vtxfindhot_local_nocopy++; else st521.vtxfindhot_local_miss++; auto vd_it = ac4_metal_vtx_find_maybe(g562.vtx_desc_cache.empty() ? 1 : 0) ? g562.vtx_desc_cache.find(vd_key) : g562.vtx_desc_cache.end(); /*702*/
         if (vd_it != g562.vtx_desc_cache.end()) {
             st521.vtx_desc_hit++;
             d.vertexDescriptor = vd_it->second;
@@ -3798,7 +3798,7 @@ MTLRenderPipelineDescriptor *render_desc(id<MTLFunction> vs, id<MTLFunction> ps,
                     vd_buf[11] = 0; } }
             if (ac4_metal_vdkeyhot_local_nocopy(1)) st521.vdkeyhot_local_nocopy++; else st521.vdkeyhot_local_miss++; /*628*/
             std::string vd_key(vd_buf);
-            auto vd_it = g562.vtx_desc_cache.find(vd_key);
+            if (ac4_metal_vtxfindhot_local_nocopy(1)) st521.vtxfindhot_local_nocopy++; else st521.vtxfindhot_local_miss++; auto vd_it = ac4_metal_vtx_find_maybe(g562.vtx_desc_cache.empty() ? 1 : 0) ? g562.vtx_desc_cache.find(vd_key) : g562.vtx_desc_cache.end(); /*702*/
             if (vd_it != g562.vtx_desc_cache.end()) {
                 st521.vtx_desc_hit++;
                 d.vertexDescriptor = vd_it->second;
