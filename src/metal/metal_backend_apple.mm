@@ -6944,17 +6944,19 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
 bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
                      uint32_t instances, uint32_t start_instance,
                      const ResPtr &vsh) {
-    auto &st502 = G.stats; /* phase502 */
-    auto &gpv538 = G.guard_plan_valid; /* phase538 */
-    auto &gguid538 = G.guard_gen_ctx_uid;
-    auto &ggig538 = G.guard_gen_input_gen;
-    auto &ggrg538 = G.guard_gen_ring_gen;
-    auto &rgg538 = G.ring_gen;
-    auto &gpgen538 = G.guard_plan_gen;
-    auto &rgen538 = G.res_gen;
-    auto &gprp538 = G.guard_plan_replay;
-    auto &gpsi538 = G.guard_plan_step_i;
-    auto &gpri538 = G.guard_plan_replay_i;
+    auto &g557 = G; /* phase557: refs once */
+    if (ac4_metal_guard2hot_local_nocopy(vsh != nullptr)) g557.stats.guard2hot_local_nocopy++; else g557.stats.guard2hot_local_miss++;
+    auto &st502 = g557.stats; /* phase502 */
+    auto &gpv538 = g557.guard_plan_valid; /* phase538 */
+    auto &gguid538 = g557.guard_gen_ctx_uid;
+    auto &ggig538 = g557.guard_gen_input_gen;
+    auto &ggrg538 = g557.guard_gen_ring_gen;
+    auto &rgg538 = g557.ring_gen;
+    auto &gpgen538 = g557.guard_plan_gen;
+    auto &rgen538 = g557.res_gen;
+    auto &gprp538 = g557.guard_plan_replay;
+    auto &gpsi538 = g557.guard_plan_step_i;
+    auto &gpri538 = g557.guard_plan_replay_i;
     if (ac4_metal_guardplanhot_local_nocopy(vsh != nullptr))
         st502.guardplanhot_local_nocopy++;
     else st502.guardplanhot_local_miss++;
@@ -6975,12 +6977,12 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
     /* phase385 cap plan (see header): identical layout/
      * VS/VB inputs = identical caps, re-check spans only. */
     { bool gp_head = gpv538 &&
-          G.guard_plan_layout_h == c.layout &&
-          G.guard_plan_layout == (const void*)layout &&
-          (!G.guard_plan_generic ||
-           G.guard_plan_generic_from_layout ||
-           (G.guard_plan_vs == (const void*)vsh.get() &&
-            G.guard_plan_vs_fn ==
+          g557.guard_plan_layout_h == c.layout &&
+          g557.guard_plan_layout == (const void*)layout &&
+          (!g557.guard_plan_generic ||
+           g557.guard_plan_generic_from_layout ||
+           (g557.guard_plan_vs == (const void*)vsh.get() &&
+            g557.guard_plan_vs_fn ==
                 (const void*)(vsh
                     ? (__bridge void*)vsh->fn : nullptr)));
       /* phase413 generation shortcut (see header). */
@@ -6997,23 +6999,23 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
           for (int s385 = 0; s385 < 16; s385++) {
           const auto &vb502 = c.vb[s385]; /* phase502 */
           const ResPtr &vr385 = vb502.res;
-          if (G.guard_plan_vb_h[s385] != vb502.h ||
-              G.guard_plan_vb_off[s385] != vb502.offset ||
-              G.guard_plan_vb_stride[s385] !=
+          if (g557.guard_plan_vb_h[s385] != vb502.h ||
+              g557.guard_plan_vb_off[s385] != vb502.offset ||
+              g557.guard_plan_vb_stride[s385] !=
                   vb502.stride ||
-              G.guard_plan_vb_res[s385] !=
+              g557.guard_plan_vb_res[s385] !=
                   (const void*)vr385.get() ||
-              G.guard_plan_vb_ring[s385] !=
+              g557.guard_plan_vb_ring[s385] !=
                   (vr385 ? (const void*)(__bridge void*)
                                vr385->ring_buf : nullptr) ||
-              G.guard_plan_vb_buf[s385] !=
+              g557.guard_plan_vb_buf[s385] !=
                   (vr385 ? (const void*)(__bridge void*)
                                vr385->buf : nullptr) ||
-              G.guard_plan_vb_ring_off[s385] !=
+              g557.guard_plan_vb_ring_off[s385] !=
                   (vr385 ? vr385->ring_offset : 0) ||
-              G.guard_plan_vb_bytes[s385] !=
+              g557.guard_plan_vb_bytes[s385] !=
                   (vr385 ? vr385->bdesc.byte_width : 0) ||
-              G.guard_plan_vb_ring_valid[s385] !=
+              g557.guard_plan_vb_ring_valid[s385] !=
                   (vr385 && vr385->ring_valid)) {
               gp_same = false; break; } }
       if (ac4_metal_guard_plan_hit(gpv538,
@@ -7024,7 +7026,7 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
           ggrg538 = rgg538;
           st502.guard_cache_hits += gprp538[0];
           st502.vb_res_cache_hits += gprp538[1];
-          uint64_t cap385 = G.guard_plan_cap_v;
+          uint64_t cap385 = g557.guard_plan_cap_v;
           if (ac4_metal_fetch_oob(lo, hi, cap385)) {
               st502.vb_oob_skip++;
               if (hi > (int64_t)cap385)
@@ -7035,7 +7037,7 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
               return true;
           }
           for (int s385 = 0; s385 < 16; s385++) {
-              uint64_t sc385 = G.guard_plan_cap_i[s385];
+              uint64_t sc385 = g557.guard_plan_cap_i[s385];
               if (sc385 == AC4_VB_UNGUARDED) continue;
               uint32_t step385 = gpsi538[s385]
                   ? gpsi538[s385] : 1;
@@ -7063,37 +7065,37 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
             const uint32_t *step_i385,
             const uint64_t *replay385,
             const uint64_t *replay_i385) {
-        G.guard_plan_layout_h = c.layout;
-        G.guard_plan_layout = (const void*)layout;
-        G.guard_plan_vs = (const void*)vsh.get();
-        G.guard_plan_vs_fn = vsh
+        g557.guard_plan_layout_h = c.layout;
+        g557.guard_plan_layout = (const void*)layout;
+        g557.guard_plan_vs = (const void*)vsh.get();
+        g557.guard_plan_vs_fn = vsh
             ? (const void*)(__bridge void*)vsh->fn : nullptr;
-        G.guard_plan_generic = generic385;
-        G.guard_plan_generic_from_layout = from_layout385;
+        g557.guard_plan_generic = generic385;
+        g557.guard_plan_generic_from_layout = from_layout385;
         for (int s385 = 0; s385 < 16; s385++) {
             const ResPtr &vr385 = c.vb[s385].res;
-            G.guard_plan_vb_h[s385] = c.vb[s385].h;
-            G.guard_plan_vb_off[s385] = c.vb[s385].offset;
-            G.guard_plan_vb_stride[s385] = c.vb[s385].stride;
-            G.guard_plan_vb_res[s385] =
+            g557.guard_plan_vb_h[s385] = c.vb[s385].h;
+            g557.guard_plan_vb_off[s385] = c.vb[s385].offset;
+            g557.guard_plan_vb_stride[s385] = c.vb[s385].stride;
+            g557.guard_plan_vb_res[s385] =
                 (const void*)vr385.get();
-            G.guard_plan_vb_ring[s385] = vr385
+            g557.guard_plan_vb_ring[s385] = vr385
                 ? (const void*)(__bridge void*)vr385->ring_buf
                 : nullptr;
-            G.guard_plan_vb_buf[s385] = vr385
+            g557.guard_plan_vb_buf[s385] = vr385
                 ? (const void*)(__bridge void*)vr385->buf
                 : nullptr;
-            G.guard_plan_vb_ring_off[s385] =
+            g557.guard_plan_vb_ring_off[s385] =
                 vr385 ? vr385->ring_offset : 0;
-            G.guard_plan_vb_bytes[s385] =
+            g557.guard_plan_vb_bytes[s385] =
                 vr385 ? vr385->bdesc.byte_width : 0;
-            G.guard_plan_vb_ring_valid[s385] =
+            g557.guard_plan_vb_ring_valid[s385] =
                 vr385 && vr385->ring_valid;
-            G.guard_plan_cap_i[s385] = cap_i385[s385];
+            g557.guard_plan_cap_i[s385] = cap_i385[s385];
             gpsi538[s385] = step_i385[s385];
             gpri538[s385] = replay_i385[s385];
         }
-        G.guard_plan_cap_v = cap_v385;
+        g557.guard_plan_cap_v = cap_v385;
         for (int i385 = 0; i385 < 2; i385++)
             gprp538[i385] = replay385[i385];
         gpgen538 = rgen538;
