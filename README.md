@@ -1650,3 +1650,6 @@ HARDER batch, NO IPA: dispatch placeholder/cenc/default-sampler hot locals, coun
 
 ## Phase 542 local status (2026-12-29)
 HARDER batch, NO IPA: draw clr-scan/sc19/vbmin/ib plan hot locals, counter drawplanhotnc part2f. No pass removed/merged/skipped, phase229/368-541 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase542_local.md.
+
+## Phase 543 local status (2026-12-29)
+HARDER batch, NO IPA: end-encoders pass/dc-learn/plan-valid hot locals, counter endencpasshotnc part2f. No pass removed/merged/skipped, phase229/368-542 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase543_local.md.

@@ -1794,7 +1794,59 @@ id<MTLCommandBuffer> ensure_cb() {
 }
 void end_encoders() {
     auto &st507 = G.stats; /* phase507 */
-    if (ac4_metal_endenchot_local_nocopy(G.renc != nil))
+    auto &pass_any_clear543 = G.pass_any_clear;
+    auto &pass_ncolor543 = G.pass_ncolor;
+    auto &pass_max_verts543 = G.pass_max_verts;
+    auto &pass_max_inst543 = G.pass_max_inst;
+    auto &pass_ds_atlas543 = G.pass_ds_atlas;
+    auto &pass_indices543 = G.pass_indices;
+    auto &pass_any_load543 = G.pass_any_load;
+    auto &pass_first_verts543 = G.pass_first_verts;
+    auto &pass_first_vp_full543 = G.pass_first_vp_full;
+    auto &pass_first_sc_full543 = G.pass_first_sc_full;
+    auto &pass_load_bytes543 = G.pass_load_bytes;
+    auto &pass_first_seen543 = G.pass_first_seen;
+    auto &pass_first_blend_off543 = G.pass_first_blend_off;
+    auto &pass_first_depth_off543 = G.pass_first_depth_off;
+    auto &dc_sigs543 = G.dc_sigs;
+    auto &dc_blacklist543 = G.dc_blacklist;
+    auto &pass_has_stencil543 = G.pass_has_stencil;
+    auto &pass_stencil_used543 = G.pass_stencil_used;
+    auto &pass_stencil_dc543 = G.pass_stencil_dc;
+    auto &stencil_dc_sigs543 = G.stencil_dc_sigs;
+    auto &stencil_dc_blacklist543 = G.stencil_dc_blacklist;
+    auto &stencil_unused_streak543 = G.stencil_unused_streak;
+    auto &pass_has_ds543 = G.pass_has_ds;
+    auto &pass_depth_used543 = G.pass_depth_used;
+    auto &pass_depth_dc543 = G.pass_depth_dc;
+    auto &depth_dc_sigs543 = G.depth_dc_sigs;
+    auto &depth_dc_blacklist543 = G.depth_dc_blacklist;
+    auto &depth_unused_streak543 = G.depth_unused_streak;
+    auto &dc_gen543 = G.dc_gen;
+    auto &pass_sig543 = G.pass_sig;
+    auto &pass_dc_applied543 = G.pass_dc_applied;
+    auto &pass_first_ps543 = G.pass_first_ps;
+    auto &pass_w543 = G.pass_w;
+    auto &pass_h543 = G.pass_h;
+    auto &bc_valid543 = G.bc_valid;
+    auto &cc_valid543 = G.cc_valid;
+    auto &bind_plan_valid543 = G.bind_plan_valid;
+    auto &uav_plan_valid543 = G.uav_plan_valid;
+    auto &vb_plan_valid543 = G.vb_plan_valid;
+    auto &cb_plan_valid543 = G.cb_plan_valid;
+    auto &fx_plan_valid543 = G.fx_plan_valid;
+    auto &cs_plan_valid543 = G.cs_plan_valid;
+    auto &cstail_valid543 = G.cstail_valid;
+    auto &renc543 = G.renc;
+    auto &pass_nrtv543 = G.pass_nrtv;
+    auto &pass_dsv543 = G.pass_dsv;
+    auto &cenc543 = G.cenc;
+    auto &cs_prev_uav_res543 = G.cs_prev_uav_res;
+    auto &benc543 = G.benc;
+    if (ac4_metal_endencpasshot_local_nocopy(renc543 != nil))
+        st507.endencpasshot_local_nocopy++;
+    else st507.endencpasshot_local_miss++;
+    if (ac4_metal_endenchot_local_nocopy(renc543 != nil))
         st507.endenchot_local_nocopy++;
     else st507.endenchot_local_miss++;
     /* Round13 pass census at encoder end (counters only;
@@ -1802,42 +1854,42 @@ void end_encoders() {
      * DontCare-candidate are only known once the pass ends).
      * Clear-restart passes end empty with a consumed clear. */
     /* phase468 HARDER end_encoders locals:
-     * G.pass_sig ~23x, G.pass_draws 6x, dc-learn
+     * pass_sig543 ~23x, G.pass_draws 6x, dc-learn
      * 6-field sum computed twice, each encoder
      * checked then messaged then nilled. Hoist;
      * sig/draws unmutated until reset below. */
-    id<MTLRenderCommandEncoder> renc468 = G.renc;
-    id<MTLComputeCommandEncoder> cenc468 = G.cenc;
-    id<MTLBlitCommandEncoder> benc468 = G.benc;
+    id<MTLRenderCommandEncoder> renc468 = renc543;
+    id<MTLComputeCommandEncoder> cenc468 = cenc543;
+    id<MTLBlitCommandEncoder> benc468 = benc543;
     if (ac4_metal_endenc_local_nocopy(
             renc468 != nil || cenc468 != nil ||
             benc468 != nil))
         st507.endenc_local_nocopy++;
     else st507.endenc_local_miss++;
     if (renc468) {
-        const uint64_t sig468 = G.pass_sig; /*468s*/
+        const uint64_t sig468 = pass_sig543; /*468s*/
         const uint64_t draws468 = G.pass_draws; /*468d*/
         switch (ac4_metal_pass_draw_bucket(draws468)) {
         case 0: st507.pass_empty++;
-            if (G.pass_any_clear) st507.pass_clear_only++;
+            if (pass_any_clear543) st507.pass_clear_only++;
             break;
         case 1: st507.pass_1draw++; break;
         case 2: st507.pass_2_8++; break;
         case 3: st507.pass_9_64++; break;
         default: st507.pass_65p++; break;
         }
-        if (ac4_metal_is_post_quad(G.pass_ncolor, draws468,
-                G.pass_max_verts, G.pass_max_inst))
+        if (ac4_metal_is_post_quad(pass_ncolor543, draws468,
+                pass_max_verts543, pass_max_inst543))
             st507.post_quad_passes++;
-        if (G.pass_ds_atlas) {
+        if (pass_ds_atlas543) {
             st507.ds_only_atlas_draws += draws468;
-            st507.ds_only_atlas_indices += G.pass_indices;
+            st507.ds_only_atlas_indices += pass_indices543;
         }
-        if (ac4_metal_dontcare_candidate(G.pass_any_load,
-                G.pass_first_verts, G.pass_first_vp_full,
-                G.pass_first_sc_full)) {
+        if (ac4_metal_dontcare_candidate(pass_any_load543,
+                pass_first_verts543, pass_first_vp_full543,
+                pass_first_sc_full543)) {
             st507.dontcare_cand_passes++;
-            st507.dontcare_cand_bytes += G.pass_load_bytes;
+            st507.dontcare_cand_bytes += pass_load_bytes543;
         }
         /* 0.99 learned DontCare load: 0.98 dontcare_cand
          * 71328 passes/97455MB upper bound, attach_ld
@@ -1855,115 +1907,115 @@ void end_encoders() {
                 st507.depth_learned +
                 st507.depth_unlearned; };
         uint64_t dc448_learn0 = dc_sum468(); /*448*/
-        if (sig468 && G.pass_ncolor) {
-            bool ok = G.pass_first_seen &&
-                G.pass_first_verts > 0 && G.pass_first_verts <= 6 &&
-                G.pass_first_vp_full && G.pass_first_sc_full &&
-                G.pass_first_blend_off && G.pass_first_depth_off;
-            if (ok && !G.dc_sigs.count(sig468) &&
+        if (sig468 && pass_ncolor543) {
+            bool ok = pass_first_seen543 &&
+                pass_first_verts543 > 0 && pass_first_verts543 <= 6 &&
+                pass_first_vp_full543 && pass_first_sc_full543 &&
+                pass_first_blend_off543 && pass_first_depth_off543;
+            if (ok && !dc_sigs543.count(sig468) &&
                 ac4_metal_dc_learn_ok(
-                    G.dc_blacklist.count(sig468) != 0)) {
-                if (G.dc_sigs.size() > 4096) G.dc_sigs.clear();
-                G.dc_sigs.insert(sig468);
+                    dc_blacklist543.count(sig468) != 0)) {
+                if (dc_sigs543.size() > 4096) dc_sigs543.clear();
+                dc_sigs543.insert(sig468);
                 st507.dc_learned++;
-            } else if (!ok && G.pass_first_seen &&
-                       G.dc_sigs.erase(sig468)) {
+            } else if (!ok && pass_first_seen543 &&
+                       dc_sigs543.erase(sig468)) {
                 /* phase229: contradiction after apply = proven
                  * wrong frame; blacklist, never relearn. */
-                if (G.dc_blacklist.size() > 4096)
-                    G.dc_blacklist.clear();
-                G.dc_blacklist.insert(sig468);
+                if (dc_blacklist543.size() > 4096)
+                    dc_blacklist543.clear();
+                dc_blacklist543.insert(sig468);
                 st507.dc_unlearned++;
             }
         }
         /* 1.00 stencil-unused sig learning (x2, see header). */
-        if (sig468 && G.pass_has_stencil) {
-            if (G.pass_stencil_used) {
-                if (G.stencil_dc_sigs.erase(sig468)) {
-                    if (G.stencil_dc_blacklist.size() > 4096)
-                        G.stencil_dc_blacklist.clear();
-                    G.stencil_dc_blacklist.insert(sig468);
+        if (sig468 && pass_has_stencil543) {
+            if (pass_stencil_used543) {
+                if (stencil_dc_sigs543.erase(sig468)) {
+                    if (stencil_dc_blacklist543.size() > 4096)
+                        stencil_dc_blacklist543.clear();
+                    stencil_dc_blacklist543.insert(sig468);
                     st507.stencil_unlearned++; }
-                G.stencil_unused_streak[sig468] = 0;
+                stencil_unused_streak543[sig468] = 0;
             } else {
-                if (G.stencil_unused_streak.size() > 4096) {
-                    G.stencil_unused_streak.clear();
-                    G.stencil_dc_sigs.clear();
-                    G.dc_gen++; /* phase448 */
+                if (stencil_unused_streak543.size() > 4096) {
+                    stencil_unused_streak543.clear();
+                    stencil_dc_sigs543.clear();
+                    dc_gen543++; /* phase448 */
                 }
-                uint32_t st = ++G.stencil_unused_streak[sig468];
+                uint32_t st = ++stencil_unused_streak543[sig468];
                 if (ac4_metal_stencil_dc_learned(st) &&
                     ac4_metal_dc_learn_ok(
-                        G.stencil_dc_blacklist.count(
+                        stencil_dc_blacklist543.count(
                             sig468) != 0) &&
-                    !G.stencil_dc_sigs.count(sig468)) {
-                    G.stencil_dc_sigs.insert(sig468);
+                    !stencil_dc_sigs543.count(sig468)) {
+                    stencil_dc_sigs543.insert(sig468);
                     st507.stencil_learned++;
                 }
             }
         }
-        G.pass_has_stencil = G.pass_stencil_used =
-            G.pass_stencil_dc = false;
+        pass_has_stencil543 = pass_stencil_used543 =
+            pass_stencil_dc543 = false;
         /* Phase356 depth-unused sig learning (x2, mirror
          * stencil; contradiction blacklists permanently,
          * phase229 contract). */
-        if (sig468 && G.pass_has_ds && draws468) {
-            if (G.pass_depth_used) {
-                if (G.depth_dc_sigs.erase(sig468)) {
-                    if (G.depth_dc_blacklist.size() > 4096)
-                        G.depth_dc_blacklist.clear();
-                    G.depth_dc_blacklist.insert(sig468);
+        if (sig468 && pass_has_ds543 && draws468) {
+            if (pass_depth_used543) {
+                if (depth_dc_sigs543.erase(sig468)) {
+                    if (depth_dc_blacklist543.size() > 4096)
+                        depth_dc_blacklist543.clear();
+                    depth_dc_blacklist543.insert(sig468);
                     st507.depth_unlearned++; }
-                G.depth_unused_streak[sig468] = 0;
+                depth_unused_streak543[sig468] = 0;
             } else {
-                if (G.depth_unused_streak.size() > 4096) {
-                    G.depth_unused_streak.clear();
-                    G.depth_dc_sigs.clear();
-                    G.dc_gen++; /* phase448 */
+                if (depth_unused_streak543.size() > 4096) {
+                    depth_unused_streak543.clear();
+                    depth_dc_sigs543.clear();
+                    dc_gen543++; /* phase448 */
                 }
-                uint32_t st = ++G.depth_unused_streak[sig468];
+                uint32_t st = ++depth_unused_streak543[sig468];
                 if (ac4_metal_depth_dc_learned(st) &&
                     ac4_metal_dc_learn_ok(
-                        G.depth_dc_blacklist.count(
+                        depth_dc_blacklist543.count(
                             sig468) != 0) &&
-                    !G.depth_dc_sigs.count(sig468)) {
-                    G.depth_dc_sigs.insert(sig468);
+                    !depth_dc_sigs543.count(sig468)) {
+                    depth_dc_sigs543.insert(sig468);
                     st507.depth_learned++;
                 }
             }
         }
-        G.pass_depth_used = G.pass_depth_dc = false;
+        pass_depth_used543 = pass_depth_dc543 = false;
         if (dc_sum468() != dc448_learn0)
-            G.dc_gen++; /* phase448 learn mutation */
-        G.pass_sig = 0; G.pass_dc_applied = false;
-        G.pass_first_blend_off = G.pass_first_depth_off = false;
-        G.pass_first_ps = 0;
-        G.pass_ncolor = 0; G.pass_w = G.pass_h = 0;
-        G.pass_has_ds = G.pass_any_load = G.pass_any_clear =
-            G.pass_ds_atlas = G.pass_first_seen =
-            G.pass_first_vp_full = G.pass_first_sc_full = false;
-        G.pass_first_verts = 0;
-        G.pass_indices = 0; G.pass_load_bytes = 0;
-        G.pass_max_verts = 0; G.pass_max_inst = 0;
+            dc_gen543++; /* phase448 learn mutation */
+        pass_sig543 = 0; pass_dc_applied543 = false;
+        pass_first_blend_off543 = pass_first_depth_off543 = false;
+        pass_first_ps543 = 0;
+        pass_ncolor543 = 0; pass_w543 = pass_h543 = 0;
+        pass_has_ds543 = pass_any_load543 = pass_any_clear543 =
+            pass_ds_atlas543 = pass_first_seen543 =
+            pass_first_vp_full543 = pass_first_sc_full543 = false;
+        pass_first_verts543 = 0;
+        pass_indices543 = 0; pass_load_bytes543 = 0;
+        pass_max_verts543 = 0; pass_max_inst543 = 0;
     }
-    G.bc_valid = false; /* phase72: bindings die with the encoder */
-    G.cc_valid = false; /* phase360: compute binds likewise */
-    G.bind_plan_valid = false; /* 1.00 */
-    G.uav_plan_valid = false; /* phase379 */
-    G.vb_plan_valid = false; /* phase380 */
-    G.cb_plan_valid = false; /* phase381 */
-    G.fx_plan_valid = false; /* phase383 */
-    G.cs_plan_valid = false; /* phase388 */
-    G.cstail_valid = false; /* phase389 */
+    bc_valid543 = false; /* phase72: bindings die with the encoder */
+    cc_valid543 = false; /* phase360: compute binds likewise */
+    bind_plan_valid543 = false; /* 1.00 */
+    uav_plan_valid543 = false; /* phase379 */
+    vb_plan_valid543 = false; /* phase380 */
+    cb_plan_valid543 = false; /* phase381 */
+    fx_plan_valid543 = false; /* phase383 */
+    cs_plan_valid543 = false; /* phase388 */
+    cstail_valid543 = false; /* phase389 */
     @try { if (renc468) [renc468 endEncoding]; }
     @catch (NSException *e) { fprintf(stderr,"[metal] renc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
-    G.renc = nil; G.pass_nrtv = 0; G.pass_dsv = 0;
+    renc543 = nil; pass_nrtv543 = 0; pass_dsv543 = 0;
     @try { if (cenc468) [cenc468 endEncoding]; }
     @catch (NSException *e) { fprintf(stderr,"[metal] cenc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
-    G.cenc = nil; G.cs_prev_uav_res.clear(); /* round17 */
+    cenc543 = nil; cs_prev_uav_res543.clear(); /* round17 */
     @try { if (benc468) [benc468 endEncoding]; }
     @catch (NSException *e) { fprintf(stderr,"[metal] benc endEncoding exception %s\n",e.reason?e.reason.UTF8String:"?"); }
-    G.benc = nil;
+    benc543 = nil;
 }
 void discard_cb_after_exception(const char *where, NSException *e) {
     auto &st525 = G.stats; /* phase525 */

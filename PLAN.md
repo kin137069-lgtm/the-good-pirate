@@ -2994,3 +2994,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 542 local (2026-12-29) - HARDER draw clr-scan/sc19/vbmin/ib plan hot locals, NO IPA
 - impl_draw clr-scan/sc19/vbmin/ib-cache plan G.* x42 re-walks per draw -> local refs once (refs, so clear_gen mutations via any-clear stay visible), no handler in scope. Identical verdicts/order, counter drawplanhotnc part2f 136->138. No pass removed/merged/skipped, phase229/368-541 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase542_local.md.
+
+## Phase 543 local (2026-12-29) - HARDER end-encoders pass/dc-learn/plan-valid hot locals, NO IPA
+- end_encoders pass/dc-learn/plan-valid hot locals G.* x106 re-walks -> local refs once per fn (phase229 dc-learn/blacklist logic untouched) -> local refs once per fn/handler, identical verdicts/order, counter endencpasshotnc part2f 138->140. No pass removed/merged/skipped, phase229/368-542 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase543_local.md.
