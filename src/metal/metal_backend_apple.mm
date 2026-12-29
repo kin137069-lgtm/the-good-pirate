@@ -14058,7 +14058,7 @@ int ac4_metal_prebuild_recipes(void) {
           }
       }
       if (!g570.archive_path.empty()) {
-          if (ac4_metal_seedkeyspathhot_local_nocopy(1)) st514.seedkeyspathhot_local_nocopy++; else st514.seedkeyspathhot_local_miss++; std::string kp773; kp773.reserve(g570.archive_path.size() + 5); if (ac4_metal_seedkeyspathhot_maybe(1)) { kp773.append(g570.archive_path); kp773.append(".keys", 5); } std::string raw605 = read_file(kp773); /*773*/
+          if (ac4_metal_seedkeyspathhot_local_nocopy(1)) st514.seedkeyspathhot_local_nocopy++; else st514.seedkeyspathhot_local_miss++; std::string kp773; kp773.reserve(g570.archive_path.size() + 5); if (ac4_metal_seedkeyspathhot_maybe(1)) { if (ac4_metal_seedkeysappendhot_local_nocopy(1)) st514.seedkeysappendhot_local_nocopy++; else st514.seedkeysappendhot_local_miss++; if (ac4_metal_seedkeysappendhot_maybe(1)) kp773.append(g570.archive_path.data(), g570.archive_path.size()); else kp773.append(g570.archive_path); kp773.append(".keys", 5); } std::string raw605 = read_file(kp773); /*810*/
           size_t nrec605 = ac4_metal_record_count(
               raw605.size(), sizeof(Ac4PipelineKey));
           size_t read_n = 0;
