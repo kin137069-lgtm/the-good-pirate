@@ -10456,10 +10456,12 @@ void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
     AC4_LOCK(); if (!G.inited || !d) return;
     auto r = std::make_shared<Res>(); r->kind = RK_BUFFER; r->bdesc = *d;
     r->uid = ++G.next_res_uid; /* phase105 */
-    NSUInteger bytes = std::min<NSUInteger>(std::max(16u, d->byte_width),
+    uint32_t bw465 = d->byte_width; /* phase465 */
+    uint32_t bf465 = d->bind_flags;
+    NSUInteger bytes = std::min<NSUInteger>(std::max(16u, bw465),
                                             256u<<20);
-    if (bytes < d->byte_width)
-        logf_throttled("buffer size clamped 256MB", h, d->byte_width);
+    if (bytes < bw465)
+        logf_throttled("buffer size clamped 256MB", h, bw465);
     /* Phase 75 log-not-fault guard: SRV/UAV buffers under 64KB
      * (rain RandomIndex is 16B) get a zero pad to 64KB. Shader
      * indices a few elements past the guest end (structured
@@ -10470,25 +10472,35 @@ void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
     /* Phase81 pad, phase108 trimmed 64KB->4KB (see
      * ac4_metal_buf_pad): 1.06 pad475MB resident, ram
      * over cap; OOB guard skips far fetch now. */
-    alloc = bytes + ac4_metal_buf_pad(d->bind_flags);
-    if (d->bind_flags & 0x8f) {
+    alloc = bytes + ac4_metal_buf_pad(bf465);
+    if (bf465 & 0x8f) {
         G.stats.pad_trim_buffers++;
         G.stats.pad_trim_saved_kb += 60; }
     @try { r->buf = [G.device newBufferWithLength:alloc options:MTLResourceStorageModeShared]; }
     @catch(NSException*e){ fprintf(stderr,"[metal] buffer exception %s\n",e.reason?e.reason.UTF8String:"?"); r->buf=nil; }
-    if (r->buf && alloc > bytes)
-        memset((uint8_t *)r->buf.contents + bytes, 0, alloc - bytes);
-    if (r->buf && init && init_bytes)
-        memcpy(r->buf.contents, init, std::min<NSUInteger>(bytes, init_bytes));
-    if (r->buf && init && init_bytes > (size_t)r->buf.length)
-        logf_throttled("buffer init truncated", h, d->byte_width);
+    /* phase465: buf/contents once, contents read
+     * only on a branch that writes (exact prior). */
+    id<MTLBuffer> buf465 = r->buf;
+    if (ac4_metal_create_rest_local_nocopy(buf465 != nil))
+        G.stats.create_rest_local_nocopy++;
+    else G.stats.create_rest_local_miss++;
+    void *bc465 = nullptr;
+    if (buf465 && alloc > bytes) {
+        bc465 = buf465.contents;
+        memset((uint8_t *)bc465 + bytes, 0, alloc - bytes); }
+    if (buf465 && init && init_bytes) {
+        if (!bc465) bc465 = buf465.contents;
+        memcpy(bc465, init, std::min<NSUInteger>(bytes, init_bytes)); }
+    if (buf465 && init && init_bytes > (size_t)buf465.length)
+        logf_throttled("buffer init truncated", h, bw465);
     r->alloc_bytes = alloc; /* round7 */
     note_res_replace(h, r); G.res[h] = r; G.stats.buffers++;
 }
 /* Round18 BC/format/misc create census (2D/1D/3D shared). */
 static void count_tex_format18(const Ac4Tex2DDesc *d,
                                uint32_t mtl_format) {
-    switch (ac4_metal_bc_family(d->format)) {
+    uint32_t fmt465 = d->format; /* phase465 */
+    switch (ac4_metal_bc_family(fmt465)) {
     case 1: G.stats.bc1_creates++; break;
     case 2: G.stats.bc2_creates++; break;
     case 3: G.stats.bc3_creates++; break;
@@ -10497,7 +10509,7 @@ static void count_tex_format18(const Ac4Tex2DDesc *d,
     case 6: G.stats.bc6_creates++; break;
     case 7: G.stats.bc7_creates++; break;
     default: break; }
-    if (ac4_metal_dxgi_is_bc_typeless(d->format))
+    if (ac4_metal_dxgi_is_bc_typeless(fmt465))
         G.stats.bc_typeless_creates++;
     if (!mtl_format) G.stats.unknown_fmt_creates++;
     { uint32_t blk = 0;
@@ -11331,16 +11343,22 @@ void ac4_metal_create_texture1d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
     G.stats.tex1d_creates++;
     if (!r->mtl_format) r->mtl_format = AC4_MTL_BGRA8_UNORM;
     MTLTextureDescriptor *td = [[MTLTextureDescriptor alloc] init];
-    td.textureType = d->array_size > 1 ? MTLTextureType1DArray
-                                       : MTLTextureType1D;
-    td.pixelFormat = (MTLPixelFormat)normalize_ds_fmt(r->mtl_format);
-    td.width = std::min(16384u, std::max(1u, d->width));
-    td.height = 1;
-    uint32_t maxmips = (uint32_t)floor(log2((double)td.width)) + 1;
-    td.mipmapLevelCount = d->mip_levels
+    /* phase465: descriptor values in locals first,
+     * no td.* readback for maxmips/array/chain. */
+    MTLTextureType ty465 = d->array_size > 1
+        ? MTLTextureType1DArray : MTLTextureType1D;
+    uint32_t w465 = std::min(16384u, std::max(1u, d->width));
+    uint32_t maxmips = (uint32_t)floor(log2((double)w465)) + 1;
+    uint32_t mips465 = d->mip_levels
         ? std::min(d->mip_levels, maxmips) : maxmips;
-    td.arrayLength = td.textureType == MTLTextureType1DArray
+    uint32_t al465 = ty465 == MTLTextureType1DArray
         ? std::min(2048u, std::max(1u, d->array_size)) : 1;
+    td.textureType = ty465;
+    td.pixelFormat = (MTLPixelFormat)normalize_ds_fmt(r->mtl_format);
+    td.width = w465;
+    td.height = 1;
+    td.mipmapLevelCount = mips465;
+    td.arrayLength = al465;
     td.sampleCount = 1;
     td.usage = MTLTextureUsageShaderRead;
     if (d->bind_flags & 0x80) td.usage |= MTLTextureUsageShaderWrite;
@@ -11352,9 +11370,8 @@ void ac4_metal_create_texture1d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
         r->tex = nil;
     }
     /* Round18: 1D resident bytes were never counted. */
-    r->tex_bytes = ac4_metal_tex_chain_bytes((uint32_t)td.width, 1,
-        (uint32_t)td.mipmapLevelCount, (uint32_t)td.arrayLength, 1,
-        bpp_for_mtl(r->mtl_format));
+    r->tex_bytes = ac4_metal_tex_chain_bytes(w465, 1,
+        mips465, al465, 1, bpp_for_mtl(r->mtl_format));
     { ResPtr old = find_res(h);
       if (old && old->kind == RK_TEXTURE)
           G.tex_resident_bytes -= std::min(G.tex_resident_bytes,
@@ -11372,15 +11389,20 @@ void ac4_metal_create_texture3d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
     G.stats.tex3d_creates++;
     if (!r->mtl_format) r->mtl_format = AC4_MTL_BGRA8_UNORM;
     MTLTextureDescriptor *td = [[MTLTextureDescriptor alloc] init];
+    /* phase465: locals first, no td.* readback. */
+    uint32_t w465 = std::min(2048u, std::max(1u, d->width));
+    uint32_t h465 = std::min(2048u, std::max(1u, d->height));
+    uint32_t dep465 = std::min(2048u, std::max(1u, d->array_size));
+    uint32_t mx = std::max(w465, std::max(h465, dep465));
+    uint32_t maxmips = (uint32_t)floor(log2((double)mx)) + 1;
+    uint32_t mips465 = d->mip_levels
+        ? std::min(d->mip_levels, maxmips) : maxmips;
     td.textureType = MTLTextureType3D;
     td.pixelFormat = (MTLPixelFormat)normalize_ds_fmt(r->mtl_format);
-    td.width = std::min(2048u, std::max(1u, d->width));
-    td.height = std::min(2048u, std::max(1u, d->height));
-    td.depth = std::min(2048u, std::max(1u, d->array_size));
-    uint32_t mx = std::max(td.width, std::max(td.height, td.depth));
-    uint32_t maxmips = (uint32_t)floor(log2((double)mx)) + 1;
-    td.mipmapLevelCount = d->mip_levels
-        ? std::min(d->mip_levels, maxmips) : maxmips;
+    td.width = w465;
+    td.height = h465;
+    td.depth = dep465;
+    td.mipmapLevelCount = mips465;
     td.arrayLength = 1; td.sampleCount = 1;
     td.usage = MTLTextureUsageShaderRead;
     if (d->bind_flags & 0x80) td.usage |= MTLTextureUsageShaderWrite;
@@ -11395,8 +11417,7 @@ void ac4_metal_create_texture3d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
     /* Round18: full 3D mip chain (was mip0 only), handle
      * reuse subtract, failed create adds nothing. */
     r->tex_bytes = ac4_metal_tex3d_chain_bytes(
-        (uint32_t)td.width, (uint32_t)td.height,
-        (uint32_t)td.depth, (uint32_t)td.mipmapLevelCount,
+        w465, h465, dep465, mips465,
         bpp_for_mtl(r->mtl_format));
     { ResPtr old = find_res(h);
       if (old && old->kind == RK_TEXTURE)
