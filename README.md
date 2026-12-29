@@ -2271,3 +2271,6 @@ HARDER batch, NO IPA: copy-region words resize+memcpy, counter cpyregwordshot ce
 
 ## Phase 746 local status (2026-12-29)
 HARDER batch, NO IPA: resolve words resize+memcpy, counter resolvewordshot census. No pass removed/merged/skipped, phase229/368-745 guarded, host PASS, storage ~93.95GB/100GB, phone unproven. See build/boot/phase746_local.md.
+
+## Phase 747 local status (2026-12-29)
+HARDER batch, NO IPA: wholegame depth words resize+memcpy, counter wgdepthwordshot census. No pass removed/merged/skipped, phase229/368-746 guarded, host PASS, storage ~93.95GB/100GB, phone unproven. See build/boot/phase747_local.md.

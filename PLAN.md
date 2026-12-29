@@ -3615,3 +3615,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 746 local (2026-12-29) - HARDER resolve words resize+memcpy, NO IPA
 - resolve-subresource built its 2 command words via vector initializer-list assignment on a fresh Cmd (resize+memcpy writes dst_sub/src_sub in the same order, identical resolve verdicts) -> resize+memcpy via header verdict. Identical verdicts/order, counter resolvewordshot census part2l. No pass removed/merged/skipped, phase229/368-745 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (122), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase746_local.md.
+
+## Phase 747 local (2026-12-29) - HARDER wholegame depth words resize+memcpy, NO IPA
+- wholegame state grid built its reused depth-state words via vector initializer-list (resize+memcpy from a static template writes the same 14 words before the func/write/stencil loop overwrites slots 1-3, identical state verdicts) -> resize+memcpy via header verdict. Identical verdicts/order, counter wgdepthwordshot census part2l. No pass removed/merged/skipped, phase229/368-746 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (124), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase747_local.md.
