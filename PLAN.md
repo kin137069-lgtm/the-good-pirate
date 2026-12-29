@@ -2892,3 +2892,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 508 local (2026-12-29) - HARDER census part2e split, NO IPA
 - Census part2e 140 format args approaching 159 FORMAT-NIL (1.21/phase414) -> split at cmdrecnc into 2e70/2f70 identical counters/order logging only, new counters in 2f, part2d 150 untouched. No pass removed/merged/skipped, phase229/368-507 guarded, zero undos stay undone. Host PASS incl 3 asserts, census 2e70/2f70 fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase508_local.md.
+
+## Phase 509 local (2026-12-29) - HARDER commit-cb remaining hot locals, NO IPA
+- commit_cb remaining G.stats re-walks per commit outside phase469 scope, completion handler keeps G.stats exact (no captured ref) -> locals once, identical verdicts/order, counter commithotnc part2f 70->72. No pass removed/merged/skipped, phase229/368-508 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.77GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase509_local.md.

@@ -3851,5 +3851,9 @@ int main(void){
  assert(ac4_metal_census2e_split_needed(140)==1);
  assert(ac4_metal_census2e_split_needed(70)==0);
  assert(ac4_metal_census2e_split_needed(101)==1);
+ /* phase509: commithot locals exact */
+ assert(ac4_metal_commithot_local_nocopy(1)==1);
+ assert(ac4_metal_commithot_local_nocopy(0)==0);
+ assert(ac4_metal_commithot_local_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

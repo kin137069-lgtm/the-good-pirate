@@ -1940,6 +1940,10 @@ void mark_cb_done(uint64_t commit_seq) {
     G.cb_done_upto.store(done);
 }
 void commit_cb(bool wait) {
+    auto &st509 = G.stats; /* phase509 */
+    if (ac4_metal_commithot_local_nocopy(G.cb != nil))
+        st509.commithot_local_nocopy++;
+    else st509.commithot_local_miss++;
     end_encoders();
     /* phase469 HARDER commit_cb locals: G.cb
      * checked 3x then messaged 3x, G.op_head per
@@ -1949,8 +1953,8 @@ void commit_cb(bool wait) {
      * Hoist; same CB/object/values/order. */
     id<MTLCommandBuffer> cb469 = G.cb;
     if (ac4_metal_commitcb_local_nocopy(cb469 != nil))
-        G.stats.commitcb_local_nocopy++;
-    else G.stats.commitcb_local_miss++;
+        st509.commitcb_local_nocopy++;
+    else st509.commitcb_local_miss++;
     if (cb469 && G.background.load()) {
         /* Phase 60: never submit GPU work from background
          * (0.58 log: repeated kIOGPUCommandBufferCallbackError
@@ -1959,20 +1963,20 @@ void commit_cb(bool wait) {
          * next foreground present redraws. */
         G.cb = nil; G.ring_touched_mask = 0; /* round2 */
         G.seg_passes = 0; G.op_n = 0;
-        G.stats.background_discards++;
-        G.frame_commit_state = 2; G.stats.log113_frame_discarded++;
+        st509.background_discards++;
+        G.frame_commit_state = 2; st509.log113_frame_discarded++;
         return;
     }
     if (cb469 && !wait && ac4_metal_skip_cb_drop(G.skip_encode,
-            G.stats.draws + G.stats.draw_indexed - G.cb_snap_draws,
-            G.stats.dispatches - G.cb_snap_dispatch)) {
+            st509.draws + st509.draw_indexed - G.cb_snap_draws,
+            st509.dispatches - G.cb_snap_dispatch)) {
         /* phase112: inert skip frame, see header. No sem
          * wait (no tout), no GPU queue slot, no stale clear
          * executing after the real frame. Copies in it were
          * already timeout-discarded in 1.10 (tout138). */
         G.cb = nil; G.ring_touched_mask = 0;
         G.seg_passes = 0; G.op_n = 0;
-        G.stats.skip_cb_dropped++;
+        st509.skip_cb_dropped++;
         G.frame_commit_state = 0; /* last good frame may blit */
         return;
     }
@@ -1989,19 +1993,19 @@ void commit_cb(bool wait) {
         uint64_t commit_t0 = mono_us_now();
         long commit_wait_rc = dispatch_semaphore_wait(G.cb_sem,
                 dispatch_time(DISPATCH_TIME_NOW, 200000000));
-        stat_time_add(G.stats.commit_wait_us,
-                      G.stats.commit_wait_max_us,
+        stat_time_add(st509.commit_wait_us,
+                      st509.commit_wait_max_us,
                       mono_us_now() - commit_t0);
         if (commit_wait_rc != 0) { /* phase92 UNDO phase91 2s wait exactly: 0.89 proof fps0.5 frame_p95 2090ms tout52 err5 gpu_ms_max9879 black diagonal vs 0.88 fps3.5 blocks; the 2s backpressure floored fps and fixed nothing, so restore proven 200ms bound. Per-CB last_op + gpu_ms guard logging kept (judged useful, not harmful). */
             G.cb_timeouts.fetch_add(1);
             fprintf(stderr, "[ac4-metal] cb bound timeout inflight=%llu "
                     "presents=%llu; discarding\n",
                     (unsigned long long)G.cb_inflight.load(),
-                    (unsigned long long)G.stats.presents);
+                    (unsigned long long)st509.presents);
             G.cb = nil; G.ring_touched_mask = 0; /* round2 */
             G.seg_passes = 0; G.op_n = 0;
-            G.stats.seg_discards++; /* 0.97 tail segment only */
-            G.frame_commit_state = 2; G.stats.log113_frame_discarded++;
+            st509.seg_discards++; /* 0.97 tail segment only */
+            G.frame_commit_state = 2; st509.log113_frame_discarded++;
             return;
         }
         /* Phase93 round2: tag every seg mapped into this CB
@@ -2018,26 +2022,26 @@ void commit_cb(bool wait) {
          * stall / never-completed at the TitleScreen transition. */
         static std::atomic<uint64_t> cb_seq{0};
         uint64_t seq = cb_seq.fetch_add(1) + 1;
-        uint64_t pres = G.stats.presents;
+        uint64_t pres = st509.presents;
         /* phase91 logging only: capture last_op at commit; the
          * error handler reading the live atomics named a later
          * frame's final quad (2ff7cec1) every time in 0.88. */
         /* Phase93: this CB's encoded composition; slow-CB log
          * in the handler separates pass-traffic vs indices vs
          * copy vs dispatch as the seconds-long GPU hog. */
-        uint64_t c_passes = G.stats.render_passes - G.cb_snap_passes;
-        uint64_t c_draws = G.stats.draws + G.stats.draw_indexed
+        uint64_t c_passes = st509.render_passes - G.cb_snap_passes;
+        uint64_t c_draws = st509.draws + st509.draw_indexed
                            - G.cb_snap_draws;
-        uint64_t c_indices = G.stats.indices_total - G.cb_snap_indices;
-        uint64_t c_dispatch = G.stats.dispatches - G.cb_snap_dispatch;
-        uint64_t c_copy_mb = (G.stats.copy_bytes - G.cb_snap_copy) >> 20;
-        uint64_t c_attach_mb = (G.stats.attach_bytes - G.cb_snap_attach) >> 20;
-        uint64_t c_binds = G.stats.bind_api_calls - G.cb_snap_binds;
-        uint64_t c_maps = G.stats.maps - G.cb_snap_maps; /* phase231 */
+        uint64_t c_indices = st509.indices_total - G.cb_snap_indices;
+        uint64_t c_dispatch = st509.dispatches - G.cb_snap_dispatch;
+        uint64_t c_copy_mb = (st509.copy_bytes - G.cb_snap_copy) >> 20;
+        uint64_t c_attach_mb = (st509.attach_bytes - G.cb_snap_attach) >> 20;
+        uint64_t c_binds = st509.bind_api_calls - G.cb_snap_binds;
+        uint64_t c_maps = st509.maps - G.cb_snap_maps; /* phase231 */
         uint64_t c_ring_kb =
-            (G.stats.ring_alloc_bytes - G.cb_snap_ring) >> 10;
+            (st509.ring_alloc_bytes - G.cb_snap_ring) >> 10;
         uint64_t c_passpix_k =
-            (G.stats.pass_pixels - G.cb_snap_passpix) >> 10;
+            (st509.pass_pixels - G.cb_snap_passpix) >> 10;
         uint64_t cb_gen = G.queue_gen.load(); /* 0.97 */
         uint32_t seg_passes_done = G.seg_passes; G.seg_passes = 0;
         (void)seg_passes_done;
@@ -2243,7 +2247,7 @@ void commit_cb(bool wait) {
             dispatch_semaphore_signal(G.cb_sem);
         }];
         @try {
-            [cb469 commit]; G.frame_commit_state = 1; G.stats.log113_frame_committed++;
+            [cb469 commit]; G.frame_commit_state = 1; st509.log113_frame_committed++;
             if (wait) [cb469 waitUntilCompleted];
         } @catch (NSException *e) {
             /* Commit never happened: completion handler will not
