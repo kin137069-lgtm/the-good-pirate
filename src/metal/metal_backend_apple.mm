@@ -9547,6 +9547,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
 void impl_clear_rtv(Ctx &c, Ac4MetalHandle rtv, const float rgba[4]) {
     auto &g574 = G; /* phase574: refs once */
     if (ac4_metal_clear2hot_local_nocopy(1)) g574.stats.clear2hot_local_nocopy++; else g574.stats.clear2hot_local_miss++;
+    if (ac4_metal_uavstagehot_local_nocopy(1)) g574.stats.uavstagehot_local_nocopy++; else g574.stats.uavstagehot_local_miss++; /*624*/
     auto &st523 = g574.stats; /* phase523 */
     if (ac4_metal_clearhot_local_nocopy(rtv != 0))
         st523.clearhot_local_nocopy++;
@@ -10256,7 +10257,14 @@ void impl_clear_uav_inner(Ac4MetalHandle uav, const uint32_t v[4], bool is_float
         NSUInteger chunk = std::min<NSUInteger>(len, 256u << 10);
         chunk -= chunk % 16; if (!chunk) chunk = std::min<NSUInteger>(len, 16);
         std::vector<uint8_t> stage(chunk);
-        for (NSUInteger i = 0; i < chunk; i++) stage[i] = pat[i & 15];
+        { NSUInteger filled624 = chunk < 16 ? chunk : 16;
+          memcpy(stage.data(), pat, filled624);
+          while (filled624 < chunk) { /*624 doubling fill*/
+              NSUInteger take624 = filled624 < chunk - filled624
+                  ? filled624 : chunk - filled624;
+              memcpy(stage.data() + filled624, stage.data(),
+                     take624);
+              filled624 += take624; } }
         id<MTLBuffer> sb = [g574.device newBufferWithBytes:stage.data()
             length:chunk options:MTLResourceStorageModeShared];
         if (!sb) return;
