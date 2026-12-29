@@ -14975,7 +14975,7 @@ void ac4_metal_memory_pressure(int level) {
               if (w655 != i) ovf496[w655] = ovf496[i];
               w655++; }
       }
-      ovf496.resize(w655); }
+      if (ac4_metal_ovfresizehot_local_nocopy(1)) st524.ovfresizehot_local_nocopy++; else st524.ovfresizehot_local_miss++; if (ac4_metal_ovfresizehot_maybe(w655 != ovf496.size() ? 1 : 0)) ovf496.resize(w655); } /*739*/
     /* phase661: pending_maps.count hash per large-staging res
      * even when no map is pending -> emptiness hoisted once,
      * count only when pending maps exist; identical frees. */

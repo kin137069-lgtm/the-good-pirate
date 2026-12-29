@@ -3591,3 +3591,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 738 local (2026-12-29) - HARDER rt-uav handles resize+memcpy, NO IPA
 - set-render-targets-UAVs built handles via inserts plus resize/push_back on a fresh Cmd (single resize zero-fills 9+nuav, memcpy RTV/UAV halves, dsv at slot 8, identical handles/order) -> resize+memcpy via header verdict, identical RT-UAV verdicts. Identical verdicts/order, counter rtuavhshot census part2l. No pass removed/merged/skipped, phase229/368-737 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase738_local.md.
+
+## Phase 739 local (2026-12-29) - HARDER ovf resize same-size skip, NO IPA
+- memory-pressure ovf compaction resized the chunk vector per pressure pass even when nothing was freed and w equals size (same-size resize exactly no-op, survivor order unchanged) -> size check first via header verdict, identical pressure verdicts. Identical verdicts/order, counter ovfresizehot census part2l. No pass removed/merged/skipped, phase229/368-738 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact, storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase739_local.md.

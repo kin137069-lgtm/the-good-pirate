@@ -2247,3 +2247,6 @@ HARDER batch, NO IPA: vb words resize+memcpy, counter vbwordshot census. No pass
 
 ## Phase 738 local status (2026-12-29)
 HARDER batch, NO IPA: rt-uav handles resize+memcpy, counter rtuavhshot census. No pass removed/merged/skipped, phase229/368-737 guarded, host PASS, storage ~93.95GB/100GB, phone unproven. See build/boot/phase738_local.md.
+
+## Phase 739 local status (2026-12-29)
+HARDER batch, NO IPA: ovf resize same-size skip, counter ovfresizehot census. No pass removed/merged/skipped, phase229/368-738 guarded, host PASS, storage ~93.95GB/100GB, phone unproven. See build/boot/phase739_local.md.
