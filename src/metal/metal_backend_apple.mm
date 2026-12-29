@@ -2893,14 +2893,15 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
     if (ac4_metal_fnvhexhot_local_nocopy(1)) g573.stats.fnvhexhot_local_nocopy++; else g573.stats.fnvhexhot_local_miss++; /*626*/
     if (ac4_metal_fnvdechot_local_nocopy(1)) g573.stats.fnvdechot_local_nocopy++; else g573.stats.fnvdechot_local_miss++; /*627*/
     const char *stg604 = stage_name(r->stage); /*604 cached*/
-    char fnvdec604[16]; { /*627 manual %u, identical digits
+    char fnvdec604[16]; int declen639 = 0;
+    { /*627 manual %u, identical digits
      * incl 0; 604 no to_string alloc*/
         uint32_t dv627 = r->fnv; char rev627[10]; int rn627 = 0;
         do { rev627[rn627++] = (char)('0' + dv627 % 10u);
              dv627 /= 10u; } while (dv627);
         for (int i627 = 0; i627 < rn627; i627++)
             fnvdec604[i627] = rev627[rn627 - 1 - i627];
-        fnvdec604[rn627] = 0; }
+        fnvdec604[rn627] = 0; declen639 = rn627; }
     if (ac4_metal_shpathhot_local_nocopy(stg604 != nullptr)) g573.stats.shpathhot_local_nocopy++; else g573.stats.shpathhot_local_miss++; /*604*/
     char entry638[16]; /*638 manual entry, no reserve alloc*/
     ac4_metal_format_entry_name(entry638, stg604, fnv8);
@@ -2912,17 +2913,14 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
          * (each 4-5 string concats) per load. Same paths/order. */
         std::string p; /*604 reused across candidates*/
         p.reserve(g573.msl_dir.size() + 24);
+        if (ac4_metal_candpathhot_local_nocopy(1)) g573.stats.candpathhot_local_nocopy++; else g573.stats.candpathhot_local_miss++; /*639*/
         for (int ci594 = 0; ci594 < 4; ci594++) {
             p.clear();
-            p += g573.msl_dir; p += "/";
-            if (ci594 == 0) { p += fnv8; p += "_";
-                p += stg604; }
-            else if (ci594 == 1) { p += fnvdec604;
-                p += "_"; p += stg604; }
-            else if (ci594 == 2) { p += stg604;
-                p += "_"; p += fnv8; }
-            else p += fnv8;
-            p += ".msl";
+            p += g573.msl_dir; p.push_back('/');
+            char suf639[32]; /*639 manual suffix, same bytes*/
+            int sl639 = ac4_metal_candidate_suffix(suf639,
+                ci594, fnv8, fnvdec604, declen639, stg604);
+            p.append(suf639, (size_t)sl639);
             std::string src = read_file(p);
             if (src.empty()) continue;
             unsigned x=0,y=0,z=0;

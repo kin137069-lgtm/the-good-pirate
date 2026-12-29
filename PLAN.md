@@ -3288,3 +3288,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 638 local (2026-12-29) - HARDER shader entry name manual format no reserve alloc, NO IPA
 - shader load (14194) built entry name via reserve(16) heap alloc + 4 strlen appends for the fixed 15-char ac4_<stage>_<fnv8> -> manual copy into stack buffer + SSO string(15), byte-identical entry for vs/ps/cs (host-asserted). Identical verdicts/order, counter entrynamehotnc census part2i 116->118. No pass removed/merged/skipped, phase229/368-637 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase638_local.md.
+
+## Phase 639 local (2026-12-29) - HARDER shader candidate path suffix manual format, NO IPA
+- shader load candidate paths (up to 4 per shader, 14194 loads) ran strlen appends for fnv8/stage/fnvdec/.msl -> manual known-length suffix copy (declen captured from phase627 digit count) + one append, byte-identical 4 candidate paths/order (host-asserted). Identical verdicts/order, counter candpathhotnc census part2i 118->120. No pass removed/merged/skipped, phase229/368-638 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2i fmt/args exact, storage ~93.81GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase639_local.md.

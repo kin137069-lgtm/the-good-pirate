@@ -2182,6 +2182,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase638: entrynamehot locals */
                                                               uint64_t entrynamehot_local_nocopy,
                                                                        entrynamehot_local_miss;
+                                                              /* phase639: candpathhot locals */
+                                                              uint64_t candpathhot_local_nocopy,
+                                                                       candpathhot_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -8022,6 +8025,27 @@ static inline int ac4_metal_format_entry_name(
     *o=0; return 15; }
 /* phase638 HARDER entrynamehot: identical verdicts/bytes/order. */
 static inline int ac4_metal_entrynamehot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase639 HARDER candpathhot helper: candidate suffix
+ * after "<msl_dir>/" manual known-length copy, buf>=32:
+ * 0:<fnv8>_<st>.msl 1:<fnvdec>_<st>.msl
+ * 2:<st>_<fnv8>.msl 3:<fnv8>.msl, byte-identical. */
+static inline int ac4_metal_candidate_suffix(
+        char *buf, int ci, const char *fnv8,
+        const char *fnvdec, int declen, const char *stage){
+    char *o=buf;
+    if(ci==0){ for(int i=0;i<8;i++) *o++=fnv8[i];
+        *o++='_'; *o++=stage[0]; *o++=stage[1]; }
+    else if(ci==1){ for(int i=0;i<declen;i++) *o++=fnvdec[i];
+        *o++='_'; *o++=stage[0]; *o++=stage[1]; }
+    else if(ci==2){ *o++=stage[0]; *o++=stage[1]; *o++='_';
+        for(int i=0;i<8;i++) *o++=fnv8[i]; }
+    else { for(int i=0;i<8;i++) *o++=fnv8[i]; }
+    *o++='.'; *o++='m'; *o++='s'; *o++='l'; *o=0;
+    return (int)(o-buf); }
+/* phase639 HARDER candpathhot: identical verdicts/bytes/order. */
+static inline int ac4_metal_candpathhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase620 HARDER wgfilehot: identical verdicts/bytes/order. */

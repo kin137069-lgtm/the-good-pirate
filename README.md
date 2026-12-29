@@ -1944,3 +1944,6 @@ HARDER batch, NO IPA: whole-game index line manual format, counter wgidxfmthotnc
 
 ## Phase 638 local status (2026-12-29)
 HARDER batch, NO IPA: shader entry name manual format no reserve alloc, counter entrynamehotnc census. No pass removed/merged/skipped, phase229/368-637 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase638_local.md.
+
+## Phase 639 local status (2026-12-29)
+HARDER batch, NO IPA: shader candidate path suffix manual format, counter candpathhotnc census. No pass removed/merged/skipped, phase229/368-638 guarded, host PASS, storage ~93.81GB/100GB, phone unproven. See build/boot/phase639_local.md.

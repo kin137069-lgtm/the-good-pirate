@@ -4505,5 +4505,22 @@ int main(void){
    assert(n638==15&&!strcmp(b638,"ac4_ps_deadbeef"));
    n638=ac4_metal_format_entry_name(b638,"cs","ffffffff");
    assert(n638==15&&!strcmp(b638,"ac4_cs_ffffffff")); }
+ /* phase639: candpathhot locals exact */
+ assert(ac4_metal_candpathhot_local_nocopy(1)==1);
+ assert(ac4_metal_candpathhot_local_nocopy(0)==0);
+ assert(ac4_metal_candpathhot_local_nocopy(2)==1);
+ { char b639[32]; int n639;
+   n639=ac4_metal_candidate_suffix(b639,0,"deadbeef",
+       "3735928559",10,"vs");
+   assert(n639==15&&!strcmp(b639,"deadbeef_vs.msl"));
+   n639=ac4_metal_candidate_suffix(b639,1,"deadbeef",
+       "3735928559",10,"ps");
+   assert(n639==17&&!strcmp(b639,"3735928559_ps.msl"));
+   n639=ac4_metal_candidate_suffix(b639,2,"00000001",
+       "1",1,"cs");
+   assert(n639==15&&!strcmp(b639,"cs_00000001.msl"));
+   n639=ac4_metal_candidate_suffix(b639,3,"00000000",
+       "0",1,"vs");
+   assert(n639==12&&!strcmp(b639,"00000000.msl")); }
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
