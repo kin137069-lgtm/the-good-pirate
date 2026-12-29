@@ -8180,7 +8180,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
                       hit = true;
                   } else {
                       st500.ib_span_front_miss++;
-                      auto it = ibsp535.find(key);
+                      if (ac4_metal_ibspanfindhot_local_nocopy(1)) st500.ibspanfindhot_local_nocopy++; else st500.ibspanfindhot_local_miss++; auto it = ac4_metal_ibspan_find_maybe(ibsp535.empty() ? 1 : 0) ? ibsp535.find(key) : ibsp535.end(); /*709*/
                       if (it != ibsp535.end() &&
                           it->second.uid == ib_owner->uid &&
                           it->second.gen ==

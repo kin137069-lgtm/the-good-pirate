@@ -3501,3 +3501,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 708 local (2026-12-29) - HARDER pending-map find empty-skip, NO IPA
 - unmap and unmap_data ran pending_maps find hash lookup per call even when no map was pending (empty find exactly end, early-return/no-upload path unchanged) -> empty check first via header verdict at both find sites, identical pending-map/preserve/ring/overflow/upload verdicts. Identical verdicts/order, counter pendfindhotnc census part2k. No pass removed/merged/skipped, phase229/368-707 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase708_local.md.
+
+## Phase 709 local (2026-12-29) - HARDER IB span find empty-skip, NO IPA
+- indexed-draw span lookup ran ibsp535 find hash lookup on every front-cache miss even when the span cache was empty (empty find exactly end, scan/store path unchanged) -> empty check first via header verdict, identical span hit/miss/strip-cut verdicts. Identical verdicts/order, counter ibspanfindhotnc census part2k. No pass removed/merged/skipped, phase229/368-708 guarded, zero undos stay undone. Host PASS incl asserts, census fmt/args exact, storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase709_local.md.

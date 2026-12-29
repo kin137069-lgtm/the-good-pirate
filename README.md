@@ -2157,3 +2157,6 @@ HARDER batch, NO IPA: wg-cache find empty-skip, counter wgfindhotnc census. No p
 
 ## Phase 708 local status (2026-12-29)
 HARDER batch, NO IPA: pending-map find empty-skip, counter pendfindhotnc census. No pass removed/merged/skipped, phase229/368-707 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase708_local.md.
+
+## Phase 709 local status (2026-12-29)
+HARDER batch, NO IPA: IB span find empty-skip, counter ibspanfindhotnc census. No pass removed/merged/skipped, phase229/368-708 guarded, host PASS, storage ~93.93GB/100GB, phone unproven. See build/boot/phase709_local.md.
