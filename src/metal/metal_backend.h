@@ -1459,6 +1459,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase405: UAV-plan generation shortcut */
                  uint64_t uav_gen_skip,
                           uav_gen_miss;
+                 /* phase406: PSO layout/blend Res no-copy */
+                 uint64_t pso_res_nocopy,
+                          pso_res_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5437,6 +5440,29 @@ static inline int ac4_metal_uav_gen_hit(
         uint64_t res_gen){
     return bp_hit&&valid&&uid_same&&gen_same&&ps_same&&
            cached_res_gen==res_gen; }
+/* phase406: PSO layout/blend Res no-copy.
+ * pipeline_for_ctx resolved layout+blend via
+ * cached_res on every phase384 PSO-plan miss, which
+ * returns the per-ctx layout_res/blend_res slot BY
+ * VALUE: two shared_ptr atomic refcount inc/dec
+ * pairs per miss even on a cache hit, although the
+ * Res are only read (desc_fnv/elems/blend words;
+ * eff identity hold copies from the reference the
+ * same as from the local), the draw runs under
+ * g_mu, and nothing in pipeline_for_ctx/render_
+ * pipeline reassigns either slot (grep: slots
+ * written only by cached_res fill here and
+ * release/replace clear_slot in every ctx). Hit =
+ * exact cached_res hit condition (h && slot_h==h,
+ * incl. a cached null for an unknown handle):
+ * reference the slot in place, replay
+ * res_cache_hits exact. Miss = exact prior
+ * cached_res (find_res + slot fill, h==0 clears
+ * the slot) held in a local. Identical Res
+ * identity/key/eff hold either way. */
+static inline int ac4_metal_pso_res_cached(
+        uint64_t slot_h,uint64_t h){
+    return h&&slot_h==h; }
 /* phase392: IB span front cache. Every indexed draw did
  * an unordered_map find on the phase105 span cache
  * (1084 draws worst 1.19 CB) although the span verdict

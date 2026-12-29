@@ -1237,3 +1237,6 @@ Keep the passes, speed them up (local only after phase400 test 1.21): shader Res
 
 ## Phase 405 local status (2026-12-29)
 Keep the passes, speed them up (local only after phase400 test 1.21): UAV-plan generation shortcut (15 OM UAV handles re-compared per draw -> ctx uid + bind_input_gen bumped only on actual CT_RT_UAV change + PS/res_gen on bind-plan hit, mismatch exact prior compare, counter uavgen). Tasked as 404, parallel 404 landed, renumbered. No pass removed, phase229/390-404 guarded, zero undos stay undone, host PASS incl 7 asserts, storage ~93.26GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase405_local.md.
+
+## Phase 406 local status (2026-12-29)
+Keep the passes, speed them up (local only after phase400 test 1.21): PSO layout/blend Res no-copy (layout+blend cached_res by-value shared_ptr copies per PSO-plan miss -> slot referenced in place on exact cache hit, miss exact prior cached_res in a local, counter psores). No pass removed, phase229/390-405 guarded, zero undos stay undone, host PASS incl 5 asserts, storage ~93.26GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase406_local.md.

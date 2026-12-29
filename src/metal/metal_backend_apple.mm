@@ -5180,7 +5180,22 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     if (ps) ensure_shader_fn(ps);
     Ac4PipelineKey key{};
     key.vs_fnv = vs->fnv; key.ps_fnv = ps ? ps->fnv : 0;
-    ResPtr layout = cached_res(c.layout_res, c.layout_res_h, c.layout);
+    /* phase406: layout Res no-copy (see header);
+     * miss exact prior cached_res held in a local. */
+    ResPtr layout_store;
+    const ResPtr *layout_p;
+    if (ac4_metal_pso_res_cached(c.layout_res_h,
+            c.layout)) {
+        G.stats.pso_res_nocopy++;
+        G.stats.res_cache_hits++;
+        layout_p = &c.layout_res;
+    } else {
+        G.stats.pso_res_miss++;
+        layout_store = cached_res(c.layout_res,
+            c.layout_res_h, c.layout);
+        layout_p = &layout_store;
+    }
+    const ResPtr &layout = *layout_p;
     key.layout_fnv = layout ? layout->desc_fnv : 0;
     /* Phase 58: pipeline attachment formats must match exactly the
      * attachments ensure_render_encoder will set (valid tex, not
@@ -5213,7 +5228,21 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
                 sample_count = (uint32_t)t.sampleCount;
         }
     }
-    ResPtr blend = cached_res(c.blend_res, c.blend_res_h, c.blend);
+    /* phase406: blend Res no-copy, same as layout. */
+    ResPtr blend_store;
+    const ResPtr *blend_p;
+    if (ac4_metal_pso_res_cached(c.blend_res_h,
+            c.blend)) {
+        G.stats.pso_res_nocopy++;
+        G.stats.res_cache_hits++;
+        blend_p = &c.blend_res;
+    } else {
+        G.stats.pso_res_miss++;
+        blend_store = cached_res(c.blend_res,
+            c.blend_res_h, c.blend);
+        blend_p = &blend_store;
+    }
+    const ResPtr &blend = *blend_p;
     uint32_t words_hash = 0;
     VtxLayout vl;
     if (layout) {
