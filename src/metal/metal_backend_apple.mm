@@ -3032,7 +3032,7 @@ bool load_shader_function(const ResPtr &r) { /* phase430 */
                 size_t a = ac4_metal_find_within_n(srcp643, srcn643, pos, "[[texture(", 10, 64); /*599*/
                 if (a == std::string::npos) continue;
                 int slot = ac4_metal_parse_slot_num(srcp643 + a + 10); /*615*/
-                if (slot >= 0 && slot < 31) r->ms_tex_slots.emplace_back(slot); /*776*/
+                if (slot >= 0 && slot < 31) { if (ac4_metal_msslotemplacehot_local_nocopy(1)) g573.stats.msslotemplacehot_local_nocopy++; else g573.stats.msslotemplacehot_local_miss++; if (ac4_metal_msslotemplacehot_maybe(1)) r->ms_tex_slots.emplace_back(slot); else r->ms_tex_slots.push_back(slot); } /*826 776*/
             }
             if (ac4_metal_cubefindhot_local_nocopy(1)) g573.stats.cubefindhot_local_nocopy++; else g573.stats.cubefindhot_local_miss++; for (size_t pos = 0; (pos = ac4_metal_cubefindhot_maybe(1) ? ac4_metal_find_within_n(srcp643, srcn643, pos, "texturecube", 11, srcn643) : src.find("texturecube",pos,11)) != std::string::npos; pos += 11) { /*821*/
                 size_t a = ac4_metal_find_within_n(srcp643, srcn643, pos, "[[texture(", 10, 64); /*599*/

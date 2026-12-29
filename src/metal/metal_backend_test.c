@@ -5502,5 +5502,10 @@ int main(void){
  assert(ac4_metal_tex3dslotemplacehot_maybe(0)==0);
  assert(ac4_metal_tex3dslotemplacehot_local_nocopy(1)==1);
  assert(ac4_metal_tex3dslotemplacehot_local_nocopy(0)==0);
+ /* phase826: msslotemplacehot exact */
+ assert(ac4_metal_msslotemplacehot_maybe(1)==1);
+ assert(ac4_metal_msslotemplacehot_maybe(0)==0);
+ assert(ac4_metal_msslotemplacehot_local_nocopy(1)==1);
+ assert(ac4_metal_msslotemplacehot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
