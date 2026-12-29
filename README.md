@@ -1974,3 +1974,6 @@ HARDER batch, NO IPA: build identity fold+length single pass, counter identlenho
 
 ## Phase 648 local status (2026-12-29)
 HARDER batch, NO IPA: shader entry NSString known length, counter entrynshotnc census. No pass removed/merged/skipped, phase229/368-647 guarded, host PASS, storage ~93.84GB/100GB, phone unproven. See build/boot/phase648_local.md.
+
+## Phase 649 local status (2026-12-29)
+HARDER batch, NO IPA: render pipeline key locals bug fix (self-init vs/ps/ds/rt0 -> key fields), counter pipekeyhotnc census. No pass removed/merged/skipped, phase229/368-648 guarded, host PASS, storage ~93.82GB/100GB, phone unproven. See build/boot/phase649_local.md.

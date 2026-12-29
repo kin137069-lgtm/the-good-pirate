@@ -3806,8 +3806,9 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
     if (ac4_metal_psohot_local_nocopy(vs != nil))
         st498.psohot_local_nocopy++;
     else st498.psohot_local_miss++;
-    uint32_t vs_fnv498 = vs_fnv498, ps_fnv498 = ps_fnv498;
-    uint32_t ds_fmt498 = ds_fmt498, rt0_fmt498 = rt0_fmt498;
+    uint32_t vs_fnv498 = key.vs_fnv, ps_fnv498 = key.ps_fnv; /*649 was self-init*/
+    uint32_t ds_fmt498 = key.ds_format, rt0_fmt498 = key.rt_formats[0];
+    if (ac4_metal_pipekeyhot_local_nocopy(vs_fnv498 != 0)) st498.pipekeyhot_local_nocopy++; else st498.pipekeyhot_local_miss++; /*649*/
     g562.pso_plan_valid = false; /* phase384: record/map state moves */
     uint64_t h = ac4_metal_pipeline_key_hash(&key);
     record_pipeline_key(key, h); /* phase 29/379 */
