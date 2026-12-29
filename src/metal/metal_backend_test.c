@@ -4815,5 +4815,10 @@ int main(void){
  assert(ac4_metal_alias_ok(1,1)==0);
  assert(ac4_metal_alias_ok(1,2)==1);
  assert(ac4_metal_aliasinserthot_local_nocopy(1)==1);
+ /* phase689: streakresethot exact */
+ assert(ac4_metal_dc_sig_ok(0)==0);
+ assert(ac4_metal_dc_sig_ok(1)==1);
+ assert(ac4_metal_dc_sig_ok(8192)==1);
+ assert(ac4_metal_streakresethot_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
