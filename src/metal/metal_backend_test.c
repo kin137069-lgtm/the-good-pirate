@@ -3389,5 +3389,13 @@ int main(void){
  assert(ac4_metal_swap415_class(2,0,1,0,0)==0);
  assert(ac4_metal_swap415_class(0,1,0,1,1)==0);
  assert(ac4_metal_swap415_class(1,1,1,0,1)==5);
+ /* phase419 SRV Res+owner no-copy: exact phase366
+  * hit condition, any mismatch exact prior fill */
+ assert(ac4_metal_srv_res_nocopy(7,7,1,0)==1);
+ assert(ac4_metal_srv_res_nocopy(0,0,1,0)==0);
+ assert(ac4_metal_srv_res_nocopy(7,8,1,0)==0);
+ assert(ac4_metal_srv_res_nocopy(7,7,0,0)==0);
+ assert(ac4_metal_srv_res_nocopy(7,7,1,1)==0);
+ assert(ac4_metal_srv_res_nocopy(0,7,0,1)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

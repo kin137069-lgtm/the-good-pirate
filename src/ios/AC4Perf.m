@@ -481,7 +481,7 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.cs_plan_miss,
                (unsigned long long)st.cstail_plan_skip,
                (unsigned long long)st.cstail_plan_miss);
-        AC4Log(@"AC4CENSUS92 part=2d/9 clrscan%llu/%llu csclrscan%llu/%llu qplan%llu/%llu vbmin%llu/%llu scenestate%llu/%llu effclr%llu/%llu sc19%llu/%llu laystate%llu/%llu ph1415%llu/%llu hz%llu/%llu cblatest%llu/%llu fxgen%llu/%llu shres%llu/%llu uavgen%llu/%llu psores%llu/%llu effgen%llu/%llu ibres%llu/%llu psogen%llu/%llu vbresnc%llu/%llu vbgen%llu/%llu guardgen%llu/%llu cbgen%llu/%llu scenegen%llu/%llu csgen%llu/%llu sampresnc%llu/%llu bpgen%llu/%llu reckey%llu/%llu pres391%llu/%llu/%llu src%llu/%llu/%llu/%llux%llu ibfront%llu/%llu phhit%llu faultdist%llu/top%llu/%016llx v101=ringbind%llu/segnew%llu noovren%llu/%llumb noovbacklag%llu v103=toppsidx%08llx:%lluk,%08llx:%lluk,%08llx:%lluk,%08llx:%lluk v104=ibhit%llu/ibmiss%llu/ibsaved%llu/skiptrig%llu/skipmap%llu v105=qtop%llu/qadd%llu/opwrap%llu v107=padbuf%llu/padsavedkb%llu v108=hold%llu/rel%llu v110=holdin%llu/framegpu%llu/tinycb%llu v111=clearpend%llu/skipcb%llu/reentry%llu/holdmax%llu ",
+        AC4Log(@"AC4CENSUS92 part=2d/9 clrscan%llu/%llu csclrscan%llu/%llu qplan%llu/%llu vbmin%llu/%llu scenestate%llu/%llu effclr%llu/%llu sc19%llu/%llu laystate%llu/%llu ph1415%llu/%llu hz%llu/%llu cblatest%llu/%llu fxgen%llu/%llu shres%llu/%llu uavgen%llu/%llu psores%llu/%llu effgen%llu/%llu ibres%llu/%llu psogen%llu/%llu vbresnc%llu/%llu vbgen%llu/%llu guardgen%llu/%llu cbgen%llu/%llu scenegen%llu/%llu csgen%llu/%llu srvresnc%llu/%llu sampresnc%llu/%llu bpgen%llu/%llu reckey%llu/%llu pres391%llu/%llu/%llu src%llu/%llu/%llu/%llux%llu ibfront%llu/%llu phhit%llu faultdist%llu/top%llu/%016llx v101=ringbind%llu/segnew%llu noovren%llu/%llumb noovbacklag%llu v103=toppsidx%08llx:%lluk,%08llx:%lluk,%08llx:%lluk,%08llx:%lluk v104=ibhit%llu/ibmiss%llu/ibsaved%llu/skiptrig%llu/skipmap%llu v105=qtop%llu/qadd%llu/opwrap%llu v107=padbuf%llu/padsavedkb%llu v108=hold%llu/rel%llu v110=holdin%llu/framegpu%llu/tinycb%llu v111=clearpend%llu/skipcb%llu/reentry%llu/holdmax%llu ",
                (unsigned long long)st.clr_scan_skip,
                (unsigned long long)st.clr_scan_miss,
                (unsigned long long)st.cs_clr_scan_skip,
@@ -530,6 +530,8 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.scene_verdict_miss,
                (unsigned long long)st.cs_gen_skip,
                (unsigned long long)st.cs_gen_miss,
+               (unsigned long long)st.srv_res_nocopy,
+               (unsigned long long)st.srv_res_nocopy_miss,
                (unsigned long long)st.samp_res_nocopy,
                (unsigned long long)st.samp_res_miss,
                (unsigned long long)st.bp_gen_skip,

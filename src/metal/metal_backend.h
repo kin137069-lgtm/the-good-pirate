@@ -1511,6 +1511,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase418: CS-plan generation shortcut */
                  uint64_t cs_gen_skip,
                           cs_gen_miss;
+                 /* phase419: SRV Res+owner no-copy */
+                 uint64_t srv_res_nocopy,
+                          srv_res_nocopy_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5591,6 +5594,31 @@ static inline uint32_t ac4_metal_swap415_class(
 static inline int ac4_metal_samp_res_nocopy(
         uint64_t cached_h,uint64_t h){
     return h && cached_h==h; }
+/* phase419: SRV Res+owner no-copy. srv_res_of copied
+ * the per-ctx srv_res/srv_owner ResPtr slots (two
+ * shared_ptr atomic refcount pairs) into caller
+ * locals on every call -- per declared tex/buf slot
+ * in bind_srv_sampler on bind-plan miss, the class
+ * loops and fill_buf_lens; srv cache hits engaged
+ * 995162 times in 1.20, proving the path hot --
+ * although callers only read Res fields, the draw
+ * runs under g_mu, and the slots are written only
+ * at CT_SRV set, this lazy fill, and release/replace
+ * reset in every ctx (grep-proven), so no caller use
+ * can race a slot reset, exactly as phase412's
+ * sampler slot reference. Hit = the exact phase366
+ * condition (bound handle, slot handle matches,
+ * slot Res non-null, not a view with resource but
+ * no owner); raw pointers into the slots are
+ * returned with srv_res_cache_hits replayed exact.
+ * Any miss runs the exact prior find_res fill into
+ * the slots and points at the filled slots, with
+ * identical Res/owner identity and usable verdict. */
+static inline int ac4_metal_srv_res_nocopy(
+        uint64_t h,uint64_t cached_h,int slot_nonnull,
+        int view_no_owner){
+    return h && cached_h==h && slot_nonnull &&
+           !view_no_owner; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

@@ -3906,26 +3906,31 @@ bool class_tex_owned(const ResPtr &sh, int slot) {
  * Tex/buf/offset derivation mirrors tex_of/buf_of/
  * buf_view_offset. */
 bool srv_res_of(Ctx &c, int stage, int slot,
-                ResPtr &ur, ResPtr &uo) {
+                Res* &ur, Res* &uo) { /* phase419 raw */
     Ac4MetalHandle h = c.srv[stage][slot];
-    if (h && c.srv_res_h[stage][slot] == h &&
-        c.srv_res[stage][slot] &&
-        !(c.srv_res[stage][slot]->kind == RK_VIEW &&
-          c.srv_res[stage][slot]->resource &&
-          !c.srv_owner[stage][slot])) {
+    const Res *slot419 = c.srv_res[stage][slot].get();
+    if (ac4_metal_srv_res_nocopy(h,
+            c.srv_res_h[stage][slot], slot419 != nullptr,
+            slot419 && slot419->kind == RK_VIEW &&
+            slot419->resource &&
+            !c.srv_owner[stage][slot])) {
         /* nil Res/owner = set before create; re-resolve
          * below instead of serving nil forever. */
         G.stats.srv_res_cache_hits++;
-        ur = c.srv_res[stage][slot];
-        uo = c.srv_owner[stage][slot];
+        G.stats.srv_res_nocopy++;
+        ur = c.srv_res[stage][slot].get();
+        uo = c.srv_owner[stage][slot].get();
     } else {
-        if (h) G.stats.srv_res_cache_miss++;
-        ur = find_res(h);
-        uo = (ur && ur->kind == RK_VIEW)
-            ? find_res(ur->resource) : ur;
-        c.srv_res[stage][slot] = ur;
-        c.srv_owner[stage][slot] = uo;
+        if (h) { G.stats.srv_res_cache_miss++;
+                 G.stats.srv_res_nocopy_miss++; }
+        ResPtr fr = find_res(h);
+        ResPtr fo = (fr && fr->kind == RK_VIEW)
+            ? find_res(fr->resource) : fr;
+        c.srv_res[stage][slot] = fr;
+        c.srv_owner[stage][slot] = fo;
         c.srv_res_h[stage][slot] = h;
+        ur = c.srv_res[stage][slot].get();
+        uo = c.srv_owner[stage][slot].get();
     }
     return ac4_metal_srv_cache_usable(
         h, uo && uo->kind == RK_VIEW) != 0;
@@ -3934,7 +3939,7 @@ id<MTLTexture> srv_tex_of(Ctx &c, int stage, int slot) {
     if (slot < 0 || slot >= 64) return nil;
     Ac4MetalHandle h = c.srv[stage][slot];
     if (!h) return nil;
-    ResPtr ur, uo;
+    Res *ur, *uo; /* phase419 */
     if (!srv_res_of(c, stage, slot, ur, uo)) return tex_of(h);
     if (!ur) return nil;
     return ur->kind == RK_VIEW
@@ -3947,7 +3952,7 @@ void srv_tex_buf(Ctx &c, int stage, int slot, bool want_buf,
     t = nil; b = nil; boff = 0;
     Ac4MetalHandle h = c.srv[stage][slot];
     if (!h) return;
-    ResPtr ur, uo;
+    Res *ur, *uo; /* phase419 */
     if (!srv_res_of(c, stage, slot, ur, uo)) {
         t = tex_of(h);
         if (!t && want_buf) {
@@ -4081,8 +4086,8 @@ id<MTLTexture> om_uav_tex_of(Ctx &c, int slot) {
 }
 /* Phase368: view_len_clamped from cached Res+owner,
  * identical num/stride/guest/offset derivation. */
-uint32_t view_len_from_res(const ResPtr &ur,
-                           const ResPtr &uo,
+uint32_t view_len_from_res(const Res *ur, /* 419 */
+                           const Res *uo,
                            id<MTLBuffer> b) {
     uint32_t num = 0, stride = 0;
     if (ur && ur->kind == RK_VIEW && ur->vdesc.dimension == 1) {
@@ -4267,7 +4272,7 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
         if (h && 16 + slot < 31 && (buf_mask & (1u << (16 + slot)))) {
             /* phase369: cached SRV Res+owner (366), zero
              * finds on hit; fallback exact prior. */
-            ResPtr ur, uo;
+            Res *ur, *uo; /* phase419 */
             if (srv_res_of(c, stage, slot, ur, uo) &&
                 uo && uo->buf)
                 lens[16 + slot] =
@@ -4283,7 +4288,8 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
                     cs_uav_res_of(c, slot, ur, uo) &&
                     uo && uo->buf)
                     lens[24 + slot] =
-                        view_len_from_res(ur, uo, uo->buf);
+                        view_len_from_res(ur.get(), uo.get(),
+                                          uo->buf);
                 else if (c.cs_uav[slot]) {
                     if (id<MTLBuffer> b = buf_of(c.cs_uav[slot]))
                         lens[24 + slot] =
@@ -4297,7 +4303,8 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
                     om_uav_res_of(c, slot, ur, uo) &&
                     uo && uo->buf)
                     lens[24 + slot] =
-                        view_len_from_res(ur, uo, uo->buf);
+                        view_len_from_res(ur.get(), uo.get(),
+                                          uo->buf);
                 else if (c.om_uav[slot]) {
                     if (id<MTLBuffer> b = buf_of(c.om_uav[slot])) {
                         lens[24 + slot] =
@@ -7409,7 +7416,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                         : bpp_for_mtl(r->mtl_format);
                 }
                 cnt = ac4_metal_bufinfo_count(num,
-                    view_len_from_res(r, o, o->buf), stride);
+                    view_len_from_res(r.get(), o.get(), o->buf), stride);
             } else if (id<MTLBuffer> b = buf_of(uh)) {
                 ResPtr rr = find_res(uh);
                 uint32_t num = 0, stride = 0;
