@@ -11119,53 +11119,59 @@ void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
      * typeless-family format views (RGBA8 storage, BGRA8 SRV)
      * bound the storage format (R/B swap); ASTC mip SRVs bound
      * whole texture. Failure falls back to whole resource. */
-    if (o && o->tex && d && !o->astc_placeholder &&
+    /* phase463: owner tex + props once (pixelFormat
+     * 6x, textureType 7x, mipmapLevelCount 2x per
+     * view create incl A8 swizzle block below). */
+    id<MTLTexture> ot463 = o ? o->tex : nil;
+    if (ac4_metal_view_create_local_nocopy(ot463 != nil))
+        G.stats.view_create_local_nocopy++;
+    else G.stats.view_create_local_miss++;
+    if (ot463 && d && !o->astc_placeholder &&
         (!r->tex || o->astc_uploaded)) {
         uint32_t mip0=0, levels=0, slice0=0, slices=1;
         bool parsed = ac4_metal_view_subset(view_kind, d->dimension,
             d->a, d->b, d->c, d->d, &mip0, &levels, &slice0, &slices);
-        uint32_t total_mips = (uint32_t)o->tex.mipmapLevelCount;
-        uint32_t total_slices = (uint32_t)tex_slice_count(o->tex);
+        uint32_t total_mips = (uint32_t)ot463.mipmapLevelCount;
+        uint32_t total_slices = (uint32_t)tex_slice_count(ot463);
+        uint32_t ofmt463 = (uint32_t)ot463.pixelFormat;
+        MTLTextureType otype463 = ot463.textureType;
         if (!levels) levels = total_mips > mip0 ? total_mips - mip0 : 1;
         if (!slices) slices = total_slices > slice0
                              ? total_slices - slice0 : 1;
         uint32_t vfmt = r->mtl_format ? r->mtl_format
-                                      : (uint32_t)o->tex.pixelFormat;
+                                      : ofmt463;
         vfmt = normalize_ds_fmt(vfmt);
-        bool fmt_view = vfmt != (uint32_t)o->tex.pixelFormat;
+        bool fmt_view = vfmt != ofmt463;
         bool subset = mip0 > 0 || slice0 > 0 ||
             levels < total_mips || slices < total_slices || fmt_view;
-        MTLTextureType vtype = o->tex.textureType;
-        if (o->tex.textureType == MTLTextureType2DArray ||
-            o->tex.textureType == MTLTextureType2D)
+        MTLTextureType vtype = otype463;
+        if (otype463 == MTLTextureType2DArray ||
+            otype463 == MTLTextureType2D)
             vtype = (d->dimension == 5 &&
                      (view_kind == 0 || slices > 1))
                   ? MTLTextureType2DArray : MTLTextureType2D;
-        else if (o->tex.textureType == MTLTextureType1DArray ||
-                 o->tex.textureType == MTLTextureType1D)
+        else if (otype463 == MTLTextureType1DArray ||
+                 otype463 == MTLTextureType1D)
             vtype = (d->dimension == 3 &&
                      (view_kind == 0 || slices > 1))
                   ? MTLTextureType1DArray : MTLTextureType1D;
-        else if (o->tex.textureType == MTLTextureType2DMultisampleArray ||
-                 o->tex.textureType == MTLTextureType2DMultisample)
+        else if (otype463 == MTLTextureType2DMultisampleArray ||
+                 otype463 == MTLTextureType2DMultisample)
             vtype = (d->dimension == 7 &&
                      (view_kind == 0 || slices > 1))
                   ? MTLTextureType2DMultisampleArray
                   : MTLTextureType2DMultisample;
         /* Cube/cube-array/3D keep resource type; SRV cube mip
          * subset slices = 6 faces. */
-        if (o->tex.textureType == MTLTextureTypeCube) slices = 6;
+        if (otype463 == MTLTextureTypeCube) slices = 6;
         if (parsed && subset && mip0 < total_mips &&
             slice0 < total_slices &&
-            (vfmt == (uint32_t)o->tex.pixelFormat ||
-             bpp_for_mtl(vfmt) ==
-                 bpp_for_mtl((uint32_t)o->tex.pixelFormat)) &&
-            (!is_astc_fmt(vfmt) ||
-             vfmt == (uint32_t)o->tex.pixelFormat ||
+            (vfmt == ofmt463 ||
+             bpp_for_mtl(vfmt) == bpp_for_mtl(ofmt463)) &&
+            (!is_astc_fmt(vfmt) || vfmt == ofmt463 ||
              /* round18 sRGB<->linear ASTC counterpart view */
              ac4_metal_astc_linear_of(vfmt) ==
-                 ac4_metal_astc_linear_of(
-                     (uint32_t)o->tex.pixelFormat))) {
+                 ac4_metal_astc_linear_of(ofmt463))) {
             levels = std::min(levels, total_mips - mip0);
             slices = std::min(slices, total_slices - slice0);
             id<MTLTexture> vt = nil;
@@ -11177,13 +11183,13 @@ void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
                         MTLTextureSwizzleChannelsMake(
                             MTLTextureSwizzleAlpha, MTLTextureSwizzleAlpha,
                             MTLTextureSwizzleAlpha, MTLTextureSwizzleAlpha);
-                    vt = [o->tex newTextureViewWithPixelFormat:(MTLPixelFormat)vfmt
+                    vt = [ot463 newTextureViewWithPixelFormat:(MTLPixelFormat)vfmt
                         textureType:vtype
                         levels:NSMakeRange(mip0, levels)
                         slices:NSMakeRange(slice0, slices)
                         swizzle:sw];
                 } else {
-                    vt = [o->tex
+                    vt = [ot463
                         newTextureViewWithPixelFormat:(MTLPixelFormat)vfmt
                         textureType:vtype
                         levels:NSMakeRange(mip0, levels)
@@ -11205,16 +11211,16 @@ void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
      * text stayed visible). Font-atlas A8 shaders read .w.
      * Swizzle view alpha->rgba satisfies both: .x=value for
      * chroma, .w=value for font. SRV only; RT/UAV unchanged. */
-    if (!r->tex && view_kind == 0 && o && o->tex &&
+    if (!r->tex && view_kind == 0 && ot463 &&
         o->mtl_format == AC4_MTL_A8_UNORM) {
         @try {
             MTLTextureSwizzleChannels sw = MTLTextureSwizzleChannelsMake(
                 MTLTextureSwizzleAlpha, MTLTextureSwizzleAlpha,
                 MTLTextureSwizzleAlpha, MTLTextureSwizzleAlpha);
-            r->tex = [o->tex newTextureViewWithPixelFormat:MTLPixelFormatA8Unorm
-                textureType:o->tex.textureType
-                levels:NSMakeRange(0, o->tex.mipmapLevelCount)
-                slices:NSMakeRange(0, o->tex.arrayLength)
+            r->tex = [ot463 newTextureViewWithPixelFormat:MTLPixelFormatA8Unorm
+                textureType:ot463.textureType
+                levels:NSMakeRange(0, ot463.mipmapLevelCount)
+                slices:NSMakeRange(0, ot463.arrayLength)
                 swizzle:sw];
             if (r->tex) {
                 if (!r->mtl_format) r->mtl_format = AC4_MTL_A8_UNORM;
@@ -11222,8 +11228,8 @@ void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
                 if (++a8swz <= 8)
                     fprintf(stderr, "[ac4-metal] A8 SRV swizzle alpha->rgba "
                             "%lux%lu x%u\n",
-                            (unsigned long)o->tex.width,
-                            (unsigned long)o->tex.height, a8swz);
+                            (unsigned long)ot463.width,
+                            (unsigned long)ot463.height, a8swz);
             }
         } @catch(NSException*e){
             fprintf(stderr,"[metal] A8 swizzle view exception %s\n",

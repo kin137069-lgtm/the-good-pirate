@@ -2751,3 +2751,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 462 local (2026-12-29) - HARDER tex-create locals, NO IPA
 - td.textureType/arrayLength/storageMode/mipmap + is_depth_fmt re-reads per texture create -> locals once updated at fallback, identical descriptor, counter texcreatenc part2e 44->46. No pass removed, phase229/368-461 guarded. Host PASS incl 3 asserts, census 2e46, shim 79 zero new, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase462_local.md.
+
+## Phase 463 local (2026-12-29) - HARDER view-create locals, NO IPA
+- o->tex chain ~15x/view create, pixelFormat 6x, textureType 7x, mipmap 2x (subset+A8) -> ot/ofmt/otype locals once, identical verdicts/view, counter viewcreatenc part2e 46->48. No pass removed, phase229/368-462 guarded, zero undos stay undone. Host PASS incl 3 asserts, census 2e48, shim zero new vs local baseline, storage ~93.80GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase463_local.md.
