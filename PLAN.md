@@ -3867,3 +3867,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 830 local (2026-12-29) - HARDER archive path string, NO IPA
 - archive serialize path NSString built via stringWithUTF8String strlen scan (initWithBytes with the known archive_path length returns the identical path string, identical serialize verdicts) -> via header verdict. Identical verdicts/order, counter archpathstrhot census part2n fmt/args exact (144). No pass removed/merged/skipped, phase229/368-829 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (144), storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase830_local.md.
+
+## Phase 831 local (2026-12-29) - HARDER msl dir string, NO IPA
+- build-all msl dir NSString built via stringWithUTF8String strlen scan (initWithBytes with the known msl_dir length returns the identical dir string, identical file-list verdicts) -> via header verdict. Identical verdicts/order, counter dirpathstrhot census part2n fmt/args exact (146). No pass removed/merged/skipped, phase229/368-830 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (146), storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase831_local.md.

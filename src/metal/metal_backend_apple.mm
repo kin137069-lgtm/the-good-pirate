@@ -14351,7 +14351,7 @@ int ac4_metal_build_all_shaders(void (*progress)(float, void *), void *ctx) {
      * in perfTick on g_mu. */
     if (!g570.inited || g570.msl_dir.empty()) return -1;
     uint64_t build_t0 = mono_us_now(); /* round10 */
-    NSString *dir = [NSString stringWithUTF8String:g570.msl_dir.c_str()];
+    if (ac4_metal_dirpathstrhot_local_nocopy(1)) st524.dirpathstrhot_local_nocopy++; else st524.dirpathstrhot_local_miss++; NSString *dir = ac4_metal_dirpathstrhot_maybe(1) ? [[NSString alloc] initWithBytes:g570.msl_dir.data() length:g570.msl_dir.size() encoding:NSUTF8StringEncoding] : [NSString stringWithUTF8String:g570.msl_dir.c_str()]; /*831 known length, identical dir*/
     NSArray<NSString *> *files = [[NSFileManager defaultManager]
         contentsOfDirectoryAtPath:dir error:nil];
     NSMutableArray<NSString *> *msl =
