@@ -7117,6 +7117,13 @@ static inline int ac4_metal_csphhot_local_nocopy(
 static inline int ac4_metal_drawplanhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
+/* phase546 HARDER census part2f split: part2f reached 144 format
+ * args, approaching the 159 that returned FORMAT-NIL in 1.21
+ * (phase414); split into 2f72/2g72, identical counters/order,
+ * logging only, new counters land in 2g. */
+static inline int ac4_metal_census2f_split_needed(
+        int fmt_args){
+    return fmt_args > 100; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

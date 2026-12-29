@@ -3003,3 +3003,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 545 local (2026-12-29) - HARDER ensure-cb snapshot + flush-pending-clears hot locals, NO IPA
 - ensure_cb cb_snap/op + flush_pending_clears clear-map/gen/res G.* x55 re-walks -> local refs once per fn (refs, so clear_gen mutations stay visible) -> local refs once per fn/handler, identical verdicts/order, counter ensureflushhotnc part2f 142->144. No pass removed/merged/skipped, phase229/368-544 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase545_local.md.
+
+## Phase 546 local (2026-12-29) - HARDER census part2f split 2f/2g, NO IPA
+- Census part2f 144 format args approaching 159 FORMAT-NIL (1.21/phase414) -> split at fmt18hotnc into 2f72/2g72 identical counters/order logging only, new counters in 2g. Identical verdicts/order, counter census2fsplitnc part2f/2g 72/72. No pass removed/merged/skipped, phase229/368-545 guarded, zero undos stay undone. Host PASS incl 3 asserts, census part2f/2g fmt/args exact, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase546_local.md.

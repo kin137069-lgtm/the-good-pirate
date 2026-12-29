@@ -4004,5 +4004,9 @@ int main(void){
  assert(ac4_metal_ensureflushhot_local_nocopy(1)==1);
  assert(ac4_metal_ensureflushhot_local_nocopy(0)==0);
  assert(ac4_metal_ensureflushhot_local_nocopy(2)==1);
+ /* phase546: census2f split exact */
+ assert(ac4_metal_census2f_split_needed(144)==1);
+ assert(ac4_metal_census2f_split_needed(72)==0);
+ assert(ac4_metal_census2f_split_needed(101)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
