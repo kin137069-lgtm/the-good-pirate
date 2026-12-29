@@ -248,6 +248,11 @@ struct Ctx {
     /* phase407: bumps only on an actual rtv/nrtv/dsv
      * change in replay (sole CT_RT/CT_RT_UAV sites). */
     uint64_t rt_input_gen = 0;
+    /* phase416: bumps only on an actual VS/PS CbBind
+     * change in replay CT_CB (sole assignment site;
+     * identical re-set with identical ring snapshot
+     * does not bump). */
+    uint64_t cb_input_gen = 0;
     Ac4MetalHandle shader[6] = {};
     CbBind cb[6][14];
     Ac4MetalHandle srv[6][64] = {}, sampler[6][16] = {};
@@ -589,6 +594,12 @@ struct Global {
     uint64_t cb_plan_replay[3] = {};
     uint64_t cb_plan_gen = 0;
     bool cb_plan_valid = false;
+    /* phase416: identity the filled CB plan was proven
+     * under (see header); masks recorded because a
+     * shader Res mask can be rewritten at meta restore. */
+    uint64_t cb_gen_ctx_uid = 0, cb_gen_input_gen = 0,
+             cb_gen_ring_gen = 0;
+    uint32_t cb_plan_mask[2] = {};
     /* phase383: last fixed-state block snapshot (live
      * encoder, cleared end_encoders). replay = census
      * deltas a repeat of the fill would produce. */
@@ -4760,11 +4771,33 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
      * (incl. ring slice) is the exact prior bind. */
     { const ResPtr *cb_shs[2] = {&vsh_in, &psh_in};
       int cb_stages[2] = {AC4_STAGE_VS, AC4_STAGE_PS};
-      bool cb_same = G.cb_plan_valid &&
-          G.cb_plan_ph ==
-              (const void*)(__bridge void*)G.placeholder_buf;
-      bool cb_eligible = true;
+      /* phase416: generation shortcut (see header);
+       * mismatch runs the exact prior compare below. */
+      uint32_t cb_masks[2];
       for (int si = 0; si < 2; si++) {
+          const ResPtr &sh = *cb_shs[si];
+          cb_masks[si] = (sh && sh->slots_parsed)
+              ? (sh->slot_buf_mask & 0x3fffu) : 0x3fffu;
+      }
+      bool cb_head_same = G.cb_plan_ph ==
+              (const void*)(__bridge void*)G.placeholder_buf &&
+          G.cb_plan_sh[0] == (const void*)vsh_in.get() &&
+          G.cb_plan_sh[1] == (const void*)psh_in.get() &&
+          G.cb_plan_mask[0] == cb_masks[0] &&
+          G.cb_plan_mask[1] == cb_masks[1];
+      bool cb_gen_hit = ac4_metal_cb_gen_hit(
+          G.cb_plan_valid,
+          G.cb_gen_ctx_uid == c.ctx_uid,
+          G.cb_gen_input_gen == c.cb_input_gen,
+          cb_head_same, G.cb_gen_ring_gen, G.ring_gen,
+          G.cb_plan_gen, G.res_gen);
+      if (cb_gen_hit) G.stats.cb_gen_skip++;
+      else if (G.cb_plan_valid) G.stats.cb_gen_miss++;
+      bool cb_same = cb_gen_hit || (G.cb_plan_valid &&
+          G.cb_plan_ph ==
+              (const void*)(__bridge void*)G.placeholder_buf);
+      bool cb_eligible = true;
+      if (!cb_gen_hit) for (int si = 0; si < 2; si++) {
           const ResPtr &sh = *cb_shs[si];
           if (G.cb_plan_sh[si] != (const void*)sh.get())
               cb_same = false;
@@ -4800,6 +4833,11 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           G.stats.res_cache_hits += G.cb_plan_replay[0];
           G.stats.cb_stale_resolves += G.cb_plan_replay[1];
           G.stats.red_bind_buf += G.cb_plan_replay[2];
+          G.cb_gen_ctx_uid = c.ctx_uid; /* phase416 */
+          G.cb_gen_input_gen = c.cb_input_gen;
+          G.cb_gen_ring_gen = G.ring_gen;
+          G.cb_plan_mask[0] = cb_masks[0];
+          G.cb_plan_mask[1] = cb_masks[1];
       } else {
           G.stats.cb_plan_miss++;
           uint64_t s0 = G.stats.res_cache_hits,
@@ -4851,6 +4889,11 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
               }
               G.cb_plan_gen = G.res_gen;
               G.cb_plan_valid = true;
+              G.cb_gen_ctx_uid = c.ctx_uid; /* phase416 */
+              G.cb_gen_input_gen = c.cb_input_gen;
+              G.cb_gen_ring_gen = G.ring_gen;
+              G.cb_plan_mask[0] = cb_masks[0];
+              G.cb_plan_mask[1] = cb_masks[1];
           } else G.cb_plan_valid = false;
       } }
     if (bp_hit) G.stats.bind_plan_cb_binds += 2;
@@ -8496,15 +8539,28 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
                         cur.res != nullptr ||
                             (!cmd.hs[i] && !cur.res), 1)) {
                     G.stats.set_res_skip++;
-                    if (cur.res && cur.res->ring_valid) {
-                        cur.ring = cur.res->ring_buf;
-                        cur.ring_off = cur.res->ring_offset;
-                        cur.ring_valid = true;
-                    } else { cur.ring = nil; cur.ring_off = 0;
-                             cur.ring_valid = false; }
+                    { id<MTLBuffer> nr416 = nil;
+                      uint32_t no416 = 0; bool nv416 = false;
+                      if (cur.res && cur.res->ring_valid) {
+                          nr416 = cur.res->ring_buf;
+                          no416 = cur.res->ring_offset;
+                          nv416 = true; }
+                      /* phase416: bump only on an actual
+                       * VS/PS ring-snapshot change. */
+                      if ((cmd.stage == AC4_STAGE_VS ||
+                           cmd.stage == AC4_STAGE_PS) &&
+                          (cur.ring != nr416 ||
+                           cur.ring_off != no416 ||
+                           cur.ring_valid != nv416))
+                          c.cb_input_gen++;
+                      cur.ring = nr416; cur.ring_off = no416;
+                      cur.ring_valid = nv416; }
                     continue;
                 }
                 G.stats.set_res_miss++;
+                if (cmd.stage == AC4_STAGE_VS ||
+                    cmd.stage == AC4_STAGE_PS)
+                    c.cb_input_gen++; /* phase416 */
                 CbBind b; b.h = cmd.hs[i];
                 ResPtr r = find_res(b.h);
                 b.res = r; /* round14 */

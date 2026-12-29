@@ -3317,6 +3317,17 @@ int main(void){
  assert(ac4_metal_guard_gen_hit(1,1,1,7,7,9,10)==0);
  assert(ac4_metal_guard_gen_hit(1,1,1,0,0,0,0)==1);
  assert(ac4_metal_samp_res_nocopy(0,7)==0);
+ /* phase416 CB-plan generation shortcut: identical
+  * uid/cb-gen/head/ring-gen/res-gen skips compare,
+  * any mismatch exact prior compare */
+ assert(ac4_metal_cb_gen_hit(1,1,1,1,7,7,9,9)==1);
+ assert(ac4_metal_cb_gen_hit(0,1,1,1,7,7,9,9)==0);
+ assert(ac4_metal_cb_gen_hit(1,0,1,1,7,7,9,9)==0);
+ assert(ac4_metal_cb_gen_hit(1,1,0,1,7,7,9,9)==0);
+ assert(ac4_metal_cb_gen_hit(1,1,1,0,7,7,9,9)==0);
+ assert(ac4_metal_cb_gen_hit(1,1,1,1,7,8,9,9)==0);
+ assert(ac4_metal_cb_gen_hit(1,1,1,1,7,7,9,10)==0);
+ assert(ac4_metal_cb_gen_hit(1,1,1,1,0,0,0,0)==1);
  /* phase409 PSO-plan generation shortcut */
  assert(ac4_metal_pso_gen_hit(1,1,1,1,7,7)==1);
  assert(ac4_metal_pso_gen_hit(0,1,1,1,7,7)==0);

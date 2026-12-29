@@ -1502,6 +1502,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                           swap415_blit_faultnear,
                           swap415_torn_dc,
                           swap415_last_passes;
+                 /* phase416: CB-plan generation shortcut */
+                 uint64_t cb_gen_skip,
+                          cb_gen_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -5714,6 +5717,33 @@ static inline int ac4_metal_cb_plan_hit(
         int valid,int inputs_same,
         uint64_t cached_gen,uint64_t gen){
     return valid&&inputs_same&&cached_gen==gen; }
+/* phase416: CB-plan generation shortcut. The phase381
+ * CB plan re-compared every declared VS/PS CB slot
+ * (h/Res/ring_buf/ring_off/ring_valid + bind ring
+ * snapshot, up to 28 slots x 8 fields) on every draw
+ * after the head matched, although VS/PS CbBind
+ * fields mutate only in replay CT_CB (sole assignment
+ * site; phase386 identical-handle skip rewrites only
+ * the ring snapshot, and only an actual change bumps
+ * cb_input_gen), Res ring fields mutate only at the
+ * phase410 sites bumping ring_gen, and release/replace
+ * reset cb[].res and bump res_gen. Same ctx uid +
+ * cb_input_gen + ring_gen + res_gen + VS/PS shader
+ * identity + declared masks + placeholder as the
+ * filled plan = identical compare inputs, so the loop
+ * is skipped and the identical phase381 hit path
+ * (same census replay) is taken; any mismatch runs
+ * the exact prior compare, and an exact hit or fill
+ * refreshes the recorded gens. Extra gen bumps only
+ * force exact-prior compares. */
+static inline int ac4_metal_cb_gen_hit(
+        int valid,int uid_same,int cb_gen_same,
+        int head_same,uint64_t cached_ring_gen,
+        uint64_t ring_gen,uint64_t cached_res_gen,
+        uint64_t res_gen){
+    return valid&&uid_same&&cb_gen_same&&head_same&&
+           cached_ring_gen==ring_gen&&
+           cached_res_gen==res_gen; }
 /* phase382: bind-plan generation shortcut. The bind-plan
  * hash mixed every declared VS/PS SRV/sampler handle +
  * lens-feeding OM UAV handle on every draw (up to ~90

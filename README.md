@@ -1267,3 +1267,6 @@ Keep the passes, speed them up (local only after phase400 test 1.21): guard-plan
 
 ## Phase 415 local status (2026-12-29)
 1.21 evidence, logging only: pres391 proved presented source never changes (corruption inside swap/stale tornskip, disc/torn/tout133, err17), so swap-write census counts swap passes by load action and per-present blitdc/nowrite/faultnear/torndc to name the sink before any fix, census part2e. No pass removed, phase229/368-414 guarded, host PASS incl 7 asserts, storage ~93.28GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase415_local.md.
+
+## Phase 416 local status (2026-12-29)
+Keep the passes, speed them up (local only after 1.21 judged blocks/FPS not fixed): CB-plan generation shortcut (phase381 plan re-compared up to 28 VS/PS CB slots x 8 fields per draw -> ctx uid/cb_input_gen/ring_gen/res_gen + shader/mask/placeholder head skips loop, mismatch exact prior compare, counter cbgen part2d). Tasked as 414, parallel 414/415 landed, renumbered. No pass removed, phase229/368-415 guarded, zero undos stay undone, host PASS incl 8 asserts, storage ~93.28GB/100GB, NO IPA until sure/Hamza asks, phone unproven. See build/boot/phase416_local.md.
