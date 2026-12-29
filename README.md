@@ -2232,3 +2232,6 @@ HARDER batch, NO IPA: state words resize+memcpy, counter statewordshot census. N
 
 ## Phase 733 local status (2026-12-29)
 HARDER batch, NO IPA: layout elems resize+memcpy, counter elemshot census. No pass removed/merged/skipped, phase229/368-732 guarded, host PASS, storage ~93.95GB/100GB, phone unproven. See build/boot/phase733_local.md.
+
+## Phase 734 local status (2026-12-29)
+HARDER batch, NO IPA: make-cmd handles resize+memcpy, counter cmdhshot census. No pass removed/merged/skipped, phase229/368-733 guarded, host PASS, storage ~93.95GB/100GB, phone unproven. See build/boot/phase734_local.md.

@@ -2470,6 +2470,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase733: elemshot locals */
                                                               uint64_t elemshot_local_nocopy,
                                                                        elemshot_local_miss;
+                                                              /* phase734: cmdhshot locals */
+                                                              uint64_t cmdhshot_local_nocopy,
+                                                                       cmdhshot_local_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -8937,6 +8940,12 @@ static inline int ac4_metal_statewordshot_local_nocopy(
 static inline int ac4_metal_elemshot_maybe(int fresh){
     return fresh != 0; }
 static inline int ac4_metal_elemshot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
+/* phase734 HARDER cmdhshot: identical verdicts/order. */
+static inline int ac4_metal_cmdhshot_maybe(int fresh){
+    return fresh != 0; }
+static inline int ac4_metal_cmdhshot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
 /* phase726 HARDER dcclearhot: identical verdicts/order. */

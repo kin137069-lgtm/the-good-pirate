@@ -3576,3 +3576,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 733 local (2026-12-29) - HARDER layout elems resize+memcpy, NO IPA
 - create-input-layout copied elems via vector assign on a fresh Res (resize+memcpy writes the same elems in the same order, identical layout verdicts) -> resize+memcpy via header verdict, identical create-layout verdicts. Identical verdicts/order, counter elemshot census part2l. No pass removed/merged/skipped, phase229/368-732 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (96), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase733_local.md.
+
+## Phase 734 local (2026-12-29) - HARDER make-cmd handles resize+memcpy, NO IPA
+- make_cmd copied handles via vector assign on a fresh Cmd (resize+memcpy writes the same handles in the same order, identical command verdicts) -> resize+memcpy via header verdict, identical make-cmd verdicts. Identical verdicts/order, counter cmdhshot census part2l. No pass removed/merged/skipped, phase229/368-733 guarded, zero undos stay undone. Host PASS incl asserts, census part2l fmt/args exact (98), storage ~93.95GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase734_local.md.
