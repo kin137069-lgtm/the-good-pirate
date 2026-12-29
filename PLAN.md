@@ -3774,3 +3774,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 799 local (2026-12-29) - HARDER manifest path append, NO IPA
 - shader-build manifest path appended msl_dir via operator+= (append with explicit data/size writes identical path bytes before the known-length manifest suffix, identical manifest read/identity verdicts) -> via header verdict. Identical verdicts/order, counter manpathappendhot census part2n fmt/args exact (82). No pass removed/merged/skipped, phase229/368-798 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (82), storage ~93.91GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase799_local.md.
+
+## Phase 800 local (2026-12-29) - HARDER dont-care learn find, NO IPA
+- dont-care learn membership tested the six dc sig/blacklist unordered_sets via count per learn check (find != end gives identical membership verdict for unique keys, identical learn/blacklist verdicts and phase229 contract) -> via header verdict. Identical verdicts/order, counter dclearnfindhot census part2n fmt/args exact (84). No pass removed/merged/skipped, phase229/368-799 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (84), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase800_local.md.
