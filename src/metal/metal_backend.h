@@ -1847,6 +1847,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase529: anyclr cache */
                                                               uint64_t anyclr_cache_nocopy,
                                                                        anyclr_cache_miss;
+                                                              /* phase530: cbhandhot locals */
+                                                              uint64_t cbhandhot_local_nocopy,
+                                                                       cbhandhot_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6992,6 +6995,11 @@ static inline int ac4_metal_anyclr_cache_hit(
 static inline unsigned ac4_metal_anyclr_cache_slot(
         uint32_t res){
     return (unsigned)(((uint64_t)res*2654435761ull)>>57)&127u; }
+/* phase530 HARDER cb/present completion-handler + any-clear stats hot locals: G.stats x37 re-walks -> st530 ref once per fn/handler, declared inside handler, no outer capture.
+ * Locals once, identical verdicts/bytes/order. */
+static inline int ac4_metal_cbhandhot_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

@@ -1193,14 +1193,18 @@ const Global::ClrKeyEnt &clr_key_entry449(
     return e;
 }
 bool any_clear_for_res(Ac4MetalHandle res) {
+    auto &st530 = G.stats; /* phase530 */
+    if (ac4_metal_cbhandhot_local_nocopy(res != 0))
+        st530.cbhandhot_local_nocopy++;
+    else st530.cbhandhot_local_miss++;
     /* phase529: cached verdict, miss exact prior scan. */
     auto &e529 = G.anyclr_cache[
         ac4_metal_anyclr_cache_slot(res)];
     if (ac4_metal_anyclr_cache_hit(e529.valid,
             e529.res == res, e529.gen == G.clear_gen)) {
-        G.stats.anyclr_cache_nocopy++;
+        st530.anyclr_cache_nocopy++;
         return e529.value; }
-    G.stats.anyclr_cache_miss++;
+    st530.anyclr_cache_miss++;
     bool hit529 = false;
     for (auto &kv : G.clear_rtv)
         if (ac4_metal_clear_key_res(kv.first) == res) {
@@ -2103,6 +2107,8 @@ void commit_cb(bool wait) {
         uint32_t lop_a = G.last_op_a.load(), lop_b = G.last_op_b.load();
         uint64_t lop_pres = G.last_op_presents.load();
         [cb469 addCompletedHandler:^(id<MTLCommandBuffer> buf) {
+            auto &st530 = G.stats; /* phase530 in-handler */
+            auto &st530 = G.stats; /* phase530 in-handler */
             const double gpu_end469 = buf.GPUEndTime;
             const double gpu_start469 = buf.GPUStartTime;
             NSError *err469 = buf.error; /*469e*/
@@ -2116,26 +2122,26 @@ void commit_cb(bool wait) {
                 G.gpu_ms_sum.fetch_add(gms); G.gpu_cb_n.fetch_add(1); G.gpu_ms_last.store(gms);
                 if (ac4_metal_frame_cb(c_passes)) { /* phase111 */
                     G.gpu_ms_frame_last.store(gms);
-                    G.stats.frame_gpu_ms_last = gms;
-                } else G.stats.tiny_cb_completions++;
+                    st530.frame_gpu_ms_last = gms;
+                } else st530.tiny_cb_completions++;
                 uint64_t cur = G.gpu_ms_max.load();
                 while (gms > cur && !G.gpu_ms_max.compare_exchange_weak(cur, gms)) {}
-                if (gms > G.stats.log113_worst_gpu_ms) {
-                    G.stats.log113_worst_gpu_ms = gms;
-                    G.stats.log113_worst_seq = seq;
-                    G.stats.log113_worst_present = pres;
-                    G.stats.log113_worst_passes = c_passes;
-                    G.stats.log113_worst_draws = c_draws;
-                    G.stats.log113_worst_attach_mb = c_attach_mb;
-                    G.stats.log113_worst_binds = c_binds;
+                if (gms > st530.log113_worst_gpu_ms) {
+                    st530.log113_worst_gpu_ms = gms;
+                    st530.log113_worst_seq = seq;
+                    st530.log113_worst_present = pres;
+                    st530.log113_worst_passes = c_passes;
+                    st530.log113_worst_draws = c_draws;
+                    st530.log113_worst_attach_mb = c_attach_mb;
+                    st530.log113_worst_binds = c_binds;
                     /* phase231: full worst-CB composition +
                      * top op key by indices (op ring). */
-                    G.stats.log231_worst_indices = c_indices;
-                    G.stats.log231_worst_dispatch = c_dispatch;
-                    G.stats.log231_worst_copy_mb = c_copy_mb;
-                    G.stats.log231_worst_passpix_k = c_passpix_k;
-                    G.stats.log231_worst_maps = c_maps;
-                    G.stats.log231_worst_ring_kb = c_ring_kb;
+                    st530.log231_worst_indices = c_indices;
+                    st530.log231_worst_dispatch = c_dispatch;
+                    st530.log231_worst_copy_mb = c_copy_mb;
+                    st530.log231_worst_passpix_k = c_passpix_k;
+                    st530.log231_worst_maps = c_maps;
+                    st530.log231_worst_ring_kb = c_ring_kb;
                     { uint64_t keys[1024]; uint32_t ns[1024];
                       for (uint32_t i = 0; i < ops_n; i++) {
                           const Global::OpEnt &o469 =
@@ -2149,9 +2155,9 @@ void commit_cb(bool wait) {
                       uint64_t tk = 0, ti = 0;
                       uint64_t td = ac4_metal_op_top(keys, ns,
                           ops_n, &tk, &ti);
-                      G.stats.log231_worst_topkey = tk;
-                      G.stats.log231_worst_top_draws = td;
-                      G.stats.log231_worst_top_indices = ti; } }
+                      st530.log231_worst_topkey = tk;
+                      st530.log231_worst_top_draws = td;
+                      st530.log231_worst_top_indices = ti; } }
                 if (gms > 100) { /* phase93 slow-CB composition */
                     static std::atomic<uint64_t> slow_n{0};
                     uint64_t sn = slow_n.fetch_add(1) + 1;
@@ -2180,13 +2186,13 @@ void commit_cb(bool wait) {
             }
             if (err469) {
                 G.swap415_last_fault_pres.store(pres);
-                if (!G.stats.log113_first_err_present) {
-                    G.stats.log113_first_err_present = pres;
-                    G.stats.log113_first_err_code = (uint64_t)err469.code; }
+                if (!st530.log113_first_err_present) {
+                    st530.log113_first_err_present = pres;
+                    st530.log113_first_err_code = (uint64_t)err469.code; }
                 if (cb_gen == G.queue_gen.load())
                     G.queue_poisoned.store(1); /* phase74 recovery */
-                else G.stats.poison_stale_ignored++; /* 0.97 */
-                G.stats.fault_cb_ops = ops_n;
+                else st530.poison_stale_ignored++; /* 0.97 */
+                st530.fault_cb_ops = ops_n;
                 if (ops_n) { /* phase114: 1.12 err code1 innocent-
                      * victim left first_err topkey0/faultdist0
                      * (faultops735). Name distinct/top for every
@@ -2199,7 +2205,7 @@ void commit_cb(bool wait) {
                     if (err469.code == 3) { /* phase114 */
                         G.seg_limit.store(nl);
                         G.seg_limit_until.store(pres + 60);
-                        G.stats.fault_isolate_level = nl; }
+                        st530.fault_isolate_level = nl; }
                     auto key_of = [](const Global::OpEnt &o)->uint64_t{
                         return o.kind == 2
                             ? (0x8000000000000000ull | o.a)
@@ -2221,10 +2227,10 @@ void commit_cb(bool wait) {
                           run = (i && keys[i]==keys[i-1]) ? run+1 : 1;
                           if (run==1) dk++;
                           if (run>top) { top=run; topk=keys[i]; } }
-                      G.stats.fault_distinct = dk;
-                      G.stats.fault_top_repeat = top;
-                      G.stats.fault_top_key = topk;
-                      if (!G.stats.log113_first_err_topkey) G.stats.log113_first_err_topkey = topk;
+                      st530.fault_distinct = dk;
+                      st530.fault_top_repeat = top;
+                      st530.fault_top_key = topk;
+                      if (!st530.log113_first_err_topkey) st530.log113_first_err_topkey = topk;
                       uint64_t top_n_sum = 0; uint32_t top_n_max = 0, top_vbmin = 0;
                       for (uint32_t i=0;i<ops_n;i++) {
                           const Global::OpEnt &o469 =
@@ -2251,7 +2257,7 @@ void commit_cb(bool wait) {
                      * ~124/1024 in 16 faults, qkeys stayed 0). */
                     uint64_t cand = same ? k0 : topk;
                     if (err469.code == 3 && cand && ac4_metal_fault_q_candidate((int)same, top)) {
-                        G.stats.qtop_hits++;
+                        st530.qtop_hits++;
                         for (int i=0;i<8;i++) {
                             uint64_t cur = G.q_fault_keys[i].load();
                             if (cur == cand || (!cur &&
@@ -2263,11 +2269,11 @@ void commit_cb(bool wait) {
                                         uint64_t q=G.q_keys[j].load();
                                         if (q==cand) { added=true; break; }
                                         if (!q && G.q_keys[j].compare_exchange_strong(q,cand)) {
-                                            added=true; G.stats.qtop_added++; G.q_gen.fetch_add(1); break; } } /* phase394 */
+                                            added=true; st530.qtop_added++; G.q_gen.fetch_add(1); break; } } /* phase394 */
                                     if (added) {
                                         uint32_t nq=0;
                                         for (int j=0;j<8;j++) if (G.q_keys[j].load()) nq++;
-                                        G.stats.quarantine_keys = nq; } }
+                                        st530.quarantine_keys = nq; } }
                                 break; } } }
                 }
                 uint64_t n = G.cb_errors.fetch_add(1) + 1;
@@ -10756,12 +10762,13 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
                 pcb_counted = true;
                 id<CAMetalDrawable> keep = drawable;
                 [pcb addCompletedHandler:^(id<MTLCommandBuffer> bb) {
+                    auto &st530 = G.stats; /* phase530 in-handler */
                     (void)keep;
                     if (bb.error) { /* 0.97 counted, gen rule */
-                        G.stats.present_cb_errors++;
+                        st530.present_cb_errors++;
                         if (pcb_gen == G.queue_gen.load())
                             G.queue_poisoned.store(1);
-                        else G.stats.poison_stale_ignored++;
+                        else st530.poison_stale_ignored++;
                         G.present_dirty = true; }
                     G.present_cb_inflight.fetch_sub(1);
                 }];
