@@ -3891,3 +3891,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 838 local (2026-12-29) - HARDER recipe dst emplace, NO IPA
 - seeded/exact recipe destination used unconditional emplace_back per record (emplace_back() vs push_back(PipeRecipe{}) then the identical memcpy appends the identical record in identical order, identical seeded/exact recipes) -> via header verdict. Identical verdicts/order, counter recipedstemplacehot census part2n fmt/args exact (160). No pass removed/merged/skipped, phase229/368-837 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (160), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase838_local.md.
+
+## Phase 839 local (2026-12-29) - HARDER count assign, NO IPA
+- bufinfo count meta store used insert_or_assign per shader (operator[] assignment stores the identical bufinfo_slot under the identical fnv key, identical count_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter countassignhot census part2n fmt/args exact (162). No pass removed/merged/skipped, phase229/368-838 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (162), storage ~93.69GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase839_local.md.

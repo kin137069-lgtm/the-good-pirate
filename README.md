@@ -2547,3 +2547,6 @@ HARDER batch, NO IPA: clear dsv key emplace, counter clrdsvkeyemplacehot census.
 
 ## Phase 838 local status (2026-12-29)
 HARDER batch, NO IPA: recipe dst emplace, counter recipedstemplacehot census. No pass removed/merged/skipped, phase229/368-837 guarded, host PASS, storage ~93.69GB/100GB, phone unproven. See build/boot/phase838_local.md.
+
+## Phase 839 local status (2026-12-29)
+HARDER batch, NO IPA: count assign, counter countassignhot census. No pass removed/merged/skipped, phase229/368-838 guarded, host PASS, storage ~93.69GB/100GB, phone unproven. See build/boot/phase839_local.md.

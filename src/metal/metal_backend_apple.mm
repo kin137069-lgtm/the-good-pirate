@@ -3112,7 +3112,7 @@ id<MTLFunction> function_for_fnv(uint32_t fnv, int stage) {
     g554.array_slots_by_fnv.insert_or_assign(fnv,
         std::move(rp491->array_tex_slots));
     g554.lens_by_fnv.insert_or_assign(fnv, rp491->buf_lens);
-    g554.count_by_fnv.insert_or_assign(fnv, rp491->bufinfo_slot);
+    if (ac4_metal_countassignhot_local_nocopy(1)) st526.countassignhot_local_nocopy++; else st526.countassignhot_local_miss++; if (ac4_metal_countassignhot_maybe(1)) g554.count_by_fnv[fnv] = rp491->bufinfo_slot; else g554.count_by_fnv.insert_or_assign(fnv, rp491->bufinfo_slot); /*839 identical store*/
     g554.slot_masks_by_fnv.insert_or_assign(fnv,
         std::array<uint32_t,4>{rp491->slot_buf_mask,
         rp491->slot_tex_mask, rp491->slot_samp_mask,
