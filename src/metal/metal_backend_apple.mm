@@ -2821,7 +2821,7 @@ void ac4_bake_log(const char *fmt,...){
         if (bake_f606) { fclose(bake_f606); bake_f606 = nullptr; }
         bake_dir606 = dir;
         bake_f606 = fopen((bake_dir606 + "/ac4-bake.log").c_str(), "a");
-        if (!bake_f606) { bake_dir606.clear(); return; }
+        if (!bake_f606) { if (ac4_metal_bakedirclrhot_local_nocopy(1)) G.stats.bakedirclrhot_local_nocopy++; else G.stats.bakedirclrhot_local_miss++; if (ac4_metal_bakedirclrhot_maybe(bake_dir606.empty() ? 1 : 0)) bake_dir606.clear(); return; } /*728*/
     }
     va_list ap;va_start(ap,fmt);vfprintf(bake_f606,fmt,ap);va_end(ap);
     fputc('\n',bake_f606);fflush(bake_f606);fsync(fileno(bake_f606));}
