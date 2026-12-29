@@ -2001,7 +2001,7 @@ void end_encoders() {
                 ac4_metal_dc_learn_ok(
                     ac4_metal_dc_learn_count_needed(dc_blacklist543.empty() ? 1 : 0) && dc_blacklist543.count(sig468) != 0)) { /*695*/
                 if (dc_sigs543.size() > 4096) dc_sigs543.clear();
-                dc_sigs543.insert(sig468);
+                if (ac4_metal_dcemplacehot_local_nocopy(1)) st507.dcemplacehot_local_nocopy++; else st507.dcemplacehot_local_miss++; if (ac4_metal_dcemplacehot_maybe(1)) dc_sigs543.emplace(sig468); else dc_sigs543.insert(sig468); /*784*/
                 st507.dc_learned++;
             } else if (!ok && pass_first_seen543) {
                 if (ac4_metal_dcerasefixhot_local_nocopy(1)) st507.dcerasefixhot_local_nocopy++; else st507.dcerasefixhot_local_miss++; /*703 was invalid if(if( syntax from 699*/
@@ -2010,7 +2010,7 @@ void end_encoders() {
                  * wrong frame; blacklist, never relearn. */
                 if (dc_blacklist543.size() > 4096)
                     dc_blacklist543.clear();
-                dc_blacklist543.insert(sig468);
+                if (ac4_metal_dcemplacehot_local_nocopy(1)) st507.dcemplacehot_local_nocopy++; else st507.dcemplacehot_local_miss++; if (ac4_metal_dcemplacehot_maybe(1)) dc_blacklist543.emplace(sig468); else dc_blacklist543.insert(sig468); /*784*/
                 st507.dc_unlearned++;
                 }
             }

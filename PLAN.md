@@ -3726,3 +3726,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 783 local (2026-12-29) - HARDER vertex descriptor key append, NO IPA
 - vertex-descriptor cache key built via push_back('E') per layout (append with explicit length 1 writes identical key bytes, identical descriptor-cache verdicts/order) -> via header verdict. Identical verdicts/order, counter vdkeyappendhot census part2m. No pass removed/merged/skipped, phase229/368-782 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (126), storage ~93.92GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase783_local.md.
+
+## Phase 784 local (2026-12-29) - HARDER dont-care sig/blacklist emplace, NO IPA
+- dont-care learning inserted sig468 into dc_sigs/dc_blacklist unordered_sets via insert (emplace constructs the same uint64 key in place at both sites, identical set contents, learn/unlearn/blacklist verdicts and phase229 contract) -> via header verdict. Identical verdicts/order, counter dcemplacehot census part2m. No pass removed/merged/skipped, phase229/368-783 guarded, zero undos stay undone. Host PASS incl asserts, census part2m fmt/args exact (128), storage ~93.90GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase784_local.md.

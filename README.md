@@ -2382,3 +2382,6 @@ HARDER batch, NO IPA: identity path append, counter identpathappendhot census. N
 
 ## Phase 783 local status (2026-12-29)
 HARDER batch, NO IPA: vertex descriptor key append, counter vdkeyappendhot census. No pass removed/merged/skipped, phase229/368-782 guarded, host PASS, storage ~93.92GB/100GB, phone unproven. See build/boot/phase783_local.md.
+
+## Phase 784 local status (2026-12-29)
+HARDER batch, NO IPA: dont-care sig/blacklist emplace, counter dcemplacehot census. No pass removed/merged/skipped, phase229/368-783 guarded, host PASS, storage ~93.90GB/100GB, phone unproven. See build/boot/phase784_local.md.
