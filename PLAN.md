@@ -3855,3 +3855,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 826 local (2026-12-29) - HARDER ms slot emplace, NO IPA
 - shader texture2d_ms slot record used unconditional emplace_back per hit (emplace_back(slot) vs push_back(slot) for an int appends the identical slot in identical order under the identical slot-range guard, identical ms_tex_slots) -> via header verdict. Identical verdicts/order, counter msslotemplacehot census part2n fmt/args exact (136). No pass removed/merged/skipped, phase229/368-825 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (136), storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase826_local.md.
+
+## Phase 827 local (2026-12-29) - HARDER cube slot emplace, NO IPA
+- shader texturecube slot record used unconditional emplace_back per hit (emplace_back(slot) vs push_back(slot) for an int appends the identical slot in identical order under the identical slot-range guard, identical cube_tex_slots) -> via header verdict. Identical verdicts/order, counter cubeslotemplacehot census part2n fmt/args exact (138). No pass removed/merged/skipped, phase229/368-826 guarded, zero undos stay undone. Host PASS incl asserts, census part2n fmt/args exact (138), storage ~93.93GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase827_local.md.
