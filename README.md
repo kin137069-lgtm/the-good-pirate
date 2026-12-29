@@ -1380,3 +1380,6 @@ HARDER batch, NO IPA: fx attachment size locals x7 sites/draw, counter fxattnc p
 
 ## Phase 453 local status (2026-12-29)
 HARDER batch, NO IPA: class/wrong-class property locals x6 sites, counter clspropnc part2e. No pass removed, phase229/368-452 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase453_local.md.
+
+## Phase 454 local status (2026-12-29)
+HARDER batch, NO IPA: pipeline-key + VB/IB property locals, counter keypropnc part2e. No pass removed, phase229/368-453 guarded, host PASS, storage ~93.79GB/100GB, phone unproven. See build/boot/phase454_local.md.

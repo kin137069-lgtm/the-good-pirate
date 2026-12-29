@@ -5714,26 +5714,33 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         } else G.stats.vb_res_miss++;
         id<MTLBuffer> b = nil; NSUInteger boff = c.vb[slot].offset;
         NSUInteger guest_len = 0;
+        NSUInteger blen454 = 0; /* phase454 length once */
         if (vr && vr->ring_valid && vr->ring_buf) {
             b = vr->ring_buf; boff += vr->ring_offset;
+            blen454 = b.length;
             /* Phase125: cap at allocation/ring avail. */
             guest_len = (NSUInteger)ac4_metal_guest_len(
                 vr->bdesc.byte_width,
-                ac4_metal_ring_avail(b.length, vr->ring_offset));
+                ac4_metal_ring_avail(blen454, vr->ring_offset));
         } else if (ac4_metal_vb_use_cached_res(vr != nullptr,
                        vr && vr->ring_valid)) {
             /* Phase363: owner Res cached at set; identical
              * buf/guest_len, zero hash finds. */
             b = vr->buf; G.stats.vb_res_cache_hits++;
+            blen454 = b ? b.length : 0;
             guest_len = b ? (NSUInteger)ac4_metal_guest_len(
-                vr->bdesc.byte_width, b.length) : 0;
+                vr->bdesc.byte_width, blen454) : 0;
         } else {
             Res *owner = nullptr; /* phase447 raw */
             b = buf_owner_raw(c.vb[slot].h, &owner);
+            blen454 = b ? b.length : 0;
             guest_len = b ? (NSUInteger)ac4_metal_guest_len(
-                owner ? owner->bdesc.byte_width : 0, b.length) : 0;
+                owner ? owner->bdesc.byte_width : 0, blen454) : 0;
         }
-        if (b && c.vb[slot].offset < guest_len && boff < b.length)
+        if (ac4_metal_key_prop_local_nocopy(b != nil))
+            G.stats.key_prop_local_nocopy++;
+        else G.stats.key_prop_local_miss++;
+        if (b && c.vb[slot].offset < guest_len && boff < blen454)
             bc_set_buf(enc, true, b, boff, (NSUInteger)ac4_metal_vb_buffer_index(slot));
         else if (G.placeholder_buf &&
                  (used19 & (1u << slot))) { /* round19 */
@@ -5883,25 +5890,38 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     const EffRT &eff = eff_in; /* phase59, round3 hoist */
     for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
         id<MTLTexture> t = eff.tex[i]; /* phase364 */
-        if (!t || !is_color_rt_fmt((uint32_t)t.pixelFormat)) continue;
-        if (!aw) { aw = t.width; ah = t.height; asc = t.sampleCount; }
-        else if (t.width != aw || t.height != ah ||
-                 t.sampleCount != asc) continue;
+        /* phase454: properties once (see header) */
+        uint32_t t_fmt454 = t ? (uint32_t)t.pixelFormat : 0;
+        if (ac4_metal_key_prop_local_nocopy(t != nil))
+            G.stats.key_prop_local_nocopy++;
+        else G.stats.key_prop_local_miss++;
+        if (!t || !is_color_rt_fmt(t_fmt454)) continue;
+        NSUInteger tw454 = t.width, th454 = t.height,
+                   tsc454 = t.sampleCount;
+        if (!aw) { aw = tw454; ah = th454; asc = tsc454; }
+        else if (tw454 != aw || th454 != ah ||
+                 tsc454 != asc) continue;
         /* Phase 69: pipeline format = actual attachment texture
          * format, never the view label (typeless resource + typed
          * view disagreed with the pass attachment). */
-        key.rt_formats[i] = (uint32_t)t.pixelFormat;
-        if (t.sampleCount > sample_count)
-            sample_count = (uint32_t)t.sampleCount;
+        key.rt_formats[i] = t_fmt454;
+        if (tsc454 > sample_count)
+            sample_count = (uint32_t)tsc454;
     }
     if (eff.dsv) {
         id<MTLTexture> t = eff.ds_tex; /* phase364 */
-        if (t && is_depth_fmt((uint32_t)t.pixelFormat) &&
-            (!aw || (t.width == aw && t.height == ah &&
-                     t.sampleCount == asc))) {
-            key.ds_format = (uint32_t)t.pixelFormat;
-            if (t.sampleCount > sample_count)
-                sample_count = (uint32_t)t.sampleCount;
+        uint32_t t_fmt454 = t ? (uint32_t)t.pixelFormat : 0;
+        if (ac4_metal_key_prop_local_nocopy(t != nil))
+            G.stats.key_prop_local_nocopy++;
+        else G.stats.key_prop_local_miss++;
+        if (t && is_depth_fmt(t_fmt454) &&
+            (!aw || (t.width == aw && t.height == ah))) {
+            NSUInteger tsc454 = t.sampleCount;
+            if (!aw || tsc454 == asc) {
+                key.ds_format = t_fmt454;
+                if (tsc454 > sample_count)
+                    sample_count = (uint32_t)tsc454;
+            }
         }
     }
     /* phase406: blend Res no-copy, same as layout. */
@@ -6961,6 +6981,7 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
          * alone would serve the stale backing). */
         id<MTLBuffer> ib = nil;
         NSUInteger slice_off = 0, guest_len = 0;
+        NSUInteger iblen454 = 0; /* phase454 length once */
         /* phase408: matching slot reads in place, no
          * ResPtr copy; mismatch exact prior nullptr. */
         const Res *ibr;
@@ -6973,14 +6994,16 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         }
         if (ibr && ibr->ring_valid && ibr->ring_buf) {
             ib = ibr->ring_buf; slice_off = ibr->ring_offset;
+            iblen454 = ib.length;
             /* Phase125: cap at ring avail (see header). */
             guest_len = (NSUInteger)ac4_metal_guest_len(
                 ibr->bdesc.byte_width,
-                ac4_metal_ring_avail(ib.length, slice_off));
+                ac4_metal_ring_avail(iblen454, slice_off));
             G.stats.res_cache_hits++;
         } else if (ac4_metal_ib_cache_hit(G.ib_cache_h, c.ib) &&
             G.ib_cache_buf) {
             ib = G.ib_cache_buf; G.stats.ib_cache_hits++;
+            iblen454 = ib.length; /* phase454: was guard read */
             /* Phase126: guest len, not pad-inclusive length. */
             guest_len = G.ib_cache_guest_len;
         } else {
@@ -6990,9 +7013,10 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
             G.ib_cache_h = ib ? c.ib : 0;
             G.ib_cache_res = ib ? res_key(c.ib) : 0;
             G.ib_cache_buf = ib;
+            iblen454 = ib ? ib.length : 0;
             guest_len = ib ? (NSUInteger)ac4_metal_guest_len(
                 ib_owner ? ib_owner->bdesc.byte_width : 0,
-                ib.length) : 0;
+                iblen454) : 0;
             G.ib_cache_guest_len = guest_len;
         }
         if (!ib) { G.stats.skipped_no_ib++;
@@ -7005,7 +7029,10 @@ void impl_draw(Ctx &c, uint32_t verts, uint32_t start, uint32_t instances,
         NSUInteger isz = (it == MTLIndexTypeUInt16 ? 2 : 4);
         NSUInteger guest_off = c.ib_offset + (NSUInteger)start_index * isz;
         NSUInteger off = slice_off + guest_off;
-        if (guest_off >= guest_len || off >= ib.length) {
+        if (ac4_metal_key_prop_local_nocopy(ib != nil))
+            G.stats.key_prop_local_nocopy++;
+        else G.stats.key_prop_local_miss++;
+        if (guest_off >= guest_len || off >= iblen454) {
             G.stats.skipped_no_ib++;
             logf_throttled("index offset oob skipped",(uint32_t)off);
             return; }

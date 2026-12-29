@@ -2724,3 +2724,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 453 local (2026-12-29) - HARDER class property locals, NO IPA
 - bind_srv wrong-class chain textureType up to 4x/SRV slot, render+CS depth pixelFormat 2x, tex3d textureType 2x, store_dc shape props 2x -> once into locals, identical verdicts/logs/shape, nil exact, counter clspropnc part2e 26->28. No pass removed, phase229/368-452 guarded, zero undos stay undone. Host PASS incl 3 asserts, census 2e28, shim 94=HEAD, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase453_local.md.
+
+## Phase 454 local (2026-12-29) - HARDER pipeline/VB/IB property locals, NO IPA
+- pipeline RT pixelFormat 2x/sampleCount 3x, DS 2x, VB b.length 2x/slot/draw, IB ib.length 2x/indexed draw -> once into locals, exact short-circuit, identical key/guest_len/verdicts, counter keypropnc part2e 28->30. No pass removed, phase229/368-453 guarded, zero undos stay undone. Host PASS incl 3 asserts, census 2e30, shim 94=HEAD, storage ~93.79GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase454_local.md.

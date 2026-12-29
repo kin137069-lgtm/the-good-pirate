@@ -1616,6 +1616,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                  /* phase453: class property locals */
                  uint64_t cls_prop_local_nocopy,
                           cls_prop_local_miss;
+                 /* phase454: pipeline/VB/IB prop locals */
+                 uint64_t key_prop_local_nocopy,
+                          key_prop_local_miss;
                } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -6260,6 +6263,20 @@ static inline int ac4_metal_fx_att_local_nocopy(
 static inline int ac4_metal_cls_prop_local_nocopy(
         int has_tex){
     return has_tex != 0; }
+/* phase454 HARDER pipeline-key + VB/IB property
+ * locals: pipeline_for_ctx RT loop read pixelFormat
+ * 2x and sampleCount up to 3x per RTV on every PSO
+ * plan miss, DS branch pixelFormat/sampleCount 2x;
+ * VB bind loop read b.length for guest_len and
+ * again in the bind guard per slot per draw; IB
+ * path read ib.length for guest_len and again in
+ * the offset guard per indexed draw. Read each
+ * once into locals with the exact prior short-
+ * circuit order (no read added), identical key/
+ * guest_len/verdicts. */
+static inline int ac4_metal_key_prop_local_nocopy(
+        int has_obj){
+    return has_obj != 0; }
 static inline int ac4_metal_pso_gen_hit(
         int valid,int uid_same,int vb_gen_same,
         int rt_gen_same,uint64_t cached_res_gen,

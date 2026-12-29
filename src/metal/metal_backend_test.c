@@ -3618,5 +3618,11 @@ int main(void){
  assert(ac4_metal_cls_prop_local_nocopy(1)==1);
  assert(ac4_metal_cls_prop_local_nocopy(0)==0);
  assert(ac4_metal_cls_prop_local_nocopy(2)==1);
+ /* phase454: pipeline/VB/IB property locals exact
+  * (property read once iff object present, else
+  * exact prior nil/0 verdicts) */
+ assert(ac4_metal_key_prop_local_nocopy(1)==1);
+ assert(ac4_metal_key_prop_local_nocopy(0)==0);
+ assert(ac4_metal_key_prop_local_nocopy(2)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
