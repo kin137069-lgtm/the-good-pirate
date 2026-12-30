@@ -4771,9 +4771,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             /*1064 (tsc450 == 1) alias removed, tsc450==1 direct*/
             if (ac4_metal_singlealias1064_known(1)) st504.singlealias1064_nocopy++; else st504.singlealias1064_miss++;
             if (ac4_metal_singlesample932_known((tsc450 == 1)?1:0)) st504.singlesample932_nocopy++; else st504.singlesample932_miss++;
-            bool dsvslot928 = c.rt_res_h[8] == dsv940; /*981*/ /*940*/ /*928 once*/
-            if (ac4_metal_dsvslot928_known(dsvslot928?1:0)) st504.dsvslot928_nocopy++; else st504.dsvslot928_miss++;
-            if (dsvslot928) {
+            /*1065 (c.rt_res_h[8] == dsv940) alias removed, c.rt_res_h[8]==dsv940 direct*/
+            if (ac4_metal_dsvslotalias1065_known(1)) st504.dsvslotalias1065_nocopy++; else st504.dsvslotalias1065_miss++;
+            if (ac4_metal_dsvslot928_known((c.rt_res_h[8] == dsv940)?1:0)) st504.dsvslot928_nocopy++; else st504.dsvslot928_miss++;
+            if ((c.rt_res_h[8] == dsv940)) {
                 Res *rr448 = c.rt_res[8].get(); /*981 1058*/
                 dsv_res448 = rr448 != nullptr;
                 if (ac4_metal_clear_key_nocopy(
@@ -4803,7 +4804,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                  * passes never enabled stencil, so load+store
                  * of the stencil plane is pure traffic. A
                  * pending stencil clear vetoes (it writes). */
-                if (dsvslot928) { /*928 known*/
+                if ((c.rt_res_h[8] == dsv940)) { /*928 known*/
                     /* phase448 replay 2nd clear_key_of
                      * census exact on slot path */
                     if (ac4_metal_clear_key_nocopy(dsv_res448))
