@@ -2752,3 +2752,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 905 local (2026-12-30) - HARDER state sampler words assign, NO IPA
 - state-cache sampler words copy-assign (fresh entry, same-size resize skip + memcpy, identical words/order) -> via header verdict. Identical verdicts/order, counter statesampwordsassignhot census part2p fmt/args exact (132), part2o 76. No pass removed/merged/skipped, phase229/368-904 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.86GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase905_local.md.
+
+## Phase 906 local (2026-12-30) - HARDER blend factor assign, NO IPA
+- blend factor memcpy into cmd.f (direct 4 float stores, identical factor/order, rest of f untouched) -> via header verdict. Identical verdicts/order, counter blendfactorassignhot census part2p fmt/args exact (134), part2o 76. No pass removed/merged/skipped, phase229/368-905 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.86GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase906_local.md.

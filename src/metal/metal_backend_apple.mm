@@ -13182,7 +13182,7 @@ void ac4_metal_ctx_set_blend(Ac4MetalHandle ctx, Ac4MetalHandle st,
     if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK();
     Cmd cmd = make_cmd(CT_BLEND, 0, 0, &st, 1); cmd.a[0] = mask;
-    if (factor) memcpy(cmd.f.data(), factor, 16); /*475*/
+    if (factor) { if (ac4_metal_blendfactorassignhot_local_nocopy(1)) g589.stats.blendfactorassignhot_local_nocopy++; else g589.stats.blendfactorassignhot_local_miss++; if (ac4_metal_blendfactorassignhot_maybe(1)) { cmd.f[0] = factor[0]; cmd.f[1] = factor[1]; cmd.f[2] = factor[2]; cmd.f[3] = factor[3]; } else memcpy(cmd.f.data(), factor, 16); } /*475*/ /*906 identical factor*/
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_set_depth_state(Ac4MetalHandle ctx, Ac4MetalHandle st,
