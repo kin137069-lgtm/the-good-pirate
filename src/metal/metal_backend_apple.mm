@@ -5904,10 +5904,9 @@ void ensure_layout_guard_cache(Res *layout) { /* phase399 raw */
         /*1127 alias removed, expression direct*/ if (ac4_metal_guardrawalias1127_known(1)) st522.guardrawalias1127_nocopy++; else st522.guardrawalias1127_miss++;
         uint32_t end = ac4_metal_guard_elem_end(
             e.offset, vertex_format_bytes(vertex_format(e.format)) ? vertex_format_bytes(vertex_format(e.format)) : 16, append_next[e.slot < 32u ? e.slot : 31u]);
-        uint32_t abytes = ac4_metal_dxgi_vertex_bytes(e.format);
-        if (!abytes) abytes = 16;
+        /*1134 alias removed, expression direct*/ if (ac4_metal_guardabytesalias1134_known(1)) st522.guardabytesalias1134_nocopy++; else st522.guardabytesalias1134_miss++;
         append_next[e.slot < 32u ? e.slot : 31u] = ac4_metal_guard_append_next(
-            e.offset, abytes, append_next[e.slot < 32u ? e.slot : 31u]);
+            e.offset, ac4_metal_dxgi_vertex_bytes(e.format) ? ac4_metal_dxgi_vertex_bytes(e.format) : 16, append_next[e.slot < 32u ? e.slot : 31u]);
         /*1131 alias removed, expression direct*/ if (ac4_metal_guardslotalias1131_known(1)) st522.guardslotalias1131_nocopy++; else st522.guardslotalias1131_miss++;
         layout->guard_used_mask = ac4_metal_guard_used_update(
             layout->guard_used_mask, e.slot);

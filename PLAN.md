@@ -4656,3 +4656,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1132 local: Ty alias removal, keep passes, NO IPA. Tex-class re-aliased t.textureType into ty per call; alias removed exact, textureType direct (t unchanged), class verdict/order identical. Counter tyalias1132 census part2p12 76/76. Every pass kept.
 
 - Phase1133 local: Guard-bytes alias removal, keep passes, NO IPA. Layout-guard cache re-aliased vertex-format bytes into bytes per element; alias removed exact, pure bytes expression with 16 fallback direct (e unchanged), guard end/order identical. Counter guardbytesalias1133 census part2p12 78/78. Every pass kept.
+
+- Phase1134 local: Guard-abytes alias removal, keep passes, NO IPA. Layout-guard cache re-aliased dxgi vertex bytes into abytes per element; alias removed exact, pure abytes expression with 16 fallback direct (e unchanged), append-next/order identical. Counter guardabytesalias1134 census part2p12 80/80. Every pass kept.
