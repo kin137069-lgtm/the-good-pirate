@@ -4105,3 +4105,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 908 local (2026-12-30) - census part2d FORMAT-NIL split, NO IPA
 - 1.24 part2d (150 args, fmt/args exact in code) FORMAT-NIL every cycle; device-proven working max is 124 (1.20 part2c), 140/150 nil. Split part2d 150 into part2d 76/76 + part2d2 74/74 at submipnc, identical counters/order, logging only.
+
+## Phase 909 local (2026-12-30) - census part2p FORMAT-NIL split, NO IPA
+- part2p had grown to 136 args (fmt/args exact), inside the 140/150 FORMAT-NIL zone proven in 1.24 (part2o140/part2d150 nil, 124 worked). Split part2p 136 into part2p 68/68 + part2p2 68/68, identical counters/order, logging only. Every census part now <=91 args exact (2a48 2b48 2c91 2d76 2d2-74 2e70 2f72 2g72 2h72 2i72 2j78 2k64 2l72 2m76 2n86 2o76 2p68 2p2-68); new counters go in part2p2, split before 91.
