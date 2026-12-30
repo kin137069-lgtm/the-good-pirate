@@ -4826,22 +4826,24 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     else if (hascolor939) st504.pass_color_nods++; /*939*/
     if (fallback938) st504.pass_fallback++; /*938*/
     if (asc > 1) st504.pass_msaa++;
-    switch (ac4_metal_rt_size_bucket((uint32_t)aw, (uint32_t)ah)) {
+    uint32_t paw944 = (uint32_t)aw, pah944 = (uint32_t)ah; /*944 once*/
+    if (ac4_metal_passwh944_known(paw944!=0?1:0)) st504.passwh944_nocopy++; else st504.passwh944_miss++;
+    switch (ac4_metal_rt_size_bucket(paw944, pah944)) { /*944*/
     case 0: st504.rt_le256++; break;
     case 1: st504.rt_le512++; break;
     case 2: st504.rt_le1024++; break;
     case 3: st504.rt_le2048++; break;
     default: st504.rt_gt2048++; break;
     }
-    g561.pass_ncolor = ncolor; g561.pass_w = (uint32_t)aw;
-    g561.pass_h = (uint32_t)ah; g561.pass_has_ds = hasds943; /*943*/
+    g561.pass_ncolor = ncolor; g561.pass_w = paw944; /*944*/
+    g561.pass_h = pah944; /*944*/ g561.pass_has_ds = hasds943; /*943*/
     g561.pass_any_load = any_load; g561.pass_any_clear = any_clear;
     g561.pass_load_bytes = load_bytes;
     g561.pass_indices = 0; g561.pass_max_verts = 0; g561.pass_max_inst = 0;
     g561.pass_first_seen = false; g561.pass_first_verts = 0;
     g561.pass_first_vp_full = false; g561.pass_first_sc_full = false;
     g561.pass_ds_atlas = !hascolor939 && hasds943 && /*939 943*/
-        ac4_metal_is_ds_atlas((uint32_t)aw, (uint32_t)ah);
+        ac4_metal_is_ds_atlas(paw944, pah944); /*944*/
     if (!hascolor939 && hasds943) { /*939 943*/
         if (g561.pass_ds_atlas) st504.ds_only_atlas++;
         else st504.ds_only_small++;

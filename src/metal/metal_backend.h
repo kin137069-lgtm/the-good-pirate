@@ -3061,6 +3061,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t dstex942_nocopy, dstex942_miss;
                                                               /* phase943: pass has-ds verdict once */
                                                               uint64_t hasds943_nocopy, hasds943_miss;
+                                                              /* phase944: pass size casts once */
+                                                              uint64_t passwh944_nocopy, passwh944_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10665,6 +10667,8 @@ static inline int ac4_metal_fallback938_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_hascolor939_known(int v){ return v==0||v==1; }
 /* phase940 HARDER dsv940 */
 static inline int ac4_metal_dsv940_known(int v){ return v==0||v==1; }
+/* phase944 HARDER passwh944 */
+static inline int ac4_metal_passwh944_known(int v){ return v==0||v==1; }
 /* phase943 HARDER hasds943 */
 static inline int ac4_metal_hasds943_known(int v){ return v==0||v==1; }
 /* phase942 HARDER dstex942 */
