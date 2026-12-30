@@ -5055,3 +5055,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1333 local: Noenc-pdclear composition diagnostic logging, keep passes, NO IPA. Logging only inside noenc presents: present-dirty, swap passes0, clears0, loads0, DontCare passes and last-DontCare splits; no behaviour change, 910/911/229 guarded. Counters in census part2p46/9 60/60. Every pass kept.
 
 - Phase1334 local: Retry-pdclear composition diagnostic logging, keep passes, NO IPA. Logging only inside retry presents: present-dirty, swap passes0, clears0, loads0, DontCare passes and last-DontCare splits; no behaviour change, 910/911/229 guarded. Counters in census part2p46/9 72/72. Every pass kept.
+
+- Phase1335 local: Nodrawable-pdclear composition diagnostic logging, keep passes, NO IPA. Logging only inside nodrawable presents: present-dirty, swap passes0, clears0, loads0, DontCare passes and last-DontCare splits; no behaviour change, 910/911/229 guarded. Counters in census part2p46/9 84/84. Every pass kept.
