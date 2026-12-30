@@ -4023,3 +4023,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1488 local: Noenc-curmix diagnostic logging, NO IPA. Logging only inside noenc presents: current-frame swap passes>1, clears>1, loads>1, DontCare passes, commit-state 2 and commit-state 0 splits, naming stale-swap presents by current-frame rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p82 78/78. Every pass kept.
 
 - Phase1489 local: Retry-curmix diagnostic logging, NO IPA. Logging only inside retry presents: current-frame swap passes>1, clears>1, loads>1, DontCare passes, commit-state 2 and commit-state 0 splits, naming stale-swap presents by current-frame rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p82 90/90. Every pass kept.
+
+- Phase1490 local: Census 2p82 split before 91 diagnostic logging, NO IPA. Logging only census part2p82 split: 90 split into part2p82 44/44 + part2p83 48/48, identical counters/order plus census2p82split1490 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p82 44/44 + part2p83 48/48. Every pass kept.
