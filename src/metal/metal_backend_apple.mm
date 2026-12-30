@@ -4744,7 +4744,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         NSUInteger tw450 = (t != nil) ? t.width : 0,
                    th450 = (t != nil) ? t.height : 0,
                    tsc450 = (t != nil) ? t.sampleCount : 0;
-        uint32_t bpp450 = bpp_for_mtl((t != nil) ? (uint32_t)t.pixelFormat : 0);
+        /*1089 depth bpp450 alias removed, bpp expression direct*/
+        if (ac4_metal_dbpp450alias1089_known(1)) st504.dbpp450alias1089_nocopy++; else st504.dbpp450alias1089_miss++;
         if (ac4_metal_dattachlocal1000_known((t != nil)?1:0)) st504.dattachlocal1000_nocopy++; else st504.dattachlocal1000_miss++; /*1000 1018*/
         if (ac4_metal_attach_local_nocopy((t != nil))) /*1000 1018 known*/
             st504.attach_local_nocopy++;
@@ -4757,7 +4758,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (!(aw != 0)) { aw = tw450; ah = th450; asc = tsc450; } /*994*/
             pd.depthAttachment.texture = t; /*924*/
             pd.depthAttachment.storeAction = MTLStoreActionStore; any = true;
-            uint64_t db914 = ac4_metal_dattach914_bytes(tw450, th450, bpp450); /*914 once*/
+            uint64_t db914 = ac4_metal_dattach914_bytes(tw450, th450, bpp_for_mtl((t != nil) ? (uint32_t)t.pixelFormat : 0)); /*914 once*/
             if (ac4_metal_dattach914_local_nocopy(1)) st504.dattach914_nocopy++; else st504.dattach914_miss++;
             uint64_t dbs926 = ac4_metal_dattachmsaa926_bytes(db914, tsc450); /*926 once*/
             if (ac4_metal_dattachmsaa926_bytes(1,1)) st504.dattachmsaa926_nocopy++; else st504.dattachmsaa926_miss++;
