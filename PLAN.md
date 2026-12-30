@@ -4289,3 +4289,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 969 local (2026-12-30) - census split arg repair, NO IPA
 - Census audit caught phase965 arg boundary mismatch; moved exact 12 arg lines, identical counters/order, logging only. Census part2p4 32/32 + part2p5 60/60. Judge census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 970 local (2026-12-30) - census part2p4 comma repair, NO IPA
+- Census audit caught part2p4 format missing comma (phase965 split); restored exact, identical counters/order, logging only. Census part2p4 32/32 + part2p5 60/60 audit exact. Judge census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
