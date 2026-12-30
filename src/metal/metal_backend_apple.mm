@@ -6085,7 +6085,8 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
        * attachment/default-depth = identical snapshot
        * (see header); skip the full compare. */
       /*1142 alias removed, expression direct*/ if (ac4_metal_fxattsamealias1142_known(1)) st503.fxattsamealias1142_nocopy++; else st503.fxattsamealias1142_miss++;
-      bool fx_gen_hit = ac4_metal_fx_gen_hit(
+      /*1143 alias removed, expression direct*/ if (ac4_metal_fxgenhitalias1143_known(1)) st503.fxgenhitalias1143_nocopy++; else st503.fxgenhitalias1143_miss++;
+      if (ac4_metal_fx_gen_hit(
           g552.fx_plan_valid, g552.fx_gen_complete,
           g552.fx_gen_ctx_uid == c.ctx_uid,
           g552.fx_gen_input_gen == c.fx_input_gen,
@@ -6095,10 +6096,19 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           g552.fx_plan_att_w == (uint32_t)(fx_att ? fx_att.width : 0) &&
           g552.fx_plan_att_h == (uint32_t)(fx_att ? fx_att.height : 0) &&
           g552.fx_plan_def_depth ==
-              (const void*)(__bridge void*)g552.default_depth), g552.fx_plan_gen, rgen531);
-      if (fx_gen_hit) st503.fx_gen_skip++;
+              (const void*)(__bridge void*)g552.default_depth), g552.fx_plan_gen, rgen531)) st503.fx_gen_skip++;
       else st503.fx_gen_miss++;
-      bool fx_same = fx_gen_hit || (g552.fx_plan_valid &&
+      bool fx_same = (ac4_metal_fx_gen_hit(
+          g552.fx_plan_valid, g552.fx_gen_complete,
+          g552.fx_gen_ctx_uid == c.ctx_uid,
+          g552.fx_gen_input_gen == c.fx_input_gen,
+          (g552.fx_plan_valid &&
+          g552.fx_plan_att ==
+              (const void*)(__bridge void*)fx_att &&
+          g552.fx_plan_att_w == (uint32_t)(fx_att ? fx_att.width : 0) &&
+          g552.fx_plan_att_h == (uint32_t)(fx_att ? fx_att.height : 0) &&
+          g552.fx_plan_def_depth ==
+              (const void*)(__bridge void*)g552.default_depth), g552.fx_plan_gen, rgen531)) || (g552.fx_plan_valid &&
           fxh531[0] == c.depth &&
           fxh531[1] == c.blend &&
           fxh531[2] == c.raster &&
