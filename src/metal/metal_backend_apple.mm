@@ -7140,10 +7140,10 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         } else {
             st505.pipe_hash_cache_miss++;
             for (auto &e : (*layout_p)->elems) {
-                uint32_t slot = std::min(e.slot, 15u);
-                (*layout_p)->layout_need[slot] =
+                /*1187 alias removed, expression direct*/ if (ac4_metal_pipeslotalias1187_known(1)) st505.pipeslotalias1187_nocopy++; else st505.pipeslotalias1187_miss++;
+                (*layout_p)->layout_need[std::min(e.slot, 15u)] =
                     ac4_metal_layout_need_update(
-                        (*layout_p)->layout_need[slot], e.offset,
+                        (*layout_p)->layout_need[std::min(e.slot, 15u)], e.offset,
                         vertex_format_bytes(
                             vertex_format(e.format)));
             }

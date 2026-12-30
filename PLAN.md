@@ -4763,3 +4763,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1185 local: Pipeline depth format alias removal, keep passes, NO IPA. Pipeline depth block re-aliased conditional t.pixelFormat into t_fmt454 per draw; alias removed exact, format direct at depth verdict and key (t non-nil at key site), pipeline/order identical. Counter pipedfmtalias1185 census part2p15 52/52. Every pass kept.
 
 - Phase1186 local: Pipeline stride alias removal, keep passes, NO IPA. Pipeline eff loop re-aliased stride-or-need into st per slot; alias removed exact, expression direct in eff stride verdict (vl.strides/layout_need unchanged in loop), pipeline/order identical. Counter pipestalias1186 census part2p15 54/54. Every pass kept.
+
+- Phase1187 local: Pipeline layout slot alias removal, keep passes, NO IPA. Pipeline layout-need loop re-aliased clamped e.slot into slot per elem; alias removed exact, clamped slot direct at layout_need read/write sites (e unchanged in loop), pipeline/order identical. Counter pipeslotalias1187 census part2p15 56/56. Every pass kept.
