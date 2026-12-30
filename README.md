@@ -3127,3 +3127,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1040 local: has-renc alias removal, keep passes, NO IPA. Pass-begin block re-aliased renc539!=nil into hasrenc934 per pass; alias removed exact, expression direct (renc539 unchanged before end_encoders), clear-coalesce/pass-break verdicts/order identical. Counter hasrencalias1040 census part2p8 62/62. Every pass kept.
 
 - Phase1041 local: dc-gen alias removal, keep passes, NO IPA. Dc-verdict block re-aliased g561.dc_gen into dcgen974 per pass; alias removed exact, expression direct (dc_gen unchanged across hit check and store), verdict cache/order identical, phase229 guarded. Counter dcgenalias1041 census part2p8 64/64. Every pass kept.
+
+- Phase1042 local: fallback alias removal, keep passes, NO IPA. Color loop re-aliased eff.fallback into fallback938 per pass; alias removed exact, expression direct (eff const), store eligibility/pass census/order identical. Counter fallbackalias1042 census part2p8 66/66. Every pass kept.

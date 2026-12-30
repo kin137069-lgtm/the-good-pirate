@@ -6480,6 +6480,10 @@ int main(void){
  assert(ac4_metal_dcgenalias1041_known(1)==1);
  assert(ac4_metal_dcgenalias1041_known(2)==0);
  assert(ac4_metal_dcgenalias1041_known(-1)==0);
+ assert(ac4_metal_fallbackalias1042_known(0)==1);
+ assert(ac4_metal_fallbackalias1042_known(1)==1);
+ assert(ac4_metal_fallbackalias1042_known(2)==0);
+ assert(ac4_metal_fallbackalias1042_known(-1)==0);
  assert(ac4_metal_absalias1014_known(0)==1);
  assert(ac4_metal_absalias1014_known(1)==1);
  assert(ac4_metal_absalias1014_known(2)==0);

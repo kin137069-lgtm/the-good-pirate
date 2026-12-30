@@ -4580,8 +4580,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     uint32_t ncolor = 0; bool any_load = false; /* round4 */
     bool any_clear = false, has_ds = false; /* round13 */
     uint64_t load_bytes = 0;
-    bool fallback938 = eff.fallback; /*938 once*/
-    if (ac4_metal_fallback938_known(fallback938?1:0)) st504.fallback938_nocopy++; else st504.fallback938_miss++;
+    /*1042 fallback938 alias removed, eff.fallback direct*/
+    if (ac4_metal_fallbackalias1042_known(1)) st504.fallbackalias1042_nocopy++; else st504.fallbackalias1042_miss++;
+    if (ac4_metal_fallback938_known(eff.fallback?1:0)) st504.fallback938_nocopy++; else st504.fallback938_miss++;
     auto *rth981 = c.rt_res_h; auto *rtr981 = c.rt_res; /*981 bases once*/
     if (ac4_metal_rtres981_known(rth981!=nullptr?1:0)) st504.rtres981_nocopy++; else st504.rtres981_miss++;
     auto *ertv977 = eff.rtv; /*977 base once*/
@@ -4689,7 +4690,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           /*1037 csingle937 alias removed, tsc450==1 direct*/
           if (ac4_metal_csinglealias1037_known(1)) st504.csinglealias1037_nocopy++; else st504.csinglealias1037_miss++;
           if (ac4_metal_csingle937_known((tsc450 == 1)?1:0)) st504.csingle937_nocopy++; else st504.csingle937_miss++;
-          bool elig = !fallback938 && /*938*/
+          bool elig = !eff.fallback && /*938*/
               !(rtv935 == swaph985) && (tsc450 == 1); /*929 937 1036 1037*/
           /*1038 loadla930 alias removed, la993==MTLLoadActionLoad direct*/
           if (ac4_metal_loadlaalias1038_known(1)) st504.loadlaalias1038_nocopy++; else st504.loadlaalias1038_miss++;
@@ -4933,7 +4934,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_colnods959_known((hascolor939 && !has_ds)?1:0)) st504.colnods959_nocopy++; else st504.colnods959_miss++;
     if (hascolor939 && has_ds) st504.pass_color_ds++; /*950 1028*/
     else if (hascolor939 && !has_ds) st504.pass_color_nods++; /*959 1029*/
-    if (fallback938) st504.pass_fallback++; /*938*/
+    if (eff.fallback) st504.pass_fallback++; /*938*/
     /*1030 passmsaa948 alias removed, asc>1 direct*/
     if (ac4_metal_passmsaaalias1030_known(1)) st504.passmsaaalias1030_nocopy++; else st504.passmsaaalias1030_miss++;
     if (ac4_metal_passmsaa948_known(asc>1?1:0)) st504.passmsaa948_nocopy++; else st504.passmsaa948_miss++;
