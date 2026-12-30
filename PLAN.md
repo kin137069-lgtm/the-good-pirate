@@ -4895,3 +4895,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1253 local: Tornskip-load composition diagnostic logging, keep passes, NO IPA. Logging only inside tornskip presents: swap Load/DontCare actions, loads/clears equal passes, fault-near and cap expiry; no behaviour change, 910/911/229 guarded. Counters census part2p27 90/90. Every pass kept.
 
 - Phase1254 local: Census 2p27 split, keep passes, NO IPA. Census 2p27 split first, before 91: 2p27 90 split into 2p27 42/42 + 2p28 50/50, identical counters/order plus split counter pair in 2p28, logging only. Counters census part2p28 50/50. Every pass kept.
+
+- Phase1255 local: Nowritehold-load composition diagnostic logging, keep passes, NO IPA. Logging only inside nowritehold presents: swap Load/DontCare actions, loads/clears equal passes, fault-near and cap expiry; no behaviour change, 910/911/229 guarded. Counters census part2p28 62/62. Every pass kept.
