@@ -5335,3 +5335,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1472 local: Census 2p78 split before 91 diagnostic logging, NO IPA. Logging only: census part2p78 split before 91 into part2p78 44/44 + part2p79 42/42, identical counters/order plus census2p78split1472 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p79 42/42. Every pass kept.
 
 - Phase1473 local: Tornskip-curdepth diagnostic logging, NO IPA. Logging only inside tornskip presents: current-frame swap passes==1, clears==1, loads==1, DontCare passes>1, commit-state 1 and taint splits, naming torn presents by current-frame single-rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p79 54/54. Every pass kept.
+
+- Phase1474 local: Nowritehold-curdepth diagnostic logging, NO IPA. Logging only inside nowritehold presents: current-frame swap passes==1, clears==1, loads==1, DontCare passes>1, commit-state 1 and taint splits, naming nowritehold presents by current-frame single-rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p79 66/66. Every pass kept.
