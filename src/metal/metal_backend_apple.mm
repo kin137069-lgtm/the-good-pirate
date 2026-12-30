@@ -500,6 +500,8 @@ struct Global {
     char diag1209_prev_outcome = 0; /*1209 logging only*/
     int diag1209_prev_nw = 0;
     int diag1209_prev_cap = 0;
+    uint64_t diag1211_last_nw = 0; /*1211 logging only*/
+    uint64_t diag1211_last_cap = 0;
     uint64_t diag1208_taint_age = 0; /*1208 logging only*/
     uint64_t diag1207_prev_passes = 0; /*1207 logging only*/
     uint64_t diag1207_prev_clears = 0;
@@ -12013,6 +12015,23 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             g567.diag1205_after_cap--; }
         if (m & 2u) g567.diag1205_after_nw = 2;
         if (diag1204_cap) g567.diag1205_after_cap = 2; }
+      { /*1211 event-gap diagnostic, logging only*/
+        if (m & 2u) {
+            if (g567.diag1211_last_nw && presents499 - g567.diag1211_last_nw <= 2) st499.gap1211nwle2_a++;
+            else st499.gap1211nwle2_b++;
+            if (fault_near) st499.gap1211nwfault_a++;
+            else st499.gap1211nwfault_b++;
+            if (g567.diag1211_last_cap && presents499 - g567.diag1211_last_cap <= 5) st499.gap1211nwcap5_a++;
+            else st499.gap1211nwcap5_b++;
+            if (!g567.diag1211_last_nw) st499.gap1211first_a++; }
+        if (diag1204_cap) {
+            if (g567.diag1211_last_cap && presents499 - g567.diag1211_last_cap <= 2) st499.gap1211caple2_a++;
+            else st499.gap1211caple2_b++;
+            if (g567.diag1211_last_nw && presents499 - g567.diag1211_last_nw <= 5) st499.gap1211capnw5_a++;
+            else st499.gap1211capnw5_b++;
+            if (!g567.diag1211_last_cap) st499.gap1211first_b++; }
+        if (m & 2u) g567.diag1211_last_nw = presents499 ? presents499 : 1;
+        if (diag1204_cap) g567.diag1211_last_cap = presents499 ? presents499 : 1; }
       { /*1209 outcome-sequence diagnostic, logging only*/
         if (m & 2u) {
             if (g567.diag1209_prev_outcome == 'b') st499.seq1209nwprevblit_a++;
