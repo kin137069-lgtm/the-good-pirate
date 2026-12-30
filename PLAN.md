@@ -5157,3 +5157,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1384 local: Census 2p57 split before 91 diagnostic logging, NO IPA. Logging only: 2p57 split into 2p57 44/44 + 2p58 48/48, identical counters/order plus census2p57split1384 pair in 2p58; no behaviour change, 910/911/229 guarded. Counters in census 2p57 44/44 + 2p58 48/48. Every pass kept.
 
 - Phase1385 local: Noenc-prevframe diagnostic logging, NO IPA. Logging only inside noenc presents: previous-frame passes/clears/loads zero, DontCare, commit-state and taint splits; no behaviour change, 910/911/229 guarded. Counters in census part2p58 60/60. Every pass kept.
+
+- Phase1386 local: Retry-prevframe diagnostic logging, NO IPA. Logging only inside retry presents: previous-frame passes/clears/loads zero, DontCare, commit-state and taint splits; no behaviour change, 910/911/229 guarded. Counters in census part2p58 72/72. Every pass kept.
