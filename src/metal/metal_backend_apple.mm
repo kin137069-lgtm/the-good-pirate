@@ -7353,12 +7353,12 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
         st482.cls_gbuffer_indices += (uint64_t)verts_or_indices * instances; }
     if (cls & AC4_CLS_TERRAIN) { st482.cls_terrain_draws++;
         st482.cls_terrain_indices += (uint64_t)verts_or_indices * instances; }
-    uint32_t outs = p482 ? p482->color_outputs : 0;
+    /*1195 alias removed, expression direct*/ if (ac4_metal_outsalias1195_known(1)) st482.outsalias1195_nocopy++; else st482.outsalias1195_miss++;
     uint32_t pfnv482 = p482 ? p482->fnv : 0; /*482*/
-    if (outs == 1) st482.ps_out1_draws++;
-    else if (outs == 2) st482.ps_out2_draws++;
-    else if (outs >= 3) st482.ps_out34_draws++;
-    if (ac4_metal_mrt_mismatch(outs, eff.nrtv)) {
+    if ((p482 ? p482->color_outputs : 0) == 1) st482.ps_out1_draws++;
+    else if ((p482 ? p482->color_outputs : 0) == 2) st482.ps_out2_draws++;
+    else if ((p482 ? p482->color_outputs : 0) >= 3) st482.ps_out34_draws++;
+    if (ac4_metal_mrt_mismatch(p482 ? p482->color_outputs : 0, eff.nrtv)) {
         st482.mrt_mismatch_draws++;
         if (eff.fallback) st482.mrt_mismatch_fallback++;
     }
