@@ -1568,7 +1568,7 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.defswresizehot_local_miss,
                (unsigned long long)st.clruavwordsresizehot_local_nocopy,
                (unsigned long long)st.clruavwordsresizehot_local_miss);
-        AC4Log(@"AC4CENSUS92 part=2p3/9 rtuavhsresizehotnc%llu/%llu recipeelemsresizehotnc%llu/%llu wgdepthwordsresizehotnc%llu/%llu wgsamplerwordsresizehotnc%llu/%llu vpwordsassignhotnc%llu/%llu scwordsassignhotnc%llu/%llu updbytesassignhotnc%llu/%llu clruavvalassignhotnc%llu/%llu statedepwordsassignhotnc%llu/%llu statesampwordsassignhotnc%llu/%llu blendfactorassignhotnc%llu/%llu clrrtvrgbaassignhotnc%llu/%llu swap910hold%llu/%llu/%llu swap911hold%llu/%llu swap912blit%llu/%llu attach913nc%llu/%llu dattach914nc%llu/%llu bindreset915nc%llu/%llu swapfold916nc%llu/%llu pendclr917nc%llu/%llu passdesc918nc%llu/%llu attachla919nc%llu/%llu storela921nc%llu/%llu depthla922nc%llu/%llu swapla923nc%llu/%llu attachdead924nc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2p3/9 rtuavhsresizehotnc%llu/%llu recipeelemsresizehotnc%llu/%llu wgdepthwordsresizehotnc%llu/%llu wgsamplerwordsresizehotnc%llu/%llu vpwordsassignhotnc%llu/%llu scwordsassignhotnc%llu/%llu updbytesassignhotnc%llu/%llu clruavvalassignhotnc%llu/%llu statedepwordsassignhotnc%llu/%llu statesampwordsassignhotnc%llu/%llu blendfactorassignhotnc%llu/%llu clrrtvrgbaassignhotnc%llu/%llu swap910hold%llu/%llu/%llu swap911hold%llu/%llu swap912blit%llu/%llu attach913nc%llu/%llu dattach914nc%llu/%llu bindreset915nc%llu/%llu swapfold916nc%llu/%llu pendclr917nc%llu/%llu passdesc918nc%llu/%llu attachla919nc%llu/%llu storela921nc%llu/%llu depthla922nc%llu/%llu swapla923nc%llu/%llu attachdead924nc%llu/%llu attachmsaa925nc%llu/%llu",
                (unsigned long long)st.rtuavhsresizehot_local_nocopy,
                (unsigned long long)st.rtuavhsresizehot_local_miss,
                (unsigned long long)st.recipeelemsresizehot_local_nocopy,
@@ -1621,7 +1621,9 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.swapla923_nocopy,
                (unsigned long long)st.swapla923_miss,
                (unsigned long long)st.attachdead924_nocopy,
-               (unsigned long long)st.attachdead924_miss);
+               (unsigned long long)st.attachdead924_miss,
+               (unsigned long long)st.attachmsaa925_nocopy,
+               (unsigned long long)st.attachmsaa925_miss);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
