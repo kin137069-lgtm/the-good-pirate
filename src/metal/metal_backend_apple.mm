@@ -7258,7 +7258,7 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
         if (ac4_metal_miss_raw_nocopy(raster != nullptr))
             st482.miss_raw_nocopy++; else st482.miss_raw_miss++;
     }
-    bool scissor = raster && raster->raster.scissor;
+    /*1193 alias removed, expression direct*/ if (ac4_metal_scissoralias1193_known(1)) st482.scissoralias1193_nocopy++; else st482.scissoralias1193_miss++;
     { /* 0.99 DontCare learn inputs (first draw only) */
       const Res *bl; /* phase446 raw miss */
       if (ac4_metal_pass_first_res_cached(c.blend_res_h,
@@ -7309,7 +7309,7 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
       }
       g560.pass_first_depth_off = doff;
     }
-    g560.pass_first_sc_full = !scissor || !c.nsc ||
+    g560.pass_first_sc_full = !(raster && raster->raster.scissor) || !c.nsc ||
         (c.sc[0][0] <= 0 && c.sc[0][1] <= 0 &&
          c.sc[0][2] >= (int32_t)g560.pass_w &&
          c.sc[0][3] >= (int32_t)g560.pass_h);
