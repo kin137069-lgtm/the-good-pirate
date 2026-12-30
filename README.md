@@ -2686,3 +2686,6 @@ HARDER batch, NO IPA: resource store assign, counter resstoreassignhot census. N
 
 ## Phase 883 local status (2026-12-30)
 HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. No pass removed/merged/skipped, phase229/368-882 guarded, host PASS, storage ~93.84GB/100GB, phone unproven. See build/boot/phase883_local.md.
+
+## Phase 884 local (2026-12-30) - HARDER CS prev resize skip, NO IPA
+- CS hazard prev-vector copy resized unconditionally (same-size resize skipped, identical prev contents/order) -> via header verdict. Identical verdicts/order, counter csprevresizehot census part2p fmt/args exact (90), part2o 76. No pass removed/merged/skipped, phase229/368-883 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase884_local.md.

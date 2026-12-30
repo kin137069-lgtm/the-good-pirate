@@ -9616,7 +9616,7 @@ void impl_dispatch(Ctx &c, uint32_t x, uint32_t y, uint32_t z) {
                 hz_next_same = false;
         if (!hz_next_same) { /* phase591: assign reuses cap */
             if (ac4_metal_vecassignhot_local_nocopy(1)) st483.vecassignhot_local_nocopy++; else st483.vecassignhot_local_miss++;
-            if (ac4_metal_csprevcpyhot_local_nocopy(1)) st483.csprevcpyhot_local_nocopy++; else st483.csprevcpyhot_local_miss++; if (ac4_metal_csprevcpyhot_maybe(1)) { csprev532.resize(hz_nnext_new); if (hz_nnext_new) memcpy(csprev532.data(), hz_next_new, (size_t)hz_nnext_new * 4); } /*735*/
+            if (ac4_metal_csprevcpyhot_local_nocopy(1)) st483.csprevcpyhot_local_nocopy++; else st483.csprevcpyhot_local_miss++; if (ac4_metal_csprevcpyhot_maybe(1)) { if (ac4_metal_csprevresizehot_local_nocopy(1)) st483.csprevresizehot_local_nocopy++; else st483.csprevresizehot_local_miss++; if (ac4_metal_csprevresizehot_maybe(csprev532.size() != hz_nnext_new ? 1 : 0)) csprev532.resize(hz_nnext_new); /*884 same-size skip*/ if (hz_nnext_new) memcpy(csprev532.data(), hz_next_new, (size_t)hz_nnext_new * 4); } /*735*/
         }
         if (hz_fill) {
             g551.hz_ctx_uid = c.ctx_uid;
