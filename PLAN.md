@@ -4171,3 +4171,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 930 local (2026-12-30) - color load verdict once, NO IPA
 - Attachment sink: attached_la[i]==MTLLoadActionLoad evaluated for census and again as store_dc_attach next_load arg per color attachment/pass; computed once (loadla930) and reused exact, identical store-DontCare verdicts/order, swap910/911 untouched, every pass kept. Counter loadla930 census part2p3 65/65. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 931 local (2026-12-30) - depth clear flags once, NO IPA
+- Attachment sink: pending depth-clear flags cl448->second[2] read three times per depth pass (stencil-clear, depth-clear, cflags); read once (cflags931, 0 when no pending clear) and reused exact, identical clear actions/verdicts, phase229/356 guarded, swap910/911 untouched, every pass kept. Counter clrflags931 census part2p3 67/67. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.

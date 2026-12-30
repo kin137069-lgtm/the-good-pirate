@@ -3037,6 +3037,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t swap929_nocopy, swap929_miss;
                                                               /* phase930: color load verdict once */
                                                               uint64_t loadla930_nocopy, loadla930_miss;
+                                                              /* phase931: depth clear flags once */
+                                                              uint64_t clrflags931_nocopy, clrflags931_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10625,6 +10627,8 @@ static inline int ac4_metal_attachla919_known(int la){ return la>=0&&la<=2; }
 static inline int ac4_metal_attachdead924_dead(int v){ return v!=0; }
 /* phase928 HARDER dsvslot928 */
 static inline int ac4_metal_dsvslot928_known(int v){ return v==0||v==1; }
+/* phase931 HARDER clrflags931 */
+static inline int ac4_metal_clrflags931_known(int v){ return v==0||v==1; }
 /* phase930 HARDER loadla930 */
 static inline int ac4_metal_loadla930_known(int v){ return v==0||v==1; }
 /* phase929 HARDER swap929 */

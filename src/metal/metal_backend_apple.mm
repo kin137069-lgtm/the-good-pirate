@@ -4683,6 +4683,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                  * found; unknown here, replayed below
                  * as nocopy only on slot path */ }
             if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cl448 = ac4_metal_clear_find_maybe(cld539.empty() ? 1 : 0) ? cld539.find(dsv_key448) : cld539.end(); /*700*/
+            uint32_t cflags931 = cl448 != cld539.end() ? (uint32_t)cl448->second[2] : 0; /*931 once*/
+            if (ac4_metal_clrflags931_known(cl448!=cld539.end()?1:0)) st504.clrflags931_nocopy++; else st504.clrflags931_miss++;
             if (phs539) {
                 sa456.texture = t;
                 sa456.storeAction = MTLStoreActionStore;
@@ -4699,7 +4701,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     else st504.clear_key_miss++;
                 }
                 bool st_clear = cl448 != cld539.end() &&
-                    ((uint32_t)cl448->second[2] & 2);
+                    (cflags931 & 2); /*931 known*/
                 if (st_clear) psu539 = true;
                 if (!st_clear && tsc450 == 1 &&
                     dc_stencil448) { /* phase448 */
@@ -4726,7 +4728,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             auto cl = cl448; /* phase448 single find */
             bool depth_load922 = false; /*922 known*/
             bool depth_clear = cl != cld539.end() &&
-                ((uint32_t)cl->second[2] & 1);
+                (cflags931 & 1); /*931 known*/
             if (depth_clear) g561.pass_depth_used = true;
             if (!depth_clear && tsc450 == 1 &&
                 dc_depth448) { /* phase448 */
@@ -4742,7 +4744,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (cl != cld539.end()) {
                 /* Round2: respect D3D11_CLEAR_DEPTH=1/STENCIL=2;
                  * depth-only clear must not clear stencil. */
-                uint32_t cflags = (uint32_t)cl->second[2];
+                uint32_t cflags = cflags931; /*931 known*/
                 if (cflags & 1) {
                     any_clear = true; /* round13 */
                     da456.loadAction = MTLLoadActionClear;
