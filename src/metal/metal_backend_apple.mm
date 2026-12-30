@@ -11331,7 +11331,7 @@ void ac4_metal_alias_context(Ac4MetalHandle alias, Ac4MetalHandle target) {
     AC4_LOCK(); if (!ac4_metal_alias_ok(alias, target)) return; /*688*/
     if (ac4_metal_ccupdhot_local_nocopy(1)) g578.stats.ccupdhot_local_nocopy++; else g578.stats.ccupdhot_local_miss++;
     if (ac4_metal_aliasinserthot_local_nocopy(1)) g578.stats.aliasinserthot_local_nocopy++; else g578.stats.aliasinserthot_local_miss++; /*688*/
-    g578.ctxs.insert_or_assign(alias, find_ctx(target)); find_ctx_cache_clear(); /*688*/
+    if (ac4_metal_ctxaliasassignhot_local_nocopy(1)) g578.stats.ctxaliasassignhot_local_nocopy++; else g578.stats.ctxaliasassignhot_local_miss++; if (ac4_metal_ctxaliasassignhot_maybe(1)) g578.ctxs[alias] = find_ctx(target); else g578.ctxs.insert_or_assign(alias, find_ctx(target)); find_ctx_cache_clear(); /*688*/ /*871 identical store*/
 }
 void ac4_metal_ctx_set_deferred(Ac4MetalHandle ctx, int deferred) {
     AC4_LOCK(); find_ctx_raw(ctx)->deferred = deferred != 0;

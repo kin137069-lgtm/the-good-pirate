@@ -3988,3 +3988,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 870 local (2026-12-30) - HARDER ib span assign, NO IPA
 - index-buffer span cache store used insert_or_assign per span (operator[] copy-assignment stores the identical IbSpan under the identical key, identical ibsp535 verdicts) -> via header verdict. Identical verdicts/order, counter ibspanassignhot census part2o fmt/args exact (138). No pass removed/merged/skipped, phase229/368-869 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (138), storage ~93.71GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase870_local.md.
+
+## Phase 871 local (2026-12-30) - HARDER ctx alias assign, NO IPA
+- context-alias store used insert_or_assign per alias (operator[] assignment stores the identical find_ctx(target) result under the identical alias key, identical ctxs verdicts, find_ctx_cache_clear order kept) -> via header verdict. Identical verdicts/order, counter ctxaliasassignhot census part2o fmt/args exact (140). No pass removed/merged/skipped, phase229/368-870 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (140), storage ~93.71GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase871_local.md.
