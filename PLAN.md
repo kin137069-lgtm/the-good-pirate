@@ -4636,3 +4636,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1122 local: Want-buf alias removal, keep passes, NO IPA. Bind-SRV re-aliased want-buf verdict into want_buf per slot; alias removed exact, verdict expression direct at srv_tex_buf and buf bind check (sh/slot unchanged), buf/placeholder binds/order identical. Counter wantbufalias1122 census part2p12 56/56. Every pass kept.
 
 - Phase1123 local: Tex-type alias removal, keep passes, NO IPA. Bind-SRV wrong-class block re-aliased conditional t.textureType into t_ty453 per slot; alias removed exact, conditional type direct at class verdicts (t/cmask unchanged), wrong-class verdict/order identical. Counter tty453alias1123 census part2p12 58/58. Every pass kept.
+
+- Phase1124 local: SRV-lens-mask alias removal, keep passes, NO IPA. Fill-buf-lens re-aliased buf_mask>>16 into srv_lens_mask488 per draw; alias removed exact, shifted mask direct (buf_mask unchanged), lens slots/order identical. Counter srvlensmask488alias1124 census part2p12 60/60. Every pass kept.
