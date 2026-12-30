@@ -4226,3 +4226,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 948 local (2026-12-30) - pass msaa verdict once, NO IPA
 - Attachment sink: asc>1 MSAA verdict evaluated per pass (~111 passes/worst CB); computed once (passmsaa948) exact, identical msaa census, swap910/911 untouched, every pass kept. Counter passmsaa948 census part2p4 54/54. Judge nocopy>0, census present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 949 local (2026-12-30) - pass ds-only verdict once, NO IPA
+- Attachment sink: !hascolor939 && hasds943 DS-only verdict evaluated twice per pass (~111 passes/worst CB); computed once (dsonly949) exact, identical ds-atlas/ds-only census, swap910/911 untouched, every pass kept. Counter dsonly949 census part2p4 56/56. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

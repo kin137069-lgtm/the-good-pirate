@@ -4848,9 +4848,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     g561.pass_indices = 0; g561.pass_max_verts = 0; g561.pass_max_inst = 0;
     g561.pass_first_seen = false; g561.pass_first_verts = 0;
     g561.pass_first_vp_full = false; g561.pass_first_sc_full = false;
-    g561.pass_ds_atlas = !hascolor939 && hasds943 && /*939 943*/
+    bool dsonly949 = !hascolor939 && hasds943; /*949 once*/
+    if (ac4_metal_dsonly949_known(dsonly949?1:0)) st504.dsonly949_nocopy++; else st504.dsonly949_miss++;
+    g561.pass_ds_atlas = dsonly949 && /*949*/
         ac4_metal_is_ds_atlas(paw944, pah944); /*944*/
-    if (!hascolor939 && hasds943) { /*939 943*/
+    if (dsonly949) { /*949*/
         if (g561.pass_ds_atlas) st504.ds_only_atlas++;
         else st504.ds_only_small++;
     }
