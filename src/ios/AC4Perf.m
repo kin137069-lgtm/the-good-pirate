@@ -2186,7 +2186,7 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.cap385alias1200_miss,
                (unsigned long long)st.sc385alias1201_nocopy,
                (unsigned long long)st.sc385alias1201_miss);
-        AC4Log(@"AC4CENSUS92 part=2p17/9 census2p15split1202nc%llu/%llu nw1203all0fcs0/1=%llu/%llu nw1203all0fcs2/x=%llu/%llu nw1203fcs0/1=%llu/%llu nw1203fcs2/x=%llu/%llu nw1203taintY/N=%llu/%llu nw1203pdY/N=%llu/%llu nw1203holds0/pos=%llu/%llu taint1204fcs0/1=%llu/%llu taint1204fcs2/x=%llu/%llu taint1204clearY/N=%llu/%llu taint1204pass0/pos=%llu/%llu cap1204holds3/gt=%llu/%llu cap1204pass1/gt=%llu/%llu cap1204ageNear/far=%llu/%llu cap1204outBlit/other=%llu/%llu fol1205nwpass0/pos=%llu/%llu fol1205nwclear/loadonly=%llu/%llu fol1205nwload/dc=%llu/%llu fol1205cappass0/pos=%llu/%llu fol1205capclear/loadonly=%llu/%llu fol1205capload/dc=%llu/%llu census2p16split1206nc%llu/%llu pre1207pass0/pos=%llu/%llu pre1207clear/loadonly=%llu/%llu pre1207load/dc=%llu/%llu pre1207fcs0/1=%llu/%llu pre1207fcs2/x=%llu/%llu pre1207taintY/N=%llu/%llu epi1208capAgeLe2/gt=%llu/%llu epi1208taintAge1/gt=%llu/%llu epi1208capAfterNwY/N=%llu/%llu epi1208nwAfterCapY/N=%llu/%llu epi1208capPass2/gt=%llu/%llu epi1208capClearY/N=%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2p17/9 census2p15split1202nc%llu/%llu nw1203all0fcs0/1=%llu/%llu nw1203all0fcs2/x=%llu/%llu nw1203fcs0/1=%llu/%llu nw1203fcs2/x=%llu/%llu nw1203taintY/N=%llu/%llu nw1203pdY/N=%llu/%llu nw1203holds0/pos=%llu/%llu taint1204fcs0/1=%llu/%llu taint1204fcs2/x=%llu/%llu taint1204clearY/N=%llu/%llu taint1204pass0/pos=%llu/%llu cap1204holds3/gt=%llu/%llu cap1204pass1/gt=%llu/%llu cap1204ageNear/far=%llu/%llu cap1204outBlit/other=%llu/%llu fol1205nwpass0/pos=%llu/%llu fol1205nwclear/loadonly=%llu/%llu fol1205nwload/dc=%llu/%llu fol1205cappass0/pos=%llu/%llu fol1205capclear/loadonly=%llu/%llu fol1205capload/dc=%llu/%llu census2p16split1206nc%llu/%llu pre1207pass0/pos=%llu/%llu pre1207clear/loadonly=%llu/%llu pre1207load/dc=%llu/%llu pre1207fcs0/1=%llu/%llu pre1207fcs2/x=%llu/%llu pre1207taintY/N=%llu/%llu epi1208capAgeLe2/gt=%llu/%llu epi1208taintAge1/gt=%llu/%llu epi1208capAfterNwY/N=%llu/%llu epi1208nwAfterCapY/N=%llu/%llu epi1208capPass2/gt=%llu/%llu epi1208capClearY/N=%llu/%llu seq1209nwPrevBlit/other=%llu/%llu seq1209nwPrevTorn/other=%llu/%llu seq1209capPrevBlit/other=%llu/%llu seq1209capPrevHold/other=%llu/%llu seq1209nwPrevNw/other=%llu/%llu seq1209capPrevCap/other=%llu/%llu",
                (unsigned long long)st.census2p15split1202_nocopy,
                (unsigned long long)st.census2p15split1202_miss,
                (unsigned long long)st.nw1203all0fcs_a,
@@ -2256,7 +2256,19 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.epi1208cappass_a,
                (unsigned long long)st.epi1208cappass_b,
                (unsigned long long)st.epi1208capclear_a,
-               (unsigned long long)st.epi1208capclear_b);
+               (unsigned long long)st.epi1208capclear_b,
+               (unsigned long long)st.seq1209nwprevblit_a,
+               (unsigned long long)st.seq1209nwprevblit_b,
+               (unsigned long long)st.seq1209nwprevtorn_a,
+               (unsigned long long)st.seq1209nwprevtorn_b,
+               (unsigned long long)st.seq1209capprevblit_a,
+               (unsigned long long)st.seq1209capprevblit_b,
+               (unsigned long long)st.seq1209capprevhold_a,
+               (unsigned long long)st.seq1209capprevhold_b,
+               (unsigned long long)st.seq1209nwprevnw_a,
+               (unsigned long long)st.seq1209nwprevnw_b,
+               (unsigned long long)st.seq1209capprevcap_a,
+               (unsigned long long)st.seq1209capprevcap_b);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "

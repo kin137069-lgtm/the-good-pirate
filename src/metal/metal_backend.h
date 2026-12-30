@@ -3635,6 +3635,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t epi1208cappass_a, epi1208cappass_b;
                                                               /* epi1208capclear_a */
                                                               uint64_t epi1208capclear_a, epi1208capclear_b;
+                                                              /* seq1209nwprevblit_a */
+                                                              uint64_t seq1209nwprevblit_a, seq1209nwprevblit_b;
+                                                              /* seq1209nwprevtorn_a */
+                                                              uint64_t seq1209nwprevtorn_a, seq1209nwprevtorn_b;
+                                                              /* seq1209capprevblit_a */
+                                                              uint64_t seq1209capprevblit_a, seq1209capprevblit_b;
+                                                              /* seq1209capprevhold_a */
+                                                              uint64_t seq1209capprevhold_a, seq1209capprevhold_b;
+                                                              /* seq1209nwprevnw_a */
+                                                              uint64_t seq1209nwprevnw_a, seq1209nwprevnw_b;
+                                                              /* seq1209capprevcap_a */
+                                                              uint64_t seq1209capprevcap_a, seq1209capprevcap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11728,6 +11740,8 @@ static inline int ac4_metal_census2p16split1206_known(int v){ return v==0||v==1;
 static inline int ac4_metal_pre1207_class(int nw,uint64_t prev_passes,uint64_t prev_clears){ if(!nw) return 0; if(!prev_passes) return 1; return prev_clears?2:3; }
 /* epi1208: taint-episode class, logging only */
 static inline int ac4_metal_epi1208_class(int cap,uint64_t age){ if(!cap) return 0; return age<=2?1:2; }
+/* seq1209: outcome-sequence class, logging only */
+static inline int ac4_metal_seq1209_class(int nw,int prev_nw){ if(!nw) return 0; return prev_nw?1:2; }
 /* fol1205: following-frame class, logging only */
 static inline int ac4_metal_fol1205_class(int after,uint64_t passes,uint64_t clears){ if(after<=0) return 0; if(!passes) return 1; return clears?2:3; }
 /* cap1204: tainted-present class, logging only */
