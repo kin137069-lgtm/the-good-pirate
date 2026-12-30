@@ -4564,9 +4564,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     uint64_t load_bytes = 0;
     bool fallback938 = eff.fallback; /*938 once*/
     if (ac4_metal_fallback938_known(fallback938?1:0)) st504.fallback938_nocopy++; else st504.fallback938_miss++;
+    auto *ertv977 = eff.rtv; /*977 base once*/
+    if (ac4_metal_effrtv977_known(ertv977!=nullptr?1:0)) st504.effrtv977_nocopy++; else st504.effrtv977_miss++;
     for (uint32_t i = 0; i < rtvlim945; i++) { /*933 945*/
         id<MTLTexture> t = etex972[i]; if (!t) continue; /*364 972*/
-        Ac4MetalHandle rtv935 = eff.rtv[i]; /*935 once*/
+        Ac4MetalHandle rtv935 = ertv977[i]; /*935 977 once*/
         if (ac4_metal_rtv935_known(rtv935!=0?1:0)) st504.rtv935_nocopy++; else st504.rtv935_miss++; /* phase364 */
         uint32_t fmt450 = (uint32_t)t.pixelFormat; /* 450 */
         NSUInteger tw450 = t.width, th450 = t.height,

@@ -2966,3 +2966,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 976 local (2026-12-30) - census part2p5 paren repair, NO IPA
 - Census audit caught part2p5 stray closing parens after passload968/efftex972/psslot973/dcgen974 args (call closed at 60 args vs 68 conversions); removed exact, identical counters/order, logging only, swap910/911 untouched, every pass kept. Census part2p5 68/68 audit exact all parts. Judge census present not FORMAT-NIL, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 977 local (2026-12-30) - eff rtv base once, NO IPA
+- Attachment sink: color loop re-indexed eff.rtv per slot/pass (~111 passes/worst CB); base read once (ertv977) exact, identical attachments/clear keys/swap415 counts, swap910/911 untouched, every pass kept. Counter effrtv977 census part2p5 70/70. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
