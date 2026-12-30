@@ -6197,8 +6197,8 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         raster_p = &cached_res(c.raster_res,
             c.raster_res_h, c.raster);
     }
-    const ResPtr &raster = *raster_p;
-    RasterParsed rp = raster ? raster->raster : RasterParsed{};
+    /*1154 alias removed, expression direct*/ if (ac4_metal_rasteralias1154_known(1)) st503.rasteralias1154_nocopy++; else st503.rasteralias1154_miss++;
+    RasterParsed rp = (*raster_p) ? (*raster_p)->raster : RasterParsed{};
     if (!rp.depth_clip) st503.depthclip_off_draws++; /* round19 */
     /*1146 alias removed, expression direct*/ if (ac4_metal_cullalias1146_known(1)) st503.cullalias1146_nocopy++; else st503.cullalias1146_miss++;
     { if (g552.bc_cull != (rp.cull == 1 ? 0 : rp.cull == 2 ? 1 : 2)) { g552.bc_cull = (rp.cull == 1 ? 0 : rp.cull == 2 ? 1 : 2);
