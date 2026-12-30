@@ -5141,3 +5141,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1376 local: Fmtmismatch-mixstate diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: taint, present-dirty, holds, cap, nowrite and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p56 56/56. Every pass kept.
 
 - Phase1377 local: Notex-mixstate diagnostic logging, NO IPA. Logging only inside notex presents: taint, present-dirty, holds, cap, nowrite and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p56 68/68. Every pass kept.
+
+- Phase1378 local: Nonblit-mixstate diagnostic logging, NO IPA. Logging only inside all non-blit presents: taint, present-dirty, holds, cap, nowrite and fault-near splits, completing mixstate coverage; no behaviour change, 910/911/229 guarded. Counters in census part2p56 80/80. Every pass kept.
