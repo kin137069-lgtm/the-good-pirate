@@ -11322,7 +11322,7 @@ void ac4_metal_alias_resource(Ac4MetalHandle alias, Ac4MetalHandle target) {
     auto r = std::make_shared<Res>();
     r->kind = RK_VIEW; r->resource = target; r->view_kind = 4;
     r->mtl_format = t->mtl_format; /* phase471 t once */
-    note_res_replace(alias, r); if (ac4_metal_aliasinserthot_local_nocopy(1)) g578.stats.aliasinserthot_local_nocopy++; else g578.stats.aliasinserthot_local_miss++; g578.res.insert_or_assign(alias, r); /*688*/
+    note_res_replace(alias, r); if (ac4_metal_aliasinserthot_local_nocopy(1)) g578.stats.aliasinserthot_local_nocopy++; else g578.stats.aliasinserthot_local_miss++; if (ac4_metal_resaliasassignhot_local_nocopy(1)) g578.stats.resaliasassignhot_local_nocopy++; else g578.stats.resaliasassignhot_local_miss++; if (ac4_metal_resaliasassignhot_maybe(1)) g578.res[alias] = r; else g578.res.insert_or_assign(alias, r); /*688*/ /*875 identical store*/
     if (g578.ib_cache_h == alias) { /* round13 repoint */
         g578.ib_cache_h = 0; g578.ib_cache_res = 0; g578.ib_cache_buf = nil;
     g578.ib_cache_guest_len = 0; /* phase126 */ }

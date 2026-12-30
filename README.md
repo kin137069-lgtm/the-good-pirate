@@ -2656,3 +2656,6 @@ HARDER batch, NO IPA: stencil streak assign, counter ststreakassignhot census. N
 
 ## Phase 874 local status (2026-12-30)
 HARDER batch, NO IPA: depth streak assign, counter depstreakassignhot census. No pass removed/merged/skipped, phase229/368-873 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase874_local.md.
+
+## Phase 875 local status (2026-12-30)
+HARDER batch, NO IPA: res alias assign, counter resaliasassignhot census. No pass removed/merged/skipped, phase229/368-874 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase875_local.md.

@@ -4000,3 +4000,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 874 local (2026-12-30) - HARDER depth streak assign, NO IPA
 - depth-unused streak reset used insert_or_assign per used pass (operator[] assignment stores the identical 0 streak under the identical sig key, identical phase229 depth learning verdicts/order) -> via header verdict. Identical verdicts/order, counter depstreakassignhot census part2o fmt/args exact (146). No pass removed/merged/skipped, phase229/368-873 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (146), storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase874_local.md.
+
+## Phase 875 local (2026-12-30) - HARDER res alias assign, NO IPA
+- resource-alias store used insert_or_assign per alias (operator[] assignment stores the identical view Res under the identical alias key, identical res verdicts, note_res_replace order kept) -> via header verdict. Identical verdicts/order, counter resaliasassignhot census part2o fmt/args exact (148). No pass removed/merged/skipped, phase229/368-874 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (148), storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase875_local.md.
