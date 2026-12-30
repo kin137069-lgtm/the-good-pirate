@@ -4389,9 +4389,9 @@ bool store_dc_attach(id<MTLTexture> t, uint64_t kind,
         tr.w = (uint32_t)t.width; tr.h = (uint32_t)t.height;
         tr.fmt = (uint32_t)t.pixelFormat;
     }
-    bool pend482 = tr.pending, read482 = tr.read;
+    /*1104 pend482/read482 aliases removed, tr fields direct*/ if (ac4_metal_pendread482alias1104_known(1)) st482.pendread482alias1104_nocopy++; else st482.pendread482alias1104_miss++;
     bool learned482 = tr.learned;
-    if (ac4_metal_store_wasted(pend482, read482,
+    if (ac4_metal_store_wasted(tr.pending, tr.read,
                                next_load_is_load)) {
         uint32_t streak482 = ++tr.streak;
         st482.store_waste_passes++;
@@ -4401,7 +4401,7 @@ bool store_dc_attach(id<MTLTexture> t, uint64_t kind,
             tr.learned = true; learned482 = true;
             st482.store_learned++;
         }
-    } else if (pend482) {
+    } else if (tr.pending) {
         if (learned482) { st482.store_unlearned++;
             tr.blacklisted = true; } /* phase229 */
         tr.learned = false; learned482 = false; tr.streak = 0;

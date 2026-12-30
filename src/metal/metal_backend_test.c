@@ -6716,6 +6716,10 @@ int main(void){
  assert(ac4_metal_rring492alias1103_known(1)==1);
  assert(ac4_metal_rring492alias1103_known(2)==0);
  assert(ac4_metal_rring492alias1103_known(-1)==0);
+ assert(ac4_metal_pendread482alias1104_known(0)==1);
+ assert(ac4_metal_pendread482alias1104_known(1)==1);
+ assert(ac4_metal_pendread482alias1104_known(2)==0);
+ assert(ac4_metal_pendread482alias1104_known(-1)==0);
  assert(ac4_metal_dtscalias1098_known(0)==1);
  assert(ac4_metal_dtscalias1098_known(1)==1);
  assert(ac4_metal_dtscalias1098_known(2)==0);
