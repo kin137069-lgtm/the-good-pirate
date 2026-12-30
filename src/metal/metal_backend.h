@@ -3997,6 +3997,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t faultholdframe1244pd_a, faultholdframe1244pd_b;
                                                               /* census2p25split1245_nocopy */
                                                               uint64_t census2p25split1245_nocopy, census2p25split1245_miss;
+                                                              /* fmtmissframe1246taint_a */
+                                                              uint64_t fmtmissframe1246taint_a, fmtmissframe1246taint_b;
+                                                              /* fmtmissframe1246fcs_a */
+                                                              uint64_t fmtmissframe1246fcs_a, fmtmissframe1246fcs_b;
+                                                              /* fmtmissframe1246pass_a */
+                                                              uint64_t fmtmissframe1246pass_a, fmtmissframe1246pass_b;
+                                                              /* fmtmissframe1246clear_a */
+                                                              uint64_t fmtmissframe1246clear_a, fmtmissframe1246clear_b;
+                                                              /* fmtmissframe1246holds_a */
+                                                              uint64_t fmtmissframe1246holds_a, fmtmissframe1246holds_b;
+                                                              /* fmtmissframe1246pd_a */
+                                                              uint64_t fmtmissframe1246pd_a, fmtmissframe1246pd_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12092,6 +12104,8 @@ static inline int ac4_metal_pre1207_class(int nw,uint64_t prev_passes,uint64_t p
 static inline int ac4_metal_epi1208_class(int cap,uint64_t age){ if(!cap) return 0; return age<=2?1:2; }
 /* seq1209: outcome-sequence class, logging only */
 static inline int ac4_metal_seq1209_class(int nw,int prev_nw){ if(!nw) return 0; return prev_nw?1:2; }
+/* fmtmissframe1246_class: Fmtmismatch-frame composition diagnostic logging class, logging only */
+static inline int ac4_metal_fmtmissframe1246_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p25split1245 */
 static inline int ac4_metal_census2p25split1245_known(int v){ return v==0||v==1; }
 /* faultholdframe1244_class: Faulthold-frame composition diagnostic logging class, logging only */
