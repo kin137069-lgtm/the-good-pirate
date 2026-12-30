@@ -5657,7 +5657,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
     /*1110 alias removed, expression direct*/ if (ac4_metal_sampmask487alias1110_known(1)) st522.sampmask487alias1110_nocopy++; else st522.sampmask487alias1110_miss++;
     /*1111 alias removed, expression direct*/ if (ac4_metal_shph487alias1111_known(1)) st522.shph487alias1111_nocopy++; else st522.shph487alias1111_miss++;
     /*1112 alias removed, expression direct*/ if (ac4_metal_phtex487alias1112_known(1)) st522.phtex487alias1112_nocopy++; else st522.phtex487alias1112_miss++;
-    id<MTLBuffer> ph_buf487 = g575.placeholder_buf;
+    /*1113 alias removed, expression direct*/ if (ac4_metal_phbuf487alias1113_known(1)) st522.phbuf487alias1113_nocopy++; else st522.phbuf487alias1113_miss++;
     id<MTLSamplerState> ph_cmp487 = g575.placeholder_cmp_sampler;
     id<MTLSamplerState> def_samp487 = g575.default_sampler;
     const uint32_t *cmask = ensure_class_masks(sh); /* phase376 */
@@ -5725,8 +5725,8 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
         if (want_buf) {
             if (b) bc_set_buf(enc, vertex, b, boff,
                               (NSUInteger)(16 + slot));
-            else if (ph_buf487)
-                bc_set_buf(enc, vertex, ph_buf487, 0,
+            else if (g575.placeholder_buf)
+                bc_set_buf(enc, vertex, g575.placeholder_buf, 0,
                            (NSUInteger)(16 + slot));
         }
     }
