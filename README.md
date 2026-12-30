@@ -4223,3 +4223,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1588 local: Faulthold-botheq diagnostic logging, NO IPA. Logging only inside faulthold presents: current-frame swap passes/clears/loads/DontCare equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-equal state; no behaviour change, 910/911/229 guarded. Counters in census part2p105 78/78. Every pass kept.
 
 - Phase1589 local: Tornskip-botheq diagnostic logging, NO IPA. Logging only inside tornskip presents: current-frame swap passes/clears/loads/DontCare equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-equal state; no behaviour change, 910/911/229 guarded. Counters in census part2p105 90/90. Every pass kept.
+
+- Phase1590 local: Census 2p105 split before 91 diagnostic logging, NO IPA. Logging only census split part2p105 90 into part2p105 44/44 + part2p106 48/48, identical counters/order plus census2p105split1590 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p106 48/48. Every pass kept.
