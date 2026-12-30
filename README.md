@@ -3139,3 +3139,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1046 local: eff-rtv alias removal, keep passes, NO IPA. Color loop re-aliased eff.rtv into ertv977 per pass; alias removed exact, eff.rtv direct (eff const), color loop/snapshot/order identical. Counter ertvalias1046 census part2p8 74/74. Every pass kept.
 
 - Phase1047 local: swap-handle alias removal, keep passes, NO IPA. Color loop re-aliased g561.swapchain_h into swaph985 per pass; alias removed exact, g561.swapchain_h direct (unchanged in ensure_render_encoder), swap415/swap910 counts/store eligibility/order identical. Counter swaphalias1047 census part2p8 76/76. Every pass kept.
+
+- Phase1048 local: color-attachments alias removal, keep passes, NO IPA. Color loop re-aliased pd.colorAttachments into catt978 per pass; alias removed exact, pd.colorAttachments direct (pd unchanged in ensure_render_encoder), descriptor/attachments/order identical. Counter cattalias1048 census part2p8 78/78. Every pass kept.

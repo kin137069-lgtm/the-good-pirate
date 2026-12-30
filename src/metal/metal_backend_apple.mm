@@ -4486,8 +4486,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     end_encoders();
     id<MTLCommandBuffer> cb = ensure_cb(); if (!cb) return nil;
     MTLRenderPassDescriptor *pd = pass_desc_template(); /* 0.93 reuse */
-    auto *catt978 = pd.colorAttachments; /*978 base once*/
-    if (ac4_metal_catt978_known(catt978!=nil?1:0)) st504.catt978_nocopy++; else st504.catt978_miss++;
+    /*1048 catt978 alias removed, pd.colorAttachments direct*/
+    if (ac4_metal_cattalias1048_known(1)) st504.cattalias1048_nocopy++; else st504.cattalias1048_miss++;
+    if (ac4_metal_catt978_known(pd.colorAttachments!=nil?1:0)) st504.catt978_nocopy++; else st504.catt978_miss++;
     auto *da456 = pd.depthAttachment; /* phase456 */
     auto *sa456 = pd.stencilAttachment;
     bool any = false; NSUInteger aw=0,ah=0,asc=0;
@@ -4617,7 +4618,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         if (!is_color_rt_fmt(fmt450)) { logf_throttled("rtv non-renderable skipped",rtv935,fmt450) /*935*/; continue; }
         if (!aw) { aw=tw450; ah=th450; asc=tsc450; }
         else if (tw450!=aw||th450!=ah||tsc450!=asc) { logf_throttled("rtv size/sample mismatch skipped",rtv935) /*935*/; continue; }
-        auto *att = catt978[i]; /*978*/
+        auto *att = pd.colorAttachments[i]; /*978 1048*/
         att.texture = t; att.storeAction = MTLStoreActionStore; any = true;
         if (ac4_metal_attachdead924_dead(1)) st504.attachdead924_nocopy++; else st504.attachdead924_miss++; /*924*/
         ncolor++;
