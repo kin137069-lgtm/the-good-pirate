@@ -4947,13 +4947,14 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     g561.pass_indices = 0; g561.pass_max_verts = 0; g561.pass_max_inst = 0;
     g561.pass_first_seen = false; g561.pass_first_verts = 0;
     g561.pass_first_vp_full = false; g561.pass_first_sc_full = false;
-    bool dsonly949 = !hascolor939 && has_ds; /*949 955 1026 once*/
-    if (ac4_metal_dsonly949_known(dsonly949?1:0)) st504.dsonly949_nocopy++; else st504.dsonly949_miss++;
-    bool passatlas956 = dsonly949 && /*949 956 once*/
+    /*1031 dsonly949 alias removed, !hascolor939&&has_ds direct*/
+    if (ac4_metal_dsonlyalias1031_known(1)) st504.dsonlyalias1031_nocopy++; else st504.dsonlyalias1031_miss++;
+    if (ac4_metal_dsonly949_known((!hascolor939 && has_ds)?1:0)) st504.dsonly949_nocopy++; else st504.dsonly949_miss++;
+    bool passatlas956 = (!hascolor939 && has_ds) && /*949 956 1031 once*/
         ac4_metal_is_ds_atlas(paw944, pah944); /*944*/
     if (ac4_metal_passatlas956_known(passatlas956?1:0)) st504.passatlas956_nocopy++; else st504.passatlas956_miss++;
     g561.pass_ds_atlas = passatlas956; /*956*/
-    bool dssmall960 = dsonly949 && !passatlas956; /*949 956 960 once*/
+    bool dssmall960 = (!hascolor939 && has_ds) && !passatlas956; /*949 956 960 1031 once*/
     if (ac4_metal_dssmall960_known(dssmall960?1:0)) st504.dssmall960_nocopy++; else st504.dssmall960_miss++;
     if (passatlas956) st504.ds_only_atlas++; /*956 960*/
     else if (dssmall960) st504.ds_only_small++; /*960*/
