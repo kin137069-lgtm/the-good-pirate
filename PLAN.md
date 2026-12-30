@@ -5375,3 +5375,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1492 local: Fmtmismatch-curmix diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: current-frame swap passes>1, clears>1, loads>1, DontCare passes, commit-state 2 and commit-state 0 splits, naming stale-swap presents by current-frame rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p83 72/72. Every pass kept.
 
 - Phase1493 local: Notex-curmix diagnostic logging, NO IPA. Logging only inside notex presents: current-frame swap passes>1, clears>1, loads>1, DontCare passes, commit-state 2 and commit-state 0 splits, naming stale-swap presents by current-frame rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p83 84/84. Every pass kept.
+
+- Phase1494 local: Census 2p83 split before 91 diagnostic logging, NO IPA. Logging only census part2p83 split: 84 split into part2p83 42/42 + part2p84 44/44, identical counters/order plus census2p83split1494 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p83 42/42 + part2p84 44/44. Every pass kept.
