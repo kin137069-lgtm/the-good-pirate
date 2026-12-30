@@ -5632,7 +5632,7 @@ AC4Log(@"AC4CENSUS92 part=2p96/9 retrybothone1541pdPdY/N=%llu/%llu census2p94spl
                (unsigned long long)st.census2p95split1546_miss,
                (unsigned long long)st.nonblitbothone1547bpeq1_a,
                (unsigned long long)st.nonblitbothone1547bpeq1_b);
-AC4Log(@"AC4CENSUS92 part=2p97/9 nonblitbothone1547bceq1BC1Y/N=%llu/%llu nonblitbothone1547bleq1BL1Y/N=%llu/%llu nonblitbothone1547bdceq1BDc1Y/N=%llu/%llu nonblitbothone1547capCapY/N=%llu/%llu nonblitbothone1547pdPdY/N=%llu/%llu blitbothmany1548bpgt1BPgt1Y/N=%llu/%llu blitbothmany1548bcgt1BCgt1Y/N=%llu/%llu blitbothmany1548blgt1BLgt1Y/N=%llu/%llu blitbothmany1548bdcgt1BDcgt1Y/N=%llu/%llu blitbothmany1548capCapY/N=%llu/%llu blitbothmany1548pdPdY/N=%llu/%llu fholdbothmany1549bpgt1BPgt1Y/N=%llu/%llu fholdbothmany1549bcgt1BCgt1Y/N=%llu/%llu fholdbothmany1549blgt1BLgt1Y/N=%llu/%llu fholdbothmany1549bdcgt1BDcgt1Y/N=%llu/%llu fholdbothmany1549capCapY/N=%llu/%llu fholdbothmany1549pdPdY/N=%llu/%llu tornbothmany1550bpgt1BPgt1Y/N=%llu/%llu tornbothmany1550bcgt1BCgt1Y/N=%llu/%llu tornbothmany1550blgt1BLgt1Y/N=%llu/%llu tornbothmany1550bdcgt1BDcgt1Y/N=%llu/%llu tornbothmany1550capCapY/N=%llu/%llu tornbothmany1550pdPdY/N=%llu/%llu census2p96split1551nc%llu/%llu nwholdbothmany1552bpgt1BPgt1Y/N=%llu/%llu nwholdbothmany1552bcgt1BCgt1Y/N=%llu/%llu nwholdbothmany1552blgt1BLgt1Y/N=%llu/%llu nwholdbothmany1552bdcgt1BDcgt1Y/N=%llu/%llu nwholdbothmany1552capCapY/N=%llu/%llu nwholdbothmany1552pdPdY/N=%llu/%llu",
+AC4Log(@"AC4CENSUS92 part=2p97/9 nonblitbothone1547bceq1BC1Y/N=%llu/%llu nonblitbothone1547bleq1BL1Y/N=%llu/%llu nonblitbothone1547bdceq1BDc1Y/N=%llu/%llu nonblitbothone1547capCapY/N=%llu/%llu nonblitbothone1547pdPdY/N=%llu/%llu blitbothmany1548bpgt1BPgt1Y/N=%llu/%llu blitbothmany1548bcgt1BCgt1Y/N=%llu/%llu blitbothmany1548blgt1BLgt1Y/N=%llu/%llu blitbothmany1548bdcgt1BDcgt1Y/N=%llu/%llu blitbothmany1548capCapY/N=%llu/%llu blitbothmany1548pdPdY/N=%llu/%llu fholdbothmany1549bpgt1BPgt1Y/N=%llu/%llu fholdbothmany1549bcgt1BCgt1Y/N=%llu/%llu fholdbothmany1549blgt1BLgt1Y/N=%llu/%llu fholdbothmany1549bdcgt1BDcgt1Y/N=%llu/%llu fholdbothmany1549capCapY/N=%llu/%llu fholdbothmany1549pdPdY/N=%llu/%llu tornbothmany1550bpgt1BPgt1Y/N=%llu/%llu tornbothmany1550bcgt1BCgt1Y/N=%llu/%llu tornbothmany1550blgt1BLgt1Y/N=%llu/%llu tornbothmany1550bdcgt1BDcgt1Y/N=%llu/%llu tornbothmany1550capCapY/N=%llu/%llu tornbothmany1550pdPdY/N=%llu/%llu census2p96split1551nc%llu/%llu nwholdbothmany1552bpgt1BPgt1Y/N=%llu/%llu nwholdbothmany1552bcgt1BCgt1Y/N=%llu/%llu nwholdbothmany1552blgt1BLgt1Y/N=%llu/%llu nwholdbothmany1552bdcgt1BDcgt1Y/N=%llu/%llu nwholdbothmany1552capCapY/N=%llu/%llu nwholdbothmany1552pdPdY/N=%llu/%llu noencbothmany1553bpgt1BPgt1Y/N=%llu/%llu noencbothmany1553bcgt1BCgt1Y/N=%llu/%llu noencbothmany1553blgt1BLgt1Y/N=%llu/%llu noencbothmany1553bdcgt1BDcgt1Y/N=%llu/%llu noencbothmany1553capCapY/N=%llu/%llu noencbothmany1553pdPdY/N=%llu/%llu",
                (unsigned long long)st.nonblitbothone1547bceq1_a,
                (unsigned long long)st.nonblitbothone1547bceq1_b,
                (unsigned long long)st.nonblitbothone1547bleq1_a,
@@ -5692,4 +5692,16 @@ AC4Log(@"AC4CENSUS92 part=2p97/9 nonblitbothone1547bceq1BC1Y/N=%llu/%llu nonblit
                (unsigned long long)st.nwholdbothmany1552cap_a,
                (unsigned long long)st.nwholdbothmany1552cap_b,
                (unsigned long long)st.nwholdbothmany1552pd_a,
-               (unsigned long long)st.nwholdbothmany1552pd_b);
+               (unsigned long long)st.nwholdbothmany1552pd_b,
+               (unsigned long long)st.noencbothmany1553bpgt1_a,
+               (unsigned long long)st.noencbothmany1553bpgt1_b,
+               (unsigned long long)st.noencbothmany1553bcgt1_a,
+               (unsigned long long)st.noencbothmany1553bcgt1_b,
+               (unsigned long long)st.noencbothmany1553blgt1_a,
+               (unsigned long long)st.noencbothmany1553blgt1_b,
+               (unsigned long long)st.noencbothmany1553bdcgt1_a,
+               (unsigned long long)st.noencbothmany1553bdcgt1_b,
+               (unsigned long long)st.noencbothmany1553cap_a,
+               (unsigned long long)st.noencbothmany1553cap_b,
+               (unsigned long long)st.noencbothmany1553pd_a,
+               (unsigned long long)st.noencbothmany1553pd_b);
