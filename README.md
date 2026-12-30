@@ -3919,3 +3919,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1437 local: Noenc-gapage diagnostic logging, keep passes, NO IPA. Logging only inside noenc presents: nowrite-gap>=3, cap-gap>=3, taint-age>=3, previous-nowrite, previous-cap and previous-taint splits, naming stale-swap presents by distant-event state; no behaviour change, 910/911/229 guarded. Counters in census part2p70 60/60. Every pass kept.
 
 - Phase1438 local: Retry-gapage diagnostic logging, keep passes, NO IPA. Logging only inside retry presents: nowrite-gap>=3, cap-gap>=3, taint-age>=3, previous-nowrite, previous-cap and previous-taint splits, naming stale-swap presents by distant-event state; no behaviour change, 910/911/229 guarded. Counters in census part2p70/9 72/72. Every pass kept.
+
+- Phase1439 local: Nodrawable-gapage diagnostic logging, keep passes, NO IPA. Logging only inside nodrawable presents: nowrite-gap>=3, cap-gap>=3, taint-age>=3, previous-nowrite, previous-cap and previous-taint splits, naming stale-swap presents by distant-event state; no behaviour change, 910/911/229 guarded. Counters in census part2p70/9 84/84. Every pass kept.
