@@ -10968,7 +10968,7 @@ void replay(Ctx &c, const Cmd &cmd, bool encode = true) {
 Cmd make_cmd(int type, int stage, uint32_t slot,
              const Ac4MetalHandle *hs, uint32_t n) {
     Cmd cmd; cmd.type = type; cmd.stage = stage; cmd.slot = slot;
-    if (hs && n) { if (ac4_metal_cmdhshot_local_nocopy(1)) G.stats.cmdhshot_local_nocopy++; else G.stats.cmdhshot_local_miss++; if (ac4_metal_cmdhshot_maybe(1)) { cmd.hs.resize(n); memcpy(cmd.hs.data(), hs, (size_t)n * sizeof(Ac4MetalHandle)); } } /*734*/
+    if (hs && n) { if (ac4_metal_cmdhshot_local_nocopy(1)) G.stats.cmdhshot_local_nocopy++; else G.stats.cmdhshot_local_miss++; if (ac4_metal_cmdhshot_maybe(1)) { if (ac4_metal_cmdhsresizehot_local_nocopy(1)) G.stats.cmdhsresizehot_local_nocopy++; else G.stats.cmdhsresizehot_local_miss++; if (ac4_metal_cmdhsresizehot_maybe(cmd.hs.size() != n ? 1 : 0)) cmd.hs.resize(n); /*888 same-size skip*/ memcpy(cmd.hs.data(), hs, (size_t)n * sizeof(Ac4MetalHandle)); } } /*734*/
     return cmd;
 }
 void apply_and_record(Ac4MetalHandle ctx_h, Cmd cmd) {
