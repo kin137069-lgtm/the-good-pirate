@@ -8916,3 +8916,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase3934 local: Retry-bothsum177 diagnostic logging, NO IPA. Logging only inside retry presents: current+previous swap passes/clears/loads/DontCare sum==177, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum177 state; no behaviour change, 910/911/229 guarded. Counters in census 2p646 90/90. Every pass kept.
 
 - Phase3935 local: Census 2p646 split before 91 diagnostic logging, NO IPA. Logging only census split 2p646 90 into 2p646 44/44 + 2p647 48/48, identical counters/order plus census2p646split3935 pair; no behaviour change, 910/911/229 guarded. Counters in census 2p646 44/44 + 2p647 48/48. Every pass kept.
+
+- Phase3936 local: Nodrawable-bothsum177 diagnostic logging, NO IPA. Logging only inside nodrawable presents: current+previous swap passes/clears/loads/DontCare sum==177, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum177 state; no behaviour change, 910/911/229 guarded. Counters in census 2p647 60/60. Every pass kept.
