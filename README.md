@@ -3901,3 +3901,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1428 local: Fmtmismatch-gapstate diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: nowrite-gap 0/1/2 plus cap-gap 0/1/2 splits since last nowrite/cap event, naming stale-swap presents by event clustering; no behaviour change, 910/911/229 guarded. Counters in census part2p68 56/56. Every pass kept.
 
 - Phase1429 local: Notex-gapstate diagnostic logging, NO IPA. Logging only inside notex presents: nowrite-gap 0/1/2 plus cap-gap 0/1/2 splits since last nowrite/cap event, naming stale-swap presents by event clustering; no behaviour change, 910/911/229 guarded. Counters in census part2p68 68/68. Every pass kept.
+
+- Phase1430 local: Nonblit-gapstate diagnostic logging, NO IPA. Logging only inside all non-blit presents: nowrite-gap 0/1/2 plus cap-gap 0/1/2 splits since last nowrite/cap event, completing gapstate coverage for every present outcome; no behaviour change, 910/911/229 guarded. Counters in census part2p68 80/80. Every pass kept.
