@@ -2854,3 +2854,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 939 local (2026-12-30) - pass has-color verdict once, NO IPA
 - Attachment sink: ncolor zero verdict evaluated for ds-only, color/ds census and ds-atlas paths per pass (~111 passes/worst CB); computed once (hascolor939) exact, identical census/atlas verdicts, swap910/911 untouched, every pass kept. Counter hascolor939 census part2p3 83/83. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 940 local (2026-12-30) - depth DSV handle once, NO IPA
+- Attachment sink: eff.dsv read at depth branch, both skip logs, slot verdict, both clear-key paths and pass snapshot per pass (~111 passes/worst CB); read once (dsv940) exact, identical clear keys/snapshot, phase229/356 guarded, swap910/911 untouched, every pass kept. Counter dsv940 census part2p3 85/85. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.

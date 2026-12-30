@@ -4645,7 +4645,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           } }
     }
     /* phase916: swap415 census folded above */
-    if (eff.dsv) {
+    Ac4MetalHandle dsv940 = eff.dsv; /*940 once*/
+    if (ac4_metal_dsv940_known(dsv940!=0?1:0)) st504.dsv940_nocopy++; else st504.dsv940_miss++;
+    if (dsv940) { /*940*/
         id<MTLTexture> t = eff.ds_tex; /* phase364 */
         uint32_t fmt450 = t ? (uint32_t)t.pixelFormat : 0;
         NSUInteger tw450 = t ? t.width : 0,
@@ -4655,8 +4657,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         if (ac4_metal_attach_local_nocopy(t != nil))
             st504.attach_local_nocopy++;
         else st504.attach_local_miss++;
-        if (t && !is_depth_fmt(fmt450)) { logf_throttled("dsv non-depth skipped",eff.dsv,fmt450); t=nil; }
-        if (t && aw && (tw450!=aw||th450!=ah||tsc450!=asc)) { logf_throttled("dsv size/sample mismatch skipped",eff.dsv); t=nil; }
+        if (t && !is_depth_fmt(fmt450)) { logf_throttled("dsv non-depth skipped",dsv940,fmt450) /*940*/; t=nil; }
+        if (t && aw && (tw450!=aw||th450!=ah||tsc450!=asc)) { logf_throttled("dsv size/sample mismatch skipped",dsv940) /*940*/; t=nil; }
         if (t) {
             has_ds = true; /* round13 */
             if (!aw) { aw = tw450; ah = th450; asc = tsc450; }
@@ -4679,7 +4681,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             bool dsv_res448 = false;
             bool single932 = tsc450 == 1; /*932 once*/
             if (ac4_metal_singlesample932_known(single932?1:0)) st504.singlesample932_nocopy++; else st504.singlesample932_miss++;
-            bool dsvslot928 = c.rt_res_h[8] == eff.dsv; /*928 once*/
+            bool dsvslot928 = c.rt_res_h[8] == dsv940; /*940*/ /*928 once*/
             if (ac4_metal_dsvslot928_known(dsvslot928?1:0)) st504.dsvslot928_nocopy++; else st504.dsvslot928_miss++;
             if (dsvslot928) {
                 Res *rr448 = c.rt_res[8].get();
@@ -4688,8 +4690,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                         rr448 != nullptr))
                     st504.clear_key_nocopy++;
                 else st504.clear_key_miss++;
-                dsv_key448 = clear_key_of_res(eff.dsv, rr448);
-            } else { dsv_key448 = clear_key_of(eff.dsv);
+                dsv_key448 = clear_key_of_res(dsv940, rr448); /*940*/
+            } else { dsv_key448 = clear_key_of(dsv940); /*940*/
                 dsv_res448 = true; /* census class only:
                  * clear_key_of counted nocopy iff Res
                  * found; unknown here, replayed below
@@ -4843,7 +4845,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     g561.pass_draws = 0; /* phase93 */
     g561.pass_sig = dc_sig; g561.pass_dc_applied = dc_apply; /* 0.99 */
     st504.pass_pixels += (uint64_t)aw * ah; /* 0.99 */
-    g561.pass_nrtv = nrtv933; /*933*/ g561.pass_dsv = eff.dsv;
+    g561.pass_nrtv = nrtv933; /*933*/ g561.pass_dsv = dsv940; /*940*/
     for (int i = 0; i < 8; i++) { g561.pass_rtv[i] = eff.rtv[i];
         /* 0.97: snapshot eff-resolved tex, not attached[] (nil
          * for skipped attachments made identical eff sets never
