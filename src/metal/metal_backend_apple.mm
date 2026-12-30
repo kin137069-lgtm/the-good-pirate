@@ -43558,6 +43558,21 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             if (diag1203_pd) st499.fholdbothsum1783942pd_a++;
             else st499.fholdbothsum1783942pd_b++;
         } }
+      { /*3944 Tornskip-bothsum178 diagnostic logging, logging only*/
+        if (pres_outcome391[0] == 't') {
+            if (s415fp547 + g567.diag1207_prev_passes == 178) st499.tornbothsum1783944ps_a++;
+            else st499.tornbothsum1783944ps_b++;
+            if (g567.swap910_frame_clears + g567.diag1207_prev_clears == 178) st499.tornbothsum1783944cs_a++;
+            else st499.tornbothsum1783944cs_b++;
+            if (g567.swap415_frame_loads + g567.diag1207_prev_loads == 178) st499.tornbothsum1783944ls_a++;
+            else st499.tornbothsum1783944ls_b++;
+            if (g567.swap415_frame_dcs + g567.diag1207_prev_dcs == 178) st499.tornbothsum1783944dcs_a++;
+            else st499.tornbothsum1783944dcs_b++;
+            if (diag1204_cap) st499.tornbothsum1783944cap_a++;
+            else st499.tornbothsum1783944cap_b++;
+            if (diag1203_pd) st499.tornbothsum1783944pd_a++;
+            else st499.tornbothsum1783944pd_b++;
+        } }
       { /*1209 outcome-sequence diagnostic, logging only*/
         if (m & 2u) {
             if (g567.diag1209_prev_outcome == 'b') st499.seq1209nwprevblit_a++;
