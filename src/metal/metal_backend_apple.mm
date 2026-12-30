@@ -6171,16 +6171,16 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         depth_p = &cached_res(c.depth_res,
             c.depth_res_h, c.depth);
     }
-    const ResPtr &depth = *depth_p;
-    if (depth && depth->words.size() > 3 && depth->words[3])
+    /*1153 alias removed, expression direct*/ if (ac4_metal_depthalias1153_known(1)) st503.depthalias1153_nocopy++; else st503.depthalias1153_miss++;
+    if ((*depth_p) && (*depth_p)->words.size() > 3 && (*depth_p)->words[3])
         g552.pass_stencil_used = true; /* 1.00 stencil sig learn */
-    if (!depth || depth->words.size() <= 2 ||
-        ac4_metal_depth_used(depth->words[0], depth->words[1],
-                             depth->words[2]))
+    if (!(*depth_p) || (*depth_p)->words.size() <= 2 ||
+        ac4_metal_depth_used((*depth_p)->words[0], (*depth_p)->words[1],
+                             (*depth_p)->words[2]))
         g552.pass_depth_used = true; /* phase356: unknown = used */
     /*1145 alias removed, expression direct*/ if (ac4_metal_dsalias1145_known(1)) st503.dsalias1145_nocopy++; else st503.dsalias1145_miss++;
-    { if (g552.bc_depth != ((depth && depth->depth_state) ? depth->depth_state : g552.default_depth)) { g552.bc_depth = ((depth && depth->depth_state) ? depth->depth_state : g552.default_depth);
-          [enc setDepthStencilState:((depth && depth->depth_state) ? depth->depth_state : g552.default_depth)]; st503.bind_api_calls++; }
+    { if (g552.bc_depth != (((*depth_p) && (*depth_p)->depth_state) ? (*depth_p)->depth_state : g552.default_depth)) { g552.bc_depth = (((*depth_p) && (*depth_p)->depth_state) ? (*depth_p)->depth_state : g552.default_depth);
+          [enc setDepthStencilState:(((*depth_p) && (*depth_p)->depth_state) ? (*depth_p)->depth_state : g552.default_depth)]; st503.bind_api_calls++; }
       else st503.red_depth++; }
     if (g552.bc_stencil_ref != c.stencil_ref) {
         g552.bc_stencil_ref = c.stencil_ref;

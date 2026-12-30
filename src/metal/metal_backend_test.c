@@ -6945,5 +6945,9 @@ int main(void){
  assert(ac4_metal_effalias1152_known(1)==1);
  assert(ac4_metal_effalias1152_known(2)==0);
  assert(ac4_metal_effalias1152_known(-1)==0);
+ assert(ac4_metal_depthalias1153_known(0)==1);
+ assert(ac4_metal_depthalias1153_known(1)==1);
+ assert(ac4_metal_depthalias1153_known(2)==0);
+ assert(ac4_metal_depthalias1153_known(-1)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

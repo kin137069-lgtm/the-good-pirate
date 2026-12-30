@@ -4694,3 +4694,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1151 local: Scissor rt0 alias removal, keep passes, NO IPA. Apply-render-state re-aliased eff_first_tex(eff) into rt0 per scissor draw; alias removed exact, pure eff_first_tex direct at scissor-clip verdict (eff const), scissor binds/order identical. Counter rt0alias1151 census part2p13 72/72. Every pass kept.
 
 - Phase1152 local: Scissor eff alias removal, keep passes, NO IPA. Apply-render-state re-aliased eff_in into eff per scissor draw; alias removed exact, eff_in direct at scissor-clip verdict (eff_in const ref), scissor binds/order identical. Counter effalias1152 census part2p13 74/74. Every pass kept.
+
+- Phase1153 local: Depth Res alias removal, keep passes, NO IPA. Apply-render-state re-aliased *depth_p into depth per draw; alias removed exact, (*depth_p) direct at stencil/depth-used/depth-state verdicts (depth_p unchanged in block), depth binds/order identical, phase356 guarded. Counter depthalias1153 census part2p13 76/76. Every pass kept.
