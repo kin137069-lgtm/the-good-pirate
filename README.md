@@ -3075,3 +3075,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1014 local: color attach bytes alias removal, keep passes, NO IPA. Color attach re-aliased abs925*2 into abs961 per slot/pass; alias removed exact (nonzero verdict via abs925 identical), attach byte counters/order identical. Every pass kept.
 
 - Phase1015 local: depth attach bytes alias removal, keep passes, NO IPA. Depth attach re-aliased dbs926*2 into dbs962 per depth pass; alias removed exact (nonzero verdict via dbs926 identical), attach byte counters/DontCare verdicts/order identical, phase229/356 guarded. Every pass kept.
+
+- Phase1016 local: stencil dc bytes alias removal, keep passes, NO IPA. Stencil DontCare re-aliased sb*2 into sb954 per stencil-dc pass; alias removed exact (nonzero verdict via sb identical), stencil_dc/attach byte counters and DontCare verdicts/order identical, phase229/356 guarded. Every pass kept.
