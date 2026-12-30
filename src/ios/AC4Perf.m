@@ -2672,6 +2672,7 @@ AC4Log(@"AC4CENSUS92 part=2p24/9 retryskip1231poisonPoisonY/N=%llu/%llu census2p
         st.census2p28split1258_nocopy++; /*1258 split engaged*/
         st.census2p29split1262_nocopy++; /*1262 split engaged*/
         st.census2p30split1266_nocopy++; /*1266 split engaged*/
+        st.census2p31split1271_nocopy++; /*1271 split engaged*/
         AC4Log(@"AC4CENSUS92 part=2p28/9 noencframe1250taintTaintY/N=%llu/%llu noencframe1250fcsFcs1/other=%llu/%llu noencframe1250passPassGt1/le1=%llu/%llu noencframe1250clearClearY/N=%llu/%llu noencframe1250holdsHoldsPos/0=%llu/%llu noencframe1250pdPdY/N=%llu/%llu blitload1251loadLoadY/N=%llu/%llu blitload1251dcDcY/N=%llu/%llu blitload1251eqLoadEqPassY/N=%llu/%llu blitload1251cleareqClearEqPassY/N=%llu/%llu blitload1251faultFaultNearY/N=%llu/%llu blitload1251capCapY/N=%llu/%llu faultholdload1252loadLoadY/N=%llu/%llu faultholdload1252dcDcY/N=%llu/%llu faultholdload1252eqLoadEqPassY/N=%llu/%llu faultholdload1252cleareqClearEqPassY/N=%llu/%llu faultholdload1252faultFaultNearY/N=%llu/%llu faultholdload1252capCapY/N=%llu/%llu tornload1253loadLoadY/N=%llu/%llu tornload1253dcDcY/N=%llu/%llu tornload1253eqLoadEqPassY/N=%llu/%llu",
                (unsigned long long)st.noencframe1250taint_a,
                (unsigned long long)st.noencframe1250taint_b,
@@ -2799,9 +2800,9 @@ AC4Log(@"AC4CENSUS92 part=2p24/9 retryskip1231poisonPoisonY/N=%llu/%llu census2p
                (unsigned long long)st.notexload1261fault_b,
                (unsigned long long)st.notexload1261cap_a,
                (unsigned long long)st.notexload1261cap_b);
-        AC4Log(@"AC4CENSUS92 part=2p31/9 census2p29split1262nc%llu/%llu blitpass1263p0Pass0Y/N=%llu/%llu blitpass1263p1Pass1Y/N=%llu/%llu blitpass1263pgtPassGt1Y/N=%llu/%llu blitpass1263c0Clear0Y/N=%llu/%llu blitpass1263c1Clear1Y/N=%llu/%llu blitpass1263cgtClearGt1Y/N=%llu/%llu faultholdpass1264p0Pass0Y/N=%llu/%llu faultholdpass1264p1Pass1Y/N=%llu/%llu faultholdpass1264pgtPassGt1Y/N=%llu/%llu faultholdpass1264c0Clear0Y/N=%llu/%llu faultholdpass1264c1Clear1Y/N=%llu/%llu faultholdpass1264cgtClearGt1Y/N=%llu/%llu tornpass1265p0Pass0Y/N=%llu/%llu tornpass1265p1Pass1Y/N=%llu/%llu tornpass1265pgtPassGt1Y/N=%llu/%llu tornpass1265c0Clear0Y/N=%llu/%llu tornpass1265c1Clear1Y/N=%llu/%llu tornpass1265cgtClearGt1Y/N=%llu/%llu nwholdpass1267p0Pass0Y/N=%llu/%llu nwholdpass1267p1Pass1Y/N=%llu/%llu nwholdpass1267pgtPassGt1Y/N=%llu/%llu nwholdpass1267c0Clear0Y/N=%llu/%llu nwholdpass1267c1Clear1Y/N=%llu/%llu nwholdpass1267cgtClearGt1Y/N=%llu/%llu noencpass1268p0Pass0Y/N=%llu/%llu noencpass1268p1Pass1Y/N=%llu/%llu noencpass1268pgtPassGt1Y/N=%llu/%llu noencpass1268c0Clear0Y/N=%llu/%llu noencpass1268c1Clear1Y/N=%llu/%llu noencpass1268cgtClearGt1Y/N=%llu/%llu retrypass1269p0Pass0Y/N=%llu/%llu retrypass1269p1Pass1Y/N=%llu/%llu retrypass1269pgtPassGt1Y/N=%llu/%llu retrypass1269c0Clear0Y/N=%llu/%llu retrypass1269c1Clear1Y/N=%llu/%llu retrypass1269cgtClearGt1Y/N=%llu/%llu nodrawpass1270p0Pass0Y/N=%llu/%llu nodrawpass1270p1Pass1Y/N=%llu/%llu nodrawpass1270pgtPassGt1Y/N=%llu/%llu nodrawpass1270c0Clear0Y/N=%llu/%llu nodrawpass1270c1Clear1Y/N=%llu/%llu nodrawpass1270cgtClearGt1Y/N=%llu/%llu census2p30split1266nc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2p31/9 census2p29split1262nc%llu/%llu blitpass1263p0Pass0Y/N=%llu/%llu blitpass1263p1Pass1Y/N=%llu/%llu blitpass1263pgtPassGt1Y/N=%llu/%llu blitpass1263c0Clear0Y/N=%llu/%llu blitpass1263c1Clear1Y/N=%llu/%llu blitpass1263cgtClearGt1Y/N=%llu/%llu faultholdpass1264p0Pass0Y/N=%llu/%llu faultholdpass1264p1Pass1Y/N=%llu/%llu faultholdpass1264pgtPassGt1Y/N=%llu/%llu faultholdpass1264c0Clear0Y/N=%llu/%llu faultholdpass1264c1Clear1Y/N=%llu/%llu faultholdpass1264cgtClearGt1Y/N=%llu/%llu tornpass1265p0Pass0Y/N=%llu/%llu tornpass1265p1Pass1Y/N=%llu/%llu tornpass1265pgtPassGt1Y/N=%llu/%llu tornpass1265c0Clear0Y/N=%llu/%llu tornpass1265c1Clear1Y/N=%llu/%llu tornpass1265cgtClearGt1Y/N=%llu/%llu nwholdpass1267p0Pass0Y/N=%llu/%llu nwholdpass1267p1Pass1Y/N=%llu/%llu nwholdpass1267pgtPassGt1Y/N=%llu/%llu",
                (unsigned long long)st.census2p29split1262_nocopy,
-               (unsigned long long)st.census2p29split1262_miss),
+               (unsigned long long)st.census2p29split1262_miss,
                (unsigned long long)st.blitpass1263p0_a,
                (unsigned long long)st.blitpass1263p0_b,
                (unsigned long long)st.blitpass1263p1_a,
@@ -2813,7 +2814,7 @@ AC4Log(@"AC4CENSUS92 part=2p24/9 retryskip1231poisonPoisonY/N=%llu/%llu census2p
                (unsigned long long)st.blitpass1263c1_a,
                (unsigned long long)st.blitpass1263c1_b,
                (unsigned long long)st.blitpass1263cgt_a,
-               (unsigned long long)st.blitpass1263cgt_b),
+               (unsigned long long)st.blitpass1263cgt_b,
                (unsigned long long)st.faultholdpass1264p0_a,
                (unsigned long long)st.faultholdpass1264p0_b,
                (unsigned long long)st.faultholdpass1264p1_a,
@@ -2843,7 +2844,8 @@ AC4Log(@"AC4CENSUS92 part=2p24/9 retryskip1231poisonPoisonY/N=%llu/%llu census2p
                (unsigned long long)st.nwholdpass1267p1_a,
                (unsigned long long)st.nwholdpass1267p1_b,
                (unsigned long long)st.nwholdpass1267pgt_a,
-               (unsigned long long)st.nwholdpass1267pgt_b,
+               (unsigned long long)st.nwholdpass1267pgt_b);
+        AC4Log(@"AC4CENSUS92 part=2p32/9 nwholdpass1267c0Clear0Y/N=%llu/%llu nwholdpass1267c1Clear1Y/N=%llu/%llu nwholdpass1267cgtClearGt1Y/N=%llu/%llu noencpass1268p0Pass0Y/N=%llu/%llu noencpass1268p1Pass1Y/N=%llu/%llu noencpass1268pgtPassGt1Y/N=%llu/%llu noencpass1268c0Clear0Y/N=%llu/%llu noencpass1268c1Clear1Y/N=%llu/%llu noencpass1268cgtClearGt1Y/N=%llu/%llu retrypass1269p0Pass0Y/N=%llu/%llu retrypass1269p1Pass1Y/N=%llu/%llu retrypass1269pgtPassGt1Y/N=%llu/%llu retrypass1269c0Clear0Y/N=%llu/%llu retrypass1269c1Clear1Y/N=%llu/%llu retrypass1269cgtClearGt1Y/N=%llu/%llu nodrawpass1270p0Pass0Y/N=%llu/%llu nodrawpass1270p1Pass1Y/N=%llu/%llu nodrawpass1270pgtPassGt1Y/N=%llu/%llu nodrawpass1270c0Clear0Y/N=%llu/%llu nodrawpass1270c1Clear1Y/N=%llu/%llu nodrawpass1270cgtClearGt1Y/N=%llu/%llu census2p30split1266nc%llu/%llu census2p31split1271nc%llu/%llu",
                (unsigned long long)st.nwholdpass1267c0_a,
                (unsigned long long)st.nwholdpass1267c0_b,
                (unsigned long long)st.nwholdpass1267c1_a,
@@ -2887,7 +2889,9 @@ AC4Log(@"AC4CENSUS92 part=2p24/9 retryskip1231poisonPoisonY/N=%llu/%llu census2p
                (unsigned long long)st.nodrawpass1270cgt_a,
                (unsigned long long)st.nodrawpass1270cgt_b,
                (unsigned long long)st.census2p30split1266_nocopy,
-               (unsigned long long)st.census2p30split1266_miss);
+               (unsigned long long)st.census2p30split1266_miss,
+               (unsigned long long)st.census2p31split1271_nocopy,
+               (unsigned long long)st.census2p31split1271_miss);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
