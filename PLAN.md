@@ -4793,3 +4793,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1200 local: Guard cap alias removal, keep passes, NO IPA. fetch_oob_guard re-aliased guard_plan_cap_v into cap385 per plan-hit draw; alias removed exact, g557.guard_plan_cap_v direct at OOB/excess/log sites (cap unchanged in block), guard/order identical. Counter cap385alias1200 census part2p15 82/82. Every pass kept.
 
 - Phase1201 local: Guard slot-cap alias removal, keep passes, NO IPA. fetch_oob_guard re-aliased guard_plan_cap_i[s385] into sc385 per slot; alias removed exact, g557.guard_plan_cap_i[s385] direct at unguarded/OOB/log sites (cap_i/s385 unchanged in loop), guard/order identical. Counter sc385alias1201 census part2p15 84/84. Every pass kept.
+
+- Phase1202 local: Census part2p15 split, keep passes, NO IPA. Census part2p15 split first, before 91: part2p15 84 split into part2p15 42/42 + part2p16 44/44, identical counters/order plus split counter pair in part2p16, logging only, ahead of nowrite/910-cap diagnostic counters. Counters census part2p16 44/44. Every pass kept.
