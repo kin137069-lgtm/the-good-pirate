@@ -4249,6 +4249,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nodrawpass1270cgt_a, nodrawpass1270cgt_b;
                                                               /* census2p31split1271_nocopy */
                                                               uint64_t census2p31split1271_nocopy, census2p31split1271_miss;
+                                                              /* fmtmisspass1272p0_a */
+                                                              uint64_t fmtmisspass1272p0_a, fmtmisspass1272p0_b;
+                                                              /* fmtmisspass1272p1_a */
+                                                              uint64_t fmtmisspass1272p1_a, fmtmisspass1272p1_b;
+                                                              /* fmtmisspass1272pgt_a */
+                                                              uint64_t fmtmisspass1272pgt_a, fmtmisspass1272pgt_b;
+                                                              /* fmtmisspass1272c0_a */
+                                                              uint64_t fmtmisspass1272c0_a, fmtmisspass1272c0_b;
+                                                              /* fmtmisspass1272c1_a */
+                                                              uint64_t fmtmisspass1272c1_a, fmtmisspass1272c1_b;
+                                                              /* fmtmisspass1272cgt_a */
+                                                              uint64_t fmtmisspass1272cgt_a, fmtmisspass1272cgt_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12390,6 +12402,8 @@ static inline int ac4_metal_noencpass1268_class(int ev,int skip,int hold){ if(!e
 static inline int ac4_metal_retrypass1269_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* nodrawpass1270: Nodrawable-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_nodrawpass1270_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */
+static inline int ac4_metal_fmtmisspass1272_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p31split1271 */
 static inline int ac4_metal_census2p31split1271_known(int v){ return v==0||v==1; }
 /* census2p29split1262 */
