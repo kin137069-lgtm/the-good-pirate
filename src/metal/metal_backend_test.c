@@ -7557,5 +7557,9 @@ int main(void){
  assert(ac4_metal_nwholdholds1305_class(1,1,0)==1);
  assert(ac4_metal_nwholdholds1305_class(1,0,1)==2);
  assert(ac4_metal_nwholdholds1305_class(1,0,0)==3);
+ assert(ac4_metal_census2p39split1306_known(0)==1);
+ assert(ac4_metal_census2p39split1306_known(1)==1);
+ assert(ac4_metal_census2p39split1306_known(2)==0);
+ assert(ac4_metal_census2p39split1306_known(-1)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
