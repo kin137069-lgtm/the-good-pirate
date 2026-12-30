@@ -4738,17 +4738,18 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         if (ac4_metal_dt1003fix1084_known(1)) st504.dt1003fix1084_nocopy++; else st504.dt1003fix1084_miss++;
         if (ac4_metal_hastalias1018_known(1)) st504.hastalias1018_nocopy++; else st504.hastalias1018_miss++;
         if (ac4_metal_hast999_known((t != nil)?1:0)) st504.hast999_nocopy++; else st504.hast999_miss++;
-        uint32_t fmt450 = (t != nil) ? (uint32_t)t.pixelFormat : 0;
+        /*1086 depth fmt450 alias removed, format expression direct*/
+        if (ac4_metal_dfmt450alias1086_known(1)) st504.dfmt450alias1086_nocopy++; else st504.dfmt450alias1086_miss++;
         NSUInteger tw450 = (t != nil) ? t.width : 0,
                    th450 = (t != nil) ? t.height : 0,
                    tsc450 = (t != nil) ? t.sampleCount : 0;
-        uint32_t bpp450 = bpp_for_mtl(fmt450);
+        uint32_t bpp450 = bpp_for_mtl((t != nil) ? (uint32_t)t.pixelFormat : 0);
         if (ac4_metal_dattachlocal1000_known((t != nil)?1:0)) st504.dattachlocal1000_nocopy++; else st504.dattachlocal1000_miss++; /*1000 1018*/
         if (ac4_metal_attach_local_nocopy((t != nil))) /*1000 1018 known*/
             st504.attach_local_nocopy++;
         else st504.attach_local_miss++;
         if (ac4_metal_dtexguard1003_known((t != nil)?1:0)) st504.dtexguard1003_nocopy++; else st504.dtexguard1003_miss++;
-        if ((t != nil) && !is_depth_fmt(fmt450)) { logf_throttled("dsv non-depth skipped",eff.dsv,fmt450) /*940*/; t=nil;  }
+        if ((t != nil) && !is_depth_fmt((uint32_t)t.pixelFormat)) { logf_throttled("dsv non-depth skipped",eff.dsv,(uint32_t)t.pixelFormat) /*940*/; t=nil;  }
         if ((t != nil) && (aw != 0) && (tw450!=aw||th450!=ah||tsc450!=asc)) /*994*/ { logf_throttled("dsv size/sample mismatch skipped",eff.dsv) /*940*/; t=nil;  }
         if ((t != nil)) { /*1003*/
             has_ds = true; /* round13 */
