@@ -4923,3 +4923,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1267 local: Nowritehold-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside nowritehold presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p31 52/52. Every pass kept.
 
 - Phase1268 local: Noenc-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside noenc presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p31 64/64. Every pass kept.
+
+- Phase1269 local: Retry-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside retry presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p31 76/76. Every pass kept.
