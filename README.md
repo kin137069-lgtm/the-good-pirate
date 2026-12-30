@@ -2818,3 +2818,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 927 local (2026-12-30) - stencil format verdict once, NO IPA
 - Attachment sink: is_stencil_fmt(fmt450) recomputed at stencil-clear site per depth pass although phs539 already holds the exact verdict for the same fmt450; reuse phs539 exact, identical stencil load/clear actions, phase229 guarded, swap910/911 untouched, every pass kept. Counter stencilfmt927 census part2p3 59/59. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 928 local (2026-12-30) - dsv slot verdict once, NO IPA
+- Attachment sink: c.rt_res_h[8]==eff.dsv slot verdict evaluated twice per depth pass (~111 passes/worst CB); computed once (dsvslot928) and reused exact, identical clear-key census/verdicts, swap910/911 untouched, every pass kept. Counter dsvslot928 census part2p3 61/61. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
