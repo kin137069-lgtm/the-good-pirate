@@ -4722,9 +4722,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                         st504.clear_key_nocopy++;
                     else st504.clear_key_miss++;
                 }
-                bool st_clear = hasclr936 && stencilflag953; /*936 953*/
-                if (st_clear) psu539 = true;
-                if (!st_clear && single932 && /*932*/
+                bool stclear957 = hasclr936 && stencilflag953; /*936 953 957 once*/
+                if (ac4_metal_stclear957_known(stclear957?1:0)) st504.stclear957_nocopy++; else st504.stclear957_miss++;
+                if (stclear957) psu539 = true;
+                if (!stclear957 && single932 && /*932 957*/
                     dc_stencil448) { /* phase448 */
                     sa456.loadAction =
                         MTLLoadActionDontCare;

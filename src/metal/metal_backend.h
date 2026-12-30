@@ -3087,6 +3087,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nocolor955_nocopy, nocolor955_miss;
                                                               /* phase956: pass ds-atlas verdict once */
                                                               uint64_t passatlas956_nocopy, passatlas956_miss;
+                                                              /* phase957: stencil clear verdict once */
+                                                              uint64_t stclear957_nocopy, stclear957_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10715,6 +10717,8 @@ static inline int ac4_metal_stencildcbytes954_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_nocolor955_known(int v){ return v==0||v==1; }
 /* phase956 HARDER passatlas956 */
 static inline int ac4_metal_passatlas956_known(int v){ return v==0||v==1; }
+/* phase957 HARDER stclear957 */
+static inline int ac4_metal_stclear957_known(int v){ return v==0||v==1; }
 /* phase944 HARDER passwh944 */
 static inline int ac4_metal_passwh944_known(int v){ return v==0||v==1; }
 /* phase943 HARDER hasds943 */

@@ -4250,3 +4250,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 956 local (2026-12-30) - pass ds-atlas verdict once, NO IPA
 - Attachment sink: g561.pass_ds_atlas written then read back for ds-only atlas census per pass; computed once (passatlas956) exact, identical atlas census/snapshot, swap910/911 untouched, every pass kept. Counter passatlas956 census part2p4 70/70. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 957 local (2026-12-30) - stencil clear verdict once, NO IPA
+- Attachment sink: hasclr936 && stencilflag953 evaluated for stencil-clear use then negated for DontCare eligibility per depth pass; computed once (stclear957) exact, identical stencil clear/DontCare actions, swap910/911 untouched, every pass kept. Counter stclear957 census part2p4 72/72. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
