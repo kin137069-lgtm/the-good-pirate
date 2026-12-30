@@ -1708,7 +1708,7 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.depthclr967_miss,
                (unsigned long long)st.passload968_nocopy,
                (unsigned long long)st.passload968_miss);
-         part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
+        AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
                "conf%d clears%llu/%d clamp%llu gc%d thermal%ld "
