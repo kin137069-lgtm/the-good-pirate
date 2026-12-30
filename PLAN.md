@@ -4576,3 +4576,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1092 local: color MSAA bytes alias removal, keep passes, NO IPA. Color loop re-aliased ac4_metal_attachmsaa925_bytes(ab913, tsc450) into abs925 per attachment/pass; alias removed exact, pure byte expression direct at store/attach verdicts (ab913/tsc450 unchanged), attach bytes/census/order identical. Counter abs925alias1092 census part2p10 80/80. Every pass kept.
 
 - Phase1093 local: depth MSAA bytes alias removal, keep passes, NO IPA. Depth block re-aliased ac4_metal_dattachmsaa926_bytes(db914, tsc450) into dbs926 per pass; alias removed exact, pure byte expression direct at attach verdicts (db914/tsc450 unchanged), attach bytes/census/order identical, phase229/356 guarded. Counter dbs926alias1093 census part2p10 82/82. Every pass kept.
+
+- Phase1094 local: color tex size alias removal, keep passes, NO IPA. Color loop re-aliased t.width/t.height into tw450/th450 per attachment/pass; aliases removed exact, t.width/t.height direct (t unchanged in loop body), size verdicts/attach bytes/order identical. Counter ctwthalias1094 census part2p10 84/84. Every pass kept.
