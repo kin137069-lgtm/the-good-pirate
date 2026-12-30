@@ -4502,3 +4502,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1055 local: load-action alias removal, keep passes, NO IPA. Color loop re-aliased attached_la[i] into la993 per slot/pass; alias removed exact, attached_la[i] direct (unchanged after load-action set), swap415/swap910 counts/store verdicts/order identical. Counter laalias1055 census part2p9 50/50. Every pass kept.
 
 - Phase1056 local: PS-res alias removal, keep passes, NO IPA. Dc-sig block re-aliased c.shader_res_h/c.shader_res into psrh984/psr984 per pass; aliases removed exact, c.shader_res_h/c.shader_res direct (c unchanged in dc-sig block), dc sig/DontCare verdicts/order identical, phase229 guarded. Counter psresalias1056 census part2p9 52/52. Every pass kept.
+
+- Phase1057 local: dc-sets alias removal, keep passes, NO IPA. Dc-verdict miss block re-aliased g561 dc/stencil/depth sig and blacklist sets into dcs980/dcb980/sts980/dps980/dpb980 per pass; aliases removed exact, g561 sets direct (unchanged in verdict block), DontCare verdicts/order identical, phase229 guarded. Counter dcsetsalias1057 census part2p9 54/54. Every pass kept.
