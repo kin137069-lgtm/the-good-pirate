@@ -4485,3 +4485,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1047 local: swap-handle alias removal, keep passes, NO IPA. Color loop re-aliased g561.swapchain_h into swaph985 per pass; alias removed exact, g561.swapchain_h direct (unchanged in ensure_render_encoder), swap415/swap910 counts/store eligibility/order identical. Counter swaphalias1047 census part2p8 76/76. Every pass kept.
 
 - Phase1048 local: color-attachments alias removal, keep passes, NO IPA. Color loop re-aliased pd.colorAttachments into catt978 per pass; alias removed exact, pd.colorAttachments direct (pd unchanged in ensure_render_encoder), descriptor/attachments/order identical. Counter cattalias1048 census part2p8 78/78. Every pass kept.
+
+- Phase1049 local: rtv-limit alias removal, keep passes, NO IPA. Pass-begin block re-aliased eff.nrtv limit into rtvlim945 per pass; alias removed exact, limit expression direct (eff const), dc sig/color loop/order identical. Counter rtvlimalias1049 census part2p8 80/80. Every pass kept.

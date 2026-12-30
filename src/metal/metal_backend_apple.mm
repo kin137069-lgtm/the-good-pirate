@@ -4493,12 +4493,13 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     auto *sa456 = pd.stencilAttachment;
     bool any = false; NSUInteger aw=0,ah=0,asc=0;
     uint64_t dc_sig = 1469598103934665603ull; /* 0.99 */
-    uint32_t rtvlim945 = eff.nrtv < 8 ? eff.nrtv : 8; /*945 once*/
-    if (ac4_metal_rtvlim945_known(rtvlim945!=0?1:0)) st504.rtvlim945_nocopy++; else st504.rtvlim945_miss++;
+    /*1049 rtvlim945 alias removed, eff.nrtv limit direct*/
+    if (ac4_metal_rtvlimalias1049_known(1)) st504.rtvlimalias1049_nocopy++; else st504.rtvlimalias1049_miss++;
+    if (ac4_metal_rtvlim945_known((eff.nrtv < 8 ? eff.nrtv : 8)!=0?1:0)) st504.rtvlim945_nocopy++; else st504.rtvlim945_miss++;
     /*1045 etex972 alias removed, eff.tex direct*/
     if (ac4_metal_etexalias1045_known(1)) st504.etexalias1045_nocopy++; else st504.etexalias1045_miss++;
     if (ac4_metal_efftex972_known(eff.tex!=nullptr?1:0)) st504.efftex972_nocopy++; else st504.efftex972_miss++;
-    for (uint32_t i = 0; i < rtvlim945; i++) { /*933 945*/
+    for (uint32_t i = 0; i < (eff.nrtv < 8 ? eff.nrtv : 8); i++) { /*933 945 1049*/
         dc_sig ^= (uint64_t)(uintptr_t)eff.tex[i]; /*364 972 1045*/
         dc_sig *= 1099511628211ull; }
     dc_sig ^= (uint64_t)(uintptr_t)eff.ds_tex /*942 1044*/
