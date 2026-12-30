@@ -2701,3 +2701,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 888 local (2026-12-30) - HARDER cmd hs resize skip, NO IPA
 - make_cmd handles copy resized unconditionally (same-size resize skipped, identical handles contents/order) -> via header verdict. Identical verdicts/order, counter cmdhsresizehot census part2p fmt/args exact (98), part2o 76. No pass removed/merged/skipped, phase229/368-887 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase888_local.md.
+
+## Phase 889 local (2026-12-30) - HARDER vb words resize skip, NO IPA
+- vertex-buffer strides/offsets words resized unconditionally (same-size resize skipped, identical words contents/order) -> via header verdict. Identical verdicts/order, counter vbwordsresizehot census part2p fmt/args exact (100), part2o 76. No pass removed/merged/skipped, phase229/368-888 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase889_local.md.
