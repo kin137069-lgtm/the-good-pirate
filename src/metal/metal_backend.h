@@ -4047,6 +4047,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t noencframe1250holds_a, noencframe1250holds_b;
                                                               /* noencframe1250pd_a */
                                                               uint64_t noencframe1250pd_a, noencframe1250pd_b;
+                                                              /* blitload1251load_a */
+                                                              uint64_t blitload1251load_a, blitload1251load_b;
+                                                              /* blitload1251dc_a */
+                                                              uint64_t blitload1251dc_a, blitload1251dc_b;
+                                                              /* blitload1251eq_a */
+                                                              uint64_t blitload1251eq_a, blitload1251eq_b;
+                                                              /* blitload1251cleareq_a */
+                                                              uint64_t blitload1251cleareq_a, blitload1251cleareq_b;
+                                                              /* blitload1251fault_a */
+                                                              uint64_t blitload1251fault_a, blitload1251fault_b;
+                                                              /* blitload1251cap_a */
+                                                              uint64_t blitload1251cap_a, blitload1251cap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12152,6 +12164,8 @@ static inline int ac4_metal_nwholdframe1248_class(int ev,int skip,int hold){ if(
 static inline int ac4_metal_census2p26split1249_known(int v){ return v==0||v==1; }
 /* noencframe1250_class: Noenc-frame composition diagnostic logging class, logging only */
 static inline int ac4_metal_noencframe1250_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* blitload1251_class: Blit-load composition diagnostic logging class, logging only */
+static inline int ac4_metal_blitload1251_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p25split1245 */
 static inline int ac4_metal_census2p25split1245_known(int v){ return v==0||v==1; }
 /* faultholdframe1244_class: Faulthold-frame composition diagnostic logging class, logging only */
