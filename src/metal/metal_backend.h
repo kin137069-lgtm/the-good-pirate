@@ -3523,6 +3523,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t blendalias1179_nocopy, blendalias1179_miss;
                                                               /* needalias1180 */
                                                               uint64_t needalias1180_nocopy, needalias1180_miss;
+                                                              /* pipetexalias1181 */
+                                                              uint64_t pipetexalias1181_nocopy, pipetexalias1181_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11565,6 +11567,8 @@ static inline int ac4_metal_effalias1178_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_blendalias1179_known(int v){ return v==0||v==1; }
 /* needalias1180 */
 static inline int ac4_metal_needalias1180_known(int v){ return v==0||v==1; }
+/* pipetexalias1181 */
+static inline int ac4_metal_pipetexalias1181_known(int v){ return v==0||v==1; }
 /* dtscalias1098 */
 static inline int ac4_metal_dtscalias1098_known(int v){ return v==0||v==1; }
 /* dtwthalias1097 */

@@ -7042,17 +7042,16 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
             st505.key_prop_local_nocopy++;
         else st505.key_prop_local_miss++;
         if (!t || !is_color_rt_fmt(t_fmt454)) continue;
-        NSUInteger tw454 = t.width, th454 = t.height,
-                   tsc454 = t.sampleCount;
-        if (!aw) { aw = tw454; ah = th454; asc = tsc454; }
-        else if (tw454 != aw || th454 != ah ||
-                 tsc454 != asc) continue;
+        /*1181 alias removed, expression direct*/ if (ac4_metal_pipetexalias1181_known(1)) st505.pipetexalias1181_nocopy++; else st505.pipetexalias1181_miss++;
+        if (!aw) { aw = t.width; ah = t.height; asc = t.sampleCount; }
+        else if (t.width != aw || t.height != ah ||
+                 t.sampleCount != asc) continue;
         /* Phase 69: pipeline format = actual attachment texture
          * format, never the view label (typeless resource + typed
          * view disagreed with the pass attachment). */
         key.rt_formats[i] = t_fmt454;
-        if (tsc454 > sample_count)
-            sample_count = (uint32_t)tsc454;
+        if (t.sampleCount > sample_count)
+            sample_count = (uint32_t)t.sampleCount;
     }
     if (eff_in.dsv) {
         id<MTLTexture> t = eff_in.ds_tex; /* phase364 */
