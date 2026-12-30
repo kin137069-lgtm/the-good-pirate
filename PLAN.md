@@ -4871,3 +4871,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1241 local: Census 2p24 split, keep passes, NO IPA. Census 2p24 split first, before 91: 2p24 90 split into 2p24 46/46 + 2p25 46/46, identical counters/order plus census2p24split1241 pair in 2p25, logging only. Counters census 2p25 46/46. Every pass kept.
 
 - Phase1242 local: Nodrawable-frame composition diagnostic logging, keep passes, NO IPA. Logging only inside nodrawable presents: taint, commit state, swap passes, clear-pass presence, holds outstanding and present-dirty before hold checks, naming whether drawable starvation coincides with taint or committed clear frames; no behaviour change, 910/911/229 guarded. Counters census 2p25 58/58. Every pass kept.
+
+- Phase1243 local: Blit-frame composition diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: taint, commit state, swap passes, clear-pass presence, holds outstanding and present-dirty before hold checks, naming whether blitted frames are committed clear rewrites or tainted load-only contents; no behaviour change, 910/911/229 guarded. Counters census part2p25 70/70. Every pass kept.
