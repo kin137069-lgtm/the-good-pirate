@@ -6768,13 +6768,13 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
       bool vb_same = (vb_head && ac4_metal_vb_gen_hit(g552.vb_plan_valid, g552.vb_gen_ctx_uid == c.ctx_uid, g552.vb_gen_input_gen == c.vb_input_gen, g552.vb_gen_ring_gen, g552.ring_gen, g552.vb_plan_gen, rgen531)) || vb_head;
       if (vb_same && !vb_gen_hit)
           for (int s380 = 0; s380 < 16; s380++) {
-          const ResPtr &vr380 = c.vb[s380].res;
+          /*1171 alias removed, expression direct*/ if (ac4_metal_vr380alias1171_known(1)) st503.vr380alias1171_nocopy++; else st503.vr380alias1171_miss++;
           if (g552.vb_plan_h[s380] != c.vb[s380].h ||
               g552.vb_plan_off[s380] != c.vb[s380].offset ||
               g552.vb_plan_stride[s380] != c.vb[s380].stride ||
-              g552.vb_plan_res[s380] != (const void*)vr380.get() ||
+              g552.vb_plan_res[s380] != (const void*)c.vb[s380].res.get() ||
               g552.vb_plan_ring_off[s380] !=
-                  (vr380 ? vr380->ring_offset : 0)) {
+                  (c.vb[s380].res ? c.vb[s380].res->ring_offset : 0)) {
               vb_same = false; break; } }
       if (ac4_metal_vb_plan_hit(bp_hit, g552.vb_plan_valid,
               vb_same, g552.vb_plan_gen, rgen531)) {
