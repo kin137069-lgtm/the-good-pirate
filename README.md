@@ -3571,3 +3571,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1263 local: Blit-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p30 54/54. Every pass kept.
 
 - Phase1264 local: Faulthold-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p30 66/66. Every pass kept.
+
+- Phase1265 local: Tornskip-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside tornskip presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p30 78/78. Every pass kept.
