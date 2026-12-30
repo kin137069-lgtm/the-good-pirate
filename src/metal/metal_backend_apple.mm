@@ -6200,10 +6200,10 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
     const ResPtr &raster = *raster_p;
     RasterParsed rp = raster ? raster->raster : RasterParsed{};
     if (!rp.depth_clip) st503.depthclip_off_draws++; /* round19 */
-    { int cull = rp.cull == 1 ? 0 : rp.cull == 2 ? 1 : 2;
-      if (g552.bc_cull != cull) { g552.bc_cull = cull;
-          [enc setCullMode:cull == 0 ? MTLCullModeNone
-                           : cull == 1 ? MTLCullModeFront : MTLCullModeBack]; }
+    /*1146 alias removed, expression direct*/ if (ac4_metal_cullalias1146_known(1)) st503.cullalias1146_nocopy++; else st503.cullalias1146_miss++;
+    { if (g552.bc_cull != (rp.cull == 1 ? 0 : rp.cull == 2 ? 1 : 2)) { g552.bc_cull = (rp.cull == 1 ? 0 : rp.cull == 2 ? 1 : 2);
+          [enc setCullMode:(rp.cull == 1 ? 0 : rp.cull == 2 ? 1 : 2) == 0 ? MTLCullModeNone
+                           : (rp.cull == 1 ? 0 : rp.cull == 2 ? 1 : 2) == 1 ? MTLCullModeFront : MTLCullModeBack]; }
       else st503.red_raster++;
       int wind = rp.front_ccw ? 1 : 0;
       if (g552.bc_winding != wind) { g552.bc_winding = wind;

@@ -3336,3 +3336,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1144 local: Fx-same alias removal, keep passes, NO IPA. Apply-render-state re-aliased fx_same verdict per draw; alias removed exact, verdict expression direct into fx plan hit (inputs unchanged, short-circuit order identical), fixed-state verdicts/order identical. Counter fxsamealias1144 census part2p13 58/58. Every pass kept.
 
 - Phase1145 local: Depth-state alias removal, keep passes, NO IPA. Apply-render-state re-aliased chosen depth-stencil state into ds per draw; alias removed exact, state expression direct at compare/assign/bind (depth unchanged), depth binds/order identical. Counter dsalias1145 census part2p13 60/60. Every pass kept.
+
+- Phase1146 local: Cull-mode alias removal, keep passes, NO IPA. Apply-render-state re-aliased cull mode into cull per draw; alias removed exact, cull expression direct at compare/assign/bind (rp unchanged), raster binds/order identical. Counter cullalias1146 census part2p13 62/62. Every pass kept.
