@@ -9068,7 +9068,7 @@ AC4Log(@"AC4CENSUS92 part=2p176/9 tornbothsum201890cscsCs=%llu/%llu tornbothsum2
 (unsigned long long)st.retrybothsum201893ls_b,
 (unsigned long long)st.retrybothsum201893dcs_a,
 (unsigned long long)st.retrybothsum201893dcs_b);
-AC4Log(@"AC4CENSUS92 part=2p177/9 retrybothsum201893capcapCap=%llu/%llu retrybothsum201893pdpdPd=%llu/%llu census2p175split1894nc%llu/%llu nodrawbothsum201895pspsPs=%llu/%llu nodrawbothsum201895cscsCs=%llu/%llu nodrawbothsum201895lslsLs=%llu/%llu nodrawbothsum201895dcsdcsDcs=%llu/%llu nodrawbothsum201895capcapCap=%llu/%llu nodrawbothsum201895pdpdPd=%llu/%llu fmtbothsum201896pspsPs=%llu/%llu fmtbothsum201896cscsCs=%llu/%llu fmtbothsum201896lslsLs=%llu/%llu fmtbothsum201896dcsdcsDcs=%llu/%llu fmtbothsum201896capcapCap=%llu/%llu fmtbothsum201896pdpdPd=%llu/%llu notexbothsum201897pspsPs=%llu/%llu notexbothsum201897cscsCs=%llu/%llu notexbothsum201897lslsLs=%llu/%llu notexbothsum201897dcsdcsDcs=%llu/%llu notexbothsum201897capcapCap=%llu/%llu notexbothsum201897pdpdPd=%llu/%llu census2p176split1898nc%llu/%llu nonblitbothsum201899pspsPs=%llu/%llu nonblitbothsum201899cscsCs=%llu/%llu nonblitbothsum201899lslsLs=%llu/%llu nonblitbothsum201899dcsdcsDcs=%llu/%llu nonblitbothsum201899capcapCap=%llu/%llu nonblitbothsum201899pdpdPd=%llu/%llu",
+AC4Log(@"AC4CENSUS92 part=2p177/9 retrybothsum201893capcapCap=%llu/%llu retrybothsum201893pdpdPd=%llu/%llu census2p175split1894nc%llu/%llu nodrawbothsum201895pspsPs=%llu/%llu nodrawbothsum201895cscsCs=%llu/%llu nodrawbothsum201895lslsLs=%llu/%llu nodrawbothsum201895dcsdcsDcs=%llu/%llu nodrawbothsum201895capcapCap=%llu/%llu nodrawbothsum201895pdpdPd=%llu/%llu fmtbothsum201896pspsPs=%llu/%llu fmtbothsum201896cscsCs=%llu/%llu fmtbothsum201896lslsLs=%llu/%llu fmtbothsum201896dcsdcsDcs=%llu/%llu fmtbothsum201896capcapCap=%llu/%llu fmtbothsum201896pdpdPd=%llu/%llu notexbothsum201897pspsPs=%llu/%llu notexbothsum201897cscsCs=%llu/%llu notexbothsum201897lslsLs=%llu/%llu notexbothsum201897dcsdcsDcs=%llu/%llu notexbothsum201897capcapCap=%llu/%llu notexbothsum201897pdpdPd=%llu/%llu census2p176split1898nc%llu/%llu nonblitbothsum201899pspsPs=%llu/%llu nonblitbothsum201899cscsCs=%llu/%llu nonblitbothsum201899lslsLs=%llu/%llu nonblitbothsum201899dcsdcsDcs=%llu/%llu nonblitbothsum201899capcapCap=%llu/%llu nonblitbothsum201899pdpdPd=%llu/%llu blitbothsum211900pspsPs=%llu/%llu blitbothsum211900cscsCs=%llu/%llu blitbothsum211900lslsLs=%llu/%llu blitbothsum211900dcsdcsDcs=%llu/%llu blitbothsum211900capcapCap=%llu/%llu blitbothsum211900pdpdPd=%llu/%llu",
 (unsigned long long)st.retrybothsum201893cap_a,
 (unsigned long long)st.retrybothsum201893cap_b,
 (unsigned long long)st.retrybothsum201893pd_a,
@@ -9124,7 +9124,19 @@ AC4Log(@"AC4CENSUS92 part=2p177/9 retrybothsum201893capcapCap=%llu/%llu retrybot
                (unsigned long long)st.nonblitbothsum201899cap_a,
                (unsigned long long)st.nonblitbothsum201899cap_b,
                (unsigned long long)st.nonblitbothsum201899pd_a,
-               (unsigned long long)st.nonblitbothsum201899pd_b);
+               (unsigned long long)st.nonblitbothsum201899pd_b,
+               (unsigned long long)st.blitbothsum211900ps_a,
+               (unsigned long long)st.blitbothsum211900ps_b,
+               (unsigned long long)st.blitbothsum211900cs_a,
+               (unsigned long long)st.blitbothsum211900cs_b,
+               (unsigned long long)st.blitbothsum211900ls_a,
+               (unsigned long long)st.blitbothsum211900ls_b,
+               (unsigned long long)st.blitbothsum211900dcs_a,
+               (unsigned long long)st.blitbothsum211900dcs_b,
+               (unsigned long long)st.blitbothsum211900cap_a,
+               (unsigned long long)st.blitbothsum211900cap_b,
+               (unsigned long long)st.blitbothsum211900pd_a,
+               (unsigned long long)st.blitbothsum211900pd_b);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
