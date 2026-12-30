@@ -5804,8 +5804,8 @@ void view_num_stride(Ac4MetalHandle h, uint32_t *num,
         /*1128 alias removed, expression direct*/ if (ac4_metal_vdesc488alias1128_known(1)) g586.stats.vdesc488alias1128_nocopy++; else g586.stats.vdesc488alias1128_miss++;
         *num = r->vdesc.b; if (first) *first = r->vdesc.a;
         Res *o = find_res_raw(r->resource); /* phase429 */
-        uint32_t stride488 = o ? o->bdesc.stride : 0;
-        *stride = stride488 ? stride488
+        /*1129 alias removed, expression direct*/ if (ac4_metal_stride488alias1129_known(1)) g586.stats.stride488alias1129_nocopy++; else g586.stats.stride488alias1129_miss++;
+        *stride = (o ? o->bdesc.stride : 0) ? (o ? o->bdesc.stride : 0)
             : bpp_for_mtl(r->mtl_format);
     }
 }
