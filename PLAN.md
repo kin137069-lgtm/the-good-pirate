@@ -5471,3 +5471,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1540 local: Noenc-bothone diagnostic logging, NO IPA. Logging only inside noenc presents: current+previous swap passes==1, clears==1, loads==1, DontCare passes==1, cap-expiry and present-dirty splits, naming stale-swap presents by two-frame single-write state; no behaviour change, 910/911/229 guarded. Counters in census part2p94 70/70. Every pass kept.
 
 - Phase1541 local: Retry-bothone diagnostic logging, NO IPA. Logging only inside retry presents: current+previous swap passes==1, clears==1, loads==1, DontCare passes==1, cap-expiry and present-dirty splits, naming stale-swap presents by two-frame single-write state; no behaviour change, 910/911/229 guarded. Counters in census part2p94 82/82. Every pass kept.
+
+- Phase1542 local: Census 2p94 split before 91 diagnostic logging, NO IPA. Logging only census part2p94 split: 82 split into part2p94 40/40 + part2p95 44/44, identical counters/order plus census2p94split1542 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p94 40/40 + part2p95 44/44. Every pass kept.
