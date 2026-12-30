@@ -4904,9 +4904,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_nocolor955_known(nocolor955?1:0)) st504.nocolor955_nocopy++; else st504.nocolor955_miss++;
     @try { renc539 = [cb renderCommandEncoderWithDescriptor:pd]; } @catch(NSException*e){ fprintf(stderr,"[metal] render encoder exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
     st504.render_passes++; g561.seg_passes++; /* phase86/0.97 */
-    bool pload975 = any_load, pclear975 = any_clear; /*975 once*/
-    if (ac4_metal_passany975_known(pload975?1:0)) st504.passany975_nocopy++; else st504.passany975_miss++;
-    if (pload975) st504.load_action_passes++; /*975 round4*/
+    /*1021 pload975/pclear975 aliases removed, any_load/any_clear direct*/
+    if (ac4_metal_passanyalias1021_known(1)) st504.passanyalias1021_nocopy++; else st504.passanyalias1021_miss++;
+    if (ac4_metal_passany975_known(any_load?1:0)) st504.passany975_nocopy++; else st504.passany975_miss++;
+    if (any_load) st504.load_action_passes++; /*975 1021 round4*/
     bool passmrt947 = ncolor > 1; /*947 once*/
     if (ac4_metal_passmrt947_known(passmrt947?1:0)) st504.passmrt947_nocopy++; else st504.passmrt947_miss++;
     if (passmrt947) st504.mrt_passes++; /*947*/
@@ -4933,8 +4934,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     }
     g561.pass_ncolor = ncolor; g561.pass_w = paw944; /*944*/
     g561.pass_h = pah944; /*944*/ g561.pass_has_ds = has_ds; /*943 1019*/
-    { if (ac4_metal_passload968_known(pload975?1:0)) st504.passload968_nocopy++; else st504.passload968_miss++; /*968 975*/
-      g561.pass_any_load = pload975; g561.pass_any_clear = pclear975; }
+    { if (ac4_metal_passload968_known(any_load?1:0)) st504.passload968_nocopy++; else st504.passload968_miss++; /*968 975*/
+      g561.pass_any_load = any_load; g561.pass_any_clear = any_clear; /*1021*/ }
     g561.pass_load_bytes = load_bytes;
     g561.pass_indices = 0; g561.pass_max_verts = 0; g561.pass_max_inst = 0;
     g561.pass_first_seen = false; g561.pass_first_verts = 0;
