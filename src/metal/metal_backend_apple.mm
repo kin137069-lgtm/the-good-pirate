@@ -4706,14 +4706,14 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           /*1037 csingle937 alias removed, tsc450==1 direct*/
           if (ac4_metal_csinglealias1037_known(1)) st504.csinglealias1037_nocopy++; else st504.csinglealias1037_miss++;
           if (ac4_metal_csingle937_known((tsc450 == 1)?1:0)) st504.csingle937_nocopy++; else st504.csingle937_miss++;
-          bool elig = !eff.fallback && /*938*/
-              !(rtv935 == g561.swapchain_h) && (tsc450 == 1); /*929 937 1036 1037 1047*/
+          /*1068 elig alias removed, eligibility direct*/
+          if (ac4_metal_eligalias1068_known(1)) st504.eligalias1068_nocopy++; else st504.eligalias1068_miss++;
           /*1038 loadla930 alias removed, attached_la[i]==MTLLoadActionLoad direct*/
           if (ac4_metal_loadlaalias1038_known(1)) st504.loadlaalias1038_nocopy++; else st504.loadlaalias1038_miss++;
           if (ac4_metal_loadla930_known((attached_la[i] == MTLLoadActionLoad)?1:0)) st504.loadla930_nocopy++; else st504.loadla930_miss++;
           if (ac4_metal_storela921_known((attached_la[i] == MTLLoadActionLoad)?1:0)) st504.storela921_nocopy++; else st504.storela921_miss++; /*921*/
           if (store_dc_attach(t, 0,
-                  attached_la[i] == MTLLoadActionLoad, ab913, elig)) { /*930 1038*/
+                  attached_la[i] == MTLLoadActionLoad, ab913, (!eff.fallback && !(rtv935 == g561.swapchain_h) && (tsc450 == 1)))) { /*930 1038*/
               att.storeAction = MTLStoreActionDontCare;
               st504.attach_store_bytes -= ab913; /*1010*/
               st504.attach_bytes -= ab913; /*1010*/
