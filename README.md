@@ -3599,3 +3599,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1277 local: Faulthold-prevoutcome composition diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: previous-outcome blit/torn/hold/other/nowrite/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p33 66/66. Every pass kept.
 
 - Phase1278 local: Tornskip-prevoutcome composition diagnostic logging, keep passes, NO IPA. Logging only inside tornskip presents: previous-outcome blit/torn/hold/other/nowrite/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p33 78/78. Every pass kept.
+
+- Phase1279 local: Nowritehold-prevoutcome composition diagnostic logging, keep passes, NO IPA. Logging only inside nowritehold presents: previous-outcome blit/torn/hold/other/nowrite/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p33 90/90. Every pass kept.
