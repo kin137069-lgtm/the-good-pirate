@@ -3567,6 +3567,20 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t sc385alias1201_nocopy, sc385alias1201_miss;
                                                               /* census2p15split1202_nocopy */
                                                               uint64_t census2p15split1202_nocopy, census2p15split1202_miss;
+                                                              /* nw1203all0fcs_a */
+                                                              uint64_t nw1203all0fcs_a, nw1203all0fcs_b;
+                                                              /* nw1203all0fcsx_a */
+                                                              uint64_t nw1203all0fcsx_a, nw1203all0fcsx_b;
+                                                              /* nw1203fcs_a */
+                                                              uint64_t nw1203fcs_a, nw1203fcs_b;
+                                                              /* nw1203fcsx_a */
+                                                              uint64_t nw1203fcsx_a, nw1203fcsx_b;
+                                                              /* nw1203taint_a */
+                                                              uint64_t nw1203taint_a, nw1203taint_b;
+                                                              /* nw1203pd_a */
+                                                              uint64_t nw1203pd_a, nw1203pd_b;
+                                                              /* nw1203holds_a */
+                                                              uint64_t nw1203holds_a, nw1203holds_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11654,6 +11668,8 @@ static inline int ac4_metal_qtalias1199_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_cap385alias1200_known(int v){ return v==0||v==1; }
 /* sc385alias1201 */
 static inline int ac4_metal_sc385alias1201_known(int v){ return v==0||v==1; }
+/* nw1203: nowrite blit class by commit_state, logging only */
+static inline int ac4_metal_nw1203_class(int fcs,uint64_t passes,int blit){ if(!blit||passes) return 0; return fcs==0?1:fcs==1?2:fcs==2?3:4; }
 /* census2p15split1202 */
 static inline int ac4_metal_census2p15split1202_known(int v){ return v==0||v==1; }
 /* dtscalias1098 */

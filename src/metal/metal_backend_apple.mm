@@ -11762,6 +11762,9 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
         pd547 = false;
         pres_outcome391 = "tornskip"; /* phase391 */
         st499.log113_torn_blit_skipped++; }
+    int diag1203_taint = g567.swap910_tainted.load(); /*1203 logging only snapshot*/
+    uint64_t diag1203_holds = g567.swap910_holds;
+    int diag1203_pd = pd547 ? 1 : 0;
     { /* phase910 fault-tainted swap hold, passes kept */
       int t910 = g567.swap910_tainted.load();
       if (ac4_metal_swap910_recover(t910,
@@ -11927,6 +11930,25 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
         if (c912 == 1u) st499.swap912_blit_clear++;
         else if (c912 == 2u)
             st499.swap912_blit_loadonly++; }
+      { /*1203 nowrite diagnostic, logging only: why 911 missed.
+         * 911 holds only pd && fcs==1 && passes==0; a nowrite
+         * blit (m&2) therefore names its fcs/taint/pd/holds. */
+        if (!s415fp547) {
+            if (fcs534 == 0) st499.nw1203all0fcs_a++;
+            else if (fcs534 == 1) st499.nw1203all0fcs_b++;
+            else if (fcs534 == 2) st499.nw1203all0fcsx_a++;
+            else st499.nw1203all0fcsx_b++; }
+        if (m & 2u) {
+            if (fcs534 == 0) st499.nw1203fcs_a++;
+            else if (fcs534 == 1) st499.nw1203fcs_b++;
+            else if (fcs534 == 2) st499.nw1203fcsx_a++;
+            else st499.nw1203fcsx_b++;
+            if (diag1203_taint) st499.nw1203taint_a++;
+            else st499.nw1203taint_b++;
+            if (diag1203_pd) st499.nw1203pd_a++;
+            else st499.nw1203pd_b++;
+            if (!diag1203_holds) st499.nw1203holds_a++;
+            else st499.nw1203holds_b++; } }
       st499.swap415_last_passes =
           s415fp547;
       s415fp547 = 0;
