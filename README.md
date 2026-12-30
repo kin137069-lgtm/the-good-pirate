@@ -3376,3 +3376,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1164 local: Placeholder shader alias removal, keep passes, NO IPA. Placeholder loop re-aliased stage_i conditional shader into sh per stage; alias removed exact, conditional direct at placeholder/depth/cmp/tex3d/class/lens sites (stage_i/vsh_in/psh_in unchanged), placeholder binds/order identical. Counter shalias1164 census part2p14 56/56. Every pass kept.
 
 - Phase1165 local: Lens index alias removal, keep passes, NO IPA. Placeholder lens block re-aliased stage index conditional into li per stage; alias removed exact, conditional direct at lens-cache valid/compare/copy sites (stage_i unchanged), lens binds/order identical. Counter lialias1165 census part2p14 58/58. Every pass kept.
+
+- Phase1166 local: PS UAV shader alias removal, keep passes, NO IPA. PS UAV block re-aliased psh_in into psh per draw; alias removed exact, psh_in direct at UAV gen/plan/placeholder/class sites (psh_in unchanged), UAV binds/order identical. Counter pshalias1166 census part2p14 60/60. Every pass kept.

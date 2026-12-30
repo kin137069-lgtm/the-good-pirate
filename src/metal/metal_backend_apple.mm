@@ -6653,7 +6653,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         g552.bp_vs = (const void*)vsh_in.get();
         g552.bp_ps = (const void*)psh_in.get(); }
     } /* !bp_hit */
-    { const ResPtr &psh = psh_in; /* phase93, round3 hoist */
+    { /*1166 alias removed, expression direct*/ if (ac4_metal_pshalias1166_known(1)) st503.pshalias1166_nocopy++; else st503.pshalias1166_miss++;
     /* phase379: identical PS + OM UAV handles on a
      * bind-plan hit = encoder already holds these binds;
      * skip the 15-slot loop + class scan exact-state. */
@@ -6664,7 +6664,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         g552.uav_plan_valid,
         g552.uav_gen_ctx_uid == c.ctx_uid,
         g552.uav_gen_input_gen == c.bind_input_gen,
-        g552.uav_plan_ps == (const void*)psh.get(),
+        g552.uav_plan_ps == (const void*)psh_in.get(),
         g552.uav_plan_gen, rgen531);
     if (uav_gen_hit) st503.uav_gen_skip++;
     else st503.uav_gen_miss++;
@@ -6674,7 +6674,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             if (g552.uav_plan_h[s379] != c.om_uav[s379]) {
                 uav_same = false; break; }
     if (ac4_metal_uav_plan_hit(bp_hit, g552.uav_plan_valid,
-            g552.uav_plan_ps == (const void*)psh.get(),
+            g552.uav_plan_ps == (const void*)psh_in.get(),
             uav_same, g552.uav_plan_gen, rgen531)) {
         st503.uav_plan_skip++;
         /* phase405: handles proven identical; refresh
@@ -6684,9 +6684,9 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
     } else {
     st503.uav_plan_miss++;
     for (int slot = 0; slot < 15; slot++) { /* PS UAVs: tex idx<31 */
-        if (psh && psh->slots_parsed &&
-            !(psh->slot_tex_mask & (1u << (16 + slot))) &&
-            !(slot < 7 && (psh->slot_buf_mask & (1u << (24 + slot)))))
+        if (psh_in && psh_in->slots_parsed &&
+            !(psh_in->slot_tex_mask & (1u << (16 + slot))) &&
+            !(slot < 7 && (psh_in->slot_buf_mask & (1u << (24 + slot)))))
             continue;
         Ac4MetalHandle h = c.om_uav[slot];
         id<MTLTexture> t; id<MTLBuffer> b;
@@ -6699,14 +6699,14 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         /* Round2: declared-but-unbound/wrong-kind PS UAV gets
          * placeholder (was stale encoder binding). Class
          * placeholders below overwrite typed classes. */
-        bool parsed = psh && psh->slots_parsed;
-        if (!t && g552.placeholder_tex && !class_tex_owned(psh, 16 + slot) &&
-            (!parsed || (psh->slot_tex_mask & (1u << (16 + slot)))))
+        bool parsed = psh_in && psh_in->slots_parsed;
+        if (!t && g552.placeholder_tex && !class_tex_owned(psh_in, 16 + slot) &&
+            (!parsed || (psh_in->slot_tex_mask & (1u << (16 + slot)))))
             bc_set_tex(enc, false, g552.placeholder_tex,
                        (NSUInteger)(16 + slot));
         if (!b && 24+slot<31 && phb531 &&
             (!parsed || (slot < 7 &&
-                         (psh->slot_buf_mask & (1u << (24 + slot))))))
+                         (psh_in->slot_buf_mask & (1u << (24 + slot))))))
             bc_set_buf(enc, false, phb531, 0,
                        (NSUInteger)(24 + slot));
     }
@@ -6735,7 +6735,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
       } }
     for (int s379 = 0; s379 < 15; s379++)
         g552.uav_plan_h[s379] = c.om_uav[s379];
-    g552.uav_plan_ps = (const void*)psh.get();
+    g552.uav_plan_ps = (const void*)psh_in.get();
     g552.uav_plan_gen = rgen531;
     g552.uav_plan_valid = true;
     g552.uav_gen_ctx_uid = c.ctx_uid; /* phase405 */
