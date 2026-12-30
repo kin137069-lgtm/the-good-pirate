@@ -13413,7 +13413,7 @@ void ac4_metal_ctx_set_render_targets_uavs(Ac4MetalHandle ctx,
         st527.cmdrec_local_nocopy++;
     else st527.cmdrec_local_miss++;
     if (ac4_metal_rtuavbulkhot_local_nocopy(1)) g588.stats.rtuavbulkhot_local_nocopy++; else g588.stats.rtuavbulkhot_local_miss++; /*664*/
-    if (ac4_metal_rtuavhshot_local_nocopy(1)) g588.stats.rtuavhshot_local_nocopy++; else g588.stats.rtuavhshot_local_miss++; if (ac4_metal_rtuavhshot_maybe(1)) { cmd.hs.resize(9u + nuav474); if (!keep && rtvs) { uint32_t nrtv474 = std::min(nrtv, 8u); if (nrtv474) memcpy(cmd.hs.data(), rtvs, (size_t)nrtv474 * 4); } cmd.hs[8] = dsv; if (uavs && nuav474) memcpy(cmd.hs.data() + 9, uavs, (size_t)nuav474 * 4); } /*738 identical handles*/
+    if (ac4_metal_rtuavhshot_local_nocopy(1)) g588.stats.rtuavhshot_local_nocopy++; else g588.stats.rtuavhshot_local_miss++; if (ac4_metal_rtuavhshot_maybe(1)) { { if (ac4_metal_rtuavhsresizehot_local_nocopy(1)) g588.stats.rtuavhsresizehot_local_nocopy++; else g588.stats.rtuavhsresizehot_local_miss++; if (ac4_metal_rtuavhsresizehot_maybe(cmd.hs.size() != 9u + nuav474 ? 1 : 0)) cmd.hs.resize(9u + nuav474); /*896 same-size skip*/ } if (!keep && rtvs) { uint32_t nrtv474 = std::min(nrtv, 8u); if (nrtv474) memcpy(cmd.hs.data(), rtvs, (size_t)nrtv474 * 4); } cmd.hs[8] = dsv; if (uavs && nuav474) memcpy(cmd.hs.data() + 9, uavs, (size_t)nuav474 * 4); } /*738 identical handles*/
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_clear_state(Ac4MetalHandle ctx) {
