@@ -3639,3 +3639,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1297 local: Census part2p37 split before 91 diagnostic logging, keep passes, NO IPA. Census part2p37 split before 91: 84 split into part2p37 42/42 + part2p38 44/44, identical counters/order plus census2p37split1297 pair in part2p38, logging only; no behaviour change, 910/911/229 guarded. Counters in census part2p38 44/44. Every pass kept.
 
 - Phase1298 local: Fmtmismatch-faultage diagnostic logging, keep passes, NO IPA. Logging only inside fmtmismatch presents: fault-age none/near/mid/old plus taint/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p38 56/56. Every pass kept.
+
+- Phase1299 local: Notex-faultage diagnostic logging, keep passes, NO IPA. Logging only inside notex presents: fault-age none/near/mid/old plus taint/cap splits; no behaviour change, 910/911/229 guarded. These complete faultage coverage for every individual present outcome. Counters in census part2p38 68/68. Every pass kept.
