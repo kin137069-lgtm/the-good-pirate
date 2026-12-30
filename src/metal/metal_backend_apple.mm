@@ -13388,7 +13388,7 @@ void ac4_metal_ctx_clear_uav(Ac4MetalHandle ctx, Ac4MetalHandle uav,
     AC4_LOCK();
     Cmd cmd = make_cmd(CT_CLEAR_UAV, 0, 0, &uav, 1);
     cmd.a = {(uint32_t)(is_float ? 1 : 0), 0, 0, 0};
-    if (values4) { if (ac4_metal_clruavvalhot_local_nocopy(1)) g589.stats.clruavvalhot_local_nocopy++; else g589.stats.clruavvalhot_local_miss++; if (ac4_metal_clruavvalhot_maybe(1)) cmd.words.assign(values4, values4 + 4); } /*744 identical words*/
+    if (values4) { if (ac4_metal_clruavvalhot_local_nocopy(1)) g589.stats.clruavvalhot_local_nocopy++; else g589.stats.clruavvalhot_local_miss++; if (ac4_metal_clruavvalhot_maybe(1)) { if (ac4_metal_clruavvalassignhot_local_nocopy(1)) g589.stats.clruavvalassignhot_local_nocopy++; else g589.stats.clruavvalassignhot_local_miss++; if (ac4_metal_clruavvalassignhot_maybe(cmd.words.size() != 4 ? 1 : 0)) cmd.words.resize(4); /*903 same-size skip*/ memcpy(cmd.words.data(), values4, 16); } } /*744 identical words*/
     else { if (ac4_metal_clruavwordshot_local_nocopy(1)) g589.stats.clruavwordshot_local_nocopy++; else g589.stats.clruavwordshot_local_miss++; if (ac4_metal_clruavwordshot_maybe(1)) { if (ac4_metal_clruavwordsresizehot_local_nocopy(1)) g589.stats.clruavwordsresizehot_local_nocopy++; else g589.stats.clruavwordsresizehot_local_miss++; if (ac4_metal_clruavwordsresizehot_maybe(cmd.words.size() != 4 ? 1 : 0)) cmd.words.resize(4); /*895 same-size skip*/ } } /*730 fresh words empty, resize zeroes*/
     apply_and_record(ctx, std::move(cmd));
 }
