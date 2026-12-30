@@ -4385,3 +4385,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 1001 local (2026-12-30) - color attach local verdict known, NO IPA
 - Attachment sink: color attach-local census re-tested t!=nil per slot/pass although the continue above proves t non-nil (~111 passes/worst CB); known verdict exact, identical descriptor/attachments/order, phase229 and swap910/911 untouched, every pass kept. Counter cattachlocal1001 census part2p6 72/72. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 1002 local (2026-12-30) - pass snapshot alias removal, NO IPA
+- Attachment sink: pass snapshot re-aliased ertv977/etex972 into ertv964/etex964 per pass (~111 passes/worst CB); aliases removed exact, identical snapshot/order, phase229 and swap910/911 untouched, every pass kept. Counter snapalias1002 census part2p6 74/74. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

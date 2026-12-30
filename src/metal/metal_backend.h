@@ -3165,6 +3165,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t dattachlocal1000_nocopy, dattachlocal1000_miss;
                                                               /* phase1001: color attach local verdict known */
                                                               uint64_t cattachlocal1001_nocopy, cattachlocal1001_miss;
+                                                              /* phase1002: pass snapshot alias removal */
+                                                              uint64_t snapalias1002_nocopy, snapalias1002_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10863,6 +10865,8 @@ static inline int ac4_metal_hast999_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_dattachlocal1000_known(int v){ return v==0||v==1; }
 /* phase1001 HARDER cattachlocal1001 */
 static inline int ac4_metal_cattachlocal1001_known(int v){ return v==0||v==1; }
+/* phase1002 HARDER snapalias1002 */
+static inline int ac4_metal_snapalias1002_known(int v){ return v==0||v==1; }
 /* phase975 HARDER passany975 */
 static inline int ac4_metal_passany975_known(int v){ return v==0||v==1; }
 /* phase974 HARDER dcgen974 */
