@@ -4821,7 +4821,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     @try { renc539 = [cb renderCommandEncoderWithDescriptor:pd]; } @catch(NSException*e){ fprintf(stderr,"[metal] render encoder exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
     st504.render_passes++; g561.seg_passes++; /* phase86/0.97 */
     if (any_load) st504.load_action_passes++; /* round4 */
-    if (ncolor > 1) st504.mrt_passes++;
+    bool passmrt947 = ncolor > 1; /*947 once*/
+    if (ac4_metal_passmrt947_known(passmrt947?1:0)) st504.passmrt947_nocopy++; else st504.passmrt947_miss++;
+    if (passmrt947) st504.mrt_passes++; /*947*/
     if (!hascolor939) st504.ds_only_passes++; /*939*/
     /* Round13 pass census (counters only). */
     if (hascolor939 && hasds943) st504.pass_color_ds++; /*939 943*/
