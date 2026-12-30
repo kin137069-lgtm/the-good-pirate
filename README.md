@@ -3757,3 +3757,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1356 local: Tornskip-qstate composition diagnostic logging, NO IPA. Logging only inside tornskip presents: present-CB inflight, inflight-full, queue-poisoned, present-CB errors, drawable skips and fmt-mismatch splits; no behaviour change, 910/911/229 guarded. Counters in census part2p51 78/78. Every pass kept.
 
 - Phase1357 local: Nowritehold-qstate composition diagnostic logging, NO IPA. Logging only inside nowritehold presents: present-CB inflight, inflight-full, queue-poisoned, present-CB errors, drawable skips and fmt-mismatch splits; no behaviour change, 910/911/229 guarded. Counters in census part2p51 90/90. Every pass kept.
+
+- Phase1358 local: Census part2p51 split before 91 diagnostic logging, NO IPA. Logging only: part2p51 90 split into part2p51 44/44 + part2p52 48/48, identical counters/order plus census2p51split1358 pair in part2p52; no behaviour change, 910/911/229 guarded. Counters in census part2p51 44/44 + part2p52 48/48. Every pass kept.
