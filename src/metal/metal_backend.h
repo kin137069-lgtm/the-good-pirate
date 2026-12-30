@@ -3749,6 +3749,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nwload1220age_a, nwload1220age_b;
                                                               /* nwload1220pd_a */
                                                               uint64_t nwload1220pd_a, nwload1220pd_b;
+                                                              /* recframe1221load_a */
+                                                              uint64_t recframe1221load_a, recframe1221load_b;
+                                                              /* recframe1221dc_a */
+                                                              uint64_t recframe1221dc_a, recframe1221dc_b;
+                                                              /* recframe1221eq_a */
+                                                              uint64_t recframe1221eq_a, recframe1221eq_b;
+                                                              /* recframe1221prevload_a */
+                                                              uint64_t recframe1221prevload_a, recframe1221prevload_b;
+                                                              /* recframe1221prevdc_a */
+                                                              uint64_t recframe1221prevdc_a, recframe1221prevdc_b;
+                                                              /* recframe1221holds_a */
+                                                              uint64_t recframe1221holds_a, recframe1221holds_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11856,6 +11868,8 @@ static inline int ac4_metal_capload1218_class(int cap,uint64_t loads,uint64_t pa
 static inline int ac4_metal_census2p19split1219_known(int v){ return v==0||v==1; }
 /* nwload1220: Nowrite-load composition class, logging only */
 static inline int ac4_metal_nwload1220_class(int nw,int prev_fcs,uint64_t prev_loads){ if(!nw) return 0; if(prev_fcs==1) return 1; return prev_loads?2:3; }
+/* recframe1221: Recover-frame composition class, logging only */
+static inline int ac4_metal_recframe1221_class(int taint,uint64_t clears,uint64_t loads){ if(!taint) return 0; if(clears) return 1; return loads?2:3; }
 /* census2p18split1215 */
 static inline int ac4_metal_census2p18split1215_known(int v){ return v==0||v==1; }
 /* nonblit1214: non-blit outcome class, logging only */
