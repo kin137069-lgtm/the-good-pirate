@@ -4754,10 +4754,12 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 dc_depth448) { /* phase448 */
                 pddc539 = true;
                 uint64_t sb = db914; /*914*/
+                uint64_t sb951 = sb * 2; /*951 once*/
+                if (ac4_metal_depthdcbytes951_known(sb951!=0?1:0)) st504.depthdcbytes951_nocopy++; else st504.depthdcbytes951_miss++;
                 st504.depth_dc_passes++;
-                st504.depth_dc_bytes += sb * 2;
+                st504.depth_dc_bytes += sb951; /*951*/
                 st504.attach_bytes -=
-                    std::min(st504.attach_bytes, sb * 2);
+                    std::min(st504.attach_bytes, sb951); /*951*/
                 st504.attach_store_bytes -=
                     std::min(st504.attach_store_bytes, sb);
             }

@@ -4232,3 +4232,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 950 local (2026-12-30) - pass color-ds verdict once, NO IPA
 - Attachment sink: hascolor939 && hasds943 color+DS verdict evaluated per pass (~111 passes/worst CB); computed once (colords950) exact, identical pass color census, swap910/911 untouched, every pass kept. Counter colords950 census part2p4 58/58. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 951 local (2026-12-30) - depth dc bytes twice once, NO IPA
+- Attachment sink: depth DontCare sb*2 byte product evaluated twice per depth-dc pass; computed once (sb951) exact, identical depth_dc/attach byte counters and DontCare verdicts, phase229/356 and swap910/911 untouched, every pass kept. Counter depthdcbytes951 census part2p4 60/60. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
