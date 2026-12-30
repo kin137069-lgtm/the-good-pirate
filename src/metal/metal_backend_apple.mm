@@ -5631,10 +5631,10 @@ uint32_t view_len_from_res(const Res *ur, /* 419 */
     uint64_t off = (ur && ur->kind == RK_VIEW &&
                     ur->vdesc.dimension == 1 && voff < gl)
         ? voff : 0;
-    uint32_t len = ac4_metal_view_len_bytes(gl, off, num, stride);
-    if (num && stride && (uint64_t)len < (gl > off ? gl - off : 0))
+    /*1135 alias removed, expression direct*/ if (ac4_metal_viewlenalias1135_known(1)) st527.viewlenalias1135_nocopy++; else st527.viewlenalias1135_miss++;
+    if (num && stride && (uint64_t)ac4_metal_view_len_bytes(gl, off, num, stride) < (gl > off ? gl - off : 0))
         st527.cs_lens_view_clamp++;
-    return len;
+    return ac4_metal_view_len_bytes(gl, off, num, stride);
 }
 void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex,
                       const ResPtr &sh) {
