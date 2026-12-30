@@ -4400,3 +4400,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 1006 local (2026-12-30) - depth bytes alias removal, NO IPA
 - Attachment sink: depth DontCare/store paths re-aliased db914 into sb per pass; aliases removed exact, identical DontCare verdicts/byte counters/order (~111 passes/worst CB); exact, identical descriptor/attachments/order, phase229 and swap910/911 untouched, every pass kept. Counter dbsalias1006 census part2p6 82/82. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25/1.26; zero/worse = undo exactly.
+
+## Phase 1007 local (2026-12-30) - swap tex alias removal, NO IPA
+- Attachment sink: swap415 census re-aliased swtex991 into swtex982 per color slot/pass; alias removed exact, identical swap415/swap910 counts/order (~111 passes/worst CB); exact, identical descriptor/attachments/order, phase229 and swap910/911 untouched, every pass kept. Counter swtexalias1007 census part2p6 84/84. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25/1.26; zero/worse = undo exactly.

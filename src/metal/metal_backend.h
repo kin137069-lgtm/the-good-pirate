@@ -3175,6 +3175,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t clalias1005_nocopy, clalias1005_miss;
                                                               /* phase1006: depth bytes alias removal */
                                                               uint64_t dbsalias1006_nocopy, dbsalias1006_miss;
+                                                              /* phase1007: swap tex alias removal */
+                                                              uint64_t swtexalias1007_nocopy, swtexalias1007_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10883,6 +10885,8 @@ static inline int ac4_metal_dccount1004_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_clalias1005_known(int v){ return v==0||v==1; }
 /* phase1006 HARDER dbsalias1006 */
 static inline int ac4_metal_dbsalias1006_known(int v){ return v==0||v==1; }
+/* phase1007 HARDER swtexalias1007 */
+static inline int ac4_metal_swtexalias1007_known(int v){ return v==0||v==1; }
 /* phase975 HARDER passany975 */
 static inline int ac4_metal_passany975_known(int v){ return v==0||v==1; }
 /* phase974 HARDER dcgen974 */
