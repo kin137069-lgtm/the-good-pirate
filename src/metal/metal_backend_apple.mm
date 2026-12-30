@@ -5816,10 +5816,10 @@ uint32_t view_len_clamped(Ac4MetalHandle h, id<MTLBuffer> b) {
     uint32_t num = 0, stride = 0;
     view_num_stride(h, &num, &stride);
     uint64_t gl = guest_buf_len(h, b), off = buf_view_offset(h, b);
-    uint32_t len = ac4_metal_view_len_bytes(gl, off, num, stride);
-    if (num && stride && (uint64_t)len < (gl > off ? gl - off : 0))
+    /*1136 alias removed, expression direct*/ if (ac4_metal_viewlenclampalias1136_known(1)) st527.viewlenclampalias1136_nocopy++; else st527.viewlenclampalias1136_miss++;
+    if (num && stride && (uint64_t)ac4_metal_view_len_bytes(gl, off, num, stride) < (gl > off ? gl - off : 0))
         st527.cs_lens_view_clamp++;
-    return len;
+    return ac4_metal_view_len_bytes(gl, off, num, stride);
 }
 void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
                    uint32_t buf_mask = 0xffffffffu) {

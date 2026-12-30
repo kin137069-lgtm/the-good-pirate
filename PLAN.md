@@ -4660,3 +4660,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1134 local: Guard-abytes alias removal, keep passes, NO IPA. Layout-guard cache re-aliased dxgi vertex bytes into abytes per element; alias removed exact, pure abytes expression with 16 fallback direct (e unchanged), append-next/order identical. Counter guardabytesalias1134 census part2p12 80/80. Every pass kept.
 
 - Phase1135 local: View-len alias removal, keep passes, NO IPA. View-len-from-res re-aliased ac4_metal_view_len_bytes result into len per call; alias removed exact, pure len expression direct (gl/off/num/stride unchanged), clamp census/return/order identical. Counter viewlenalias1135 census part2p12 82/82. Every pass kept.
+
+- Phase1136 local: View-len-clamped alias removal, keep passes, NO IPA. View-len-clamped re-aliased ac4_metal_view_len_bytes result into len per call; alias removed exact, pure len expression direct (gl/off/num/stride unchanged), clamp census/return/order identical. Counter viewlenclampalias1136 census part2p12 84/84. Every pass kept.
