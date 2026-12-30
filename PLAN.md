@@ -5283,3 +5283,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1447 local: Tornskip-prevmix diagnostic logging, NO IPA. Logging only inside tornskip presents: previous-frame passes>1, clears>1, loads>1, DontCare passes, previous commit-state 2 and previous commit-state 0 splits, naming stale-swap presents by previous-frame rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p72 78/78. Every pass kept.
 
 - Phase1448 local: Nowritehold-prevmix diagnostic logging, NO IPA. Logging only inside nowritehold presents: previous-frame passes>1, clears>1, loads>1, DontCare passes, previous commit-state 2 and previous commit-state 0 splits, naming stale-swap presents by previous-frame rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p72 90/90. Every pass kept.
+
+- Phase1449 local: Census 2p72 split before 91 diagnostic logging, NO IPA. Logging only census split: part2p72 90 split into part2p72 44/44 + part2p73 48/48, identical counters/order plus split pair; no behaviour change, 910/911/229 guarded. Counters in census part2p73 48/48. Every pass kept.
