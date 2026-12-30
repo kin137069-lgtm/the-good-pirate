@@ -5647,3 +5647,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase2300 local: Notex-bothsum51 diagnostic logging, NO IPA. Logging only inside notex presents: current+previous swap passes/clears/loads/DontCare sum==51, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum51 state; no behaviour change, 910/911/229 guarded. Counters in census 2p269 84/84. Every pass kept.
 
 - Phase2301 local: Census 2p269 split before 91 diagnostic logging, NO IPA. Logging only census split 2p269 84 into 2p269 42/42 + 2p270 44/44, identical counters/order plus census2p269split2301 pair; no behaviour change, 910/911/229 guarded. Counters in census 2p269 42/42 + 2p270 44/44. Every pass kept.
+
+- Phase2302 local: Nonblit-bothsum51 diagnostic logging, NO IPA. Logging only inside all non-blit presents: current+previous swap passes/clears/loads/DontCare sum==51, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum51 state; no behaviour change, 910/911/229 guarded. Counters in census 2p270 56/56. Every pass kept.
