@@ -3723,3 +3723,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1339 local: Nonblit-pdclear composition diagnostic logging, keep passes, NO IPA. Logging only inside non-blit presents: present-dirty, swap passes0, clears0, loads0, DontCare passes and last-DontCare splits, completing pdclear coverage for every present outcome; no behaviour change, 910/911/229 guarded. Counters in census part2p47/9 80/80. Every pass kept.
 
 - Phase1340 local: Census part2p47 split before 91 diagnostic logging, keep passes, NO IPA. Census part2p47 split before 91: 80 split into part2p47 40/40 + part2p48 42/42, identical counters/order plus census2p47split1340 pair in part2p48, logging only; no behaviour change, 910/911/229 guarded. Counters in census part2p48 42/42. Every pass kept.
+
+- Phase1341 local: Blit-errstate composition diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: cb-errors, seg-discards, torn-skips, taint, cap and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p48/9 54/54. Every pass kept.
