@@ -3360,3 +3360,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1156 local: Bind-plan stages alias removal, keep passes, NO IPA. Bind-plan hash re-aliased stage array into stages per draw; alias removed exact, conditional stage direct in hash loop (si unchanged), hash/bind-plan verdicts/order identical. Counter stagesalias1156 census part2p13 82/82. Every pass kept.
 
 - Phase1157 local: CB stages alias removal, keep passes, NO IPA. CB bind re-aliased stage array into cb_stages per draw; alias removed exact, conditional stage direct at CB row sites (si unchanged), CB binds/order identical. Counter cbstagesalias1157 census part2p13 84/84. Every pass kept.
+
+- Phase1158 local: SRV shader alias removal, keep passes, NO IPA. SRV/sampler bind re-aliased vsh_in/psh_in into vsh/psh per draw; aliases removed exact, inputs direct (unchanged in block), SRV/sampler binds/order identical. Counter vshpshalias1158 census part2p13 86/86. Every pass kept.

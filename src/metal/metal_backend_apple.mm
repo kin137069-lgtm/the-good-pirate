@@ -6558,10 +6558,9 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
       } }
     if (bp_hit) st503.bind_plan_cb_binds += 2;
     if (!bp_hit) {
-    { const ResPtr &vsh = vsh_in; /* phase93, round3 hoist */
-      const ResPtr &psh = psh_in;
-      bind_srv_sampler(enc, c, AC4_STAGE_VS, true, vsh);
-      bind_srv_sampler(enc, c, AC4_STAGE_PS, false, psh); }
+    { /*1158 aliases removed, expressions direct*/ if (ac4_metal_vshpshalias1158_known(1)) st503.vshpshalias1158_nocopy++; else st503.vshpshalias1158_miss++;
+      bind_srv_sampler(enc, c, AC4_STAGE_VS, true, vsh_in);
+      bind_srv_sampler(enc, c, AC4_STAGE_PS, false, psh_in); }
     /* Phase 63: class-correct placeholders for shader-declared
      * depth/comparison slots the guest left unbound or bound with
      * the wrong class (BGRA placeholder tex / non-comparison
