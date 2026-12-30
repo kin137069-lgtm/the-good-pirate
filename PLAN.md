@@ -4487,3 +4487,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1048 local: color-attachments alias removal, keep passes, NO IPA. Color loop re-aliased pd.colorAttachments into catt978 per pass; alias removed exact, pd.colorAttachments direct (pd unchanged in ensure_render_encoder), descriptor/attachments/order identical. Counter cattalias1048 census part2p8 78/78. Every pass kept.
 
 - Phase1049 local: rtv-limit alias removal, keep passes, NO IPA. Pass-begin block re-aliased eff.nrtv limit into rtvlim945 per pass; alias removed exact, limit expression direct (eff const), dc sig/color loop/order identical. Counter rtvlimalias1049 census part2p8 80/80. Every pass kept.
+
+- Phase1050 local: ps-slot alias removal, keep passes, NO IPA. Dc-sig block re-aliased c.shader[AC4_STAGE_PS] into psh973 per pass; alias removed exact, slot direct (unchanged in dc-sig block), dc sig/DontCare verdicts/order identical, phase229 guarded. Counter pshalias1050 census part2p8 82/82. Every pass kept.
