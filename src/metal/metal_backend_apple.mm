@@ -11104,7 +11104,7 @@ int ac4_metal_init(const Ac4MetalConfig *cfg) {
       ad2.storageMode = MTLStorageModeShared;
       @try { g568.placeholder_array_tex = [dev480 newTextureWithDescriptor:ad2]; }
       @catch (NSException *e) { g568.placeholder_array_tex = nil; } }
-    std::vector<uint32_t> dw; if (ac4_metal_defstatewordshot_local_nocopy(1)) g568.stats.defstatewordshot_local_nocopy++; else g568.stats.defstatewordshot_local_miss++; if (ac4_metal_defstatewordshot_maybe(1)) { static const uint32_t dw750t[14] = {1,1,2,0,0xff,0xff,1,1,1,8,1,1,1,8}; dw.resize(14); memcpy(dw.data(), dw750t, sizeof dw750t); } /*750 identical words*/
+    std::vector<uint32_t> dw; if (ac4_metal_defstatewordshot_local_nocopy(1)) g568.stats.defstatewordshot_local_nocopy++; else g568.stats.defstatewordshot_local_miss++; if (ac4_metal_defstatewordshot_maybe(1)) { static const uint32_t dw750t[14] = {1,1,2,0,0xff,0xff,1,1,1,8,1,1,1,8}; if (ac4_metal_defdwresizehot_local_nocopy(1)) g568.stats.defdwresizehot_local_nocopy++; else g568.stats.defdwresizehot_local_miss++; if (ac4_metal_defdwresizehot_maybe(dw.size() != 14 ? 1 : 0)) dw.resize(14); /*893 same-size skip*/ memcpy(dw.data(), dw750t, sizeof dw750t); } /*750 identical words*/
     g568.default_depth = make_depth_state(dw);
     std::vector<uint32_t> sw; if (ac4_metal_defstatewordshot_maybe(1)) { static const uint32_t sw750t[13] = {0x15,3,3,3,0,1,2,0,0,0,0,0,0x7f7fffff}; sw.resize(13); memcpy(sw.data(), sw750t, sizeof sw750t); } /*750 identical words*/
     g568.default_sampler = make_sampler_state(sw);
