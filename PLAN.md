@@ -5271,3 +5271,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1441 local: Fmtmismatch-gapage diagnostic logging, keep passes, NO IPA. Logging only inside fmtmismatch presents: nowrite-gap>=3, cap-gap>=3, taint-age>=3, previous-nowrite, previous-cap and previous-taint splits, naming stale-swap presents by distant-event state; no behaviour change, 910/911/229 guarded. Counters in census part2p71/9 56/56. Every pass kept.
 
 - Phase1442 local: Notex-gapage diagnostic logging, keep passes, NO IPA. Logging only inside notex presents: nowrite-gap>=3, cap-gap>=3, taint-age>=3, previous-nowrite, previous-cap and previous-taint splits, naming stale-swap presents by distant-event state; no behaviour change, 910/911/229 guarded. Counters in census part2p71/9 68/68. Every pass kept.
+
+- Phase1443 local: Nonblit-gapage diagnostic logging, NO IPA. Logging only inside nonblit presents: nowrite-gap>=3, cap-gap>=3, taint-age>=3, previous-nowrite, previous-cap and previous-taint splits, naming stale-swap presents by distant-event state; no behaviour change, 910/911/229 guarded. Counters in census part2p71 80/80. Every pass kept.
