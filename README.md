@@ -2665,3 +2665,6 @@ HARDER batch, NO IPA: census part2o split, counter census2osplit census. No pass
 
 ## Phase 876 local status (2026-12-30)
 HARDER batch, NO IPA: census part2o split, counter census2osplit census. No pass removed/merged/skipped, phase229/368-875 guarded, host PASS, storage ~93.84GB/100GB, phone unproven. See build/boot/phase876_local.md.
+
+## Phase 877 local status (2026-12-30)
+HARDER batch, NO IPA: clear rtv assign, counter clrrtvassignhot census. No pass removed/merged/skipped, phase229/368-876 guarded, host PASS, storage ~93.84GB/100GB, phone unproven. See build/boot/phase877_local.md.
