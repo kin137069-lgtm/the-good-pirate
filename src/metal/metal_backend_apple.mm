@@ -4618,8 +4618,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           uint64_t sb = ab913; /*913*/
           bool elig = !eff.fallback &&
               eff.rtv[i] != g561.swapchain_h && tsc450 == 1;
+          if (ac4_metal_storela921_known(attached_la[i]==MTLLoadActionLoad?1:0)) st504.storela921_nocopy++; else st504.storela921_miss++; /*921*/
           if (store_dc_attach(t, 0,
-                  att.loadAction == MTLLoadActionLoad, sb, elig)) {
+                  attached_la[i] == MTLLoadActionLoad, sb, elig)) {
               att.storeAction = MTLStoreActionDontCare;
               st504.attach_store_bytes -= sb;
               st504.attach_bytes -= sb;

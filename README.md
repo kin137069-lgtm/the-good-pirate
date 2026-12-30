@@ -2797,3 +2797,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 920 local (2026-12-30) - census part2p2 split, NO IPA
 - part2p2 89 split before 91 into part2p2 44/44 + part2p3 45/45 at rtuavhsresizehot, identical counters/order, logging only, swap910/911 carried exact. New counters part2p3, split before 91. Judge both present not FORMAT-NIL on next explicitly-asked test.
+
+## Phase 921 local (2026-12-30) - store-dc known load action, NO IPA
+- Attachment sink: store_dc_attach color arg read att.loadAction ObjC property per color attachment/pass (~111 passes/worst CB) although attached_la[i] already holds the exact known enum from phase919; use attached_la exact, identical store-DontCare verdicts/order, swap910/911 untouched, every pass kept. Counter storela921 census part2p3 47/47. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
