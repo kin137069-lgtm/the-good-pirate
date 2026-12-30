@@ -2879,3 +2879,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 947 local (2026-12-30) - pass mrt verdict once, NO IPA
 - Attachment sink: ncolor>1 MRT verdict evaluated per pass (~111 passes/worst CB); computed once (passmrt947) exact, identical mrt census, swap910/911 untouched, every pass kept. Counter passmrt947 census part2p4 52/52. Judge nocopy>0, census present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 948 local (2026-12-30) - pass msaa verdict once, NO IPA
+- Attachment sink: asc>1 MSAA verdict evaluated per pass (~111 passes/worst CB); computed once (passmsaa948) exact, identical msaa census, swap910/911 untouched, every pass kept. Counter passmsaa948 census part2p4 54/54. Judge nocopy>0, census present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.

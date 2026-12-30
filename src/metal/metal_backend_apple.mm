@@ -4829,7 +4829,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (hascolor939 && hasds943) st504.pass_color_ds++; /*939 943*/
     else if (hascolor939) st504.pass_color_nods++; /*939*/
     if (fallback938) st504.pass_fallback++; /*938*/
-    if (asc > 1) st504.pass_msaa++;
+    bool passmsaa948 = asc > 1; /*948 once*/
+    if (ac4_metal_passmsaa948_known(passmsaa948?1:0)) st504.passmsaa948_nocopy++; else st504.passmsaa948_miss++;
+    if (passmsaa948) st504.pass_msaa++; /*948*/
     uint32_t paw944 = (uint32_t)aw, pah944 = (uint32_t)ah; /*944 once*/
     if (ac4_metal_passwh944_known(paw944!=0?1:0)) st504.passwh944_nocopy++; else st504.passwh944_miss++;
     switch (ac4_metal_rt_size_bucket(paw944, pah944)) { /*944*/
