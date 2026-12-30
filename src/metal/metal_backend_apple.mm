@@ -4622,7 +4622,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         if (ac4_metal_fmt450alias1083_known(1)) st504.fmt450alias1083_nocopy++; else st504.fmt450alias1083_miss++;
         /*1094 color tw450/th450 aliases removed, t.width/t.height direct*/
         if (ac4_metal_ctwthalias1094_known(1)) st504.ctwthalias1094_nocopy++; else st504.ctwthalias1094_miss++;
-        NSUInteger tsc450 = t.sampleCount;
+        /*1095 color tsc450 alias removed, t.sampleCount direct*/
+        if (ac4_metal_ctscalias1095_known(1)) st504.ctscalias1095_nocopy++; else st504.ctscalias1095_miss++;
         /*1087 color bpp450 alias removed, bpp expression direct*/
         if (ac4_metal_cbpp450alias1087_known(1)) st504.cbpp450alias1087_nocopy++; else st504.cbpp450alias1087_miss++;
         if (ac4_metal_cattachlocal1001_known(1)) st504.cattachlocal1001_nocopy++; else st504.cattachlocal1001_miss++; /*1001 t non-nil proven by continue above*/
@@ -4630,8 +4631,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             st504.attach_local_nocopy++;
         else st504.attach_local_miss++;
         if (!is_color_rt_fmt((uint32_t)t.pixelFormat)) { logf_throttled("rtv non-renderable skipped",eff.rtv[i],(uint32_t)t.pixelFormat) /*935*/; continue; }
-        if (!aw) { aw=t.width; ah=t.height; asc=tsc450; }
-        else if (t.width!=aw||t.height!=ah||tsc450!=asc) { logf_throttled("rtv size/sample mismatch skipped",eff.rtv[i]) /*935*/; continue; }
+        if (!aw) { aw=t.width; ah=t.height; asc=t.sampleCount; }
+        else if (t.width!=aw||t.height!=ah||t.sampleCount!=asc) { logf_throttled("rtv size/sample mismatch skipped",eff.rtv[i]) /*935*/; continue; }
         /*1075 att alias removed, pd.colorAttachments[i] direct*/
         if (ac4_metal_attalias1075_known(1)) st504.attalias1075_nocopy++; else st504.attalias1075_miss++;
         pd.colorAttachments[i].texture = t; pd.colorAttachments[i].storeAction = MTLStoreActionStore; any = true;
@@ -4642,13 +4643,13 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         /*1092 abs925 alias removed, MSAA byte expression direct*/
         if (ac4_metal_abs925alias1092_known(1)) st504.abs925alias1092_nocopy++; else st504.abs925alias1092_miss++;
         if (ac4_metal_attachmsaa925_bytes(1,1)) st504.attachmsaa925_nocopy++; else st504.attachmsaa925_miss++;
-        st504.attach_store_bytes += ac4_metal_attachmsaa925_bytes(ab913, tsc450); /* round4/0.97 925 */
+        st504.attach_store_bytes += ac4_metal_attachmsaa925_bytes(ab913, t.sampleCount); /* round4/0.97 925 */
         /* Phase93: Load+Store volume estimate (clear = store
          * only, adjusted below via clear hit). */
         /*1014 abs961 alias removed, abs925*2 direct*/
         if (ac4_metal_absalias1014_known(1)) st504.absalias1014_nocopy++; else st504.absalias1014_miss++;
-        if (ac4_metal_attachbytes961_known(ac4_metal_attachmsaa925_bytes(ab913, tsc450)!=0?1:0)) st504.attachbytes961_nocopy++; else st504.attachbytes961_miss++;
-        st504.attach_bytes += ac4_metal_attachmsaa925_bytes(ab913, tsc450) * 2; /*913 925 961 1014*/
+        if (ac4_metal_attachbytes961_known(ac4_metal_attachmsaa925_bytes(ab913, t.sampleCount)!=0?1:0)) st504.attachbytes961_nocopy++; else st504.attachbytes961_miss++;
+        st504.attach_bytes += ac4_metal_attachmsaa925_bytes(ab913, t.sampleCount) * 2; /*913 925 961 1014*/
         uint64_t clr_key448; /* phase448 slot key */
         if (c.rt_res_h[i] == eff.rtv[i]) { /*935 981*/
             /*1090 color rr448 alias removed, c.rt_res[i].get() direct*/
@@ -4712,9 +4713,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         { /* 1.00 learned store DontCare (never swapchain/MSAA) */
           /*1010 sb alias removed, ab913 direct*/
           if (ac4_metal_sbalias1010_known(1)) st504.sbalias1010_nocopy++; else st504.sbalias1010_miss++;
-          /*1037 csingle937 alias removed, tsc450==1 direct*/
+          /*1037 csingle937 alias removed, t.sampleCount==1 direct*/
           if (ac4_metal_csinglealias1037_known(1)) st504.csinglealias1037_nocopy++; else st504.csinglealias1037_miss++;
-          if (ac4_metal_csingle937_known((tsc450 == 1)?1:0)) st504.csingle937_nocopy++; else st504.csingle937_miss++;
+          if (ac4_metal_csingle937_known((t.sampleCount == 1)?1:0)) st504.csingle937_nocopy++; else st504.csingle937_miss++;
           /*1068 elig alias removed, eligibility direct*/
           if (ac4_metal_eligalias1068_known(1)) st504.eligalias1068_nocopy++; else st504.eligalias1068_miss++;
           /*1038 loadla930 alias removed, attached_la[i]==MTLLoadActionLoad direct*/
@@ -4722,7 +4723,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           if (ac4_metal_loadla930_known((attached_la[i] == MTLLoadActionLoad)?1:0)) st504.loadla930_nocopy++; else st504.loadla930_miss++;
           if (ac4_metal_storela921_known((attached_la[i] == MTLLoadActionLoad)?1:0)) st504.storela921_nocopy++; else st504.storela921_miss++; /*921*/
           if (store_dc_attach(t, 0,
-                  attached_la[i] == MTLLoadActionLoad, ab913, (!eff.fallback && !(eff.rtv[i] == g561.swapchain_h) && (tsc450 == 1)))) { /*930 1038*/
+                  attached_la[i] == MTLLoadActionLoad, ab913, (!eff.fallback && !(eff.rtv[i] == g561.swapchain_h) && (t.sampleCount == 1)))) { /*930 1038*/
               pd.colorAttachments[i].storeAction = MTLStoreActionDontCare;
               st504.attach_store_bytes -= ab913; /*1010*/
               st504.attach_bytes -= ab913; /*1010*/
