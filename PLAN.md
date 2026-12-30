@@ -4937,3 +4937,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1274 local: Nonblit-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside non-blit presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p32 82/82. Every pass kept.
 
 - Phase1275 local: Census 2p32 split, keep passes, NO IPA. Logging only: census part2p32 82 split into part2p32 42/42 + part2p33 42/42, identical counters/order plus census2p32split1275 pair in part2p33; no behaviour change, 910/911/229 guarded. Counters in census part2p33 42/42. Every pass kept.
+
+- Phase1276 local: Blit-prevoutcome composition diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: previous-outcome blit/torn/hold/other/nowrite/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p33 54/54. Every pass kept.
