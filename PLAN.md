@@ -5659,3 +5659,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1634 local: Nodrawable-bothle diagnostic logging, NO IPA. Logging only inside nodrawable presents: current-frame swap passes/clears/loads/DontCare less-or-equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-le state; no behaviour change, 910/911/229 guarded. Counters in census part2p116 58/58. Every pass kept.
 
 - Phase1635 local: Fmtmismatch-bothle diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: current-frame swap passes/clears/loads/DontCare less-or-equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-le state; no behaviour change, 910/911/229 guarded. Counters in census part2p116 70/70. Every pass kept.
+
+- Phase1636 local: Notex-bothle diagnostic logging, NO IPA. Logging only inside notex presents: current-frame swap passes/clears/loads/DontCare less-or-equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-le state; no behaviour change, 910/911/229 guarded. Counters in census part2p116 82/82. Every pass kept.
