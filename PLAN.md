@@ -4021,3 +4021,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 880 local (2026-12-30) - HARDER blend assign, NO IPA
 - blend-state cache store used insert_or_assign per blend state (operator[] assignment stores the identical blend state under the identical hash key, identical blend verdicts/order) -> via header verdict. Identical verdicts/order, counter blendassignhot census part2p fmt/args exact (82), part2o 76. No pass removed/merged/skipped, phase229/368-879 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase880_local.md.
+
+## Phase 881 local (2026-12-30) - HARDER command list assign, NO IPA
+- command-list store used insert_or_assign at both finish sites (operator[] assignment stores the identical shared command vector under the identical list key, identical list verdicts/order) -> via header verdict. Identical verdicts/order, counter listassignhot census part2p fmt/args exact (84), part2o 76. No pass removed/merged/skipped, phase229/368-880 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase881_local.md.

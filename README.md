@@ -2677,3 +2677,6 @@ HARDER batch, NO IPA: pending map assign, counter pendmapassignhot census. No pa
 
 ## Phase 880 local status (2026-12-30)
 HARDER batch, NO IPA: blend assign, counter blendassignhot census. No pass removed/merged/skipped, phase229/368-879 guarded, host PASS, storage ~93.84GB/100GB, phone unproven. See build/boot/phase880_local.md.
+
+## Phase 881 local status (2026-12-30)
+HARDER batch, NO IPA: command list assign, counter listassignhot census. No pass removed/merged/skipped, phase229/368-880 guarded, host PASS, storage ~93.84GB/100GB, phone unproven. See build/boot/phase881_local.md.

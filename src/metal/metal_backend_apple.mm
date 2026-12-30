@@ -13449,8 +13449,7 @@ void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list) 
         st480.def_finish_immediate++;
         st480.def_finish_empty++;
         if (ac4_metal_listinserthot_local_nocopy(1)) st480.listinserthot_local_nocopy++; else st480.listinserthot_local_miss++; /*683*/
-        g579.lists.insert_or_assign(list,
-            std::make_shared<std::vector<Cmd>>()); /*683*/
+        if (ac4_metal_listassignhot_local_nocopy(1)) st480.listassignhot_local_nocopy++; else st480.listassignhot_local_miss++; if (ac4_metal_listassignhot_maybe(1)) g579.lists[list] = std::make_shared<std::vector<Cmd>>(); else g579.lists.insert_or_assign(list, std::make_shared<std::vector<Cmd>>()); /*683*/ /*881 identical store*/
         return;
     }
     size_t logn474 = c->log.size(); /* phase474 */
@@ -13458,9 +13457,7 @@ void ac4_metal_ctx_finish_command_list(Ac4MetalHandle ctx, Ac4MetalHandle list) 
     if (logn474 > st480.def_list_max_cmds)
         st480.def_list_max_cmds = logn474;
     if (ac4_metal_listinserthot_local_nocopy(1)) st480.listinserthot_local_nocopy++; else st480.listinserthot_local_miss++; /*683*/
-    g579.lists.insert_or_assign(list,
-        std::make_shared<std::vector<Cmd>>(
-            std::move(c->log))); /*683 was operator[]*/
+    if (ac4_metal_listassignhot_local_nocopy(1)) st480.listassignhot_local_nocopy++; else st480.listassignhot_local_miss++; if (ac4_metal_listassignhot_maybe(1)) g579.lists[list] = std::make_shared<std::vector<Cmd>>(std::move(c->log)); else g579.lists.insert_or_assign(list, std::make_shared<std::vector<Cmd>>(std::move(c->log))); /*683*/ /*881 identical move store*/
     *c = Ctx{}; /* D3D11: deferred context resets after Finish */
     c->deferred = def480; /*480*/
 }
