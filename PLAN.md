@@ -4941,3 +4941,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1276 local: Blit-prevoutcome composition diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: previous-outcome blit/torn/hold/other/nowrite/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p33 54/54. Every pass kept.
 
 - Phase1277 local: Faulthold-prevoutcome composition diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: previous-outcome blit/torn/hold/other/nowrite/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p33 66/66. Every pass kept.
+
+- Phase1278 local: Tornskip-prevoutcome composition diagnostic logging, keep passes, NO IPA. Logging only inside tornskip presents: previous-outcome blit/torn/hold/other/nowrite/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p33 78/78. Every pass kept.

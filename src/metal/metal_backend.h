@@ -4311,6 +4311,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t fholdprev1277pnw_a, fholdprev1277pnw_b;
                                                               /* fholdprev1277pcap_a */
                                                               uint64_t fholdprev1277pcap_a, fholdprev1277pcap_b;
+                                                              /* tornprev1278pb_a */
+                                                              uint64_t tornprev1278pb_a, tornprev1278pb_b;
+                                                              /* tornprev1278pt_a */
+                                                              uint64_t tornprev1278pt_a, tornprev1278pt_b;
+                                                              /* tornprev1278ph_a */
+                                                              uint64_t tornprev1278ph_a, tornprev1278ph_b;
+                                                              /* tornprev1278po_a */
+                                                              uint64_t tornprev1278po_a, tornprev1278po_b;
+                                                              /* tornprev1278pnw_a */
+                                                              uint64_t tornprev1278pnw_a, tornprev1278pnw_b;
+                                                              /* tornprev1278pcap_a */
+                                                              uint64_t tornprev1278pcap_a, tornprev1278pcap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12460,6 +12472,8 @@ static inline int ac4_metal_census2p32split1275_known(int v){ return v==0||v==1;
 static inline int ac4_metal_blitprev1276_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fholdprev1277: Faulthold-prevoutcome composition diagnostic logging class, logging only */
 static inline int ac4_metal_fholdprev1277_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* tornprev1278: Tornskip-prevoutcome composition diagnostic logging class, logging only */
+static inline int ac4_metal_tornprev1278_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */
