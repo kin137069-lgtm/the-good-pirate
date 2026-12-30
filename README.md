@@ -4013,3 +4013,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1483 local: Blit-curmix diagnostic logging, NO IPA. Logging only inside blit presents: current-frame swap passes>1, clears>1, loads>1, DontCare passes, commit-state 2 and commit-state 0 splits, naming stale-swap presents by current-frame rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p81 68/68. Every pass kept.
 
 - Phase1484 local: Faulthold-curmix diagnostic logging, NO IPA. Logging only inside faulthold presents: current-frame swap passes>1, clears>1, loads>1, DontCare passes, commit-state 2 and commit-state 0 splits, naming stale-swap presents by current-frame rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p81 80/80. Every pass kept.
+
+- Phase1485 local: Census 2p81 split before 91 diagnostic logging, NO IPA. Logging only census part2p81 split: 80 split into part2p81 40/40 + part2p82 42/42, identical counters/order plus census2p81split1485 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p81 40/40 + part2p82 42/42. Every pass kept.
