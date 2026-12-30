@@ -2731,3 +2731,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 898 local (2026-12-30) - HARDER wg depth words resize skip, NO IPA
 - whole-game depth words resized unconditionally (same-size resize skipped, identical words contents/order) -> via header verdict. Identical verdicts/order, counter wgdepthwordsresizehot census part2p fmt/args exact (118), part2o 76. No pass removed/merged/skipped, phase229/368-897 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.85GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase898_local.md.
+
+## Phase 899 local (2026-12-30) - HARDER wg sampler words resize skip, NO IPA
+- whole-game sampler words resized unconditionally (same-size resize skipped, identical words contents/order) -> via header verdict. Identical verdicts/order, counter wgsamplerwordsresizehot census part2p fmt/args exact (120), part2o 76. No pass removed/merged/skipped, phase229/368-898 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.85GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase899_local.md.
