@@ -4461,6 +4461,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nwholdfault1292taint_a, nwholdfault1292taint_b;
                                                               /* nwholdfault1292cap_a */
                                                               uint64_t nwholdfault1292cap_a, nwholdfault1292cap_b;
+                                                              /* census2p36split1293_nocopy */
+                                                              uint64_t census2p36split1293_nocopy, census2p36split1293_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12640,6 +12642,8 @@ static inline int ac4_metal_fholdfault1290_class(int ev,int skip,int hold){ if(!
 static inline int ac4_metal_tornfault1291_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* nwholdfault1292: Nowritehold-faultage composition diagnostic logging class, logging only */
 static inline int ac4_metal_nwholdfault1292_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* census2p36split1293: census split known, logging only */
+static inline int ac4_metal_census2p36split1293_known(int v){ return v==0||v==1; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */
