@@ -7054,18 +7054,18 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
             sample_count = (uint32_t)eff_in.tex[i].sampleCount;
     }
     if (eff_in.dsv) {
-        id<MTLTexture> t = eff_in.ds_tex; /* phase364 */
+        /*1189 alias removed, expression direct*/ if (ac4_metal_pipedepthtexalias1189_known(1)) st505.pipedepthtexalias1189_nocopy++; else st505.pipedepthtexalias1189_miss++;
         /*1185 alias removed, expression direct*/ if (ac4_metal_pipedfmtalias1185_known(1)) st505.pipedfmtalias1185_nocopy++; else st505.pipedfmtalias1185_miss++;
-        if (ac4_metal_key_prop_local_nocopy(t != nil))
+        if (ac4_metal_key_prop_local_nocopy(eff_in.ds_tex != nil))
             st505.key_prop_local_nocopy++;
         else st505.key_prop_local_miss++;
-        if (t && is_depth_fmt((uint32_t)t.pixelFormat) &&
-            (!aw || (t.width == aw && t.height == ah))) {
+        if (eff_in.ds_tex && is_depth_fmt((uint32_t)eff_in.ds_tex.pixelFormat) &&
+            (!aw || (eff_in.ds_tex.width == aw && eff_in.ds_tex.height == ah))) {
             /*1183 alias removed, expression direct*/ if (ac4_metal_pipedtscalias1183_known(1)) st505.pipedtscalias1183_nocopy++; else st505.pipedtscalias1183_miss++;
-            if (!aw || t.sampleCount == asc) {
-                key.ds_format = (uint32_t)t.pixelFormat;
-                if (t.sampleCount > sample_count)
-                    sample_count = (uint32_t)t.sampleCount;
+            if (!aw || eff_in.ds_tex.sampleCount == asc) {
+                key.ds_format = (uint32_t)eff_in.ds_tex.pixelFormat;
+                if (eff_in.ds_tex.sampleCount > sample_count)
+                    sample_count = (uint32_t)eff_in.ds_tex.sampleCount;
             }
         }
     }
