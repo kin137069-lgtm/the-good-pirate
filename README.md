@@ -2909,3 +2909,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 957 local (2026-12-30) - stencil clear verdict once, NO IPA
 - Attachment sink: hasclr936 && stencilflag953 evaluated for stencil-clear use then negated for DontCare eligibility per depth pass; computed once (stclear957) exact, identical stencil clear/DontCare actions, swap910/911 untouched, every pass kept. Counter stclear957 census part2p4 72/72. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 958 local (2026-12-30) - depth clear verdict once, NO IPA
+- Attachment sink: hasclr936 && depthflag952 evaluated for depth-used then negated for depth DontCare eligibility per depth pass; computed once (depthclear958) exact, identical depth clear/DontCare actions, phase229/356 guarded, swap910/911 untouched, every pass kept. Counter depthclear958 census part2p4 74/74. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

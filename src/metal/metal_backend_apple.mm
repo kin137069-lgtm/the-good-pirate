@@ -4753,9 +4753,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             bool depth_load922 = false; /*922 known*/
             bool depthflag952 = (cflags931 & 1) != 0; /*952 once*/
             if (ac4_metal_depthflag952_known(depthflag952?1:0)) st504.depthflag952_nocopy++; else st504.depthflag952_miss++;
-            bool depth_clear = hasclr936 && depthflag952; /*936 952*/
-            if (depth_clear) g561.pass_depth_used = true;
-            if (!depth_clear && single932 && /*932*/
+            bool depthclear958 = hasclr936 && depthflag952; /*936 952 958 once*/
+            if (ac4_metal_depthclear958_known(depthclear958?1:0)) st504.depthclear958_nocopy++; else st504.depthclear958_miss++;
+            if (depthclear958) g561.pass_depth_used = true;
+            if (!depthclear958 && single932 && /*932 958*/
                 dc_depth448) { /* phase448 */
                 pddc539 = true;
                 uint64_t sb = db914; /*914*/
