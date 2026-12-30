@@ -6019,7 +6019,7 @@ AC4Log(@"AC4CENSUS92 part=2p105/9 retrybothlt1580pdPd=%llu/%llu census2p103split
                (unsigned long long)st.census2p104split1585_miss,
                (unsigned long long)st.nonblitbothlt1586plt_a,
                (unsigned long long)st.nonblitbothlt1586plt_b);
-AC4Log(@"AC4CENSUS92 part=2p106/9 nonblitbothlt1586cltClt=%llu/%llu nonblitbothlt1586lltLlt=%llu/%llu nonblitbothlt1586dcltDclt=%llu/%llu nonblitbothlt1586capCap=%llu/%llu nonblitbothlt1586pdPd=%llu/%llu blitbotheq1587peqPeq=%llu/%llu blitbotheq1587ceqCeq=%llu/%llu blitbotheq1587leqLeq=%llu/%llu blitbotheq1587dceqDceq=%llu/%llu blitbotheq1587capCap=%llu/%llu blitbotheq1587pdPd=%llu/%llu fholdbotheq1588peqPeq=%llu/%llu fholdbotheq1588ceqCeq=%llu/%llu fholdbotheq1588leqLeq=%llu/%llu fholdbotheq1588dceqDceq=%llu/%llu fholdbotheq1588capCap=%llu/%llu fholdbotheq1588pdPd=%llu/%llu tornbotheq1589peqPeq=%llu/%llu tornbotheq1589ceqCeq=%llu/%llu tornbotheq1589leqLeq=%llu/%llu tornbotheq1589dceqDceq=%llu/%llu tornbotheq1589capCap=%llu/%llu tornbotheq1589pdPd=%llu/%llu census2p105split1590nc%llu/%llu nwholdbotheq1591peqPeq=%llu/%llu nwholdbotheq1591ceqCeq=%llu/%llu nwholdbotheq1591leqLeq=%llu/%llu nwholdbotheq1591dceqDceq=%llu/%llu nwholdbotheq1591capCap=%llu/%llu nwholdbotheq1591pdPd=%llu/%llu noencbotheq1592peqPeq=%llu/%llu noencbotheq1592ceqCeq=%llu/%llu noencbotheq1592leqLeq=%llu/%llu noencbotheq1592dceqDceq=%llu/%llu noencbotheq1592capCap=%llu/%llu noencbotheq1592pdPd=%llu/%llu retrybotheq1593peqPeq=%llu/%llu retrybotheq1593ceqCeq=%llu/%llu retrybotheq1593leqLeq=%llu/%llu retrybotheq1593dceqDceq=%llu/%llu retrybotheq1593capCap=%llu/%llu retrybotheq1593pdPd=%llu/%llu",
+AC4Log(@"AC4CENSUS92 part=2p106/9 nonblitbothlt1586cltClt=%llu/%llu nonblitbothlt1586lltLlt=%llu/%llu nonblitbothlt1586dcltDclt=%llu/%llu nonblitbothlt1586capCap=%llu/%llu nonblitbothlt1586pdPd=%llu/%llu blitbotheq1587peqPeq=%llu/%llu blitbotheq1587ceqCeq=%llu/%llu blitbotheq1587leqLeq=%llu/%llu blitbotheq1587dceqDceq=%llu/%llu blitbotheq1587capCap=%llu/%llu blitbotheq1587pdPd=%llu/%llu fholdbotheq1588peqPeq=%llu/%llu fholdbotheq1588ceqCeq=%llu/%llu fholdbotheq1588leqLeq=%llu/%llu fholdbotheq1588dceqDceq=%llu/%llu fholdbotheq1588capCap=%llu/%llu fholdbotheq1588pdPd=%llu/%llu tornbotheq1589peqPeq=%llu/%llu tornbotheq1589ceqCeq=%llu/%llu tornbotheq1589leqLeq=%llu/%llu tornbotheq1589dceqDceq=%llu/%llu",
                (unsigned long long)st.nonblitbothlt1586clt_a,
                (unsigned long long)st.nonblitbothlt1586clt_b,
                (unsigned long long)st.nonblitbothlt1586llt_a,
@@ -6061,7 +6061,8 @@ AC4Log(@"AC4CENSUS92 part=2p106/9 nonblitbothlt1586cltClt=%llu/%llu nonblitbothl
                (unsigned long long)st.tornbotheq1589leq_a,
                (unsigned long long)st.tornbotheq1589leq_b,
                (unsigned long long)st.tornbotheq1589dceq_a,
-               (unsigned long long)st.tornbotheq1589dceq_b,
+               (unsigned long long)st.tornbotheq1589dceq_b);
+AC4Log(@"AC4CENSUS92 part=2p107/9 tornbotheq1589capCap=%llu/%llu tornbotheq1589pdPd=%llu/%llu census2p105split1590nc%llu/%llu nwholdbotheq1591peqPeq=%llu/%llu nwholdbotheq1591ceqCeq=%llu/%llu nwholdbotheq1591leqLeq=%llu/%llu nwholdbotheq1591dceqDceq=%llu/%llu nwholdbotheq1591capCap=%llu/%llu nwholdbotheq1591pdPd=%llu/%llu noencbotheq1592peqPeq=%llu/%llu noencbotheq1592ceqCeq=%llu/%llu noencbotheq1592leqLeq=%llu/%llu noencbotheq1592dceqDceq=%llu/%llu noencbotheq1592capCap=%llu/%llu noencbotheq1592pdPd=%llu/%llu retrybotheq1593peqPeq=%llu/%llu retrybotheq1593ceqCeq=%llu/%llu retrybotheq1593leqLeq=%llu/%llu retrybotheq1593dceqDceq=%llu/%llu retrybotheq1593capCap=%llu/%llu retrybotheq1593pdPd=%llu/%llu census2p106split1594nc%llu/%llu",
                (unsigned long long)st.tornbotheq1589cap_a,
                (unsigned long long)st.tornbotheq1589cap_b,
                (unsigned long long)st.tornbotheq1589pd_a,
@@ -6103,4 +6104,6 @@ AC4Log(@"AC4CENSUS92 part=2p106/9 nonblitbothlt1586cltClt=%llu/%llu nonblitbothl
                (unsigned long long)st.retrybotheq1593cap_a,
                (unsigned long long)st.retrybotheq1593cap_b,
                (unsigned long long)st.retrybotheq1593pd_a,
-               (unsigned long long)st.retrybotheq1593pd_b);
+               (unsigned long long)st.retrybotheq1593pd_b,
+               (unsigned long long)st.census2p106split1594_nocopy,
+               (unsigned long long)st.census2p106split1594_miss);
