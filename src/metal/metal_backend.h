@@ -3647,6 +3647,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t seq1209nwprevnw_a, seq1209nwprevnw_b;
                                                               /* seq1209capprevcap_a */
                                                               uint64_t seq1209capprevcap_a, seq1209capprevcap_b;
+                                                              /* census2p17split1210_nocopy */
+                                                              uint64_t census2p17split1210_nocopy, census2p17split1210_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11742,6 +11744,8 @@ static inline int ac4_metal_pre1207_class(int nw,uint64_t prev_passes,uint64_t p
 static inline int ac4_metal_epi1208_class(int cap,uint64_t age){ if(!cap) return 0; return age<=2?1:2; }
 /* seq1209: outcome-sequence class, logging only */
 static inline int ac4_metal_seq1209_class(int nw,int prev_nw){ if(!nw) return 0; return prev_nw?1:2; }
+/* census2p17split1210 */
+static inline int ac4_metal_census2p17split1210_known(int v){ return v==0||v==1; }
 /* fol1205: following-frame class, logging only */
 static inline int ac4_metal_fol1205_class(int after,uint64_t passes,uint64_t clears){ if(after<=0) return 0; if(!passes) return 1; return clears?2:3; }
 /* cap1204: tainted-present class, logging only */
