@@ -4805,7 +4805,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
              * depth clear vetoes (it writes depth). Pass
              * itself is kept exactly; only attachment
              * traffic is cut. */
-            auto cl = cl448; /* phase448 single find */
+            /*1005 cl alias removed, cl448 direct*/
+            if (ac4_metal_clalias1005_known(1)) st504.clalias1005_nocopy++; else st504.clalias1005_miss++;
             bool depth_load922 = false; /*922 known*/
             bool depthdc997 = false; /*997 mirror*/
             if (ac4_metal_depthdc997_known(0)) st504.depthdc997_nocopy++; else st504.depthdc997_miss++;
@@ -4828,7 +4829,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     std::min(st504.attach_store_bytes, sb);
             }
             if (hasclr936) { /*936*/
-                auto &dcl983 = cl->second; /*983 base once*/
+                auto &dcl983 = cl448->second; /*1005*/ /*983 base once*/
                 if (ac4_metal_dclrarr983_known(1)) st504.dclrarr983_nocopy++; else st504.dclrarr983_miss++;
                 /* Round2: respect D3D11_CLEAR_DEPTH=1/STENCIL=2;
                  * depth-only clear must not clear stencil. */
@@ -4852,7 +4853,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     sa456.loadAction = MTLLoadActionClear;
                     sa456.clearStencil = (uint32_t)dcl983[1]; /*983*/
                 }
-                cld539.erase(cl); g561.clear_gen++;
+                cld539.erase(cl448); /*1005*/ g561.clear_gen++;
             } else if (depthdc997) { /*997 phase356*/
                 da456.loadAction =
                     MTLLoadActionDontCare;
