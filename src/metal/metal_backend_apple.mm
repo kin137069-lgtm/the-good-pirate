@@ -14740,8 +14740,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
           wt.mips = mips; wt.slices = slices; wt.fmt = fmt;
           wt.bytes = kept; wt.lru = std::prev(wg_lru496.end());
           if (ac4_metal_statemvhot_local_nocopy(1)) st524.statemvhot_local_nocopy++; else st524.statemvhot_local_miss++;
-          wg_cache496.insert_or_assign(fnv478,
-                                       std::move(wt)); /*592*/
+          if (ac4_metal_wgcacheassignhot_local_nocopy(1)) st524.wgcacheassignhot_local_nocopy++; else st524.wgcacheassignhot_local_miss++; if (ac4_metal_wgcacheassignhot_maybe(1)) wg_cache496[fnv478] = std::move(wt); else wg_cache496.insert_or_assign(fnv478, std::move(wt)); /*592*/ /*867 identical move store*/
           wg_bytes496 += kept;
           size_t wg_lru_n496 = wg_lru496.size();
           while (wg_bytes496 > cap && wg_lru_n496 > 1) {
