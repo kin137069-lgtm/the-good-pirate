@@ -3607,3 +3607,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1281 local: Noenc-prevoutcome composition diagnostic logging, keep passes, NO IPA. Logging only inside noenc presents: previous-outcome blit/torn/hold/other/nowrite/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p34 60/60. Every pass kept.
 
 - Phase1282 local: Retry-prevoutcome composition diagnostic logging, keep passes, NO IPA. Logging only inside retry presents: previous-outcome blit/torn/hold/other/nowrite/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p34 72/72. Every pass kept.
+
+- Phase1283 local: Nodrawable-prevoutcome composition diagnostic logging, keep passes, NO IPA. Logging only inside nodrawable presents: previous-outcome blit/torn/hold/other/nowrite/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p34 84/84. Every pass kept.

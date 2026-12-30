@@ -4361,6 +4361,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t retryprev1282pnw_a, retryprev1282pnw_b;
                                                               /* retryprev1282pcap_a */
                                                               uint64_t retryprev1282pcap_a, retryprev1282pcap_b;
+                                                              /* nodrawprev1283pb_a */
+                                                              uint64_t nodrawprev1283pb_a, nodrawprev1283pb_b;
+                                                              /* nodrawprev1283pt_a */
+                                                              uint64_t nodrawprev1283pt_a, nodrawprev1283pt_b;
+                                                              /* nodrawprev1283ph_a */
+                                                              uint64_t nodrawprev1283ph_a, nodrawprev1283ph_b;
+                                                              /* nodrawprev1283po_a */
+                                                              uint64_t nodrawprev1283po_a, nodrawprev1283po_b;
+                                                              /* nodrawprev1283pnw_a */
+                                                              uint64_t nodrawprev1283pnw_a, nodrawprev1283pnw_b;
+                                                              /* nodrawprev1283pcap_a */
+                                                              uint64_t nodrawprev1283pcap_a, nodrawprev1283pcap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12520,6 +12532,8 @@ static inline int ac4_metal_census2p33split1280_known(int v){ return v==0||v==1;
 static inline int ac4_metal_noencprev1281_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* retryprev1282: Retry-prevoutcome composition diagnostic logging class, logging only */
 static inline int ac4_metal_retryprev1282_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* nodrawprev1283: Nodrawable-prevoutcome composition diagnostic logging class, logging only */
+static inline int ac4_metal_nodrawprev1283_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */
