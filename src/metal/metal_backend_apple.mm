@@ -4639,8 +4639,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         bool isswap929 = rtv935 == g561.swapchain_h; /*935*/ /*929 once*/
         if (ac4_metal_swap929_known(isswap929?1:0)) st504.swap929_nocopy++; else st504.swap929_miss++;
         { /*916 swap415 census folded, identical counts*/
+          id<MTLTexture> swtex982 = g561.swap_tex_cached; /*982 once*/
+          if (ac4_metal_swaptex982_known(swtex982!=nil?1:0)) st504.swaptex982_nocopy++; else st504.swaptex982_miss++;
           if (ac4_metal_swapfold916_is_swap(isswap929,
-                  g561.swap_tex_cached && t == g561.swap_tex_cached)) {
+                  swtex982 && t == swtex982)) {
               if (ac4_metal_swapfold916_local_nocopy(1)) st504.swapfold916_nocopy++; else st504.swapfold916_miss++;
               g561.swap415_frame_passes++;
               MTLLoadAction la923 = attached_la[i]; /*923 once*/

@@ -4325,3 +4325,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 981 local (2026-12-30) - rt res bases once, NO IPA
 - Attachment sink: color loop re-indexed c.rt_res_h/c.rt_res per slot/pass and depth slot [8] (~111 passes/worst CB); bases read once (rth981/rtr981) exact, identical clear keys/verdicts/order, phase229 and swap910/911 untouched, every pass kept. Counter rtres981 census part2p5 78/78. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 982 local (2026-12-30) - swap tex cached once, NO IPA
+- Attachment sink: swap415 census read g561.swap_tex_cached twice per swap attachment/pass; read once (swtex982) exact, identical swap415/swap910 counts/order, phase229 and swap910/911 untouched, every pass kept. Counter swaptex982 census part2p5 80/80. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

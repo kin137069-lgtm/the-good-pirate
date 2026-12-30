@@ -3127,6 +3127,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t dcsets980_nocopy, dcsets980_miss;
                                                               /* phase981: rt res bases once */
                                                               uint64_t rtres981_nocopy, rtres981_miss;
+                                                              /* phase982: swap tex cached once */
+                                                              uint64_t swaptex982_nocopy, swaptex982_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10787,6 +10789,8 @@ static inline int ac4_metal_dcvpsc979_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_dcsets980_known(int v){ return v==0||v==1; }
 /* phase981 HARDER rtres981 */
 static inline int ac4_metal_rtres981_known(int v){ return v==0||v==1; }
+/* phase982 HARDER swaptex982 */
+static inline int ac4_metal_swaptex982_known(int v){ return v==0||v==1; }
 /* phase975 HARDER passany975 */
 static inline int ac4_metal_passany975_known(int v){ return v==0||v==1; }
 /* phase974 HARDER dcgen974 */
