@@ -2891,3 +2891,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 951 local (2026-12-30) - depth dc bytes twice once, NO IPA
 - Attachment sink: depth DontCare sb*2 byte product evaluated twice per depth-dc pass; computed once (sb951) exact, identical depth_dc/attach byte counters and DontCare verdicts, phase229/356 and swap910/911 untouched, every pass kept. Counter depthdcbytes951 census part2p4 60/60. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 952 local (2026-12-30) - depth clear flag once, NO IPA
+- Attachment sink: cflags931 & 1 depth-clear flag evaluated for depth_clear and again inside the pending-clear branch per depth pass; computed once (depthflag952) exact, identical clear/DontCare actions, phase229/356 and swap910/911 untouched, every pass kept. Counter depthflag952 census part2p4 62/62. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

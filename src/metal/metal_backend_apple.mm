@@ -4747,8 +4747,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
              * traffic is cut. */
             auto cl = cl448; /* phase448 single find */
             bool depth_load922 = false; /*922 known*/
-            bool depth_clear = hasclr936 && /*936*/
-                (cflags931 & 1); /*931 known*/
+            bool depthflag952 = (cflags931 & 1) != 0; /*952 once*/
+            if (ac4_metal_depthflag952_known(depthflag952?1:0)) st504.depthflag952_nocopy++; else st504.depthflag952_miss++;
+            bool depth_clear = hasclr936 && depthflag952; /*936 952*/
             if (depth_clear) g561.pass_depth_used = true;
             if (!depth_clear && single932 && /*932*/
                 dc_depth448) { /* phase448 */
@@ -4767,7 +4768,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 /* Round2: respect D3D11_CLEAR_DEPTH=1/STENCIL=2;
                  * depth-only clear must not clear stencil. */
                 uint32_t cflags = cflags931; /*931 known*/
-                if (cflags & 1) {
+                if (depthflag952) { /*952 known*/
                     any_clear = true; /* round13 */
                     da456.loadAction = MTLLoadActionClear;
                     da456.clearDepth = cl->second[0];
