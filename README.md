@@ -3659,3 +3659,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1307 local: Noenc-holdsbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside noenc presents: swap910 holds buckets 0/1/2/>=3 plus taint/cap splits, naming whether held/cap frames cluster by outstanding holds; no behaviour change, 910/911/229 guarded. Counters in census part2p40 60/60. Every pass kept.
 
 - Phase1308 local: Retry-holdsbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside retry presents: swap910 holds buckets 0/1/2/>=3 plus taint/cap splits, naming whether held/cap frames cluster by outstanding holds; no behaviour change, 910/911/229 guarded. Counters in census part2p40 72/72. Every pass kept.
+
+- Phase1309 local: Nodrawable-holdsbucket diagnostic logging, keep passes, NO IPA. Logging only inside nodrawable presents: swap910 holds buckets 0/1/2/>=3 plus taint/cap splits, naming whether held/cap frames cluster by outstanding holds; no behaviour change, 910/911/229 guarded. Counters in census part2p40 84/84. Every pass kept.
