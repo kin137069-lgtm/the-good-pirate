@@ -4584,6 +4584,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_clrend986_known(1)) st504.clrend986_nocopy++; else st504.clrend986_miss++;
     id<MTLTexture> swtex991 = g561.swap_tex_cached; /*991 hoist once*/
     if (ac4_metal_swtex991_known(swtex991!=nil?1:0)) st504.swtex991_nocopy++; else st504.swtex991_miss++;
+    bool cld_empty992 = cld539.empty(); /*992 hoist, color loop never touches clear_dsv*/
+    if (ac4_metal_cldempty992_known(cld_empty992?1:0)) st504.cldempty992_nocopy++; else st504.cldempty992_miss++;
     bool clr_empty990 = clr539.empty(); /*990 once, loop only erases*/
     if (ac4_metal_clrempty990_known(clr_empty990?1:0)) st504.clrempty990_nocopy++; else st504.clrempty990_miss++;
     for (uint32_t i = 0; i < rtvlim945; i++) { /*933 945*/
@@ -4738,7 +4740,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                  * as nocopy only on slot path */ }
             if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cld_end988 = cld539.end(); /*988 end once*/
             if (ac4_metal_cldend988_known(1)) st504.cldend988_nocopy++; else st504.cldend988_miss++;
-            auto cl448 = ac4_metal_clear_find_maybe(cld539.empty() ? 1 : 0) ? cld539.find(dsv_key448) : cld_end988; /*700 988*/
+            auto cl448 = ac4_metal_clear_find_maybe(cld_empty992 ? 1 : 0) ? cld539.find(dsv_key448) : cld_end988; /*700 988 992*/
             bool hasclr936 = cl448 != cld_end988; /*936 988 once*/
             if (ac4_metal_hasclr936_known(hasclr936?1:0)) st504.hasclr936_nocopy++; else st504.hasclr936_miss++;
             uint32_t cflags931 = hasclr936 ? (uint32_t)cl448->second[2] : 0; /*931 936*/

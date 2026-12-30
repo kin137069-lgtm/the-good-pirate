@@ -4355,3 +4355,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 991 local (2026-12-30) - swap tex cached hoist, NO IPA
 - Attachment sink: swap415 census re-read g561.swap_tex_cached per color slot/pass (~111 passes/worst CB); read once before loop (swtex991, unchanged in loop) exact, identical swap415/swap910 counts/order, phase229 and swap910/911 untouched, every pass kept. Counter swtex991 census part2p6 52/52. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 992 local (2026-12-30) - depth clear empty hoist, NO IPA
+- Attachment sink: depth clear lookup re-read cld539.empty() per pass (~111 passes/worst CB); verdict read once before color loop (cld_empty992, color loop/store_dc never touch clear_dsv) exact, identical clear keys/actions/order, phase229 and swap910/911 untouched, every pass kept. Counter cldempty992 census part2p6 54/54. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
