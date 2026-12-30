@@ -4379,3 +4379,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 999 local (2026-12-30) - depth tex presence once, NO IPA
 - Attachment sink: depth texture presence t re-tested for format/width/height/sampleCount per pass (~111 passes/worst CB); verdict read once (hast999) exact, identical descriptor/attachments/order, phase229 and swap910/911 untouched, every pass kept. Counter hast999 census part2p6 68/68. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 1000 local (2026-12-30) - depth attach local verdict reuse, NO IPA
+- Attachment sink: depth attach-local census re-tested t!=nil per pass although hast999 already holds the exact verdict (~111 passes/worst CB); verdict reused exact, identical descriptor/attachments/order, phase229 and swap910/911 untouched, every pass kept. Counter dattachlocal1000 census part2p6 70/70. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

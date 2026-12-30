@@ -4702,7 +4702,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                    th450 = hast999 ? t.height : 0,
                    tsc450 = hast999 ? t.sampleCount : 0;
         uint32_t bpp450 = bpp_for_mtl(fmt450);
-        if (ac4_metal_attach_local_nocopy(t != nil))
+        if (ac4_metal_dattachlocal1000_known(hast999?1:0)) st504.dattachlocal1000_nocopy++; else st504.dattachlocal1000_miss++; /*1000*/
+        if (ac4_metal_attach_local_nocopy(hast999)) /*1000 known*/
             st504.attach_local_nocopy++;
         else st504.attach_local_miss++;
         if (t && !is_depth_fmt(fmt450)) { logf_throttled("dsv non-depth skipped",dsv940,fmt450) /*940*/; t=nil; }
