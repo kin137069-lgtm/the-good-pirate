@@ -4807,7 +4807,7 @@ AC4Log(@"AC4CENSUS92 part=2p77/9 fholdprevdepth1458ptaintPtaintY/N=%llu/%llu cen
                (unsigned long long)st.census2p76split1463_miss,
                (unsigned long long)st.retryprevdepth1464ppeq1_a,
                (unsigned long long)st.retryprevdepth1464ppeq1_b);
-AC4Log(@"AC4CENSUS92 part=2p78/9 retryprevdepth1464pceq1PcEq1Y/N=%llu/%llu retryprevdepth1464pleq1PlEq1Y/N=%llu/%llu retryprevdepth1464pdcgt1PdcGt1Y/N=%llu/%llu retryprevdepth1464pfcs1Pfcs1Y/N=%llu/%llu retryprevdepth1464ptaintPtaintY/N=%llu/%llu nodrawprevdepth1465ppeq1PpEq1Y/N=%llu/%llu nodrawprevdepth1465pceq1PcEq1Y/N=%llu/%llu nodrawprevdepth1465pleq1PlEq1Y/N=%llu/%llu nodrawprevdepth1465pdcgt1PdcGt1Y/N=%llu/%llu nodrawprevdepth1465pfcs1Pfcs1Y/N=%llu/%llu nodrawprevdepth1465ptaintPtaintY/N=%llu/%llu fmtprevdepth1466ppeq1PpEq1Y/N=%llu/%llu fmtprevdepth1466pceq1PcEq1Y/N=%llu/%llu fmtprevdepth1466pleq1PlEq1Y/N=%llu/%llu fmtprevdepth1466pdcgt1PdcGt1Y/N=%llu/%llu fmtprevdepth1466pfcs1Pfcs1Y/N=%llu/%llu fmtprevdepth1466ptaintPtaintY/N=%llu/%llu notexprevdepth1467ppeq1PpEq1Y/N=%llu/%llu notexprevdepth1467pceq1PcEq1Y/N=%llu/%llu notexprevdepth1467pleq1PlEq1Y/N=%llu/%llu notexprevdepth1467pdcgt1PdcGt1Y/N=%llu/%llu notexprevdepth1467pfcs1Pfcs1Y/N=%llu/%llu notexprevdepth1467ptaintPtaintY/N=%llu/%llu census2p77split1468nc%llu/%llu",
+AC4Log(@"AC4CENSUS92 part=2p78/9 retryprevdepth1464pceq1PcEq1Y/N=%llu/%llu retryprevdepth1464pleq1PlEq1Y/N=%llu/%llu retryprevdepth1464pdcgt1PdcGt1Y/N=%llu/%llu retryprevdepth1464pfcs1Pfcs1Y/N=%llu/%llu retryprevdepth1464ptaintPtaintY/N=%llu/%llu nodrawprevdepth1465ppeq1PpEq1Y/N=%llu/%llu nodrawprevdepth1465pceq1PcEq1Y/N=%llu/%llu nodrawprevdepth1465pleq1PlEq1Y/N=%llu/%llu nodrawprevdepth1465pdcgt1PdcGt1Y/N=%llu/%llu nodrawprevdepth1465pfcs1Pfcs1Y/N=%llu/%llu nodrawprevdepth1465ptaintPtaintY/N=%llu/%llu fmtprevdepth1466ppeq1PpEq1Y/N=%llu/%llu fmtprevdepth1466pceq1PcEq1Y/N=%llu/%llu fmtprevdepth1466pleq1PlEq1Y/N=%llu/%llu fmtprevdepth1466pdcgt1PdcGt1Y/N=%llu/%llu fmtprevdepth1466pfcs1Pfcs1Y/N=%llu/%llu fmtprevdepth1466ptaintPtaintY/N=%llu/%llu notexprevdepth1467ppeq1PpEq1Y/N=%llu/%llu notexprevdepth1467pceq1PcEq1Y/N=%llu/%llu notexprevdepth1467pleq1PlEq1Y/N=%llu/%llu notexprevdepth1467pdcgt1PdcGt1Y/N=%llu/%llu notexprevdepth1467pfcs1Pfcs1Y/N=%llu/%llu notexprevdepth1467ptaintPtaintY/N=%llu/%llu census2p77split1468nc%llu/%llu nonblitprevdepth1469ppeq1PpEq1Y/N=%llu/%llu nonblitprevdepth1469pceq1PcEq1Y/N=%llu/%llu nonblitprevdepth1469pleq1PlEq1Y/N=%llu/%llu nonblitprevdepth1469pdcgt1PdcGt1Y/N=%llu/%llu nonblitprevdepth1469pfcs1Pfcs1Y/N=%llu/%llu nonblitprevdepth1469ptaintPtaintY/N=%llu/%llu",
                (unsigned long long)st.retryprevdepth1464pceq1_a,
                (unsigned long long)st.retryprevdepth1464pceq1_b,
                (unsigned long long)st.retryprevdepth1464pleq1_a,
@@ -4855,4 +4855,16 @@ AC4Log(@"AC4CENSUS92 part=2p78/9 retryprevdepth1464pceq1PcEq1Y/N=%llu/%llu retry
                (unsigned long long)st.notexprevdepth1467ptaint_a,
                (unsigned long long)st.notexprevdepth1467ptaint_b,
                (unsigned long long)st.census2p77split1468_nocopy,
-               (unsigned long long)st.census2p77split1468_miss);
+               (unsigned long long)st.census2p77split1468_miss,
+               (unsigned long long)st.nonblitprevdepth1469ppeq1_a,
+               (unsigned long long)st.nonblitprevdepth1469ppeq1_b,
+               (unsigned long long)st.nonblitprevdepth1469pceq1_a,
+               (unsigned long long)st.nonblitprevdepth1469pceq1_b,
+               (unsigned long long)st.nonblitprevdepth1469pleq1_a,
+               (unsigned long long)st.nonblitprevdepth1469pleq1_b,
+               (unsigned long long)st.nonblitprevdepth1469pdcgt1_a,
+               (unsigned long long)st.nonblitprevdepth1469pdcgt1_b,
+               (unsigned long long)st.nonblitprevdepth1469pfcs1_a,
+               (unsigned long long)st.nonblitprevdepth1469pfcs1_b,
+               (unsigned long long)st.nonblitprevdepth1469ptaint_a,
+               (unsigned long long)st.nonblitprevdepth1469ptaint_b);
