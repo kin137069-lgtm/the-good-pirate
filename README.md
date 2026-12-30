@@ -3256,3 +3256,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1104 local: store-DontCare pend/read alias removal, keep passes, NO IPA. Store-DontCare re-aliased tr.pending/tr.read into pend482/read482 per pass; aliases removed exact, tr.pending/tr.read direct (unchanged until pending reset after verdicts), wasted/learned/DontCare verdicts/order identical, phase229 guarded. Counter pendread482alias1104 census part2p11 62/62. Every pass kept.
 
 - Phase1105 local: pass-matches tex row alias removal, keep passes, NO IPA. Pass-matches re-aliased e.tex/g561.pass_tex into et482/pt482 per pass; aliases removed exact, e.tex/g561.pass_tex direct (unchanged in match loop), identity verdict/order identical. Counter etpt482alias1105 census part2p11 64/64. Every pass kept.
+
+- Phase1106 local: overflow-bind gen alias removal, keep passes, NO IPA. Overflow-bind re-aliased g569.ovf_membership_gen/commit_seq_next into mgen486/csn486 per bind; aliases removed exact, generation fields direct (unchanged in note path), cache verdict/chunk gen/order identical. Counter ovfgen486alias1106 census part2p11 66/66. Every pass kept.

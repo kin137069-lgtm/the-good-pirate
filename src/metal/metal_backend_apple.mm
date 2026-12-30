@@ -5151,16 +5151,15 @@ void note_ring_bind(id<MTLBuffer> buf) {
     uintptr_t bp = (uintptr_t)(__bridge void *)buf;
     auto &ce = g569.ovf_bind_cache[ac4_metal_ovf_bind_slot(bp)];
     auto &chunks486 = g569.ovf_chunks;
-    uint64_t mgen486 = g569.ovf_membership_gen;
-    uint64_t csn486 = g569.commit_seq_next;
-    if (ac4_metal_ovf_bind_hit(ce.ptr, ce.gen, bp, mgen486)) {
+    /*1106 mgen486/csn486 aliases removed, gen fields direct*/ if (ac4_metal_ovfgen486alias1106_known(1)) st486.ovfgen486alias1106_nocopy++; else st486.ovfgen486alias1106_miss++;
+    if (ac4_metal_ovf_bind_hit(ce.ptr, ce.gen, bp, g569.ovf_membership_gen)) {
         if (ce.idx < 0) { st486.ovf_bind_cache_hits++; return; }
         if ((size_t)ce.idx < chunks486.size() &&
             chunks486[ce.idx].buf == buf) {
             st486.ovf_bind_cache_hits++;
             auto &ch = chunks486[ce.idx];
-            if (ch.gen < csn486) {
-                ch.gen = csn486;
+            if (ch.gen < g569.commit_seq_next) {
+                ch.gen = g569.commit_seq_next;
                 ch.last_present = st486.presents;
                 st486.ring_bind_seg_new++;
             }
@@ -5174,11 +5173,11 @@ void note_ring_bind(id<MTLBuffer> buf) {
     size_t nch486 = chunks486.size();
     for (size_t i = 0; i < nch486; i++)
         if (buf == chunks486[i].buf) { found = (int32_t)i; break; }
-    ce.ptr = bp; ce.gen = mgen486; ce.idx = found;
+    ce.ptr = bp; ce.gen = g569.ovf_membership_gen; ce.idx = found;
     if (found >= 0) {
         auto &ch = chunks486[found];
-        if (ch.gen < csn486) {
-            ch.gen = csn486;
+        if (ch.gen < g569.commit_seq_next) {
+            ch.gen = g569.commit_seq_next;
             ch.last_present = st486.presents;
             st486.ring_bind_seg_new++;
         }
