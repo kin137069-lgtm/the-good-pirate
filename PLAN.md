@@ -5059,3 +5059,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1335 local: Nodrawable-pdclear composition diagnostic logging, keep passes, NO IPA. Logging only inside nodrawable presents: present-dirty, swap passes0, clears0, loads0, DontCare passes and last-DontCare splits; no behaviour change, 910/911/229 guarded. Counters in census part2p46/9 84/84. Every pass kept.
 
 - Phase1336 local: Census part2p46 split before 91 diagnostic logging, keep passes, NO IPA. Census part2p46 split before 91: 84 split into part2p46 42/42 + part2p47 44/44, identical counters/order plus census2p46split1336 pair in part2p47, logging only; no behaviour change, 910/911/229 guarded. Counters in census part2p47 44/44. Every pass kept.
+
+- Phase1337 local: Fmtmismatch-pdclear composition diagnostic logging, keep passes, NO IPA. Logging only inside fmtmismatch presents: present-dirty, swap passes0, clears0, loads0, DontCare passes and last-DontCare splits; no behaviour change, 910/911/229 guarded. Counters in census part2p47/9 56/56. Every pass kept.
