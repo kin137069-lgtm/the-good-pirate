@@ -4725,3 +4725,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 - Phase1167 local: PS UAV parsed alias removal, keep passes, NO IPA. PS UAV loop re-aliased parsed verdict into parsed per slot; alias removed exact, verdict expression direct at placeholder tex/buf sites (psh_in unchanged, slots_parsed set only at shader load), UAV placeholder binds/order identical. Counter parsedalias1167 census part2p14 62/62. Every pass kept.
 - Hamza 2026-12-30 03:42 UTC "New ipa": private test 1.27/127 from phase1167 exactly (c05f08b), labelled private test NOT proven working, keep every pass, guard phase229/swap910/911/all fixes, census parts <=91 audit exact, part2p14 62/62.
+
+- Phase1168 local: Typed UAV shader alias removal, keep passes, NO IPA. PS typed-UAV block re-aliased psh_in into sh per draw; alias removed exact, psh_in direct at placeholder/class slot sites (psh_in unchanged), UAV placeholder binds/order identical. Counter uavshalias1168 census part2p14 64/64. Every pass kept.

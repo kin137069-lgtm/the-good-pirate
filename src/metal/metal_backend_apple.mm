@@ -6714,11 +6714,11 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
      * array u<slot> at texture 16+slot) got the 2D BGRA
      * placeholder when the guest UAV was missing/wrong-class --
      * same fault class as CS. Bind class placeholders + count. */
-    { const ResPtr &sh = psh_in; /* round3 hoist */
-      if (sh && !sh->placeholder) {
+    { /*1168 alias removed, expression direct*/ if (ac4_metal_uavshalias1168_known(1)) st503.uavshalias1168_nocopy++; else st503.uavshalias1168_miss++;
+      if (psh_in && !psh_in->placeholder) {
         const std::vector<int> *cls_slots[4] = {
-            &sh->ms_tex_slots, &sh->cube_tex_slots,
-            &sh->array_tex_slots, &sh->tex3d_tex_slots};
+            &psh_in->ms_tex_slots, &psh_in->cube_tex_slots,
+            &psh_in->array_tex_slots, &psh_in->tex3d_tex_slots};
         for (int cls = 0; cls < 4; cls++) {
             id<MTLTexture> ph = class_placeholder(cls);
             if (!ph) continue;
