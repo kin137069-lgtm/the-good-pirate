@@ -4211,3 +4211,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1582 local: Nodrawable-bothlt diagnostic logging, NO IPA. Logging only inside nodrawable presents: current-frame swap passes/clears/loads/DontCare less than previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-fall state; no behaviour change, 910/911/229 guarded. Counters in census part2p104 56/56. Every pass kept.
 
 - Phase1583 local: Fmtmismatch-bothlt diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: current-frame swap passes/clears/loads/DontCare less than previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-fall state; no behaviour change, 910/911/229 guarded. Counters in census part2p104 68/68. Every pass kept.
+
+- Phase1584 local: Notex-bothlt diagnostic logging, NO IPA. Logging only inside notex presents: current-frame swap passes/clears/loads/DontCare less than previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-fall state; no behaviour change, 910/911/229 guarded. Counters in census part2p104 80/80. Every pass kept.
