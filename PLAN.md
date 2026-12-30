@@ -5021,3 +5021,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1316 local: Faulthold-commitstate composition diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: commit_state 0/1/2/other plus taint/cap splits, naming whether held frames carry committed state recover needs; no behaviour change, 910/911/229 guarded. Counters in census part2p42 66/66. Every pass kept.
 
 - Phase1317 local: Tornskip-commitstate composition diagnostic logging, keep passes, NO IPA. Logging only inside tornskip presents: commit_state 0/1/2/other plus taint/cap splits, naming whether torn frames carry committed state; no behaviour change, 910/911/229 guarded. Counters in census part2p42 78/78. Every pass kept.
+
+- Phase1318 local: Nowritehold-commitstate composition diagnostic logging, keep passes, NO IPA. Logging only inside nowritehold presents: commit_state 0/1/2/other plus taint/cap splits, naming whether held nowrite frames are state1 as 911 requires; no behaviour change, 910/911/229 guarded. Counters in census part2p42 90/90. Every pass kept.

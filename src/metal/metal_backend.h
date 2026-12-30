@@ -4701,6 +4701,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t tornstate1317taint_a, tornstate1317taint_b;
                                                               /* tornstate1317cap_a */
                                                               uint64_t tornstate1317cap_a, tornstate1317cap_b;
+                                                              /* nwholdstate1318s0_a */
+                                                              uint64_t nwholdstate1318s0_a, nwholdstate1318s0_b;
+                                                              /* nwholdstate1318s1_a */
+                                                              uint64_t nwholdstate1318s1_a, nwholdstate1318s1_b;
+                                                              /* nwholdstate1318s2_a */
+                                                              uint64_t nwholdstate1318s2_a, nwholdstate1318s2_b;
+                                                              /* nwholdstate1318sx_a */
+                                                              uint64_t nwholdstate1318sx_a, nwholdstate1318sx_b;
+                                                              /* nwholdstate1318taint_a */
+                                                              uint64_t nwholdstate1318taint_a, nwholdstate1318taint_b;
+                                                              /* nwholdstate1318cap_a */
+                                                              uint64_t nwholdstate1318cap_a, nwholdstate1318cap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12930,6 +12942,8 @@ static inline int ac4_metal_blitstate1315_class(int ev,int skip,int hold){ if(!e
 static inline int ac4_metal_fholdstate1316_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* tornstate1317: Tornskip-commitstate composition diagnostic logging class, logging only */
 static inline int ac4_metal_tornstate1317_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* nwholdstate1318: Nowritehold-commitstate composition diagnostic logging class, logging only */
+static inline int ac4_metal_nwholdstate1318_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */
