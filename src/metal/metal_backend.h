@@ -4967,6 +4967,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nwholderr1344fnear_a, nwholderr1344fnear_b;
                                                               /* census2p48split1345_nocopy */
                                                               uint64_t census2p48split1345_nocopy, census2p48split1345_miss;
+                                                              /* noencerr1346err_a */
+                                                              uint64_t noencerr1346err_a, noencerr1346err_b;
+                                                              /* noencerr1346disc_a */
+                                                              uint64_t noencerr1346disc_a, noencerr1346disc_b;
+                                                              /* noencerr1346torn_a */
+                                                              uint64_t noencerr1346torn_a, noencerr1346torn_b;
+                                                              /* noencerr1346taint_a */
+                                                              uint64_t noencerr1346taint_a, noencerr1346taint_b;
+                                                              /* noencerr1346cap_a */
+                                                              uint64_t noencerr1346cap_a, noencerr1346cap_b;
+                                                              /* noencerr1346fnear_a */
+                                                              uint64_t noencerr1346fnear_a, noencerr1346fnear_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -13302,6 +13314,8 @@ static inline int ac4_metal_census2p20split1223_known(int v){ return v==0||v==1;
 static inline int ac4_metal_nwskip1222_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p48split1345: Census part2p48 split before 91 diagnostic logging class, logging only */
 static inline int ac4_metal_census2p48split1345_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* noencerr1346: Noenc-errstate composition diagnostic logging class, logging only */
+static inline int ac4_metal_noencerr1346_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */
