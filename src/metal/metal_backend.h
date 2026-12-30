@@ -7469,6 +7469,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t tornbothne1602cap_a, tornbothne1602cap_b;
                                                               /* tornbothne1602pd_a */
                                                               uint64_t tornbothne1602pd_a, tornbothne1602pd_b;
+                                                              /* census2p108split1603_nocopy */
+                                                              uint64_t census2p108split1603_nocopy, census2p108split1603_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -16320,6 +16322,8 @@ static inline int ac4_metal_blitbothne1600_class(int ev,int skip,int hold){ if(!
 static inline int ac4_metal_fholdbothne1601_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* tornbothne1602: Tornskip-bothne diagnostic logging class, logging only */
 static inline int ac4_metal_tornbothne1602_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* census2p108split1603: Census 2p108 split before 91 diagnostic logging class, logging only */
+static inline int ac4_metal_census2p108split1603_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */
