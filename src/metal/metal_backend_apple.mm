@@ -7061,11 +7061,11 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         else st505.key_prop_local_miss++;
         if (t && is_depth_fmt(t_fmt454) &&
             (!aw || (t.width == aw && t.height == ah))) {
-            NSUInteger tsc454 = t.sampleCount;
-            if (!aw || tsc454 == asc) {
+            /*1183 alias removed, expression direct*/ if (ac4_metal_pipedtscalias1183_known(1)) st505.pipedtscalias1183_nocopy++; else st505.pipedtscalias1183_miss++;
+            if (!aw || t.sampleCount == asc) {
                 key.ds_format = t_fmt454;
-                if (tsc454 > sample_count)
-                    sample_count = (uint32_t)tsc454;
+                if (t.sampleCount > sample_count)
+                    sample_count = (uint32_t)t.sampleCount;
             }
         }
     }

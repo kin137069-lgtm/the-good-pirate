@@ -4755,3 +4755,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1181 local: Pipeline tex shape alias removal, keep passes, NO IPA. Pipeline color loop re-aliased t.width/height/sampleCount into tw454/th454/tsc454 per slot; aliases removed exact, properties direct (t unchanged in loop, depth tsc454 untouched), pipeline/order identical. Counter pipetexalias1181 census part2p14 90/90. Every pass kept.
 
 - Phase1182 local: census part2p14 split, keep passes, NO IPA. Census part2p14 split first, before 91: part2p14 90 split into part2p14 46/46 + part2p15 46/46, identical counters/order plus split counter pair in part2p15, logging only. Counter census2p14split1182 census part2p15 46/46. Every pass kept.
+
+- Phase1183 local: Pipeline depth sample alias removal, keep passes, NO IPA. Pipeline depth block re-aliased t.sampleCount into tsc454 per draw; alias removed exact, property direct (t unchanged in depth block), pipeline/order identical. Counter pipedtscalias1183 census part2p15 48/48. Every pass kept.
