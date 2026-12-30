@@ -6389,9 +6389,9 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         mix((uint64_t)(uintptr_t)psh_in.get());
         /* phase119: layout/VB not hashed (outside plan). */
         const ResPtr *shs[2] = {&vsh_in, &psh_in};
-        int stages[2] = {AC4_STAGE_VS, AC4_STAGE_PS};
+        /*1156 alias removed, expression direct*/ if (ac4_metal_stagesalias1156_known(1)) st503.stagesalias1156_nocopy++; else st503.stagesalias1156_miss++;
         for (int si = 0; si < 2; si++) {
-            const ResPtr &sh = *shs[si]; int stage = stages[si];
+            const ResPtr &sh = *shs[si]; int stage = si ? AC4_STAGE_PS : AC4_STAGE_VS;
             /* phase118: CB slots deliberately not hashed. */
             uint32_t txm = sh->slot_tex_mask & 0xffffu;
             while (txm) { int s = __builtin_ctz(txm); txm &= txm - 1;

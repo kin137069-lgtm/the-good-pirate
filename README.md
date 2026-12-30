@@ -3356,3 +3356,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1154 local: Raster Res alias removal, keep passes, NO IPA. Apply-render-state re-aliased *raster_p into raster per draw; alias removed exact, (*raster_p) direct at raster-parsed verdict (raster_p unchanged), raster binds/order identical. Counter rasteralias1154 census part2p13 78/78. Every pass kept.
 
 - Phase1155 local: Raster-parsed alias removal, keep passes, NO IPA. Apply-render-state re-copied raster-parsed into rp per draw; alias removed exact, conditional parsed expression direct at depth-clip/cull/winding/fill/depth-bias/scissor verdicts (raster Res unchanged in block), raster/scissor binds/order identical. Counter rpalias1155 census part2p13 80/80. Every pass kept.
+
+- Phase1156 local: Bind-plan stages alias removal, keep passes, NO IPA. Bind-plan hash re-aliased stage array into stages per draw; alias removed exact, conditional stage direct in hash loop (si unchanged), hash/bind-plan verdicts/order identical. Counter stagesalias1156 census part2p13 82/82. Every pass kept.
