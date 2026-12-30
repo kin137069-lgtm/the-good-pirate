@@ -2918,3 +2918,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 960 local (2026-12-30) - pass ds-only small verdict once, NO IPA
 - Attachment sink: dsonly949 then passatlas956 nested branches for ds-only atlas/small census per pass; small verdict computed once (dssmall960 = dsonly949 && !passatlas956) exact since atlas implies ds-only, identical atlas/small census, swap910/911 untouched, every pass kept. Counter dssmall960 census part2p4 78/78. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 961 local (2026-12-30) - color attach bytes twice once, NO IPA
+- Attachment sink: abs925 * 2 load+store byte product evaluated per color attachment/pass (~111 passes/worst CB); computed once (abs961) exact, identical attach byte counters/actions, swap910/911 untouched, every pass kept. Counter attachbytes961 census part2p4 80/80. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

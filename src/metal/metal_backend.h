@@ -3095,6 +3095,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t colnods959_nocopy, colnods959_miss;
                                                               /* phase960: pass ds-only small verdict once */
                                                               uint64_t dssmall960_nocopy, dssmall960_miss;
+                                                              /* phase961: color attach bytes twice once */
+                                                              uint64_t attachbytes961_nocopy, attachbytes961_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10731,6 +10733,8 @@ static inline int ac4_metal_depthclear958_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_colnods959_known(int v){ return v==0||v==1; }
 /* phase960 HARDER dssmall960 */
 static inline int ac4_metal_dssmall960_known(int v){ return v==0||v==1; }
+/* phase961 HARDER attachbytes961 */
+static inline int ac4_metal_attachbytes961_known(int v){ return v==0||v==1; }
 /* phase944 HARDER passwh944 */
 static inline int ac4_metal_passwh944_known(int v){ return v==0||v==1; }
 /* phase943 HARDER hasds943 */
