@@ -4001,3 +4001,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1477 local: Census 2p79 split before 91 diagnostic logging, NO IPA. Logging only: census part2p79 split before 91 into part2p79 44/44 + part2p80 48/48, identical counters/order plus census2p79split1477 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p80 48/48. Every pass kept.
 
 - Phase1478 local: Nodrawable-curdepth diagnostic logging, NO IPA. Logging only inside nodrawable presents: current-frame swap passes==1, clears==1, loads==1, DontCare passes>1, commit-state 1 and taint splits, naming nodrawable presents by current-frame single-rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p80 60/60. Every pass kept.
+
+- Phase1479 local: Fmtmismatch-curdepth diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: current-frame swap passes==1, clears==1, loads==1, DontCare passes>1, commit-state 1 and taint splits, naming stale-swap presents by current-frame single-rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p80 72/72. Every pass kept.
