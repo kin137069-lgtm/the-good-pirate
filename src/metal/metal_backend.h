@@ -5181,6 +5181,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t blitmix1367nw_a, blitmix1367nw_b;
                                                               /* blitmix1367fnear_a */
                                                               uint64_t blitmix1367fnear_a, blitmix1367fnear_b;
+                                                              /* fholdmix1368taint_a */
+                                                              uint64_t fholdmix1368taint_a, fholdmix1368taint_b;
+                                                              /* fholdmix1368pd_a */
+                                                              uint64_t fholdmix1368pd_a, fholdmix1368pd_b;
+                                                              /* fholdmix1368holds_a */
+                                                              uint64_t fholdmix1368holds_a, fholdmix1368holds_b;
+                                                              /* fholdmix1368cap_a */
+                                                              uint64_t fholdmix1368cap_a, fholdmix1368cap_b;
+                                                              /* fholdmix1368nw_a */
+                                                              uint64_t fholdmix1368nw_a, fholdmix1368nw_b;
+                                                              /* fholdmix1368fnear_a */
+                                                              uint64_t fholdmix1368fnear_a, fholdmix1368fnear_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -13560,6 +13572,8 @@ static inline int ac4_metal_nonblitq1365_class(int ev,int skip,int hold){ if(!ev
 static inline int ac4_metal_census2p53split1366_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blitmix1367: Blit-mixstate composition diagnostic logging class, logging only */
 static inline int ac4_metal_blitmix1367_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* fholdmix1368: Faulthold-mixstate composition diagnostic logging class, logging only */
+static inline int ac4_metal_fholdmix1368_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */
