@@ -3210,3 +3210,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1081 local: depth-tex verdict alias removal, keep passes, NO IPA. Depth block re-aliased t!=nil into dt1003 per pass; alias removed exact, t!=nil direct (t nilled exactly where dt1003 was cleared), descriptor/clear/DontCare/order identical, phase229/356 guarded. Counter dt1003alias1081 census part2p10 58/58. Every pass kept.
 
 - Phase1082 local: dc-count verdict alias removal, keep passes, NO IPA. Dc-verdict miss block re-aliased ac4_metal_dccounthot_maybe(1) into dccount1004 per pass; alias removed exact, pure verdict direct (fresh!=0), DontCare verdicts/order identical, phase229 guarded. Counter dccountalias1082 census part2p10 60/60. Every pass kept.
+
+- Phase1083 local: color format alias removal, keep passes, NO IPA. Color loop re-aliased (uint32_t)t.pixelFormat into fmt450 per attachment/pass; alias removed exact, (uint32_t)t.pixelFormat direct (t unchanged in loop body), bpp/renderable verdicts/order identical. Counter fmt450alias1083 census part2p10 62/62. Every pass kept.

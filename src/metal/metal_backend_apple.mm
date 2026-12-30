@@ -4618,15 +4618,16 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         /*1073 eff.rtv[i] alias removed, eff.rtv[i] direct*/
         if (ac4_metal_rtv935alias1073_known(1)) st504.rtv935alias1073_nocopy++; else st504.rtv935alias1073_miss++;
         if (ac4_metal_rtv935_known(eff.rtv[i]!=0?1:0)) st504.rtv935_nocopy++; else st504.rtv935_miss++; /* phase364 */
-        uint32_t fmt450 = (uint32_t)t.pixelFormat; /* 450 */
+        /*1083 fmt450 alias removed, (uint32_t)t.pixelFormat direct*/
+        if (ac4_metal_fmt450alias1083_known(1)) st504.fmt450alias1083_nocopy++; else st504.fmt450alias1083_miss++;
         NSUInteger tw450 = t.width, th450 = t.height,
                    tsc450 = t.sampleCount;
-        uint32_t bpp450 = bpp_for_mtl(fmt450);
+        uint32_t bpp450 = bpp_for_mtl((uint32_t)t.pixelFormat);
         if (ac4_metal_cattachlocal1001_known(1)) st504.cattachlocal1001_nocopy++; else st504.cattachlocal1001_miss++; /*1001 t non-nil proven by continue above*/
         if (ac4_metal_attach_local_nocopy(1)) /*1001 known*/
             st504.attach_local_nocopy++;
         else st504.attach_local_miss++;
-        if (!is_color_rt_fmt(fmt450)) { logf_throttled("rtv non-renderable skipped",eff.rtv[i],fmt450) /*935*/; continue; }
+        if (!is_color_rt_fmt((uint32_t)t.pixelFormat)) { logf_throttled("rtv non-renderable skipped",eff.rtv[i],(uint32_t)t.pixelFormat) /*935*/; continue; }
         if (!aw) { aw=tw450; ah=th450; asc=tsc450; }
         else if (tw450!=aw||th450!=ah||tsc450!=asc) { logf_throttled("rtv size/sample mismatch skipped",eff.rtv[i]) /*935*/; continue; }
         /*1075 att alias removed, pd.colorAttachments[i] direct*/
