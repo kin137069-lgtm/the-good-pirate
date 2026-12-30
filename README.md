@@ -2839,3 +2839,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 934 local (2026-12-30) - live encoder verdict once, NO IPA
 - Attachment sink: renc539 presence tested twice after maybe_commit_segment per pass restart (~111 passes/worst CB); computed once (hasrenc934, after the commit that can end encoders) and reused exact, identical pending-clear census/pass-break count, swap910/911 untouched, every pass kept. Counter hasrenc934 census part2p3 73/73. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 935 local (2026-12-30) - color RTV handle once, NO IPA
+- Attachment sink: eff.rtv[i] read at both skip logs, slot compare, both clear-key paths and swap929 identity per color attachment/pass (~111 passes/worst CB); read once (rtv935) and reused exact, identical clear keys/swap415 counts/store eligibility, swap910/911 untouched, every pass kept. Counter rtv935 census part2p3 75/75. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
