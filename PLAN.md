@@ -4012,3 +4012,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 877 local (2026-12-30) - HARDER clear rtv assign, NO IPA
 - clear-RTV pending store used insert_or_assign per clear (operator[] assignment stores the identical colour array under the identical clear key at both clear sites, identical clear verdicts/order) (2 site(s)) -> via header verdict. Identical verdicts/order, counter clrrtvassignhot census part2p fmt/args exact (76), part2o 76. No pass removed/merged/skipped, phase229/368-876 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase877_local.md.
+
+## Phase 878 local (2026-12-30) - HARDER clear dsv assign, NO IPA
+- clear-DSV pending store used insert_or_assign per clear (operator[] assignment stores the identical depth/stencil/flags array under the identical clear key, identical clear verdicts/order) (1 site(s)) -> via header verdict. Identical verdicts/order, counter clrdsvassignhot census part2p fmt/args exact (78), part2o 76. No pass removed/merged/skipped, phase229/368-877 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase878_local.md.
