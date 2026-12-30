@@ -5093,3 +5093,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1352 local: Nonblit-errstate composition diagnostic logging, NO IPA. Logging only inside all non-blit presents, completing errstate coverage for every present outcome: cb-errors, seg-discards, torn-skips, taint, cap and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p50 80/80. Every pass kept.
 
 - Phase1353 local: Census part2p50 split before 91 diagnostic logging, NO IPA. Logging only: part2p50 80 split into part2p50 40/40 + part2p51 42/42, identical counters/order plus census2p50split1353 pair in part2p51; no behaviour change, 910/911/229 guarded. Counters in census part2p50 40/40 + part2p51 42/42. Every pass kept.
+
+- Phase1354 local: Blit-qstate composition diagnostic logging, NO IPA. Logging only inside blit presents: present-CB inflight, inflight-full, queue-poisoned, present-CB errors, drawable skips and fmt-mismatch splits; no behaviour change, 910/911/229 guarded. Counters in census part2p51 54/54. Every pass kept.
