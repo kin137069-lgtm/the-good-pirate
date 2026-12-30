@@ -468,6 +468,8 @@ static inline uint32_t ac4_metal_present_unknown_flags(uint32_t f){
 /* retryframe1239_class: Retry-frame composition diagnostic logging class, logging only */
 /* notexframe1240_class: Notex-frame composition diagnostic logging class, logging only */
 /* census2p24split1241_known: census2p24split1241 */
+/* nodrawframe1242_class: Nodrawable-frame composition diagnostic logging class, logging only */
+static inline int ac4_metal_nodrawframe1242_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 static inline int ac4_metal_census2p24split1241_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_notexframe1240_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 static inline int ac4_metal_retryframe1239_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
@@ -3957,6 +3959,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t notexframe1240pd_a, notexframe1240pd_b;
                                                               /* census2p24split1241_nocopy */
                                                               uint64_t census2p24split1241_nocopy, census2p24split1241_miss;
+                                                              /* nodrawframe1242taint_a */
+                                                              uint64_t nodrawframe1242taint_a, nodrawframe1242taint_b;
+                                                              /* nodrawframe1242fcs_a */
+                                                              uint64_t nodrawframe1242fcs_a, nodrawframe1242fcs_b;
+                                                              /* nodrawframe1242pass_a */
+                                                              uint64_t nodrawframe1242pass_a, nodrawframe1242pass_b;
+                                                              /* nodrawframe1242clear_a */
+                                                              uint64_t nodrawframe1242clear_a, nodrawframe1242clear_b;
+                                                              /* nodrawframe1242holds_a */
+                                                              uint64_t nodrawframe1242holds_a, nodrawframe1242holds_b;
+                                                              /* nodrawframe1242pd_a */
+                                                              uint64_t nodrawframe1242pd_a, nodrawframe1242pd_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
