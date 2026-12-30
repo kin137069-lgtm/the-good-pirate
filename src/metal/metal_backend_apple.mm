@@ -14818,7 +14818,7 @@ int ac4_metal_build_whole_game_impl(void (*progress)(float, void *),
     uint32_t states = 0;
     { std::lock_guard<std::recursive_mutex> _l(g_mu);
       (void)pass_desc_template();
-      std::vector<uint32_t> dw623; if (ac4_metal_wgdepthwordshot_local_nocopy(1)) st524.wgdepthwordshot_local_nocopy++; else st524.wgdepthwordshot_local_miss++; if (ac4_metal_wgdepthwordshot_maybe(1)) { static const uint32_t dw747t[14] = {1, 0, 1, 0, 0xff, 0xff, 1, 1, 1, 8, 1, 1, 1, 8}; dw623.resize(14); memcpy(dw623.data(), dw747t, sizeof dw747t); } /*747 623 reused, identical words*/
+      std::vector<uint32_t> dw623; if (ac4_metal_wgdepthwordshot_local_nocopy(1)) st524.wgdepthwordshot_local_nocopy++; else st524.wgdepthwordshot_local_miss++; if (ac4_metal_wgdepthwordshot_maybe(1)) { static const uint32_t dw747t[14] = {1, 0, 1, 0, 0xff, 0xff, 1, 1, 1, 8, 1, 1, 1, 8}; { if (ac4_metal_wgdepthwordsresizehot_local_nocopy(1)) st524.wgdepthwordsresizehot_local_nocopy++; else st524.wgdepthwordsresizehot_local_miss++; if (ac4_metal_wgdepthwordsresizehot_maybe(dw623.size() != 14 ? 1 : 0)) dw623.resize(14); /*898 same-size skip*/ } memcpy(dw623.data(), dw747t, sizeof dw747t); } /*747 623 reused, identical words*/
       for (uint32_t func = 1; func <= 8; func++)
         for (uint32_t write = 0; write <= 1; write++)
           for (uint32_t sten = 0; sten <= 1; sten++) {
