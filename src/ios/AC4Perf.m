@@ -3922,7 +3922,7 @@ AC4Log(@"AC4CENSUS92 part=2p24/9 retryskip1231poisonPoisonY/N=%llu/%llu census2p
                (unsigned long long)st.nodrawmix1374nw_b,
                (unsigned long long)st.nodrawmix1374fnear_a,
                (unsigned long long)st.nodrawmix1374fnear_b);
-        AC4Log(@"AC4CENSUS92 part=2p57/9 census2p54split1371nc%llu/%llu fmtmix1376taintTaintY/N=%llu/%llu fmtmix1376pdPdY/N=%llu/%llu fmtmix1376holdsHoldsY/N=%llu/%llu fmtmix1376capCapY/N=%llu/%llu fmtmix1376nwNwY/N=%llu/%llu fmtmix1376fnearFnearY/N=%llu/%llu census2p55split1375nc%llu/%llu notexmix1377taintTaintY/N=%llu/%llu notexmix1377pdPdY/N=%llu/%llu notexmix1377holdsHoldsY/N=%llu/%llu notexmix1377capCapY/N=%llu/%llu notexmix1377nwNwY/N=%llu/%llu notexmix1377fnearFnearY/N=%llu/%llu nonblitmix1378taintTaintY/N=%llu/%llu nonblitmix1378pdPdY/N=%llu/%llu nonblitmix1378holdsHoldsY/N=%llu/%llu nonblitmix1378capCapY/N=%llu/%llu nonblitmix1378nwNwY/N=%llu/%llu nonblitmix1378fnearFnearY/N=%llu/%llu census2p56split1379nc%llu/%llu blitprevf1380pp0Pp0Y/N=%llu/%llu blitprevf1380pc0Pc0Y/N=%llu/%llu blitprevf1380pl0Pl0Y/N=%llu/%llu blitprevf1380pdcPdcY/N=%llu/%llu blitprevf1380pfcs0Pfcs0Y/N=%llu/%llu blitprevf1380ptaintPtaintY/N=%llu/%llu fholdprevf1381pp0Pp0Y/N=%llu/%llu fholdprevf1381pc0Pc0Y/N=%llu/%llu fholdprevf1381pl0Pl0Y/N=%llu/%llu fholdprevf1381pdcPdcY/N=%llu/%llu fholdprevf1381pfcs0Pfcs0Y/N=%llu/%llu fholdprevf1381ptaintPtaintY/N=%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2p57/9 census2p54split1371nc%llu/%llu fmtmix1376taintTaintY/N=%llu/%llu fmtmix1376pdPdY/N=%llu/%llu fmtmix1376holdsHoldsY/N=%llu/%llu fmtmix1376capCapY/N=%llu/%llu fmtmix1376nwNwY/N=%llu/%llu fmtmix1376fnearFnearY/N=%llu/%llu census2p55split1375nc%llu/%llu notexmix1377taintTaintY/N=%llu/%llu notexmix1377pdPdY/N=%llu/%llu notexmix1377holdsHoldsY/N=%llu/%llu notexmix1377capCapY/N=%llu/%llu notexmix1377nwNwY/N=%llu/%llu notexmix1377fnearFnearY/N=%llu/%llu nonblitmix1378taintTaintY/N=%llu/%llu nonblitmix1378pdPdY/N=%llu/%llu nonblitmix1378holdsHoldsY/N=%llu/%llu nonblitmix1378capCapY/N=%llu/%llu nonblitmix1378nwNwY/N=%llu/%llu nonblitmix1378fnearFnearY/N=%llu/%llu census2p56split1379nc%llu/%llu blitprevf1380pp0Pp0Y/N=%llu/%llu blitprevf1380pc0Pc0Y/N=%llu/%llu blitprevf1380pl0Pl0Y/N=%llu/%llu blitprevf1380pdcPdcY/N=%llu/%llu blitprevf1380pfcs0Pfcs0Y/N=%llu/%llu blitprevf1380ptaintPtaintY/N=%llu/%llu fholdprevf1381pp0Pp0Y/N=%llu/%llu fholdprevf1381pc0Pc0Y/N=%llu/%llu fholdprevf1381pl0Pl0Y/N=%llu/%llu fholdprevf1381pdcPdcY/N=%llu/%llu fholdprevf1381pfcs0Pfcs0Y/N=%llu/%llu fholdprevf1381ptaintPtaintY/N=%llu/%llu tornprevf1382pp0Pp0Y/N=%llu/%llu tornprevf1382pc0Pc0Y/N=%llu/%llu tornprevf1382pl0Pl0Y/N=%llu/%llu tornprevf1382pdcPdcY/N=%llu/%llu tornprevf1382pfcs0Pfcs0Y/N=%llu/%llu tornprevf1382ptaintPtaintY/N=%llu/%llu",
                (unsigned long long)st.census2p54split1371_nocopy,
                (unsigned long long)st.census2p54split1371_miss,
                (unsigned long long)st.fmtmix1376taint_a,
@@ -3988,4 +3988,16 @@ AC4Log(@"AC4CENSUS92 part=2p24/9 retryskip1231poisonPoisonY/N=%llu/%llu census2p
                (unsigned long long)st.fholdprevf1381pfcs0_a,
                (unsigned long long)st.fholdprevf1381pfcs0_b,
                (unsigned long long)st.fholdprevf1381ptaint_a,
-               (unsigned long long)st.fholdprevf1381ptaint_b);
+               (unsigned long long)st.fholdprevf1381ptaint_b,
+               (unsigned long long)st.tornprevf1382pp0_a,
+               (unsigned long long)st.tornprevf1382pp0_b,
+               (unsigned long long)st.tornprevf1382pc0_a,
+               (unsigned long long)st.tornprevf1382pc0_b,
+               (unsigned long long)st.tornprevf1382pl0_a,
+               (unsigned long long)st.tornprevf1382pl0_b,
+               (unsigned long long)st.tornprevf1382pdc_a,
+               (unsigned long long)st.tornprevf1382pdc_b,
+               (unsigned long long)st.tornprevf1382pfcs0_a,
+               (unsigned long long)st.tornprevf1382pfcs0_b,
+               (unsigned long long)st.tornprevf1382ptaint_a,
+               (unsigned long long)st.tornprevf1382ptaint_b);

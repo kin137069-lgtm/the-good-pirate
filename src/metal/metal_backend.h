@@ -5316,6 +5316,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t fholdprevf1381pfcs0_a, fholdprevf1381pfcs0_b;
                                                               /* fholdprevf1381ptaint_a */
                                                               uint64_t fholdprevf1381ptaint_a, fholdprevf1381ptaint_b;
+                                                              /* tornprevf1382pp0_a */
+                                                              uint64_t tornprevf1382pp0_a, tornprevf1382pp0_b;
+                                                              /* tornprevf1382pc0_a */
+                                                              uint64_t tornprevf1382pc0_a, tornprevf1382pc0_b;
+                                                              /* tornprevf1382pl0_a */
+                                                              uint64_t tornprevf1382pl0_a, tornprevf1382pl0_b;
+                                                              /* tornprevf1382pdc_a */
+                                                              uint64_t tornprevf1382pdc_a, tornprevf1382pdc_b;
+                                                              /* tornprevf1382pfcs0_a */
+                                                              uint64_t tornprevf1382pfcs0_a, tornprevf1382pfcs0_b;
+                                                              /* tornprevf1382ptaint_a */
+                                                              uint64_t tornprevf1382ptaint_a, tornprevf1382ptaint_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -13723,6 +13735,8 @@ static inline int ac4_metal_census2p56split1379_class(int ev,int skip,int hold){
 static inline int ac4_metal_blitprevf1380_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fholdprevf1381: Faulthold-prevframe diagnostic logging class, logging only */
 static inline int ac4_metal_fholdprevf1381_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* tornprevf1382: Tornskip-prevframe diagnostic logging class, logging only */
+static inline int ac4_metal_tornprevf1382_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */

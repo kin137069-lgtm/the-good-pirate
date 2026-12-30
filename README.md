@@ -3805,3 +3805,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1380 local: Blit-prevframe diagnostic logging, NO IPA. Logging only inside blit presents: previous-frame passes/clears/loads zero, DontCare, commit-state and taint splits; no behaviour change, 910/911/229 guarded. Counters in census part2p57 54/54. Every pass kept.
 
 - Phase1381 local: Faulthold-prevframe diagnostic logging, NO IPA. Logging only inside faulthold presents: previous-frame passes/clears/loads zero, DontCare, commit-state and taint splits; no behaviour change, 910/911/229 guarded. Counters in census part2p57 66/66. Every pass kept.
+
+- Phase1382 local: Tornskip-prevframe diagnostic logging, NO IPA. Logging only inside tornskip presents: previous-frame passes/clears/loads zero, DontCare, commit-state and taint splits; no behaviour change, 910/911/229 guarded. Counters in census part2p57 78/78. Every pass kept.
