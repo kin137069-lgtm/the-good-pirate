@@ -4929,6 +4929,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t bliterr1341cap_a, bliterr1341cap_b;
                                                               /* bliterr1341fnear_a */
                                                               uint64_t bliterr1341fnear_a, bliterr1341fnear_b;
+                                                              /* fholderr1342err_a */
+                                                              uint64_t fholderr1342err_a, fholderr1342err_b;
+                                                              /* fholderr1342disc_a */
+                                                              uint64_t fholderr1342disc_a, fholderr1342disc_b;
+                                                              /* fholderr1342torn_a */
+                                                              uint64_t fholderr1342torn_a, fholderr1342torn_b;
+                                                              /* fholderr1342taint_a */
+                                                              uint64_t fholderr1342taint_a, fholderr1342taint_b;
+                                                              /* fholderr1342cap_a */
+                                                              uint64_t fholderr1342cap_a, fholderr1342cap_b;
+                                                              /* fholderr1342fnear_a */
+                                                              uint64_t fholderr1342fnear_a, fholderr1342fnear_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -13206,6 +13218,8 @@ static inline int ac4_metal_nonblitpd1339_class(int ev,int skip,int hold){ if(!e
 static inline int ac4_metal_census2p47split1340_known(int v){ return v==0||v==1; }
 /* bliterr1341: Blit-errstate composition diagnostic logging class, logging only */
 static inline int ac4_metal_bliterr1341_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* fholderr1342: Faulthold-errstate composition diagnostic logging class, logging only */
+static inline int ac4_metal_fholderr1342_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */
