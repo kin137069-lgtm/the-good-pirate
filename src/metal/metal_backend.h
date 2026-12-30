@@ -3611,6 +3611,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t fol1205capload_a, fol1205capload_b;
                                                               /* census2p16split1206_nocopy */
                                                               uint64_t census2p16split1206_nocopy, census2p16split1206_miss;
+                                                              /* pre1207pass_a */
+                                                              uint64_t pre1207pass_a, pre1207pass_b;
+                                                              /* pre1207clear_a */
+                                                              uint64_t pre1207clear_a, pre1207clear_b;
+                                                              /* pre1207load_a */
+                                                              uint64_t pre1207load_a, pre1207load_b;
+                                                              /* pre1207fcs_a */
+                                                              uint64_t pre1207fcs_a, pre1207fcs_b;
+                                                              /* pre1207fcsx_a */
+                                                              uint64_t pre1207fcsx_a, pre1207fcsx_b;
+                                                              /* pre1207taint_a */
+                                                              uint64_t pre1207taint_a, pre1207taint_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11700,6 +11712,8 @@ static inline int ac4_metal_cap385alias1200_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_sc385alias1201_known(int v){ return v==0||v==1; }
 /* census2p16split1206 */
 static inline int ac4_metal_census2p16split1206_known(int v){ return v==0||v==1; }
+/* pre1207: preceding-frame class, logging only */
+static inline int ac4_metal_pre1207_class(int nw,uint64_t prev_passes,uint64_t prev_clears){ if(!nw) return 0; if(!prev_passes) return 1; return prev_clears?2:3; }
 /* fol1205: following-frame class, logging only */
 static inline int ac4_metal_fol1205_class(int after,uint64_t passes,uint64_t clears){ if(after<=0) return 0; if(!passes) return 1; return clears?2:3; }
 /* cap1204: tainted-present class, logging only */

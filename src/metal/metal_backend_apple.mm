@@ -497,6 +497,12 @@ struct Global {
     uint64_t swap415_frame_dcs = 0;
     int diag1205_after_nw = 0;
     int diag1205_after_cap = 0;
+    uint64_t diag1207_prev_passes = 0; /*1207 logging only*/
+    uint64_t diag1207_prev_clears = 0;
+    uint64_t diag1207_prev_loads = 0;
+    uint64_t diag1207_prev_dcs = 0;
+    int diag1207_prev_fcs = 9;
+    int diag1207_prev_taint = 0;
     id<MTLTexture> swap_tex_cached = nil;
     bool skip_hold = false; uint32_t skip_held = 0; /* phase109 */
     std::atomic<uint64_t> gpu_ms_last{0};
@@ -12003,6 +12009,26 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             g567.diag1205_after_cap--; }
         if (m & 2u) g567.diag1205_after_nw = 2;
         if (diag1204_cap) g567.diag1205_after_cap = 2; }
+      { /*1207 preceding-frame diagnostic, logging only*/
+        if (m & 2u) {
+            if (!g567.diag1207_prev_passes) st499.pre1207pass_a++;
+            else st499.pre1207pass_b++;
+            if (g567.diag1207_prev_clears) st499.pre1207clear_a++;
+            else if (g567.diag1207_prev_passes) st499.pre1207clear_b++;
+            if (g567.diag1207_prev_loads) st499.pre1207load_a++;
+            if (g567.diag1207_prev_dcs) st499.pre1207load_b++;
+            if (g567.diag1207_prev_fcs == 0) st499.pre1207fcs_a++;
+            else if (g567.diag1207_prev_fcs == 1) st499.pre1207fcs_b++;
+            else if (g567.diag1207_prev_fcs == 2) st499.pre1207fcsx_a++;
+            else st499.pre1207fcsx_b++;
+            if (g567.diag1207_prev_taint) st499.pre1207taint_a++;
+            else st499.pre1207taint_b++; }
+        g567.diag1207_prev_passes = s415fp547;
+        g567.diag1207_prev_clears = g567.swap910_frame_clears;
+        g567.diag1207_prev_loads = g567.swap415_frame_loads;
+        g567.diag1207_prev_dcs = g567.swap415_frame_dcs;
+        g567.diag1207_prev_fcs = fcs534;
+        g567.diag1207_prev_taint = diag1203_taint; }
       st499.swap415_last_passes =
           s415fp547;
       s415fp547 = 0;
