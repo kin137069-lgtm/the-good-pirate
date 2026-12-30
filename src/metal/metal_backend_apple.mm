@@ -5734,11 +5734,11 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
         int slot = __builtin_ctz(samp_mask);
         samp_mask &= samp_mask - 1;
         const ResPtr &s = sampler_res_of(c, stage, slot); /* 365/412 */
-        bool cmp_owned = sh && !(sh && sh->placeholder) &&
+        /*1118 alias removed, expression direct*/ if (ac4_metal_cmpownedalias1118_known(1)) st522.cmpownedalias1118_nocopy++; else st522.cmpownedalias1118_miss++;
+        if (sh && !(sh && sh->placeholder) &&
             ac4_metal_class_mask_has(cmask[1], slot) &&
             g575.placeholder_cmp_sampler &&
-            !(s && s->sampler_state && s->sampler_comparison);
-        if (cmp_owned) continue; /* 0.96 class loop binds it */
+            !(s && s->sampler_state && s->sampler_comparison)) continue; /* 0.96 class loop binds it */
         id<MTLSamplerState> ss = (s && s->sampler_state) ? s->sampler_state : g575.default_sampler;
         if (!ss) continue;
         bc_set_samp(enc, vertex, ss, (NSUInteger)slot);
