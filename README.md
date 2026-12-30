@@ -2873,3 +2873,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 945 local (2026-12-30) - rtv loop limit once, NO IPA
 - Attachment sink: dc-sig and color attach loop bound nrtv933&&i<8 evaluated per iteration/pass (~111 passes/worst CB); computed once (rtvlim945) exact, identical dc sig/attachments, swap910/911 untouched, every pass kept. Counter rtvlim945 census part2p4 48/48. Judge nocopy>0, census present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 946 local (2026-12-30) - pass pixels casts once, NO IPA
+- Attachment sink: pass_pixels recomputed aw*ah from NSUInteger after paw944/pah944 casts per pass; reuse casts exact, identical pixel census, swap910/911 untouched, every pass kept. Counter passpix946 census part2p4 50/50. Judge nocopy>0, census present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.

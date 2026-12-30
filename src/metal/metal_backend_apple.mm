@@ -4852,7 +4852,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     }
     g561.pass_draws = 0; /* phase93 */
     g561.pass_sig = dc_sig; g561.pass_dc_applied = dc_apply; /* 0.99 */
-    st504.pass_pixels += (uint64_t)aw * ah; /* 0.99 */
+    if (ac4_metal_passpix946_known(paw944!=0?1:0)) st504.passpix946_nocopy++; else st504.passpix946_miss++; /*946*/
+    st504.pass_pixels += (uint64_t)paw944 * pah944; /* 0.99 944 946 casts once*/
     g561.pass_nrtv = nrtv933; /*933*/ g561.pass_dsv = dsv940; /*940*/
     for (int i = 0; i < 8; i++) { g561.pass_rtv[i] = eff.rtv[i];
         /* 0.97: snapshot eff-resolved tex, not attached[] (nil
