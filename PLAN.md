@@ -4048,3 +4048,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 889 local (2026-12-30) - HARDER vb words resize skip, NO IPA
 - vertex-buffer strides/offsets words resized unconditionally (same-size resize skipped, identical words contents/order) -> via header verdict. Identical verdicts/order, counter vbwordsresizehot census part2p fmt/args exact (100), part2o 76. No pass removed/merged/skipped, phase229/368-888 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase889_local.md.
+
+## Phase 890 local (2026-12-30) - HARDER copy region words resize skip, NO IPA
+- copy-region words resized unconditionally (same-size resize skipped, identical words contents/order) -> via header verdict. Identical verdicts/order, counter cpyregwordsresizehot census part2p fmt/args exact (102), part2o 76. No pass removed/merged/skipped, phase229/368-889 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase890_local.md.

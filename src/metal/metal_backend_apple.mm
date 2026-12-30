@@ -13318,7 +13318,7 @@ void ac4_metal_ctx_copy_subresource_region(Ac4MetalHandle ctx,
     Ac4MetalHandle hs[2] = {dst, src};
     Cmd cmd = make_cmd(CT_COPY_REGION, 0, 0, hs, 2);
     /* phase474: box6 null check 7x -> branch once. */
-    if (ac4_metal_cpyregwordshot_local_nocopy(1)) g589.stats.cpyregwordshot_local_nocopy++; else g589.stats.cpyregwordshot_local_miss++; { uint32_t w745[12] = {dst_sub, dx, dy, dz, src_sub, box6 ? 1u : 0u, box6 ? box6[0] : 0u, box6 ? box6[1] : 0u, box6 ? box6[2] : 0u, box6 ? box6[3] : 0u, box6 ? box6[4] : 0u, box6 ? box6[5] : 0u}; if (ac4_metal_cpyregwordshot_maybe(1)) { cmd.words.resize(12); memcpy(cmd.words.data(), w745, sizeof w745); } } /*745 identical words*/
+    if (ac4_metal_cpyregwordshot_local_nocopy(1)) g589.stats.cpyregwordshot_local_nocopy++; else g589.stats.cpyregwordshot_local_miss++; { uint32_t w745[12] = {dst_sub, dx, dy, dz, src_sub, box6 ? 1u : 0u, box6 ? box6[0] : 0u, box6 ? box6[1] : 0u, box6 ? box6[2] : 0u, box6 ? box6[3] : 0u, box6 ? box6[4] : 0u, box6 ? box6[5] : 0u}; if (ac4_metal_cpyregwordshot_maybe(1)) { if (ac4_metal_cpyregwordsresizehot_local_nocopy(1)) g589.stats.cpyregwordsresizehot_local_nocopy++; else g589.stats.cpyregwordsresizehot_local_miss++; if (ac4_metal_cpyregwordsresizehot_maybe(cmd.words.size() != 12 ? 1 : 0)) cmd.words.resize(12); /*890 same-size skip*/ memcpy(cmd.words.data(), w745, sizeof w745); } } /*745 identical words*/
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_resolve_subresource(Ac4MetalHandle ctx,
