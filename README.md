@@ -3385,3 +3385,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1168 local: Typed UAV shader alias removal, keep passes, NO IPA. PS typed-UAV block re-aliased psh_in into sh per draw; alias removed exact, psh_in direct at placeholder/class slot sites (psh_in unchanged), UAV placeholder binds/order identical. Counter uavshalias1168 census part2p14 64/64. Every pass kept.
 
 - Phase1169 local: VB used-mask alias removal, keep passes, NO IPA. VB plan block re-aliased layout guard used-mask into used380 per draw; alias removed exact, conditional mask direct at plan compare/store sites (layout380 unchanged after guard-cache ensure), VB binds/order identical. Counter used380alias1169 census part2p14 66/66. Every pass kept.
+
+- Phase1170 local: VB gen-hit alias removal, keep passes, NO IPA. VB plan block re-aliased gen-hit verdict into vb_gen_hit per draw; alias removed exact, pure verdict expression direct at skip/miss/same sites (inputs unchanged, short-circuit order identical), VB binds/order identical. Counter vbgenhitalias1170 census part2p14 68/68. Every pass kept.

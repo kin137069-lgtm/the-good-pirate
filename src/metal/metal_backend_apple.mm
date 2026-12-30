@@ -6762,15 +6762,10 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           g552.vb_plan_layout == (const void*)layout380 &&
           g552.vb_plan_used == (layout380 ? layout380->guard_used_mask : 0);
       /* phase410 generation shortcut (see header). */
-      bool vb_gen_hit = vb_head &&
-          ac4_metal_vb_gen_hit(g552.vb_plan_valid,
-              g552.vb_gen_ctx_uid == c.ctx_uid,
-              g552.vb_gen_input_gen == c.vb_input_gen,
-              g552.vb_gen_ring_gen, g552.ring_gen,
-              g552.vb_plan_gen, rgen531);
-      if (vb_gen_hit) st503.vb_gen_skip++;
+      /*1170 alias removed, expression direct*/ if (ac4_metal_vbgenhitalias1170_known(1)) st503.vbgenhitalias1170_nocopy++; else st503.vbgenhitalias1170_miss++;
+      if (vb_head && ac4_metal_vb_gen_hit(g552.vb_plan_valid, g552.vb_gen_ctx_uid == c.ctx_uid, g552.vb_gen_input_gen == c.vb_input_gen, g552.vb_gen_ring_gen, g552.ring_gen, g552.vb_plan_gen, rgen531)) st503.vb_gen_skip++;
       else if (vb_head) st503.vb_gen_miss++;
-      bool vb_same = vb_gen_hit || vb_head;
+      bool vb_same = (vb_head && ac4_metal_vb_gen_hit(g552.vb_plan_valid, g552.vb_gen_ctx_uid == c.ctx_uid, g552.vb_gen_input_gen == c.vb_input_gen, g552.vb_gen_ring_gen, g552.ring_gen, g552.vb_plan_gen, rgen531)) || vb_head;
       if (vb_same && !vb_gen_hit)
           for (int s380 = 0; s380 < 16; s380++) {
           const ResPtr &vr380 = c.vb[s380].res;
