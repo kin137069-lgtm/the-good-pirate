@@ -3320,3 +3320,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1136 local: View-len-clamped alias removal, keep passes, NO IPA. View-len-clamped re-aliased ac4_metal_view_len_bytes result into len per call; alias removed exact, pure len expression direct (gl/off/num/stride unchanged), clamp census/return/order identical. Counter viewlenclampalias1136 census part2p12 84/84. Every pass kept.
 
 - Phase1137 local: Fx-att-width alias removal, keep passes, NO IPA. Apply-render-state re-aliased conditional fx_att.width into fx_att_w452 per draw; alias removed exact, conditional width direct at all plan/viewport/scissor sites (fx_att unchanged in block), verdicts/order identical. Counter fxattwalias1137 census part2p12 86/86. Every pass kept.
+
+- Phase1138 local: Fx-att-height alias removal, keep passes, NO IPA. Apply-render-state re-aliased conditional fx_att.height into fx_att_h452 per draw; alias removed exact, conditional height direct at all plan/viewport/scissor sites (fx_att unchanged in block), verdicts/order identical. Counter fxatthalias1138 census part2p12 88/88. Every pass kept.
