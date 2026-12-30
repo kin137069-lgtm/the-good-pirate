@@ -3160,3 +3160,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1056 local: PS-res alias removal, keep passes, NO IPA. Dc-sig block re-aliased c.shader_res_h/c.shader_res into psrh984/psr984 per pass; aliases removed exact, c.shader_res_h/c.shader_res direct (c unchanged in dc-sig block), dc sig/DontCare verdicts/order identical, phase229 guarded. Counter psresalias1056 census part2p9 52/52. Every pass kept.
 
 - Phase1057 local: dc-sets alias removal, keep passes, NO IPA. Dc-verdict miss block re-aliased g561 dc/stencil/depth sig and blacklist sets into dcs980/dcb980/sts980/dps980/dpb980 per pass; aliases removed exact, g561 sets direct (unchanged in verdict block), DontCare verdicts/order identical, phase229 guarded. Counter dcsetsalias1057 census part2p9 54/54. Every pass kept.
+
+- Phase1058 local: RT-res alias removal, keep passes, NO IPA. Pass-begin block re-aliased c.rt_res_h/c.rt_res into rth981/rtr981 per pass; aliases removed exact, c.rt_res_h/c.rt_res direct (c unchanged in ensure_render_encoder), clear keys/depth slot/order identical. Counter rtresalias1058 census part2p9 56/56. Every pass kept.

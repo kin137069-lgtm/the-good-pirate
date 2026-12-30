@@ -4589,8 +4589,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     /*1042 fallback938 alias removed, eff.fallback direct*/
     if (ac4_metal_fallbackalias1042_known(1)) st504.fallbackalias1042_nocopy++; else st504.fallbackalias1042_miss++;
     if (ac4_metal_fallback938_known(eff.fallback?1:0)) st504.fallback938_nocopy++; else st504.fallback938_miss++;
-    auto *rth981 = c.rt_res_h; auto *rtr981 = c.rt_res; /*981 bases once*/
-    if (ac4_metal_rtres981_known(rth981!=nullptr?1:0)) st504.rtres981_nocopy++; else st504.rtres981_miss++;
+    /*1058 rth981/rtr981 aliases removed, c.rt_res_h/c.rt_res direct*/
+    if (ac4_metal_rtresalias1058_known(1)) st504.rtresalias1058_nocopy++; else st504.rtresalias1058_miss++;
+    if (ac4_metal_rtres981_known(c.rt_res_h!=nullptr?1:0)) st504.rtres981_nocopy++; else st504.rtres981_miss++;
     /*1046 ertv977 alias removed, eff.rtv direct*/
     if (ac4_metal_ertvalias1046_known(1)) st504.ertvalias1046_nocopy++; else st504.ertvalias1046_miss++;
     if (ac4_metal_effrtv977_known(eff.rtv!=nullptr?1:0)) st504.effrtv977_nocopy++; else st504.effrtv977_miss++;
@@ -4639,8 +4640,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         if (ac4_metal_attachbytes961_known(abs925!=0?1:0)) st504.attachbytes961_nocopy++; else st504.attachbytes961_miss++;
         st504.attach_bytes += abs925 * 2; /*913 925 961 1014*/
         uint64_t clr_key448; /* phase448 slot key */
-        if (rth981[i] == rtv935) { /*935 981*/
-            Res *rr448 = rtr981[i].get();
+        if (c.rt_res_h[i] == rtv935) { /*935 981*/
+            Res *rr448 = c.rt_res[i].get();
             if (ac4_metal_clear_key_nocopy(rr448 != nullptr))
                 st504.clear_key_nocopy++;
             else st504.clear_key_miss++;
@@ -4766,10 +4767,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             bool dsv_res448 = false;
             bool single932 = tsc450 == 1; /*932 once*/
             if (ac4_metal_singlesample932_known(single932?1:0)) st504.singlesample932_nocopy++; else st504.singlesample932_miss++;
-            bool dsvslot928 = rth981[8] == dsv940; /*981*/ /*940*/ /*928 once*/
+            bool dsvslot928 = c.rt_res_h[8] == dsv940; /*981*/ /*940*/ /*928 once*/
             if (ac4_metal_dsvslot928_known(dsvslot928?1:0)) st504.dsvslot928_nocopy++; else st504.dsvslot928_miss++;
             if (dsvslot928) {
-                Res *rr448 = rtr981[8].get(); /*981*/
+                Res *rr448 = c.rt_res[8].get(); /*981 1058*/
                 dsv_res448 = rr448 != nullptr;
                 if (ac4_metal_clear_key_nocopy(
                         rr448 != nullptr))
