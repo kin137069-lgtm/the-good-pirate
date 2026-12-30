@@ -17534,8 +17534,8 @@ AC4Log(@"AC4CENSUS92 part=2p373/9 notexbothsum852742pdpdpdPd=%llu/%llu census2p3
                (unsigned long long)st.fholdbothsum862746cap_a,
                (unsigned long long)st.fholdbothsum862746cap_b,
                (unsigned long long)st.fholdbothsum862746pd_a,
-               (unsigned long long)st.fholdbothsum862746pd_b
-               (unsigned long long)st.census2p372split2747_nocopy
+               (unsigned long long)st.fholdbothsum862746pd_b,
+               (unsigned long long)st.census2p372split2747_nocopy,
                (unsigned long long)st.census2p372split2747_miss,
                (unsigned long long)st.tornbothsum862748ps_a,
                (unsigned long long)st.tornbothsum862748ps_b);
