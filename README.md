@@ -2680,3 +2680,6 @@ HARDER batch, NO IPA: blend assign, counter blendassignhot census. No pass remov
 
 ## Phase 881 local status (2026-12-30)
 HARDER batch, NO IPA: command list assign, counter listassignhot census. No pass removed/merged/skipped, phase229/368-880 guarded, host PASS, storage ~93.84GB/100GB, phone unproven. See build/boot/phase881_local.md.
+
+## Phase 882 local status (2026-12-30)
+HARDER batch, NO IPA: resource store assign, counter resstoreassignhot census. No pass removed/merged/skipped, phase229/368-881 guarded, host PASS, storage ~93.84GB/100GB, phone unproven. See build/boot/phase882_local.md.

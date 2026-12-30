@@ -11276,7 +11276,7 @@ void ac4_metal_create_swapchain(Ac4MetalHandle h, const Ac4SwapDesc *d) {
     }
     g578.swapchain_h = h; /* phase59 */
     st523.swap_w = w; st523.swap_h = ht; /* phase85 preset proof */
-    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g578.stats.resassignhot_local_nocopy++; else g578.stats.resassignhot_local_miss++; if (ac4_metal_resassignhot_maybe(1)) g578.res.insert_or_assign(h, r); else g578.res[h] = r; /*797*/
+    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g578.stats.resassignhot_local_nocopy++; else g578.stats.resassignhot_local_miss++; if (ac4_metal_resstoreassignhot_local_nocopy(1)) g578.stats.resstoreassignhot_local_nocopy++; else g578.stats.resstoreassignhot_local_miss++; if (ac4_metal_resstoreassignhot_maybe(1)) g578.res[h] = r; else g578.res.insert_or_assign(h, r); /*882 identical store*/ /*797*/
 }
 void ac4_metal_swapchain_resize(Ac4MetalHandle h, uint32_t w, uint32_t ht) {
     AC4_LOCK();
@@ -11851,7 +11851,7 @@ void ac4_metal_create_buffer(Ac4MetalHandle h, const Ac4BufferDesc *d,
     if (buf465 && init && init_bytes > (size_t)buf465.length)
         logf_throttled("buffer init truncated", h, bw465);
     r->alloc_bytes = alloc; /* round7 */
-    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g567.stats.resassignhot_local_nocopy++; else g567.stats.resassignhot_local_miss++; if (ac4_metal_resassignhot_maybe(1)) g567.res.insert_or_assign(h, r); else g567.res[h] = r; /*797*/ st516.buffers++;
+    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g567.stats.resassignhot_local_nocopy++; else g567.stats.resassignhot_local_miss++; if (ac4_metal_resstoreassignhot_local_nocopy(1)) g567.stats.resstoreassignhot_local_nocopy++; else g567.stats.resstoreassignhot_local_miss++; if (ac4_metal_resstoreassignhot_maybe(1)) g567.res[h] = r; else g567.res.insert_or_assign(h, r); /*882 identical store*/ /*797*/ st516.buffers++;
 }
 /* Round18 BC/format/misc create census (2D/1D/3D shared). */
 static void count_tex_format18(const Ac4Tex2DDesc *d,
@@ -12341,7 +12341,7 @@ void ac4_metal_create_texture2d_subs(Ac4MetalHandle h,
                        (uint32_t)(ac4_metal_budget_resident(
                            g558.tex_resident_bytes, g558.wg_cache_bytes) >> 20),
                        g558.cfg.texture_budget_mb); /* phase118 */
-    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g558.stats.resassignhot_local_nocopy++; else g558.stats.resassignhot_local_miss++; if (ac4_metal_resassignhot_maybe(1)) g558.res.insert_or_assign(h, r); else g558.res[h] = r; /*797*/ st516.textures++;
+    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g558.stats.resassignhot_local_nocopy++; else g558.stats.resassignhot_local_miss++; if (ac4_metal_resstoreassignhot_local_nocopy(1)) g558.stats.resstoreassignhot_local_nocopy++; else g558.stats.resstoreassignhot_local_miss++; if (ac4_metal_resstoreassignhot_maybe(1)) g558.res[h] = r; else g558.res.insert_or_assign(h, r); /*882 identical store*/ /*797*/ st516.textures++;
     /* Phase 30/39: upload every D3D11 subresource to its mip/slice.
      * BC placeholders counted + skipped; validated ASTC override
      * subs upload per mip/slice via replaceRegion below and are
@@ -12649,7 +12649,7 @@ void ac4_metal_create_view(Ac4MetalHandle h, Ac4MetalHandle resource,
     /* Wrapper object holding texture/buffer + desc; resolution follows
      * the resource handle, so swapchain resize is picked up live.
      * (ASTC-override views hold their MTL view in r->tex instead.) */
-    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g575.stats.resassignhot_local_nocopy++; else g575.stats.resassignhot_local_miss++; if (ac4_metal_resassignhot_maybe(1)) g575.res.insert_or_assign(h, r); else g575.res[h] = r; /*797*/ st515.views++;
+    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g575.stats.resassignhot_local_nocopy++; else g575.stats.resassignhot_local_miss++; if (ac4_metal_resstoreassignhot_local_nocopy(1)) g575.stats.resstoreassignhot_local_nocopy++; else g575.stats.resstoreassignhot_local_miss++; if (ac4_metal_resstoreassignhot_maybe(1)) g575.res[h] = r; else g575.res.insert_or_assign(h, r); /*882 identical store*/ /*797*/ st515.views++;
 }
 uint32_t ac4_metal_view_mtl_format(Ac4MetalHandle h) {
     auto &g575 = G; /* phase575: refs once */
@@ -12679,7 +12679,7 @@ void ac4_metal_create_shader(Ac4MetalHandle h, int stage, uint32_t dxbc_fnv,
     }
     if (stage == AC4_STAGE_PS && ac4_metal_is_big_ps(dxbc_fnv))
         st527.shadow_ps_creates++; /* round5 */
-    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g575.stats.resassignhot_local_nocopy++; else g575.stats.resassignhot_local_miss++; if (ac4_metal_resassignhot_maybe(1)) g575.res.insert_or_assign(h, r); else g575.res[h] = r; /*797*/ st527.shaders++;
+    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g575.stats.resassignhot_local_nocopy++; else g575.stats.resassignhot_local_miss++; if (ac4_metal_resstoreassignhot_local_nocopy(1)) g575.stats.resstoreassignhot_local_nocopy++; else g575.stats.resstoreassignhot_local_miss++; if (ac4_metal_resstoreassignhot_maybe(1)) g575.res[h] = r; else g575.res.insert_or_assign(h, r); /*882 identical store*/ /*797*/ st527.shaders++;
 }
 void ac4_metal_create_input_layout(Ac4MetalHandle h, uint32_t elem_count,
                                    uint32_t desc_fnv) {
@@ -12688,7 +12688,7 @@ void ac4_metal_create_input_layout(Ac4MetalHandle h, uint32_t elem_count,
     AC4_LOCK();
     auto r = std::make_shared<Res>(); r->kind = RK_LAYOUT;
     r->elem_count = elem_count; r->desc_fnv = desc_fnv;
-    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g575.stats.resassignhot_local_nocopy++; else g575.stats.resassignhot_local_miss++; if (ac4_metal_resassignhot_maybe(1)) g575.res.insert_or_assign(h, r); else g575.res[h] = r; /*797*/
+    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g575.stats.resassignhot_local_nocopy++; else g575.stats.resassignhot_local_miss++; if (ac4_metal_resstoreassignhot_local_nocopy(1)) g575.stats.resstoreassignhot_local_nocopy++; else g575.stats.resstoreassignhot_local_miss++; if (ac4_metal_resstoreassignhot_maybe(1)) g575.res[h] = r; else g575.res.insert_or_assign(h, r); /*882 identical store*/ /*797*/
 }
 void ac4_metal_create_input_layout_elems(Ac4MetalHandle h,
     const Ac4InputElem *elems, uint32_t elem_count, uint32_t desc_fnv) {
@@ -12741,7 +12741,7 @@ void ac4_metal_create_input_layout_elems(Ac4MetalHandle h,
       }
       r->layout_step_max = step_max472;
       if (mixed) st517.layout_mixed_class++; }
-    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g575.stats.resassignhot_local_nocopy++; else g575.stats.resassignhot_local_miss++; if (ac4_metal_resassignhot_maybe(1)) g575.res.insert_or_assign(h, r); else g575.res[h] = r; /*797*/
+    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g575.stats.resassignhot_local_nocopy++; else g575.stats.resassignhot_local_miss++; if (ac4_metal_resstoreassignhot_local_nocopy(1)) g575.stats.resstoreassignhot_local_nocopy++; else g575.stats.resstoreassignhot_local_miss++; if (ac4_metal_resstoreassignhot_maybe(1)) g575.res[h] = r; else g575.res.insert_or_assign(h, r); /*882 identical store*/ /*797*/
 }
 void ac4_metal_create_texture1d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
     auto &g575 = G; /* phase575: refs once */
@@ -12790,7 +12790,7 @@ void ac4_metal_create_texture1d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
           g575.tex_resident_bytes -= std::min(g575.tex_resident_bytes,
                                            old->tex_bytes); }
     if (r->tex) g575.tex_resident_bytes += r->tex_bytes;
-    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g575.stats.resassignhot_local_nocopy++; else g575.stats.resassignhot_local_miss++; if (ac4_metal_resassignhot_maybe(1)) g575.res.insert_or_assign(h, r); else g575.res[h] = r; /*797*/ st527.textures++;
+    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g575.stats.resassignhot_local_nocopy++; else g575.stats.resassignhot_local_miss++; if (ac4_metal_resstoreassignhot_local_nocopy(1)) g575.stats.resstoreassignhot_local_nocopy++; else g575.stats.resstoreassignhot_local_miss++; if (ac4_metal_resstoreassignhot_maybe(1)) g575.res[h] = r; else g575.res.insert_or_assign(h, r); /*882 identical store*/ /*797*/ st527.textures++;
 }
 void ac4_metal_create_texture3d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
     auto &g575 = G; /* phase575: refs once */
@@ -12840,7 +12840,7 @@ void ac4_metal_create_texture3d(Ac4MetalHandle h, const Ac4Tex2DDesc *d) {
           g575.tex_resident_bytes -= std::min(g575.tex_resident_bytes,
                                            old->tex_bytes); }
     if (r->tex) g575.tex_resident_bytes += r->tex_bytes;
-    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g575.stats.resassignhot_local_nocopy++; else g575.stats.resassignhot_local_miss++; if (ac4_metal_resassignhot_maybe(1)) g575.res.insert_or_assign(h, r); else g575.res[h] = r; /*797*/ st527.textures++;
+    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g575.stats.resassignhot_local_nocopy++; else g575.stats.resassignhot_local_miss++; if (ac4_metal_resstoreassignhot_local_nocopy(1)) g575.stats.resstoreassignhot_local_nocopy++; else g575.stats.resstoreassignhot_local_miss++; if (ac4_metal_resstoreassignhot_maybe(1)) g575.res[h] = r; else g575.res.insert_or_assign(h, r); /*882 identical store*/ /*797*/ st527.textures++;
 }
 void ac4_metal_create_state(Ac4MetalHandle h, int kind,
                             const uint32_t *desc_words, uint32_t nwords) {
@@ -12890,7 +12890,7 @@ void ac4_metal_create_state(Ac4MetalHandle h, int kind,
           if (m19 & 8) st518.raster_scissor++;
           if (m19 & 16) st518.raster_msaa_line++;
       } }
-    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g575.stats.resassignhot_local_nocopy++; else g575.stats.resassignhot_local_miss++; if (ac4_metal_resassignhot_maybe(1)) g575.res.insert_or_assign(h, r); else g575.res[h] = r; /*797*/ st518.states++;
+    note_res_replace(h, r); if (ac4_metal_resassignhot_local_nocopy(1)) g575.stats.resassignhot_local_nocopy++; else g575.stats.resassignhot_local_miss++; if (ac4_metal_resstoreassignhot_local_nocopy(1)) g575.stats.resstoreassignhot_local_nocopy++; else g575.stats.resstoreassignhot_local_miss++; if (ac4_metal_resstoreassignhot_maybe(1)) g575.res[h] = r; else g575.res.insert_or_assign(h, r); /*882 identical store*/ /*797*/ st518.states++;
 }
 void ac4_metal_release(Ac4MetalHandle h) {
     auto &g565 = G; /* phase565: refs once */

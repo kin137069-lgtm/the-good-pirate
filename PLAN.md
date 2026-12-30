@@ -4024,3 +4024,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 881 local (2026-12-30) - HARDER command list assign, NO IPA
 - command-list store used insert_or_assign at both finish sites (operator[] assignment stores the identical shared command vector under the identical list key, identical list verdicts/order) -> via header verdict. Identical verdicts/order, counter listassignhot census part2p fmt/args exact (84), part2o 76. No pass removed/merged/skipped, phase229/368-880 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase881_local.md.
+
+## Phase 882 local (2026-12-30) - HARDER resource store assign, NO IPA
+- resource store took insert_or_assign branch at all ten create sites (flipped to operator[] assignment storing the identical Res under the identical handle key, identical res verdicts/order) -> via header verdict. Identical verdicts/order, counter resstoreassignhot census part2p fmt/args exact (86), part2o 76. No pass removed/merged/skipped, phase229/368-881 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase882_local.md.

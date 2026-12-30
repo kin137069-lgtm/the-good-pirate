@@ -5779,5 +5779,10 @@ int main(void){
  assert(ac4_metal_listassignhot_maybe(0)==0);
  assert(ac4_metal_listassignhot_local_nocopy(1)==1);
  assert(ac4_metal_listassignhot_local_nocopy(0)==0);
+ /* phase882: resstoreassignhot exact */
+ assert(ac4_metal_resstoreassignhot_maybe(1)==1);
+ assert(ac4_metal_resstoreassignhot_maybe(0)==0);
+ assert(ac4_metal_resstoreassignhot_local_nocopy(1)==1);
+ assert(ac4_metal_resstoreassignhot_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
