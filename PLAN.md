@@ -5163,3 +5163,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1387 local: Nodrawable-prevframe diagnostic logging, NO IPA. Logging only inside nodrawable presents: previous-frame passes/clears/loads zero, DontCare, commit-state and taint splits; no behaviour change, 910/911/229 guarded. Counters in census part2p58 84/84. Every pass kept.
 
 - Phase1388 local: Census 2p58 split before 91 diagnostic logging, NO IPA. Logging only: 2p58 split into 2p58 42/42 + 2p59 44/44, identical counters/order plus census2p58split1388 pair in 2p59; no behaviour change, 910/911/229 guarded. Counters in census 2p58 42/42 + 2p59 44/44. Every pass kept.
+
+- Phase1389 local: Fmtmismatch-prevframe diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: previous-frame passes/clears/loads zero, DontCare, commit-state and taint splits; no behaviour change, 910/911/229 guarded. Counters in census part2p59 56/56. Every pass kept.
