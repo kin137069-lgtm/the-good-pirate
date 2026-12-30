@@ -2984,3 +2984,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 982 local (2026-12-30) - swap tex cached once, NO IPA
 - Attachment sink: swap415 census read g561.swap_tex_cached twice per swap attachment/pass; read once (swtex982) exact, identical swap415/swap910 counts/order, phase229 and swap910/911 untouched, every pass kept. Counter swaptex982 census part2p5 80/80. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 983 local (2026-12-30) - depth clear array base once, NO IPA
+- Attachment sink: depth/stencil clear re-indexed cl->second[0]/[1] per pass; array base read once (dcl983) exact, identical clear depth/stencil/order, phase229 and swap910/911 untouched, every pass kept. Counter dclrarr983 census part2p5 82/82. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
