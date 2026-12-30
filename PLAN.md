@@ -5115,3 +5115,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1363 local: Fmtmismatch-qstate composition diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: present-CB inflight, inflight-full, queue-poisoned, present-CB errors, drawable skips and fmt-mismatch splits; no behaviour change, 910/911/229 guarded. Counters in census part2p53 56/56. Every pass kept.
 
 - Phase1364 local: Notex-qstate composition diagnostic logging, NO IPA. Logging only inside notex presents: present-CB inflight, inflight-full, queue-poisoned, present-CB errors, drawable skips and fmt-mismatch splits; no behaviour change, 910/911/229 guarded. Counters in census part2p53 68/68. Every pass kept.
+
+- Phase1365 local: Nonblit-qstate composition diagnostic logging, NO IPA. Logging only inside all non-blit presents, completing qstate coverage for every present outcome: present-CB inflight, inflight-full, queue-poisoned, present-CB errors, drawable skips and fmt-mismatch splits; no behaviour change, 910/911/229 guarded. Counters in census part2p53 80/80. Every pass kept.
