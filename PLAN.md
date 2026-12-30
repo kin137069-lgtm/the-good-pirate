@@ -4331,3 +4331,9 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 983 local (2026-12-30) - depth clear array base once, NO IPA
 - Attachment sink: depth/stencil clear re-indexed cl->second[0]/[1] per pass; array base read once (dcl983) exact, identical clear depth/stencil/order, phase229 and swap910/911 untouched, every pass kept. Counter dclrarr983 census part2p5 82/82. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 984 local (2026-12-30) - dc sig ps res bases once, NO IPA
+- Attachment sink: dc-sig PS cache re-indexed c.shader_res_h/c.shader_res per pass (~111 passes/worst CB); bases read once (psrh984/psr984) exact, identical dc sig/DontCare verdicts/order, phase229 and swap910/911 untouched, every pass kept. Counter psres984 census part2p5 84/84. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 984 local (2026-12-30) - dc sig ps res bases once, NO IPA
+- Attachment sink: dc-sig PS cache re-indexed c.shader_res_h/c.shader_res per pass (~111 passes/worst CB); bases read once (psrh984/psr984) exact, identical dc sig/DontCare verdicts/order, phase229 and swap910/911 untouched, every pass kept. Counter psres984 census part2p5 84/84. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

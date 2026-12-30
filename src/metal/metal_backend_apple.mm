@@ -4505,10 +4505,12 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
       const Res *psh229; /* phase446 raw miss */
       Ac4MetalHandle psh973 = c.shader[AC4_STAGE_PS]; /*973 slot once*/
       if (ac4_metal_psslot973_known(psh973!=0?1:0)) st504.psslot973_nocopy++; else st504.psslot973_miss++;
+      auto *psrh984 = c.shader_res_h; auto *psr984 = c.shader_res; /*984 bases once*/
+      if (ac4_metal_psres984_known(psrh984!=nullptr?1:0)) st504.psres984_nocopy++; else st504.psres984_miss++;
       if (ac4_metal_dc_sig_res_cached(
-              c.shader_res_h[AC4_STAGE_PS], psh973)) { /*973*/
+              psrh984[AC4_STAGE_PS], psh973)) { /*973 984*/
           st504.dc_sig_res_nocopy++;
-          psh229 = c.shader_res[AC4_STAGE_PS].get();
+          psh229 = psr984[AC4_STAGE_PS].get(); /*984*/
       } else {
           st504.dc_sig_res_miss++;
           psh229 = find_res_raw(psh973); /*973*/
