@@ -2957,3 +2957,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 973 local (2026-12-30) - dc sig ps slot once, NO IPA
 - Attachment sink: dc-sig PS handle/res indexed c.shader_res_h/shader/shader_res[PS] three times per pass; slot read once (psh973) exact, identical dc sig/verdicts, phase229 and swap910/911 untouched, every pass kept. Counter psslot973 census part2p5 64/64. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 974 local (2026-12-30) - dc verdict gen once, NO IPA
+- Attachment sink: dc verdict cache read g561.dc_gen for hit check and again on store per pass; gen read once (dcgen974) exact, identical verdicts/order, phase229 and swap910/911 untouched, every pass kept. Counter dcgen974 census part2p5 66/66. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

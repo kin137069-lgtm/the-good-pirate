@@ -4530,8 +4530,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     { /* phase448 verdict cache (see header) */
       Global::DcVerdict &dv = g561.dc_vcache[
           ac4_metal_dc_vcache_slot(dc_sig)];
+      uint64_t dcgen974 = g561.dc_gen; /*974 once*/
+      if (ac4_metal_dcgen974_known(dcgen974!=0?1:0)) st504.dcgen974_nocopy++; else st504.dcgen974_miss++;
       if (ac4_metal_dc_vcache_hit(dv.valid, dv.sig,
-              dc_sig, dv.gen, g561.dc_gen)) {
+              dc_sig, dv.gen, dcgen974)) { /*974*/
           st504.dc_vcache_hits++;
       } else {
           st504.dc_vcache_miss++;
@@ -4545,7 +4547,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           dv.depth = ac4_metal_dc_set_maybe(g561.depth_dc_sigs.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? g561.depth_dc_sigs.find(dc_sig) != g561.depth_dc_sigs.end() : g561.depth_dc_sigs.count(dc_sig) != 0) &&
               ac4_metal_dc_learn_ok(
                   ac4_metal_dc_set_maybe(g561.depth_dc_blacklist.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? g561.depth_dc_blacklist.find(dc_sig) != g561.depth_dc_blacklist.end() : g561.depth_dc_blacklist.count(dc_sig) != 0) != 0);
-          dv.sig = dc_sig; dv.gen = g561.dc_gen;
+          dv.sig = dc_sig; dv.gen = dcgen974; /*974*/
           dv.valid = true;
       }
       dc_apply = dv.apply;

@@ -3113,6 +3113,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t efftex972_nocopy, efftex972_miss;
                                                               /* phase973: dc sig ps slot once */
                                                               uint64_t psslot973_nocopy, psslot973_miss;
+                                                              /* phase974: dc verdict gen once */
+                                                              uint64_t dcgen974_nocopy, dcgen974_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10763,6 +10765,8 @@ static inline int ac4_metal_clrrgba966_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_depthclr967_known(int v){ return v==0||v==1; }
 /* phase968 HARDER passload968 */
 static inline int ac4_metal_passload968_known(int v){ return v==0||v==1; }
+/* phase974 HARDER dcgen974 */
+static inline int ac4_metal_dcgen974_known(int v){ return v==0||v==1; }
 /* phase973 HARDER psslot973 */
 static inline int ac4_metal_psslot973_known(int v){ return v==0||v==1; }
 /* phase972 HARDER efftex972 */
