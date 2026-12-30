@@ -5242,6 +5242,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t retrymix1373nw_a, retrymix1373nw_b;
                                                               /* retrymix1373fnear_a */
                                                               uint64_t retrymix1373fnear_a, retrymix1373fnear_b;
+                                                              /* nodrawmix1374taint_a */
+                                                              uint64_t nodrawmix1374taint_a, nodrawmix1374taint_b;
+                                                              /* nodrawmix1374pd_a */
+                                                              uint64_t nodrawmix1374pd_a, nodrawmix1374pd_b;
+                                                              /* nodrawmix1374holds_a */
+                                                              uint64_t nodrawmix1374holds_a, nodrawmix1374holds_b;
+                                                              /* nodrawmix1374cap_a */
+                                                              uint64_t nodrawmix1374cap_a, nodrawmix1374cap_b;
+                                                              /* nodrawmix1374nw_a */
+                                                              uint64_t nodrawmix1374nw_a, nodrawmix1374nw_b;
+                                                              /* nodrawmix1374fnear_a */
+                                                              uint64_t nodrawmix1374fnear_a, nodrawmix1374fnear_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -13633,6 +13645,8 @@ static inline int ac4_metal_census2p54split1371_class(int ev,int skip,int hold){
 static inline int ac4_metal_noencmix1372_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* retrymix1373: Retry-mixstate diagnostic logging class, logging only */
 static inline int ac4_metal_retrymix1373_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* nodrawmix1374: Nodrawable-mixstate diagnostic logging class, logging only */
+static inline int ac4_metal_nodrawmix1374_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */

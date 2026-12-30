@@ -3789,3 +3789,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1372 local: Noenc-mixstate composition diagnostic logging, NO IPA. Logging only inside noenc presents: taint, present-dirty, holds, cap, nowrite and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p55 60/60. Every pass kept.
 
 - Phase1373 local: Retry-mixstate diagnostic logging, NO IPA. Logging only inside retry presents: taint, present-dirty, holds, cap, nowrite and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p55 72/72. Every pass kept.
+
+- Phase1374 local: Nodrawable-mixstate diagnostic logging, NO IPA. Logging only inside nodrawable presents: taint, present-dirty, holds, cap, nowrite and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p55 84/84. Every pass kept.
