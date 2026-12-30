@@ -4769,3 +4769,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1188 local: Pipeline color tex alias removal, keep passes, NO IPA. Pipeline color loop re-aliased eff_in.tex[i] into t per slot; alias removed exact, eff_in.tex[i] direct at format/size/sample/key sites (eff_in const, i unchanged in loop), pipeline/order identical. Counter pipecolortexalias1188 census part2p15 58/58. Every pass kept.
 
 - Phase1189 local: Pipeline depth tex alias removal, keep passes, NO IPA. Pipeline depth block re-aliased eff_in.ds_tex into t per draw; alias removed exact, eff_in.ds_tex direct at format/size/sample/key sites (eff_in const, ds_tex unchanged in block), pipeline/order identical. Counter pipedepthtexalias1189 census part2p15 60/60. Every pass kept.
+
+- Phase1190 local: Record log alias removal, keep passes, NO IPA. record() re-aliased c.log into log501 per command; alias removed exact, c.log direct at size/clear/emplace/push sites (c unchanged in record), command/order identical. Counter logalias1190 census part2p15 62/62. Every pass kept.
