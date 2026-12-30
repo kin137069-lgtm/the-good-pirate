@@ -4642,3 +4642,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1125 local: UAV-lens-mask alias removal, keep passes, NO IPA. Fill-buf-lens re-aliased buf_mask>>24 into uav_lens_mask488 per draw; alias removed exact, shifted mask direct (buf_mask unchanged), lens slots/order identical. Counter uavlensmask488alias1125 census part2p12 62/62. Every pass kept.
 
 - Phase1126 local: SRV-row alias removal, keep passes, NO IPA. Fill-buf-lens re-aliased c.srv[stage] into srv_row488 per draw; alias removed exact, row direct (stage/handles unchanged in lens loop), lens slots/order identical. Counter srvrow488alias1126 census part2p12 64/64. Every pass kept.
+
+- Phase1127 local: Guard-raw-slot alias removal, keep passes, NO IPA. Layout-guard cache re-aliased clamped e.slot into raw per element; alias removed exact, clamped slot direct (e unchanged), guard need/step/order identical. Counter guardrawalias1127 census part2p12 66/66. Every pass kept.
