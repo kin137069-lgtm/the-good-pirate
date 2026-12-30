@@ -5659,7 +5659,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
     /*1112 alias removed, expression direct*/ if (ac4_metal_phtex487alias1112_known(1)) st522.phtex487alias1112_nocopy++; else st522.phtex487alias1112_miss++;
     /*1113 alias removed, expression direct*/ if (ac4_metal_phbuf487alias1113_known(1)) st522.phbuf487alias1113_nocopy++; else st522.phbuf487alias1113_miss++;
     /*1114 alias removed, expression direct*/ if (ac4_metal_phcmp487alias1114_known(1)) st522.phcmp487alias1114_nocopy++; else st522.phcmp487alias1114_miss++;
-    id<MTLSamplerState> def_samp487 = g575.default_sampler;
+    /*1115 alias removed, expression direct*/ if (ac4_metal_defsamp487alias1115_known(1)) st522.defsamp487alias1115_nocopy++; else st522.defsamp487alias1115_miss++;
     const uint32_t *cmask = ensure_class_masks(sh); /* phase376 */
     /* 0.93 bind plan: declared-slot iteration only. */
     /* 0.95: tex bits 16-30 are PS UAVs, owned by the UAV loop
@@ -5741,7 +5741,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
             g575.placeholder_cmp_sampler &&
             !(s && s->sampler_state && s->sampler_comparison);
         if (cmp_owned) continue; /* 0.96 class loop binds it */
-        id<MTLSamplerState> ss = (s && s->sampler_state) ? s->sampler_state : def_samp487;
+        id<MTLSamplerState> ss = (s && s->sampler_state) ? s->sampler_state : g575.default_sampler;
         if (!ss) continue;
         bc_set_samp(enc, vertex, ss, (NSUInteger)slot);
     }

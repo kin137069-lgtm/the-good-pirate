@@ -3274,3 +3274,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1113 local: Placeholder-buf alias removal, keep passes, NO IPA. Bind-SRV re-aliased g575.placeholder_buf into ph_buf487 per draw; alias removed exact, placeholder direct (set only at init, unchanged in bind loop), placeholder buf binds/order identical. Counter phbuf487alias1113 census part2p11 80/80. Every pass kept.
 
 - Phase1114 local: Placeholder-cmp-sampler alias removal, keep passes, NO IPA. Bind-sampler re-aliased g575.placeholder_cmp_sampler into ph_cmp487 per draw; alias removed exact, placeholder direct (set only at init, unchanged in bind loop), cmp-owned verdict/order identical. Counter phcmp487alias1114 census part2p11 82/82. Every pass kept.
+
+- Phase1115 local: Default-sampler alias removal, keep passes, NO IPA. Bind-sampler re-aliased g575.default_sampler into def_samp487 per draw; alias removed exact, sampler direct (set only at init, unchanged in bind loop), sampler binds/order identical. Counter defsamp487alias1115 census part2p11 84/84. Every pass kept.
