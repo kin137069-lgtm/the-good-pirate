@@ -7697,6 +7697,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t blitbothle1626cap_a, blitbothle1626cap_b;
                                                               /* blitbothle1626pd_a */
                                                               uint64_t blitbothle1626pd_a, blitbothle1626pd_b;
+                                                              /* fholdbothle1627pge_a */
+                                                              uint64_t fholdbothle1627pge_a, fholdbothle1627pge_b;
+                                                              /* fholdbothle1627cge_a */
+                                                              uint64_t fholdbothle1627cge_a, fholdbothle1627cge_b;
+                                                              /* fholdbothle1627lge_a */
+                                                              uint64_t fholdbothle1627lge_a, fholdbothle1627lge_b;
+                                                              /* fholdbothle1627dcge_a */
+                                                              uint64_t fholdbothle1627dcge_a, fholdbothle1627dcge_b;
+                                                              /* fholdbothle1627cap_a */
+                                                              uint64_t fholdbothle1627cap_a, fholdbothle1627cap_b;
+                                                              /* fholdbothle1627pd_a */
+                                                              uint64_t fholdbothle1627pd_a, fholdbothle1627pd_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -16596,6 +16608,8 @@ static inline int ac4_metal_census2p113split1624_class(int ev,int skip,int hold)
 static inline int ac4_metal_nonblitbothge1625_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blitbothle1626: Blit-bothle diagnostic logging class, logging only */
 static inline int ac4_metal_blitbothle1626_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* fholdbothle1627: Faulthold-bothle diagnostic logging class, logging only */
+static inline int ac4_metal_fholdbothle1627_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */
