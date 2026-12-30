@@ -5463,3 +5463,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1536 local: Faulthold-bothone diagnostic logging, NO IPA. Logging only inside faulthold presents: current+previous swap passes==1, clears==1, loads==1, DontCare passes==1, cap-expiry and present-dirty splits, naming stale-swap presents by two-frame single-write state; no behaviour change, 910/911/229 guarded. Counters in census part2p93 78/78. Every pass kept.
 
 - Phase1537 local: Tornskip-bothone diagnostic logging, NO IPA. Logging only inside tornskip presents: current+previous swap passes==1, clears==1, loads==1, DontCare passes==1, cap-expiry and present-dirty splits, naming stale-swap presents by two-frame single-write state; no behaviour change, 910/911/229 guarded. Counters in census part2p93 90/90. Every pass kept.
+
+- Phase1538 local: Census 2p93 split before 91 diagnostic logging, NO IPA. Logging only census part2p93 split: 90 split into part2p93 46/46 + part2p94 46/46, identical counters/order plus census2p93split1538 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p93 46/46 + part2p94 46/46. Every pass kept.
