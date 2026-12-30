@@ -4225,7 +4225,7 @@ AC4Log(@"AC4CENSUS92 part=2p63/9 nodrawseq1400pagePageY/N=%llu/%llu census2p61sp
                (unsigned long long)st.census2p62split1405_miss,
                (unsigned long long)st.blitage1406age0_a,
                (unsigned long long)st.blitage1406age0_b);
-AC4Log(@"AC4CENSUS92 part=2p64/9 blitage1406age1Y/N=%llu/%llu blitage1406age2Y/N=%llu/%llu blitage1406age3pY/N=%llu/%llu blitage1406afternwY/N=%llu/%llu blitage1406aftercapY/N=%llu/%llu fholdage1407age0Y/N=%llu/%llu fholdage1407age1Y/N=%llu/%llu fholdage1407age2Y/N=%llu/%llu fholdage1407age3pY/N=%llu/%llu fholdage1407afternwY/N=%llu/%llu fholdage1407aftercapY/N=%llu/%llu tornage1408age0Y/N=%llu/%llu tornage1408age1Y/N=%llu/%llu tornage1408age2Y/N=%llu/%llu tornage1408age3pY/N=%llu/%llu tornage1408afternwY/N=%llu/%llu tornage1408aftercapY/N=%llu/%llu nwholdage1409age0Y/N=%llu/%llu nwholdage1409age1Y/N=%llu/%llu nwholdage1409age2Y/N=%llu/%llu nwholdage1409age3pY/N=%llu/%llu nwholdage1409afternwY/N=%llu/%llu nwholdage1409aftercapY/N=%llu/%llu census2p63split1410nc%llu/%llu noencage1411age0Y/N=%llu/%llu noencage1411age1Y/N=%llu/%llu noencage1411age2Y/N=%llu/%llu noencage1411age3pY/N=%llu/%llu noencage1411afternwY/N=%llu/%llu noencage1411aftercapY/N=%llu/%llu retryage1412age0Y/N=%llu/%llu retryage1412age1Y/N=%llu/%llu retryage1412age2Y/N=%llu/%llu retryage1412age3pY/N=%llu/%llu retryage1412afternwY/N=%llu/%llu retryage1412aftercapY/N=%llu/%llu",
+AC4Log(@"AC4CENSUS92 part=2p64/9 blitage1406age1Y/N=%llu/%llu blitage1406age2Y/N=%llu/%llu blitage1406age3pY/N=%llu/%llu blitage1406afternwY/N=%llu/%llu blitage1406aftercapY/N=%llu/%llu fholdage1407age0Y/N=%llu/%llu fholdage1407age1Y/N=%llu/%llu fholdage1407age2Y/N=%llu/%llu fholdage1407age3pY/N=%llu/%llu fholdage1407afternwY/N=%llu/%llu fholdage1407aftercapY/N=%llu/%llu tornage1408age0Y/N=%llu/%llu tornage1408age1Y/N=%llu/%llu tornage1408age2Y/N=%llu/%llu tornage1408age3pY/N=%llu/%llu tornage1408afternwY/N=%llu/%llu tornage1408aftercapY/N=%llu/%llu nwholdage1409age0Y/N=%llu/%llu nwholdage1409age1Y/N=%llu/%llu nwholdage1409age2Y/N=%llu/%llu nwholdage1409age3pY/N=%llu/%llu nwholdage1409afternwY/N=%llu/%llu nwholdage1409aftercapY/N=%llu/%llu census2p63split1410nc%llu/%llu noencage1411age0Y/N=%llu/%llu noencage1411age1Y/N=%llu/%llu noencage1411age2Y/N=%llu/%llu noencage1411age3pY/N=%llu/%llu noencage1411afternwY/N=%llu/%llu noencage1411aftercapY/N=%llu/%llu retryage1412age0Y/N=%llu/%llu retryage1412age1Y/N=%llu/%llu retryage1412age2Y/N=%llu/%llu retryage1412age3pY/N=%llu/%llu retryage1412afternwY/N=%llu/%llu retryage1412aftercapY/N=%llu/%llu nodrawage1413age0Y/N=%llu/%llu nodrawage1413age1Y/N=%llu/%llu nodrawage1413age2Y/N=%llu/%llu nodrawage1413age3pY/N=%llu/%llu nodrawage1413afternwY/N=%llu/%llu nodrawage1413aftercapY/N=%llu/%llu",
                (unsigned long long)st.blitage1406age1_a,
                (unsigned long long)st.blitage1406age1_b,
                (unsigned long long)st.blitage1406age2_a,
@@ -4297,4 +4297,16 @@ AC4Log(@"AC4CENSUS92 part=2p64/9 blitage1406age1Y/N=%llu/%llu blitage1406age2Y/N
                (unsigned long long)st.retryage1412afternw_a,
                (unsigned long long)st.retryage1412afternw_b,
                (unsigned long long)st.retryage1412aftercap_a,
-               (unsigned long long)st.retryage1412aftercap_b);
+               (unsigned long long)st.retryage1412aftercap_b,
+               (unsigned long long)st.nodrawage1413age0_a,
+               (unsigned long long)st.nodrawage1413age0_b,
+               (unsigned long long)st.nodrawage1413age1_a,
+               (unsigned long long)st.nodrawage1413age1_b,
+               (unsigned long long)st.nodrawage1413age2_a,
+               (unsigned long long)st.nodrawage1413age2_b,
+               (unsigned long long)st.nodrawage1413age3p_a,
+               (unsigned long long)st.nodrawage1413age3p_b,
+               (unsigned long long)st.nodrawage1413afternw_a,
+               (unsigned long long)st.nodrawage1413afternw_b,
+               (unsigned long long)st.nodrawage1413aftercap_a,
+               (unsigned long long)st.nodrawage1413aftercap_b);
