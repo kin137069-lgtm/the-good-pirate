@@ -7583,6 +7583,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t fholdbothge1614cap_a, fholdbothge1614cap_b;
                                                               /* fholdbothge1614pd_a */
                                                               uint64_t fholdbothge1614pd_a, fholdbothge1614pd_b;
+                                                              /* tornbothge1615pge_a */
+                                                              uint64_t tornbothge1615pge_a, tornbothge1615pge_b;
+                                                              /* tornbothge1615cge_a */
+                                                              uint64_t tornbothge1615cge_a, tornbothge1615cge_b;
+                                                              /* tornbothge1615lge_a */
+                                                              uint64_t tornbothge1615lge_a, tornbothge1615lge_b;
+                                                              /* tornbothge1615dcge_a */
+                                                              uint64_t tornbothge1615dcge_a, tornbothge1615dcge_b;
+                                                              /* tornbothge1615cap_a */
+                                                              uint64_t tornbothge1615cap_a, tornbothge1615cap_b;
+                                                              /* tornbothge1615pd_a */
+                                                              uint64_t tornbothge1615pd_a, tornbothge1615pd_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -16458,6 +16470,8 @@ static inline int ac4_metal_nonblitbothne1612_class(int ev,int skip,int hold){ i
 static inline int ac4_metal_blitbothge1613_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fholdbothge1614: Faulthold-bothge diagnostic logging class, logging only */
 static inline int ac4_metal_fholdbothge1614_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* tornbothge1615: Tornskip-bothge diagnostic logging class, logging only */
+static inline int ac4_metal_tornbothge1615_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */
