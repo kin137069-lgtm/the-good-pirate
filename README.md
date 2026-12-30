@@ -6607,3 +6607,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase2780 local: Fmtmismatch-bothsum88 diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: current+previous swap passes/clears/loads/DontCare sum==88, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum88 state; no behaviour change, 910/911/229 guarded. Counters in census 2p380 72/72. Every pass kept.
 
 - Phase2781 local: Notex-bothsum88 diagnostic logging, NO IPA. Logging only inside notex presents: current+previous swap passes/clears/loads/DontCare sum==88, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum88 state; no behaviour change, 910/911/229 guarded. Counters in census 2p380 84/84. Every pass kept.
+
+- Phase2782 local: Census 2p380 split before 91 diagnostic logging, NO IPA. Logging only census split 2p380 84 into 2p380 42/42 + 2p381 44/44, identical counters/order plus census2p380split2782 pair; no behaviour change, 910/911/229 guarded. Counters in census 2p380 42/42 + 2p381 44/44. Every pass kept.
