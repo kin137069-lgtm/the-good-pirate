@@ -4501,14 +4501,15 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     { /* phase427: dc-sig PS Res no-copy (see header);
        * miss exact prior find_res held in a local. */
       const Res *psh229; /* phase446 raw miss */
+      Ac4MetalHandle psh973 = c.shader[AC4_STAGE_PS]; /*973 slot once*/
+      if (ac4_metal_psslot973_known(psh973!=0?1:0)) st504.psslot973_nocopy++; else st504.psslot973_miss++;
       if (ac4_metal_dc_sig_res_cached(
-              c.shader_res_h[AC4_STAGE_PS],
-              c.shader[AC4_STAGE_PS])) {
+              c.shader_res_h[AC4_STAGE_PS], psh973)) { /*973*/
           st504.dc_sig_res_nocopy++;
           psh229 = c.shader_res[AC4_STAGE_PS].get();
       } else {
           st504.dc_sig_res_miss++;
-          psh229 = find_res_raw(c.shader[AC4_STAGE_PS]);
+          psh229 = find_res_raw(psh973); /*973*/
           if (ac4_metal_miss_raw_nocopy(psh229 != nullptr))
               st504.miss_raw_nocopy++; else st504.miss_raw_miss++;
       }
