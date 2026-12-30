@@ -4725,8 +4725,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 fmt450);
             bool hasstencil996 = phs539; /*996 once*/
             if (ac4_metal_hasstencil996_known(hasstencil996?1:0)) st504.hasstencil996_nocopy++; else st504.hasstencil996_miss++;
-            psu539 = false;
-            psdc539 = false;
+            /*998 psu/psdc already false, redundant reset skipped*/
+            if (ac4_metal_streset998_known(1)) st504.streset998_nocopy++; else st504.streset998_miss++;
             uint64_t dsv_key448; /* phase448 once */
             bool dsv_res448 = false;
             bool single932 = tsc450 == 1; /*932 once*/

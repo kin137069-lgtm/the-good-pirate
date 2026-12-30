@@ -3157,6 +3157,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t hasstencil996_nocopy, hasstencil996_miss;
                                                               /* phase997: depth DontCare verdict once */
                                                               uint64_t depthdc997_nocopy, depthdc997_miss;
+                                                              /* phase998: redundant stencil reset skip */
+                                                              uint64_t streset998_nocopy, streset998_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10847,6 +10849,8 @@ static inline int ac4_metal_catt995_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_hasstencil996_known(int v){ return v==0||v==1; }
 /* phase997 HARDER depthdc997 */
 static inline int ac4_metal_depthdc997_known(int v){ return v==0||v==1; }
+/* phase998 HARDER streset998 */
+static inline int ac4_metal_streset998_known(int v){ return v==0||v==1; }
 /* phase975 HARDER passany975 */
 static inline int ac4_metal_passany975_known(int v){ return v==0||v==1; }
 /* phase974 HARDER dcgen974 */
