@@ -5571,3 +5571,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1590 local: Census 2p105 split before 91 diagnostic logging, NO IPA. Logging only census split part2p105 90 into part2p105 44/44 + part2p106 48/48, identical counters/order plus census2p105split1590 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p106 48/48. Every pass kept.
 
 - Phase1591 local: Nowritehold-botheq diagnostic logging, NO IPA. Logging only inside nowritehold presents: current-frame swap passes/clears/loads/DontCare equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-equal state; no behaviour change, 910/911/229 guarded. Counters in census part2p106 60/60. Every pass kept.
+
+- Phase1592 local: Noenc-botheq diagnostic logging, NO IPA. Logging only inside noenc presents: current-frame swap passes/clears/loads/DontCare equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-equal state; no behaviour change, 910/911/229 guarded. Counters in census part2p106 72/72. Every pass kept.
