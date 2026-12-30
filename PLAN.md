@@ -4271,3 +4271,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 963 local (2026-12-30) - dc sig state words once, NO IPA
 - Attachment sink: dc-sig blend/depth and raster/nvp/nsc state words assembled inline per pass (~111 passes/worst CB); assembled once (dcstate963/dcraster963) exact, identical dc sig/DontCare verdicts, phase229 and swap910/911 untouched, every pass kept. Counter dcsigstate963 census part2p4 84/84. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 964 local (2026-12-30) - pass snapshot arrays once, NO IPA
+- Attachment sink: pass snapshot loop re-indexed eff.rtv/eff.tex and g561.pass_rtv/pass_tex arrays per slot/pass; array bases read once (ertv964/etex964/prtv964/ptex964) exact, identical snapshot/pass identity, swap910/911 untouched, every pass kept. Counter passsnap964 census part2p4 86/86. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

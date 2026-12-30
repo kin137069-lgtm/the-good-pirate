@@ -4882,11 +4882,14 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_passpix946_known(paw944!=0?1:0)) st504.passpix946_nocopy++; else st504.passpix946_miss++; /*946*/
     st504.pass_pixels += (uint64_t)paw944 * pah944; /* 0.99 944 946 casts once*/
     g561.pass_nrtv = nrtv933; /*933*/ g561.pass_dsv = dsv940; /*940*/
-    for (int i = 0; i < 8; i++) { g561.pass_rtv[i] = eff.rtv[i];
+    { auto *ertv964 = eff.rtv; auto *etex964 = eff.tex; /*964 bases once*/
+      auto *prtv964 = g561.pass_rtv; auto *ptex964 = g561.pass_tex;
+      if (ac4_metal_passsnap964_known(ertv964!=nullptr?1:0)) st504.passsnap964_nocopy++; else st504.passsnap964_miss++;
+      for (int i = 0; i < 8; i++) { prtv964[i] = ertv964[i];
         /* 0.97: snapshot eff-resolved tex, not attached[] (nil
          * for skipped attachments made identical eff sets never
          * match -> reopen Load+Store+rebind every draw). */
-        g561.pass_tex[i] = eff.tex[i]; } /* phase364 */
+        ptex964[i] = etex964[i]; } } /* phase364 964*/
     g561.pass_ds_tex = dstex942; /*942*/
     /*924*/
     return renc539;
