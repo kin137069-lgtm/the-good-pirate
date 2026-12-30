@@ -3429,3 +3429,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1190 local: Record log alias removal, keep passes, NO IPA. record() re-aliased c.log into log501 per command; alias removed exact, c.log direct at size/clear/emplace/push sites (c unchanged in record), command/order identical. Counter logalias1190 census part2p15 62/62. Every pass kept.
 
 - Phase1191 local: Pass-draw index alias removal, keep passes, NO IPA. note_pass_draw re-aliased verts*instances into idx482 per draw; alias removed exact, product direct at census/geo/indices sites (params unchanged), census/order identical. Counter idx482alias1191 census part2p15 64/64. Every pass kept.
+
+- Phase1192 local: Pass size alias removal, keep passes, NO IPA. note_pass_draw re-aliased pass_w/pass_h into pw482/ph482 per first draw; aliases removed exact, g560.pass_w/pass_h direct at vp/scissor-full sites (pass size unchanged in block), census/order identical. Counter passwhalias1192 census part2p15 66/66. Every pass kept.

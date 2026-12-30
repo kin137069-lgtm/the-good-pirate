@@ -7240,11 +7240,11 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
     if (g560.pass_first_seen) return;
     g560.pass_first_seen = true;
     g560.pass_first_verts = verts_or_indices;
-    uint32_t pw482 = g560.pass_w, ph482 = g560.pass_h; /*482*/
+    /*1192 alias removed, expression direct*/ if (ac4_metal_passwhalias1192_known(1)) st482.passwhalias1192_nocopy++; else st482.passwhalias1192_miss++;
     g560.pass_first_vp_full = !c.nvp ||
         (c.vp[0][0] == 0 && c.vp[0][1] == 0 &&
-         c.vp[0][2] == (float)pw482 &&
-         c.vp[0][3] == (float)ph482);
+         c.vp[0][2] == (float)g560.pass_w &&
+         c.vp[0][3] == (float)g560.pass_h);
     /* phase426: pass-first Res no-copy (see header);
      * miss exact prior find_res held in a local. */
     const Res *raster; /* phase446 raw miss */
@@ -7311,8 +7311,8 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
     }
     g560.pass_first_sc_full = !scissor || !c.nsc ||
         (c.sc[0][0] <= 0 && c.sc[0][1] <= 0 &&
-         c.sc[0][2] >= (int32_t)pw482 &&
-         c.sc[0][3] >= (int32_t)ph482);
+         c.sc[0][2] >= (int32_t)g560.pass_w &&
+         c.sc[0][3] >= (int32_t)g560.pass_h);
 }
 /* Round16 scene census (encoded draws only, counters only):
  * shader class (VS|PS RDEF flags), PS MRT outputs vs bound
