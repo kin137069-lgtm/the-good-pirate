@@ -3711,6 +3711,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t rec1216out_a, rec1216out_b;
                                                               /* rec1216prevclear_a */
                                                               uint64_t rec1216prevclear_a, rec1216prevclear_b;
+                                                              /* pdf1217taint_a */
+                                                              uint64_t pdf1217taint_a, pdf1217taint_b;
+                                                              /* pdf1217fcs_a */
+                                                              uint64_t pdf1217fcs_a, pdf1217fcs_b;
+                                                              /* pdf1217fcsx_a */
+                                                              uint64_t pdf1217fcsx_a, pdf1217fcsx_b;
+                                                              /* pdf1217pass_a */
+                                                              uint64_t pdf1217pass_a, pdf1217pass_b;
+                                                              /* pdf1217clear_a */
+                                                              uint64_t pdf1217clear_a, pdf1217clear_b;
+                                                              /* pdf1217prevhold_a */
+                                                              uint64_t pdf1217prevhold_a, pdf1217prevhold_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11808,6 +11820,8 @@ static inline int ac4_metal_epi1208_class(int cap,uint64_t age){ if(!cap) return
 static inline int ac4_metal_seq1209_class(int nw,int prev_nw){ if(!nw) return 0; return prev_nw?1:2; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
+/* pdf1217: present-dirty retry class, logging only */
+static inline int ac4_metal_pdf1217_class(int pd,int taint,int fcs){ if(!pd) return 0; if(fcs==2) return 1; return taint?2:3; }
 /* rec1216: recover-miss class, logging only */
 static inline int ac4_metal_rec1216_class(int taint,uint64_t clears,int fcs){ if(!taint) return 0; if(clears&&fcs==1) return 1; return clears?2:3; }
 /* census2p18split1215 */
