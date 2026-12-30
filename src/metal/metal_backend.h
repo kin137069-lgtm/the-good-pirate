@@ -3147,6 +3147,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t swtex991_nocopy, swtex991_miss;
                                                               /* phase992: depth clear empty hoist */
                                                               uint64_t cldempty992_nocopy, cldempty992_miss;
+                                                              /* phase993: attached load action once */
+                                                              uint64_t attachla993_nocopy, attachla993_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10827,6 +10829,8 @@ static inline int ac4_metal_clrempty990_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_swtex991_known(int v){ return v==0||v==1; }
 /* phase992 HARDER cldempty992 */
 static inline int ac4_metal_cldempty992_known(int v){ return v==0||v==1; }
+/* phase993 HARDER attachla993 */
+static inline int ac4_metal_attachla993_known(int v){ return v==0||v==1; }
 /* phase975 HARDER passany975 */
 static inline int ac4_metal_passany975_known(int v){ return v==0||v==1; }
 /* phase974 HARDER dcgen974 */

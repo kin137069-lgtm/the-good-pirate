@@ -4648,6 +4648,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (ac4_metal_attachla919_known(1)) st504.attachla919_nocopy++; else st504.attachla919_miss++; any_load = true;
             load_bytes += ab913; /* round13 913 */
             st504.attach_load_bytes += ab913; /*913*/ }
+        MTLLoadAction la993 = attached_la[i]; /*993 once*/
+        if (ac4_metal_attachla993_known(la993==MTLLoadActionLoad?1:0)) st504.attachla993_nocopy++; else st504.attachla993_miss++;
         bool isswap929 = rtv935 == swaph985; /*985*/ /*935*/ /*929 once*/
         if (ac4_metal_swap929_known(isswap929?1:0)) st504.swap929_nocopy++; else st504.swap929_miss++;
         { /*916 swap415 census folded, identical counts*/
@@ -4657,7 +4659,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                   swtex982 && t == swtex982)) {
               if (ac4_metal_swapfold916_local_nocopy(1)) st504.swapfold916_nocopy++; else st504.swapfold916_miss++;
               g561.swap415_frame_passes++;
-              MTLLoadAction la923 = attached_la[i]; /*923 once*/
+              MTLLoadAction la923 = la993; /*923 993 once*/
               if (ac4_metal_swapla923_known(la923==MTLLoadActionLoad?1:0)) st504.swapla923_nocopy++; else st504.swapla923_miss++;
               if (la923 == MTLLoadActionClear) {
                   st504.swap415_pass_clear++;
@@ -4674,7 +4676,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           if (ac4_metal_csingle937_known(csingle937?1:0)) st504.csingle937_nocopy++; else st504.csingle937_miss++;
           bool elig = !fallback938 && /*938*/
               !isswap929 && csingle937; /*929 937*/
-          bool loadla930 = attached_la[i] == MTLLoadActionLoad; /*930 once*/
+          bool loadla930 = la993 == MTLLoadActionLoad; /*930 993 once*/
           if (ac4_metal_loadla930_known(loadla930?1:0)) st504.loadla930_nocopy++; else st504.loadla930_miss++;
           if (ac4_metal_storela921_known(loadla930?1:0)) st504.storela921_nocopy++; else st504.storela921_miss++; /*921*/
           if (store_dc_attach(t, 0,

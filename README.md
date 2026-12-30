@@ -3014,3 +3014,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 992 local (2026-12-30) - depth clear empty hoist, NO IPA
 - Attachment sink: depth clear lookup re-read cld539.empty() per pass (~111 passes/worst CB); verdict read once before color loop (cld_empty992, color loop/store_dc never touch clear_dsv) exact, identical clear keys/actions/order, phase229 and swap910/911 untouched, every pass kept. Counter cldempty992 census part2p6 54/54. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 993 local (2026-12-30) - attached load action once, NO IPA
+- Attachment sink: attached_la[i] read twice per color slot/pass for swap415 census and store-DontCare load verdict (~111 passes/worst CB); read once (la993) exact, identical swap415/swap910 counts and store eligibility/order, phase229 and swap910/911 untouched, every pass kept. Counter attachla993 census part2p6 56/56. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
