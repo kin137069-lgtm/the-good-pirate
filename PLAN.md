@@ -4214,3 +4214,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 944 local (2026-12-30) - pass size casts once, NO IPA
 - Attachment sink: aw/ah cast to uint32_t for size bucket, pass snapshot and ds-atlas verdict per pass (~111 passes/worst CB); cast once (paw944/pah944) exact, identical bucket/snapshot/atlas verdicts, swap910/911 untouched, every pass kept. Counter census part2p4 46/46. Judge nocopy>0, census present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 945 local (2026-12-30) - rtv loop limit once, NO IPA
+- Attachment sink: dc-sig and color attach loop bound nrtv933&&i<8 evaluated per iteration/pass (~111 passes/worst CB); computed once (rtvlim945) exact, identical dc sig/attachments, swap910/911 untouched, every pass kept. Counter rtvlim945 census part2p4 48/48. Judge nocopy>0, census present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
