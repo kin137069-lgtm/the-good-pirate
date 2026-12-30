@@ -3621,3 +3621,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1288 local: Census part2p35 split before 91 diagnostic logging, keep passes, NO IPA. Census part2p35 split before 91: 80 split into part2p35 40/40 + part2p36 42/42, identical counters/order plus census2p35split1288 pair in part2p36, logging only; no behaviour change, 910/911/229 guarded. Counters in census part2p36 42/42. Every pass kept.
 
 - Phase1289 local: Blit-faultage composition diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: fault-age none/near/mid/old plus taint/cap splits, naming stale-swap blits by fault recency; no behaviour change, 910/911/229 guarded. Counters in census part2p36 54/54. Every pass kept.
+
+- Phase1290 local: Faulthold-faultage composition diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: fault-age none/near/mid/old plus taint/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p36 66/66. Every pass kept.
