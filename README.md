@@ -3023,3 +3023,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 995 local (2026-12-30) - pass desc color attachments base once, NO IPA
 - Attachment sink: pass_desc_template re-read pd.colorAttachments ObjC property per slot/pass (~111 passes/worst CB); array read once (catt995) exact, identical descriptor reset/order, phase229 and swap910/911 untouched, every pass kept. Counter catt995 census part2p6 60/60. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 996 local (2026-12-30) - depth has-stencil verdict once, NO IPA
+- Attachment sink: depth stencil verdict phs539 re-read for stencil attach, census and stencil clear per pass (~111 passes/worst CB); verdict read once (hasstencil996, unchanged in depth block) exact, identical descriptor/clear/order, phase229 and swap910/911 untouched, every pass kept. Counter hasstencil996 census part2p6 62/62. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
