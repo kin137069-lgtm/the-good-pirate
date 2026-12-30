@@ -4995,3 +4995,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1303 local: Faulthold-holdsbucket diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: swap910 holds buckets 0/1/2/>=3 plus taint/cap splits, naming whether held/cap frames cluster by outstanding holds; no behaviour change, 910/911/229 guarded. Counters in census part2p39 66/66. Every pass kept.
 
 - Phase1304 local: Tornskip-holdsbucket diagnostic logging, keep passes, NO IPA. Logging only inside tornskip presents: swap910 holds buckets 0/1/2/>=3 plus taint/cap splits, naming whether held/cap frames cluster by outstanding holds; no behaviour change, 910/911/229 guarded. Counters in census part2p39 78/78. Every pass kept.
+
+- Phase1305 local: Nowritehold-holdsbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside nowritehold presents: swap910 holds buckets 0/1/2/>=3 plus taint/cap splits, naming whether held/cap frames cluster by outstanding holds; no behaviour change, 910/911/229 guarded. Counters in census part2p39 90/90. Every pass kept.

@@ -4575,6 +4575,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t tornholds1304taint_a, tornholds1304taint_b;
                                                               /* tornholds1304cap_a */
                                                               uint64_t tornholds1304cap_a, tornholds1304cap_b;
+                                                              /* nwholdholds1305h0_a */
+                                                              uint64_t nwholdholds1305h0_a, nwholdholds1305h0_b;
+                                                              /* nwholdholds1305h1_a */
+                                                              uint64_t nwholdholds1305h1_a, nwholdholds1305h1_b;
+                                                              /* nwholdholds1305h2_a */
+                                                              uint64_t nwholdholds1305h2_a, nwholdholds1305h2_b;
+                                                              /* nwholdholds1305h3_a */
+                                                              uint64_t nwholdholds1305h3_a, nwholdholds1305h3_b;
+                                                              /* nwholdholds1305taint_a */
+                                                              uint64_t nwholdholds1305taint_a, nwholdholds1305taint_b;
+                                                              /* nwholdholds1305cap_a */
+                                                              uint64_t nwholdholds1305cap_a, nwholdholds1305cap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12778,6 +12790,8 @@ static inline int ac4_metal_blitholds1302_class(int ev,int skip,int hold){ if(!e
 static inline int ac4_metal_fholdholds1303_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* tornholds1304: Tornskip-holdsbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_tornholds1304_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* nwholdholds1305: Nowritehold-holdsbucket composition diagnostic logging class, logging only */
+static inline int ac4_metal_nwholdholds1305_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */
