@@ -3266,3 +3266,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1109 local: SRV buf-mask alias removal, keep passes, NO IPA. Bind-SRV re-aliased parsed slot_buf_mask into buf_mask487 per draw; alias removed exact, mask expression direct (parsed/sh unchanged in bind loop, short-circuit order identical), srv/want-buf verdicts/order identical. Counter bufmask487alias1109 census part2p11 72/72. Every pass kept.
 
 - Phase1110 local: Sampler mask alias removal, keep passes, NO IPA. Bind-sampler re-aliased parsed slot_samp_mask into samp_mask487 per draw; alias removed exact, mask expression direct (parsed/sh unchanged in bind loop), sampler slot iteration/order identical. Counter sampmask487alias1110 census part2p11 74/74. Every pass kept.
+
+- Phase1111 local: Shader-placeholder alias removal, keep passes, NO IPA. Bind-SRV/sampler re-aliased sh placeholder verdict into sh_ph487 per draw; alias removed exact, verdict expression direct (sh unchanged in bind loops), wrong-class/cmp-owned verdicts/order identical. Counter shph487alias1111 census part2p11 76/76. Every pass kept.

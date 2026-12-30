@@ -3383,6 +3383,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t bufmask487alias1109_nocopy, bufmask487alias1109_miss;
                                                               /* sampmask487alias1110 */
                                                               uint64_t sampmask487alias1110_nocopy, sampmask487alias1110_miss;
+                                                              /* shph487alias1111 */
+                                                              uint64_t shph487alias1111_nocopy, shph487alias1111_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11285,6 +11287,8 @@ static inline int ac4_metal_texmask487alias1108_known(int v){ return v==0||v==1;
 static inline int ac4_metal_bufmask487alias1109_known(int v){ return v==0||v==1; }
 /* sampmask487alias1110 */
 static inline int ac4_metal_sampmask487alias1110_known(int v){ return v==0||v==1; }
+/* shph487alias1111 */
+static inline int ac4_metal_shph487alias1111_known(int v){ return v==0||v==1; }
 /* dtscalias1098 */
 static inline int ac4_metal_dtscalias1098_known(int v){ return v==0||v==1; }
 /* dtwthalias1097 */

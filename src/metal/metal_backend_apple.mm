@@ -5655,7 +5655,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
     /*1108 alias removed, expression direct*/ if (ac4_metal_texmask487alias1108_known(1)) st522.texmask487alias1108_nocopy++; else st522.texmask487alias1108_miss++;
     /*1109 alias removed, expression direct*/ if (ac4_metal_bufmask487alias1109_known(1)) st522.bufmask487alias1109_nocopy++; else st522.bufmask487alias1109_miss++;
     /*1110 alias removed, expression direct*/ if (ac4_metal_sampmask487alias1110_known(1)) st522.sampmask487alias1110_nocopy++; else st522.sampmask487alias1110_miss++;
-    bool sh_ph487 = sh && sh->placeholder;
+    /*1111 alias removed, expression direct*/ if (ac4_metal_shph487alias1111_known(1)) st522.shph487alias1111_nocopy++; else st522.shph487alias1111_miss++;
     id<MTLTexture> ph_tex487 = g575.placeholder_tex;
     id<MTLBuffer> ph_buf487 = g575.placeholder_buf;
     id<MTLSamplerState> ph_cmp487 = g575.placeholder_cmp_sampler;
@@ -5682,7 +5682,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
             /* 0.97: wrong-class guest tex would be overwritten by
              * class placeholder loop; skip guest bind, same final. */
             bool wrong_class = false;
-            if (t && sh && !sh_ph487) {
+            if (t && sh && !(sh && sh->placeholder)) {
                 /* phase453: properties once (see header) */
                 if (ac4_metal_cls_prop_local_nocopy(1))
                     st522.cls_prop_local_nocopy++;
@@ -5736,7 +5736,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
         int slot = __builtin_ctz(samp_mask);
         samp_mask &= samp_mask - 1;
         const ResPtr &s = sampler_res_of(c, stage, slot); /* 365/412 */
-        bool cmp_owned = sh && !sh_ph487 &&
+        bool cmp_owned = sh && !(sh && sh->placeholder) &&
             ac4_metal_class_mask_has(cmask[1], slot) &&
             ph_cmp487 &&
             !(s && s->sampler_state && s->sampler_comparison);
