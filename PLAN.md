@@ -4322,3 +4322,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 980 local (2026-12-30) - dc verdict set refs once, NO IPA
 - Attachment sink: dc verdict miss path re-walked g561 dc/stencil/depth sig+blacklist sets for empty/find/end per pass (~111 passes/worst CB); refs read once (dcs980/dcb980/sts980/dps980/dpb980) exact, identical DontCare verdicts/order, phase229 and swap910/911 untouched, every pass kept. Counter dcsets980 census part2p5 76/76. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 981 local (2026-12-30) - rt res bases once, NO IPA
+- Attachment sink: color loop re-indexed c.rt_res_h/c.rt_res per slot/pass and depth slot [8] (~111 passes/worst CB); bases read once (rth981/rtr981) exact, identical clear keys/verdicts/order, phase229 and swap910/911 untouched, every pass kept. Counter rtres981 census part2p5 78/78. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

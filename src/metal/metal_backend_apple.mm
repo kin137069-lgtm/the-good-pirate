@@ -4572,6 +4572,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     uint64_t load_bytes = 0;
     bool fallback938 = eff.fallback; /*938 once*/
     if (ac4_metal_fallback938_known(fallback938?1:0)) st504.fallback938_nocopy++; else st504.fallback938_miss++;
+    auto *rth981 = c.rt_res_h; auto *rtr981 = c.rt_res; /*981 bases once*/
+    if (ac4_metal_rtres981_known(rth981!=nullptr?1:0)) st504.rtres981_nocopy++; else st504.rtres981_miss++;
     auto *ertv977 = eff.rtv; /*977 base once*/
     if (ac4_metal_effrtv977_known(ertv977!=nullptr?1:0)) st504.effrtv977_nocopy++; else st504.effrtv977_miss++;
     for (uint32_t i = 0; i < rtvlim945; i++) { /*933 945*/
@@ -4603,8 +4605,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         if (ac4_metal_attachbytes961_known(abs961!=0?1:0)) st504.attachbytes961_nocopy++; else st504.attachbytes961_miss++;
         st504.attach_bytes += abs961; /*913 925 961*/
         uint64_t clr_key448; /* phase448 slot key */
-        if (c.rt_res_h[i] == rtv935) { /*935*/
-            Res *rr448 = c.rt_res[i].get();
+        if (rth981[i] == rtv935) { /*935 981*/
+            Res *rr448 = rtr981[i].get();
             if (ac4_metal_clear_key_nocopy(rr448 != nullptr))
                 st504.clear_key_nocopy++;
             else st504.clear_key_miss++;
@@ -4707,10 +4709,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             bool dsv_res448 = false;
             bool single932 = tsc450 == 1; /*932 once*/
             if (ac4_metal_singlesample932_known(single932?1:0)) st504.singlesample932_nocopy++; else st504.singlesample932_miss++;
-            bool dsvslot928 = c.rt_res_h[8] == dsv940; /*940*/ /*928 once*/
+            bool dsvslot928 = rth981[8] == dsv940; /*981*/ /*940*/ /*928 once*/
             if (ac4_metal_dsvslot928_known(dsvslot928?1:0)) st504.dsvslot928_nocopy++; else st504.dsvslot928_miss++;
             if (dsvslot928) {
-                Res *rr448 = c.rt_res[8].get();
+                Res *rr448 = rtr981[8].get(); /*981*/
                 dsv_res448 = rr448 != nullptr;
                 if (ac4_metal_clear_key_nocopy(
                         rr448 != nullptr))
