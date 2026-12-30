@@ -3547,3 +3547,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1251 local: Blit-load composition diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: swap Load/DontCare actions, loads/clears equal passes, fault-near and cap expiry; no behaviour change, 910/911/229 guarded. Counters census part2p27 66/66. Every pass kept.
 
 - Phase1252 local: Faulthold-load composition diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: swap Load/DontCare actions, loads/clears equal passes, fault-near and cap expiry; no behaviour change, 910/911/229 guarded. Counters census part2p27 78/78. Every pass kept.
+
+- Phase1253 local: Tornskip-load composition diagnostic logging, keep passes, NO IPA. Logging only inside tornskip presents: swap Load/DontCare actions, loads/clears equal passes, fault-near and cap expiry; no behaviour change, 910/911/229 guarded. Counters census part2p27 90/90. Every pass kept.
