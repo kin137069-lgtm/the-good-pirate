@@ -2758,3 +2758,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 907 local (2026-12-30) - HARDER clear rtv rgba assign, NO IPA
 - clear-RTV rgba memcpy into cmd.f (direct 4 float stores, identical rgba/order, rest of f untouched) -> via header verdict. Identical verdicts/order, counter clrrtvrgbaassignhot census part2p fmt/args exact (136), part2o 76. No pass removed/merged/skipped, phase229/368-906 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.86GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase907_local.md.
+
+## Phase 908 local (2026-12-30) - census part2d FORMAT-NIL split, NO IPA
+- 1.24 part2d (150 args, fmt/args exact in code) FORMAT-NIL every cycle; device-proven working max is 124 (1.20 part2c), 140/150 nil. Split part2d 150 into part2d 76/76 + part2d2 74/74 at submipnc, identical counters/order, logging only.
