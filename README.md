@@ -4049,3 +4049,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1501 local: Noenc-curzero diagnostic logging, NO IPA. Logging only inside noenc presents: current-frame swap passes==0, clears==0, loads==0, DontCare passes==0, cap-expiry and present-dirty splits, naming stale-swap presents by current-frame zero-write state; no behaviour change, 910/911/229 guarded. Counters in census part2p85/9 78/78. Every pass kept.
 
 - Phase1502 local: Retry-curzero diagnostic logging, NO IPA. Logging only inside retry presents: current-frame swap passes==0, clears==0, loads==0, DontCare passes==0, cap-expiry and present-dirty splits, naming stale-swap presents by current-frame zero-write state; no behaviour change, 910/911/229 guarded. Counters in census part2p85/9 90/90. Every pass kept.
+
+- Phase1503 local: Census 2p85 split before 91 diagnostic logging, NO IPA. Logging only census part2p85 split: 90 split into part2p85 44/44 + part2p86 48/48, identical counters/order plus census2p85split1503 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p85 44/44 + part2p86 48/48. Every pass kept.
