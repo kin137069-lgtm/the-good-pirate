@@ -13228,6 +13228,21 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             if (diag1204_cap) st499.nonblitholds1313cap_a++;
             else st499.nonblitholds1313cap_b++;
         } }
+      { /*1315 Blit-commitstate composition diagnostic logging, logging only*/
+        if (pres_outcome391[0] == 'b' && pres_outcome391[1] == 'l') {
+            if (fcs534 == 0) st499.blitstate1315s0_a++;
+            else st499.blitstate1315s0_b++;
+            if (fcs534 == 1) st499.blitstate1315s1_a++;
+            else st499.blitstate1315s1_b++;
+            if (fcs534 == 2) st499.blitstate1315s2_a++;
+            else st499.blitstate1315s2_b++;
+            if (fcs534 > 2) st499.blitstate1315sx_a++;
+            else st499.blitstate1315sx_b++;
+            if (diag1203_taint) st499.blitstate1315taint_a++;
+            else st499.blitstate1315taint_b++;
+            if (diag1204_cap) st499.blitstate1315cap_a++;
+            else st499.blitstate1315cap_b++;
+        } }
       { /*1209 outcome-sequence diagnostic, logging only*/
         if (m & 2u) {
             if (g567.diag1209_prev_outcome == 'b') st499.seq1209nwprevblit_a++;

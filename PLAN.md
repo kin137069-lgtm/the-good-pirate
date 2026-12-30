@@ -5015,3 +5015,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1313 local: Nonblit-holdsbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside all non-blit presents: swap910 holds buckets 0/1/2/>=3 plus taint/cap splits, completing holdsbucket coverage; no behaviour change, 910/911/229 guarded. Counters in census part2p41 80/80. Every pass kept.
 
 - Phase1314 local: Census part2p41 split before 91 diagnostic logging, keep passes, NO IPA. Census part2p41 split before 91: 80 split into part2p41 40/40 + part2p42 42/42, identical counters/order plus census2p41split1314 pair in part2p42, logging only; no behaviour change, 910/911/229 guarded. Counters in census part2p42 42/42. Every pass kept.
+
+- Phase1315 local: Blit-commitstate composition diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: commit_state 0/1/2/other plus taint/cap splits, naming whether stale-swap blits are state0 keep-blits; no behaviour change, 910/911/229 guarded. Counters in census part2p42 54/54. Every pass kept.
