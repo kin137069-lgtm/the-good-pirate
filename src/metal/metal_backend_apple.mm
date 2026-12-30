@@ -7514,10 +7514,10 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
     }
     if (verts_or_indices > 0 && verts_or_indices <= 6 &&
         instances <= 1) { /* 0.99 quad fragment census */
-        id<MTLTexture> qt = eff_first_tex(eff); /* phase364 */
-        if (qt) {
+        /*1199 alias removed, expression direct*/ if (ac4_metal_qtalias1199_known(1)) st482.qtalias1199_nocopy++; else st482.qtalias1199_miss++;
+        if (eff_first_tex(eff)) {
             /*1197 alias removed, expression direct*/ if (ac4_metal_pixalias1197_known(1)) st482.pixalias1197_nocopy++; else st482.pixalias1197_miss++;
-            st482.quad_pixels += (uint64_t)qt.width * qt.height;
+            st482.quad_pixels += (uint64_t)eff_first_tex(eff).width * eff_first_tex(eff).height;
             if (psh) { /* phase378: same slot cache */
                 if (ac4_metal_ps_census_cache_hit(
                         psh->ps_pixels_slot != nullptr,
@@ -7525,13 +7525,13 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
                         psh->ps_census_gen, pscg537) &&
                     psp537.size() <= 8192) {
                     st482.ps_census_cache_hits++;
-                    *psh->ps_pixels_slot += (uint64_t)qt.width * qt.height;
+                    *psh->ps_pixels_slot += (uint64_t)eff_first_tex(eff).width * eff_first_tex(eff).height;
                 } else {
                     st482.ps_census_cache_miss++;
                     if (psp537.size() > 8192) {
                         pscg537++; psp537.clear(); }
                     uint64_t &slot = psp537[(p482 ? p482->fnv : 0)];
-                    slot += (uint64_t)qt.width * qt.height;
+                    slot += (uint64_t)eff_first_tex(eff).width * eff_first_tex(eff).height;
                     psh->ps_pixels_slot = &slot;
                     psh->ps_census_fnv = (p482 ? p482->fnv : 0);
                     psh->ps_census_gen = pscg537;
