@@ -3675,3 +3675,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1315 local: Blit-commitstate composition diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: commit_state 0/1/2/other plus taint/cap splits, naming whether stale-swap blits are state0 keep-blits; no behaviour change, 910/911/229 guarded. Counters in census part2p42 54/54. Every pass kept.
 
 - Phase1316 local: Faulthold-commitstate composition diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: commit_state 0/1/2/other plus taint/cap splits, naming whether held frames carry committed state recover needs; no behaviour change, 910/911/229 guarded. Counters in census part2p42 66/66. Every pass kept.
+
+- Phase1317 local: Tornskip-commitstate composition diagnostic logging, keep passes, NO IPA. Logging only inside tornskip presents: commit_state 0/1/2/other plus taint/cap splits, naming whether torn frames carry committed state; no behaviour change, 910/911/229 guarded. Counters in census part2p42 78/78. Every pass kept.
