@@ -3591,3 +3591,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1273 local: Notex-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside notex presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p32 70/70. Every pass kept.
 
 - Phase1274 local: Nonblit-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside non-blit presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p32 82/82. Every pass kept.
+
+- Phase1275 local: Census 2p32 split, keep passes, NO IPA. Logging only: census part2p32 82 split into part2p32 42/42 + part2p33 42/42, identical counters/order plus census2p32split1275 pair in part2p33; no behaviour change, 910/911/229 guarded. Counters in census part2p33 42/42. Every pass kept.
