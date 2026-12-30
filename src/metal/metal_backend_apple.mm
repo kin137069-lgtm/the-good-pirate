@@ -4684,10 +4684,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         { /* 1.00 learned store DontCare (never swapchain/MSAA) */
           /*1010 sb alias removed, ab913 direct*/
           if (ac4_metal_sbalias1010_known(1)) st504.sbalias1010_nocopy++; else st504.sbalias1010_miss++;
-          bool csingle937 = tsc450 == 1; /*937 once*/
-          if (ac4_metal_csingle937_known(csingle937?1:0)) st504.csingle937_nocopy++; else st504.csingle937_miss++;
+          /*1037 csingle937 alias removed, tsc450==1 direct*/
+          if (ac4_metal_csinglealias1037_known(1)) st504.csinglealias1037_nocopy++; else st504.csinglealias1037_miss++;
+          if (ac4_metal_csingle937_known((tsc450 == 1)?1:0)) st504.csingle937_nocopy++; else st504.csingle937_miss++;
           bool elig = !fallback938 && /*938*/
-              !(rtv935 == swaph985) && csingle937; /*929 937 1036*/
+              !(rtv935 == swaph985) && (tsc450 == 1); /*929 937 1036 1037*/
           bool loadla930 = la993 == MTLLoadActionLoad; /*930 993 once*/
           if (ac4_metal_loadla930_known(loadla930?1:0)) st504.loadla930_nocopy++; else st504.loadla930_miss++;
           if (ac4_metal_storela921_known(loadla930?1:0)) st504.storela921_nocopy++; else st504.storela921_miss++; /*921*/
