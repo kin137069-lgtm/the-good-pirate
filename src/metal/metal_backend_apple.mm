@@ -4580,6 +4580,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_effrtv977_known(ertv977!=nullptr?1:0)) st504.effrtv977_nocopy++; else st504.effrtv977_miss++;
     Ac4MetalHandle swaph985 = g561.swapchain_h; /*985 once*/
     if (ac4_metal_swaph985_known(swaph985!=0?1:0)) st504.swaph985_nocopy++; else st504.swaph985_miss++;
+    auto clr_end986 = clr539.end(); /*986 end once, erase invalidates only erased*/
+    if (ac4_metal_clrend986_known(1)) st504.clrend986_nocopy++; else st504.clrend986_miss++;
     for (uint32_t i = 0; i < rtvlim945; i++) { /*933 945*/
         id<MTLTexture> t = etex972[i]; if (!t) continue; /*364 972*/
         Ac4MetalHandle rtv935 = ertv977[i]; /*935 977 once*/
@@ -4616,8 +4618,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             else st504.clear_key_miss++;
             clr_key448 = clear_key_of_res(rtv935, rr448); /*935*/
         } else clr_key448 = clear_key_of(rtv935); /*935*/
-        if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cl = ac4_metal_clear_find_maybe(clr539.empty() ? 1 : 0) ? clr539.find(clr_key448) : clr539.end(); /*700 round8*/
-        if (cl != clr539.end()) {
+        if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cl = ac4_metal_clear_find_maybe(clr539.empty() ? 1 : 0) ? clr539.find(clr_key448) : clr_end986 /*986*/; /*700 round8*/
+        if (cl != clr_end986) /*986*/ {
             att.loadAction = MTLLoadActionClear;
             attached_la[i] = MTLLoadActionClear; /*919*/
             if (ac4_metal_attachla919_known(0)) st504.attachla919_nocopy++; else st504.attachla919_miss++;

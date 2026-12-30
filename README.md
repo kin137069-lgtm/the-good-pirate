@@ -2996,3 +2996,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 985 local (2026-12-30) - swapchain handle once, NO IPA
 - Attachment sink: swap identity re-read g561.swapchain_h per color slot/pass (~111 passes/worst CB); handle read once (swaph985) exact, identical swap415/swap910 counts and store eligibility, swap910/911 untouched, every pass kept. Counter swaph985 census part2p5 86/86. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 986 local (2026-12-30) - clear rtv end once, NO IPA
+- Attachment sink: color clear lookup re-made clr539.end() per slot/pass (~111 passes/worst CB); end read once (clr_end986) exact, identical clear keys/actions/order, phase229 and swap910/911 untouched, every pass kept. Counter clrend986 census part2p5 88/88. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
