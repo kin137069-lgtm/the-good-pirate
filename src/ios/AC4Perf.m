@@ -4051,7 +4051,7 @@ AC4Log(@"AC4CENSUS92 part=2p59/9 nwholdprevf1383pfcs0Pfcs0Y/N=%llu/%llu nwholdpr
                (unsigned long long)st.nodrawprevf1387pdc_b,
                (unsigned long long)st.nodrawprevf1387pfcs0_a,
                (unsigned long long)st.nodrawprevf1387pfcs0_b);
-AC4Log(@"AC4CENSUS92 part=2p60/9 nodrawprevf1387ptaintPtaintY/N=%llu/%llu census2p58split1388nc%llu/%llu fmtprevf1389pp0Pp0Y/N=%llu/%llu fmtprevf1389pc0Pc0Y/N=%llu/%llu fmtprevf1389pl0Pl0Y/N=%llu/%llu fmtprevf1389pdcPdcY/N=%llu/%llu fmtprevf1389pfcs0Pfcs0Y/N=%llu/%llu fmtprevf1389ptaintPtaintY/N=%llu/%llu notexprevf1390pp0Pp0Y/N=%llu/%llu notexprevf1390pc0Pc0Y/N=%llu/%llu notexprevf1390pl0Pl0Y/N=%llu/%llu notexprevf1390pdcPdcY/N=%llu/%llu notexprevf1390pfcs0Pfcs0Y/N=%llu/%llu notexprevf1390ptaintPtaintY/N=%llu/%llu nonblitprevf1391pp0Pp0Y/N=%llu/%llu nonblitprevf1391pc0Pc0Y/N=%llu/%llu nonblitprevf1391pl0Pl0Y/N=%llu/%llu nonblitprevf1391pdcPdcY/N=%llu/%llu nonblitprevf1391pfcs0Pfcs0Y/N=%llu/%llu nonblitprevf1391ptaintPtaintY/N=%llu/%llu census2p59split1392nc%llu/%llu blitseq1393pblitPblitY/N=%llu/%llu blitseq1393ptornPtornY/N=%llu/%llu blitseq1393pholdPholdY/N=%llu/%llu blitseq1393pnwPnwY/N=%llu/%llu blitseq1393pcapPcapY/N=%llu/%llu blitseq1393pagePageY/N=%llu/%llu fholdseq1394pblitPblitY/N=%llu/%llu fholdseq1394ptornPtornY/N=%llu/%llu fholdseq1394pholdPholdY/N=%llu/%llu fholdseq1394pnwPnwY/N=%llu/%llu fholdseq1394pcapPcapY/N=%llu/%llu fholdseq1394pagePageY/N=%llu/%llu tornseq1395pblitPblitY/N=%llu/%llu tornseq1395ptornPtornY/N=%llu/%llu tornseq1395pholdPholdY/N=%llu/%llu tornseq1395pnwPnwY/N=%llu/%llu tornseq1395pcapPcapY/N=%llu/%llu tornseq1395pagePageY/N=%llu/%llu",
+AC4Log(@"AC4CENSUS92 part=2p60/9 nodrawprevf1387ptaintPtaintY/N=%llu/%llu census2p58split1388nc%llu/%llu fmtprevf1389pp0Pp0Y/N=%llu/%llu fmtprevf1389pc0Pc0Y/N=%llu/%llu fmtprevf1389pl0Pl0Y/N=%llu/%llu fmtprevf1389pdcPdcY/N=%llu/%llu fmtprevf1389pfcs0Pfcs0Y/N=%llu/%llu fmtprevf1389ptaintPtaintY/N=%llu/%llu notexprevf1390pp0Pp0Y/N=%llu/%llu notexprevf1390pc0Pc0Y/N=%llu/%llu notexprevf1390pl0Pl0Y/N=%llu/%llu notexprevf1390pdcPdcY/N=%llu/%llu notexprevf1390pfcs0Pfcs0Y/N=%llu/%llu notexprevf1390ptaintPtaintY/N=%llu/%llu nonblitprevf1391pp0Pp0Y/N=%llu/%llu nonblitprevf1391pc0Pc0Y/N=%llu/%llu nonblitprevf1391pl0Pl0Y/N=%llu/%llu nonblitprevf1391pdcPdcY/N=%llu/%llu nonblitprevf1391pfcs0Pfcs0Y/N=%llu/%llu nonblitprevf1391ptaintPtaintY/N=%llu/%llu census2p59split1392nc%llu/%llu blitseq1393pblitPblitY/N=%llu/%llu blitseq1393ptornPtornY/N=%llu/%llu blitseq1393pholdPholdY/N=%llu/%llu blitseq1393pnwPnwY/N=%llu/%llu blitseq1393pcapPcapY/N=%llu/%llu blitseq1393pagePageY/N=%llu/%llu fholdseq1394pblitPblitY/N=%llu/%llu fholdseq1394ptornPtornY/N=%llu/%llu fholdseq1394pholdPholdY/N=%llu/%llu fholdseq1394pnwPnwY/N=%llu/%llu fholdseq1394pcapPcapY/N=%llu/%llu fholdseq1394pagePageY/N=%llu/%llu tornseq1395pblitPblitY/N=%llu/%llu tornseq1395ptornPtornY/N=%llu/%llu tornseq1395pholdPholdY/N=%llu/%llu tornseq1395pnwPnwY/N=%llu/%llu tornseq1395pcapPcapY/N=%llu/%llu tornseq1395pagePageY/N=%llu/%llu nwholdseq1396pblitPblitY/N=%llu/%llu nwholdseq1396ptornPtornY/N=%llu/%llu nwholdseq1396pholdPholdY/N=%llu/%llu nwholdseq1396pnwPnwY/N=%llu/%llu nwholdseq1396pcapPcapY/N=%llu/%llu nwholdseq1396pagePageY/N=%llu/%llu",
                (unsigned long long)st.nodrawprevf1387ptaint_a,
                (unsigned long long)st.nodrawprevf1387ptaint_b,
                (unsigned long long)st.census2p58split1388_nocopy,
@@ -4129,4 +4129,16 @@ AC4Log(@"AC4CENSUS92 part=2p60/9 nodrawprevf1387ptaintPtaintY/N=%llu/%llu census
                (unsigned long long)st.tornseq1395pcap_a,
                (unsigned long long)st.tornseq1395pcap_b,
                (unsigned long long)st.tornseq1395page_a,
-               (unsigned long long)st.tornseq1395page_b);
+               (unsigned long long)st.tornseq1395page_b,
+               (unsigned long long)st.nwholdseq1396pblit_a,
+               (unsigned long long)st.nwholdseq1396pblit_b,
+               (unsigned long long)st.nwholdseq1396ptorn_a,
+               (unsigned long long)st.nwholdseq1396ptorn_b,
+               (unsigned long long)st.nwholdseq1396phold_a,
+               (unsigned long long)st.nwholdseq1396phold_b,
+               (unsigned long long)st.nwholdseq1396pnw_a,
+               (unsigned long long)st.nwholdseq1396pnw_b,
+               (unsigned long long)st.nwholdseq1396pcap_a,
+               (unsigned long long)st.nwholdseq1396pcap_b,
+               (unsigned long long)st.nwholdseq1396page_a,
+               (unsigned long long)st.nwholdseq1396page_b);

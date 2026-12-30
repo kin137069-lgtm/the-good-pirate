@@ -3833,3 +3833,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1394 local: Faulthold-seqstate diagnostic logging, NO IPA. Logging only inside faulthold presents: previous-outcome blit/torn/hold, previous nowrite/cap and previous taint-age splits; no behaviour change, 910/911/229 guarded. Counters in census part2p60 66/66. Every pass kept.
 
 - Phase1395 local: Tornskip-seqstate diagnostic logging, NO IPA. Logging only inside tornskip presents: previous-outcome blit/torn/hold, previous nowrite/cap and previous taint-age splits; no behaviour change, 910/911/229 guarded. Counters in census part2p60 78/78. Every pass kept.
+
+- Phase1396 local: Nowritehold-seqstate diagnostic logging, NO IPA. Logging only inside nowritehold presents: previous-outcome blit/torn/hold, previous nowrite/cap and previous taint-age splits; no behaviour change, 910/911/229 guarded. Counters in census part2p60 90/90. Every pass kept.

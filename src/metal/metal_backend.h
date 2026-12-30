@@ -5453,6 +5453,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t tornseq1395pcap_a, tornseq1395pcap_b;
                                                               /* tornseq1395page_a */
                                                               uint64_t tornseq1395page_a, tornseq1395page_b;
+                                                              /* nwholdseq1396pblit_a */
+                                                              uint64_t nwholdseq1396pblit_a, nwholdseq1396pblit_b;
+                                                              /* nwholdseq1396ptorn_a */
+                                                              uint64_t nwholdseq1396ptorn_a, nwholdseq1396ptorn_b;
+                                                              /* nwholdseq1396phold_a */
+                                                              uint64_t nwholdseq1396phold_a, nwholdseq1396phold_b;
+                                                              /* nwholdseq1396pnw_a */
+                                                              uint64_t nwholdseq1396pnw_a, nwholdseq1396pnw_b;
+                                                              /* nwholdseq1396pcap_a */
+                                                              uint64_t nwholdseq1396pcap_a, nwholdseq1396pcap_b;
+                                                              /* nwholdseq1396page_a */
+                                                              uint64_t nwholdseq1396page_a, nwholdseq1396page_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -13886,6 +13898,8 @@ static inline int ac4_metal_blitseq1393_class(int ev,int skip,int hold){ if(!ev)
 static inline int ac4_metal_fholdseq1394_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* tornseq1395: Tornskip-seqstate diagnostic logging class, logging only */
 static inline int ac4_metal_tornseq1395_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* nwholdseq1396: Nowritehold-seqstate diagnostic logging class, logging only */
+static inline int ac4_metal_nwholdseq1396_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p57split1384: Census 2p57 split before 91 diagnostic logging class, logging only */
 static inline int ac4_metal_census2p57split1384_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
