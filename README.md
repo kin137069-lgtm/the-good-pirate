@@ -3877,3 +3877,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1416 local: Notex-agestate diagnostic logging, NO IPA. Logging only inside notex presents: taint-age 0/1/2/>=3 plus after-nowrite/after-cap splits, naming stale-swap presents by fault-episode age; no behaviour change, 910/911/229 guarded. Counters in census part2p65 68/68. Every pass kept.
 
 - Phase1417 local: Nonblit-agestate diagnostic logging, NO IPA. Logging only inside all non-blit presents: taint-age 0/1/2/>=3 plus after-nowrite/after-cap splits, naming stale-swap presents by fault-episode age, completing agestate coverage for every present outcome; no behaviour change, 910/911/229 guarded. Counters in census part2p65 80/80. Every pass kept.
+
+- Phase1418 local: Census part2p65 split before 91 diagnostic logging, keep passes, NO IPA. Logging only census split: part2p65 80 split into part2p65 40/40 + part2p66 42/42, identical counters/order plus census2p65split1418 pair in part2p66; no behaviour change, 910/911/229 guarded. Counters in census part2p65 40/40 + part2p66 42/42. Every pass kept.
