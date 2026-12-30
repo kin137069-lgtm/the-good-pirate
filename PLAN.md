@@ -4632,3 +4632,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1120 local: Parsed alias removal, keep passes, NO IPA. Bind-SRV/sampler re-aliased sh&&slots_parsed into parsed per call; alias removed exact, expression direct at mask/want verdicts (sh unchanged, slots_parsed set only at shader load), srv/sampler masks and binds/order identical. Counter parsedalias1120 census part2p12 52/52. Every pass kept.
 
 - Phase1121 local: Want-tex alias removal, keep passes, NO IPA. Bind-SRV re-aliased want-tex verdict into want_tex per slot; alias removed exact, verdict expression direct at tex bind check (sh/slot unchanged across srv_tex_buf), tex/placeholder binds/order identical. Counter wanttexalias1121 census part2p12 54/54. Every pass kept.
+
+- Phase1122 local: Want-buf alias removal, keep passes, NO IPA. Bind-SRV re-aliased want-buf verdict into want_buf per slot; alias removed exact, verdict expression direct at srv_tex_buf and buf bind check (sh/slot unchanged), buf/placeholder binds/order identical. Counter wantbufalias1122 census part2p12 56/56. Every pass kept.

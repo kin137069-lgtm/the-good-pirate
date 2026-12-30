@@ -5673,10 +5673,9 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
         int slot = __builtin_ctz(srv_mask);
         srv_mask &= srv_mask - 1;
         /*1121 alias removed, expression direct*/ if (ac4_metal_wanttexalias1121_known(1)) st522.wanttexalias1121_nocopy++; else st522.wanttexalias1121_miss++;
-        bool want_buf = slot < 15 &&
-            (!(sh && sh->slots_parsed) || (((sh && sh->slots_parsed) ? sh->slot_buf_mask : 0) & (1u << (16 + slot))));
+        /*1122 alias removed, expression direct*/ if (ac4_metal_wantbufalias1122_known(1)) st522.wantbufalias1122_nocopy++; else st522.wantbufalias1122_miss++;
         id<MTLTexture> t; id<MTLBuffer> b; NSUInteger boff;
-        srv_tex_buf(c, stage, slot, want_buf, t, b, boff);
+        srv_tex_buf(c, stage, slot, (slot < 15 && (!(sh && sh->slots_parsed) || (((sh && sh->slots_parsed) ? sh->slot_buf_mask : 0) & (1u << (16 + slot))))), t, b, boff);
         /* phase366: cached Res+owner, zero finds on hit */
         if ((!(sh && sh->slots_parsed) || (((sh && sh->slots_parsed) ? sh->slot_tex_mask : 0) & (1u << slot)))) {
             /* 0.97: wrong-class guest tex would be overwritten by
@@ -5720,7 +5719,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
                 else st522.ph_srv_cache_hits++;
             }
         }
-        if (want_buf) {
+        if ((slot < 15 && (!(sh && sh->slots_parsed) || (((sh && sh->slots_parsed) ? sh->slot_buf_mask : 0) & (1u << (16 + slot)))))) {
             if (b) bc_set_buf(enc, vertex, b, boff,
                               (NSUInteger)(16 + slot));
             else if (g575.placeholder_buf)
