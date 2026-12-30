@@ -4789,12 +4789,13 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (ac4_metal_dsvslotalias1065_known(1)) st504.dsvslotalias1065_nocopy++; else st504.dsvslotalias1065_miss++;
             if (ac4_metal_dsvslot928_known((c.rt_res_h[8] == eff.dsv)?1:0)) st504.dsvslot928_nocopy++; else st504.dsvslot928_miss++;
             if ((c.rt_res_h[8] == eff.dsv)) {
-                Res *rr448 = c.rt_res[8].get(); /*981 1058*/
+                /*1091 depth rr448 alias removed, c.rt_res[8].get() direct*/
+                if (ac4_metal_drr448alias1091_known(1)) st504.drr448alias1091_nocopy++; else st504.drr448alias1091_miss++;
                 if (ac4_metal_clear_key_nocopy(
-                        rr448 != nullptr))
+                        c.rt_res[8].get() != nullptr))
                     st504.clear_key_nocopy++;
                 else st504.clear_key_miss++;
-                dsv_key448 = clear_key_of_res(eff.dsv, rr448); /*940*/
+                dsv_key448 = clear_key_of_res(eff.dsv, c.rt_res[8].get()); /*940*/
             } else { dsv_key448 = clear_key_of(eff.dsv); /*940*/ }
             if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cld_end988 = cld539.end(); /*988 end once*/
             if (ac4_metal_cldend988_known(1)) st504.cldend988_nocopy++; else st504.cldend988_miss++;

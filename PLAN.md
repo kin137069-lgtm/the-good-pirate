@@ -4570,3 +4570,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1089 local: depth bpp alias removal, keep passes, NO IPA. Depth block re-aliased bpp_for_mtl(format) into bpp450 per pass for its single read in the depth attachment-byte product; alias removed exact, bpp expression direct into ac4_metal_dattach914_bytes (t unchanged), attach bytes/census/order identical. Counter dbpp450alias1089 census part2p10 74/74. Every pass kept.
 
 - Phase1090 local: color clear Res alias removal, keep passes, NO IPA. Color loop re-aliased c.rt_res[i].get() into rr448 per attachment/pass; alias removed exact, slot Res direct at clear-key census and clear_key_of_res (slot unchanged), clear keys/actions/order identical. Counter crr448alias1090 census part2p10 76/76. Every pass kept.
+
+- Phase1091 local: depth clear Res alias removal, keep passes, NO IPA. Depth block re-aliased c.rt_res[8].get() into rr448 per pass; alias removed exact, slot Res direct at clear-key census and clear_key_of_res (slot unchanged), clear keys/actions/order identical, phase229/356 guarded. Counter drr448alias1091 census part2p10 78/78. Every pass kept.
