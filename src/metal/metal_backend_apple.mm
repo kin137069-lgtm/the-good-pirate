@@ -4841,9 +4841,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 if (depthflag952) { /*952 known*/
                     any_clear = true; /* round13 */
                     da456.loadAction = MTLLoadActionClear;
-                    { double dclr967 = dcl983[0]; /*967 983 once*/
-                      if (ac4_metal_depthclr967_known(dclr967!=0?1:0)) st504.depthclr967_nocopy++; else st504.depthclr967_miss++;
-                      da456.clearDepth = dclr967; }
+                    { /*1013 dclr967 alias removed, dcl983[0] direct*/
+                      if (ac4_metal_dclralias1013_known(1)) st504.dclralias1013_nocopy++; else st504.dclralias1013_miss++;
+                      if (ac4_metal_depthclr967_known(dcl983[0]!=0?1:0)) st504.depthclr967_nocopy++; else st504.depthclr967_miss++;
+                      da456.clearDepth = dcl983[0]; }
                     st504.attach_bytes -= db914; /*914*/
                 } else if (depthdc997) { /*997 phase356*/
                     da456.loadAction =
