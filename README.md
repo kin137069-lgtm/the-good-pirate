@@ -3403,3 +3403,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1177 local: Pipeline layout compile fix, keep passes, NO IPA. Phase1176 word-replace also hit c.layout member accesses, which would have broken the next Apple build; c.layout direct exact at plan/pso/resolve sites, completing phase1176, pipeline/order identical. Counter layoutfix1177 census part2p14 82/82. Every pass kept.
 
 - Phase1178 local: Pipeline eff alias removal, keep passes, NO IPA. Pipeline-for-ctx re-aliased eff_in into eff per draw; alias removed exact, eff_in direct at nrtv/tex/dsv/ds_tex sites (eff_in const, local eff[16] array untouched), pipeline/order identical. Counter effalias1178 census part2p14 84/84. Every pass kept.
+
+- Phase1179 local: Pipeline blend alias removal, keep passes, NO IPA. Pipeline-for-ctx re-aliased *blend_p into blend per draw; alias removed exact, (*blend_p) direct at eff-hit/hash/fill/render sites (blend_p unchanged after slot resolve, c.blend/member blend untouched), pipeline/order identical. Counter blendalias1179 census part2p14 86/86. Every pass kept.

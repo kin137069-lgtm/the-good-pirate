@@ -7082,7 +7082,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         blend_p = &cached_res(c.blend_res,
             c.blend_res_h, c.blend);
     }
-    const ResPtr &blend = *blend_p;
+    /*1179 alias removed, expression direct*/ if (ac4_metal_blendalias1179_known(1)) st505.blendalias1179_nocopy++; else st505.blendalias1179_miss++;
     uint32_t words_hash = 0;
     VtxLayout vl;
     if ((*layout_p)) {
@@ -7094,7 +7094,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
      * across consecutive draws; cached final state_fnv
      * + census deltas, miss path below exact prior. */
     if ((*layout_p) && ac4_metal_eff_hash_hit(c.eff_valid,
-            c.eff_blend_res == blend,
+            c.eff_blend_res == (*blend_p),
             c.eff_layout_res == (*layout_p),
             !memcmp(c.eff_strides, vl.strides,
                     sizeof vl.strides))) {
@@ -7105,24 +7105,24 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         key.state_fnv = c.eff_state_fnv;
         return pso_finish(render_pipeline(key, vs_in->fn,
                                ps_in ? ps_in->fn : nil,
-                               blend ? &blend->blend : nullptr,
+                               (*blend_p) ? &(*blend_p)->blend : nullptr,
                                sample_count, &vl));
     }
     if ((*layout_p)) st505.eff_hash_cache_miss++;
     uint64_t census0[3] = { st505.stride_zero,
         st505.stride_big, st505.stride_lt_need };
-    if (blend) { /* phase372: identical hash, cached in Res */
+    if ((*blend_p)) { /* phase372: identical hash, cached in Res */
         if (ac4_metal_derived_cache_hit(
-                blend->blend_words_hash_valid)) {
+                (*blend_p)->blend_words_hash_valid)) {
             st505.pipe_hash_cache_hits++;
         } else {
             st505.pipe_hash_cache_miss++;
-            blend->blend_words_hash = hash_words(
-                blend->words.data(), blend->words.size(),
+            (*blend_p)->blend_words_hash = hash_words(
+                (*blend_p)->words.data(), (*blend_p)->words.size(),
                 words_hash ^ 0xB1);
-            blend->blend_words_hash_valid = true;
+            (*blend_p)->blend_words_hash_valid = true;
         }
-        words_hash = blend->blend_words_hash;
+        words_hash = (*blend_p)->blend_words_hash;
     }
     /* Phase 74 key dedup (proven 0.72: same vs_in/ps_in created 4x in
      * one frame, pipes 151->382): depth/raster state are separate
@@ -7166,7 +7166,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         words_hash = hash_words(eff, 16, words_hash ^ 0x58);
         /* phase373 fill: held ResPtr identity, exact
          * strides, census deltas of this miss. */
-        c.eff_blend_res = blend; c.eff_layout_res = (*layout_p);
+        c.eff_blend_res = (*blend_p); c.eff_layout_res = (*layout_p);
         memcpy(c.eff_strides, vl.strides, sizeof vl.strides);
         c.eff_state_fnv = words_hash;
         c.eff_census[0] = st505.stride_zero - census0[0];
@@ -7177,7 +7177,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     key.state_fnv = words_hash;
     return pso_finish(render_pipeline(key, vs_in->fn,
                            ps_in ? ps_in->fn : nil,
-                           blend ? &blend->blend : nullptr, sample_count,
+                           (*blend_p) ? &(*blend_p)->blend : nullptr, sample_count,
                            (*layout_p) ? &vl : nullptr));
 }
 
