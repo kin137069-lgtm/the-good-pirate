@@ -14908,6 +14908,21 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             if (g567.diag1207_prev_taint) st499.fholdprevdepth1458ptaint_a++;
             else st499.fholdprevdepth1458ptaint_b++;
         } }
+      { /*1460 Tornskip-prevdepth diagnostic logging, logging only*/
+        if (pres_outcome391[0] == 't') {
+            if (g567.diag1207_prev_passes == 1) st499.tornprevdepth1460ppeq1_a++;
+            else st499.tornprevdepth1460ppeq1_b++;
+            if (g567.diag1207_prev_clears == 1) st499.tornprevdepth1460pceq1_a++;
+            else st499.tornprevdepth1460pceq1_b++;
+            if (g567.diag1207_prev_loads == 1) st499.tornprevdepth1460pleq1_a++;
+            else st499.tornprevdepth1460pleq1_b++;
+            if (g567.diag1207_prev_dcs > 1) st499.tornprevdepth1460pdcgt1_a++;
+            else st499.tornprevdepth1460pdcgt1_b++;
+            if (g567.diag1207_prev_fcs == 1) st499.tornprevdepth1460pfcs1_a++;
+            else st499.tornprevdepth1460pfcs1_b++;
+            if (g567.diag1207_prev_taint) st499.tornprevdepth1460ptaint_a++;
+            else st499.tornprevdepth1460ptaint_b++;
+        } }
       { /*1209 outcome-sequence diagnostic, logging only*/
         if (m & 2u) {
             if (g567.diag1209_prev_outcome == 'b') st499.seq1209nwprevblit_a++;
