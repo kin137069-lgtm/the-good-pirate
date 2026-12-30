@@ -2770,3 +2770,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 911 local (2026-12-30) - nowrite swap blit hold, NO IPA
 - Proven sink: 1.24 swap415 nowrite13. Committed offscreen-only frame (commit_state1, swap passes0) blitted stale/unwritten swap; now hold blit (last drawable stays, screen identical, every pass kept), skip/none state0 last-good blit kept exact and counted. Counters swap911hold hold/keep census part2p2 73/73.
+
+## Phase 912 local (2026-12-30) - swap blit class census, NO IPA
+- Logging only discriminating phase910/911: blit class clear-frame full-rewrite vs load-only composite counters swap912blit census part2p2 75/75, every pass kept.

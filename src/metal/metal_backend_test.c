@@ -5923,5 +5923,10 @@ int main(void){
  assert(ac4_metal_swap911_hold(0,0)==0);
  assert(ac4_metal_swap911_hold(1,1)==0);
  assert(ac4_metal_swap911_hold(0,2)==0);
+ /* phase912: blit class exact */
+ assert(ac4_metal_swap912_class(1,3,1)==1);
+ assert(ac4_metal_swap912_class(1,3,0)==2);
+ assert(ac4_metal_swap912_class(0,3,1)==0);
+ assert(ac4_metal_swap912_class(1,0,0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

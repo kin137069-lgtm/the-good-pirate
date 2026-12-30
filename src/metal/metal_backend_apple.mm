@@ -11725,6 +11725,13 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
       if (m & 2u) st499.swap415_blit_nowrite++;
       if (m & 4u) st499.swap415_blit_faultnear++;
       if (m & 8u) st499.swap415_torn_dc++;
+      { uint32_t c912 = ac4_metal_swap912_class(
+            pres_outcome391[0] == 'b' &&
+                pres_outcome391[1] == 'l',
+            s415fp547, g567.swap910_frame_clears);
+        if (c912 == 1u) st499.swap912_blit_clear++;
+        else if (c912 == 2u)
+            st499.swap912_blit_loadonly++; }
       st499.swap415_last_passes =
           s415fp547;
       s415fp547 = 0;

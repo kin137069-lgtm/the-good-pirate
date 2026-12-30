@@ -3000,6 +3000,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                                        swap910_cap;
                                                               /* phase911: nowrite swap hold */
                                                               uint64_t swap911_hold, swap911_keep;
+                                                              /* phase912: blit class census */
+                                                              uint64_t swap912_blit_clear,
+                                                                       swap912_blit_loadonly;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10539,6 +10542,12 @@ static inline int ac4_metal_swap910_recover(int tainted,
 static inline int ac4_metal_swap911_hold(
         uint64_t frame_passes,int commit_state){
     return commit_state==1 && frame_passes==0; }
+/* phase912 logging only: blit class 1 clear-frame
+ * full rewrite, 2 load-only composite, 0 other. */
+static inline uint32_t ac4_metal_swap912_class(int blit,
+        uint64_t frame_passes,uint64_t frame_clears){
+    if(!blit || !frame_passes) return 0;
+    return frame_clears ? 1u : 2u; }
 /* phase726 HARDER dcclearhot: identical verdicts/order. */
 static inline int ac4_metal_dcclearhot_maybe(int set_empty){
     return set_empty == 0; }
