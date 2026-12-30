@@ -6205,9 +6205,9 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           [enc setCullMode:(rp.cull == 1 ? 0 : rp.cull == 2 ? 1 : 2) == 0 ? MTLCullModeNone
                            : (rp.cull == 1 ? 0 : rp.cull == 2 ? 1 : 2) == 1 ? MTLCullModeFront : MTLCullModeBack]; }
       else st503.red_raster++;
-      int wind = rp.front_ccw ? 1 : 0;
-      if (g552.bc_winding != wind) { g552.bc_winding = wind;
-          [enc setFrontFacingWinding:wind ? MTLWindingCounterClockwise
+      /*1147 alias removed, expression direct*/ if (ac4_metal_windalias1147_known(1)) st503.windalias1147_nocopy++; else st503.windalias1147_miss++;
+      if (g552.bc_winding != (rp.front_ccw ? 1 : 0)) { g552.bc_winding = (rp.front_ccw ? 1 : 0);
+          [enc setFrontFacingWinding:(rp.front_ccw ? 1 : 0) ? MTLWindingCounterClockwise
                                            : MTLWindingClockwise]; }
       else st503.red_raster++;
       int fill = rp.fill == 2 ? 1 : 0;

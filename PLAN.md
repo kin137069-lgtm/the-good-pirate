@@ -4682,3 +4682,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1145 local: Depth-state alias removal, keep passes, NO IPA. Apply-render-state re-aliased chosen depth-stencil state into ds per draw; alias removed exact, state expression direct at compare/assign/bind (depth unchanged), depth binds/order identical. Counter dsalias1145 census part2p13 60/60. Every pass kept.
 
 - Phase1146 local: Cull-mode alias removal, keep passes, NO IPA. Apply-render-state re-aliased cull mode into cull per draw; alias removed exact, cull expression direct at compare/assign/bind (rp unchanged), raster binds/order identical. Counter cullalias1146 census part2p13 62/62. Every pass kept.
+
+- Phase1147 local: Winding alias removal, keep passes, NO IPA. Apply-render-state re-aliased winding into wind per draw; alias removed exact, winding expression direct at compare/assign/bind (rp unchanged), raster binds/order identical. Counter windalias1147 census part2p13 64/64. Every pass kept.
