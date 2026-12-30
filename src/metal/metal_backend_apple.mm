@@ -4705,6 +4705,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (ac4_metal_hasclr936_known(hasclr936?1:0)) st504.hasclr936_nocopy++; else st504.hasclr936_miss++;
             uint32_t cflags931 = hasclr936 ? (uint32_t)cl448->second[2] : 0; /*931 936*/
             if (ac4_metal_clrflags931_known(hasclr936?1:0)) st504.clrflags931_nocopy++; else st504.clrflags931_miss++;
+            bool stencilflag953 = (cflags931 & 2) != 0; /*953 once*/
+            if (ac4_metal_stencilflag953_known(stencilflag953?1:0)) st504.stencilflag953_nocopy++; else st504.stencilflag953_miss++;
             if (phs539) {
                 sa456.texture = t;
                 sa456.storeAction = MTLStoreActionStore;
@@ -4720,8 +4722,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                         st504.clear_key_nocopy++;
                     else st504.clear_key_miss++;
                 }
-                bool st_clear = hasclr936 && /*936*/
-                    (cflags931 & 2); /*931 known*/
+                bool st_clear = hasclr936 && stencilflag953; /*936 953*/
                 if (st_clear) psu539 = true;
                 if (!st_clear && single932 && /*932*/
                     dc_stencil448) { /* phase448 */
@@ -4781,7 +4782,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     load_bytes += db914; /*914*/
                     st504.attach_load_bytes += db914; /*914*/ }
                 if (ac4_metal_stencilfmt927_known(phs539?1:0)) st504.stencilfmt927_nocopy++; else st504.stencilfmt927_miss++; /*927*/
-                if ((cflags & 2) && phs539) { /*927 known*/
+                if (stencilflag953 && phs539) { /*927 953 known*/
                     sa456.loadAction = MTLLoadActionClear;
                     sa456.clearStencil = (uint32_t)cl->second[1];
                 }

@@ -2894,3 +2894,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 952 local (2026-12-30) - depth clear flag once, NO IPA
 - Attachment sink: cflags931 & 1 depth-clear flag evaluated for depth_clear and again inside the pending-clear branch per depth pass; computed once (depthflag952) exact, identical clear/DontCare actions, phase229/356 and swap910/911 untouched, every pass kept. Counter depthflag952 census part2p4 62/62. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 953 local (2026-12-30) - stencil clear flag once, NO IPA
+- Attachment sink: cflags931 & 2 stencil-clear flag evaluated for st_clear and again in pending-clear branch per depth pass; computed once (stencilflag953) exact, identical clear/DontCare actions, phase229/356 and swap910/911 untouched, every pass kept. Counter stencilflag953 census part2p4 64/64. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
