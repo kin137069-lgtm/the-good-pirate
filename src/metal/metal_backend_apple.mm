@@ -4597,7 +4597,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     /*1047 swaph985 alias removed, g561.swapchain_h direct*/
     if (ac4_metal_swaphalias1047_known(1)) st504.swaphalias1047_nocopy++; else st504.swaphalias1047_miss++;
     if (ac4_metal_swaph985_known(g561.swapchain_h!=0?1:0)) st504.swaph985_nocopy++; else st504.swaph985_miss++;
-    auto clr_end986 = clr539.end(); /*986 end once, erase invalidates only erased*/
+    /*1053 clr_end986 alias removed, clr539.end() direct*/
+    if (ac4_metal_clrendalias1053_known(1)) st504.clrendalias1053_nocopy++; else st504.clrendalias1053_miss++;
     if (ac4_metal_clrend986_known(1)) st504.clrend986_nocopy++; else st504.clrend986_miss++;
     /*1051 swtex991 alias removed, g561.swap_tex_cached direct*/
     if (ac4_metal_swtexalias1051_known(1)) st504.swtexalias1051_nocopy++; else st504.swtexalias1051_miss++;
@@ -4644,8 +4645,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             else st504.clear_key_miss++;
             clr_key448 = clear_key_of_res(rtv935, rr448); /*935*/
         } else clr_key448 = clear_key_of(rtv935); /*935*/
-        if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cl = ac4_metal_clear_find_maybe(clr_empty990 ? 1 : 0) ? clr539.find(clr_key448) : clr_end986 /*986 990*/; /*700 round8*/
-        if (cl != clr_end986) /*986*/ {
+        if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cl = ac4_metal_clear_find_maybe(clr_empty990 ? 1 : 0) ? clr539.find(clr_key448) : clr539.end() /*986 990 1053*/; /*700 round8*/
+        if (cl != clr539.end()) /*986 1053*/ {
             att.loadAction = MTLLoadActionClear;
             attached_la[i] = MTLLoadActionClear; /*919*/
             if (ac4_metal_attachla919_known(0)) st504.attachla919_nocopy++; else st504.attachla919_miss++;

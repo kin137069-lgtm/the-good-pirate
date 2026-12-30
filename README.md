@@ -3151,3 +3151,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1052 local: census part2p8 split, keep passes, NO IPA. Census part2p8 84 split into part2p8 42/42 + part2p9 44/44 before 91, identical counters/order plus split counter, logging only, every pass kept. Counter census2p8split1052 census part2p9 44/44. Every pass kept.
 
 - Phase1052 local: census part2p8 split, keep passes, NO IPA. Census part2p8 84 split into part2p8 42/42 + part2p9 44/44 before 91, identical counters/order plus split counter, logging only, every pass kept. Counter census2p8split1052 census part2p9 44/44. Every pass kept.
+
+- Phase1053 local: clear-end alias removal, keep passes, NO IPA. Color loop re-aliased clr539.end() into clr_end986 per pass; alias removed exact, clr539.end() direct (erase invalidates only erased element), clear keys/actions/order identical. Counter clrendalias1053 census part2p9 46/46. Every pass kept.
