@@ -3593,10 +3593,11 @@ void recipes_load_hashes() {
          * record_recipe); v2 = seeded generic entry. A seeded
          * hash must NOT block exact recording later, so the
          * sets stay separate. */
-        if (version651 == 2)
+        if (version651 == 2) {
             if (ac4_metal_recipehashemplacehot_local_nocopy(1)) g579.stats.recipehashemplacehot_local_nocopy++; else g579.stats.recipehashemplacehot_local_miss++; if (ac4_metal_recipehashemplacehot_maybe(1)) recipe_seed_hashes553.emplace(ac4_metal_pipeline_key_hash(&key651)); else recipe_seed_hashes553.insert(ac4_metal_pipeline_key_hash(&key651)); /*786*/
-        else
+        } else {
             if (ac4_metal_recipehashemplacehot_local_nocopy(1)) g579.stats.recipehashemplacehot_local_nocopy++; else g579.stats.recipehashemplacehot_local_miss++; if (ac4_metal_recipehashemplacehot_maybe(1)) recipe_hashes553.emplace(ac4_metal_pipeline_key_hash(&key651)); else recipe_hashes553.insert(ac4_metal_pipeline_key_hash(&key651)); /*786*/
+        }
     }
 }
 void record_recipe(const Ac4PipelineKey &key, const BlendParsed *blend,
