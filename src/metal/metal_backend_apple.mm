@@ -4736,8 +4736,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
              * time, not only on a pending clear (mismatch class). */
             phs539 = is_stencil_fmt(
                 fmt450);
-            bool hasstencil996 = phs539; /*996 once*/
-            if (ac4_metal_hasstencil996_known(hasstencil996?1:0)) st504.hasstencil996_nocopy++; else st504.hasstencil996_miss++;
+            /*1020 hasstencil996 alias removed, phs539 direct*/
+            if (ac4_metal_hasstencilalias1020_known(1)) st504.hasstencilalias1020_nocopy++; else st504.hasstencilalias1020_miss++;
+            if (ac4_metal_hasstencil996_known(phs539?1:0)) st504.hasstencil996_nocopy++; else st504.hasstencil996_miss++;
             /*998 psu/psdc already false, redundant reset skipped*/
             if (ac4_metal_streset998_known(1)) st504.streset998_nocopy++; else st504.streset998_miss++;
             uint64_t dsv_key448; /* phase448 once */
@@ -4768,7 +4769,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (ac4_metal_clrflags931_known(hasclr936?1:0)) st504.clrflags931_nocopy++; else st504.clrflags931_miss++;
             bool stencilflag953 = (cflags931 & 2) != 0; /*953 once*/
             if (ac4_metal_stencilflag953_known(stencilflag953?1:0)) st504.stencilflag953_nocopy++; else st504.stencilflag953_miss++;
-            if (hasstencil996) { /*996*/
+            if (phs539) { /*996 1020*/
                 sa456.texture = t;
                 sa456.storeAction = MTLStoreActionStore;
                 sa456.loadAction = MTLLoadActionLoad;
@@ -4857,8 +4858,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                         MTLLoadActionLoad; any_load = true; depth_load922 = true; /*922*/
                     load_bytes += db914; /*914*/
                     st504.attach_load_bytes += db914; /*914*/ }
-                if (ac4_metal_stencilfmt927_known(hasstencil996?1:0) /*996*/) st504.stencilfmt927_nocopy++; else st504.stencilfmt927_miss++; /*927*/
-                if (stencilflag953 && hasstencil996) /*996*/ { /*927 953 known*/
+                if (ac4_metal_stencilfmt927_known(phs539?1:0) /*996*/) st504.stencilfmt927_nocopy++; else st504.stencilfmt927_miss++; /*927*/
+                if (stencilflag953 && phs539) /*996*/ { /*927 953 known*/
                     sa456.loadAction = MTLLoadActionClear;
                     sa456.clearStencil = (uint32_t)dcl983[1]; /*983*/
                 }

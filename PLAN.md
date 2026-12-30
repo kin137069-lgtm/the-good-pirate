@@ -4427,3 +4427,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1018 local: depth tex verdict alias removal, keep passes, NO IPA. Depth tex verdict re-aliased t!=nil into hast999 then dt1003 per depth pass; single dt1003 verdict exact (cleared exactly where t=nil), descriptor/attachments/clear order identical, phase229/356 guarded. Every pass kept.
 
 - Phase1019 local: pass has-ds alias removal, keep passes, NO IPA. Pass census re-aliased has_ds into hasds943 per pass; alias removed exact, pass census/snapshot/atlas verdicts and order identical. Every pass kept.
+
+- Phase1020 local: has-stencil alias removal, keep passes, NO IPA. Depth block re-aliased phs539 into hasstencil996 per depth pass; alias removed exact, phs539 direct (unchanged in depth block), descriptor/stencil-clear/order identical, phase229/356 guarded. Counter hasstencilalias1020 census part2p7 64/64. Every pass kept.
