@@ -3017,3 +3017,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 993 local (2026-12-30) - attached load action once, NO IPA
 - Attachment sink: attached_la[i] read twice per color slot/pass for swap415 census and store-DontCare load verdict (~111 passes/worst CB); read once (la993) exact, identical swap415/swap910 counts and store eligibility/order, phase229 and swap910/911 untouched, every pass kept. Counter attachla993 census part2p6 56/56. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 994 local (2026-12-30) - depth has-aw verdict once, NO IPA
+- Attachment sink: depth size-mismatch and aw-set re-read aw verdict per pass (~111 passes/worst CB); verdict read once after color loop (hasaw994, aw unchanged until set) exact, identical descriptor/attachments/order, phase229 and swap910/911 untouched, every pass kept. Counter hasaw994 census part2p6 58/58. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
