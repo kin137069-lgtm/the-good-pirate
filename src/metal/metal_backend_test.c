@@ -6380,6 +6380,10 @@ int main(void){
  assert(ac4_metal_sb954alias1016_known(1)==1);
  assert(ac4_metal_sb954alias1016_known(2)==0);
  assert(ac4_metal_sb954alias1016_known(-1)==0);
+ assert(ac4_metal_sb951alias1017_known(0)==1);
+ assert(ac4_metal_sb951alias1017_known(1)==1);
+ assert(ac4_metal_sb951alias1017_known(2)==0);
+ assert(ac4_metal_sb951alias1017_known(-1)==0);
  assert(ac4_metal_absalias1014_known(0)==1);
  assert(ac4_metal_absalias1014_known(1)==1);
  assert(ac4_metal_absalias1014_known(2)==0);
