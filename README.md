@@ -2737,3 +2737,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 900 local (2026-12-30) - HARDER vp words assign, NO IPA
 - viewport words range-assign (same-size resize skip + memcpy, identical bits/order) -> via header verdict. Identical verdicts/order, counter vpwordsassignhot census part2p fmt/args exact (122), part2o 76. No pass removed/merged/skipped, phase229/368-899 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.85GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase900_local.md.
+
+## Phase 901 local (2026-12-30) - HARDER scissor words assign, NO IPA
+- scissor words range-assign (same-size resize skip + memcpy, identical words/order) -> via header verdict. Identical verdicts/order, counter scwordsassignhot census part2p fmt/args exact (124), part2o 76. No pass removed/merged/skipped, phase229/368-900 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.85GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase901_local.md.
