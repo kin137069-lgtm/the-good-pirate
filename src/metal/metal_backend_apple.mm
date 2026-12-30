@@ -4339,9 +4339,9 @@ void note_tex_read(id<MTLTexture> t) {
     uint64_t tptr = (uint64_t)(uintptr_t)t;
     auto &trc = g575.tex_read_cache[
         ac4_metal_tex_read_cache_slot(tptr)];
-    uint64_t gen482 = g575.store_track_gen;
+    /*1100 gen482 alias removed, g575.store_track_gen direct*/ if (ac4_metal_gen482alias1100_known(1)) st482.gen482alias1100_nocopy++; else st482.gen482alias1100_miss++;
     if (ac4_metal_tex_read_cache_hit(trc.ptr, tptr,
-            trc.gen, gen482)) {
+            trc.gen, g575.store_track_gen)) {
         st482.tex_read_cache_hits++; return; }
     st482.tex_read_cache_miss++;
     if (ac4_metal_trackfindhot_local_nocopy(1)) st482.trackfindhot_local_nocopy++; else st482.trackfindhot_local_miss++; /*719*/
@@ -4358,7 +4358,7 @@ void note_tex_read(id<MTLTexture> t) {
         }
         e482.read = true;
     }
-    trc.ptr = tptr; trc.gen = gen482;
+    trc.ptr = tptr; trc.gen = g575.store_track_gen;
 }
 /* 1.00: evaluate previous pending write at re-attach, learn
  * after 2 wasted cycles, return apply-DontCare for THIS
