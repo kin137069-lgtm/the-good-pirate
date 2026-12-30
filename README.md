@@ -3047,3 +3047,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 1003 local (2026-12-30) - depth tex guard verdict once, NO IPA
 - Attachment sink: depth texture presence re-tested in non-depth, size-mismatch and attach guards per pass (~111 passes/worst CB); verdict tracked once (dt1003, cleared exactly where t=nil) exact, identical descriptor/attachments/order, phase229 and swap910/911 untouched, every pass kept. Counter dtexguard1003 census part2p6 76/76. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 1004 local (2026-12-30) - dc count verdict once, NO IPA
+- Attachment sink: dc verdict miss path re-evaluated pure dccounthot verdict five times per pass; verdict read once (dccount1004) exact, identical DontCare verdicts/order (~111 passes/worst CB); exact, identical descriptor/attachments/order, phase229 and swap910/911 untouched, every pass kept. Counter dccount1004 census part2p6 78/78. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25/1.26; zero/worse = undo exactly.

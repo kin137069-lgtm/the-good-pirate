@@ -4551,14 +4551,16 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           auto &sts980=g561.stencil_dc_sigs; auto &dps980=g561.depth_dc_sigs;
           auto &dpb980=g561.depth_dc_blacklist;
           if (ac4_metal_dcsets980_known(dcs980.empty()?1:0)) st504.dcsets980_nocopy++; else st504.dcsets980_miss++;
-          dv.apply = ac4_metal_dc_set_maybe(dcs980.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? dcs980.find(dc_sig) != dcs980.end() : dcs980.count(dc_sig) != 0) &&
+          bool dccount1004 = ac4_metal_dccounthot_maybe(1); /*1004 verdict once, pure*/
+          if (ac4_metal_dccount1004_known(dccount1004?1:0)) st504.dccount1004_nocopy++; else st504.dccount1004_miss++;
+          dv.apply = ac4_metal_dc_set_maybe(dcs980.empty() ? 1 : 0) && (dccount1004 ? dcs980.find(dc_sig) != dcs980.end() : dcs980.count(dc_sig) != 0) &&
               ac4_metal_dc_learn_ok(
-                  ac4_metal_dc_set_maybe(dcb980.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? dcb980.find(dc_sig) != dcb980.end() : dcb980.count(dc_sig) != 0) != 0);
+                  ac4_metal_dc_set_maybe(dcb980.empty() ? 1 : 0) && (dccount1004 ? dcb980.find(dc_sig) != dcb980.end() : dcb980.count(dc_sig) != 0) != 0);
           dv.stencil =
-              ac4_metal_dc_set_maybe(sts980.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? sts980.find(dc_sig) != sts980.end() : sts980.count(dc_sig) != 0) != 0;
-          dv.depth = ac4_metal_dc_set_maybe(dps980.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? dps980.find(dc_sig) != dps980.end() : dps980.count(dc_sig) != 0) &&
+              ac4_metal_dc_set_maybe(sts980.empty() ? 1 : 0) && (dccount1004 ? sts980.find(dc_sig) != sts980.end() : sts980.count(dc_sig) != 0) != 0;
+          dv.depth = ac4_metal_dc_set_maybe(dps980.empty() ? 1 : 0) && (dccount1004 ? dps980.find(dc_sig) != dps980.end() : dps980.count(dc_sig) != 0) &&
               ac4_metal_dc_learn_ok(
-                  ac4_metal_dc_set_maybe(dpb980.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? dpb980.find(dc_sig) != dpb980.end() : dpb980.count(dc_sig) != 0) != 0);
+                  ac4_metal_dc_set_maybe(dpb980.empty() ? 1 : 0) && (dccount1004 ? dpb980.find(dc_sig) != dpb980.end() : dpb980.count(dc_sig) != 0) != 0);
           dv.sig = dc_sig; dv.gen = dcgen974; /*974*/
           dv.valid = true;
       }
