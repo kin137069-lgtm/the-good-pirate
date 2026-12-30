@@ -4977,15 +4977,15 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     /*1031 dsonly949 alias removed, !(ncolor != 0)&&has_ds direct*/
     if (ac4_metal_dsonlyalias1031_known(1)) st504.dsonlyalias1031_nocopy++; else st504.dsonlyalias1031_miss++;
     if (ac4_metal_dsonly949_known((!(ncolor != 0) && has_ds)?1:0)) st504.dsonly949_nocopy++; else st504.dsonly949_miss++;
-    bool passatlas956 = (!(ncolor != 0) && has_ds) && /*949 956 1031 once*/
-        ac4_metal_is_ds_atlas(((uint32_t)aw), ((uint32_t)ah)); /*944*/
-    if (ac4_metal_passatlas956_known(passatlas956?1:0)) st504.passatlas956_nocopy++; else st504.passatlas956_miss++;
-    g561.pass_ds_atlas = passatlas956; /*956*/
+    /*1063 ((!(ncolor != 0) && has_ds) && ac4_metal_is_ds_atlas(((uint32_t)aw), ((uint32_t)ah))) alias removed, verdict expression direct*/
+    if (ac4_metal_passatlasalias1063_known(1)) st504.passatlasalias1063_nocopy++; else st504.passatlasalias1063_miss++;
+    if (ac4_metal_passatlas956_known(((!(ncolor != 0) && has_ds) && ac4_metal_is_ds_atlas(((uint32_t)aw), ((uint32_t)ah)))?1:0)) st504.passatlas956_nocopy++; else st504.passatlas956_miss++;
+    g561.pass_ds_atlas = ((!(ncolor != 0) && has_ds) && ac4_metal_is_ds_atlas(((uint32_t)aw), ((uint32_t)ah))); /*956*/
     /*1033 dssmall960 alias removed, expression direct*/
     if (ac4_metal_dssmallalias1033_known(1)) st504.dssmallalias1033_nocopy++; else st504.dssmallalias1033_miss++;
-    if (ac4_metal_dssmall960_known(((!(ncolor != 0) && has_ds) && !passatlas956)?1:0)) st504.dssmall960_nocopy++; else st504.dssmall960_miss++;
-    if (passatlas956) st504.ds_only_atlas++; /*956 960*/
-    else if ((!(ncolor != 0) && has_ds) && !passatlas956) st504.ds_only_small++; /*960 1033*/
+    if (ac4_metal_dssmall960_known(((!(ncolor != 0) && has_ds) && !((!(ncolor != 0) && has_ds) && ac4_metal_is_ds_atlas(((uint32_t)aw), ((uint32_t)ah))))?1:0)) st504.dssmall960_nocopy++; else st504.dssmall960_miss++;
+    if (((!(ncolor != 0) && has_ds) && ac4_metal_is_ds_atlas(((uint32_t)aw), ((uint32_t)ah)))) st504.ds_only_atlas++; /*956 960*/
+    else if ((!(ncolor != 0) && has_ds) && !((!(ncolor != 0) && has_ds) && ac4_metal_is_ds_atlas(((uint32_t)aw), ((uint32_t)ah)))) st504.ds_only_small++; /*960 1033*/
     g561.pass_draws = 0; /* phase93 */
     g561.pass_sig = dc_sig; g561.pass_dc_applied = dc_apply; /* 0.99 */
     if (ac4_metal_passpix946_known(((uint32_t)aw)!=0?1:0)) st504.passpix946_nocopy++; else st504.passpix946_miss++; /*946*/
