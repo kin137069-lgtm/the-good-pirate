@@ -7326,7 +7326,7 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
         g560.stats.drawnotehot_local_nocopy++;
     else g560.stats.drawnotehot_local_miss++;
     auto &st482 = g560.stats; /*482*/
-    uint64_t idx = (uint64_t)verts_or_indices * instances;
+    /*1194 alias removed, expression direct*/ if (ac4_metal_sceneidxalias1194_known(1)) st482.sceneidxalias1194_nocopy++; else st482.sceneidxalias1194_miss++;
     auto &svh537 = g560.scene_verdict_h; /* phase537 */
     auto &svrh537 = g560.scene_verdict_res_h;
     auto &svr537 = g560.scene_verdict_res;
@@ -7342,17 +7342,17 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
     uint32_t cls = (v482 ? v482->class_flags : 0) |
                    (p482 ? p482->class_flags : 0);
     if (cls & AC4_CLS_WATER) { st482.cls_water_draws++;
-        st482.cls_water_indices += idx; }
+        st482.cls_water_indices += (uint64_t)verts_or_indices * instances; }
     if (cls & AC4_CLS_CLUTTER) { st482.cls_clutter_draws++;
-        st482.cls_clutter_indices += idx; }
+        st482.cls_clutter_indices += (uint64_t)verts_or_indices * instances; }
     if (cls & AC4_CLS_PARTICLE) { st482.cls_particle_draws++;
-        st482.cls_particle_indices += idx; }
+        st482.cls_particle_indices += (uint64_t)verts_or_indices * instances; }
     if (cls & AC4_CLS_REFLECT) { st482.cls_reflect_draws++;
-        st482.cls_reflect_indices += idx; }
+        st482.cls_reflect_indices += (uint64_t)verts_or_indices * instances; }
     if (cls & AC4_CLS_GBUFFER) { st482.cls_gbuffer_draws++;
-        st482.cls_gbuffer_indices += idx; }
+        st482.cls_gbuffer_indices += (uint64_t)verts_or_indices * instances; }
     if (cls & AC4_CLS_TERRAIN) { st482.cls_terrain_draws++;
-        st482.cls_terrain_indices += idx; }
+        st482.cls_terrain_indices += (uint64_t)verts_or_indices * instances; }
     uint32_t outs = p482 ? p482->color_outputs : 0;
     uint32_t pfnv482 = p482 ? p482->fnv : 0; /*482*/
     if (outs == 1) st482.ps_out1_draws++;
@@ -7489,7 +7489,7 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
       }
       if (sv_blend_on) st482.blend_on_draws++;
     }
-    if (psh && idx) { /* phase104 per-PS drawn indices */
+    if (psh && (uint64_t)verts_or_indices * instances) { /* phase104 per-PS drawn indices */
         /* Phase378: cached node pointer in the shader Res
          * (was unordered_map operator[] hash find on every
          * encoded draw); miss exact prior + fill. The
@@ -7501,13 +7501,13 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
                 psh->ps_census_gen, pscg537) &&
             psi537.size() <= 8192) {
             st482.ps_census_cache_hits++;
-            *psh->ps_indices_slot += idx;
+            *psh->ps_indices_slot += (uint64_t)verts_or_indices * instances;
         } else {
             st482.ps_census_cache_miss++;
             if (psi537.size() > 8192) {
                 pscg537++; psi537.clear(); }
             uint64_t &slot = psi537[pfnv482];
-            slot += idx; /* idx incl instances */
+            slot += (uint64_t)verts_or_indices * instances; /* idx incl instances */
             psh->ps_indices_slot = &slot;
             psh->ps_census_fnv = pfnv482;
             psh->ps_census_gen = pscg537;
