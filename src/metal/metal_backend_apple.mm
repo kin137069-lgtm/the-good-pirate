@@ -6757,11 +6757,10 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
               st503.miss_raw_nocopy++; else st503.miss_raw_miss++;
       }
       ensure_layout_guard_cache(layout380);
-      uint32_t used380 = layout380
-          ? layout380->guard_used_mask : 0;
+      /*1169 alias removed, expression direct*/ if (ac4_metal_used380alias1169_known(1)) st503.used380alias1169_nocopy++; else st503.used380alias1169_miss++;
       bool vb_head = g552.vb_plan_valid &&
           g552.vb_plan_layout == (const void*)layout380 &&
-          g552.vb_plan_used == used380;
+          g552.vb_plan_used == (layout380 ? layout380->guard_used_mask : 0);
       /* phase410 generation shortcut (see header). */
       bool vb_gen_hit = vb_head &&
           ac4_metal_vb_gen_hit(g552.vb_plan_valid,
@@ -6800,7 +6799,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           g552.vb_plan_ring_off[s380] = c.vb[s380].res
               ? c.vb[s380].res->ring_offset : 0; }
       g552.vb_plan_layout = (const void*)layout380;
-      g552.vb_plan_used = used380;
+      g552.vb_plan_used = (layout380 ? layout380->guard_used_mask : 0);
       g552.vb_plan_gen = rgen531;
       g552.vb_plan_valid = true;
       g552.vb_gen_ctx_uid = c.ctx_uid; /* phase410 */
