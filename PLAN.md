@@ -4957,3 +4957,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1284 local: Census part2p34 split before 91 diagnostic logging, keep passes, NO IPA. Census part2p34 split before 91: 84 split into part2p34 42/42 + part2p35 44/44, identical counters/order plus census2p34split1284 pair in part2p35, logging only; no behaviour change, 910/911/229 guarded. Counters in census part2p35 44/44. Every pass kept.
 
 - Phase1285 local: Fmtmismatch-prevoutcome composition diagnostic logging, keep passes, NO IPA. Logging only inside fmtmismatch presents: previous-outcome blit/torn/hold/other/nowrite/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p35 56/56. Every pass kept.
+
+- Phase1286 local: Notex-prevoutcome composition diagnostic logging, keep passes, NO IPA. Logging only inside notex presents: previous-outcome blit/torn/hold/other/nowrite/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p35 68/68. Every pass kept.
