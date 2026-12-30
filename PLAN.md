@@ -5215,3 +5215,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1413 local: Nodrawable-agestate diagnostic logging, NO IPA. Logging only inside nodrawable presents: taint-age 0/1/2/>=3 plus after-nowrite/after-cap splits, naming stale-swap presents by fault-episode age; no behaviour change, 910/911/229 guarded. Counters in census part2p64 84/84. Every pass kept.
 
 - Phase1414 local: Census 2p64 split before 91 diagnostic logging, NO IPA. Logging only : census part2p64 84 split into part2p64 42/42 + part2p65 44/44, identical counters/order plus census2p64split1414 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p64 42/42 + part2p65 44/44. Every pass kept.
+
+- Phase1415 local: Fmtmismatch-agestate diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: taint-age 0/1/2/>=3 plus after-nowrite/after-cap splits, naming stale-swap presents by fault-episode age; no behaviour change, 910/911/229 guarded. Counters in census part2p65 56/56. Every pass kept.
