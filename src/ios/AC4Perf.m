@@ -1692,7 +1692,7 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.depthclear958_miss,
                (unsigned long long)st.colnods959_nocopy,
                (unsigned long long)st.colnods959_miss);
-        AC4Log(@"AC4CENSUS92 part=2p6/9 dssmall960nc%llu/%llu attachbytes961nc%llu/%llu dattachbytes962nc%llu/%llu dcsigstate963nc%llu/%llu passsnap964nc%llu/%llu clrrgba966nc%llu/%llu depthclr967nc%llu/%llu passload968nc%llu/%llu efftex972nc%llu/%llu psslot973nc%llu/%llu dcgen974nc%llu/%llu passany975nc%llu/%llu effrtv977nc%llu/%llu catt978nc%llu/%llu dcvpsc979nc%llu/%llu dcsets980nc%llu/%llu rtres981nc%llu/%llu swaptex982nc%llu/%llu dclrarr983nc%llu/%llu psres984nc%llu/%llu swaph985nc%llu/%llu clrend986nc%llu/%llu cldend988nc%llu/%llu snapbase989nc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2p6/9 dssmall960nc%llu/%llu attachbytes961nc%llu/%llu dattachbytes962nc%llu/%llu dcsigstate963nc%llu/%llu passsnap964nc%llu/%llu clrrgba966nc%llu/%llu depthclr967nc%llu/%llu passload968nc%llu/%llu efftex972nc%llu/%llu psslot973nc%llu/%llu dcgen974nc%llu/%llu passany975nc%llu/%llu effrtv977nc%llu/%llu catt978nc%llu/%llu dcvpsc979nc%llu/%llu dcsets980nc%llu/%llu rtres981nc%llu/%llu swaptex982nc%llu/%llu dclrarr983nc%llu/%llu psres984nc%llu/%llu swaph985nc%llu/%llu clrend986nc%llu/%llu cldend988nc%llu/%llu snapbase989nc%llu/%llu clrempty990nc%llu/%llu",
                (unsigned long long)st.dssmall960_nocopy,
                (unsigned long long)st.dssmall960_miss,
                (unsigned long long)st.attachbytes961_nocopy,
@@ -1740,7 +1740,9 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.cldend988_nocopy,
                (unsigned long long)st.cldend988_miss,
                (unsigned long long)st.snapbase989_nocopy,
-               (unsigned long long)st.snapbase989_miss);
+               (unsigned long long)st.snapbase989_miss,
+               (unsigned long long)st.clrempty990_nocopy,
+               (unsigned long long)st.clrempty990_miss);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
