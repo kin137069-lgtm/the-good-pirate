@@ -5909,5 +5909,14 @@ int main(void){
  assert(ac4_metal_clrrtvrgbaassignhot_maybe(0)==0);
  assert(ac4_metal_clrrtvrgbaassignhot_local_nocopy(1)==1);
  assert(ac4_metal_clrrtvrgbaassignhot_local_nocopy(0)==0);
+ /* phase910: fault-taint hold exact */
+ assert(ac4_metal_swap910_hold(1,2,0,1,0)==1);
+ assert(ac4_metal_swap910_hold(1,2,0,1,3)==0);
+ assert(ac4_metal_swap910_hold(1,2,1,1,0)==0);
+ assert(ac4_metal_swap910_hold(0,2,0,1,0)==0);
+ assert(ac4_metal_swap910_hold(1,0,0,1,0)==0);
+ assert(ac4_metal_swap910_hold(1,2,0,0,0)==0);
+ assert(ac4_metal_swap910_recover(1,1,1)==1);
+ assert(ac4_metal_swap910_recover(1,0,1)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

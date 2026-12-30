@@ -2995,6 +2995,9 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase907: clrrtvrgbaassignhot locals */
                                                               uint64_t clrrtvrgbaassignhot_local_nocopy,
                                                                        clrrtvrgbaassignhot_local_miss;
+                                                              /* phase910: fault-tainted swap hold */
+                                                              uint64_t swap910_hold, swap910_recover,
+                                                                       swap910_cap;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10506,6 +10509,24 @@ static inline int ac4_metal_clrrtvrgbaassignhot_maybe(int fresh){
 static inline int ac4_metal_clrrtvrgbaassignhot_local_nocopy(
         int has_obj){
     return has_obj != 0; }
+/* phase910: 1.24 swap415 load1504/clear827/dc0,
+ * blitdc0/torndc0 (DontCare ruled out), nowrite13,
+ * faultnear6. A faulted CB can partially write the
+ * swap; later load-only composite passes keep the
+ * partial contents. Hold the blit (last drawable
+ * stays) while tainted and this committed frame has
+ * swap passes but no clear-pass full rewrite,
+ * bounded to 3 holds so it can never freeze. */
+static inline int ac4_metal_swap910_hold(int tainted,
+        uint64_t frame_passes,uint64_t frame_clears,
+        int commit_state,uint64_t holds){
+    return tainted && commit_state==1 &&
+           frame_passes>0 && frame_clears==0 &&
+           holds<3; }
+static inline int ac4_metal_swap910_recover(int tainted,
+        uint64_t frame_clears,int commit_state){
+    return tainted && commit_state==1 &&
+           frame_clears>0; }
 /* phase726 HARDER dcclearhot: identical verdicts/order. */
 static inline int ac4_metal_dcclearhot_maybe(int set_empty){
     return set_empty == 0; }

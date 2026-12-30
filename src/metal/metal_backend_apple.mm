@@ -488,6 +488,9 @@ struct Global {
     bool skip_encode = false; uint32_t skip_streak = 0;
     int frame_commit_state = 0; /* phase113 0 skip/none 1 committed 2 discarded */
     uint64_t swap415_frame_passes = 0; /* phase415 */
+    uint64_t swap910_frame_clears = 0; /* phase910 */
+    uint64_t swap910_holds = 0;
+    std::atomic<int> swap910_tainted{0};
     int swap415_last_dc = 0;
     std::atomic<uint64_t> swap415_last_fault_pres{0};
     id<MTLTexture> swap_tex_cached = nil;
@@ -2300,6 +2303,7 @@ void commit_cb(bool wait) {
             auto &gpu_ms_frame_last544h = g590.gpu_ms_frame_last;
             auto &gpu_ms_max544h = g590.gpu_ms_max;
             auto &swap415_last_fault_pres544h = g590.swap415_last_fault_pres;
+            auto &swap910_tainted544h = g590.swap910_tainted; /*910*/
             auto &queue_gen544h = g590.queue_gen;
             auto &queue_poisoned544h = g590.queue_poisoned;
             auto &seg_limit544h = g590.seg_limit;
@@ -2389,6 +2393,7 @@ void commit_cb(bool wait) {
             }
             if (err469) {
                 swap415_last_fault_pres544h.store(pres);
+                swap910_tainted544h.store(1); /*910*/
                 if (!st530.log113_first_err_present) {
                     st530.log113_first_err_present = pres;
                     st530.log113_first_err_code = (uint64_t)err469.code; }
@@ -4598,8 +4603,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             continue;
         g561.swap415_frame_passes++;
         MTLLoadAction la = attached_la[i];
-        if (la == MTLLoadActionClear)
+        if (la == MTLLoadActionClear) {
             st504.swap415_pass_clear++;
+            g561.swap910_frame_clears++; /*910*/ }
         else if (la == MTLLoadActionDontCare)
             st504.swap415_pass_dc++;
         else st504.swap415_pass_load++;
@@ -11561,6 +11567,29 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
         pd547 = false;
         pres_outcome391 = "tornskip"; /* phase391 */
         st499.log113_torn_blit_skipped++; }
+    { /* phase910 fault-tainted swap hold, passes kept */
+      int t910 = g567.swap910_tainted.load();
+      if (ac4_metal_swap910_recover(t910,
+              g567.swap910_frame_clears, fcs534)) {
+          g567.swap910_tainted.store(0);
+          g567.swap910_holds = 0;
+          st499.swap910_recover++;
+      } else if (pd547 && ac4_metal_swap910_hold(t910,
+              s415fp547, g567.swap910_frame_clears,
+              fcs534, g567.swap910_holds)) {
+          pd547 = false; /* last drawable stays */
+          pres_outcome391 = "faulthold";
+          g567.swap910_holds++;
+          st499.swap910_hold++;
+      } else if (pd547 && t910 && fcs534 == 1 &&
+              s415fp547 > 0 &&
+              g567.swap910_frame_clears == 0) {
+          /* hold cap reached: blit, never freeze */
+          g567.swap910_tainted.store(0);
+          g567.swap910_holds = 0;
+          st499.swap910_cap++;
+      }
+    }
     auto layer499 = g567.layer; /* phase499 */
     if (pd547 && layer499 && swap_tex &&
         pci547.load() < 2) {
@@ -11693,6 +11722,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
           s415fp547;
       s415fp547 = 0;
       s415ld547 = 0;
+      g567.swap910_frame_clears = 0; /*910*/
     }
     st499.presents++;
     { /* 0.99 GPU-saturation frame skip: 0.98 scene CB
