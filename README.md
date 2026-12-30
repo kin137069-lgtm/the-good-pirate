@@ -3727,3 +3727,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1341 local: Blit-errstate composition diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: cb-errors, seg-discards, torn-skips, taint, cap and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p48/9 54/54. Every pass kept.
 
 - Phase1342 local: Faulthold-errstate composition diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: cb-errors, seg-discards, torn-skips, taint, cap and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p48/9 66/66. Every pass kept.
+
+- Phase1343 local: Tornskip-errstate composition diagnostic logging, keep passes, NO IPA. Logging only inside tornskip presents: cb-errors, seg-discards, torn-skips, taint, cap and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p48/9 78/78. Every pass kept.
