@@ -4847,7 +4847,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             /*1005 cl alias removed, cl448 direct*/
             if (ac4_metal_clalias1005_known(1)) st504.clalias1005_nocopy++; else st504.clalias1005_miss++;
             bool depth_load922 = false; /*922 known*/
-            bool depthdc997 = false; /*997 mirror*/
+            /*1079 depthdc997 mirror removed, pddc539 direct*/
+            if (ac4_metal_depthdcalias1079_known(1)) st504.depthdcalias1079_nocopy++; else st504.depthdcalias1079_miss++;
             if (ac4_metal_depthdc997_known(0)) st504.depthdc997_nocopy++; else st504.depthdc997_miss++;
             /*1067 (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 1) != 0) alias removed, ((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0)&1)!=0 direct*/
             if (ac4_metal_depthflagalias1067_known(1)) st504.depthflagalias1067_nocopy++; else st504.depthflagalias1067_miss++;
@@ -4858,7 +4859,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if ((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 1) != 0)) g561.pass_depth_used = true;
             if (!((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 1) != 0)) && (tsc450 == 1) && /*932 958 1035*/
                 dc_depth448) { /* phase448 */
-                pddc539 = depthdc997 = true; /*997*/
+                pddc539 = true; /*997 1079*/
                 if (ac4_metal_dbsalias1006_known(1)) st504.dbsalias1006_nocopy++; else st504.dbsalias1006_miss++; /*1006 sb alias removed*/
                 /*1017 sb951 alias removed, db914*2 direct*/
                 if (ac4_metal_sb951alias1017_known(1)) st504.sb951alias1017_nocopy++; else st504.sb951alias1017_miss++;
@@ -4886,7 +4887,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                       if (ac4_metal_depthclr967_known(cl448->second[0]!=0?1:0)) st504.depthclr967_nocopy++; else st504.depthclr967_miss++;
                       da456.clearDepth = cl448->second[0]; }
                     st504.attach_bytes -= db914; /*914*/
-                } else if (depthdc997) { /*997 phase356*/
+                } else if (pddc539) { /*997 1079 phase356*/
                     da456.loadAction =
                         MTLLoadActionDontCare;
                 } else { da456.loadAction =
@@ -4899,14 +4900,14 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     sa456.clearStencil = (uint32_t)cl448->second[1]; /*983*/
                 }
                 cld539.erase(cl448); /*1005*/ g561.clear_gen++;
-            } else if (depthdc997) { /*997 phase356*/
+            } else if (pddc539) { /*997 1079 phase356*/
                 da456.loadAction =
                     MTLLoadActionDontCare;
             } else { da456.loadAction =
                     MTLLoadActionLoad; any_load = true; depth_load922 = true; /*922*/
                 load_bytes += db914; /*914*/
                 st504.attach_load_bytes += db914; /*914*/ }
-            if (depthdc997) { /*997 phase356*/
+            if (pddc539) { /*997 1079 phase356*/
                 da456.storeAction =
                     MTLStoreActionDontCare;
                 /* Still evaluate prior pending write exactly;
