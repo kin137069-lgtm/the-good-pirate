@@ -5175,3 +5175,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1393 local: Blit-seqstate diagnostic logging, NO IPA. Logging only inside blit presents: previous-outcome blit/torn/hold, previous nowrite/cap and previous taint-age splits; no behaviour change, 910/911/229 guarded. Counters in census part2p60 54/54. Every pass kept.
 
 - Phase1394 local: Faulthold-seqstate diagnostic logging, NO IPA. Logging only inside faulthold presents: previous-outcome blit/torn/hold, previous nowrite/cap and previous taint-age splits; no behaviour change, 910/911/229 guarded. Counters in census part2p60 66/66. Every pass kept.
+
+- Phase1395 local: Tornskip-seqstate diagnostic logging, NO IPA. Logging only inside tornskip presents: previous-outcome blit/torn/hold, previous nowrite/cap and previous taint-age splits; no behaviour change, 910/911/229 guarded. Counters in census part2p60 78/78. Every pass kept.
