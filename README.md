@@ -3212,3 +3212,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1082 local: dc-count verdict alias removal, keep passes, NO IPA. Dc-verdict miss block re-aliased ac4_metal_dccounthot_maybe(1) into dccount1004 per pass; alias removed exact, pure verdict direct (fresh!=0), DontCare verdicts/order identical, phase229 guarded. Counter dccountalias1082 census part2p10 60/60. Every pass kept.
 
 - Phase1083 local: color format alias removal, keep passes, NO IPA. Color loop re-aliased (uint32_t)t.pixelFormat into fmt450 per attachment/pass; alias removed exact, (uint32_t)t.pixelFormat direct (t unchanged in loop body), bpp/renderable verdicts/order identical. Counter fmt450alias1083 census part2p10 62/62. Every pass kept.
+
+- Phase1084 local: dt1003 compile-breaker fix, keep passes, NO IPA. Phase1081 left an invalid identifier in the Apple file (the alias name was substituted into the counter call), which would have broken the next Apple build; restored exact dt1003alias1081 counter call, t!=nil direct unchanged, descriptor/clear/DontCare/order identical, phase229/356 guarded. Counter dt1003fix1084 census part2p10 64/64. Every pass kept.

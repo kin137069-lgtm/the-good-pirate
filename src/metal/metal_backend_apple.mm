@@ -4733,8 +4733,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_dsv940_known(eff.dsv!=0?1:0)) st504.dsv940_nocopy++; else st504.dsv940_miss++;
     if (eff.dsv) { /*940*/
         id<MTLTexture> t = eff.ds_tex; /*942 1044 phase364*/
-        /*1081 (t != nil) alias removed, t!=nil direct*/
-        if (ac4_metal_(t != nil)alias1081_known(1)) st504.(t != nil)alias1081_nocopy++; else st504.(t != nil)alias1081_miss++;
+        /*1081 dt1003 alias removed, t!=nil direct; 1084 invalid identifier fixed exact*/
+        if (ac4_metal_dt1003alias1081_known(1)) st504.dt1003alias1081_nocopy++; else st504.dt1003alias1081_miss++;
+        if (ac4_metal_dt1003fix1084_known(1)) st504.dt1003fix1084_nocopy++; else st504.dt1003fix1084_miss++;
         if (ac4_metal_hastalias1018_known(1)) st504.hastalias1018_nocopy++; else st504.hastalias1018_miss++;
         if (ac4_metal_hast999_known((t != nil)?1:0)) st504.hast999_nocopy++; else st504.hast999_miss++;
         uint32_t fmt450 = (t != nil) ? (uint32_t)t.pixelFormat : 0;
