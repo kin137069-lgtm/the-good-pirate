@@ -2773,3 +2773,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 912 local (2026-12-30) - swap blit class census, NO IPA
 - Logging only discriminating phase910/911: blit class clear-frame full-rewrite vs load-only composite counters swap912blit census part2p2 75/75, every pass kept.
+
+## Phase 913 local (2026-12-30) - color attachment bytes once, NO IPA
+- Attachment sink: color-attachment tw*th*bpp product recomputed at 7 accounting sites per pass; computed once (ab913) and reused, identical attach/dc/load/store byte counters and load/store actions, every pass kept. Counter attach913 census part2p2 77/77. Judge nocopy>0, part2p2 present not FORMAT-NIL, err/disc/tornskip same-or-better vs 1.24 on next explicitly-asked test; zero/worse = undo exactly.

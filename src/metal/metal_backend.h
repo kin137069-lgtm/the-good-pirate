@@ -3003,6 +3003,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase912: blit class census */
                                                               uint64_t swap912_blit_clear,
                                                                        swap912_blit_loadonly;
+                                                              /* phase913: color attachment bytes once */
+                                                              uint64_t attach913_nocopy, attach913_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10548,6 +10550,12 @@ static inline uint32_t ac4_metal_swap912_class(int blit,
         uint64_t frame_passes,uint64_t frame_clears){
     if(!blit || !frame_passes) return 0;
     return frame_clears ? 1u : 2u; }
+/* phase913 HARDER attach913: attachment traffic sink,
+ * per-color-attachment byte product computed once and
+ * reused at all 7 accounting sites, identical bytes. */
+static inline uint64_t ac4_metal_attach913_bytes(
+        uint64_t w,uint64_t h,uint64_t bpp){ return w*h*bpp; }
+static inline int ac4_metal_attach913_local_nocopy(int v){ return v!=0; }
 /* phase726 HARDER dcclearhot: identical verdicts/order. */
 static inline int ac4_metal_dcclearhot_maybe(int set_empty){
     return set_empty == 0; }

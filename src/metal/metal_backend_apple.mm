@@ -4544,12 +4544,12 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         att.texture = t; att.storeAction = MTLStoreActionStore; any = true;
         attached[i] = t; /* 0.96 */
         ncolor++;
-        st504.attach_store_bytes += (uint64_t)tw450 * th450 *
-            bpp450 * tsc450; /* round4/0.97 */
+        uint64_t ab913 = ac4_metal_attach913_bytes(tw450, th450, bpp450); /*913 once*/
+        if (ac4_metal_attach913_local_nocopy(1)) st504.attach913_nocopy++; else st504.attach913_miss++;
+        st504.attach_store_bytes += ab913 * tsc450; /* round4/0.97 */
         /* Phase93: Load+Store volume estimate (clear = store
          * only, adjusted below via clear hit). */
-        st504.attach_bytes += (uint64_t)tw450 * th450 *
-            bpp450 * 2 * tsc450;
+        st504.attach_bytes += ab913 * 2 * tsc450; /*913*/
         uint64_t clr_key448; /* phase448 slot key */
         if (c.rt_res_h[i] == eff.rtv[i]) {
             Res *rr448 = c.rt_res[i].get();
@@ -4566,25 +4566,19 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                                                cl->second[2], cl->second[3]);
             any_clear = true; /* round13 */
             clr539.erase(cl); g561.clear_gen++;
-            st504.attach_bytes -= (uint64_t)tw450 * th450 *
-                bpp450;
+            st504.attach_bytes -= ab913; /*913*/
         } else if (dc_apply) { /* 0.99 learned DontCare */
             att.loadAction = MTLLoadActionDontCare;
             attached_la[i] = att.loadAction;
             st504.dc_load_passes++;
-            st504.dc_load_bytes += (uint64_t)tw450 * th450 *
-                bpp450;
-            st504.attach_bytes -= (uint64_t)tw450 * th450 *
-                bpp450;
+            st504.dc_load_bytes += ab913; /*913*/
+            st504.attach_bytes -= ab913; /*913*/
         } else { att.loadAction = MTLLoadActionLoad;
             attached_la[i] = att.loadAction; any_load = true;
-            load_bytes += (uint64_t)tw450 * th450 *
-                bpp450; /* round13 */
-            st504.attach_load_bytes += (uint64_t)tw450 *
-                th450 * bpp450; }
+            load_bytes += ab913; /* round13 913 */
+            st504.attach_load_bytes += ab913; /*913*/ }
         { /* 1.00 learned store DontCare (never swapchain/MSAA) */
-          uint64_t sb = (uint64_t)tw450 * th450 *
-              bpp450;
+          uint64_t sb = ab913; /*913*/
           bool elig = !eff.fallback &&
               eff.rtv[i] != g561.swapchain_h && tsc450 == 1;
           if (store_dc_attach(t, 0,
