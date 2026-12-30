@@ -4695,10 +4695,12 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_dsv940_known(dsv940!=0?1:0)) st504.dsv940_nocopy++; else st504.dsv940_miss++;
     if (dsv940) { /*940*/
         id<MTLTexture> t = dstex942; /*942 phase364*/
-        uint32_t fmt450 = t ? (uint32_t)t.pixelFormat : 0;
-        NSUInteger tw450 = t ? t.width : 0,
-                   th450 = t ? t.height : 0,
-                   tsc450 = t ? t.sampleCount : 0;
+        bool hast999 = t != nil; /*999 once*/
+        if (ac4_metal_hast999_known(hast999?1:0)) st504.hast999_nocopy++; else st504.hast999_miss++;
+        uint32_t fmt450 = hast999 ? (uint32_t)t.pixelFormat : 0;
+        NSUInteger tw450 = hast999 ? t.width : 0,
+                   th450 = hast999 ? t.height : 0,
+                   tsc450 = hast999 ? t.sampleCount : 0;
         uint32_t bpp450 = bpp_for_mtl(fmt450);
         if (ac4_metal_attach_local_nocopy(t != nil))
             st504.attach_local_nocopy++;

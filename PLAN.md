@@ -4376,3 +4376,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 998 local (2026-12-30) - redundant stencil reset skip, NO IPA
 - Attachment sink: depth block re-wrote psu539/psdc539=false per pass although both were reset false before the color loop and nothing in that loop writes them (~111 passes/worst CB); redundant writes skipped exact, identical stencil state/order, phase229 and swap910/911 untouched, every pass kept. Counter streset998 census part2p6 66/66. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 999 local (2026-12-30) - depth tex presence once, NO IPA
+- Attachment sink: depth texture presence t re-tested for format/width/height/sampleCount per pass (~111 passes/worst CB); verdict read once (hast999) exact, identical descriptor/attachments/order, phase229 and swap910/911 untouched, every pass kept. Counter hast999 census part2p6 68/68. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
