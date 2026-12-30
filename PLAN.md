@@ -5063,3 +5063,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1337 local: Fmtmismatch-pdclear composition diagnostic logging, keep passes, NO IPA. Logging only inside fmtmismatch presents: present-dirty, swap passes0, clears0, loads0, DontCare passes and last-DontCare splits; no behaviour change, 910/911/229 guarded. Counters in census part2p47/9 56/56. Every pass kept.
 
 - Phase1338 local: Notex-pdclear composition diagnostic logging, keep passes, NO IPA. Logging only inside notex presents: present-dirty, swap passes0, clears0, loads0, DontCare passes and last-DontCare splits; no behaviour change, 910/911/229 guarded. Counters in census part2p47/9 68/68. Every pass kept.
+
+- Phase1339 local: Nonblit-pdclear composition diagnostic logging, keep passes, NO IPA. Logging only inside non-blit presents: present-dirty, swap passes0, clears0, loads0, DontCare passes and last-DontCare splits, completing pdclear coverage for every present outcome; no behaviour change, 910/911/229 guarded. Counters in census part2p47/9 80/80. Every pass kept.
