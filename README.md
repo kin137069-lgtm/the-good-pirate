@@ -3300,3 +3300,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1126 local: SRV-row alias removal, keep passes, NO IPA. Fill-buf-lens re-aliased c.srv[stage] into srv_row488 per draw; alias removed exact, row direct (stage/handles unchanged in lens loop), lens slots/order identical. Counter srvrow488alias1126 census part2p12 64/64. Every pass kept.
 
 - Phase1127 local: Guard-raw-slot alias removal, keep passes, NO IPA. Layout-guard cache re-aliased clamped e.slot into raw per element; alias removed exact, clamped slot direct (e unchanged), guard need/step/order identical. Counter guardrawalias1127 census part2p12 66/66. Every pass kept.
+
+- Phase1128 local: Vdesc488 alias removal, keep passes, NO IPA. View-num-stride re-aliased r->vdesc.b/a into num488/first488 per call; aliases removed exact, vdesc fields direct (r unchanged before owner resolve), num/first/stride/order identical. Counter vdesc488alias1128 census part2p12 68/68. Every pass kept.

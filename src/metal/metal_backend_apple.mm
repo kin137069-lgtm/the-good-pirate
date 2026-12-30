@@ -5801,9 +5801,8 @@ void view_num_stride(Ac4MetalHandle h, uint32_t *num,
     Res *r = find_res_raw(h); /* phase429 */
     *num = 0; *stride = 0; if (first) *first = 0;
     if (r && r->kind == RK_VIEW && r->vdesc.dimension == 1) {
-        /* phase488: vdesc fields locals once */
-        uint32_t num488 = r->vdesc.b, first488 = r->vdesc.a;
-        *num = num488; if (first) *first = first488;
+        /*1128 alias removed, expression direct*/ if (ac4_metal_vdesc488alias1128_known(1)) g586.stats.vdesc488alias1128_nocopy++; else g586.stats.vdesc488alias1128_miss++;
+        *num = r->vdesc.b; if (first) *first = r->vdesc.a;
         Res *o = find_res_raw(r->resource); /* phase429 */
         uint32_t stride488 = o ? o->bdesc.stride : 0;
         *stride = stride488 ? stride488
