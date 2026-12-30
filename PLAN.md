@@ -4241,3 +4241,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 953 local (2026-12-30) - stencil clear flag once, NO IPA
 - Attachment sink: cflags931 & 2 stencil-clear flag evaluated for st_clear and again in pending-clear branch per depth pass; computed once (stencilflag953) exact, identical clear/DontCare actions, phase229/356 and swap910/911 untouched, every pass kept. Counter stencilflag953 census part2p4 64/64. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 954 local (2026-12-30) - stencil dc bytes twice once, NO IPA
+- Attachment sink: stencil DontCare sb*2 byte product evaluated in attach_bytes min per stencil-dc pass after sb computed; computed once (sb954) exact, identical stencil_dc/attach byte counters and DontCare verdicts, phase229/356 and swap910/911 untouched, every pass kept. Counter stencildcbytes954 census part2p4 66/66. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
