@@ -4523,11 +4523,13 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
       if (ac4_metal_dcsigstate963_known(dcstate963!=0?1:0)) st504.dcsigstate963_nocopy++; else st504.dcsigstate963_miss++;
       dc_sig = ac4_metal_dc_sig_mix(dc_sig, dcstate963); /*963*/
       dc_sig = ac4_metal_dc_sig_mix(dc_sig, dcraster963); /*963*/
+      auto *vp979 = c.vp[0]; auto *sc979 = c.sc[0]; /*979 bases once*/
+      if (ac4_metal_dcvpsc979_known(vp979!=nullptr?1:0)) st504.dcvpsc979_nocopy++; else st504.dcvpsc979_miss++;
       for (int i = 0; i < 4; i++) {
-          uint32_t bits; memcpy(&bits, &c.vp[0][i], 4);
+          uint32_t bits; memcpy(&bits, &vp979[i], 4);
           dc_sig = ac4_metal_dc_sig_mix(dc_sig, bits);
           dc_sig = ac4_metal_dc_sig_mix(dc_sig,
-                       (uint64_t)(uint32_t)c.sc[0][i]); } }
+                       (uint64_t)(uint32_t)sc979[i]); } }
     bool dc_apply, dc_stencil448, dc_depth448;
     { /* phase448 verdict cache (see header) */
       Global::DcVerdict &dv = g561.dc_vcache[
