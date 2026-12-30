@@ -5672,13 +5672,13 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
     while (srv_mask) {
         int slot = __builtin_ctz(srv_mask);
         srv_mask &= srv_mask - 1;
-        bool want_tex = !(sh && sh->slots_parsed) || (((sh && sh->slots_parsed) ? sh->slot_tex_mask : 0) & (1u << slot));
+        /*1121 alias removed, expression direct*/ if (ac4_metal_wanttexalias1121_known(1)) st522.wanttexalias1121_nocopy++; else st522.wanttexalias1121_miss++;
         bool want_buf = slot < 15 &&
             (!(sh && sh->slots_parsed) || (((sh && sh->slots_parsed) ? sh->slot_buf_mask : 0) & (1u << (16 + slot))));
         id<MTLTexture> t; id<MTLBuffer> b; NSUInteger boff;
         srv_tex_buf(c, stage, slot, want_buf, t, b, boff);
         /* phase366: cached Res+owner, zero finds on hit */
-        if (want_tex) {
+        if ((!(sh && sh->slots_parsed) || (((sh && sh->slots_parsed) ? sh->slot_tex_mask : 0) & (1u << slot)))) {
             /* 0.97: wrong-class guest tex would be overwritten by
              * class placeholder loop; skip guest bind, same final. */
             bool wrong_class = false;
