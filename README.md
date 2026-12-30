@@ -2951,3 +2951,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 971 local (2026-12-30) - census part3 opening repair, NO IPA
 - Census audit caught part3 missing AC4Log opening (earlier split); restored exact, identical counters/order, logging only. Census part2p5 60/60 audit exact. Judge census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 972 local (2026-12-30) - dc sig eff tex base once, NO IPA
+- Attachment sink: dc-sig loop and color loop re-indexed eff.tex per slot/pass; base read once (etex972) exact, identical dc sig/attachments/order, swap910/911 untouched, every pass kept. Counter efftex972 census part2p5 62/62. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

@@ -4487,8 +4487,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     uint64_t dc_sig = 1469598103934665603ull; /* 0.99 */
     uint32_t rtvlim945 = nrtv933 < 8 ? nrtv933 : 8; /*945 once*/
     if (ac4_metal_rtvlim945_known(rtvlim945!=0?1:0)) st504.rtvlim945_nocopy++; else st504.rtvlim945_miss++;
+    auto *etex972 = eff.tex; /*972 base once*/
+    if (ac4_metal_efftex972_known(etex972!=nullptr?1:0)) st504.efftex972_nocopy++; else st504.efftex972_miss++;
     for (uint32_t i = 0; i < rtvlim945; i++) { /*933 945*/
-        dc_sig ^= (uint64_t)(uintptr_t)eff.tex[i]; /* phase364 */
+        dc_sig ^= (uint64_t)(uintptr_t)etex972[i]; /*364 972*/
         dc_sig *= 1099511628211ull; }
     dc_sig ^= (uint64_t)(uintptr_t)dstex942 /*942*/
               + nrtv933; /*933*/
@@ -4560,7 +4562,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     bool fallback938 = eff.fallback; /*938 once*/
     if (ac4_metal_fallback938_known(fallback938?1:0)) st504.fallback938_nocopy++; else st504.fallback938_miss++;
     for (uint32_t i = 0; i < rtvlim945; i++) { /*933 945*/
-        id<MTLTexture> t = eff.tex[i]; if (!t) continue; /* phase364 */
+        id<MTLTexture> t = etex972[i]; if (!t) continue; /*364 972*/
         Ac4MetalHandle rtv935 = eff.rtv[i]; /*935 once*/
         if (ac4_metal_rtv935_known(rtv935!=0?1:0)) st504.rtv935_nocopy++; else st504.rtv935_miss++; /* phase364 */
         uint32_t fmt450 = (uint32_t)t.pixelFormat; /* 450 */
