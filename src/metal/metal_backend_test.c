@@ -6496,6 +6496,10 @@ int main(void){
  assert(ac4_metal_etexalias1045_known(1)==1);
  assert(ac4_metal_etexalias1045_known(2)==0);
  assert(ac4_metal_etexalias1045_known(-1)==0);
+ assert(ac4_metal_ertvalias1046_known(0)==1);
+ assert(ac4_metal_ertvalias1046_known(1)==1);
+ assert(ac4_metal_ertvalias1046_known(2)==0);
+ assert(ac4_metal_ertvalias1046_known(-1)==0);
  assert(ac4_metal_absalias1014_known(0)==1);
  assert(ac4_metal_absalias1014_known(1)==1);
  assert(ac4_metal_absalias1014_known(2)==0);

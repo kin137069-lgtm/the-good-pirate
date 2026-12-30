@@ -3135,3 +3135,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1044 local: ds-tex alias removal, keep passes, NO IPA. Pass-begin block re-aliased eff.ds_tex into dstex942 per pass; alias removed exact, eff.ds_tex direct (eff const), dc sig/depth attach/snapshot/order identical. Counter dstexalias1044 census part2p8 70/70. Every pass kept.
 
 - Phase1045 local: eff-tex alias removal, keep passes, NO IPA. Pass-begin block re-aliased eff.tex into etex972 per pass; alias removed exact, eff.tex direct (eff const), dc sig/color loop/snapshot/order identical. Counter etexalias1045 census part2p8 72/72. Every pass kept.
+
+- Phase1046 local: eff-rtv alias removal, keep passes, NO IPA. Color loop re-aliased eff.rtv into ertv977 per pass; alias removed exact, eff.rtv direct (eff const), color loop/snapshot/order identical. Counter ertvalias1046 census part2p8 74/74. Every pass kept.

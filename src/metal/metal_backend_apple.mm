@@ -4588,8 +4588,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_fallback938_known(eff.fallback?1:0)) st504.fallback938_nocopy++; else st504.fallback938_miss++;
     auto *rth981 = c.rt_res_h; auto *rtr981 = c.rt_res; /*981 bases once*/
     if (ac4_metal_rtres981_known(rth981!=nullptr?1:0)) st504.rtres981_nocopy++; else st504.rtres981_miss++;
-    auto *ertv977 = eff.rtv; /*977 base once*/
-    if (ac4_metal_effrtv977_known(ertv977!=nullptr?1:0)) st504.effrtv977_nocopy++; else st504.effrtv977_miss++;
+    /*1046 ertv977 alias removed, eff.rtv direct*/
+    if (ac4_metal_ertvalias1046_known(1)) st504.ertvalias1046_nocopy++; else st504.ertvalias1046_miss++;
+    if (ac4_metal_effrtv977_known(eff.rtv!=nullptr?1:0)) st504.effrtv977_nocopy++; else st504.effrtv977_miss++;
     Ac4MetalHandle swaph985 = g561.swapchain_h; /*985 once*/
     if (ac4_metal_swaph985_known(swaph985!=0?1:0)) st504.swaph985_nocopy++; else st504.swaph985_miss++;
     auto clr_end986 = clr539.end(); /*986 end once, erase invalidates only erased*/
@@ -4602,7 +4603,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_clrempty990_known(clr_empty990?1:0)) st504.clrempty990_nocopy++; else st504.clrempty990_miss++;
     for (uint32_t i = 0; i < rtvlim945; i++) { /*933 945*/
         id<MTLTexture> t = eff.tex[i]; if (!t) continue; /*364 972 1045*/
-        Ac4MetalHandle rtv935 = ertv977[i]; /*935 977 once*/
+        Ac4MetalHandle rtv935 = eff.rtv[i]; /*935 977 1046 once*/
         if (ac4_metal_rtv935_known(rtv935!=0?1:0)) st504.rtv935_nocopy++; else st504.rtv935_miss++; /* phase364 */
         uint32_t fmt450 = (uint32_t)t.pixelFormat; /* 450 */
         NSUInteger tw450 = t.width, th450 = t.height,
@@ -4976,13 +4977,13 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_passpix946_known(paw944!=0?1:0)) st504.passpix946_nocopy++; else st504.passpix946_miss++; /*946*/
     st504.pass_pixels += (uint64_t)paw944 * pah944; /* 0.99 944 946 casts once*/
     g561.pass_nrtv = eff.nrtv; /*933*/ g561.pass_dsv = dsv940; /*940*/
-    { /*1002 snapshot aliases removed, ertv977/eff.tex direct 1045*/
-      if (ac4_metal_snapalias1002_known(ertv977!=nullptr?1:0)) st504.snapalias1002_nocopy++; else st504.snapalias1002_miss++;
-      if (ac4_metal_snapbase989_known(ertv977!=nullptr?1:0)) st504.snapbase989_nocopy++; else st504.snapbase989_miss++;
+    { /*1002 snapshot aliases removed, eff.rtv/eff.tex direct 1045 1046*/
+      if (ac4_metal_snapalias1002_known(eff.rtv!=nullptr?1:0)) st504.snapalias1002_nocopy++; else st504.snapalias1002_miss++;
+      if (ac4_metal_snapbase989_known(eff.rtv!=nullptr?1:0)) st504.snapbase989_nocopy++; else st504.snapbase989_miss++;
       /*1025 prtv964/ptex964 aliases removed, pass_rtv/pass_tex direct*/
       if (ac4_metal_snapptralias1025_known(1)) st504.snapptralias1025_nocopy++; else st504.snapptralias1025_miss++;
-      if (ac4_metal_passsnap964_known(ertv977!=nullptr?1:0)) st504.passsnap964_nocopy++; else st504.passsnap964_miss++;
-      for (int i = 0; i < 8; i++) { g561.pass_rtv[i] = ertv977[i]; /*1025*/
+      if (ac4_metal_passsnap964_known(eff.rtv!=nullptr?1:0)) st504.passsnap964_nocopy++; else st504.passsnap964_miss++;
+      for (int i = 0; i < 8; i++) { g561.pass_rtv[i] = eff.rtv[i]; /*1025 1046*/
         /* 0.97: snapshot eff-resolved tex, not attached[] (nil
          * for skipped attachments made identical eff sets never
          * match -> reopen Load+Store+rebind every draw). */
