@@ -4143,3 +4143,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1548 local: Blit-bothmany diagnostic logging, NO IPA. Logging only inside blit presents: current+previous swap passes>1, clears>1, loads>1, DontCare passes>1, cap-expiry and present-dirty splits, naming stale-swap presents by two-frame multi-write state; no behaviour change, 910/911/229 guarded. Counters in census part2p96 66/66. Every pass kept.
 
 - Phase1549 local: Faulthold-bothmany diagnostic logging, NO IPA. Logging only inside faulthold presents: current+previous swap passes>1, clears>1, loads>1, DontCare passes>1, cap-expiry and present-dirty splits, naming stale-swap presents by two-frame multi-write state; no behaviour change, 910/911/229 guarded. Counters in census part2p96 78/78. Every pass kept.
+
+- Phase1550 local: Tornskip-bothmany diagnostic logging, NO IPA. Logging only inside tornskip presents: current+previous swap passes>1, clears>1, loads>1, DontCare passes>1, cap-expiry and present-dirty splits, naming stale-swap presents by two-frame multi-write state; no behaviour change, 910/911/229 guarded. Counters in census part2p96 90/90. Every pass kept.
