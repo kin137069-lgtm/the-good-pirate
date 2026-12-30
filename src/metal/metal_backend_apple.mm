@@ -12118,6 +12118,21 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
                 g567.diag1209_prev_outcome == 'n')
                 st499.pdf1217prevhold_a++;
             else st499.pdf1217prevhold_b++; } }
+      { /*1218 Cap-load composition diagnostic, logging only*/
+        if (diag1204_cap) {
+            if (g567.swap415_frame_loads) st499.capload1218load_a++;
+            else st499.capload1218load_b++;
+            if (g567.swap415_frame_dcs) st499.capload1218dc_a++;
+            else st499.capload1218dc_b++;
+            if (g567.swap415_frame_loads == s415fp547) st499.capload1218eq_a++;
+            else st499.capload1218eq_b++;
+            if (g567.diag1207_prev_clears) st499.capload1218prevclear_a++;
+            else st499.capload1218prevclear_b++;
+            if (!g567.diag1207_prev_passes) st499.capload1218prevpass_a++;
+            else st499.capload1218prevpass_b++;
+            if (fault_near) st499.capload1218fault_a++;
+            else st499.capload1218fault_b++;
+        } }
       { /*1209 outcome-sequence diagnostic, logging only*/
         if (m & 2u) {
             if (g567.diag1209_prev_outcome == 'b') st499.seq1209nwprevblit_a++;
