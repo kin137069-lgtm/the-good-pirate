@@ -3332,3 +3332,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1142 local: Fx-att-same alias removal, keep passes, NO IPA. Apply-render-state re-aliased fx_att_same verdict per draw; alias removed exact, verdict expression direct into fx gen hit (plan/attachment unchanged before the call), fixed-state verdicts/order identical. Counter fxattsamealias1142 census part2p13 54/54. Every pass kept.
 
 - Phase1143 local: Fx-gen-hit alias removal, keep passes, NO IPA. Apply-render-state re-aliased fx_gen_hit verdict per draw; alias removed exact, pure gen-hit expression direct at skip census and fx_same (inputs unchanged between sites, short-circuit order identical), fixed-state verdicts/order identical. Counter fxgenhitalias1143 census part2p13 56/56. Every pass kept.
+
+- Phase1144 local: Fx-same alias removal, keep passes, NO IPA. Apply-render-state re-aliased fx_same verdict per draw; alias removed exact, verdict expression direct into fx plan hit (inputs unchanged, short-circuit order identical), fixed-state verdicts/order identical. Counter fxsamealias1144 census part2p13 58/58. Every pass kept.

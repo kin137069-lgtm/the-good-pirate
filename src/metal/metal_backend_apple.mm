@@ -6098,7 +6098,8 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           g552.fx_plan_def_depth ==
               (const void*)(__bridge void*)g552.default_depth), g552.fx_plan_gen, rgen531)) st503.fx_gen_skip++;
       else st503.fx_gen_miss++;
-      bool fx_same = (ac4_metal_fx_gen_hit(
+      /*1144 alias removed, expression direct*/ if (ac4_metal_fxsamealias1144_known(1)) st503.fxsamealias1144_nocopy++; else st503.fxsamealias1144_miss++;
+      if (ac4_metal_fx_plan_hit(g552.fx_plan_valid, ((ac4_metal_fx_gen_hit(
           g552.fx_plan_valid, g552.fx_gen_complete,
           g552.fx_gen_ctx_uid == c.ctx_uid,
           g552.fx_gen_input_gen == c.fx_input_gen,
@@ -6128,9 +6129,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           g552.fx_plan_nvp == c.nvp && g552.fx_plan_nsc == c.nsc &&
           !memcmp(g552.fx_plan_bf, c.blend_factor, sizeof g552.fx_plan_bf) &&
           !memcmp(g552.fx_plan_vp, c.vp[0], sizeof g552.fx_plan_vp) &&
-          !memcmp(g552.fx_plan_sc, c.sc[0], sizeof g552.fx_plan_sc));
-      if (ac4_metal_fx_plan_hit(g552.fx_plan_valid, fx_same,
-              g552.fx_plan_gen, rgen531)) {
+          !memcmp(g552.fx_plan_sc, c.sc[0], sizeof g552.fx_plan_sc))), g552.fx_plan_gen, rgen531)) {
           st503.fx_plan_skip++;
           if (g552.fx_plan_used_stencil) g552.pass_stencil_used = true;
           if (g552.fx_plan_used_depth) g552.pass_depth_used = true;
