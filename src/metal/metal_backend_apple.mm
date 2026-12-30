@@ -4794,7 +4794,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     st504.stencil_dc_passes++;
                     st504.stencil_dc_bytes += sb;
                     st504.attach_store_bytes -=
-                        std::min(st504.attach_store_bytes, sb);
+                        std::min(st504.attach_store_bytes, db914); /*1006*/
                     st504.attach_bytes -=
                         std::min(st504.attach_bytes, sb954); /*954*/
                 }
@@ -4818,15 +4818,15 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (!depthclear958 && single932 && /*932 958*/
                 dc_depth448) { /* phase448 */
                 pddc539 = depthdc997 = true; /*997*/
-                uint64_t sb = db914; /*914*/
-                uint64_t sb951 = sb * 2; /*951 once*/
+                if (ac4_metal_dbsalias1006_known(1)) st504.dbsalias1006_nocopy++; else st504.dbsalias1006_miss++; /*1006 sb alias removed*/
+                uint64_t sb951 = db914 * 2; /*951 1006*/
                 if (ac4_metal_depthdcbytes951_known(sb951!=0?1:0)) st504.depthdcbytes951_nocopy++; else st504.depthdcbytes951_miss++;
                 st504.depth_dc_passes++;
                 st504.depth_dc_bytes += sb951; /*951*/
                 st504.attach_bytes -=
                     std::min(st504.attach_bytes, sb951); /*951*/
                 st504.attach_store_bytes -=
-                    std::min(st504.attach_store_bytes, sb);
+                    std::min(st504.attach_store_bytes, db914); /*1006*/
             }
             if (hasclr936) { /*936*/
                 auto &dcl983 = cl448->second; /*1005*/ /*983 base once*/
@@ -4870,17 +4870,17 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     db914, /*914*/
                     false);
             } else { /* 1.00 learned depth store DontCare */
-              uint64_t sb = db914; /*914*/
+              if (ac4_metal_dbsalias1006_known(1)) st504.dbsalias1006_nocopy++; else st504.dbsalias1006_miss++; /*1006 sb alias removed*/
               if (ac4_metal_depthla922_known(depth_load922?1:0)) st504.depthla922_nocopy++; else st504.depthla922_miss++; /*922*/
               if (store_dc_attach(t, 1,
                       depth_load922,
-                      sb, single932)) { /*932*/
+                      db914, single932)) { /*932 1006*/
                   da456.storeAction =
                       MTLStoreActionDontCare;
                   st504.attach_store_bytes -=
                       std::min(st504.attach_store_bytes, sb);
                   st504.attach_bytes -=
-                      std::min(st504.attach_bytes, sb);
+                      std::min(st504.attach_bytes, db914); /*1006*/
               } }
         }
     }

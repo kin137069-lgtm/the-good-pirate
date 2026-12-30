@@ -4397,3 +4397,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 1005 local (2026-12-30) - depth clear alias removal, NO IPA
 - Attachment sink: depth clear iterator re-aliased cl448 into cl per pass; alias removed exact, identical clear keys/actions/order (~111 passes/worst CB); exact, identical descriptor/attachments/order, phase229 and swap910/911 untouched, every pass kept. Counter clalias1005 census part2p6 80/80. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25/1.26; zero/worse = undo exactly.
+
+## Phase 1006 local (2026-12-30) - depth bytes alias removal, NO IPA
+- Attachment sink: depth DontCare/store paths re-aliased db914 into sb per pass; aliases removed exact, identical DontCare verdicts/byte counters/order (~111 passes/worst CB); exact, identical descriptor/attachments/order, phase229 and swap910/911 untouched, every pass kept. Counter dbsalias1006 census part2p6 82/82. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25/1.26; zero/worse = undo exactly.
