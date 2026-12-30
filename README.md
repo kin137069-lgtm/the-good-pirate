@@ -3849,3 +3849,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1402 local: Fmtmismatch-seqstate diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: previous-outcome blit/torn/hold, previous nowrite/cap and previous taint-age splits; no behaviour change, 910/911/229 guarded. Counters in census part2p62 56/56. Every pass kept.
 
 - Phase1403 local: Notex-seqstate diagnostic logging, NO IPA. Logging only inside notex presents: previous-outcome blit/torn/hold, previous nowrite/cap and previous taint-age splits; no behaviour change, 910/911/229 guarded. Counters in census part2p62 68/68. Every pass kept.
+
+- Phase1404 local: Nonblit-seqstate diagnostic logging, NO IPA. Logging only inside all non-blit presents: previous-outcome blit/torn/hold, previous nowrite/cap and previous taint-age splits, completing seqstate coverage for every present outcome; no behaviour change, 910/911/229 guarded. Counters in census part2p62 80/80. Every pass kept.
