@@ -3409,3 +3409,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1180 local: Pipeline need alias removal, keep passes, NO IPA. Pipeline-for-ctx re-aliased (*layout_p)->layout_need into need per draw; alias removed exact, layout_need direct at stride/eff sites (layout_p unchanged), pipeline/order identical. Counter needalias1180 census part2p14 88/88. Every pass kept.
 
 - Phase1181 local: Pipeline tex shape alias removal, keep passes, NO IPA. Pipeline color loop re-aliased t.width/height/sampleCount into tw454/th454/tsc454 per slot; aliases removed exact, properties direct (t unchanged in loop, depth tsc454 untouched), pipeline/order identical. Counter pipetexalias1181 census part2p14 90/90. Every pass kept.
+
+- Phase1182 local: census part2p14 split, keep passes, NO IPA. Census part2p14 split first, before 91: part2p14 90 split into part2p14 46/46 + part2p15 46/46, identical counters/order plus split counter pair in part2p15, logging only. Counter census2p14split1182 census part2p15 46/46. Every pass kept.
