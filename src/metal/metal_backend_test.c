@@ -14573,5 +14573,9 @@ int main(void){
  assert(ac4_metal_census2p444split3059_class(1,1,0)==1);
  assert(ac4_metal_census2p444split3059_class(1,0,1)==2);
  assert(ac4_metal_census2p444split3059_class(1,0,0)==3);
+ assert(ac4_metal_tornbothsum1103060_class(0,1,1)==0);
+ assert(ac4_metal_tornbothsum1103060_class(1,1,0)==1);
+ assert(ac4_metal_tornbothsum1103060_class(1,0,1)==2);
+ assert(ac4_metal_tornbothsum1103060_class(1,0,0)==3);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
