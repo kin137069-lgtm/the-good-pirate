@@ -2746,3 +2746,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 903 local (2026-12-30) - HARDER clear uav values assign, NO IPA
 - clear-UAV values range-assign (same-size resize skip + memcpy, identical words/order) -> via header verdict. Identical verdicts/order, counter clruavvalassignhot census part2p fmt/args exact (128), part2o 76. No pass removed/merged/skipped, phase229/368-902 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.85GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase903_local.md.
+
+## Phase 904 local (2026-12-30) - HARDER state depth words assign, NO IPA
+- state-cache depth words copy-assign (fresh entry, same-size resize skip + memcpy, identical words/order) -> via header verdict. Identical verdicts/order, counter statedepwordsassignhot census part2p fmt/args exact (130), part2o 76. No pass removed/merged/skipped, phase229/368-903 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.86GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase904_local.md.

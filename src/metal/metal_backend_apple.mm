@@ -2766,8 +2766,8 @@ id<MTLDepthStencilState> cached_depth_state(
     if (st513.state_cache_distinct < 4096) {
         if (ac4_metal_statemvhot_local_nocopy(1)) st513.statemvhot_local_nocopy++; else st513.statemvhot_local_miss++;
         if (ac4_metal_stateenthot_local_nocopy(1)) st513.stateenthot_local_nocopy++; else st513.stateenthot_local_miss++; /*764*/
-        if (ac4_metal_stateenthot_maybe(1)) { auto &e764 = bucket479.emplace_back(); e764.kind = 1; e764.words = w; e764.depth = st; }
-        else { Global::StateCacheEnt e; e.kind = 1; e.words = w; e.depth = st; bucket479.push_back(std::move(e)); } /*764 in-place, was local+move*/
+        if (ac4_metal_statedepwordsassignhot_local_nocopy(1)) st513.statedepwordsassignhot_local_nocopy++; else st513.statedepwordsassignhot_local_miss++; if (ac4_metal_stateenthot_maybe(1)) { auto &e764 = bucket479.emplace_back(); e764.kind = 1; if (ac4_metal_statedepwordsassignhot_maybe(e764.words.size() != w.size() ? 1 : 0)) e764.words.resize(w.size()); /*904 same-size skip*/ if (!w.empty()) memcpy(e764.words.data(), w.data(), w.size() * 4); e764.depth = st; }
+        else { Global::StateCacheEnt e; e.kind = 1; if (ac4_metal_statedepwordsassignhot_maybe(e.words.size() != w.size() ? 1 : 0)) e.words.resize(w.size()); if (!w.empty()) memcpy(e.words.data(), w.data(), w.size() * 4); e.depth = st; bucket479.push_back(std::move(e)); } /*764 in-place, was local+move*/
         st513.state_cache_distinct++;
     } else st513.state_cache_bypass++;
     return st;
