@@ -4731,22 +4731,23 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_dsv940_known(eff.dsv!=0?1:0)) st504.dsv940_nocopy++; else st504.dsv940_miss++;
     if (eff.dsv) { /*940*/
         id<MTLTexture> t = eff.ds_tex; /*942 1044 phase364*/
-        bool dt1003 = t != nil; /*999 1003 1018 verdict once, hast999 alias removed*/
+        /*1081 (t != nil) alias removed, t!=nil direct*/
+        if (ac4_metal_(t != nil)alias1081_known(1)) st504.(t != nil)alias1081_nocopy++; else st504.(t != nil)alias1081_miss++;
         if (ac4_metal_hastalias1018_known(1)) st504.hastalias1018_nocopy++; else st504.hastalias1018_miss++;
-        if (ac4_metal_hast999_known(dt1003?1:0)) st504.hast999_nocopy++; else st504.hast999_miss++;
-        uint32_t fmt450 = dt1003 ? (uint32_t)t.pixelFormat : 0;
-        NSUInteger tw450 = dt1003 ? t.width : 0,
-                   th450 = dt1003 ? t.height : 0,
-                   tsc450 = dt1003 ? t.sampleCount : 0;
+        if (ac4_metal_hast999_known((t != nil)?1:0)) st504.hast999_nocopy++; else st504.hast999_miss++;
+        uint32_t fmt450 = (t != nil) ? (uint32_t)t.pixelFormat : 0;
+        NSUInteger tw450 = (t != nil) ? t.width : 0,
+                   th450 = (t != nil) ? t.height : 0,
+                   tsc450 = (t != nil) ? t.sampleCount : 0;
         uint32_t bpp450 = bpp_for_mtl(fmt450);
-        if (ac4_metal_dattachlocal1000_known(dt1003?1:0)) st504.dattachlocal1000_nocopy++; else st504.dattachlocal1000_miss++; /*1000 1018*/
-        if (ac4_metal_attach_local_nocopy(dt1003)) /*1000 1018 known*/
+        if (ac4_metal_dattachlocal1000_known((t != nil)?1:0)) st504.dattachlocal1000_nocopy++; else st504.dattachlocal1000_miss++; /*1000 1018*/
+        if (ac4_metal_attach_local_nocopy((t != nil))) /*1000 1018 known*/
             st504.attach_local_nocopy++;
         else st504.attach_local_miss++;
-        if (ac4_metal_dtexguard1003_known(dt1003?1:0)) st504.dtexguard1003_nocopy++; else st504.dtexguard1003_miss++;
-        if (dt1003 && !is_depth_fmt(fmt450)) { logf_throttled("dsv non-depth skipped",eff.dsv,fmt450) /*940*/; t=nil; dt1003=false; }
-        if (dt1003 && (aw != 0) && (tw450!=aw||th450!=ah||tsc450!=asc)) /*994*/ { logf_throttled("dsv size/sample mismatch skipped",eff.dsv) /*940*/; t=nil; dt1003=false; }
-        if (dt1003) { /*1003*/
+        if (ac4_metal_dtexguard1003_known((t != nil)?1:0)) st504.dtexguard1003_nocopy++; else st504.dtexguard1003_miss++;
+        if ((t != nil) && !is_depth_fmt(fmt450)) { logf_throttled("dsv non-depth skipped",eff.dsv,fmt450) /*940*/; t=nil;  }
+        if ((t != nil) && (aw != 0) && (tw450!=aw||th450!=ah||tsc450!=asc)) /*994*/ { logf_throttled("dsv size/sample mismatch skipped",eff.dsv) /*940*/; t=nil;  }
+        if ((t != nil)) { /*1003*/
             has_ds = true; /* round13 */
             if (!(aw != 0)) { aw = tw450; ah = th450; asc = tsc450; } /*994*/
             pd.depthAttachment.texture = t; /*924*/
