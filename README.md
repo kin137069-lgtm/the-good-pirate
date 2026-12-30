@@ -3787,3 +3787,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1371 local: Census 2p54 split before 91 diagnostic logging, NO IPA. Logging only: 2p54 90 split into 2p54 44/44 + 2p55 48/48, identical counters/order plus census2p54split1371 pair in 2p55; no behaviour change, 910/911/229 guarded. Counters in census 2p54 44/44 + 2p55 48/48. Every pass kept.
 
 - Phase1372 local: Noenc-mixstate composition diagnostic logging, NO IPA. Logging only inside noenc presents: taint, present-dirty, holds, cap, nowrite and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p55 60/60. Every pass kept.
+
+- Phase1373 local: Retry-mixstate diagnostic logging, NO IPA. Logging only inside retry presents: taint, present-dirty, holds, cap, nowrite and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p55 72/72. Every pass kept.
