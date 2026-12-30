@@ -3687,3 +3687,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1321 local: Retry-commitstate composition diagnostic logging, keep passes, NO IPA. Logging only inside retry presents: commit_state 0/1/2/other plus taint/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p43 72/72. Every pass kept.
 
 - Phase1322 local: Nodrawable-commitstate composition diagnostic logging, keep passes, NO IPA. Logging only inside nodrawable presents: commit_state 0/1/2/other plus taint/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p43 84/84. Every pass kept.
+
+- Phase1323 local: Census part2p43 split before 91 diagnostic logging, keep passes, NO IPA. Census part2p43 split before 91: 84 split into part2p43 42/42 + part2p44 44/44, identical counters/order plus census2p43split1323 pair in part2p44, logging only; no behaviour change, 910/911/229 guarded. Counters in census part2p44 44/44. Every pass kept.
