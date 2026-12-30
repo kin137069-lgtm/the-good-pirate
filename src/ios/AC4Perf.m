@@ -7690,7 +7690,7 @@ AC4Log(@"AC4CENSUS92 part=2p144/9 retrybothsum91750capcapCap=%llu/%llu retryboth
                (unsigned long long)st.notexbothsum91754dcs_b,
                (unsigned long long)st.notexbothsum91754cap_a,
                (unsigned long long)st.notexbothsum91754cap_b);
-AC4Log(@"AC4CENSUS92 part=2p145/9 notexbothsum91754pdpdPd=%llu/%llu census2p143split1755nc%llu/%llu nonblitbothsum91756pspsPs=%llu/%llu nonblitbothsum91756cscsCs=%llu/%llu nonblitbothsum91756lslsLs=%llu/%llu nonblitbothsum91756dcsdcsDcs=%llu/%llu nonblitbothsum91756capcapCap=%llu/%llu nonblitbothsum91756pdpdPd=%llu/%llu blitbothsum101757pspsPs=%llu/%llu blitbothsum101757cscsCs=%llu/%llu blitbothsum101757lslsLs=%llu/%llu blitbothsum101757dcsdcsDcs=%llu/%llu blitbothsum101757capcapCap=%llu/%llu blitbothsum101757pdpdPd=%llu/%llu fholdbothsum101758pspsPs=%llu/%llu fholdbothsum101758cscsCs=%llu/%llu fholdbothsum101758lslsLs=%llu/%llu fholdbothsum101758dcsdcsDcs=%llu/%llu fholdbothsum101758capcapCap=%llu/%llu fholdbothsum101758pdpdPd=%llu/%llu census2p144split1759nc%llu/%llu tornbothsum101760pspsPs=%llu/%llu tornbothsum101760cscsCs=%llu/%llu tornbothsum101760lslsLs=%llu/%llu tornbothsum101760dcsdcsDcs=%llu/%llu tornbothsum101760capcapCap=%llu/%llu tornbothsum101760pdpdPd=%llu/%llu",
+AC4Log(@"AC4CENSUS92 part=2p145/9 notexbothsum91754pdpdPd=%llu/%llu census2p143split1755nc%llu/%llu nonblitbothsum91756pspsPs=%llu/%llu nonblitbothsum91756cscsCs=%llu/%llu nonblitbothsum91756lslsLs=%llu/%llu nonblitbothsum91756dcsdcsDcs=%llu/%llu nonblitbothsum91756capcapCap=%llu/%llu nonblitbothsum91756pdpdPd=%llu/%llu blitbothsum101757pspsPs=%llu/%llu blitbothsum101757cscsCs=%llu/%llu blitbothsum101757lslsLs=%llu/%llu blitbothsum101757dcsdcsDcs=%llu/%llu blitbothsum101757capcapCap=%llu/%llu blitbothsum101757pdpdPd=%llu/%llu fholdbothsum101758pspsPs=%llu/%llu fholdbothsum101758cscsCs=%llu/%llu fholdbothsum101758lslsLs=%llu/%llu fholdbothsum101758dcsdcsDcs=%llu/%llu fholdbothsum101758capcapCap=%llu/%llu fholdbothsum101758pdpdPd=%llu/%llu census2p144split1759nc%llu/%llu tornbothsum101760pspsPs=%llu/%llu tornbothsum101760cscsCs=%llu/%llu tornbothsum101760lslsLs=%llu/%llu tornbothsum101760dcsdcsDcs=%llu/%llu tornbothsum101760capcapCap=%llu/%llu tornbothsum101760pdpdPd=%llu/%llu nwholdbothsum101761pspsPs=%llu/%llu nwholdbothsum101761cscsCs=%llu/%llu nwholdbothsum101761lslsLs=%llu/%llu nwholdbothsum101761dcsdcsDcs=%llu/%llu nwholdbothsum101761capcapCap=%llu/%llu nwholdbothsum101761pdpdPd=%llu/%llu",
                (unsigned long long)st.notexbothsum91754pd_a,
                (unsigned long long)st.notexbothsum91754pd_b,
                (unsigned long long)st.census2p143split1755_nocopy,
@@ -7744,7 +7744,19 @@ AC4Log(@"AC4CENSUS92 part=2p145/9 notexbothsum91754pdpdPd=%llu/%llu census2p143s
                (unsigned long long)st.tornbothsum101760cap_a,
                (unsigned long long)st.tornbothsum101760cap_b,
                (unsigned long long)st.tornbothsum101760pd_a,
-               (unsigned long long)st.tornbothsum101760pd_b);
+               (unsigned long long)st.tornbothsum101760pd_b,
+               (unsigned long long)st.nwholdbothsum101761ps_a,
+               (unsigned long long)st.nwholdbothsum101761ps_b,
+               (unsigned long long)st.nwholdbothsum101761cs_a,
+               (unsigned long long)st.nwholdbothsum101761cs_b,
+               (unsigned long long)st.nwholdbothsum101761ls_a,
+               (unsigned long long)st.nwholdbothsum101761ls_b,
+               (unsigned long long)st.nwholdbothsum101761dcs_a,
+               (unsigned long long)st.nwholdbothsum101761dcs_b,
+               (unsigned long long)st.nwholdbothsum101761cap_a,
+               (unsigned long long)st.nwholdbothsum101761cap_b,
+               (unsigned long long)st.nwholdbothsum101761pd_a,
+               (unsigned long long)st.nwholdbothsum101761pd_b);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
