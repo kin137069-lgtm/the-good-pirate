@@ -2806,3 +2806,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 923 local (2026-12-30) - swap census load-action once, NO IPA
 - Attachment/disc sink: swap415 census read attached_la[i] four times per swap attachment/pass for Clear/DontCare/Load/last_dc; read once into la923 exact, identical swap415 and swap910 frame-clear counts, swap910/911 holds untouched, every pass kept. Counter swapla923 census part2p3 51/51. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 924 local (2026-12-30) - dead attached texture stores removed, NO IPA
+- Attachment sink: attached[8]/attached_ds locals retained every color/depth texture per pass under ARC then were only (void) cast at return (pass snapshot uses eff.tex exact since phase364, att.texture retains for the pass); dead stores removed exact, identical descriptor/pass identity/order, swap910/911 untouched, every pass kept. Counter attachdead924 census part2p3 53/53. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.

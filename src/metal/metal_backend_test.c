@@ -5972,5 +5972,10 @@ int main(void){
  assert(ac4_metal_swapla923_known(0)==1);
  assert(ac4_metal_swapla923_known(2)==0);
  assert(ac4_metal_swapla923_known(-1)==0);
+ /* phase924 */
+ assert(ac4_metal_attachdead924_dead(1)==1);
+ assert(ac4_metal_attachdead924_dead(0)==0);
+ assert(ac4_metal_attachdead924_dead(2)==1);
+ assert(ac4_metal_attachdead924_dead(-1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

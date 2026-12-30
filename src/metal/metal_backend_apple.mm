@@ -4543,7 +4543,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     phs539 = psu539 =
         psdc539 = false; /* 1.00 */
     g561.pass_depth_used = pddc539 = false; /* phase356 */
-    id<MTLTexture> attached[8] = {}; id<MTLTexture> attached_ds = nil; /* 0.96 */
+    /*924 dead attached[] removed*/
     MTLLoadAction attached_la[8] = {}; /* phase415 */
     uint32_t ncolor = 0; bool any_load = false; /* round4 */
     bool any_clear = false, has_ds = false; /* round13 */
@@ -4562,7 +4562,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         else if (tw450!=aw||th450!=ah||tsc450!=asc) { logf_throttled("rtv size/sample mismatch skipped",eff.rtv[i]); continue; }
         auto *att = pd.colorAttachments[i];
         att.texture = t; att.storeAction = MTLStoreActionStore; any = true;
-        attached[i] = t; /* 0.96 */
+        if (ac4_metal_attachdead924_dead(1)) st504.attachdead924_nocopy++; else st504.attachdead924_miss++; /*924*/
         ncolor++;
         uint64_t ab913 = ac4_metal_attach913_bytes(tw450, th450, bpp450); /*913 once*/
         if (ac4_metal_attach913_local_nocopy(1)) st504.attach913_nocopy++; else st504.attach913_miss++;
@@ -4644,7 +4644,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         if (t) {
             has_ds = true; /* round13 */
             if (!aw) { aw = tw450; ah = th450; asc = tsc450; }
-            da456.texture = t; attached_ds = t; /* 0.96 */
+            da456.texture = t; /*924*/
             da456.storeAction = MTLStoreActionStore; any = true;
             uint64_t db914 = ac4_metal_dattach914_bytes(tw450, th450, bpp450); /*914 once*/
             if (ac4_metal_dattach914_local_nocopy(1)) st504.dattach914_nocopy++; else st504.dattach914_miss++;
@@ -4821,7 +4821,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
          * match -> reopen Load+Store+rebind every draw). */
         g561.pass_tex[i] = eff.tex[i]; } /* phase364 */
     g561.pass_ds_tex = eff.ds_tex;
-    (void)attached; (void)attached_ds;
+    /*924*/
     return renc539;
 }
 /* Phase 71: resolve a CB's ring slice at draw/dispatch encode

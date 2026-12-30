@@ -3023,6 +3023,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t depthla922_nocopy, depthla922_miss;
                                                               /* phase923: swap census load-action once */
                                                               uint64_t swapla923_nocopy, swapla923_miss;
+                                                              /* phase924: dead attached texture stores removed */
+                                                              uint64_t attachdead924_nocopy, attachdead924_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10606,6 +10608,9 @@ static inline int ac4_metal_passdesc918_skip(int tex_nil){ return tex_nil!=0; }
  * color attachment per pass; store known enum exact
  * (0=Clear 1=Load 2=DontCare in header model). */
 static inline int ac4_metal_attachla919_known(int la){ return la>=0&&la<=2; }
+/* phase924 HARDER attachdead924: attached locals
+ * ARC-retained per pass, only (void) at return; dead. */
+static inline int ac4_metal_attachdead924_dead(int v){ return v!=0; }
 /* phase923 HARDER swapla923: swap415 census read
  * attached_la 4x per swap pass; once exact. */
 static inline int ac4_metal_swapla923_known(int is_load){ return is_load==0||is_load==1; }
