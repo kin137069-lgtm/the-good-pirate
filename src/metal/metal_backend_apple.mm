@@ -15298,6 +15298,21 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             if (fcs534 == 0) st499.fmtcurmix1492fcs0_a++;
             else st499.fmtcurmix1492fcs0_b++;
         } }
+      { /*1493 Notex-curmix diagnostic logging, logging only*/
+        if (pres_outcome391[0] == 'n' && pres_outcome391[1] == 'o' && pres_outcome391[2] == 't') {
+            if (s415fp547 > 1) st499.notexcurmix1493pgt1_a++;
+            else st499.notexcurmix1493pgt1_b++;
+            if (g567.swap910_frame_clears > 1) st499.notexcurmix1493cgt1_a++;
+            else st499.notexcurmix1493cgt1_b++;
+            if (g567.swap415_frame_loads > 1) st499.notexcurmix1493lgt1_a++;
+            else st499.notexcurmix1493lgt1_b++;
+            if (g567.swap415_frame_dcs > 0) st499.notexcurmix1493dc_a++;
+            else st499.notexcurmix1493dc_b++;
+            if (fcs534 == 2) st499.notexcurmix1493fcs2_a++;
+            else st499.notexcurmix1493fcs2_b++;
+            if (fcs534 == 0) st499.notexcurmix1493fcs0_a++;
+            else st499.notexcurmix1493fcs0_b++;
+        } }
       { /*1209 outcome-sequence diagnostic, logging only*/
         if (m & 2u) {
             if (g567.diag1209_prev_outcome == 'b') st499.seq1209nwprevblit_a++;
