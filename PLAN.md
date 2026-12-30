@@ -5381,3 +5381,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1495 local: Nonblit-curmix diagnostic logging, NO IPA. Logging only inside non-blit presents: current-frame swap passes>1, clears>1, loads>1, DontCare passes, commit-state 2 and commit-state 0 splits, naming stale-swap presents by current-frame rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p84 56/56. Every pass kept.
 
 - Phase1496 local: Blit-curzero diagnostic logging, NO IPA. Logging only inside blit presents: current-frame swap passes==0, clears==0, loads==0, DontCare passes==0, cap-expiry and present-dirty splits, naming stale-swap presents by current-frame zero-write state; no behaviour change, 910/911/229 guarded. Counters in census part2p84 68/68. Every pass kept.
+
+- Phase1497 local: Faulthold-curzero diagnostic logging, NO IPA. Logging only inside faulthold presents: current-frame swap passes==0, clears==0, loads==0, DontCare passes==0, cap-expiry and present-dirty splits, naming stale-swap presents by current-frame zero-write state; no behaviour change, 910/911/229 guarded. Counters in census part2p84 80/80. Every pass kept.
