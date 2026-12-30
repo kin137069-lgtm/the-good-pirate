@@ -4199,6 +4199,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t tornpass1265cgt_a, tornpass1265cgt_b;
                                                               /* census2p30split1266_nocopy */
                                                               uint64_t census2p30split1266_nocopy, census2p30split1266_miss;
+                                                              /* nwholdpass1267p0_a */
+                                                              uint64_t nwholdpass1267p0_a, nwholdpass1267p0_b;
+                                                              /* nwholdpass1267p1_a */
+                                                              uint64_t nwholdpass1267p1_a, nwholdpass1267p1_b;
+                                                              /* nwholdpass1267pgt_a */
+                                                              uint64_t nwholdpass1267pgt_a, nwholdpass1267pgt_b;
+                                                              /* nwholdpass1267c0_a */
+                                                              uint64_t nwholdpass1267c0_a, nwholdpass1267c0_b;
+                                                              /* nwholdpass1267c1_a */
+                                                              uint64_t nwholdpass1267c1_a, nwholdpass1267c1_b;
+                                                              /* nwholdpass1267cgt_a */
+                                                              uint64_t nwholdpass1267cgt_a, nwholdpass1267cgt_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12332,6 +12344,8 @@ static inline int ac4_metal_faultholdpass1264_class(int ev,int skip,int hold){ i
 static inline int ac4_metal_tornpass1265_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p30split1266 */
 static inline int ac4_metal_census2p30split1266_known(int v){ return v==0||v==1; }
+/* nwholdpass1267: Nowritehold-passbucket composition diagnostic logging class, logging only */
+static inline int ac4_metal_nwholdpass1267_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p29split1262 */
 static inline int ac4_metal_census2p29split1262_known(int v){ return v==0||v==1; }
 /* census2p27split1254 */
