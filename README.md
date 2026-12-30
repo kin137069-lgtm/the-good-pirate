@@ -3071,3 +3071,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1012 local: depth clear flags dead alias removal, keep passes, NO IPA. Depth-clear block re-aliased cflags931 into dead cflags per depth pass (never read; depthflag952/stencilflag953 already exact); alias removed exact, identical clear actions/order. Every pass kept.
 
 - Phase1013 local: depth clear value alias removal, keep passes, NO IPA. Depth clear re-aliased dcl983[0] into dclr967 per depth-clear pass; alias removed exact, clearDepth identical/order. Every pass kept.
+
+- Phase1014 local: color attach bytes alias removal, keep passes, NO IPA. Color attach re-aliased abs925*2 into abs961 per slot/pass; alias removed exact (nonzero verdict via abs925 identical), attach byte counters/order identical. Every pass kept.

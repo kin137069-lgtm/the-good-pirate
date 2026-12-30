@@ -4618,9 +4618,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         st504.attach_store_bytes += abs925; /* round4/0.97 925 */
         /* Phase93: Load+Store volume estimate (clear = store
          * only, adjusted below via clear hit). */
-        uint64_t abs961 = abs925 * 2; /*961 once*/
-        if (ac4_metal_attachbytes961_known(abs961!=0?1:0)) st504.attachbytes961_nocopy++; else st504.attachbytes961_miss++;
-        st504.attach_bytes += abs961; /*913 925 961*/
+        /*1014 abs961 alias removed, abs925*2 direct*/
+        if (ac4_metal_absalias1014_known(1)) st504.absalias1014_nocopy++; else st504.absalias1014_miss++;
+        if (ac4_metal_attachbytes961_known(abs925!=0?1:0)) st504.attachbytes961_nocopy++; else st504.attachbytes961_miss++;
+        st504.attach_bytes += abs925 * 2; /*913 925 961 1014*/
         uint64_t clr_key448; /* phase448 slot key */
         if (rth981[i] == rtv935) { /*935 981*/
             Res *rr448 = rtr981[i].get();
