@@ -2653,3 +2653,6 @@ HARDER batch, NO IPA: ctx store assign, counter ctxstoreassignhot census. No pas
 
 ## Phase 873 local status (2026-12-30)
 HARDER batch, NO IPA: stencil streak assign, counter ststreakassignhot census. No pass removed/merged/skipped, phase229/368-872 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase873_local.md.
+
+## Phase 874 local status (2026-12-30)
+HARDER batch, NO IPA: depth streak assign, counter depstreakassignhot census. No pass removed/merged/skipped, phase229/368-873 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase874_local.md.

@@ -2055,7 +2055,7 @@ void end_encoders() {
                         depth_dc_blacklist543.clear();
                     if (ac4_metal_stdepdcemplacehot_local_nocopy(1)) st507.stdepdcemplacehot_local_nocopy++; else st507.stdepdcemplacehot_local_miss++; if (ac4_metal_stdepdcemplacehot_maybe(1)) depth_dc_blacklist543.emplace(sig468); else depth_dc_blacklist543.insert(sig468); /*785*/
                     st507.depth_unlearned++; }
-                if (ac4_metal_streakresethot_local_nocopy(1)) st507.streakresethot_local_nocopy++; else st507.streakresethot_local_miss++; depth_unused_streak543.insert_or_assign(sig468, 0); /*689*/
+                if (ac4_metal_streakresethot_local_nocopy(1)) st507.streakresethot_local_nocopy++; else st507.streakresethot_local_miss++; if (ac4_metal_depstreakassignhot_local_nocopy(1)) st507.depstreakassignhot_local_nocopy++; else st507.depstreakassignhot_local_miss++; if (ac4_metal_depstreakassignhot_maybe(1)) depth_unused_streak543[sig468] = 0; else depth_unused_streak543.insert_or_assign(sig468, 0); /*689*/ /*874 identical store*/
             } else {
                 if (depth_unused_streak543.size() > 4096) {
                     depth_unused_streak543.clear();

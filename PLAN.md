@@ -3997,3 +3997,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 873 local (2026-12-30) - HARDER stencil streak assign, NO IPA
 - stencil-unused streak reset used insert_or_assign per used pass (operator[] assignment stores the identical 0 streak under the identical sig key, identical phase229 stencil learning verdicts/order) -> via header verdict. Identical verdicts/order, counter ststreakassignhot census part2o fmt/args exact (144). No pass removed/merged/skipped, phase229/368-872 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (144), storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase873_local.md.
+
+## Phase 874 local (2026-12-30) - HARDER depth streak assign, NO IPA
+- depth-unused streak reset used insert_or_assign per used pass (operator[] assignment stores the identical 0 streak under the identical sig key, identical phase229 depth learning verdicts/order) -> via header verdict. Identical verdicts/order, counter depstreakassignhot census part2o fmt/args exact (146). No pass removed/merged/skipped, phase229/368-873 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (146), storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase874_local.md.
