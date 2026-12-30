@@ -3976,7 +3976,7 @@ id<MTLComputePipelineState> compute_pipeline(uint32_t cs_fnv, id<MTLFunction> fn
     archive_add_compute(d);
     PipeEntry e; e.cps = pso; e.last_use = ++g562.pipe_tick;
     if (ac4_metal_pipeinserthot_local_nocopy(1)) st498.pipeinserthot_local_nocopy++; else st498.pipeinserthot_local_miss++; /*686*/
-    g562.pipelines.insert_or_assign(h, e); evict_pipelines(); /*686*/
+    if (ac4_metal_cpipeassignhot_local_nocopy(1)) st498.cpipeassignhot_local_nocopy++; else st498.cpipeassignhot_local_miss++; if (ac4_metal_cpipeassignhot_maybe(1)) g562.pipelines[h] = e; else g562.pipelines.insert_or_assign(h, e); evict_pipelines(); /*686*/ /*869 identical copy store*/
     return pso;
 }
 

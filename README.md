@@ -2638,3 +2638,6 @@ HARDER batch, NO IPA: wholegame cache assign, counter wgcacheassignhot census. N
 
 ## Phase 868 local status (2026-12-30)
 HARDER batch, NO IPA: render pipeline assign, counter pipeassignhot census. No pass removed/merged/skipped, phase229/368-867 guarded, host PASS, storage ~93.71GB/100GB, phone unproven. See build/boot/phase868_local.md.
+
+## Phase 869 local status (2026-12-30)
+HARDER batch, NO IPA: compute pipeline assign, counter cpipeassignhot census. No pass removed/merged/skipped, phase229/368-868 guarded, host PASS, storage ~93.71GB/100GB, phone unproven. See build/boot/phase869_local.md.

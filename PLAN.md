@@ -3982,3 +3982,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 868 local (2026-12-30) - HARDER render pipeline assign, NO IPA
 - render-pipeline cache store used insert_or_assign per created pipeline (operator[] copy-assignment stores the identical PipeEntry under the identical hash key, identical pipelines verdicts, evict_pipelines order kept) -> via header verdict. Identical verdicts/order, counter pipeassignhot census part2o fmt/args exact (134). No pass removed/merged/skipped, phase229/368-867 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (134), storage ~93.71GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase868_local.md.
+
+## Phase 869 local (2026-12-30) - HARDER compute pipeline assign, NO IPA
+- compute-pipeline cache store used insert_or_assign per created pipeline (operator[] copy-assignment stores the identical PipeEntry under the identical hash key, identical pipelines verdicts, evict_pipelines order kept) -> via header verdict. Identical verdicts/order, counter cpipeassignhot census part2o fmt/args exact (136). No pass removed/merged/skipped, phase229/368-868 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (136), storage ~93.71GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase869_local.md.
