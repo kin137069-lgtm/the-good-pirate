@@ -3589,3 +3589,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1272 local: Fmtmismatch-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside fmtmismatch presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p32 58/58. Every pass kept.
 
 - Phase1273 local: Notex-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside notex presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p32 70/70. Every pass kept.
+
+- Phase1274 local: Nonblit-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside non-blit presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p32 82/82. Every pass kept.

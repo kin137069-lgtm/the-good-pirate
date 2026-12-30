@@ -4273,6 +4273,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t notexpass1273c1_a, notexpass1273c1_b;
                                                               /* notexpass1273cgt_a */
                                                               uint64_t notexpass1273cgt_a, notexpass1273cgt_b;
+                                                              /* nonblitpass1274p0_a */
+                                                              uint64_t nonblitpass1274p0_a, nonblitpass1274p0_b;
+                                                              /* nonblitpass1274p1_a */
+                                                              uint64_t nonblitpass1274p1_a, nonblitpass1274p1_b;
+                                                              /* nonblitpass1274pgt_a */
+                                                              uint64_t nonblitpass1274pgt_a, nonblitpass1274pgt_b;
+                                                              /* nonblitpass1274c0_a */
+                                                              uint64_t nonblitpass1274c0_a, nonblitpass1274c0_b;
+                                                              /* nonblitpass1274c1_a */
+                                                              uint64_t nonblitpass1274c1_a, nonblitpass1274c1_b;
+                                                              /* nonblitpass1274cgt_a */
+                                                              uint64_t nonblitpass1274cgt_a, nonblitpass1274cgt_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12414,6 +12426,8 @@ static inline int ac4_metal_noencpass1268_class(int ev,int skip,int hold){ if(!e
 static inline int ac4_metal_retrypass1269_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* nodrawpass1270: Nodrawable-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_nodrawpass1270_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* nonblitpass1274: Nonblit-passbucket composition diagnostic logging class, logging only */
+static inline int ac4_metal_nonblitpass1274_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */
