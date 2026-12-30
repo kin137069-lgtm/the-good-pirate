@@ -5619,3 +5619,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1614 local: Faulthold-bothge diagnostic logging, NO IPA. Logging only inside faulthold presents: current-frame swap passes/clears/loads/DontCare greater-or-equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-ge state; no behaviour change, 910/911/229 guarded. Counters in census part2p111 78/78. Every pass kept.
 
 - Phase1615 local: Tornskip-bothge diagnostic logging, NO IPA. Logging only inside tornskip presents: current-frame swap passes/clears/loads/DontCare greater-or-equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-ge state; no behaviour change, 910/911/229 guarded. Counters in census part2p111 90/90. Every pass kept.
+
+- Phase1616 local: Census 2p111 split before 91 diagnostic logging, NO IPA. Logging only census split part2p111 90 into part2p111 44/44 + part2p112 48/48, identical counters/order plus census2p111split1616 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p112 48/48. Every pass kept.
