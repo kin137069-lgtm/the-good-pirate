@@ -6147,6 +6147,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t fmtprevdepth1466pfcs1_a, fmtprevdepth1466pfcs1_b;
                                                               /* fmtprevdepth1466ptaint_a */
                                                               uint64_t fmtprevdepth1466ptaint_a, fmtprevdepth1466ptaint_b;
+                                                              /* notexprevdepth1467ppeq1_a */
+                                                              uint64_t notexprevdepth1467ppeq1_a, notexprevdepth1467ppeq1_b;
+                                                              /* notexprevdepth1467pceq1_a */
+                                                              uint64_t notexprevdepth1467pceq1_a, notexprevdepth1467pceq1_b;
+                                                              /* notexprevdepth1467pleq1_a */
+                                                              uint64_t notexprevdepth1467pleq1_a, notexprevdepth1467pleq1_b;
+                                                              /* notexprevdepth1467pdcgt1_a */
+                                                              uint64_t notexprevdepth1467pdcgt1_a, notexprevdepth1467pdcgt1_b;
+                                                              /* notexprevdepth1467pfcs1_a */
+                                                              uint64_t notexprevdepth1467pfcs1_a, notexprevdepth1467pfcs1_b;
+                                                              /* notexprevdepth1467ptaint_a */
+                                                              uint64_t notexprevdepth1467ptaint_a, notexprevdepth1467ptaint_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -14726,6 +14738,8 @@ static inline int ac4_metal_retryprevdepth1464_class(int ev,int skip,int hold){ 
 static inline int ac4_metal_nodrawprevdepth1465_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtprevdepth1466: Fmtmismatch-prevdepth diagnostic logging class, logging only */
 static inline int ac4_metal_fmtprevdepth1466_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* notexprevdepth1467: Notex-prevdepth diagnostic logging class, logging only */
+static inline int ac4_metal_notexprevdepth1467_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */
