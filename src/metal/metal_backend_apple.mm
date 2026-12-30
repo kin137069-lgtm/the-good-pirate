@@ -6912,7 +6912,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
           (!ps_in || (ps_in->fn && ps_in->meta_restored_once)) &&
           g556.pso_plan_ps_fn == (ps_in
               ? (const void*)(__bridge void*)ps_in->fn : nullptr) &&
-          g556.pso_plan_layout_h == c.(*layout_p) &&
+          g556.pso_plan_layout_h == c.layout &&
           g556.pso_plan_blend_h == c.blend &&
           g556.pso_plan_layout_res_h == c.layout_res_h &&
           g556.pso_plan_blend_res_h == c.blend_res_h &&
@@ -6973,7 +6973,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
                 (const void*)(__bridge void*)vs_in->fn;
             g556.pso_plan_ps_fn = ps_in
                 ? (const void*)(__bridge void*)ps_in->fn : nullptr;
-            g556.pso_plan_layout_h = c.(*layout_p);
+            g556.pso_plan_layout_h = c.layout;
             g556.pso_plan_blend_h = c.blend;
             g556.pso_plan_layout_res_h = c.layout_res_h;
             g556.pso_plan_blend_res_h = c.blend_res_h;
@@ -6990,7 +6990,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
                 (const void*)(__bridge void*)eff_in.ds_tex;
             g556.pso_plan_nrtv = eff_in.nrtv;
             psrp533[0] =
-                (c.(*layout_p) ? 1 : 0) + (c.blend ? 1 : 0);
+                (c.layout ? 1 : 0) + (c.blend ? 1 : 0);
             psrp533[1] = c.layout_res ? 1 : 0;
             psrp533[2] =
                 c.layout_res ? c.eff_census[0] : 0;
@@ -7012,16 +7012,17 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     key.vs_fnv = vs_in->fnv; key.ps_fnv = ps_in ? ps_in->fnv : 0;
     /* phase406: (*layout_p) Res no-copy (see header);
      * miss exact prior cached_res held in a local. */
+    /*1177 compile fix, member direct*/ if (ac4_metal_layoutfix1177_known(1)) st505.layoutfix1177_nocopy++; else st505.layoutfix1177_miss++;
     const ResPtr *layout_p; /* phase446 slot */
     if (ac4_metal_pso_res_cached(c.layout_res_h,
-            c.(*layout_p))) {
+            c.layout)) {
         st505.pso_res_nocopy++;
         st505.res_cache_hits++;
         layout_p = &c.layout_res;
     } else {
         st505.pso_res_miss++;
         layout_p = &cached_res(c.layout_res,
-            c.layout_res_h, c.(*layout_p));
+            c.layout_res_h, c.layout);
     }
     /*1176 alias removed, expression direct*/ if (ac4_metal_layoutalias1176_known(1)) st505.layoutalias1176_nocopy++; else st505.layoutalias1176_miss++;
     key.layout_fnv = (*layout_p) ? (*layout_p)->desc_fnv : 0;
