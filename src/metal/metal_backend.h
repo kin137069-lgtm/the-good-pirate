@@ -5205,6 +5205,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t tornmix1369nw_a, tornmix1369nw_b;
                                                               /* tornmix1369fnear_a */
                                                               uint64_t tornmix1369fnear_a, tornmix1369fnear_b;
+                                                              /* nwholdmix1370taint_a */
+                                                              uint64_t nwholdmix1370taint_a, nwholdmix1370taint_b;
+                                                              /* nwholdmix1370pd_a */
+                                                              uint64_t nwholdmix1370pd_a, nwholdmix1370pd_b;
+                                                              /* nwholdmix1370holds_a */
+                                                              uint64_t nwholdmix1370holds_a, nwholdmix1370holds_b;
+                                                              /* nwholdmix1370cap_a */
+                                                              uint64_t nwholdmix1370cap_a, nwholdmix1370cap_b;
+                                                              /* nwholdmix1370nw_a */
+                                                              uint64_t nwholdmix1370nw_a, nwholdmix1370nw_b;
+                                                              /* nwholdmix1370fnear_a */
+                                                              uint64_t nwholdmix1370fnear_a, nwholdmix1370fnear_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -13588,6 +13600,8 @@ static inline int ac4_metal_blitmix1367_class(int ev,int skip,int hold){ if(!ev)
 static inline int ac4_metal_fholdmix1368_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* tornmix1369: Tornskip-mixstate composition diagnostic logging class, logging only */
 static inline int ac4_metal_tornmix1369_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* nwholdmix1370: Nowritehold-mixstate composition diagnostic logging class, logging only */
+static inline int ac4_metal_nwholdmix1370_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */
