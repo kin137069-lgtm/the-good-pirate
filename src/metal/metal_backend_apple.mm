@@ -13226,7 +13226,7 @@ void ac4_metal_ctx_clear_rtv(Ac4MetalHandle ctx, Ac4MetalHandle rtv, const float
     if (ac4_metal_ctxsethot_local_nocopy(1)) g589.stats.ctxsethot_local_nocopy++; else g589.stats.ctxsethot_local_miss++;
     AC4_LOCK();
     Cmd cmd = make_cmd(CT_CLEAR_RTV, 0, 0, &rtv, 1);
-    if (rgba) memcpy(cmd.f.data(), rgba, 16); /*475*/
+    if (rgba) { if (ac4_metal_clrrtvrgbaassignhot_local_nocopy(1)) g589.stats.clrrtvrgbaassignhot_local_nocopy++; else g589.stats.clrrtvrgbaassignhot_local_miss++; if (ac4_metal_clrrtvrgbaassignhot_maybe(1)) { cmd.f[0] = rgba[0]; cmd.f[1] = rgba[1]; cmd.f[2] = rgba[2]; cmd.f[3] = rgba[3]; } else memcpy(cmd.f.data(), rgba, 16); } /*475*/ /*907 identical rgba*/
     apply_and_record(ctx, std::move(cmd));
 }
 void ac4_metal_ctx_clear_dsv(Ac4MetalHandle ctx, Ac4MetalHandle dsv,
