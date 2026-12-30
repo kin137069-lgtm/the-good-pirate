@@ -4109,6 +4109,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t noencload1256fault_a, noencload1256fault_b;
                                                               /* noencload1256cap_a */
                                                               uint64_t noencload1256cap_a, noencload1256cap_b;
+                                                              /* retryload1257load_a */
+                                                              uint64_t retryload1257load_a, retryload1257load_b;
+                                                              /* retryload1257dc_a */
+                                                              uint64_t retryload1257dc_a, retryload1257dc_b;
+                                                              /* retryload1257eq_a */
+                                                              uint64_t retryload1257eq_a, retryload1257eq_b;
+                                                              /* retryload1257cleareq_a */
+                                                              uint64_t retryload1257cleareq_a, retryload1257cleareq_b;
+                                                              /* retryload1257fault_a */
+                                                              uint64_t retryload1257fault_a, retryload1257fault_b;
+                                                              /* retryload1257cap_a */
+                                                              uint64_t retryload1257cap_a, retryload1257cap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12224,6 +12236,8 @@ static inline int ac4_metal_tornload1253_class(int ev,int skip,int hold){ if(!ev
 static inline int ac4_metal_nwholdload1255_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* noencload1256: Noenc-load composition diagnostic logging class, logging only */
 static inline int ac4_metal_noencload1256_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* retryload1257: Retry-load composition diagnostic logging class, logging only */
+static inline int ac4_metal_retryload1257_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p27split1254 */
 static inline int ac4_metal_census2p27split1254_known(int v){ return v==0||v==1; }
 /* census2p25split1245 */

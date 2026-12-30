@@ -4899,3 +4899,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1255 local: Nowritehold-load composition diagnostic logging, keep passes, NO IPA. Logging only inside nowritehold presents: swap Load/DontCare actions, loads/clears equal passes, fault-near and cap expiry; no behaviour change, 910/911/229 guarded. Counters census part2p28 62/62. Every pass kept.
 
 - Phase1256 local: Noenc-load composition diagnostic logging, keep passes, NO IPA. Logging only inside noenc presents: swap Load/DontCare actions, loads/clears equal passes, fault-near and cap expiry; no behaviour change, 910/911/229 guarded. Counters census part2p28 74/74. Every pass kept.
+
+- Phase1257 local: Retry-load composition diagnostic logging, keep passes, NO IPA. Logging only inside retry presents: swap Load/DontCare actions, loads/clears equal passes, fault-near and cap expiry; no behaviour change, 910/911/229 guarded. Counters census part2p28 86/86. Every pass kept.
