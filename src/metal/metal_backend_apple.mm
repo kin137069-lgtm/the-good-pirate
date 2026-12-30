@@ -5839,7 +5839,7 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
     else st488.lensfill_local_miss++;
     const Ac4MetalHandle *srv_row488 = c.srv[stage];
     /*1124 alias removed, expression direct*/ if (ac4_metal_srvlensmask488alias1124_known(1)) st488.srvlensmask488alias1124_nocopy++; else st488.srvlensmask488alias1124_miss++;
-    uint32_t uav_lens_mask488 = buf_mask >> 24;
+    /*1125 alias removed, expression direct*/ if (ac4_metal_uavlensmask488alias1125_known(1)) st488.uavlensmask488alias1125_nocopy++; else st488.uavlensmask488alias1125_miss++;
     for (int slot = 0; slot < 15; slot++) {
         Ac4MetalHandle h = srv_row488[slot];
         if (h && 16 + slot < 31 && ((buf_mask >> 16) & (1u << slot))) {
@@ -5854,7 +5854,7 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
                     buf_len_raw447(h);
                 if (bl447.b) lens[16 + slot] = bl447.len; }
         }
-        if (with_uav && slot < 7 && (uav_lens_mask488 & (1u << slot))) {
+        if (with_uav && slot < 7 && ((buf_mask >> 24) & (1u << slot))) {
             if (stage == AC4_STAGE_CS) { /* phase368 */
                 Res *ur, *uo; /* phase422 */
                 if (c.cs_uav[slot] &&
