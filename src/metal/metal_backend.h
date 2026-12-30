@@ -3825,6 +3825,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t faultholdskip1227poison_a, faultholdskip1227poison_b;
                                                               /* census2p21split1228_nocopy */
                                                               uint64_t census2p21split1228_nocopy, census2p21split1228_miss;
+                                                              /* nwholdskip1229skip_a */
+                                                              uint64_t nwholdskip1229skip_a, nwholdskip1229skip_b;
+                                                              /* nwholdskip1229hold_a */
+                                                              uint64_t nwholdskip1229hold_a, nwholdskip1229hold_b;
+                                                              /* nwholdskip1229streak_a */
+                                                              uint64_t nwholdskip1229streak_a, nwholdskip1229streak_b;
+                                                              /* nwholdskip1229pci_a */
+                                                              uint64_t nwholdskip1229pci_a, nwholdskip1229pci_b;
+                                                              /* nwholdskip1229cbi_a */
+                                                              uint64_t nwholdskip1229cbi_a, nwholdskip1229cbi_b;
+                                                              /* nwholdskip1229poison_a */
+                                                              uint64_t nwholdskip1229poison_a, nwholdskip1229poison_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11926,6 +11938,8 @@ static inline int ac4_metal_tornskip1226_class(int ev,int skip,int hold){ if(!ev
 static inline int ac4_metal_faultholdskip1227_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p21split1228 */
 static inline int ac4_metal_census2p21split1228_known(int v){ return v==0||v==1; }
+/* nwholdskip1229: Nowrite-hold-skip composition class, logging only */
+static inline int ac4_metal_nwholdskip1229_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* taintskip1225: Taint-skip composition class, logging only */
 static inline int ac4_metal_taintskip1225_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* capskip1224: Cap-skip composition class, logging only */

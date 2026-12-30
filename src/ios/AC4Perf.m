@@ -2407,7 +2407,7 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.census2p20split1223_miss,
                (unsigned long long)st.capskip1224skip_a,
                (unsigned long long)st.capskip1224skip_b);
-        AC4Log(@"AC4CENSUS92 part=2p22/9 capskip1224holdHoldY/N=%llu/%llu capskip1224streakStreakPos/0=%llu/%llu capskip1224pciPciPos/0=%llu/%llu capskip1224cbiCbiPos/0=%llu/%llu capskip1224poisonPoisonY/N=%llu/%llu taintskip1225skipSkipY/N=%llu/%llu taintskip1225holdHoldY/N=%llu/%llu taintskip1225streakStreakPos/0=%llu/%llu taintskip1225pciPciPos/0=%llu/%llu taintskip1225cbiCbiPos/0=%llu/%llu taintskip1225poisonPoisonY/N=%llu/%llu tornskip1226skipSkipY/N=%llu/%llu tornskip1226holdHoldY/N=%llu/%llu tornskip1226streakStreakPos/0=%llu/%llu tornskip1226pciPciPos/0=%llu/%llu tornskip1226cbiCbiPos/0=%llu/%llu tornskip1226poisonPoisonY/N=%llu/%llu faultholdskip1227skipSkipY/N=%llu/%llu faultholdskip1227holdHoldY/N=%llu/%llu faultholdskip1227streakStreakPos/0=%llu/%llu faultholdskip1227pciPciPos/0=%llu/%llu faultholdskip1227cbiCbiPos/0=%llu/%llu faultholdskip1227poisonPoisonY/N=%llu/%llu census2p21split1228nc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2p22/9 capskip1224holdHoldY/N=%llu/%llu capskip1224streakStreakPos/0=%llu/%llu capskip1224pciPciPos/0=%llu/%llu capskip1224cbiCbiPos/0=%llu/%llu capskip1224poisonPoisonY/N=%llu/%llu taintskip1225skipSkipY/N=%llu/%llu taintskip1225holdHoldY/N=%llu/%llu taintskip1225streakStreakPos/0=%llu/%llu taintskip1225pciPciPos/0=%llu/%llu taintskip1225cbiCbiPos/0=%llu/%llu taintskip1225poisonPoisonY/N=%llu/%llu tornskip1226skipSkipY/N=%llu/%llu tornskip1226holdHoldY/N=%llu/%llu tornskip1226streakStreakPos/0=%llu/%llu tornskip1226pciPciPos/0=%llu/%llu tornskip1226cbiCbiPos/0=%llu/%llu tornskip1226poisonPoisonY/N=%llu/%llu faultholdskip1227skipSkipY/N=%llu/%llu faultholdskip1227holdHoldY/N=%llu/%llu faultholdskip1227streakStreakPos/0=%llu/%llu faultholdskip1227pciPciPos/0=%llu/%llu faultholdskip1227cbiCbiPos/0=%llu/%llu faultholdskip1227poisonPoisonY/N=%llu/%llu census2p21split1228nc%llu/%llu nwholdskip1229skipSkipY/N=%llu/%llu nwholdskip1229holdHoldY/N=%llu/%llu nwholdskip1229streakStreakPos/0=%llu/%llu nwholdskip1229pciPciPos/0=%llu/%llu nwholdskip1229cbiCbiPos/0=%llu/%llu nwholdskip1229poisonPoisonY/N=%llu/%llu",
                (unsigned long long)st.capskip1224hold_a,
                (unsigned long long)st.capskip1224hold_b,
                (unsigned long long)st.capskip1224streak_a,
@@ -2455,7 +2455,19 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.faultholdskip1227poison_a,
                (unsigned long long)st.faultholdskip1227poison_b,
                (unsigned long long)st.census2p21split1228_nocopy,
-               (unsigned long long)st.census2p21split1228_miss);
+               (unsigned long long)st.census2p21split1228_miss,
+               (unsigned long long)st.nwholdskip1229skip_a,
+               (unsigned long long)st.nwholdskip1229skip_b,
+               (unsigned long long)st.nwholdskip1229hold_a,
+               (unsigned long long)st.nwholdskip1229hold_b,
+               (unsigned long long)st.nwholdskip1229streak_a,
+               (unsigned long long)st.nwholdskip1229streak_b,
+               (unsigned long long)st.nwholdskip1229pci_a,
+               (unsigned long long)st.nwholdskip1229pci_b,
+               (unsigned long long)st.nwholdskip1229cbi_a,
+               (unsigned long long)st.nwholdskip1229cbi_b,
+               (unsigned long long)st.nwholdskip1229poison_a,
+               (unsigned long long)st.nwholdskip1229poison_b);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
