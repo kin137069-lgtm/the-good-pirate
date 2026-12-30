@@ -4494,8 +4494,9 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 - Phase1052 local: census part2p8 split, keep passes, NO IPA. Census part2p8 84 split into part2p8 42/42 + part2p9 44/44 before 91, identical counters/order plus split counter, logging only, every pass kept. Counter census2p8split1052 census part2p9 44/44. Every pass kept.
 
-- Phase1052 local: census part2p8 split, keep passes, NO IPA. Census part2p8 84 split into part2p8 42/42 + part2p9 44/44 before 91, identical counters/order plus split counter, logging only, every pass kept. Counter census2p8split1052 census part2p9 44/44. Every pass kept.
 
 - Phase1053 local: clear-end alias removal, keep passes, NO IPA. Color loop re-aliased clr539.end() into clr_end986 per pass; alias removed exact, clr539.end() direct (erase invalidates only erased element), clear keys/actions/order identical. Counter clrendalias1053 census part2p9 46/46. Every pass kept.
 
 - Phase1054 local: depth-clear-empty alias removal, keep passes, NO IPA. Pass-begin block re-aliased cld539.empty() into cld_empty992 per pass; alias removed exact, cld539.empty() direct (color loop never touches clear_dsv), clear keys/actions/order identical. Counter cldemptyalias1054 census part2p9 48/48. Every pass kept.
+
+- Phase1055 local: load-action alias removal, keep passes, NO IPA. Color loop re-aliased attached_la[i] into la993 per slot/pass; alias removed exact, attached_la[i] direct (unchanged after load-action set), swap415/swap910 counts/store verdicts/order identical. Counter laalias1055 census part2p9 50/50. Every pass kept.

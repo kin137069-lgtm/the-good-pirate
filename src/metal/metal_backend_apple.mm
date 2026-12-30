@@ -4670,8 +4670,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (ac4_metal_attachla919_known(1)) st504.attachla919_nocopy++; else st504.attachla919_miss++; any_load = true;
             load_bytes += ab913; /* round13 913 */
             st504.attach_load_bytes += ab913; /*913*/ }
-        MTLLoadAction la993 = attached_la[i]; /*993 once*/
-        if (ac4_metal_attachla993_known(la993==MTLLoadActionLoad?1:0)) st504.attachla993_nocopy++; else st504.attachla993_miss++;
+        /*1055 attached_la[i] alias removed, attached_la[i] direct*/
+        if (ac4_metal_laalias1055_known(1)) st504.laalias1055_nocopy++; else st504.laalias1055_miss++;
+        if (ac4_metal_attachla993_known(attached_la[i]==MTLLoadActionLoad?1:0)) st504.attachla993_nocopy++; else st504.attachla993_miss++;
         /*1036 isswap929 alias removed, rtv935==g561.swapchain_h direct 1047*/
         if (ac4_metal_isswapalias1036_known(1)) st504.isswapalias1036_nocopy++; else st504.isswapalias1036_miss++;
         if (ac4_metal_swap929_known((rtv935 == g561.swapchain_h)?1:0)) st504.swap929_nocopy++; else st504.swap929_miss++;
@@ -4683,17 +4684,17 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                   g561.swap_tex_cached && t == g561.swap_tex_cached)) {
               if (ac4_metal_swapfold916_local_nocopy(1)) st504.swapfold916_nocopy++; else st504.swapfold916_miss++;
               g561.swap415_frame_passes++;
-              /*1009 la923 alias removed, la993 direct*/
+              /*1009 la923 alias removed, attached_la[i] direct*/
               if (ac4_metal_laalias1009_known(1)) st504.laalias1009_nocopy++; else st504.laalias1009_miss++;
-              if (ac4_metal_swapla923_known(la993==MTLLoadActionLoad?1:0)) st504.swapla923_nocopy++; else st504.swapla923_miss++;
-              if (la993 == MTLLoadActionClear) {
+              if (ac4_metal_swapla923_known(attached_la[i]==MTLLoadActionLoad?1:0)) st504.swapla923_nocopy++; else st504.swapla923_miss++;
+              if (attached_la[i] == MTLLoadActionClear) {
                   st504.swap415_pass_clear++;
                   g561.swap910_frame_clears++; }
-              else if (la993 == MTLLoadActionDontCare) /*923 1009*/
+              else if (attached_la[i] == MTLLoadActionDontCare) /*923 1009*/
                   st504.swap415_pass_dc++;
               else st504.swap415_pass_load++;
               g561.swap415_last_dc =
-                  la993 == MTLLoadActionDontCare ? 1 : 0; /*923 1009*/
+                  attached_la[i] == MTLLoadActionDontCare ? 1 : 0; /*923 1009*/
           } }
         { /* 1.00 learned store DontCare (never swapchain/MSAA) */
           /*1010 sb alias removed, ab913 direct*/
@@ -4703,12 +4704,12 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           if (ac4_metal_csingle937_known((tsc450 == 1)?1:0)) st504.csingle937_nocopy++; else st504.csingle937_miss++;
           bool elig = !eff.fallback && /*938*/
               !(rtv935 == g561.swapchain_h) && (tsc450 == 1); /*929 937 1036 1037 1047*/
-          /*1038 loadla930 alias removed, la993==MTLLoadActionLoad direct*/
+          /*1038 loadla930 alias removed, attached_la[i]==MTLLoadActionLoad direct*/
           if (ac4_metal_loadlaalias1038_known(1)) st504.loadlaalias1038_nocopy++; else st504.loadlaalias1038_miss++;
-          if (ac4_metal_loadla930_known((la993 == MTLLoadActionLoad)?1:0)) st504.loadla930_nocopy++; else st504.loadla930_miss++;
-          if (ac4_metal_storela921_known((la993 == MTLLoadActionLoad)?1:0)) st504.storela921_nocopy++; else st504.storela921_miss++; /*921*/
+          if (ac4_metal_loadla930_known((attached_la[i] == MTLLoadActionLoad)?1:0)) st504.loadla930_nocopy++; else st504.loadla930_miss++;
+          if (ac4_metal_storela921_known((attached_la[i] == MTLLoadActionLoad)?1:0)) st504.storela921_nocopy++; else st504.storela921_miss++; /*921*/
           if (store_dc_attach(t, 0,
-                  la993 == MTLLoadActionLoad, ab913, elig)) { /*930 1038*/
+                  attached_la[i] == MTLLoadActionLoad, ab913, elig)) { /*930 1038*/
               att.storeAction = MTLStoreActionDontCare;
               st504.attach_store_bytes -= ab913; /*1010*/
               st504.attach_bytes -= ab913; /*1010*/
