@@ -4039,3 +4039,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 886 local (2026-12-30) - HARDER layout elems resize skip, NO IPA
 - input-layout elems copy resized unconditionally (same-size resize skipped, identical elems contents/order) -> via header verdict. Identical verdicts/order, counter layoutelemsresizehot census part2p fmt/args exact (94), part2o 76. No pass removed/merged/skipped, phase229/368-885 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase886_local.md.
+
+## Phase 887 local (2026-12-30) - HARDER state words resize skip, NO IPA
+- state desc words copy resized unconditionally (same-size resize skipped, identical words contents/order) -> via header verdict. Identical verdicts/order, counter statewordsresizehot census part2p fmt/args exact (96), part2o 76. No pass removed/merged/skipped, phase229/368-886 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase887_local.md.

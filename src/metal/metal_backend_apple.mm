@@ -12852,7 +12852,7 @@ void ac4_metal_create_state(Ac4MetalHandle h, int kind,
     else st518.statehot_local_miss++;
     AC4_LOCK();
     auto r = std::make_shared<Res>(); r->kind = RK_STATE; r->state_kind = kind;
-    if (desc_words && nwords) { if (ac4_metal_statewordshot_local_nocopy(1)) st518.statewordshot_local_nocopy++; else st518.statewordshot_local_miss++; if (ac4_metal_statewordshot_maybe(1)) { r->words.resize(nwords); memcpy(r->words.data(), desc_words, (size_t)nwords * 4); } } /*732*/
+    if (desc_words && nwords) { if (ac4_metal_statewordshot_local_nocopy(1)) st518.statewordshot_local_nocopy++; else st518.statewordshot_local_miss++; if (ac4_metal_statewordshot_maybe(1)) { if (ac4_metal_statewordsresizehot_local_nocopy(1)) st518.statewordsresizehot_local_nocopy++; else st518.statewordsresizehot_local_miss++; if (ac4_metal_statewordsresizehot_maybe(r->words.size() != nwords ? 1 : 0)) r->words.resize(nwords); /*887 same-size skip*/ memcpy(r->words.data(), desc_words, (size_t)nwords * 4); } } /*732*/
     /* phase472: words data/size locals once
      * (was data 2x, size 2x, blend re-read). */
     auto *words472 = r->words.data();
