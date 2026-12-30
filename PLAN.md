@@ -4431,3 +4431,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1020 local: has-stencil alias removal, keep passes, NO IPA. Depth block re-aliased phs539 into hasstencil996 per depth pass; alias removed exact, phs539 direct (unchanged in depth block), descriptor/stencil-clear/order identical, phase229/356 guarded. Counter hasstencilalias1020 census part2p7 64/64. Every pass kept.
 
 - Phase1021 local: pass any-load/clear alias removal, keep passes, NO IPA. Pass census re-aliased any_load/any_clear into pload975/pclear975 per pass; aliases removed exact, any_load/any_clear direct, load census/snapshot/order identical. Counter passanyalias1021 census part2p7 66/66. Every pass kept.
+
+- Phase1022 local: dc-sig state alias removal, keep passes, NO IPA. Dc-sig re-aliased blend/depth state word into dcstate963 per pass; alias removed exact, state word direct in mix/counter, dc sig/DontCare verdicts/order identical, phase229 guarded. Counter dcstatealias1022 census part2p7 68/68. Every pass kept.
