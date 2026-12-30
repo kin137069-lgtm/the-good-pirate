@@ -5273,3 +5273,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1442 local: Notex-gapage diagnostic logging, keep passes, NO IPA. Logging only inside notex presents: nowrite-gap>=3, cap-gap>=3, taint-age>=3, previous-nowrite, previous-cap and previous-taint splits, naming stale-swap presents by distant-event state; no behaviour change, 910/911/229 guarded. Counters in census part2p71/9 68/68. Every pass kept.
 
 - Phase1443 local: Nonblit-gapage diagnostic logging, NO IPA. Logging only inside nonblit presents: nowrite-gap>=3, cap-gap>=3, taint-age>=3, previous-nowrite, previous-cap and previous-taint splits, naming stale-swap presents by distant-event state; no behaviour change, 910/911/229 guarded. Counters in census part2p71 80/80. Every pass kept.
+
+- Phase1444 local: Census part2p71 split before 91 diagnostic logging, NO IPA. Logging only: part2p71 80 split into part2p71 40/40 + part2p72 42/42, identical counters/order plus census2p71split1444 pair in part2p72; no behaviour change, 910/911/229 guarded. Counters in census part2p71 40/40 + part2p72 42/42. Every pass kept.
