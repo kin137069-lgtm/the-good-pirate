@@ -5292,6 +5292,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* nonblitmix1378fnear_a */
                                                               uint64_t nonblitmix1378fnear_a, nonblitmix1378fnear_b;
                                                               uint64_t census2p56split1379_nocopy, census2p56split1379_miss;
+                                                              /* blitprevf1380pp0_a */
+                                                              uint64_t blitprevf1380pp0_a, blitprevf1380pp0_b;
+                                                              /* blitprevf1380pc0_a */
+                                                              uint64_t blitprevf1380pc0_a, blitprevf1380pc0_b;
+                                                              /* blitprevf1380pl0_a */
+                                                              uint64_t blitprevf1380pl0_a, blitprevf1380pl0_b;
+                                                              /* blitprevf1380pdc_a */
+                                                              uint64_t blitprevf1380pdc_a, blitprevf1380pdc_b;
+                                                              /* blitprevf1380pfcs0_a */
+                                                              uint64_t blitprevf1380pfcs0_a, blitprevf1380pfcs0_b;
+                                                              /* blitprevf1380ptaint_a */
+                                                              uint64_t blitprevf1380ptaint_a, blitprevf1380ptaint_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -13695,6 +13707,8 @@ static inline int ac4_metal_notexmix1377_class(int ev,int skip,int hold){ if(!ev
 static inline int ac4_metal_nonblitmix1378_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p56split1379: Census 2p56 split before 91 diagnostic logging class, logging only */
 static inline int ac4_metal_census2p56split1379_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* blitprevf1380: Blit-prevframe diagnostic logging class, logging only */
+static inline int ac4_metal_blitprevf1380_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */

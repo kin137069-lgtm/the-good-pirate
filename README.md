@@ -3801,3 +3801,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1378 local: Nonblit-mixstate diagnostic logging, NO IPA. Logging only inside all non-blit presents: taint, present-dirty, holds, cap, nowrite and fault-near splits, completing mixstate coverage; no behaviour change, 910/911/229 guarded. Counters in census part2p56 80/80. Every pass kept.
 
 - Phase1379 local: Census 2p56 split before 91 diagnostic logging, NO IPA. Logging only: 2p56 split into 2p56 40/40 + 2p57 42/42, identical counters/order plus census2p56split1379 pair in 2p57; no behaviour change, 910/911/229 guarded. Counters in census 2p56 40/40 + 2p57 42/42. Every pass kept.
+
+- Phase1380 local: Blit-prevframe diagnostic logging, NO IPA. Logging only inside blit presents: previous-frame passes/clears/loads zero, DontCare, commit-state and taint splits; no behaviour change, 910/911/229 guarded. Counters in census part2p57 54/54. Every pass kept.
