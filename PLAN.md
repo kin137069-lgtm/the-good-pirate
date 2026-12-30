@@ -4417,3 +4417,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1013 local: depth clear value alias removal, keep passes, NO IPA. Depth clear re-aliased dcl983[0] into dclr967 per depth-clear pass; alias removed exact, clearDepth identical/order. Every pass kept.
 
 - Phase1014 local: color attach bytes alias removal, keep passes, NO IPA. Color attach re-aliased abs925*2 into abs961 per slot/pass; alias removed exact (nonzero verdict via abs925 identical), attach byte counters/order identical. Every pass kept.
+
+- Phase1015 local: depth attach bytes alias removal, keep passes, NO IPA. Depth attach re-aliased dbs926*2 into dbs962 per depth pass; alias removed exact (nonzero verdict via dbs926 identical), attach byte counters/DontCare verdicts/order identical, phase229/356 guarded. Every pass kept.
