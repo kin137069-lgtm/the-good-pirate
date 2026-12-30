@@ -6178,10 +6178,9 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         ac4_metal_depth_used(depth->words[0], depth->words[1],
                              depth->words[2]))
         g552.pass_depth_used = true; /* phase356: unknown = used */
-    { id<MTLDepthStencilState> ds = (depth && depth->depth_state)
-          ? depth->depth_state : g552.default_depth;
-      if (g552.bc_depth != ds) { g552.bc_depth = ds;
-          [enc setDepthStencilState:ds]; st503.bind_api_calls++; }
+    /*1145 alias removed, expression direct*/ if (ac4_metal_dsalias1145_known(1)) st503.dsalias1145_nocopy++; else st503.dsalias1145_miss++;
+    { if (g552.bc_depth != ((depth && depth->depth_state) ? depth->depth_state : g552.default_depth)) { g552.bc_depth = ((depth && depth->depth_state) ? depth->depth_state : g552.default_depth);
+          [enc setDepthStencilState:((depth && depth->depth_state) ? depth->depth_state : g552.default_depth)]; st503.bind_api_calls++; }
       else st503.red_depth++; }
     if (g552.bc_stencil_ref != c.stencil_ref) {
         g552.bc_stencil_ref = c.stencil_ref;
