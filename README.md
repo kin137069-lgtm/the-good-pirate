@@ -3389,3 +3389,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1170 local: VB gen-hit alias removal, keep passes, NO IPA. VB plan block re-aliased gen-hit verdict into vb_gen_hit per draw; alias removed exact, pure verdict expression direct at skip/miss/same sites (inputs unchanged, short-circuit order identical), VB binds/order identical. Counter vbgenhitalias1170 census part2p14 68/68. Every pass kept.
 
 - Phase1171 local: VB compare res alias removal, keep passes, NO IPA. VB plan compare loop re-aliased c.vb[s380].res into vr380 per slot; alias removed exact, res direct at plan res/ring-offset compare sites (slot unchanged in loop), VB binds/order identical. Counter vr380alias1171 census part2p14 70/70. Every pass kept.
+
+- Phase1172 local: VB gen-hit compile fix, keep passes, NO IPA. Phase1170 removed the vb_gen_hit definition but the VB compare-loop guard still used it, which would have broken the next Apple build; pure gen-hit expression direct exact at that guard (inputs unchanged), completing phase1170, VB binds/order identical. Counter vbgenhitfix1172 census part2p14 72/72. Every pass kept.
