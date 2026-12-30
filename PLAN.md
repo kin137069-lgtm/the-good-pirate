@@ -4467,3 +4467,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1038 local: load-action alias removal, keep passes, NO IPA. Store-DontCare block re-aliased la993==MTLLoadActionLoad into loadla930 per slot/pass; alias removed exact, expression direct, store verdicts/order identical. Counter loadlaalias1038 census part2p8 58/58. Every pass kept.
 
 - Phase1039 local: has-aw alias removal, keep passes, NO IPA. Depth block re-aliased aw!=0 into hasaw994 per pass; alias removed exact, expression direct (aw unchanged before both uses), descriptor/attachments/order identical. Counter hasawalias1039 census part2p8 60/60. Every pass kept.
+
+- Phase1040 local: has-renc alias removal, keep passes, NO IPA. Pass-begin block re-aliased renc539!=nil into hasrenc934 per pass; alias removed exact, expression direct (renc539 unchanged before end_encoders), clear-coalesce/pass-break verdicts/order identical. Counter hasrencalias1040 census part2p8 62/62. Every pass kept.
