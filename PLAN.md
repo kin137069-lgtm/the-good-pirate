@@ -4520,3 +4520,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1064 local: single-sample alias removal, keep passes, NO IPA. Depth block re-aliased tsc450==1 into single932 per pass; alias removed exact, tsc450==1 direct (tsc450 unchanged in depth block), stencil/depth DontCare and store eligibility/order identical, phase229/356 guarded. Counter singlealias1064 census part2p9 68/68. Every pass kept.
 
 - Phase1065 local: dsv-slot alias removal, keep passes, NO IPA. Depth block re-aliased c.rt_res_h[8]==dsv940 into dsvslot928 per pass; alias removed exact, comparison direct (c.rt_res_h[8]/dsv940 unchanged in depth block), clear-key census/order identical. Counter dsvslotalias1065 census part2p9 70/70. Every pass kept.
+
+- Phase1066 local: stencil-flag alias removal, keep passes, NO IPA. Depth block re-aliased (cflags931&2)!=0 into stencilflag953 per pass; alias removed exact, flag expression direct (cflags931 unchanged in depth block), stencil clear/DontCare actions/order identical, phase229/356 guarded. Counter stencilflagalias1066 census part2p9 72/72. Every pass kept.

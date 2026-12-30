@@ -4794,8 +4794,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (ac4_metal_hasclr936_known(hasclr936?1:0)) st504.hasclr936_nocopy++; else st504.hasclr936_miss++;
             uint32_t cflags931 = hasclr936 ? (uint32_t)cl448->second[2] : 0; /*931 936*/
             if (ac4_metal_clrflags931_known(hasclr936?1:0)) st504.clrflags931_nocopy++; else st504.clrflags931_miss++;
-            bool stencilflag953 = (cflags931 & 2) != 0; /*953 once*/
-            if (ac4_metal_stencilflag953_known(stencilflag953?1:0)) st504.stencilflag953_nocopy++; else st504.stencilflag953_miss++;
+            /*1066 ((cflags931 & 2) != 0) alias removed, (cflags931&2)!=0 direct*/
+            if (ac4_metal_stencilflagalias1066_known(1)) st504.stencilflagalias1066_nocopy++; else st504.stencilflagalias1066_miss++;
+            if (ac4_metal_stencilflag953_known(((cflags931 & 2) != 0)?1:0)) st504.stencilflag953_nocopy++; else st504.stencilflag953_miss++;
             if (phs539) { /*996 1020*/
                 sa456.texture = t;
                 sa456.storeAction = MTLStoreActionStore;
@@ -4811,11 +4812,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                         st504.clear_key_nocopy++;
                     else st504.clear_key_miss++;
                 }
-                /*1034 stclear957 alias removed, hasclr936&&stencilflag953 direct*/
+                /*1034 stclear957 alias removed, hasclr936&&((cflags931 & 2) != 0) direct*/
                 if (ac4_metal_stclearalias1034_known(1)) st504.stclearalias1034_nocopy++; else st504.stclearalias1034_miss++;
-                if (ac4_metal_stclear957_known((hasclr936 && stencilflag953)?1:0)) st504.stclear957_nocopy++; else st504.stclear957_miss++;
-                if (hasclr936 && stencilflag953) psu539 = true;
-                if (!(hasclr936 && stencilflag953) && (tsc450 == 1) && /*932 957 1034*/
+                if (ac4_metal_stclear957_known((hasclr936 && ((cflags931 & 2) != 0))?1:0)) st504.stclear957_nocopy++; else st504.stclear957_miss++;
+                if (hasclr936 && ((cflags931 & 2) != 0)) psu539 = true;
+                if (!(hasclr936 && ((cflags931 & 2) != 0)) && (tsc450 == 1) && /*932 957 1034*/
                     dc_stencil448) { /* phase448 */
                     sa456.loadAction =
                         MTLLoadActionDontCare;
@@ -4888,7 +4889,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     load_bytes += db914; /*914*/
                     st504.attach_load_bytes += db914; /*914*/ }
                 if (ac4_metal_stencilfmt927_known(phs539?1:0) /*996*/) st504.stencilfmt927_nocopy++; else st504.stencilfmt927_miss++; /*927*/
-                if (stencilflag953 && phs539) /*996*/ { /*927 953 known*/
+                if (((cflags931 & 2) != 0) && phs539) /*996*/ { /*927 953 known*/
                     sa456.loadAction = MTLLoadActionClear;
                     sa456.clearStencil = (uint32_t)dcl983[1]; /*983*/
                 }
