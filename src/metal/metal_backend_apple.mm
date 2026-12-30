@@ -14188,6 +14188,21 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             if (g567.diag1208_taint_age > 0) st499.nwholdseq1396page_a++;
             else st499.nwholdseq1396page_b++;
         } }
+      { /*1398 Noenc-seqstate diagnostic logging, logging only*/
+        if (pres_outcome391[0] == 'n' && pres_outcome391[1] == 'o' && pres_outcome391[2] == 'e') {
+            if (g567.diag1209_prev_outcome == 'b') st499.noencseq1398pblit_a++;
+            else st499.noencseq1398pblit_b++;
+            if (g567.diag1209_prev_outcome == 't') st499.noencseq1398ptorn_a++;
+            else st499.noencseq1398ptorn_b++;
+            if (g567.diag1209_prev_outcome == 'f' || g567.diag1209_prev_outcome == 'n') st499.noencseq1398phold_a++;
+            else st499.noencseq1398phold_b++;
+            if (g567.diag1209_prev_nw) st499.noencseq1398pnw_a++;
+            else st499.noencseq1398pnw_b++;
+            if (g567.diag1209_prev_cap) st499.noencseq1398pcap_a++;
+            else st499.noencseq1398pcap_b++;
+            if (g567.diag1208_taint_age > 0) st499.noencseq1398page_a++;
+            else st499.noencseq1398page_b++;
+        } }
       { /*1209 outcome-sequence diagnostic, logging only*/
         if (m & 2u) {
             if (g567.diag1209_prev_outcome == 'b') st499.seq1209nwprevblit_a++;
