@@ -5840,8 +5840,8 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
     /*1124 alias removed, expression direct*/ if (ac4_metal_srvlensmask488alias1124_known(1)) st488.srvlensmask488alias1124_nocopy++; else st488.srvlensmask488alias1124_miss++;
     /*1125 alias removed, expression direct*/ if (ac4_metal_uavlensmask488alias1125_known(1)) st488.uavlensmask488alias1125_nocopy++; else st488.uavlensmask488alias1125_miss++;
     for (int slot = 0; slot < 15; slot++) {
-        Ac4MetalHandle h = c.srv[stage][slot];
-        if (h && 16 + slot < 31 && ((buf_mask >> 16) & (1u << slot))) {
+        /*1130 alias removed, expression direct*/ if (ac4_metal_lenshalias1130_known(1)) st488.lenshalias1130_nocopy++; else st488.lenshalias1130_miss++;
+        if (c.srv[stage][slot] && 16 + slot < 31 && ((buf_mask >> 16) & (1u << slot))) {
             /* phase369: cached SRV Res+owner (366), zero
              * finds on hit; fallback exact prior. */
             Res *ur, *uo; /* phase419 */
@@ -5850,7 +5850,7 @@ void fill_buf_lens(Ctx &c, int stage, bool with_uav, uint32_t lens[31],
                 lens[16 + slot] =
                     view_len_from_res(ur, uo, uo->buf);
             else { BufLen447 bl447 = /* phase447 */
-                    buf_len_raw447(h);
+                    buf_len_raw447(c.srv[stage][slot]);
                 if (bl447.b) lens[16 + slot] = bl447.len; }
         }
         if (with_uav && slot < 7 && ((buf_mask >> 24) & (1u << slot))) {
