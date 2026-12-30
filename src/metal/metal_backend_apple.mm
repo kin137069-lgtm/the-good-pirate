@@ -6834,29 +6834,29 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         /* Round14: renamed dynamic VB binds its latest ring
          * slice (offset added), same latest-contents rule as
          * CB phase71; backing otherwise, exact prior. */
-        const ResPtr &vr = c.vb[slot].res; /* phase410 */
-        if (ac4_metal_vb_res_nocopy(vr != nullptr)) {
+        /*1173 alias removed, expression direct*/ if (ac4_metal_vralias1173_known(1)) st503.vralias1173_nocopy++; else st503.vralias1173_miss++;
+        if (ac4_metal_vb_res_nocopy(c.vb[slot].res != nullptr)) {
             st503.vb_res_nocopy++;
             st503.res_cache_hits++;
         } else st503.vb_res_miss++;
         id<MTLBuffer> b = nil; NSUInteger boff = c.vb[slot].offset;
         NSUInteger guest_len = 0;
         NSUInteger blen454 = 0; /* phase454 length once */
-        if (vr && vr->ring_valid && vr->ring_buf) {
-            b = vr->ring_buf; boff += vr->ring_offset;
+        if (c.vb[slot].res && c.vb[slot].res->ring_valid && c.vb[slot].res->ring_buf) {
+            b = c.vb[slot].res->ring_buf; boff += c.vb[slot].res->ring_offset;
             blen454 = b.length;
             /* Phase125: cap at allocation/ring avail. */
             guest_len = (NSUInteger)ac4_metal_guest_len(
-                vr->bdesc.byte_width,
-                ac4_metal_ring_avail(blen454, vr->ring_offset));
-        } else if (ac4_metal_vb_use_cached_res(vr != nullptr,
-                       vr && vr->ring_valid)) {
+                c.vb[slot].res->bdesc.byte_width,
+                ac4_metal_ring_avail(blen454, c.vb[slot].res->ring_offset));
+        } else if (ac4_metal_vb_use_cached_res(c.vb[slot].res != nullptr,
+                       c.vb[slot].res && c.vb[slot].res->ring_valid)) {
             /* Phase363: owner Res cached at set; identical
              * buf/guest_len, zero hash finds. */
-            b = vr->buf; st503.vb_res_cache_hits++;
+            b = c.vb[slot].res->buf; st503.vb_res_cache_hits++;
             blen454 = b ? b.length : 0;
             guest_len = b ? (NSUInteger)ac4_metal_guest_len(
-                vr->bdesc.byte_width, blen454) : 0;
+                c.vb[slot].res->bdesc.byte_width, blen454) : 0;
         } else {
             Res *owner = nullptr; /* phase447 raw */
             b = buf_owner_raw(c.vb[slot].h, &owner);

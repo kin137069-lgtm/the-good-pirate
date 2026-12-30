@@ -4735,3 +4735,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1171 local: VB compare res alias removal, keep passes, NO IPA. VB plan compare loop re-aliased c.vb[s380].res into vr380 per slot; alias removed exact, res direct at plan res/ring-offset compare sites (slot unchanged in loop), VB binds/order identical. Counter vr380alias1171 census part2p14 70/70. Every pass kept.
 
 - Phase1172 local: VB gen-hit compile fix, keep passes, NO IPA. Phase1170 removed the vb_gen_hit definition but the VB compare-loop guard still used it, which would have broken the next Apple build; pure gen-hit expression direct exact at that guard (inputs unchanged), completing phase1170, VB binds/order identical. Counter vbgenhitfix1172 census part2p14 72/72. Every pass kept.
+
+- Phase1173 local: VB bind res alias removal, keep passes, NO IPA. VB bind loop re-aliased c.vb[slot].res into vr per slot; alias removed exact, res direct at ring/cached/owner verdict sites (slot unchanged in loop, c.vb unchanged), VB binds/order identical. Counter vralias1173 census part2p14 74/74. Every pass kept.
