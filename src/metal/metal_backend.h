@@ -5655,6 +5655,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t notexage1416afternw_a, notexage1416afternw_b;
                                                               /* notexage1416aftercap_a */
                                                               uint64_t notexage1416aftercap_a, notexage1416aftercap_b;
+                                                              /* nonblitage1417age0_a */
+                                                              uint64_t nonblitage1417age0_a, nonblitage1417age0_b;
+                                                              /* nonblitage1417age1_a */
+                                                              uint64_t nonblitage1417age1_a, nonblitage1417age1_b;
+                                                              /* nonblitage1417age2_a */
+                                                              uint64_t nonblitage1417age2_a, nonblitage1417age2_b;
+                                                              /* nonblitage1417age3p_a */
+                                                              uint64_t nonblitage1417age3p_a, nonblitage1417age3p_b;
+                                                              /* nonblitage1417afternw_a */
+                                                              uint64_t nonblitage1417afternw_a, nonblitage1417afternw_b;
+                                                              /* nonblitage1417aftercap_a */
+                                                              uint64_t nonblitage1417aftercap_a, nonblitage1417aftercap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -14130,6 +14142,8 @@ static inline int ac4_metal_census2p64split1414_class(int ev,int skip,int hold){
 static inline int ac4_metal_fmtage1415_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexage1416: Notex-agestate diagnostic logging class, logging only */
 static inline int ac4_metal_notexage1416_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* nonblitage1417: Nonblit-agestate diagnostic logging class, logging only */
+static inline int ac4_metal_nonblitage1417_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p57split1384: Census 2p57 split before 91 diagnostic logging class, logging only */
 static inline int ac4_metal_census2p57split1384_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
