@@ -3061,3 +3061,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Attachment sink: swap415 census re-aliased swtex991 into swtex982 per color slot/pass; alias removed exact, identical swap415/swap910 counts/order (~111 passes/worst CB); exact, identical descriptor/attachments/order, phase229 and swap910/911 untouched, every pass kept. Counter swtexalias1007 census part2p6 84/84. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25/1.26; zero/worse = undo exactly.
 
 - Phase1008 local: depth store sb undefined fix, keep passes, NO IPA. Depth store-DontCare branch used undefined sb left by phase1006 alias removal (next Apple build breaker); exact db914 restored, identical attach counters/order, phase229/swap910/911 untouched, every pass kept.
+
+- Phase1009 local: swap load alias removal, keep passes, NO IPA. Swap415 census re-aliased la993 into la923 per swap slot/pass; alias removed exact, identical swap415/swap910 counts/order, every pass kept.
