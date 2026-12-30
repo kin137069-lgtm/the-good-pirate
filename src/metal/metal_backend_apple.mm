@@ -4523,11 +4523,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                    psh229 ? psh229->fnv : 0);
       /*1022 dcstate963 alias removed, state word direct*/
       if (ac4_metal_dcstatealias1022_known(1)) st504.dcstatealias1022_nocopy++; else st504.dcstatealias1022_miss++;
-      uint64_t dcraster963 = ((uint64_t)c.raster << 32) |
-                   ((uint64_t)c.nvp << 8) | c.nsc; /*963 once*/
+      /*1023 dcraster963 alias removed, raster word direct*/
+      if (ac4_metal_dcrasteralias1023_known(1)) st504.dcrasteralias1023_nocopy++; else st504.dcrasteralias1023_miss++;
       if (ac4_metal_dcsigstate963_known((((uint64_t)c.blend << 32) | c.depth)!=0?1:0)) st504.dcsigstate963_nocopy++; else st504.dcsigstate963_miss++;
       dc_sig = ac4_metal_dc_sig_mix(dc_sig, ((uint64_t)c.blend << 32) | c.depth); /*963 1022*/
-      dc_sig = ac4_metal_dc_sig_mix(dc_sig, dcraster963); /*963*/
+      dc_sig = ac4_metal_dc_sig_mix(dc_sig, ((uint64_t)c.raster << 32) | ((uint64_t)c.nvp << 8) | c.nsc); /*963 1023*/
       auto *vp979 = c.vp[0]; auto *sc979 = c.sc[0]; /*979 bases once*/
       if (ac4_metal_dcvpsc979_known(vp979!=nullptr?1:0)) st504.dcvpsc979_nocopy++; else st504.dcvpsc979_miss++;
       for (int i = 0; i < 4; i++) {
