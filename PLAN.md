@@ -5151,3 +5151,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1381 local: Faulthold-prevframe diagnostic logging, NO IPA. Logging only inside faulthold presents: previous-frame passes/clears/loads zero, DontCare, commit-state and taint splits; no behaviour change, 910/911/229 guarded. Counters in census part2p57 66/66. Every pass kept.
 
 - Phase1382 local: Tornskip-prevframe diagnostic logging, NO IPA. Logging only inside tornskip presents: previous-frame passes/clears/loads zero, DontCare, commit-state and taint splits; no behaviour change, 910/911/229 guarded. Counters in census part2p57 78/78. Every pass kept.
+
+- Phase1383 local: Nowritehold-prevframe diagnostic logging, NO IPA. Logging only inside nowritehold presents: previous-frame passes/clears/loads zero, DontCare, commit-state and taint splits; no behaviour change, 910/911/229 guarded. Counters in census part2p57 90/90. Every pass kept.
