@@ -4567,7 +4567,7 @@ AC4Log(@"AC4CENSUS92 part=2p64/9 blitage1406age1Y/N=%llu/%llu blitage1406age2Y/N
                (unsigned long long)st.nodrawgapage1439prevnw_b,
                (unsigned long long)st.nodrawgapage1439prevcap_a,
                (unsigned long long)st.nodrawgapage1439prevcap_b);
-        AC4Log(@"AC4CENSUS92 part=2p72/9 nodrawgapage1439prevtaintPrevTaintY/N=%llu/%llu census2p70split1440nc%llu/%llu fmtgapage1441nwge3NwGe3Y/N=%llu/%llu fmtgapage1441capge3CapGe3Y/N=%llu/%llu fmtgapage1441agege3AgeGe3Y/N=%llu/%llu fmtgapage1441prevnwPrevNwY/N=%llu/%llu fmtgapage1441prevcapPrevCapY/N=%llu/%llu fmtgapage1441prevtaintPrevTaintY/N=%llu/%llu notexgapage1442nwge3NwGe3Y/N=%llu/%llu notexgapage1442capge3CapGe3Y/N=%llu/%llu notexgapage1442agege3AgeGe3Y/N=%llu/%llu notexgapage1442prevnwPrevNwY/N=%llu/%llu notexgapage1442prevcapPrevCapY/N=%llu/%llu notexgapage1442prevtaintPrevTaintY/N=%llu/%llu nonblitgapage1443nwge3NwGe3Y/N=%llu/%llu nonblitgapage1443capge3CapGe3Y/N=%llu/%llu nonblitgapage1443agege3AgeGe3Y/N=%llu/%llu nonblitgapage1443prevnwPrevNwY/N=%llu/%llu nonblitgapage1443prevcapPrevCapY/N=%llu/%llu nonblitgapage1443prevtaintPrevTaintY/N=%llu/%llu census2p71split1444nc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2p72/9 nodrawgapage1439prevtaintPrevTaintY/N=%llu/%llu census2p70split1440nc%llu/%llu fmtgapage1441nwge3NwGe3Y/N=%llu/%llu fmtgapage1441capge3CapGe3Y/N=%llu/%llu fmtgapage1441agege3AgeGe3Y/N=%llu/%llu fmtgapage1441prevnwPrevNwY/N=%llu/%llu fmtgapage1441prevcapPrevCapY/N=%llu/%llu fmtgapage1441prevtaintPrevTaintY/N=%llu/%llu notexgapage1442nwge3NwGe3Y/N=%llu/%llu notexgapage1442capge3CapGe3Y/N=%llu/%llu notexgapage1442agege3AgeGe3Y/N=%llu/%llu notexgapage1442prevnwPrevNwY/N=%llu/%llu notexgapage1442prevcapPrevCapY/N=%llu/%llu notexgapage1442prevtaintPrevTaintY/N=%llu/%llu nonblitgapage1443nwge3NwGe3Y/N=%llu/%llu nonblitgapage1443capge3CapGe3Y/N=%llu/%llu nonblitgapage1443agege3AgeGe3Y/N=%llu/%llu nonblitgapage1443prevnwPrevNwY/N=%llu/%llu nonblitgapage1443prevcapPrevCapY/N=%llu/%llu nonblitgapage1443prevtaintPrevTaintY/N=%llu/%llu census2p71split1444nc%llu/%llu blitprevmix1445ppgt1PpGt1Y/N=%llu/%llu blitprevmix1445pcgt1PcGt1Y/N=%llu/%llu blitprevmix1445plgt1PlGt1Y/N=%llu/%llu blitprevmix1445pdcPdcY/N=%llu/%llu blitprevmix1445pfcs2Pfcs2Y/N=%llu/%llu blitprevmix1445pfcs0Pfcs0Y/N=%llu/%llu",
                (unsigned long long)st.nodrawgapage1439prevtaint_a,
                (unsigned long long)st.nodrawgapage1439prevtaint_b,
                (unsigned long long)st.census2p70split1440_nocopy,
@@ -4609,4 +4609,16 @@ AC4Log(@"AC4CENSUS92 part=2p64/9 blitage1406age1Y/N=%llu/%llu blitage1406age2Y/N
                (unsigned long long)st.nonblitgapage1443prevtaint_a,
                (unsigned long long)st.nonblitgapage1443prevtaint_b,
                (unsigned long long)st.census2p71split1444_nocopy,
-               (unsigned long long)st.census2p71split1444_miss);
+               (unsigned long long)st.census2p71split1444_miss,
+               (unsigned long long)st.blitprevmix1445ppgt1_a,
+               (unsigned long long)st.blitprevmix1445ppgt1_b,
+               (unsigned long long)st.blitprevmix1445pcgt1_a,
+               (unsigned long long)st.blitprevmix1445pcgt1_b,
+               (unsigned long long)st.blitprevmix1445plgt1_a,
+               (unsigned long long)st.blitprevmix1445plgt1_b,
+               (unsigned long long)st.blitprevmix1445pdc_a,
+               (unsigned long long)st.blitprevmix1445pdc_b,
+               (unsigned long long)st.blitprevmix1445pfcs2_a,
+               (unsigned long long)st.blitprevmix1445pfcs2_b,
+               (unsigned long long)st.blitprevmix1445pfcs0_a,
+               (unsigned long long)st.blitprevmix1445pfcs0_b);
