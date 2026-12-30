@@ -4475,6 +4475,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t noencfault1294taint_a, noencfault1294taint_b;
                                                               /* noencfault1294cap_a */
                                                               uint64_t noencfault1294cap_a, noencfault1294cap_b;
+                                                              /* retryfault1295fn_a */
+                                                              uint64_t retryfault1295fn_a, retryfault1295fn_b;
+                                                              /* retryfault1295fnear_a */
+                                                              uint64_t retryfault1295fnear_a, retryfault1295fnear_b;
+                                                              /* retryfault1295fmid_a */
+                                                              uint64_t retryfault1295fmid_a, retryfault1295fmid_b;
+                                                              /* retryfault1295fold_a */
+                                                              uint64_t retryfault1295fold_a, retryfault1295fold_b;
+                                                              /* retryfault1295taint_a */
+                                                              uint64_t retryfault1295taint_a, retryfault1295taint_b;
+                                                              /* retryfault1295cap_a */
+                                                              uint64_t retryfault1295cap_a, retryfault1295cap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12658,6 +12670,8 @@ static inline int ac4_metal_nwholdfault1292_class(int ev,int skip,int hold){ if(
 static inline int ac4_metal_census2p36split1293_known(int v){ return v==0||v==1; }
 /* noencfault1294: Noenc-faultage composition diagnostic logging class, logging only */
 static inline int ac4_metal_noencfault1294_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* retryfault1295: Retry-faultage composition diagnostic logging class, logging only */
+static inline int ac4_metal_retryfault1295_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */

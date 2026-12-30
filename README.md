@@ -3631,3 +3631,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1293 local: Census part2p36 split before 91 diagnostic logging, keep passes, NO IPA. Census part2p36 split before 91: 90 split into part2p36 44/44 + part2p37 48/48, identical counters/order plus census2p36split1293 pair in part2p37, logging only; no behaviour change, 910/911/229 guarded. Counters in census part2p37 48/48. Every pass kept.
 
 - Phase1294 local: Noenc-faultage composition diagnostic logging, keep passes, NO IPA. Logging only inside noenc presents: fault-age none/near/mid/old plus taint/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p37 60/60. Every pass kept.
+
+- Phase1295 local: Retry-faultage diagnostic logging, keep passes, NO IPA. Logging only inside retry presents: fault-age none/near/mid/old plus taint/cap splits; no behaviour change, 910/911/229 guarded. Also restored the missing comma after census2p35split1288_miss in AC4Perf.m left by phase1294, a real Apple compile breaker, no counter/order change. Counters in census part2p37 72/72. Every pass kept.
