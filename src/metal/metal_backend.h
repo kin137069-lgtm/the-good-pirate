@@ -25025,6 +25025,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t retrybothsum1373414cap_a, retrybothsum1373414cap_b;
                                                               /* retrybothsum1373414pd_a */
                                                               uint64_t retrybothsum1373414pd_a, retrybothsum1373414pd_b;
+                                                              /* census2p526split3415_nocopy */
+                                                              uint64_t census2p526split3415_nocopy, census2p526split3415_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -37498,6 +37500,8 @@ static inline int ac4_metal_nwholdbothsum1373412_class(int ev,int skip,int hold)
 static inline int ac4_metal_noencbothsum1373413_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* retrybothsum1373414: Retry-bothsum137 diagnostic logging class, logging only */
 static inline int ac4_metal_retrybothsum1373414_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* census2p526split3415: Census 2p526 split before 91 diagnostic logging class, logging only */
+static inline int ac4_metal_census2p526split3415_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */
