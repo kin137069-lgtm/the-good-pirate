@@ -3115,3 +3115,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1034 local: stencil-clear alias removal, keep passes, NO IPA. Stencil block re-aliased hasclr936&&stencilflag953 into stclear957 per stencil pass; alias removed exact, expression direct, stencil clear/DontCare actions and order identical, phase229/356 guarded. Counter stclearalias1034 census part2p8 50/50. Every pass kept.
 
 - Phase1035 local: depth-clear alias removal, keep passes, NO IPA. Depth block re-aliased hasclr936&&depthflag952 into depthclear958 per depth pass; alias removed exact, expression direct, depth clear/DontCare actions and order identical, phase229/356 guarded. Counter depthclearalias1035 census part2p8 52/52. Every pass kept.
+
+- Phase1036 local: swap-identity alias removal, keep passes, NO IPA. Color loop re-aliased rtv935==swaph985 into isswap929 per slot/pass; alias removed exact, expression direct, swap415/swap910 counts and store eligibility/order identical. Counter isswapalias1036 census part2p8 54/54. Every pass kept.

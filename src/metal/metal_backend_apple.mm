@@ -4658,13 +4658,14 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             st504.attach_load_bytes += ab913; /*913*/ }
         MTLLoadAction la993 = attached_la[i]; /*993 once*/
         if (ac4_metal_attachla993_known(la993==MTLLoadActionLoad?1:0)) st504.attachla993_nocopy++; else st504.attachla993_miss++;
-        bool isswap929 = rtv935 == swaph985; /*985*/ /*935*/ /*929 once*/
-        if (ac4_metal_swap929_known(isswap929?1:0)) st504.swap929_nocopy++; else st504.swap929_miss++;
+        /*1036 isswap929 alias removed, rtv935==swaph985 direct*/
+        if (ac4_metal_isswapalias1036_known(1)) st504.isswapalias1036_nocopy++; else st504.isswapalias1036_miss++;
+        if (ac4_metal_swap929_known((rtv935 == swaph985)?1:0)) st504.swap929_nocopy++; else st504.swap929_miss++;
         { /*916 swap415 census folded, identical counts*/
           /*1007 swtex982 alias removed, swtex991 direct*/
           if (ac4_metal_swtexalias1007_known(1)) st504.swtexalias1007_nocopy++; else st504.swtexalias1007_miss++;
           if (ac4_metal_swaptex982_known(swtex991!=nil?1:0)) st504.swaptex982_nocopy++; else st504.swaptex982_miss++;
-          if (ac4_metal_swapfold916_is_swap(isswap929,
+          if (ac4_metal_swapfold916_is_swap(rtv935 == swaph985,
                   swtex991 && t == swtex991)) {
               if (ac4_metal_swapfold916_local_nocopy(1)) st504.swapfold916_nocopy++; else st504.swapfold916_miss++;
               g561.swap415_frame_passes++;
@@ -4686,7 +4687,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           bool csingle937 = tsc450 == 1; /*937 once*/
           if (ac4_metal_csingle937_known(csingle937?1:0)) st504.csingle937_nocopy++; else st504.csingle937_miss++;
           bool elig = !fallback938 && /*938*/
-              !isswap929 && csingle937; /*929 937*/
+              !(rtv935 == swaph985) && csingle937; /*929 937 1036*/
           bool loadla930 = la993 == MTLLoadActionLoad; /*930 993 once*/
           if (ac4_metal_loadla930_known(loadla930?1:0)) st504.loadla930_nocopy++; else st504.loadla930_miss++;
           if (ac4_metal_storela921_known(loadla930?1:0)) st504.storela921_nocopy++; else st504.storela921_miss++; /*921*/
