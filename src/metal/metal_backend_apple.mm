@@ -5055,9 +5055,7 @@ id<MTLBuffer> cb_latest(const CbBind &b, NSUInteger *off_out) {
     if (ac4_metal_cblatest_local_nocopy(b.res != nullptr))
         st492.cblatest_local_nocopy++;
     else st492.cblatest_local_miss++;
-    bool b_ring_valid492 = b.ring_valid;
-    id<MTLBuffer> b_ring492 = b.ring;
-    NSUInteger b_ring_off492 = b.ring_off;
+    /*1102 b_ring aliases removed, bind fields direct*/ if (ac4_metal_cbring492alias1102_known(1)) st492.cbring492alias1102_nocopy++; else st492.cbring492alias1102_miss++;
     const Res *r; /* phase446 raw miss */
     if (ac4_metal_cb_latest_cached(b.res != nullptr)) {
         st492.cb_latest_nocopy++;
@@ -5071,8 +5069,8 @@ id<MTLBuffer> cb_latest(const CbBind &b, NSUInteger *off_out) {
     }
     id<MTLBuffer> r_ring_buf492 = r ? r->ring_buf : nil;
     if (r && r->ring_valid && r_ring_buf492) {
-        if (!b_ring_valid492 || b_ring492 != r_ring_buf492 ||
-            b_ring_off492 != r->ring_offset) {
+        if (!b.ring_valid || b.ring != r_ring_buf492 ||
+            b.ring_off != r->ring_offset) {
             /* Round3: aggregate in verdict (cb_stale); 0.90
              * stderr x2.57M proved rate, lines now first 3. */
             if (++st492.cb_stale_resolves <= 3)
@@ -5084,8 +5082,8 @@ id<MTLBuffer> cb_latest(const CbBind &b, NSUInteger *off_out) {
         *off_out = r->ring_offset;
         return r_ring_buf492;
     }
-    *off_out = b_ring_valid492 ? b_ring_off492 : 0;
-    return b_ring_valid492 ? b_ring492 : buf_of(b.h);
+    *off_out = b.ring_valid ? b.ring_off : 0;
+    return b.ring_valid ? b.ring : buf_of(b.h);
 }
 /* Phase 72 cached encoder binds (see Global bc_*). */
 void bc_reset_if_needed() {

@@ -4592,3 +4592,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1100 local: tex-read gen alias removal, keep passes, NO IPA. Tex-read note re-aliased g575.store_track_gen into gen482 per call; alias removed exact, g575.store_track_gen direct (unchanged in the note path), cache verdict/order identical, phase229 guarded. Counter gen482alias1100 census part2p11 54/54. Every pass kept.
 
 - Phase1101 local: store-DontCare tex shape alias removal, keep passes, NO IPA. Store-DontCare attach re-aliased t.width/t.height/t.pixelFormat into t_w453/t_h453/t_fmt453 per pass; aliases removed exact, shape properties direct (t unchanged in attach), shape verdict/DontCare actions/order identical, phase229/356 guarded. Counter tshape453alias1101 census part2p11 56/56. Every pass kept.
+
+- Phase1102 local: CB-latest ring alias removal, keep passes, NO IPA. CB-latest re-aliased b.ring_valid/b.ring/b.ring_off into b_ring_valid492/b_ring492/b_ring_off492 per draw; aliases removed exact, bind fields direct (b unchanged in cb_latest), stale verdict/offset/order identical. Counter cbring492alias1102 census part2p11 58/58. Every pass kept.
