@@ -5089,3 +5089,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1350 local: Fmtmismatch-errstate composition diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: cb-errors, seg-discards, torn-skips, taint, cap and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p50 56/56. Every pass kept.
 
 - Phase1351 local: Notex-errstate composition diagnostic logging, NO IPA. Logging only inside notex presents: cb-errors, seg-discards, torn-skips, taint, cap and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p50 68/68. Every pass kept.
+
+- Phase1352 local: Nonblit-errstate composition diagnostic logging, NO IPA. Logging only inside all non-blit presents, completing errstate coverage for every present outcome: cb-errors, seg-discards, torn-skips, taint, cap and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p50 80/80. Every pass kept.
