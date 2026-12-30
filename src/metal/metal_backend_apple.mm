@@ -4578,6 +4578,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_rtres981_known(rth981!=nullptr?1:0)) st504.rtres981_nocopy++; else st504.rtres981_miss++;
     auto *ertv977 = eff.rtv; /*977 base once*/
     if (ac4_metal_effrtv977_known(ertv977!=nullptr?1:0)) st504.effrtv977_nocopy++; else st504.effrtv977_miss++;
+    Ac4MetalHandle swaph985 = g561.swapchain_h; /*985 once*/
+    if (ac4_metal_swaph985_known(swaph985!=0?1:0)) st504.swaph985_nocopy++; else st504.swaph985_miss++;
     for (uint32_t i = 0; i < rtvlim945; i++) { /*933 945*/
         id<MTLTexture> t = etex972[i]; if (!t) continue; /*364 972*/
         Ac4MetalHandle rtv935 = ertv977[i]; /*935 977 once*/
@@ -4638,7 +4640,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (ac4_metal_attachla919_known(1)) st504.attachla919_nocopy++; else st504.attachla919_miss++; any_load = true;
             load_bytes += ab913; /* round13 913 */
             st504.attach_load_bytes += ab913; /*913*/ }
-        bool isswap929 = rtv935 == g561.swapchain_h; /*935*/ /*929 once*/
+        bool isswap929 = rtv935 == swaph985; /*985*/ /*935*/ /*929 once*/
         if (ac4_metal_swap929_known(isswap929?1:0)) st504.swap929_nocopy++; else st504.swap929_miss++;
         { /*916 swap415 census folded, identical counts*/
           id<MTLTexture> swtex982 = g561.swap_tex_cached; /*982 once*/
