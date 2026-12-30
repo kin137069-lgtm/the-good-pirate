@@ -4153,3 +4153,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1553 local: Noenc-bothmany diagnostic logging, NO IPA. Logging only inside noenc presents: current+previous swap passes>1, clears>1, loads>1, DontCare passes>1, cap-expiry and present-dirty splits, naming stale-swap presents by two-frame multi-write state; no behaviour change, 910/911/229 guarded. Counters in census part2p97 72/72. Every pass kept.
 
 - Phase1554 local: Retry-bothmany diagnostic logging, NO IPA. Logging only inside retry presents: current+previous swap passes>1, clears>1, loads>1, DontCare passes>1, cap-expiry and present-dirty splits, naming stale-swap presents by two-frame multi-write state; no behaviour change, 910/911/229 guarded. Counters in census part2p97 84/84. Every pass kept.
+
+- Phase1555 local: Census 2p97 split before 91 diagnostic logging, NO IPA. Logging only census part2p97 split: 84 split into part2p97 42/42 + part2p98 44/44, identical counters/order plus census2p97split1555 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p97 42/42 + part2p98 44/44. Every pass kept.
