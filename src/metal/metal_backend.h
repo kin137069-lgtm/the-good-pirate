@@ -4891,6 +4891,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t fmtpd1337dc_a, fmtpd1337dc_b;
                                                               /* fmtpd1337lastdc_a */
                                                               uint64_t fmtpd1337lastdc_a, fmtpd1337lastdc_b;
+                                                              /* notexpd1338pd_a */
+                                                              uint64_t notexpd1338pd_a, notexpd1338pd_b;
+                                                              /* notexpd1338pass0_a */
+                                                              uint64_t notexpd1338pass0_a, notexpd1338pass0_b;
+                                                              /* notexpd1338clear0_a */
+                                                              uint64_t notexpd1338clear0_a, notexpd1338clear0_b;
+                                                              /* notexpd1338load0_a */
+                                                              uint64_t notexpd1338load0_a, notexpd1338load0_b;
+                                                              /* notexpd1338dc_a */
+                                                              uint64_t notexpd1338dc_a, notexpd1338dc_b;
+                                                              /* notexpd1338lastdc_a */
+                                                              uint64_t notexpd1338lastdc_a, notexpd1338lastdc_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -13160,6 +13172,8 @@ static inline int ac4_metal_nodrawpd1335_class(int ev,int skip,int hold){ if(!ev
 static inline int ac4_metal_census2p46split1336_known(int v){ return v==0||v==1; }
 /* fmtpd1337: Fmtmismatch-pdclear composition diagnostic logging class, logging only */
 static inline int ac4_metal_fmtpd1337_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* notexpd1338: Notex-pdclear composition diagnostic logging class, logging only */
+static inline int ac4_metal_notexpd1338_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */
