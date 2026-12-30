@@ -5055,6 +5055,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t blitq1354dskip_a, blitq1354dskip_b;
                                                               /* blitq1354fmtmis_a */
                                                               uint64_t blitq1354fmtmis_a, blitq1354fmtmis_b;
+                                                              /* fholdq1355pci_a */
+                                                              uint64_t fholdq1355pci_a, fholdq1355pci_b;
+                                                              /* fholdq1355pcifull_a */
+                                                              uint64_t fholdq1355pcifull_a, fholdq1355pcifull_b;
+                                                              /* fholdq1355poison_a */
+                                                              uint64_t fholdq1355poison_a, fholdq1355poison_b;
+                                                              /* fholdq1355pcberr_a */
+                                                              uint64_t fholdq1355pcberr_a, fholdq1355pcberr_b;
+                                                              /* fholdq1355dskip_a */
+                                                              uint64_t fholdq1355dskip_a, fholdq1355dskip_b;
+                                                              /* fholdq1355fmtmis_a */
+                                                              uint64_t fholdq1355fmtmis_a, fholdq1355fmtmis_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -13408,6 +13420,8 @@ static inline int ac4_metal_nonbliterr1352_class(int ev,int skip,int hold){ if(!
 static inline int ac4_metal_census2p50split1353_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blitq1354: Blit-qstate composition diagnostic logging class, logging only */
 static inline int ac4_metal_blitq1354_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* fholdq1355: Faulthold-qstate composition diagnostic logging class, logging only */
+static inline int ac4_metal_fholdq1355_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */
