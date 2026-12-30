@@ -4790,10 +4790,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cld_end988 = cld539.end(); /*988 end once*/
             if (ac4_metal_cldend988_known(1)) st504.cldend988_nocopy++; else st504.cldend988_miss++;
             auto cl448 = ac4_metal_clear_find_maybe(cld539.empty() ? 1 : 0) ? cld539.find(dsv_key448) : cld_end988; /*700 988 992*/
-            bool hasclr936 = cl448 != cld_end988; /*936 988 once*/
-            if (ac4_metal_hasclr936_known(hasclr936?1:0)) st504.hasclr936_nocopy++; else st504.hasclr936_miss++;
-            uint32_t cflags931 = hasclr936 ? (uint32_t)cl448->second[2] : 0; /*931 936*/
-            if (ac4_metal_clrflags931_known(hasclr936?1:0)) st504.clrflags931_nocopy++; else st504.clrflags931_miss++;
+            /*1069 (cl448 != cld_end988) alias removed, cl448!=cld_end988 direct*/
+            if (ac4_metal_hasclralias1069_known(1)) st504.hasclralias1069_nocopy++; else st504.hasclralias1069_miss++;
+            if (ac4_metal_hasclr936_known((cl448 != cld_end988)?1:0)) st504.hasclr936_nocopy++; else st504.hasclr936_miss++;
+            uint32_t cflags931 = (cl448 != cld_end988) ? (uint32_t)cl448->second[2] : 0; /*931 936*/
+            if (ac4_metal_clrflags931_known((cl448 != cld_end988)?1:0)) st504.clrflags931_nocopy++; else st504.clrflags931_miss++;
             /*1066 ((cflags931 & 2) != 0) alias removed, (cflags931&2)!=0 direct*/
             if (ac4_metal_stencilflagalias1066_known(1)) st504.stencilflagalias1066_nocopy++; else st504.stencilflagalias1066_miss++;
             if (ac4_metal_stencilflag953_known(((cflags931 & 2) != 0)?1:0)) st504.stencilflag953_nocopy++; else st504.stencilflag953_miss++;
@@ -4812,11 +4813,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                         st504.clear_key_nocopy++;
                     else st504.clear_key_miss++;
                 }
-                /*1034 stclear957 alias removed, hasclr936&&((cflags931 & 2) != 0) direct*/
+                /*1034 stclear957 alias removed, (cl448 != cld_end988)&&((cflags931 & 2) != 0) direct*/
                 if (ac4_metal_stclearalias1034_known(1)) st504.stclearalias1034_nocopy++; else st504.stclearalias1034_miss++;
-                if (ac4_metal_stclear957_known((hasclr936 && ((cflags931 & 2) != 0))?1:0)) st504.stclear957_nocopy++; else st504.stclear957_miss++;
-                if (hasclr936 && ((cflags931 & 2) != 0)) psu539 = true;
-                if (!(hasclr936 && ((cflags931 & 2) != 0)) && (tsc450 == 1) && /*932 957 1034*/
+                if (ac4_metal_stclear957_known(((cl448 != cld_end988) && ((cflags931 & 2) != 0))?1:0)) st504.stclear957_nocopy++; else st504.stclear957_miss++;
+                if ((cl448 != cld_end988) && ((cflags931 & 2) != 0)) psu539 = true;
+                if (!((cl448 != cld_end988) && ((cflags931 & 2) != 0)) && (tsc450 == 1) && /*932 957 1034*/
                     dc_stencil448) { /* phase448 */
                     sa456.loadAction =
                         MTLLoadActionDontCare;
@@ -4849,11 +4850,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             /*1067 ((cflags931 & 1) != 0) alias removed, (cflags931&1)!=0 direct*/
             if (ac4_metal_depthflagalias1067_known(1)) st504.depthflagalias1067_nocopy++; else st504.depthflagalias1067_miss++;
             if (ac4_metal_depthflag952_known(((cflags931 & 1) != 0)?1:0)) st504.depthflag952_nocopy++; else st504.depthflag952_miss++;
-            /*1035 depthclear958 alias removed, hasclr936&&((cflags931 & 1) != 0) direct*/
+            /*1035 depthclear958 alias removed, (cl448 != cld_end988)&&((cflags931 & 1) != 0) direct*/
             if (ac4_metal_depthclearalias1035_known(1)) st504.depthclearalias1035_nocopy++; else st504.depthclearalias1035_miss++;
-            if (ac4_metal_depthclear958_known((hasclr936 && ((cflags931 & 1) != 0))?1:0)) st504.depthclear958_nocopy++; else st504.depthclear958_miss++;
-            if (hasclr936 && ((cflags931 & 1) != 0)) g561.pass_depth_used = true;
-            if (!(hasclr936 && ((cflags931 & 1) != 0)) && (tsc450 == 1) && /*932 958 1035*/
+            if (ac4_metal_depthclear958_known(((cl448 != cld_end988) && ((cflags931 & 1) != 0))?1:0)) st504.depthclear958_nocopy++; else st504.depthclear958_miss++;
+            if ((cl448 != cld_end988) && ((cflags931 & 1) != 0)) g561.pass_depth_used = true;
+            if (!((cl448 != cld_end988) && ((cflags931 & 1) != 0)) && (tsc450 == 1) && /*932 958 1035*/
                 dc_depth448) { /* phase448 */
                 pddc539 = depthdc997 = true; /*997*/
                 if (ac4_metal_dbsalias1006_known(1)) st504.dbsalias1006_nocopy++; else st504.dbsalias1006_miss++; /*1006 sb alias removed*/
@@ -4867,7 +4868,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 st504.attach_store_bytes -=
                     std::min(st504.attach_store_bytes, db914); /*1006*/
             }
-            if (hasclr936) { /*936*/
+            if ((cl448 != cld_end988)) { /*936*/
                 auto &dcl983 = cl448->second; /*1005*/ /*983 base once*/
                 if (ac4_metal_dclrarr983_known(1)) st504.dclrarr983_nocopy++; else st504.dclrarr983_miss++;
                 /* Round2: respect D3D11_CLEAR_DEPTH=1/STENCIL=2;
