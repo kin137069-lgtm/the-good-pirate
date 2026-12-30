@@ -3395,3 +3395,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1173 local: VB bind res alias removal, keep passes, NO IPA. VB bind loop re-aliased c.vb[slot].res into vr per slot; alias removed exact, res direct at ring/cached/owner verdict sites (slot unchanged in loop, c.vb unchanged), VB binds/order identical. Counter vralias1173 census part2p14 74/74. Every pass kept.
 
 - Phase1174 local: Pipeline VS alias removal, keep passes, NO IPA. Pipeline-for-ctx re-aliased vs_in into vs per draw; alias removed exact, vs_in direct at plan/fn/key/render sites (vs_in unchanged in function), pipeline/order identical. Counter vsalias1174 census part2p14 76/76. Every pass kept.
+
+- Phase1175 local: Pipeline PS alias removal, keep passes, NO IPA. Pipeline-for-ctx re-aliased ps_in into ps per draw; alias removed exact, ps_in direct at plan/fn/key/render sites (ps_in unchanged in function), pipeline/order identical. Counter psalias1175 census part2p14 78/78. Every pass kept.

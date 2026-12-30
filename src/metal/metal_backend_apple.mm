@@ -6898,20 +6898,20 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         st505.pipectx_local_nocopy++;
     else st505.pipectx_local_miss++;
     /*1174 alias removed, expression direct*/ if (ac4_metal_vsalias1174_known(1)) st505.vsalias1174_nocopy++; else st505.vsalias1174_miss++;
-    const ResPtr &ps = ps_in;
+    /*1175 alias removed, expression direct*/ if (ac4_metal_psalias1175_known(1)) st505.psalias1175_nocopy++; else st505.psalias1175_miss++;
     /* phase384: last-PSO plan (see header). Identical
      * pipeline inputs as the last filled draw return the
      * identical PSO; any change misses exact prior. */
     { bool pso_same = psv533 && pspso533 &&
           psuid533 == c.ctx_uid &&
           g556.pso_plan_vs == (const void*)vs_in.get() &&
-          g556.pso_plan_ps == (const void*)ps.get() &&
+          g556.pso_plan_ps == (const void*)ps_in.get() &&
           vs_in && vs_in->fn && vs_in->meta_restored_once &&
           g556.pso_plan_vs_fn ==
               (const void*)(__bridge void*)vs_in->fn &&
-          (!ps || (ps->fn && ps->meta_restored_once)) &&
-          g556.pso_plan_ps_fn == (ps
-              ? (const void*)(__bridge void*)ps->fn : nullptr) &&
+          (!ps_in || (ps_in->fn && ps_in->meta_restored_once)) &&
+          g556.pso_plan_ps_fn == (ps_in
+              ? (const void*)(__bridge void*)ps_in->fn : nullptr) &&
           g556.pso_plan_layout_h == c.layout &&
           g556.pso_plan_blend_h == c.blend &&
           g556.pso_plan_layout_res_h == c.layout_res_h &&
@@ -6963,16 +6963,16 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
             -> id<MTLRenderPipelineState> {
         /* phase384 fill: only a repeatable exact state. */
         if (p && vs_in && vs_in->fn && vs_in->meta_restored_once &&
-            (!ps || (ps->fn && ps->meta_restored_once)) &&
+            (!ps_in || (ps_in->fn && ps_in->meta_restored_once)) &&
             (!c.layout_res || c.eff_valid)) {
             pspso533 = p;
             psuid533 = c.ctx_uid;
             g556.pso_plan_vs = (const void*)vs_in.get();
-            g556.pso_plan_ps = (const void*)ps.get();
+            g556.pso_plan_ps = (const void*)ps_in.get();
             g556.pso_plan_vs_fn =
                 (const void*)(__bridge void*)vs_in->fn;
-            g556.pso_plan_ps_fn = ps
-                ? (const void*)(__bridge void*)ps->fn : nullptr;
+            g556.pso_plan_ps_fn = ps_in
+                ? (const void*)(__bridge void*)ps_in->fn : nullptr;
             g556.pso_plan_layout_h = c.layout;
             g556.pso_plan_blend_h = c.blend;
             g556.pso_plan_layout_res_h = c.layout_res_h;
@@ -7007,9 +7007,9 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         return p;
     };
     if (!vs_in || !ensure_shader_fn(vs_in)) return nil;
-    if (ps) ensure_shader_fn(ps);
+    if (ps_in) ensure_shader_fn(ps_in);
     Ac4PipelineKey key{};
-    key.vs_fnv = vs_in->fnv; key.ps_fnv = ps ? ps->fnv : 0;
+    key.vs_fnv = vs_in->fnv; key.ps_fnv = ps_in ? ps_in->fnv : 0;
     /* phase406: layout Res no-copy (see header);
      * miss exact prior cached_res held in a local. */
     const ResPtr *layout_p; /* phase446 slot */
@@ -7103,7 +7103,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         st505.stride_lt_need += c.eff_census[2];
         key.state_fnv = c.eff_state_fnv;
         return pso_finish(render_pipeline(key, vs_in->fn,
-                               ps ? ps->fn : nil,
+                               ps_in ? ps_in->fn : nil,
                                blend ? &blend->blend : nullptr,
                                sample_count, &vl));
     }
@@ -7123,7 +7123,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         }
         words_hash = blend->blend_words_hash;
     }
-    /* Phase 74 key dedup (proven 0.72: same vs_in/ps created 4x in
+    /* Phase 74 key dedup (proven 0.72: same vs_in/ps_in created 4x in
      * one frame, pipes 151->382): depth/raster state are separate
      * encoder state, NOT part of the pipeline descriptor, so
      * hashing them minted duplicate pipelines. Likewise only
@@ -7175,7 +7175,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     }
     key.state_fnv = words_hash;
     return pso_finish(render_pipeline(key, vs_in->fn,
-                           ps ? ps->fn : nil,
+                           ps_in ? ps_in->fn : nil,
                            blend ? &blend->blend : nullptr, sample_count,
                            layout ? &vl : nullptr));
 }
