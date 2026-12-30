@@ -8093,3 +8093,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase2851 local: Census 2p396 split before 91 diagnostic logging, NO IPA. Logging only census split 2p396 80 into 2p396 40/40 + 2p397 42/42, identical counters/order plus census2p396split2851 pair; no behaviour change, 910/911/229 guarded. Counters in census 2p396 40/40 + 2p397 42/42. Every pass kept.
 
 - Phase2852 local: Tornskip-bothsum94 diagnostic logging, NO IPA. Logging only inside tornskip presents: current+previous swap passes/clears/loads/DontCare sum==94, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum94 state; no behaviour change, 910/911/229 guarded. Counters in census 2p397 54/54. Every pass kept.
+
+- Phase2853 local: Nowritehold-bothsum94 diagnostic logging, NO IPA. Logging only inside nowritehold presents: current+previous swap passes/clears/loads/DontCare sum==94, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum94 state; no behaviour change, 910/911/229 guarded. Counters in census 2p397 66/66. Every pass kept.
