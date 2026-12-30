@@ -6430,7 +6430,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
      * loops exact-state (see header); any input change
      * (incl. ring slice) is the exact prior bind. */
     { const ResPtr *cb_shs[2] = {&vsh_in, &psh_in};
-      int cb_stages[2] = {AC4_STAGE_VS, AC4_STAGE_PS};
+      /*1157 alias removed, expression direct*/ if (ac4_metal_cbstagesalias1157_known(1)) st503.cbstagesalias1157_nocopy++; else st503.cbstagesalias1157_miss++;
       /* phase416: generation shortcut (see header);
        * mismatch runs the exact prior compare below. */
       uint32_t cb_masks[2];
@@ -6465,7 +6465,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
               ? (sh->slot_buf_mask & 0x3fffu) : 0x3fffu;
           while (m) { int slot = __builtin_ctz(m);
               m &= m - 1;
-              const CbBind &b = c.cb[cb_stages[si]][slot];
+              const CbBind &b = c.cb[si ? AC4_STAGE_PS : AC4_STAGE_VS][slot];
               if (b.h && !b.res) cb_eligible = false;
               if (!cb_same) continue;
               const ResPtr &r = b.res;
@@ -6527,7 +6527,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                   while (m) { int slot = __builtin_ctz(m);
                       m &= m - 1;
                       const CbBind &b =
-                          c.cb[cb_stages[si]][slot];
+                          c.cb[si ? AC4_STAGE_PS : AC4_STAGE_VS][slot];
                       const ResPtr &r = b.res;
                       g552.cb_plan_h[si][slot] = b.h;
                       g552.cb_plan_res[si][slot] =

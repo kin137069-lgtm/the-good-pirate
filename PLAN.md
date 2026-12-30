@@ -4702,3 +4702,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1155 local: Raster-parsed alias removal, keep passes, NO IPA. Apply-render-state re-copied raster-parsed into rp per draw; alias removed exact, conditional parsed expression direct at depth-clip/cull/winding/fill/depth-bias/scissor verdicts (raster Res unchanged in block), raster/scissor binds/order identical. Counter rpalias1155 census part2p13 80/80. Every pass kept.
 
 - Phase1156 local: Bind-plan stages alias removal, keep passes, NO IPA. Bind-plan hash re-aliased stage array into stages per draw; alias removed exact, conditional stage direct in hash loop (si unchanged), hash/bind-plan verdicts/order identical. Counter stagesalias1156 census part2p13 82/82. Every pass kept.
+
+- Phase1157 local: CB stages alias removal, keep passes, NO IPA. CB bind re-aliased stage array into cb_stages per draw; alias removed exact, conditional stage direct at CB row sites (si unchanged), CB binds/order identical. Counter cbstagesalias1157 census part2p13 84/84. Every pass kept.
