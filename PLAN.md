@@ -5855,3 +5855,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1732 local: Census 2p138 split before 91 diagnostic logging, NO IPA. Logging only census split part2p138 80 into part2p138 40/40 + part2p139 42/42, identical counters/order plus census2p138split1732 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p138 40/40 + part2p139 42/42. Every pass kept.
 
 - Phase1733 local: Tornskip-bothsum8 diagnostic logging, NO IPA. Logging only inside tornskip presents: current+previous swap passes/clears/loads/DontCare sum==8, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum8 state; no behaviour change, 910/911/229 guarded. Counters in census part2p139 54/54. Every pass kept.
+
+- Phase1734 local: AC4Perf census part3 suffix restore, NO IPA. Proven defect: AC4Perf.m truncated at census part2p tail losing part3 through @end; exact suffix restored from 1.28 branch commit c619ef5f after current part2p139 tail, no counter/behaviour change, 910/911/229 guarded. Census audit exact, parts 3-9 present, ends @end. Every pass kept.
