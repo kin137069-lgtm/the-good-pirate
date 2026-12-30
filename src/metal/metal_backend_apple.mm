@@ -7437,11 +7437,10 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
         if (ac4_metal_miss_raw_nocopy(depth != nullptr))
             st482.miss_raw_nocopy++; else st482.miss_raw_miss++;
     }
-    uint32_t den = 1, dwr = 1; /* D3D11 defaults */
-    if (depth && depth->words.size() > 1) {
-        den = depth->words[0]; dwr = depth->words[1];
-    }
-    sv_depth = ac4_metal_depth_class(den, dwr);
+    /*1198 alias removed, expression direct*/ if (ac4_metal_dendwralias1198_known(1)) st482.dendwralias1198_nocopy++; else st482.dendwralias1198_miss++;
+    sv_depth = ac4_metal_depth_class(
+        (depth && depth->words.size() > 1) ? depth->words[0] : 1,
+        (depth && depth->words.size() > 1) ? depth->words[1] : 1);
     const Res *blend; /* phase396 no-copy, see above */
     if (ac4_metal_scene_state_cached(c.blend_res_h,
                                      c.blend)) {

@@ -7125,5 +7125,9 @@ int main(void){
  assert(ac4_metal_pixalias1197_known(1)==1);
  assert(ac4_metal_pixalias1197_known(2)==0);
  assert(ac4_metal_pixalias1197_known(-1)==0);
+ assert(ac4_metal_dendwralias1198_known(0)==1);
+ assert(ac4_metal_dendwralias1198_known(1)==1);
+ assert(ac4_metal_dendwralias1198_known(2)==0);
+ assert(ac4_metal_dendwralias1198_known(-1)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

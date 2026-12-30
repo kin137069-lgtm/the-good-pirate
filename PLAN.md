@@ -4785,3 +4785,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1196 local: Scene PS fnv alias removal, keep passes, NO IPA. note_scene_draw re-aliased PS fnv into pfnv482 per draw; alias removed exact, conditional expression direct at census-cache sites (p482 unchanged), census/order identical. Counter pfnvalias1196 census part2p15 74/74. Every pass kept.
 
 - Phase1197 local: Quad pixels alias removal, keep passes, NO IPA. note_scene_draw re-aliased quad tex width*height into pix per quad draw; alias removed exact, product direct at quad/PS-pixel sites (qt unchanged), census/order identical. Counter pixalias1197 census part2p15 76/76. Every pass kept.
+
+- Phase1198 local: Depth words alias removal, keep passes, NO IPA. note_scene_draw re-aliased depth words/defaults into den/dwr per draw; aliases removed exact, conditional expressions direct at depth-class site (depth unchanged), census/order identical. Counter dendwralias1198 census part2p15 78/78. Every pass kept.
