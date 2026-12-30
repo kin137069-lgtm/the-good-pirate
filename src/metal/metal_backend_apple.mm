@@ -4808,14 +4808,16 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         }
     }
     if (!any) return nil;
+    bool hascolor939 = ncolor != 0; /*939 once*/
+    if (ac4_metal_hascolor939_known(hascolor939?1:0)) st504.hascolor939_nocopy++; else st504.hascolor939_miss++;
     @try { renc539 = [cb renderCommandEncoderWithDescriptor:pd]; } @catch(NSException*e){ fprintf(stderr,"[metal] render encoder exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
     st504.render_passes++; g561.seg_passes++; /* phase86/0.97 */
     if (any_load) st504.load_action_passes++; /* round4 */
     if (ncolor > 1) st504.mrt_passes++;
-    if (!ncolor) st504.ds_only_passes++;
+    if (!hascolor939) st504.ds_only_passes++; /*939*/
     /* Round13 pass census (counters only). */
-    if (ncolor && has_ds) st504.pass_color_ds++;
-    else if (ncolor) st504.pass_color_nods++;
+    if (hascolor939 && has_ds) st504.pass_color_ds++; /*939*/
+    else if (hascolor939) st504.pass_color_nods++; /*939*/
     if (fallback938) st504.pass_fallback++; /*938*/
     if (asc > 1) st504.pass_msaa++;
     switch (ac4_metal_rt_size_bucket((uint32_t)aw, (uint32_t)ah)) {
@@ -4832,9 +4834,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     g561.pass_indices = 0; g561.pass_max_verts = 0; g561.pass_max_inst = 0;
     g561.pass_first_seen = false; g561.pass_first_verts = 0;
     g561.pass_first_vp_full = false; g561.pass_first_sc_full = false;
-    g561.pass_ds_atlas = !ncolor && has_ds &&
+    g561.pass_ds_atlas = !hascolor939 && has_ds && /*939*/
         ac4_metal_is_ds_atlas((uint32_t)aw, (uint32_t)ah);
-    if (!ncolor && has_ds) {
+    if (!hascolor939 && has_ds) { /*939*/
         if (g561.pass_ds_atlas) st504.ds_only_atlas++;
         else st504.ds_only_small++;
     }
