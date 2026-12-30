@@ -6270,10 +6270,10 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
              * Empty intersection is skipped in impl_draw
              * before encode; here it never rebinds stale
              * as a fallback if reached). */
-            const EffRT &eff = eff_in; /* round3 */
+            /*1152 alias removed, expression direct*/ if (ac4_metal_effalias1152_known(1)) st503.effalias1152_nocopy++; else st503.effalias1152_miss++;
             /*1151 alias removed, expression direct*/ if (ac4_metal_rt0alias1151_known(1)) st503.rt0alias1151_nocopy++; else st503.rt0alias1151_miss++;
             uint32_t xywh[4];
-            if (eff_first_tex(eff) && ac4_metal_scissor_clip(
+            if (eff_first_tex(eff_in) && ac4_metal_scissor_clip(
                     c.sc[0][0], c.sc[0][1], c.sc[0][2], c.sc[0][3],
                     (uint32_t)(fx_att ? fx_att.width : 0), (uint32_t)(fx_att ? fx_att.height : 0), xywh)) {
                 if (xywh[0] || xywh[1] ||
