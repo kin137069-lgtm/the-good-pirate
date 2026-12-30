@@ -4851,3 +4851,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1902 local: Census 2p177 split before 91 diagnostic logging, NO IPA. Logging only census split part2p177 80 into part2p177 40/40 + part2p178 42/42, identical counters/order plus census2p177split1902 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p177 40/40 + part2p178 42/42. Every pass kept.
 
 - Phase1903 local: Tornskip-bothsum21 diagnostic logging, NO IPA. Logging only inside tornskip presents: current+previous swap passes/clears/loads/DontCare sum==21, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum21 state; no behaviour change, 910/911/229 guarded. Counters in census part2p178 54/54. Every pass kept.
+
+- Phase1904 local: Nowritehold-bothsum21 diagnostic logging, NO IPA. Logging only inside nowritehold presents: current+previous swap passes/clears/loads/DontCare sum==21, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum21 state; no behaviour change, 910/911/229 guarded. Counters in census part2p178 66/66. Every pass kept.
