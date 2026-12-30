@@ -4622,7 +4622,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         if (ac4_metal_fmt450alias1083_known(1)) st504.fmt450alias1083_nocopy++; else st504.fmt450alias1083_miss++;
         /*1094 color tw450/th450 aliases removed, t.width/t.height direct*/
         if (ac4_metal_ctwthalias1094_known(1)) st504.ctwthalias1094_nocopy++; else st504.ctwthalias1094_miss++;
-        /*1095 color tsc450 alias removed, t.sampleCount direct*/
+        /*1095 color ((t != nil) ? t.sampleCount : 0) alias removed, t.sampleCount direct*/
         if (ac4_metal_ctscalias1095_known(1)) st504.ctscalias1095_nocopy++; else st504.ctscalias1095_miss++;
         /*1087 color bpp450 alias removed, bpp expression direct*/
         if (ac4_metal_cbpp450alias1087_known(1)) st504.cbpp450alias1087_nocopy++; else st504.cbpp450alias1087_miss++;
@@ -4747,7 +4747,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         if (ac4_metal_dfmt450alias1086_known(1)) st504.dfmt450alias1086_nocopy++; else st504.dfmt450alias1086_miss++;
         /*1097 depth tw450/th450 aliases removed, conditional size direct*/
         if (ac4_metal_dtwthalias1097_known(1)) st504.dtwthalias1097_nocopy++; else st504.dtwthalias1097_miss++;
-        NSUInteger tsc450 = (t != nil) ? t.sampleCount : 0;
+        /*1098 depth tsc450 alias removed, conditional sampleCount direct*/
+        if (ac4_metal_dtscalias1098_known(1)) st504.dtscalias1098_nocopy++; else st504.dtscalias1098_miss++;
         /*1089 depth bpp450 alias removed, bpp expression direct*/
         if (ac4_metal_dbpp450alias1089_known(1)) st504.dbpp450alias1089_nocopy++; else st504.dbpp450alias1089_miss++;
         if (ac4_metal_dattachlocal1000_known((t != nil)?1:0)) st504.dattachlocal1000_nocopy++; else st504.dattachlocal1000_miss++; /*1000 1018*/
@@ -4756,10 +4757,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         else st504.attach_local_miss++;
         if (ac4_metal_dtexguard1003_known((t != nil)?1:0)) st504.dtexguard1003_nocopy++; else st504.dtexguard1003_miss++;
         if ((t != nil) && !is_depth_fmt((uint32_t)t.pixelFormat)) { logf_throttled("dsv non-depth skipped",eff.dsv,(uint32_t)t.pixelFormat) /*940*/; t=nil;  }
-        if ((t != nil) && (aw != 0) && (((t != nil) ? t.width : 0)!=aw||((t != nil) ? t.height : 0)!=ah||tsc450!=asc)) /*994*/ { logf_throttled("dsv size/sample mismatch skipped",eff.dsv) /*940*/; t=nil;  }
+        if ((t != nil) && (aw != 0) && (((t != nil) ? t.width : 0)!=aw||((t != nil) ? t.height : 0)!=ah||((t != nil) ? t.sampleCount : 0)!=asc)) /*994*/ { logf_throttled("dsv size/sample mismatch skipped",eff.dsv) /*940*/; t=nil;  }
         if ((t != nil)) { /*1003*/
             has_ds = true; /* round13 */
-            if (!(aw != 0)) { aw = ((t != nil) ? t.width : 0); ah = ((t != nil) ? t.height : 0); asc = tsc450; } /*994*/
+            if (!(aw != 0)) { aw = ((t != nil) ? t.width : 0); ah = ((t != nil) ? t.height : 0); asc = ((t != nil) ? t.sampleCount : 0); } /*994*/
             pd.depthAttachment.texture = t; /*924*/
             pd.depthAttachment.storeAction = MTLStoreActionStore; any = true;
             uint64_t db914 = ac4_metal_dattach914_bytes(((t != nil) ? t.width : 0), ((t != nil) ? t.height : 0), bpp_for_mtl((t != nil) ? (uint32_t)t.pixelFormat : 0)); /*914 once*/
@@ -4769,8 +4770,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (ac4_metal_dattachmsaa926_bytes(1,1)) st504.dattachmsaa926_nocopy++; else st504.dattachmsaa926_miss++;
             /*1015 dbs962 alias removed, dbs926*2 direct*/
             if (ac4_metal_dbsalias1015_known(1)) st504.dbsalias1015_nocopy++; else st504.dbsalias1015_miss++;
-            if (ac4_metal_dattachbytes962_known(ac4_metal_dattachmsaa926_bytes(db914, tsc450)!=0?1:0)) st504.dattachbytes962_nocopy++; else st504.dattachbytes962_miss++;
-            st504.attach_bytes += ac4_metal_dattachmsaa926_bytes(db914, tsc450) * 2; /* phase93 914 926 962 1015 */
+            if (ac4_metal_dattachbytes962_known(ac4_metal_dattachmsaa926_bytes(db914, ((t != nil) ? t.sampleCount : 0))!=0?1:0)) st504.dattachbytes962_nocopy++; else st504.dattachbytes962_miss++;
+            st504.attach_bytes += ac4_metal_dattachmsaa926_bytes(db914, ((t != nil) ? t.sampleCount : 0)) * 2; /* phase93 914 926 962 1015 */
             st504.attach_store_bytes += db914; /*914*/
             /* Phase 69: pipeline declares stencil format whenever
              * ds is D32F_S8, so the pass must attach stencil every
@@ -4786,9 +4787,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             uint64_t dsv_key448; /* phase448 once */
             /*1078 dsv_res448 alias removed, slot verdict direct*/
             if (ac4_metal_dsvresalias1078_known(1)) st504.dsvresalias1078_nocopy++; else st504.dsvresalias1078_miss++;
-            /*1064 (tsc450 == 1) alias removed, tsc450==1 direct*/
+            /*1064 (((t != nil) ? t.sampleCount : 0) == 1) alias removed, ((t != nil) ? t.sampleCount : 0)==1 direct*/
             if (ac4_metal_singlealias1064_known(1)) st504.singlealias1064_nocopy++; else st504.singlealias1064_miss++;
-            if (ac4_metal_singlesample932_known((tsc450 == 1)?1:0)) st504.singlesample932_nocopy++; else st504.singlesample932_miss++;
+            if (ac4_metal_singlesample932_known((((t != nil) ? t.sampleCount : 0) == 1)?1:0)) st504.singlesample932_nocopy++; else st504.singlesample932_miss++;
             /*1065 (c.rt_res_h[8] == eff.dsv) alias removed, c.rt_res_h[8]==eff.dsv direct*/
             if (ac4_metal_dsvslotalias1065_known(1)) st504.dsvslotalias1065_nocopy++; else st504.dsvslotalias1065_miss++;
             if (ac4_metal_dsvslot928_known((c.rt_res_h[8] == eff.dsv)?1:0)) st504.dsvslot928_nocopy++; else st504.dsvslot928_miss++;
@@ -4832,7 +4833,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 if (ac4_metal_stclearalias1034_known(1)) st504.stclearalias1034_nocopy++; else st504.stclearalias1034_miss++;
                 if (ac4_metal_stclear957_known(((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 2) != 0))?1:0)) st504.stclear957_nocopy++; else st504.stclear957_miss++;
                 if ((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 2) != 0)) psu539 = true;
-                if (!((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 2) != 0)) && (tsc450 == 1) && /*932 957 1034*/
+                if (!((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 2) != 0)) && (((t != nil) ? t.sampleCount : 0) == 1) && /*932 957 1034*/
                     dc_stencil448) { /* phase448 */
                     pd.stencilAttachment.loadAction =
                         MTLLoadActionDontCare;
@@ -4871,7 +4872,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (ac4_metal_depthclearalias1035_known(1)) st504.depthclearalias1035_nocopy++; else st504.depthclearalias1035_miss++;
             if (ac4_metal_depthclear958_known(((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 1) != 0))?1:0)) st504.depthclear958_nocopy++; else st504.depthclear958_miss++;
             if ((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 1) != 0)) g561.pass_depth_used = true;
-            if (!((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 1) != 0)) && (tsc450 == 1) && /*932 958 1035*/
+            if (!((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 1) != 0)) && (((t != nil) ? t.sampleCount : 0) == 1) && /*932 958 1035*/
                 dc_depth448) { /* phase448 */
                 pddc539 = true; /*997 1079*/
                 if (ac4_metal_dbsalias1006_known(1)) st504.dbsalias1006_nocopy++; else st504.dbsalias1006_miss++; /*1006 sb alias removed*/
@@ -4934,7 +4935,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
               if (ac4_metal_depthla922_known(depth_load922?1:0)) st504.depthla922_nocopy++; else st504.depthla922_miss++; /*922*/
               if (store_dc_attach(t, 1,
                       depth_load922,
-                      db914, (tsc450 == 1))) { /*932 1006*/
+                      db914, (((t != nil) ? t.sampleCount : 0) == 1))) { /*932 1006*/
                   pd.depthAttachment.storeAction =
                       MTLStoreActionDontCare;
                   st504.attach_store_bytes -=
