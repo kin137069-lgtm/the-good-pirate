@@ -2725,3 +2725,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 896 local (2026-12-30) - HARDER rt uav hs resize skip, NO IPA
 - rt-uav hs resized unconditionally (same-size resize skipped, fresh hs identical zeroed handles/order) -> via header verdict. Identical verdicts/order, counter rtuavhsresizehot census part2p fmt/args exact (114), part2o 76. No pass removed/merged/skipped, phase229/368-895 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.85GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase896_local.md.
+
+## Phase 897 local (2026-12-30) - HARDER recipe elems resize skip, NO IPA
+- recipe elems resized unconditionally (same-size resize skipped, identical elems contents/order) -> via header verdict. Identical verdicts/order, counter recipeelemsresizehot census part2p fmt/args exact (116), part2o 76. No pass removed/merged/skipped, phase229/368-896 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.85GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase897_local.md.
