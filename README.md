@@ -3633,3 +3633,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1294 local: Noenc-faultage composition diagnostic logging, keep passes, NO IPA. Logging only inside noenc presents: fault-age none/near/mid/old plus taint/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p37 60/60. Every pass kept.
 
 - Phase1295 local: Retry-faultage diagnostic logging, keep passes, NO IPA. Logging only inside retry presents: fault-age none/near/mid/old plus taint/cap splits; no behaviour change, 910/911/229 guarded. Also restored the missing comma after census2p35split1288_miss in AC4Perf.m left by phase1294, a real Apple compile breaker, no counter/order change. Counters in census part2p37 72/72. Every pass kept.
+
+- Phase1296 local: Nodrawable-faultage diagnostic logging, keep passes, NO IPA. Logging only inside nodrawable presents: fault-age none/near/mid/old plus taint/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p37 84/84. Every pass kept.
