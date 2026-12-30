@@ -7181,5 +7181,9 @@ int main(void){
  assert(ac4_metal_gap1211_class(1,2)==1);
  assert(ac4_metal_gap1211_class(1,9)==2);
  assert(ac4_metal_gap1211_class(0,1)==0);
+ assert(ac4_metal_hold1212_class('f')==1);
+ assert(ac4_metal_hold1212_class('n')==2);
+ assert(ac4_metal_hold1212_class('t')==3);
+ assert(ac4_metal_hold1212_class('b')==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

@@ -3661,6 +3661,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t gap1211capnw5_a, gap1211capnw5_b;
                                                               /* gap1211first_a */
                                                               uint64_t gap1211first_a, gap1211first_b;
+                                                              /* hold1212faultclear_a */
+                                                              uint64_t hold1212faultclear_a, hold1212faultclear_b;
+                                                              /* hold1212faultpass_a */
+                                                              uint64_t hold1212faultpass_a, hold1212faultpass_b;
+                                                              /* hold1212faultfcs_a */
+                                                              uint64_t hold1212faultfcs_a, hold1212faultfcs_b;
+                                                              /* hold1212nwprev_a */
+                                                              uint64_t hold1212nwprev_a, hold1212nwprev_b;
+                                                              /* hold1212torntaint_a */
+                                                              uint64_t hold1212torntaint_a, hold1212torntaint_b;
+                                                              /* hold1212tornpass_a */
+                                                              uint64_t hold1212tornpass_a, hold1212tornpass_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11756,6 +11768,8 @@ static inline int ac4_metal_pre1207_class(int nw,uint64_t prev_passes,uint64_t p
 static inline int ac4_metal_epi1208_class(int cap,uint64_t age){ if(!cap) return 0; return age<=2?1:2; }
 /* seq1209: outcome-sequence class, logging only */
 static inline int ac4_metal_seq1209_class(int nw,int prev_nw){ if(!nw) return 0; return prev_nw?1:2; }
+/* hold1212: hold-outcome class, logging only */
+static inline int ac4_metal_hold1212_class(int outcome){ return outcome=='f'?1:outcome=='n'?2:outcome=='t'?3:0; }
 /* gap1211: event-gap class, logging only */
 static inline int ac4_metal_gap1211_class(int ev,uint64_t gap){ if(!ev) return 0; return gap<=2?1:2; }
 /* census2p17split1210 */
