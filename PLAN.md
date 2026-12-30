@@ -4626,3 +4626,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1117 local: Tex-format alias removal, keep passes, NO IPA. Bind-SRV wrong-class block re-aliased conditional t.pixelFormat into t_fmt453 per slot; alias removed exact, conditional format direct at is_depth_fmt (t unchanged, short-circuit order identical), wrong-class verdict/order identical. Counter tfmt453alias1117 census part2p12 46/46. Every pass kept.
 
 - Phase1118 local: Cmp-owned alias removal, keep passes, NO IPA. Bind-sampler re-aliased cmp-owned verdict into cmp_owned per slot; alias removed exact, verdict expression direct in continue check (sh/s/placeholder unchanged), cmp-owned skip/order identical. Counter cmpownedalias1118 census part2p12 48/48. Every pass kept.
+
+- Phase1119 local: Sampler-state alias removal, keep passes, NO IPA. Bind-sampler re-aliased chosen sampler into ss per slot; alias removed exact, sampler expression direct at nil check and bind (s/default unchanged), sampler binds/order identical. Counter ssalias1119 census part2p12 50/50. Every pass kept.

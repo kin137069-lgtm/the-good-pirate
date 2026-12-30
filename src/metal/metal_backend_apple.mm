@@ -5739,9 +5739,9 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
             ac4_metal_class_mask_has(cmask[1], slot) &&
             g575.placeholder_cmp_sampler &&
             !(s && s->sampler_state && s->sampler_comparison)) continue; /* 0.96 class loop binds it */
-        id<MTLSamplerState> ss = (s && s->sampler_state) ? s->sampler_state : g575.default_sampler;
-        if (!ss) continue;
-        bc_set_samp(enc, vertex, ss, (NSUInteger)slot);
+        /*1119 alias removed, expression direct*/ if (ac4_metal_ssalias1119_known(1)) st522.ssalias1119_nocopy++; else st522.ssalias1119_miss++;
+        if (!((s && s->sampler_state) ? s->sampler_state : g575.default_sampler)) continue;
+        bc_set_samp(enc, vertex, (s && s->sampler_state) ? s->sampler_state : g575.default_sampler, (NSUInteger)slot);
     }
 }
 MTLPrimitiveType primitive_type(uint32_t topo) { /* D3D11_PRIMITIVE_TOPOLOGY */
