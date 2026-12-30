@@ -4217,7 +4217,7 @@ MTLRenderPassDescriptor *pass_desc_template() {
     } else st522.pass_desc_reuse++;
     MTLRenderPassDescriptor *pd = g575.pass_desc_template;
     /*1080 da456/sa456 aliases removed, pd.depthAttachment/pd.stencilAttachment direct*/
-    if (ac4_metal_da456alias1080_known(1)) st504.da456alias1080_nocopy++; else st504.da456alias1080_miss++;
+    if (ac4_metal_da456alias1080_known(1)) st522.da456alias1080_nocopy++; else st522.da456alias1080_miss++;
     if (ac4_metal_ds_att_local_nocopy(pd != nil))
         st522.ds_att_local_nocopy++;
     else st522.ds_att_local_miss++;
