@@ -6574,15 +6574,15 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         if (!sh || sh->placeholder) continue;
         for (int slot : sh->depth_tex_slots) {
             id<MTLTexture> t = srv_tex_of(c, (stage_i ? AC4_STAGE_PS : AC4_STAGE_VS), slot) /* phase366 */;
-            uint32_t t_fmt453 = t ? (uint32_t)t.pixelFormat : 0;
+            /*1162 alias removed, expression direct*/ if (ac4_metal_dtfmt453alias1162_known(1)) st503.dtfmt453alias1162_nocopy++; else st503.dtfmt453alias1162_miss++;
             if (ac4_metal_cls_prop_local_nocopy(t != nil))
                 st503.cls_prop_local_nocopy++;
             else st503.cls_prop_local_miss++;
-            if (t && is_depth_fmt(t_fmt453)) continue;
+            if (t && is_depth_fmt(t ? (uint32_t)t.pixelFormat : 0)) continue;
             if (!g552.placeholder_depth_tex) continue;
             st503.ph_depth++; if (t) st503.wrong_class_binds++;
             logf_throttled("depth slot placeholder bound", slot,
-                           t_fmt453);
+                           (t ? (uint32_t)t.pixelFormat : 0));
             bc_set_tex(enc, stage_i == 0, g552.placeholder_depth_tex, (NSUInteger)slot);
         }
         for (int slot : sh->cmp_sampler_slots) {

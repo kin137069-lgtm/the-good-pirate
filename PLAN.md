@@ -4712,3 +4712,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1160 local: census part2p13 split, keep passes, NO IPA. Census part2p13 split first, before 91: part2p13 88 split into part2p13 42/42 + part2p14 48/48, identical counters/order plus split counter pair in part2p14, logging only. Counter census2p13split1160 census part2p14 48/48. Every pass kept.
 
 - Phase1161 local: Placeholder stage alias removal, keep passes, NO IPA. Placeholder loop re-aliased stage_i conditional into stage per draw; alias removed exact, conditional direct at srv/sampler/lens sites (stage_i unchanged), placeholder binds/order identical. Counter stagealias1161 census part2p14 50/50. Every pass kept.
+
+- Phase1162 local: Depth placeholder format alias removal, keep passes, NO IPA. Depth placeholder loop re-aliased conditional t.pixelFormat into t_fmt453 per slot; alias removed exact, conditional direct at depth-format verdict and log (t unchanged), placeholder binds/order identical. Counter dtfmt453alias1162 census part2p14 52/52. Every pass kept.
