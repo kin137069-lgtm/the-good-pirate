@@ -4123,6 +4123,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t retryload1257cap_a, retryload1257cap_b;
                                                               /* census2p28split1258_nocopy */
                                                               uint64_t census2p28split1258_nocopy, census2p28split1258_miss;
+                                                              /* nodrawload1259load_a */
+                                                              uint64_t nodrawload1259load_a, nodrawload1259load_b;
+                                                              /* nodrawload1259dc_a */
+                                                              uint64_t nodrawload1259dc_a, nodrawload1259dc_b;
+                                                              /* nodrawload1259eq_a */
+                                                              uint64_t nodrawload1259eq_a, nodrawload1259eq_b;
+                                                              /* nodrawload1259cleareq_a */
+                                                              uint64_t nodrawload1259cleareq_a, nodrawload1259cleareq_b;
+                                                              /* nodrawload1259fault_a */
+                                                              uint64_t nodrawload1259fault_a, nodrawload1259fault_b;
+                                                              /* nodrawload1259cap_a */
+                                                              uint64_t nodrawload1259cap_a, nodrawload1259cap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12242,6 +12254,8 @@ static inline int ac4_metal_noencload1256_class(int ev,int skip,int hold){ if(!e
 static inline int ac4_metal_retryload1257_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p28split1258 */
 static inline int ac4_metal_census2p28split1258_known(int v){ return v==0||v==1; }
+/* nodrawload1259: Nodrawable-load composition diagnostic logging class, logging only */
+static inline int ac4_metal_nodrawload1259_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p27split1254 */
 static inline int ac4_metal_census2p27split1254_known(int v){ return v==0||v==1; }
 /* census2p25split1245 */
