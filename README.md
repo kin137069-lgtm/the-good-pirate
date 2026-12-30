@@ -3370,3 +3370,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1161 local: Placeholder stage alias removal, keep passes, NO IPA. Placeholder loop re-aliased stage_i conditional into stage per draw; alias removed exact, conditional direct at srv/sampler/lens sites (stage_i unchanged), placeholder binds/order identical. Counter stagealias1161 census part2p14 50/50. Every pass kept.
 
 - Phase1162 local: Depth placeholder format alias removal, keep passes, NO IPA. Depth placeholder loop re-aliased conditional t.pixelFormat into t_fmt453 per slot; alias removed exact, conditional direct at depth-format verdict and log (t unchanged), placeholder binds/order identical. Counter dtfmt453alias1162 census part2p14 52/52. Every pass kept.
+
+- Phase1163 local: Tex3d placeholder type alias removal, keep passes, NO IPA. Tex3d placeholder loop re-aliased conditional t.textureType into t_ty453 per slot; alias removed exact, conditional direct at class verdict and log (t unchanged), placeholder binds/order identical. Counter tty453alias1163 census part2p14 54/54. Every pass kept.

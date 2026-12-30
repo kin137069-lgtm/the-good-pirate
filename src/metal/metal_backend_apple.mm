@@ -6600,16 +6600,15 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
          * 2D guest texture; class mismatch is a GPU-fault class. */
         for (int slot : sh->tex3d_tex_slots) {
             id<MTLTexture> t = srv_tex_of(c, (stage_i ? AC4_STAGE_PS : AC4_STAGE_VS), slot) /* phase366 */;
-            MTLTextureType t_ty453 = t ? t.textureType
-                : MTLTextureType2D;
+            /*1163 alias removed, expression direct*/ if (ac4_metal_tty453alias1163_known(1)) st503.tty453alias1163_nocopy++; else st503.tty453alias1163_miss++;
             if (ac4_metal_cls_prop_local_nocopy(t != nil))
                 st503.cls_prop_local_nocopy++;
             else st503.cls_prop_local_miss++;
-            if (t && t_ty453 == MTLTextureType3D) continue;
+            if (t && (t ? t.textureType : MTLTextureType2D) == MTLTextureType3D) continue;
             if (!g552.placeholder_tex3d) continue;
             count_class_bind(3, t != nil);
             logf_throttled("tex3d slot placeholder bound", slot,
-                           t ? (uint32_t)t_ty453 : 0);
+                           t ? (uint32_t)(t ? t.textureType : MTLTextureType2D) : 0);
             bc_set_tex(enc, stage_i == 0, g552.placeholder_tex3d, (NSUInteger)slot);
         }
         /* Phase77: ms/cube/array classes, same rule. */
