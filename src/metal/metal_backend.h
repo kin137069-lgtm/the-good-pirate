@@ -21083,6 +21083,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t tornbothsum1063008cap_a, tornbothsum1063008cap_b;
                                                               /* tornbothsum1063008pd_a */
                                                               uint64_t tornbothsum1063008pd_a, tornbothsum1063008pd_b;
+                                                              /* nwholdbothsum1063009ps_a */
+                                                              uint64_t nwholdbothsum1063009ps_a, nwholdbothsum1063009ps_b;
+                                                              /* nwholdbothsum1063009cs_a */
+                                                              uint64_t nwholdbothsum1063009cs_a, nwholdbothsum1063009cs_b;
+                                                              /* nwholdbothsum1063009ls_a */
+                                                              uint64_t nwholdbothsum1063009ls_a, nwholdbothsum1063009ls_b;
+                                                              /* nwholdbothsum1063009dcs_a */
+                                                              uint64_t nwholdbothsum1063009dcs_a, nwholdbothsum1063009dcs_b;
+                                                              /* nwholdbothsum1063009cap_a */
+                                                              uint64_t nwholdbothsum1063009cap_a, nwholdbothsum1063009cap_b;
+                                                              /* nwholdbothsum1063009pd_a */
+                                                              uint64_t nwholdbothsum1063009pd_a, nwholdbothsum1063009pd_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -32744,6 +32756,8 @@ static inline int ac4_metal_fholdbothsum1063006_class(int ev,int skip,int hold){
 static inline int ac4_metal_census2p432split3007_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* tornbothsum1063008: Tornskip-bothsum106 diagnostic logging class, logging only */
 static inline int ac4_metal_tornbothsum1063008_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* nwholdbothsum1063009: Nowritehold-bothsum106 diagnostic logging class, logging only */
+static inline int ac4_metal_nwholdbothsum1063009_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */
