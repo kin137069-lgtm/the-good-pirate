@@ -4464,7 +4464,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     }
     maybe_commit_segment(); /* 0.97: commit tail at pass boundary;
         commit_cb ends encoders, pass state below re-created */
-    if (renc539) {
+    bool hasrenc934 = renc539 != nil; /*934 once*/
+    if (ac4_metal_hasrenc934_known(hasrenc934?1:0)) st504.hasrenc934_nocopy++; else st504.hasrenc934_miss++;
+    if (hasrenc934) { /*934*/
         if (ac4_metal_pendclr917_reuse(pend917_valid)) {
             st504.pendclr917_nocopy++;
         } else {
@@ -4473,7 +4475,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         }
         if (pend917) st504.clear_coalesced++;
     }
-    if (renc539) st504.pass_break_rt++; /* round2 */
+    if (hasrenc934) st504.pass_break_rt++; /*934*/ /* round2 */
     end_encoders();
     id<MTLCommandBuffer> cb = ensure_cb(); if (!cb) return nil;
     MTLRenderPassDescriptor *pd = pass_desc_template(); /* 0.93 reuse */

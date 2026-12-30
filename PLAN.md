@@ -4180,3 +4180,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 933 local (2026-12-30) - effective RTV count once, NO IPA
 - Attachment sink: eff.nrtv read at both pass counters, dc-sig loop bound and mix, color attach loop bound and pass snapshot per pass (~111 passes/worst CB); read once (nrtv933) and reused exact, identical dc sig/attachments/snapshot, swap910/911 untouched, every pass kept. Counter nrtv933 census part2p3 71/71. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 934 local (2026-12-30) - live encoder verdict once, NO IPA
+- Attachment sink: renc539 presence tested twice after maybe_commit_segment per pass restart (~111 passes/worst CB); computed once (hasrenc934, after the commit that can end encoders) and reused exact, identical pending-clear census/pass-break count, swap910/911 untouched, every pass kept. Counter hasrenc934 census part2p3 73/73. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.

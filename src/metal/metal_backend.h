@@ -3043,6 +3043,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t singlesample932_nocopy, singlesample932_miss;
                                                               /* phase933: effective RTV count once */
                                                               uint64_t nrtv933_nocopy, nrtv933_miss;
+                                                              /* phase934: live encoder verdict once */
+                                                              uint64_t hasrenc934_nocopy, hasrenc934_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10633,6 +10635,8 @@ static inline int ac4_metal_attachdead924_dead(int v){ return v!=0; }
 static inline int ac4_metal_dsvslot928_known(int v){ return v==0||v==1; }
 /* phase933 HARDER nrtv933 */
 static inline int ac4_metal_nrtv933_known(int v){ return v>=0&&v<=8; }
+/* phase934 HARDER hasrenc934 */
+static inline int ac4_metal_hasrenc934_known(int v){ return v==0||v==1; }
 /* phase932 HARDER singlesample932 */
 static inline int ac4_metal_singlesample932_known(int v){ return v==0||v==1; }
 /* phase931 HARDER clrflags931 */
