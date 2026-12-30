@@ -4672,3 +4672,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1140 local: census part2p12 split, keep passes, NO IPA. Census part2p12 90 split into part2p12 42/42 + part2p13 50/50 before 91, identical counters/order plus split counter, logging only. Counter census2p12split1140 census part2p13 50/50. Every pass kept.
 
 - Phase1141 local: Ph400-same alias removal, keep passes, NO IPA. Placeholder-14/15 re-aliased ph400_same verdict per draw; alias removed exact, verdict expression direct into ph1415 plan hit (inputs unchanged before the call, loop mutation untouched), placeholder binds/order identical. Counter ph400samealias1141 census part2p13 52/52. Every pass kept.
+
+- Phase1142 local: Fx-att-same alias removal, keep passes, NO IPA. Apply-render-state re-aliased fx_att_same verdict per draw; alias removed exact, verdict expression direct into fx gen hit (plan/attachment unchanged before the call), fixed-state verdicts/order identical. Counter fxattsamealias1142 census part2p13 54/54. Every pass kept.
