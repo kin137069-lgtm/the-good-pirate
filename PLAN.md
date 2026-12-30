@@ -5103,3 +5103,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1357 local: Nowritehold-qstate composition diagnostic logging, NO IPA. Logging only inside nowritehold presents: present-CB inflight, inflight-full, queue-poisoned, present-CB errors, drawable skips and fmt-mismatch splits; no behaviour change, 910/911/229 guarded. Counters in census part2p51 90/90. Every pass kept.
 
 - Phase1358 local: Census part2p51 split before 91 diagnostic logging, NO IPA. Logging only: part2p51 90 split into part2p51 44/44 + part2p52 48/48, identical counters/order plus census2p51split1358 pair in part2p52; no behaviour change, 910/911/229 guarded. Counters in census part2p51 44/44 + part2p52 48/48. Every pass kept.
+
+- Phase1359 local: Noenc-qstate composition diagnostic logging, NO IPA. Logging only inside noenc presents: present-CB inflight, inflight-full, queue-poisoned, present-CB errors, drawable skips and fmt-mismatch splits; no behaviour change, 910/911/229 guarded. Counters in census part2p52 60/60. Every pass kept.
