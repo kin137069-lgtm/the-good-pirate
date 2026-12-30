@@ -6696,6 +6696,10 @@ int main(void){
  assert(ac4_metal_ctscalias1095_known(1)==1);
  assert(ac4_metal_ctscalias1095_known(2)==0);
  assert(ac4_metal_ctscalias1095_known(-1)==0);
+ assert(ac4_metal_dtwthalias1097_known(0)==1);
+ assert(ac4_metal_dtwthalias1097_known(1)==1);
+ assert(ac4_metal_dtwthalias1097_known(2)==0);
+ assert(ac4_metal_dtwthalias1097_known(-1)==0);
  assert(ac4_metal_census2p10split1096_known(0)==1);
  assert(ac4_metal_census2p10split1096_known(1)==1);
  assert(ac4_metal_census2p10split1096_known(2)==0);

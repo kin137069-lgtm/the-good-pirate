@@ -4745,9 +4745,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         if (ac4_metal_hast999_known((t != nil)?1:0)) st504.hast999_nocopy++; else st504.hast999_miss++;
         /*1086 depth fmt450 alias removed, format expression direct*/
         if (ac4_metal_dfmt450alias1086_known(1)) st504.dfmt450alias1086_nocopy++; else st504.dfmt450alias1086_miss++;
-        NSUInteger tw450 = (t != nil) ? t.width : 0,
-                   th450 = (t != nil) ? t.height : 0,
-                   tsc450 = (t != nil) ? t.sampleCount : 0;
+        /*1097 depth tw450/th450 aliases removed, conditional size direct*/
+        if (ac4_metal_dtwthalias1097_known(1)) st504.dtwthalias1097_nocopy++; else st504.dtwthalias1097_miss++;
+        NSUInteger tsc450 = (t != nil) ? t.sampleCount : 0;
         /*1089 depth bpp450 alias removed, bpp expression direct*/
         if (ac4_metal_dbpp450alias1089_known(1)) st504.dbpp450alias1089_nocopy++; else st504.dbpp450alias1089_miss++;
         if (ac4_metal_dattachlocal1000_known((t != nil)?1:0)) st504.dattachlocal1000_nocopy++; else st504.dattachlocal1000_miss++; /*1000 1018*/
@@ -4756,13 +4756,13 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         else st504.attach_local_miss++;
         if (ac4_metal_dtexguard1003_known((t != nil)?1:0)) st504.dtexguard1003_nocopy++; else st504.dtexguard1003_miss++;
         if ((t != nil) && !is_depth_fmt((uint32_t)t.pixelFormat)) { logf_throttled("dsv non-depth skipped",eff.dsv,(uint32_t)t.pixelFormat) /*940*/; t=nil;  }
-        if ((t != nil) && (aw != 0) && (tw450!=aw||th450!=ah||tsc450!=asc)) /*994*/ { logf_throttled("dsv size/sample mismatch skipped",eff.dsv) /*940*/; t=nil;  }
+        if ((t != nil) && (aw != 0) && (((t != nil) ? t.width : 0)!=aw||((t != nil) ? t.height : 0)!=ah||tsc450!=asc)) /*994*/ { logf_throttled("dsv size/sample mismatch skipped",eff.dsv) /*940*/; t=nil;  }
         if ((t != nil)) { /*1003*/
             has_ds = true; /* round13 */
-            if (!(aw != 0)) { aw = tw450; ah = th450; asc = tsc450; } /*994*/
+            if (!(aw != 0)) { aw = ((t != nil) ? t.width : 0); ah = ((t != nil) ? t.height : 0); asc = tsc450; } /*994*/
             pd.depthAttachment.texture = t; /*924*/
             pd.depthAttachment.storeAction = MTLStoreActionStore; any = true;
-            uint64_t db914 = ac4_metal_dattach914_bytes(tw450, th450, bpp_for_mtl((t != nil) ? (uint32_t)t.pixelFormat : 0)); /*914 once*/
+            uint64_t db914 = ac4_metal_dattach914_bytes(((t != nil) ? t.width : 0), ((t != nil) ? t.height : 0), bpp_for_mtl((t != nil) ? (uint32_t)t.pixelFormat : 0)); /*914 once*/
             if (ac4_metal_dattach914_local_nocopy(1)) st504.dattach914_nocopy++; else st504.dattach914_miss++;
             /*1093 dbs926 alias removed, MSAA byte expression direct*/
             if (ac4_metal_dbs926alias1093_known(1)) st504.dbs926alias1093_nocopy++; else st504.dbs926alias1093_miss++;
@@ -4839,17 +4839,17 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     pd.stencilAttachment.storeAction =
                         MTLStoreActionDontCare;
                     psdc539 = true;
-                    /*1077 sb alias removed, ac4_metal_dattach914_bytes(tw450, th450, 1) direct*/
+                    /*1077 sb alias removed, ac4_metal_dattach914_bytes(((t != nil) ? t.width : 0), ((t != nil) ? t.height : 0), 1) direct*/
                     if (ac4_metal_sbalias1077_known(1)) st504.sbalias1077_nocopy++; else st504.sbalias1077_miss++;
                     /*1016 sb954 alias removed, sb*2 direct*/
                     if (ac4_metal_sb954alias1016_known(1)) st504.sb954alias1016_nocopy++; else st504.sb954alias1016_miss++;
-                    if (ac4_metal_stencildcbytes954_known(ac4_metal_dattach914_bytes(tw450, th450, 1)!=0?1:0)) st504.stencildcbytes954_nocopy++; else st504.stencildcbytes954_miss++;
+                    if (ac4_metal_stencildcbytes954_known(ac4_metal_dattach914_bytes(((t != nil) ? t.width : 0), ((t != nil) ? t.height : 0), 1)!=0?1:0)) st504.stencildcbytes954_nocopy++; else st504.stencildcbytes954_miss++;
                     st504.stencil_dc_passes++;
-                    st504.stencil_dc_bytes += ac4_metal_dattach914_bytes(tw450, th450, 1);
+                    st504.stencil_dc_bytes += ac4_metal_dattach914_bytes(((t != nil) ? t.width : 0), ((t != nil) ? t.height : 0), 1);
                     st504.attach_store_bytes -=
                         std::min(st504.attach_store_bytes, db914); /*1006*/
                     st504.attach_bytes -=
-                        std::min(st504.attach_bytes, ac4_metal_dattach914_bytes(tw450, th450, 1) * 2); /*954 1016 1077*/
+                        std::min(st504.attach_bytes, ac4_metal_dattach914_bytes(((t != nil) ? t.width : 0), ((t != nil) ? t.height : 0), 1) * 2); /*954 1016 1077*/
                 }
             }
             /* Phase356 depth-unused sig: prior identical

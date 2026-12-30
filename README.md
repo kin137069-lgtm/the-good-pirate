@@ -3238,3 +3238,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1095 local: color sample-count alias removal, keep passes, NO IPA. Color loop re-aliased t.sampleCount into tsc450 per attachment/pass; alias removed exact, t.sampleCount direct (t unchanged in loop body), sample/MSAA/store eligibility/order identical. Counter ctscalias1095 census part2p10 86/86. Every pass kept.
 
 - Phase1096 local: census part2p10 split, keep passes, NO IPA. Census part2p10 86 split first, before 91, into part2p10 42/42 + part2p11 46/46, identical counters/order plus split counter pair in part2p11, logging only. Counter census2p10split1096 census part2p10 42/42 + part2p11 46/46. Every pass kept.
+
+- Phase1097 local: depth tex size alias removal, keep passes, NO IPA. Depth block re-aliased conditional t.width/t.height into tw450/th450 per pass; aliases removed exact, conditional size direct (t unchanged in depth block), size verdicts/attach bytes/order identical, phase229/356 guarded. Counter dtwthalias1097 census part2p11 48/48. Every pass kept.
