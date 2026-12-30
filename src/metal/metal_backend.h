@@ -3773,6 +3773,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nwskip1222cbi_a, nwskip1222cbi_b;
                                                               /* nwskip1222poison_a */
                                                               uint64_t nwskip1222poison_a, nwskip1222poison_b;
+                                                              /* census2p20split1223_nocopy */
+                                                              uint64_t census2p20split1223_nocopy, census2p20split1223_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11868,6 +11870,8 @@ static inline int ac4_metal_pre1207_class(int nw,uint64_t prev_passes,uint64_t p
 static inline int ac4_metal_epi1208_class(int cap,uint64_t age){ if(!cap) return 0; return age<=2?1:2; }
 /* seq1209: outcome-sequence class, logging only */
 static inline int ac4_metal_seq1209_class(int nw,int prev_nw){ if(!nw) return 0; return prev_nw?1:2; }
+/* census2p20split1223 */
+static inline int ac4_metal_census2p20split1223_known(int v){ return v==0||v==1; }
 /* nwskip1222: Nowrite-skip composition class, logging only */
 static inline int ac4_metal_nwskip1222_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
