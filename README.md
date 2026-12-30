@@ -3254,3 +3254,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1103 local: CB-latest res ring alias removal, keep passes, NO IPA. CB-latest re-aliased r?r->ring_buf:nil into r_ring_buf492 per draw; alias removed exact, conditional ring buffer direct (r unchanged in cb_latest), stale verdict/return/order identical. Counter rring492alias1103 census part2p11 60/60. Every pass kept.
 
 - Phase1104 local: store-DontCare pend/read alias removal, keep passes, NO IPA. Store-DontCare re-aliased tr.pending/tr.read into pend482/read482 per pass; aliases removed exact, tr.pending/tr.read direct (unchanged until pending reset after verdicts), wasted/learned/DontCare verdicts/order identical, phase229 guarded. Counter pendread482alias1104 census part2p11 62/62. Every pass kept.
+
+- Phase1105 local: pass-matches tex row alias removal, keep passes, NO IPA. Pass-matches re-aliased e.tex/g561.pass_tex into et482/pt482 per pass; aliases removed exact, e.tex/g561.pass_tex direct (unchanged in match loop), identity verdict/order identical. Counter etpt482alias1105 census part2p11 64/64. Every pass kept.

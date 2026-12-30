@@ -4426,10 +4426,9 @@ bool pass_matches(const EffRT &e) { /* round3 hoist */
      * null slots) reopened the identical descriptor with
      * Load+Store + full rebind. Any texture difference still
      * breaks, so semantics are identical by construction. */
-    auto *et482 = e.tex;
-    auto *pt482 = g561.pass_tex;
+    /*1105 et482/pt482 aliases removed, tex rows direct*/ if (ac4_metal_etpt482alias1105_known(1)) g561.stats.etpt482alias1105_nocopy++; else g561.stats.etpt482alias1105_miss++;
     for (uint32_t i = 0; i < 8; i++)
-        if (et482[i] != pt482[i]) return false; /* phase364 */
+        if (e.tex[i] != g561.pass_tex[i]) return false; /* phase364 */
     return e.ds_tex == g561.pass_ds_tex;
 }
 id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
