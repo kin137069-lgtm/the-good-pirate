@@ -4639,6 +4639,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t fmtholds1311taint_a, fmtholds1311taint_b;
                                                               /* fmtholds1311cap_a */
                                                               uint64_t fmtholds1311cap_a, fmtholds1311cap_b;
+                                                              /* notexholds1312h0_a */
+                                                              uint64_t notexholds1312h0_a, notexholds1312h0_b;
+                                                              /* notexholds1312h1_a */
+                                                              uint64_t notexholds1312h1_a, notexholds1312h1_b;
+                                                              /* notexholds1312h2_a */
+                                                              uint64_t notexholds1312h2_a, notexholds1312h2_b;
+                                                              /* notexholds1312h3_a */
+                                                              uint64_t notexholds1312h3_a, notexholds1312h3_b;
+                                                              /* notexholds1312taint_a */
+                                                              uint64_t notexholds1312taint_a, notexholds1312taint_b;
+                                                              /* notexholds1312cap_a */
+                                                              uint64_t notexholds1312cap_a, notexholds1312cap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12856,6 +12868,8 @@ static inline int ac4_metal_nodrawholds1309_class(int ev,int skip,int hold){ if(
 static inline int ac4_metal_census2p40split1310_known(int v){ return v==0||v==1; }
 /* fmtholds1311: Fmtmismatch-holdsbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_fmtholds1311_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* notexholds1312: Notex-holdsbucket composition diagnostic logging class, logging only */
+static inline int ac4_metal_notexholds1312_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */

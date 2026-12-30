@@ -5009,3 +5009,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1310 local: Census part2p40 split before 91 diagnostic logging, keep passes, NO IPA. Census part2p40 split before 91: 84 split into part2p40 42/42 + part2p41 44/44, identical counters/order plus census2p40split1310 pair in part2p41, logging only; no behaviour change, 910/911/229 guarded. Counters in census part2p41 44/44. Every pass kept.
 
 - Phase1311 local: Fmtmismatch-holdsbucket diagnostic logging, keep passes, NO IPA. Logging only inside fmtmismatch presents: swap910 holds buckets 0/1/2/>=3 plus taint/cap splits, naming whether held/cap frames cluster by outstanding holds; no behaviour change, 910/911/229 guarded. Counters in census part2p41 56/56. Every pass kept.
+
+- Phase1312 local: Notex-holdsbucket diagnostic logging, keep passes, NO IPA. Logging only inside notex presents: swap910 holds buckets 0/1/2/>=3 plus taint/cap splits, naming whether held/cap frames cluster by outstanding holds; no behaviour change, 910/911/229 guarded. Counters in census part2p41 68/68. Every pass kept.
