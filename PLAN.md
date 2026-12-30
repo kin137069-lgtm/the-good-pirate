@@ -5327,3 +5327,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1468 local: Census 2p77 split before 91 diagnostic logging, NO IPA. Logging only: census part2p77 split before 91 into part2p77 44/44 + part2p78 48/48, identical counters/order plus census2p77split1468 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p78 48/48. Every pass kept.
 
 - Phase1469 local: Nonblit-prevdepth diagnostic logging, NO IPA. Logging only inside all non-blit presents: previous-frame passes==1, clears==1, loads==1, DontCare passes>1, previous commit-state 1 and previous taint splits, completing prevdepth coverage for every present outcome; no behaviour change, 910/911/229 guarded. Counters in census part2p78 60/60. Every pass kept.
+
+- Phase1470 local: Blit-curdepth diagnostic logging, NO IPA. Logging only inside blit presents: current-frame swap passes==1, clears==1, loads==1, DontCare passes>1, commit-state 1 and taint splits, naming stale-swap blits by current-frame single-rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p78 72/72. Every pass kept.

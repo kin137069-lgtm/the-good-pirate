@@ -4807,7 +4807,7 @@ AC4Log(@"AC4CENSUS92 part=2p77/9 fholdprevdepth1458ptaintPtaintY/N=%llu/%llu cen
                (unsigned long long)st.census2p76split1463_miss,
                (unsigned long long)st.retryprevdepth1464ppeq1_a,
                (unsigned long long)st.retryprevdepth1464ppeq1_b);
-AC4Log(@"AC4CENSUS92 part=2p78/9 retryprevdepth1464pceq1PcEq1Y/N=%llu/%llu retryprevdepth1464pleq1PlEq1Y/N=%llu/%llu retryprevdepth1464pdcgt1PdcGt1Y/N=%llu/%llu retryprevdepth1464pfcs1Pfcs1Y/N=%llu/%llu retryprevdepth1464ptaintPtaintY/N=%llu/%llu nodrawprevdepth1465ppeq1PpEq1Y/N=%llu/%llu nodrawprevdepth1465pceq1PcEq1Y/N=%llu/%llu nodrawprevdepth1465pleq1PlEq1Y/N=%llu/%llu nodrawprevdepth1465pdcgt1PdcGt1Y/N=%llu/%llu nodrawprevdepth1465pfcs1Pfcs1Y/N=%llu/%llu nodrawprevdepth1465ptaintPtaintY/N=%llu/%llu fmtprevdepth1466ppeq1PpEq1Y/N=%llu/%llu fmtprevdepth1466pceq1PcEq1Y/N=%llu/%llu fmtprevdepth1466pleq1PlEq1Y/N=%llu/%llu fmtprevdepth1466pdcgt1PdcGt1Y/N=%llu/%llu fmtprevdepth1466pfcs1Pfcs1Y/N=%llu/%llu fmtprevdepth1466ptaintPtaintY/N=%llu/%llu notexprevdepth1467ppeq1PpEq1Y/N=%llu/%llu notexprevdepth1467pceq1PcEq1Y/N=%llu/%llu notexprevdepth1467pleq1PlEq1Y/N=%llu/%llu notexprevdepth1467pdcgt1PdcGt1Y/N=%llu/%llu notexprevdepth1467pfcs1Pfcs1Y/N=%llu/%llu notexprevdepth1467ptaintPtaintY/N=%llu/%llu census2p77split1468nc%llu/%llu nonblitprevdepth1469ppeq1PpEq1Y/N=%llu/%llu nonblitprevdepth1469pceq1PcEq1Y/N=%llu/%llu nonblitprevdepth1469pleq1PlEq1Y/N=%llu/%llu nonblitprevdepth1469pdcgt1PdcGt1Y/N=%llu/%llu nonblitprevdepth1469pfcs1Pfcs1Y/N=%llu/%llu nonblitprevdepth1469ptaintPtaintY/N=%llu/%llu",
+AC4Log(@"AC4CENSUS92 part=2p78/9 retryprevdepth1464pceq1PcEq1Y/N=%llu/%llu retryprevdepth1464pleq1PlEq1Y/N=%llu/%llu retryprevdepth1464pdcgt1PdcGt1Y/N=%llu/%llu retryprevdepth1464pfcs1Pfcs1Y/N=%llu/%llu retryprevdepth1464ptaintPtaintY/N=%llu/%llu nodrawprevdepth1465ppeq1PpEq1Y/N=%llu/%llu nodrawprevdepth1465pceq1PcEq1Y/N=%llu/%llu nodrawprevdepth1465pleq1PlEq1Y/N=%llu/%llu nodrawprevdepth1465pdcgt1PdcGt1Y/N=%llu/%llu nodrawprevdepth1465pfcs1Pfcs1Y/N=%llu/%llu nodrawprevdepth1465ptaintPtaintY/N=%llu/%llu fmtprevdepth1466ppeq1PpEq1Y/N=%llu/%llu fmtprevdepth1466pceq1PcEq1Y/N=%llu/%llu fmtprevdepth1466pleq1PlEq1Y/N=%llu/%llu fmtprevdepth1466pdcgt1PdcGt1Y/N=%llu/%llu fmtprevdepth1466pfcs1Pfcs1Y/N=%llu/%llu fmtprevdepth1466ptaintPtaintY/N=%llu/%llu notexprevdepth1467ppeq1PpEq1Y/N=%llu/%llu notexprevdepth1467pceq1PcEq1Y/N=%llu/%llu notexprevdepth1467pleq1PlEq1Y/N=%llu/%llu notexprevdepth1467pdcgt1PdcGt1Y/N=%llu/%llu notexprevdepth1467pfcs1Pfcs1Y/N=%llu/%llu notexprevdepth1467ptaintPtaintY/N=%llu/%llu census2p77split1468nc%llu/%llu nonblitprevdepth1469ppeq1PpEq1Y/N=%llu/%llu nonblitprevdepth1469pceq1PcEq1Y/N=%llu/%llu nonblitprevdepth1469pleq1PlEq1Y/N=%llu/%llu nonblitprevdepth1469pdcgt1PdcGt1Y/N=%llu/%llu nonblitprevdepth1469pfcs1Pfcs1Y/N=%llu/%llu nonblitprevdepth1469ptaintPtaintY/N=%llu/%llu blitcurdepth1470peq1PEq1Y/N=%llu/%llu blitcurdepth1470ceq1CEq1Y/N=%llu/%llu blitcurdepth1470leq1LEq1Y/N=%llu/%llu blitcurdepth1470dcgt1DcGt1Y/N=%llu/%llu blitcurdepth1470fcs1Fcs1Y/N=%llu/%llu blitcurdepth1470taintTaintY/N=%llu/%llu",
                (unsigned long long)st.retryprevdepth1464pceq1_a,
                (unsigned long long)st.retryprevdepth1464pceq1_b,
                (unsigned long long)st.retryprevdepth1464pleq1_a,
@@ -4867,4 +4867,16 @@ AC4Log(@"AC4CENSUS92 part=2p78/9 retryprevdepth1464pceq1PcEq1Y/N=%llu/%llu retry
                (unsigned long long)st.nonblitprevdepth1469pfcs1_a,
                (unsigned long long)st.nonblitprevdepth1469pfcs1_b,
                (unsigned long long)st.nonblitprevdepth1469ptaint_a,
-               (unsigned long long)st.nonblitprevdepth1469ptaint_b);
+               (unsigned long long)st.nonblitprevdepth1469ptaint_b,
+               (unsigned long long)st.blitcurdepth1470peq1_a,
+               (unsigned long long)st.blitcurdepth1470peq1_b,
+               (unsigned long long)st.blitcurdepth1470ceq1_a,
+               (unsigned long long)st.blitcurdepth1470ceq1_b,
+               (unsigned long long)st.blitcurdepth1470leq1_a,
+               (unsigned long long)st.blitcurdepth1470leq1_b,
+               (unsigned long long)st.blitcurdepth1470dcgt1_a,
+               (unsigned long long)st.blitcurdepth1470dcgt1_b,
+               (unsigned long long)st.blitcurdepth1470fcs1_a,
+               (unsigned long long)st.blitcurdepth1470fcs1_b,
+               (unsigned long long)st.blitcurdepth1470taint_a,
+               (unsigned long long)st.blitcurdepth1470taint_b);
