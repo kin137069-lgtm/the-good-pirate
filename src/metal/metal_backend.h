@@ -4739,6 +4739,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t retrystate1321taint_a, retrystate1321taint_b;
                                                               /* retrystate1321cap_a */
                                                               uint64_t retrystate1321cap_a, retrystate1321cap_b;
+                                                              /* nodrawstate1322s0_a */
+                                                              uint64_t nodrawstate1322s0_a, nodrawstate1322s0_b;
+                                                              /* nodrawstate1322s1_a */
+                                                              uint64_t nodrawstate1322s1_a, nodrawstate1322s1_b;
+                                                              /* nodrawstate1322s2_a */
+                                                              uint64_t nodrawstate1322s2_a, nodrawstate1322s2_b;
+                                                              /* nodrawstate1322sx_a */
+                                                              uint64_t nodrawstate1322sx_a, nodrawstate1322sx_b;
+                                                              /* nodrawstate1322taint_a */
+                                                              uint64_t nodrawstate1322taint_a, nodrawstate1322taint_b;
+                                                              /* nodrawstate1322cap_a */
+                                                              uint64_t nodrawstate1322cap_a, nodrawstate1322cap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12976,6 +12988,8 @@ static inline int ac4_metal_census2p42split1319_known(int v){ return v==0||v==1;
 static inline int ac4_metal_noencstate1320_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* retrystate1321: Retry-commitstate composition diagnostic logging class, logging only */
 static inline int ac4_metal_retrystate1321_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* nodrawstate1322: Nodrawable-commitstate composition diagnostic logging class, logging only */
+static inline int ac4_metal_nodrawstate1322_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */

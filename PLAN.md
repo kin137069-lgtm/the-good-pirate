@@ -5029,3 +5029,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1320 local: Noenc-commitstate composition diagnostic logging, keep passes, NO IPA. Logging only inside noenc presents: commit_state 0/1/2/other plus taint/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p43 60/60. Every pass kept.
 
 - Phase1321 local: Retry-commitstate composition diagnostic logging, keep passes, NO IPA. Logging only inside retry presents: commit_state 0/1/2/other plus taint/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p43 72/72. Every pass kept.
+
+- Phase1322 local: Nodrawable-commitstate composition diagnostic logging, keep passes, NO IPA. Logging only inside nodrawable presents: commit_state 0/1/2/other plus taint/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p43 84/84. Every pass kept.
