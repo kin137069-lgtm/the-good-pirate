@@ -7216,12 +7216,12 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
         g560.stats.drawnotehot_local_nocopy++;
     else g560.stats.drawnotehot_local_miss++;
     auto &st482 = g560.stats; /*482*/
-    uint64_t idx482 = (uint64_t)verts_or_indices * instances;
-    if (ac4_metal_notescene_local_nocopy(idx482 != 0))
+    /*1191 alias removed, expression direct*/ if (ac4_metal_idx482alias1191_known(1)) st482.idx482alias1191_nocopy++; else st482.idx482alias1191_miss++;
+    if (ac4_metal_notescene_local_nocopy((uint64_t)verts_or_indices * instances != 0))
         st482.notescene_local_nocopy++;
     else st482.notescene_local_miss++;
     /* Round14 geometry census (encoded draws only). */
-    if (!indexed) st482.geo_verts += idx482;
+    if (!indexed) st482.geo_verts += (uint64_t)verts_or_indices * instances;
     st482.geo_instances += instances;
     if (instances > 1) st482.geo_instanced++;
     switch (ac4_metal_topo_bucket(c.topology)) {
@@ -7236,7 +7236,7 @@ void note_pass_draw(Ctx &c, uint32_t verts_or_indices,
     if (verts_or_indices > g560.pass_max_verts)
         g560.pass_max_verts = verts_or_indices;
     if (instances > g560.pass_max_inst) g560.pass_max_inst = instances;
-    g560.pass_indices += idx482;
+    g560.pass_indices += (uint64_t)verts_or_indices * instances;
     if (g560.pass_first_seen) return;
     g560.pass_first_seen = true;
     g560.pass_first_verts = verts_or_indices;

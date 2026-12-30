@@ -3427,3 +3427,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1189 local: Pipeline depth tex alias removal, keep passes, NO IPA. Pipeline depth block re-aliased eff_in.ds_tex into t per draw; alias removed exact, eff_in.ds_tex direct at format/size/sample/key sites (eff_in const, ds_tex unchanged in block), pipeline/order identical. Counter pipedepthtexalias1189 census part2p15 60/60. Every pass kept.
 
 - Phase1190 local: Record log alias removal, keep passes, NO IPA. record() re-aliased c.log into log501 per command; alias removed exact, c.log direct at size/clear/emplace/push sites (c unchanged in record), command/order identical. Counter logalias1190 census part2p15 62/62. Every pass kept.
+
+- Phase1191 local: Pass-draw index alias removal, keep passes, NO IPA. note_pass_draw re-aliased verts*instances into idx482 per draw; alias removed exact, product direct at census/geo/indices sites (params unchanged), census/order identical. Counter idx482alias1191 census part2p15 64/64. Every pass kept.
