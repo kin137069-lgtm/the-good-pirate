@@ -4473,3 +4473,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1041 local: dc-gen alias removal, keep passes, NO IPA. Dc-verdict block re-aliased g561.dc_gen into dcgen974 per pass; alias removed exact, expression direct (dc_gen unchanged across hit check and store), verdict cache/order identical, phase229 guarded. Counter dcgenalias1041 census part2p8 64/64. Every pass kept.
 
 - Phase1042 local: fallback alias removal, keep passes, NO IPA. Color loop re-aliased eff.fallback into fallback938 per pass; alias removed exact, expression direct (eff const), store eligibility/pass census/order identical. Counter fallbackalias1042 census part2p8 66/66. Every pass kept.
+
+- Phase1043 local: nrtv alias removal, keep passes, NO IPA. Pass-begin block re-aliased eff.nrtv into nrtv933 per pass; alias removed exact, expression direct (eff const), dc sig/loops/snapshot/order identical. Counter nrtvalias1043 census part2p8 68/68. Every pass kept.

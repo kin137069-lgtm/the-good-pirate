@@ -4450,12 +4450,13 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     auto &clr539 = g561.clear_rtv;
     id<MTLTexture> dstex942 = eff.ds_tex; /*942 once*/
     if (ac4_metal_dstex942_known(dstex942!=nil?1:0)) st504.dstex942_nocopy++; else st504.dstex942_miss++;
-    uint32_t nrtv933 = eff.nrtv; /*933 once*/
-    if (ac4_metal_nrtv933_known((int)nrtv933)) st504.nrtv933_nocopy++; else st504.nrtv933_miss++;
-    if (ac4_metal_rencpasshot_local_nocopy(nrtv933 != 0))
+    /*1043 nrtv933 alias removed, eff.nrtv direct*/
+    if (ac4_metal_nrtvalias1043_known(1)) st504.nrtvalias1043_nocopy++; else st504.nrtvalias1043_miss++;
+    if (ac4_metal_nrtv933_known((int)eff.nrtv)) st504.nrtv933_nocopy++; else st504.nrtv933_miss++;
+    if (ac4_metal_rencpasshot_local_nocopy(eff.nrtv != 0))
         st504.rencpasshot_local_nocopy++;
     else st504.rencpasshot_local_miss++;
-    if (ac4_metal_renderenc_local_nocopy(nrtv933 != 0))
+    if (ac4_metal_renderenc_local_nocopy(eff.nrtv != 0))
         st504.renderenc_local_nocopy++;
     else st504.renderenc_local_miss++;
     /* 0.95: deferred in-pass clear must restart so LoadClear
@@ -4490,7 +4491,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     auto *sa456 = pd.stencilAttachment;
     bool any = false; NSUInteger aw=0,ah=0,asc=0;
     uint64_t dc_sig = 1469598103934665603ull; /* 0.99 */
-    uint32_t rtvlim945 = nrtv933 < 8 ? nrtv933 : 8; /*945 once*/
+    uint32_t rtvlim945 = eff.nrtv < 8 ? eff.nrtv : 8; /*945 once*/
     if (ac4_metal_rtvlim945_known(rtvlim945!=0?1:0)) st504.rtvlim945_nocopy++; else st504.rtvlim945_miss++;
     auto *etex972 = eff.tex; /*972 base once*/
     if (ac4_metal_efftex972_known(etex972!=nullptr?1:0)) st504.efftex972_nocopy++; else st504.efftex972_miss++;
@@ -4498,7 +4499,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         dc_sig ^= (uint64_t)(uintptr_t)etex972[i]; /*364 972*/
         dc_sig *= 1099511628211ull; }
     dc_sig ^= (uint64_t)(uintptr_t)dstex942 /*942*/
-              + nrtv933; /*933*/
+              + eff.nrtv; /*933*/
     /* Phase229: first-draw identity in sig (see header). PS
      * via handle-checked cache, state handles + vp/sc rects;
      * a clear-only pass gets whatever state is current, which
@@ -4972,7 +4973,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     g561.pass_sig = dc_sig; g561.pass_dc_applied = dc_apply; /* 0.99 */
     if (ac4_metal_passpix946_known(paw944!=0?1:0)) st504.passpix946_nocopy++; else st504.passpix946_miss++; /*946*/
     st504.pass_pixels += (uint64_t)paw944 * pah944; /* 0.99 944 946 casts once*/
-    g561.pass_nrtv = nrtv933; /*933*/ g561.pass_dsv = dsv940; /*940*/
+    g561.pass_nrtv = eff.nrtv; /*933*/ g561.pass_dsv = dsv940; /*940*/
     { /*1002 snapshot aliases removed, ertv977/etex972 direct*/
       if (ac4_metal_snapalias1002_known(ertv977!=nullptr?1:0)) st504.snapalias1002_nocopy++; else st504.snapalias1002_miss++;
       if (ac4_metal_snapbase989_known(ertv977!=nullptr?1:0)) st504.snapbase989_nocopy++; else st504.snapbase989_miss++;
