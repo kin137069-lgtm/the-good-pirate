@@ -6428,6 +6428,10 @@ int main(void){
  assert(ac4_metal_colordsalias1028_known(1)==1);
  assert(ac4_metal_colordsalias1028_known(2)==0);
  assert(ac4_metal_colordsalias1028_known(-1)==0);
+ assert(ac4_metal_colnodsalias1029_known(0)==1);
+ assert(ac4_metal_colnodsalias1029_known(1)==1);
+ assert(ac4_metal_colnodsalias1029_known(2)==0);
+ assert(ac4_metal_colnodsalias1029_known(-1)==0);
  assert(ac4_metal_absalias1014_known(0)==1);
  assert(ac4_metal_absalias1014_known(1)==1);
  assert(ac4_metal_absalias1014_known(2)==0);
