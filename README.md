@@ -3038,3 +3038,4 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 1000 local (2026-12-30) - depth attach local verdict reuse, NO IPA
 - Attachment sink: depth attach-local census re-tested t!=nil per pass although hast999 already holds the exact verdict (~111 passes/worst CB); verdict reused exact, identical descriptor/attachments/order, phase229 and swap910/911 untouched, every pass kept. Counter dattachlocal1000 census part2p6 70/70. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+- Hamza 2026-12-30 02:15 UTC "Build an ipa on phase 1000": private test 1.26/126 from phase1000 exactly (7ff9f81, phases1001-1003 not included), labelled private test NOT proven working, Madeira skipped, keep every pass, guard phase229/swap910/911/all fixes, census parts <=91 audit exact.
