@@ -3875,6 +3875,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nodrawskip1233cbi_a, nodrawskip1233cbi_b;
                                                               /* nodrawskip1233poison_a */
                                                               uint64_t nodrawskip1233poison_a, nodrawskip1233poison_b;
+                                                              /* noencskip1234skip_a */
+                                                              uint64_t noencskip1234skip_a, noencskip1234skip_b;
+                                                              /* noencskip1234hold_a */
+                                                              uint64_t noencskip1234hold_a, noencskip1234hold_b;
+                                                              /* noencskip1234streak_a */
+                                                              uint64_t noencskip1234streak_a, noencskip1234streak_b;
+                                                              /* noencskip1234pci_a */
+                                                              uint64_t noencskip1234pci_a, noencskip1234pci_b;
+                                                              /* noencskip1234cbi_a */
+                                                              uint64_t noencskip1234cbi_a, noencskip1234cbi_b;
+                                                              /* noencskip1234poison_a */
+                                                              uint64_t noencskip1234poison_a, noencskip1234poison_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11970,6 +11982,8 @@ static inline int ac4_metal_pre1207_class(int nw,uint64_t prev_passes,uint64_t p
 static inline int ac4_metal_epi1208_class(int cap,uint64_t age){ if(!cap) return 0; return age<=2?1:2; }
 /* seq1209: outcome-sequence class, logging only */
 static inline int ac4_metal_seq1209_class(int nw,int prev_nw){ if(!nw) return 0; return prev_nw?1:2; }
+/* noencskip1234: Noenc-skip composition class, logging only */
+static inline int ac4_metal_noencskip1234_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* nodrawskip1233: Nodrawable-skip composition class, logging only */
 static inline int ac4_metal_nodrawskip1233_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p22split1232 */

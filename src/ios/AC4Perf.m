@@ -2451,7 +2451,7 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.faultholdskip1227streak_b,
                (unsigned long long)st.faultholdskip1227pci_a,
                (unsigned long long)st.faultholdskip1227pci_b);
-        AC4Log(@"AC4CENSUS92 part=2p23/9 faultholdskip1227cbiCbiPos/0=%llu/%llu faultholdskip1227poisonPoisonY/N=%llu/%llu census2p21split1228nc%llu/%llu nwholdskip1229skipSkipY/N=%llu/%llu nwholdskip1229holdHoldY/N=%llu/%llu nwholdskip1229streakStreakPos/0=%llu/%llu nwholdskip1229pciPciPos/0=%llu/%llu nwholdskip1229cbiCbiPos/0=%llu/%llu nwholdskip1229poisonPoisonY/N=%llu/%llu blitskip1230skipSkipY/N=%llu/%llu blitskip1230holdHoldY/N=%llu/%llu blitskip1230streakStreakPos/0=%llu/%llu blitskip1230pciPciPos/0=%llu/%llu blitskip1230cbiCbiPos/0=%llu/%llu blitskip1230poisonPoisonY/N=%llu/%llu retryskip1231skipSkipY/N=%llu/%llu retryskip1231holdHoldY/N=%llu/%llu retryskip1231streakStreakPos/0=%llu/%llu retryskip1231pciPciPos/0=%llu/%llu retryskip1231cbiCbiPos/0=%llu/%llu retryskip1231poisonPoisonY/N=%llu/%llu census2p22split1232nc%llu/%llu nodrawskip1233skipSkipY/N=%llu/%llu nodrawskip1233holdHoldY/N=%llu/%llu nodrawskip1233streakStreakPos/0=%llu/%llu nodrawskip1233pciPciPos/0=%llu/%llu nodrawskip1233cbiCbiPos/0=%llu/%llu nodrawskip1233poisonPoisonY/N=%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2p23/9 faultholdskip1227cbiCbiPos/0=%llu/%llu faultholdskip1227poisonPoisonY/N=%llu/%llu census2p21split1228nc%llu/%llu nwholdskip1229skipSkipY/N=%llu/%llu nwholdskip1229holdHoldY/N=%llu/%llu nwholdskip1229streakStreakPos/0=%llu/%llu nwholdskip1229pciPciPos/0=%llu/%llu nwholdskip1229cbiCbiPos/0=%llu/%llu nwholdskip1229poisonPoisonY/N=%llu/%llu blitskip1230skipSkipY/N=%llu/%llu blitskip1230holdHoldY/N=%llu/%llu blitskip1230streakStreakPos/0=%llu/%llu blitskip1230pciPciPos/0=%llu/%llu blitskip1230cbiCbiPos/0=%llu/%llu blitskip1230poisonPoisonY/N=%llu/%llu retryskip1231skipSkipY/N=%llu/%llu retryskip1231holdHoldY/N=%llu/%llu retryskip1231streakStreakPos/0=%llu/%llu retryskip1231pciPciPos/0=%llu/%llu retryskip1231cbiCbiPos/0=%llu/%llu retryskip1231poisonPoisonY/N=%llu/%llu census2p22split1232nc%llu/%llu nodrawskip1233skipSkipY/N=%llu/%llu nodrawskip1233holdHoldY/N=%llu/%llu nodrawskip1233streakStreakPos/0=%llu/%llu nodrawskip1233pciPciPos/0=%llu/%llu nodrawskip1233cbiCbiPos/0=%llu/%llu nodrawskip1233poisonPoisonY/N=%llu/%llu noencskip1234skipSkipY/N=%llu/%llu noencskip1234holdHoldY/N=%llu/%llu noencskip1234streakStreakPos/0=%llu/%llu noencskip1234pciPciPos/0=%llu/%llu noencskip1234cbiCbiPos/0=%llu/%llu noencskip1234poisonPoisonY/N=%llu/%llu",
                (unsigned long long)st.faultholdskip1227cbi_a,
                (unsigned long long)st.faultholdskip1227cbi_b,
                (unsigned long long)st.faultholdskip1227poison_a,
@@ -2507,7 +2507,19 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.nodrawskip1233cbi_a,
                (unsigned long long)st.nodrawskip1233cbi_b,
                (unsigned long long)st.nodrawskip1233poison_a,
-               (unsigned long long)st.nodrawskip1233poison_b);
+               (unsigned long long)st.nodrawskip1233poison_b,
+               (unsigned long long)st.noencskip1234skip_a,
+               (unsigned long long)st.noencskip1234skip_b,
+               (unsigned long long)st.noencskip1234hold_a,
+               (unsigned long long)st.noencskip1234hold_b,
+               (unsigned long long)st.noencskip1234streak_a,
+               (unsigned long long)st.noencskip1234streak_b,
+               (unsigned long long)st.noencskip1234pci_a,
+               (unsigned long long)st.noencskip1234pci_b,
+               (unsigned long long)st.noencskip1234cbi_a,
+               (unsigned long long)st.noencskip1234cbi_b,
+               (unsigned long long)st.noencskip1234poison_a,
+               (unsigned long long)st.noencskip1234poison_b);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
