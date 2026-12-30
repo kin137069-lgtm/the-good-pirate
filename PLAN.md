@@ -3978,3 +3978,4 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 867 local (2026-12-30) - HARDER wholegame cache assign, NO IPA
 - whole-game texture cache store used insert_or_assign per texture (operator[] move-assignment stores the identical entry under the identical fnv key, identical wg_cache verdicts) -> via header verdict. Identical verdicts/order, counter wgcacheassignhot census part2o fmt/args exact (132). No pass removed/merged/skipped, phase229/368-866 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (132), storage ~93.71GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase867_local.md.
+- Hamza 2026-12-30 00:05 UTC "Make an ipa": private test 1.24/124 from phase867, labelled private test NOT proven working, Madeira skipped, keep every pass, guard phase229/all fixes.
