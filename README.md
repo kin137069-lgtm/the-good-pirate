@@ -4005,3 +4005,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1479 local: Fmtmismatch-curdepth diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: current-frame swap passes==1, clears==1, loads==1, DontCare passes>1, commit-state 1 and taint splits, naming stale-swap presents by current-frame single-rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p80 72/72. Every pass kept.
 
 - Phase1480 local: Notex-curdepth diagnostic logging, NO IPA. Logging only inside notex presents: current-frame swap passes==1, clears==1, loads==1, DontCare passes>1, commit-state 1 and taint splits, naming stale-swap presents by current-frame single-rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p80 84/84. Every pass kept.
+
+- Phase1481 local: Census 2p80 split before 91 diagnostic logging, NO IPA. Logging only census part2p80 split: 84 split into part2p80 42/42 + part2p81 44/44, identical counters/order plus census2p80split1481 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p80 42/42 + part2p81 44/44. Every pass kept.
