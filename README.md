@@ -3324,3 +3324,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1138 local: Fx-att-height alias removal, keep passes, NO IPA. Apply-render-state re-aliased conditional fx_att.height into fx_att_h452 per draw; alias removed exact, conditional height direct at all plan/viewport/scissor sites (fx_att unchanged in block), verdicts/order identical. Counter fxatthalias1138 census part2p12 88/88. Every pass kept.
 
 - Phase1139 local: Sample-mask-class alias removal, keep passes, NO IPA. Apply-render-state re-aliased ac4_metal_sample_mask_class result into smc per draw; alias removed exact, pure class expression direct (c.sample_mask unchanged), nonfull/zero census/order identical. Counter smcalias1139 census part2p12 90/90. Every pass kept.
+
+- Phase1140 local: census part2p12 split, keep passes, NO IPA. Census part2p12 90 split into part2p12 42/42 + part2p13 50/50 before 91, identical counters/order plus split counter, logging only. Counter census2p12split1140 census part2p13 50/50. Every pass kept.
