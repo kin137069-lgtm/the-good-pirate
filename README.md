@@ -3290,3 +3290,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1121 local: Want-tex alias removal, keep passes, NO IPA. Bind-SRV re-aliased want-tex verdict into want_tex per slot; alias removed exact, verdict expression direct at tex bind check (sh/slot unchanged across srv_tex_buf), tex/placeholder binds/order identical. Counter wanttexalias1121 census part2p12 54/54. Every pass kept.
 
 - Phase1122 local: Want-buf alias removal, keep passes, NO IPA. Bind-SRV re-aliased want-buf verdict into want_buf per slot; alias removed exact, verdict expression direct at srv_tex_buf and buf bind check (sh/slot unchanged), buf/placeholder binds/order identical. Counter wantbufalias1122 census part2p12 56/56. Every pass kept.
+
+- Phase1123 local: Tex-type alias removal, keep passes, NO IPA. Bind-SRV wrong-class block re-aliased conditional t.textureType into t_ty453 per slot; alias removed exact, conditional type direct at class verdicts (t/cmask unchanged), wrong-class verdict/order identical. Counter tty453alias1123 census part2p12 58/58. Every pass kept.

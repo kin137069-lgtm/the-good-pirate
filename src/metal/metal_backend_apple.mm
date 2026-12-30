@@ -5686,25 +5686,20 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
                 if (ac4_metal_cls_prop_local_nocopy(1))
                     st522.cls_prop_local_nocopy++;
                 /*1117 alias removed, expression direct*/ if (ac4_metal_tfmt453alias1117_known(1)) st522.tfmt453alias1117_nocopy++; else st522.tfmt453alias1117_miss++;
-                MTLTextureType t_ty453 =
-                    (ac4_metal_class_mask_has(cmask[2], slot) ||
-                     ac4_metal_class_mask_has(cmask[3], slot) ||
-                     ac4_metal_class_mask_has(cmask[4], slot) ||
-                     ac4_metal_class_mask_has(cmask[5], slot))
-                    ? t.textureType : MTLTextureType2D;
+                /*1123 alias removed, expression direct*/ if (ac4_metal_tty453alias1123_known(1)) st522.tty453alias1123_nocopy++; else st522.tty453alias1123_miss++;
                 if (ac4_metal_class_mask_has(cmask[0], slot) &&
                     !is_depth_fmt(ac4_metal_class_mask_has(cmask[0], slot) ? (uint32_t)t.pixelFormat : 0)) wrong_class = true;
                 else if (ac4_metal_class_mask_has(cmask[2], slot) &&
-                    t_ty453 != MTLTextureType3D) wrong_class = true;
+                    ((ac4_metal_class_mask_has(cmask[2], slot) || ac4_metal_class_mask_has(cmask[3], slot) || ac4_metal_class_mask_has(cmask[4], slot) || ac4_metal_class_mask_has(cmask[5], slot)) ? t.textureType : MTLTextureType2D) != MTLTextureType3D) wrong_class = true;
                 else if (ac4_metal_class_mask_has(cmask[3], slot) &&
-                    t_ty453 != MTLTextureType2DMultisample &&
-                    t_ty453 != MTLTextureType2DMultisampleArray) wrong_class = true;
+                    ((ac4_metal_class_mask_has(cmask[2], slot) || ac4_metal_class_mask_has(cmask[3], slot) || ac4_metal_class_mask_has(cmask[4], slot) || ac4_metal_class_mask_has(cmask[5], slot)) ? t.textureType : MTLTextureType2D) != MTLTextureType2DMultisample &&
+                    ((ac4_metal_class_mask_has(cmask[2], slot) || ac4_metal_class_mask_has(cmask[3], slot) || ac4_metal_class_mask_has(cmask[4], slot) || ac4_metal_class_mask_has(cmask[5], slot)) ? t.textureType : MTLTextureType2D) != MTLTextureType2DMultisampleArray) wrong_class = true;
                 else if (ac4_metal_class_mask_has(cmask[4], slot) &&
-                    t_ty453 != MTLTextureTypeCube &&
-                    t_ty453 != MTLTextureTypeCubeArray) wrong_class = true;
+                    ((ac4_metal_class_mask_has(cmask[2], slot) || ac4_metal_class_mask_has(cmask[3], slot) || ac4_metal_class_mask_has(cmask[4], slot) || ac4_metal_class_mask_has(cmask[5], slot)) ? t.textureType : MTLTextureType2D) != MTLTextureTypeCube &&
+                    ((ac4_metal_class_mask_has(cmask[2], slot) || ac4_metal_class_mask_has(cmask[3], slot) || ac4_metal_class_mask_has(cmask[4], slot) || ac4_metal_class_mask_has(cmask[5], slot)) ? t.textureType : MTLTextureType2D) != MTLTextureTypeCubeArray) wrong_class = true;
                 else if (ac4_metal_class_mask_has(cmask[5], slot) &&
-                    t_ty453 != MTLTextureType2DArray &&
-                    t_ty453 != MTLTextureType2DMultisampleArray) wrong_class = true;
+                    ((ac4_metal_class_mask_has(cmask[2], slot) || ac4_metal_class_mask_has(cmask[3], slot) || ac4_metal_class_mask_has(cmask[4], slot) || ac4_metal_class_mask_has(cmask[5], slot)) ? t.textureType : MTLTextureType2D) != MTLTextureType2DArray &&
+                    ((ac4_metal_class_mask_has(cmask[2], slot) || ac4_metal_class_mask_has(cmask[3], slot) || ac4_metal_class_mask_has(cmask[4], slot) || ac4_metal_class_mask_has(cmask[5], slot)) ? t.textureType : MTLTextureType2D) != MTLTextureType2DMultisampleArray) wrong_class = true;
             } else if (!t) st522.cls_prop_local_miss++;
             if (t && !wrong_class) {
                 note_tex_read(t); /* 1.00 store-dc */
