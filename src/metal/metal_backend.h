@@ -3787,6 +3787,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t capskip1224cbi_a, capskip1224cbi_b;
                                                               /* capskip1224poison_a */
                                                               uint64_t capskip1224poison_a, capskip1224poison_b;
+                                                              /* taintskip1225skip_a */
+                                                              uint64_t taintskip1225skip_a, taintskip1225skip_b;
+                                                              /* taintskip1225hold_a */
+                                                              uint64_t taintskip1225hold_a, taintskip1225hold_b;
+                                                              /* taintskip1225streak_a */
+                                                              uint64_t taintskip1225streak_a, taintskip1225streak_b;
+                                                              /* taintskip1225pci_a */
+                                                              uint64_t taintskip1225pci_a, taintskip1225pci_b;
+                                                              /* taintskip1225cbi_a */
+                                                              uint64_t taintskip1225cbi_a, taintskip1225cbi_b;
+                                                              /* taintskip1225poison_a */
+                                                              uint64_t taintskip1225poison_a, taintskip1225poison_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11882,6 +11894,8 @@ static inline int ac4_metal_pre1207_class(int nw,uint64_t prev_passes,uint64_t p
 static inline int ac4_metal_epi1208_class(int cap,uint64_t age){ if(!cap) return 0; return age<=2?1:2; }
 /* seq1209: outcome-sequence class, logging only */
 static inline int ac4_metal_seq1209_class(int nw,int prev_nw){ if(!nw) return 0; return prev_nw?1:2; }
+/* taintskip1225: Taint-skip composition class, logging only */
+static inline int ac4_metal_taintskip1225_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* capskip1224: Cap-skip composition class, logging only */
 static inline int ac4_metal_capskip1224_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p20split1223 */
