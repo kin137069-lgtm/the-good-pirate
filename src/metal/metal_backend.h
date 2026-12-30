@@ -5579,6 +5579,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t tornage1408afternw_a, tornage1408afternw_b;
                                                               /* tornage1408aftercap_a */
                                                               uint64_t tornage1408aftercap_a, tornage1408aftercap_b;
+                                                              /* nwholdage1409age0_a */
+                                                              uint64_t nwholdage1409age0_a, nwholdage1409age0_b;
+                                                              /* nwholdage1409age1_a */
+                                                              uint64_t nwholdage1409age1_a, nwholdage1409age1_b;
+                                                              /* nwholdage1409age2_a */
+                                                              uint64_t nwholdage1409age2_a, nwholdage1409age2_b;
+                                                              /* nwholdage1409age3p_a */
+                                                              uint64_t nwholdage1409age3p_a, nwholdage1409age3p_b;
+                                                              /* nwholdage1409afternw_a */
+                                                              uint64_t nwholdage1409afternw_a, nwholdage1409afternw_b;
+                                                              /* nwholdage1409aftercap_a */
+                                                              uint64_t nwholdage1409aftercap_a, nwholdage1409aftercap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -14038,6 +14050,8 @@ static inline int ac4_metal_blitage1406_class(int ev,int skip,int hold){ if(!ev)
 static inline int ac4_metal_fholdage1407_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* tornage1408: Tornskip-agestate diagnostic logging class, logging only */
 static inline int ac4_metal_tornage1408_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* nwholdage1409: Nowritehold-agestate diagnostic logging class, logging only */
+static inline int ac4_metal_nwholdage1409_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p57split1384: Census 2p57 split before 91 diagnostic logging class, logging only */
 static inline int ac4_metal_census2p57split1384_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
