@@ -7037,11 +7037,11 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     for (uint32_t i = 0; i < eff_in.nrtv && i < 8; i++) {
         id<MTLTexture> t = eff_in.tex[i]; /* phase364 */
         /* phase454: properties once (see header) */
-        uint32_t t_fmt454 = t ? (uint32_t)t.pixelFormat : 0;
+        /*1184 alias removed, expression direct*/ if (ac4_metal_pipefmtalias1184_known(1)) st505.pipefmtalias1184_nocopy++; else st505.pipefmtalias1184_miss++;
         if (ac4_metal_key_prop_local_nocopy(t != nil))
             st505.key_prop_local_nocopy++;
         else st505.key_prop_local_miss++;
-        if (!t || !is_color_rt_fmt(t_fmt454)) continue;
+        if (!t || !is_color_rt_fmt((uint32_t)t.pixelFormat)) continue;
         /*1181 alias removed, expression direct*/ if (ac4_metal_pipetexalias1181_known(1)) st505.pipetexalias1181_nocopy++; else st505.pipetexalias1181_miss++;
         if (!aw) { aw = t.width; ah = t.height; asc = t.sampleCount; }
         else if (t.width != aw || t.height != ah ||
@@ -7049,7 +7049,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         /* Phase 69: pipeline format = actual attachment texture
          * format, never the view label (typeless resource + typed
          * view disagreed with the pass attachment). */
-        key.rt_formats[i] = t_fmt454;
+        key.rt_formats[i] = (uint32_t)t.pixelFormat;
         if (t.sampleCount > sample_count)
             sample_count = (uint32_t)t.sampleCount;
     }

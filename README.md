@@ -3413,3 +3413,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1182 local: census part2p14 split, keep passes, NO IPA. Census part2p14 split first, before 91: part2p14 90 split into part2p14 46/46 + part2p15 46/46, identical counters/order plus split counter pair in part2p15, logging only. Counter census2p14split1182 census part2p15 46/46. Every pass kept.
 
 - Phase1183 local: Pipeline depth sample alias removal, keep passes, NO IPA. Pipeline depth block re-aliased t.sampleCount into tsc454 per draw; alias removed exact, property direct (t unchanged in depth block), pipeline/order identical. Counter pipedtscalias1183 census part2p15 48/48. Every pass kept.
+
+- Phase1184 local: Pipeline color format alias removal, keep passes, NO IPA. Pipeline color loop re-aliased conditional t.pixelFormat into t_fmt454 per slot; alias removed exact, format direct at color verdict and key (t non-nil at key site), pipeline/order identical. Counter pipefmtalias1184 census part2p15 50/50. Every pass kept.
