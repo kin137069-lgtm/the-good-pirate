@@ -1568,7 +1568,7 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.defswresizehot_local_miss,
                (unsigned long long)st.clruavwordsresizehot_local_nocopy,
                (unsigned long long)st.clruavwordsresizehot_local_miss);
-        AC4Log(@"AC4CENSUS92 part=2p3/9 rtuavhsresizehotnc%llu/%llu recipeelemsresizehotnc%llu/%llu wgdepthwordsresizehotnc%llu/%llu wgsamplerwordsresizehotnc%llu/%llu vpwordsassignhotnc%llu/%llu scwordsassignhotnc%llu/%llu updbytesassignhotnc%llu/%llu clruavvalassignhotnc%llu/%llu statedepwordsassignhotnc%llu/%llu statesampwordsassignhotnc%llu/%llu blendfactorassignhotnc%llu/%llu clrrtvrgbaassignhotnc%llu/%llu swap910hold%llu/%llu/%llu swap911hold%llu/%llu swap912blit%llu/%llu attach913nc%llu/%llu dattach914nc%llu/%llu bindreset915nc%llu/%llu swapfold916nc%llu/%llu pendclr917nc%llu/%llu passdesc918nc%llu/%llu attachla919nc%llu/%llu storela921nc%llu/%llu depthla922nc%llu/%llu swapla923nc%llu/%llu attachdead924nc%llu/%llu attachmsaa925nc%llu/%llu dattachmsaa926nc%llu/%llu stencilfmt927nc%llu/%llu dsvslot928nc%llu/%llu swap929nc%llu/%llu loadla930nc%llu/%llu clrflags931nc%llu/%llu singlesample932nc%llu/%llu nrtv933nc%llu/%llu hasrenc934nc%llu/%llu rtv935nc%llu/%llu hasclr936nc%llu/%llu csingle937nc%llu/%llu fallback938nc%llu/%llu hascolor939nc%llu/%llu dsv940nc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2p3/9 rtuavhsresizehotnc%llu/%llu recipeelemsresizehotnc%llu/%llu wgdepthwordsresizehotnc%llu/%llu wgsamplerwordsresizehotnc%llu/%llu vpwordsassignhotnc%llu/%llu scwordsassignhotnc%llu/%llu updbytesassignhotnc%llu/%llu clruavvalassignhotnc%llu/%llu statedepwordsassignhotnc%llu/%llu statesampwordsassignhotnc%llu/%llu blendfactorassignhotnc%llu/%llu clrrtvrgbaassignhotnc%llu/%llu swap910hold%llu/%llu/%llu swap911hold%llu/%llu swap912blit%llu/%llu attach913nc%llu/%llu dattach914nc%llu/%llu bindreset915nc%llu/%llu swapfold916nc%llu/%llu pendclr917nc%llu/%llu passdesc918nc%llu/%llu attachla919nc%llu/%llu",
                (unsigned long long)st.rtuavhsresizehot_local_nocopy,
                (unsigned long long)st.rtuavhsresizehot_local_miss,
                (unsigned long long)st.recipeelemsresizehot_local_nocopy,
@@ -1613,7 +1613,8 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.passdesc918_nocopy,
                (unsigned long long)st.passdesc918_miss,
                (unsigned long long)st.attachla919_nocopy,
-               (unsigned long long)st.attachla919_miss,
+               (unsigned long long)st.attachla919_miss);
+        AC4Log(@"AC4CENSUS92 part=2p4/9 storela921nc%llu/%llu depthla922nc%llu/%llu swapla923nc%llu/%llu attachdead924nc%llu/%llu attachmsaa925nc%llu/%llu dattachmsaa926nc%llu/%llu stencilfmt927nc%llu/%llu dsvslot928nc%llu/%llu swap929nc%llu/%llu loadla930nc%llu/%llu clrflags931nc%llu/%llu singlesample932nc%llu/%llu nrtv933nc%llu/%llu hasrenc934nc%llu/%llu rtv935nc%llu/%llu hasclr936nc%llu/%llu csingle937nc%llu/%llu fallback938nc%llu/%llu hascolor939nc%llu/%llu dsv940nc%llu/%llu",
                (unsigned long long)st.storela921_nocopy,
                (unsigned long long)st.storela921_miss,
                (unsigned long long)st.depthla922_nocopy,

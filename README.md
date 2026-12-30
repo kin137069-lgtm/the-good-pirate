@@ -2858,3 +2858,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 ## Phase 940 local (2026-12-30) - depth DSV handle once, NO IPA
 - Attachment sink: eff.dsv read at depth branch, both skip logs, slot verdict, both clear-key paths and pass snapshot per pass (~111 passes/worst CB); read once (dsv940) exact, identical clear keys/snapshot, phase229/356 guarded, swap910/911 untouched, every pass kept. Counter dsv940 census part2p3 85/85. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
 - Hamza 2026-12-30 01:41 UTC "Send an ipa": private test 1.25/125 from phase940, labelled private test NOT proven working, Madeira skipped, keep every pass, guard phase229/swap910/911/all fixes, census parts <=91.
+
+## Phase 941 local (2026-12-30) - census part2p3 split, NO IPA
+- Census sink: part2p3 85 args inside proven FORMAT-NIL zone (124 works, 140 nil on device); split into part2p3 45/45 + part2p4 40/40 at storela921, identical counters/order, logging only, swap910/911 counters carried in part2p3 exact, every pass kept. Counter census part2p3 45/45 + part2p4 40/40. Judge nocopy>0, census present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
