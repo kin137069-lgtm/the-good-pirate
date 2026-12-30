@@ -4655,10 +4655,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             att.loadAction = MTLLoadActionClear;
             attached_la[i] = MTLLoadActionClear; /*919*/
             if (ac4_metal_attachla919_known(0)) st504.attachla919_nocopy++; else st504.attachla919_miss++;
-            { auto &clr966 = cl->second; /*966 base once*/
-              if (ac4_metal_clrrgba966_known(clr966[0]!=0?1:0)) st504.clrrgba966_nocopy++; else st504.clrrgba966_miss++;
-              att.clearColor = MTLClearColorMake(clr966[0], clr966[1],
-                                               clr966[2], clr966[3]); }
+            { /*1072 clr966 alias removed, cl->second direct*/
+              if (ac4_metal_clr966alias1072_known(1)) st504.clr966alias1072_nocopy++; else st504.clr966alias1072_miss++;
+              if (ac4_metal_clrrgba966_known(cl->second[0]!=0?1:0)) st504.clrrgba966_nocopy++; else st504.clrrgba966_miss++;
+              att.clearColor = MTLClearColorMake(cl->second[0], cl->second[1],
+                                               cl->second[2], cl->second[3]); }
             any_clear = true; /* round13 */
             clr539.erase(cl); g561.clear_gen++;
             st504.attach_bytes -= ab913; /*913*/
