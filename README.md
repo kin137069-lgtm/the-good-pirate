@@ -3857,3 +3857,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1406 local: Blit-agestate diagnostic logging, NO IPA. Logging only inside blit presents: taint-age 0/1/2/>=3 plus after-nowrite/after-cap splits, naming stale-swap presents by fault-episode age; no behaviour change, 910/911/229 guarded. Counters in census part2p63 54/54. Every pass kept.
 
 - Phase1407 local: Faulthold-agestate diagnostic logging, NO IPA. Logging only inside faulthold presents: taint-age 0/1/2/>=3 plus after-nowrite/after-cap splits, naming stale-swap presents by fault-episode age; no behaviour change, 910/911/229 guarded. Counters in census part2p63 66/66. Every pass kept.
+
+- Phase1408 local: Tornskip-agestate diagnostic logging, NO IPA. Logging only inside tornskip presents: taint-age 0/1/2/>=3 plus after-nowrite/after-cap splits, naming stale-swap presents by fault-episode age; no behaviour change, 910/911/229 guarded. Counters in census part2p63 78/78. Every pass kept.
