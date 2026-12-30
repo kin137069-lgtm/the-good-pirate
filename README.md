@@ -2719,3 +2719,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 894 local (2026-12-30) - HARDER default sampler words resize skip, NO IPA
 - default-sampler words resized unconditionally (same-size resize skipped, identical words contents/order) -> via header verdict. Identical verdicts/order, counter defswresizehot census part2p fmt/args exact (110), part2o 76. No pass removed/merged/skipped, phase229/368-893 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.85GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase894_local.md.
+
+## Phase 895 local (2026-12-30) - HARDER clear uav words resize skip, NO IPA
+- clear-UAV words resized unconditionally (same-size resize skipped, fresh words identical zeroed contents/order) -> via header verdict. Identical verdicts/order, counter clruavwordsresizehot census part2p fmt/args exact (112), part2o 76. No pass removed/merged/skipped, phase229/368-894 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.85GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase895_local.md.
