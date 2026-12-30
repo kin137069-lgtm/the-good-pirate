@@ -4581,7 +4581,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cl = ac4_metal_clear_find_maybe(clr539.empty() ? 1 : 0) ? clr539.find(clr_key448) : clr539.end(); /*700 round8*/
         if (cl != clr539.end()) {
             att.loadAction = MTLLoadActionClear;
-            attached_la[i] = att.loadAction;
+            attached_la[i] = MTLLoadActionClear; /*919*/
+            if (ac4_metal_attachla919_known(0)) st504.attachla919_nocopy++; else st504.attachla919_miss++;
             att.clearColor = MTLClearColorMake(cl->second[0], cl->second[1],
                                                cl->second[2], cl->second[3]);
             any_clear = true; /* round13 */
@@ -4589,12 +4590,14 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             st504.attach_bytes -= ab913; /*913*/
         } else if (dc_apply) { /* 0.99 learned DontCare */
             att.loadAction = MTLLoadActionDontCare;
-            attached_la[i] = att.loadAction;
+            attached_la[i] = MTLLoadActionDontCare; /*919*/
+            if (ac4_metal_attachla919_known(2)) st504.attachla919_nocopy++; else st504.attachla919_miss++;
             st504.dc_load_passes++;
             st504.dc_load_bytes += ab913; /*913*/
             st504.attach_bytes -= ab913; /*913*/
         } else { att.loadAction = MTLLoadActionLoad;
-            attached_la[i] = att.loadAction; any_load = true;
+            attached_la[i] = MTLLoadActionLoad; /*919*/
+            if (ac4_metal_attachla919_known(1)) st504.attachla919_nocopy++; else st504.attachla919_miss++; any_load = true;
             load_bytes += ab913; /* round13 913 */
             st504.attach_load_bytes += ab913; /*913*/ }
         { /*916 swap415 census folded, identical counts*/

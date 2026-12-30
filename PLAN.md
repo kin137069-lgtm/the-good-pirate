@@ -4135,3 +4135,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 918 local (2026-12-30) - pass-desc nil-slot reset skip, NO IPA
 - Template reset wrote 8 fields x10 attachments/pass (~111/worst CB); nil-texture slots already reset by induction, skip exact, used slots reset exact, identical descriptor, swap910/911 untouched, every pass kept. Counter passdesc918 census part2p2 87/87. Judge nocopy>0, part2p2 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 919 local (2026-12-30) - attach load-action known enum, NO IPA
+- attached_la read back att.loadAction after writing it per color attachment/pass; known enum stored direct exact, swap415/swap910 counts identical, holds untouched, every pass kept. Counter attachla919 census part2p2 89/89. Judge nocopy>0, part2p2 present, swap415 shape unchanged vs 1.24; zero/worse = undo exactly.

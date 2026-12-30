@@ -1523,7 +1523,7 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.ctxaliasassignhot_local_miss,
                (unsigned long long)st.ctxstoreassignhot_local_nocopy,
                (unsigned long long)st.ctxstoreassignhot_local_miss);
-        AC4Log(@"AC4CENSUS92 part=2p2/9 ststreakassignhotnc%llu/%llu depstreakassignhotnc%llu/%llu resaliasassignhotnc%llu/%llu clrrtvassignhotnc%llu/%llu clrdsvassignhotnc%llu/%llu pendmapassignhotnc%llu/%llu blendassignhotnc%llu/%llu listassignhotnc%llu/%llu resstoreassignhotnc%llu/%llu metaslotresizehotnc%llu/%llu csprevresizehotnc%llu/%llu mapstageresizehotnc%llu/%llu layoutelemsresizehotnc%llu/%llu statewordsresizehotnc%llu/%llu cmdhsresizehotnc%llu/%llu vbwordsresizehotnc%llu/%llu cpyregwordsresizehotnc%llu/%llu resolvewordsresizehotnc%llu/%llu elemcopyresizehotnc%llu/%llu defdwresizehotnc%llu/%llu defswresizehotnc%llu/%llu clruavwordsresizehotnc%llu/%llu rtuavhsresizehotnc%llu/%llu recipeelemsresizehotnc%llu/%llu wgdepthwordsresizehotnc%llu/%llu wgsamplerwordsresizehotnc%llu/%llu vpwordsassignhotnc%llu/%llu scwordsassignhotnc%llu/%llu updbytesassignhotnc%llu/%llu clruavvalassignhotnc%llu/%llu statedepwordsassignhotnc%llu/%llu statesampwordsassignhotnc%llu/%llu blendfactorassignhotnc%llu/%llu clrrtvrgbaassignhotnc%llu/%llu swap910hold%llu/%llu/%llu swap911hold%llu/%llu swap912blit%llu/%llu attach913nc%llu/%llu dattach914nc%llu/%llu bindreset915nc%llu/%llu swapfold916nc%llu/%llu pendclr917nc%llu/%llu passdesc918nc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2p2/9 ststreakassignhotnc%llu/%llu depstreakassignhotnc%llu/%llu resaliasassignhotnc%llu/%llu clrrtvassignhotnc%llu/%llu clrdsvassignhotnc%llu/%llu pendmapassignhotnc%llu/%llu blendassignhotnc%llu/%llu listassignhotnc%llu/%llu resstoreassignhotnc%llu/%llu metaslotresizehotnc%llu/%llu csprevresizehotnc%llu/%llu mapstageresizehotnc%llu/%llu layoutelemsresizehotnc%llu/%llu statewordsresizehotnc%llu/%llu cmdhsresizehotnc%llu/%llu vbwordsresizehotnc%llu/%llu cpyregwordsresizehotnc%llu/%llu resolvewordsresizehotnc%llu/%llu elemcopyresizehotnc%llu/%llu defdwresizehotnc%llu/%llu defswresizehotnc%llu/%llu clruavwordsresizehotnc%llu/%llu rtuavhsresizehotnc%llu/%llu recipeelemsresizehotnc%llu/%llu wgdepthwordsresizehotnc%llu/%llu wgsamplerwordsresizehotnc%llu/%llu vpwordsassignhotnc%llu/%llu scwordsassignhotnc%llu/%llu updbytesassignhotnc%llu/%llu clruavvalassignhotnc%llu/%llu statedepwordsassignhotnc%llu/%llu statesampwordsassignhotnc%llu/%llu blendfactorassignhotnc%llu/%llu clrrtvrgbaassignhotnc%llu/%llu swap910hold%llu/%llu/%llu swap911hold%llu/%llu swap912blit%llu/%llu attach913nc%llu/%llu dattach914nc%llu/%llu bindreset915nc%llu/%llu swapfold916nc%llu/%llu pendclr917nc%llu/%llu passdesc918nc%llu/%llu attachla919nc%llu/%llu",
                (unsigned long long)st.ststreakassignhot_local_nocopy,
                (unsigned long long)st.ststreakassignhot_local_miss,
                (unsigned long long)st.depstreakassignhot_local_nocopy,
@@ -1610,7 +1610,9 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.pendclr917_nocopy,
                (unsigned long long)st.pendclr917_miss,
                (unsigned long long)st.passdesc918_nocopy,
-               (unsigned long long)st.passdesc918_miss);
+               (unsigned long long)st.passdesc918_miss,
+               (unsigned long long)st.attachla919_nocopy,
+               (unsigned long long)st.attachla919_miss);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "

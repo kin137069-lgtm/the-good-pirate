@@ -5952,5 +5952,10 @@ int main(void){
  /* phase918: nil-slot reset skip exact */
  assert(ac4_metal_passdesc918_skip(1)==1);
  assert(ac4_metal_passdesc918_skip(0)==0);
+ /* phase919: known load-action exact */
+ assert(ac4_metal_attachla919_known(0)==1);
+ assert(ac4_metal_attachla919_known(1)==1);
+ assert(ac4_metal_attachla919_known(2)==1);
+ assert(ac4_metal_attachla919_known(3)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

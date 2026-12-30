@@ -3015,6 +3015,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t pendclr917_nocopy, pendclr917_miss;
                                                               /* phase918: pass-desc nil-slot reset skip */
                                                               uint64_t passdesc918_nocopy, passdesc918_miss;
+                                                              /* phase919: attach load-action known enum */
+                                                              uint64_t attachla919_nocopy, attachla919_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10593,6 +10595,11 @@ static inline int ac4_metal_pendclr917_reuse(int valid){ return valid!=0; }
  * setter sets texture first, reset nils it last-used.
  * Skip nil slots exact, reset used slots exact. */
 static inline int ac4_metal_passdesc918_skip(int tex_nil){ return tex_nil!=0; }
+/* phase919 HARDER attachla919: attached_la read back
+ * att.loadAction ObjC property after writing it, per
+ * color attachment per pass; store known enum exact
+ * (0=Clear 1=Load 2=DontCare in header model). */
+static inline int ac4_metal_attachla919_known(int la){ return la>=0&&la<=2; }
 /* phase726 HARDER dcclearhot: identical verdicts/order. */
 static inline int ac4_metal_dcclearhot_maybe(int set_empty){
     return set_empty == 0; }
