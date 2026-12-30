@@ -4552,6 +4552,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     uint32_t ncolor = 0; bool any_load = false; /* round4 */
     bool any_clear = false, has_ds = false; /* round13 */
     uint64_t load_bytes = 0;
+    bool fallback938 = eff.fallback; /*938 once*/
+    if (ac4_metal_fallback938_known(fallback938?1:0)) st504.fallback938_nocopy++; else st504.fallback938_miss++;
     for (uint32_t i = 0; i < nrtv933 && i < 8; i++) { /*933*/
         id<MTLTexture> t = eff.tex[i]; if (!t) continue; /* phase364 */
         Ac4MetalHandle rtv935 = eff.rtv[i]; /*935 once*/
@@ -4630,7 +4632,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           uint64_t sb = ab913; /*913*/
           bool csingle937 = tsc450 == 1; /*937 once*/
           if (ac4_metal_csingle937_known(csingle937?1:0)) st504.csingle937_nocopy++; else st504.csingle937_miss++;
-          bool elig = !eff.fallback &&
+          bool elig = !fallback938 && /*938*/
               !isswap929 && csingle937; /*929 937*/
           bool loadla930 = attached_la[i] == MTLLoadActionLoad; /*930 once*/
           if (ac4_metal_loadla930_known(loadla930?1:0)) st504.loadla930_nocopy++; else st504.loadla930_miss++;
@@ -4814,7 +4816,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     /* Round13 pass census (counters only). */
     if (ncolor && has_ds) st504.pass_color_ds++;
     else if (ncolor) st504.pass_color_nods++;
-    if (eff.fallback) st504.pass_fallback++;
+    if (fallback938) st504.pass_fallback++; /*938*/
     if (asc > 1) st504.pass_msaa++;
     switch (ac4_metal_rt_size_bucket((uint32_t)aw, (uint32_t)ah)) {
     case 0: st504.rt_le256++; break;
