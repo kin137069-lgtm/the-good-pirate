@@ -4268,7 +4268,7 @@ AC4Log(@"AC4CENSUS92 part=2p64/9 blitage1406age1Y/N=%llu/%llu blitage1406age2Y/N
                (unsigned long long)st.nwholdage1409age2_b,
                (unsigned long long)st.nwholdage1409age3p_a,
                (unsigned long long)st.nwholdage1409age3p_b);
-AC4Log(@"AC4CENSUS92 part=2p65/9 nwholdage1409afternwY/N=%llu/%llu nwholdage1409aftercapY/N=%llu/%llu census2p63split1410nc%llu/%llu noencage1411age0Y/N=%llu/%llu noencage1411age1Y/N=%llu/%llu noencage1411age2Y/N=%llu/%llu noencage1411age3pY/N=%llu/%llu noencage1411afternwY/N=%llu/%llu noencage1411aftercapY/N=%llu/%llu retryage1412age0Y/N=%llu/%llu retryage1412age1Y/N=%llu/%llu retryage1412age2Y/N=%llu/%llu retryage1412age3pY/N=%llu/%llu retryage1412afternwY/N=%llu/%llu retryage1412aftercapY/N=%llu/%llu nodrawage1413age0Y/N=%llu/%llu nodrawage1413age1Y/N=%llu/%llu nodrawage1413age2Y/N=%llu/%llu nodrawage1413age3pY/N=%llu/%llu nodrawage1413afternwY/N=%llu/%llu nodrawage1413aftercapY/N=%llu/%llu census2p64split1414nc%llu/%llu fmtage1415age0Y/N=%llu/%llu fmtage1415age1Y/N=%llu/%llu fmtage1415age2Y/N=%llu/%llu fmtage1415age3pY/N=%llu/%llu fmtage1415afternwY/N=%llu/%llu fmtage1415aftercapY/N=%llu/%llu",
+AC4Log(@"AC4CENSUS92 part=2p65/9 nwholdage1409afternwY/N=%llu/%llu nwholdage1409aftercapY/N=%llu/%llu census2p63split1410nc%llu/%llu noencage1411age0Y/N=%llu/%llu noencage1411age1Y/N=%llu/%llu noencage1411age2Y/N=%llu/%llu noencage1411age3pY/N=%llu/%llu noencage1411afternwY/N=%llu/%llu noencage1411aftercapY/N=%llu/%llu retryage1412age0Y/N=%llu/%llu retryage1412age1Y/N=%llu/%llu retryage1412age2Y/N=%llu/%llu retryage1412age3pY/N=%llu/%llu retryage1412afternwY/N=%llu/%llu retryage1412aftercapY/N=%llu/%llu nodrawage1413age0Y/N=%llu/%llu nodrawage1413age1Y/N=%llu/%llu nodrawage1413age2Y/N=%llu/%llu nodrawage1413age3pY/N=%llu/%llu nodrawage1413afternwY/N=%llu/%llu nodrawage1413aftercapY/N=%llu/%llu census2p64split1414nc%llu/%llu fmtage1415age0Y/N=%llu/%llu fmtage1415age1Y/N=%llu/%llu fmtage1415age2Y/N=%llu/%llu fmtage1415age3pY/N=%llu/%llu fmtage1415afternwY/N=%llu/%llu fmtage1415aftercapY/N=%llu/%llu notexage1416age0Y/N=%llu/%llu notexage1416age1Y/N=%llu/%llu notexage1416age2Y/N=%llu/%llu notexage1416age3pY/N=%llu/%llu notexage1416afternwY/N=%llu/%llu notexage1416aftercapY/N=%llu/%llu",
                (unsigned long long)st.nwholdage1409afternw_a,
                (unsigned long long)st.nwholdage1409afternw_b,
                (unsigned long long)st.nwholdage1409aftercap_a,
@@ -4324,4 +4324,16 @@ AC4Log(@"AC4CENSUS92 part=2p65/9 nwholdage1409afternwY/N=%llu/%llu nwholdage1409
                (unsigned long long)st.fmtage1415afternw_a,
                (unsigned long long)st.fmtage1415afternw_b,
                (unsigned long long)st.fmtage1415aftercap_a,
-               (unsigned long long)st.fmtage1415aftercap_b);
+               (unsigned long long)st.fmtage1415aftercap_b,
+               (unsigned long long)st.notexage1416age0_a,
+               (unsigned long long)st.notexage1416age0_b,
+               (unsigned long long)st.notexage1416age1_a,
+               (unsigned long long)st.notexage1416age1_b,
+               (unsigned long long)st.notexage1416age2_a,
+               (unsigned long long)st.notexage1416age2_b,
+               (unsigned long long)st.notexage1416age3p_a,
+               (unsigned long long)st.notexage1416age3p_b,
+               (unsigned long long)st.notexage1416afternw_a,
+               (unsigned long long)st.notexage1416afternw_b,
+               (unsigned long long)st.notexage1416aftercap_a,
+               (unsigned long long)st.notexage1416aftercap_b);
