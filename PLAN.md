@@ -4409,3 +4409,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1009 local: swap load alias removal, keep passes, NO IPA. Swap415 census re-aliased la993 into la923 per swap slot/pass; alias removed exact, identical swap415/swap910 counts/order, every pass kept.
 
 - Phase1010 local: color store sb alias removal, keep passes, NO IPA. Color store-DontCare re-aliased ab913 into sb per slot/pass; alias removed exact, identical store verdicts/attach counters/order, every pass kept.
+
+- Phase1011 local: census part2p6 split, keep passes, NO IPA. Census part2p6 90 split into part2p6 46/46 + part2p7 46/46 before 91, identical counters/order plus split counter, logging only, every pass kept.
