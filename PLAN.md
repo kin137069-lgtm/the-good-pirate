@@ -4969,3 +4969,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1290 local: Faulthold-faultage composition diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: fault-age none/near/mid/old plus taint/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p36 66/66. Every pass kept.
 
 - Phase1291 local: Tornskip-faultage composition diagnostic logging, keep passes, NO IPA. Logging only inside tornskip presents: fault-age none/near/mid/old plus taint/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p36 78/78. Every pass kept.
+
+- Phase1292 local: Nowritehold-faultage composition diagnostic logging, keep passes, NO IPA. Logging only inside nowritehold presents: fault-age none/near/mid/old plus taint/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p36 90/90. Every pass kept.

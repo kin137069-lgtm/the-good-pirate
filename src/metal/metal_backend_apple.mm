@@ -12973,6 +12973,21 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             if (diag1204_cap) st499.tornfault1291cap_a++;
             else st499.tornfault1291cap_b++;
         } }
+      { /*1292 Nowritehold-faultage composition diagnostic logging, logging only*/
+        if (pres_outcome391[0] == 'n' && pres_outcome391[1] == 'o' && pres_outcome391[2] == 'w') {
+            if (!lf) st499.nwholdfault1292fn_a++;
+            else st499.nwholdfault1292fn_b++;
+            if (lf && presents499 >= lf && presents499 - lf <= 2) st499.nwholdfault1292fnear_a++;
+            else st499.nwholdfault1292fnear_b++;
+            if (lf && presents499 > lf + 2 && presents499 - lf <= 5) st499.nwholdfault1292fmid_a++;
+            else st499.nwholdfault1292fmid_b++;
+            if (lf && presents499 > lf + 5) st499.nwholdfault1292fold_a++;
+            else st499.nwholdfault1292fold_b++;
+            if (diag1203_taint) st499.nwholdfault1292taint_a++;
+            else st499.nwholdfault1292taint_b++;
+            if (diag1204_cap) st499.nwholdfault1292cap_a++;
+            else st499.nwholdfault1292cap_b++;
+        } }
       { /*1209 outcome-sequence diagnostic, logging only*/
         if (m & 2u) {
             if (g567.diag1209_prev_outcome == 'b') st499.seq1209nwprevblit_a++;
