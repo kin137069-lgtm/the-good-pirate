@@ -8093,5 +8093,9 @@ int main(void){
  assert(ac4_metal_nodrawgapage1439_class(1,1,0)==1);
  assert(ac4_metal_nodrawgapage1439_class(1,0,1)==2);
  assert(ac4_metal_nodrawgapage1439_class(1,0,0)==3);
+ assert(ac4_metal_census2p70split1440_known(0)==1);
+ assert(ac4_metal_census2p70split1440_known(1)==1);
+ assert(ac4_metal_census2p70split1440_known(2)==0);
+ assert(ac4_metal_census2p70split1440_known(-1)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
