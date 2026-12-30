@@ -9047,3 +9047,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase3328 local: Census 2p506 split before 91 diagnostic logging, NO IPA. Logging only census split 2p506 84 into 2p506 42/42 + 2p507 44/44, identical counters/order plus census2p506split3328 pair; no behaviour change, 910/911/229 guarded. Counters in census 2p506 42/42 + 2p507 44/44. Every pass kept.
 
 - Phase3329 local: Nonblit-bothsum130 diagnostic logging, NO IPA. Logging only inside all non-blit presents: current+previous swap passes/clears/loads/DontCare sum==130, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum130 state; no behaviour change, 910/911/229 guarded. Counters in census 2p507 56/56. Every pass kept.
+
+- Phase3330 local: Blit-bothsum131 diagnostic logging, NO IPA. Logging only inside blit presents: current+previous swap passes/clears/loads/DontCare sum==131, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum131 state; no behaviour change, 910/911/229 guarded. Counters in census 2p507 68/68. Every pass kept.
+- Known defect flagged, guarded code untouched: bothsum129 batch phases3304-3316 compares ==127 in Apple code despite sum==129 labels, duplicating bothsum127 threshold; repair needs ruling since it edits guarded phases. This batch uses correct ==131.
