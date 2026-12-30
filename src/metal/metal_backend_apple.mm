@@ -4911,9 +4911,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_passanyalias1021_known(1)) st504.passanyalias1021_nocopy++; else st504.passanyalias1021_miss++;
     if (ac4_metal_passany975_known(any_load?1:0)) st504.passany975_nocopy++; else st504.passany975_miss++;
     if (any_load) st504.load_action_passes++; /*975 1021 round4*/
-    bool passmrt947 = ncolor > 1; /*947 once*/
-    if (ac4_metal_passmrt947_known(passmrt947?1:0)) st504.passmrt947_nocopy++; else st504.passmrt947_miss++;
-    if (passmrt947) st504.mrt_passes++; /*947*/
+    /*1027 passmrt947 alias removed, ncolor>1 direct*/
+    if (ac4_metal_passmrtalias1027_known(1)) st504.passmrtalias1027_nocopy++; else st504.passmrtalias1027_miss++;
+    if (ac4_metal_passmrt947_known(ncolor>1?1:0)) st504.passmrt947_nocopy++; else st504.passmrt947_miss++;
+    if (ncolor > 1) st504.mrt_passes++; /*947 1027*/
     if (!hascolor939) st504.ds_only_passes++; /*939 955 1026*/
     /* Round13 pass census (counters only). */
     bool colords950 = hascolor939 && has_ds; /*950 once*/

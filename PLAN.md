@@ -4441,3 +4441,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1025 local: pass snapshot ptr alias removal, keep passes, NO IPA. Pass snapshot re-aliased pass_rtv/pass_tex into prtv964/ptex964 per pass; aliases removed exact, g561.pass_rtv/pass_tex direct, snapshot/pass identity/order identical. Counter snapptralias1025 census part2p7 74/74. Every pass kept.
 
 - Phase1026 local: no-color alias removal, keep passes, NO IPA. Pass census re-aliased !hascolor939 into nocolor955 per pass; alias removed exact, !hascolor939 direct at ds-only/dsonly verdicts, census/order identical. Counter nocoloralias1026 census part2p7 76/76. Every pass kept.
+
+- Phase1027 local: pass MRT alias removal, keep passes, NO IPA. Pass census re-aliased ncolor>1 into passmrt947 per pass; alias removed exact, ncolor>1 direct, mrt census/order identical. Counter passmrtalias1027 census part2p7 78/78. Every pass kept.
