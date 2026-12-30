@@ -3587,3 +3587,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1271 local: Census 2p31 split, keep passes, NO IPA. Census 2p31 split first, before 91: 2p31 88 split into 2p31 44/44 + 2p32 46/46, identical counters/order plus census2p31split1271 pair in 2p32, logging only; also removed two stray closing parens after census2p29split1262_miss and blitpass1263cgt_b left by phase1266 split (compile breakers in AC4Perf.m, no counter/order change). Counters in census part2p32 46/46. Every pass kept.
 
 - Phase1272 local: Fmtmismatch-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside fmtmismatch presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p32 58/58. Every pass kept.
+
+- Phase1273 local: Notex-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside notex presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p32 70/70. Every pass kept.
