@@ -2622,3 +2622,6 @@ HARDER batch, NO IPA: ensure count assign, counter enscountassignhot census. No 
 
 ## Phase 863 local status (2026-12-29)
 HARDER batch, NO IPA: ensure slot masks assign, counter ensmaskassignhot census. No pass removed/merged/skipped, phase229/368-862 guarded, host PASS, storage ~93.70GB/100GB, phone unproven. See build/boot/phase863_local.md.
+
+## Phase 864 local status (2026-12-30)
+HARDER batch, NO IPA: ensure class assign, counter ensclassassignhot census. No pass removed/merged/skipped, phase229/368-863 guarded, host PASS, storage ~93.71GB/100GB, phone unproven. See build/boot/phase864_local.md.
