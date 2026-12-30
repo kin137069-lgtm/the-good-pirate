@@ -5974,9 +5974,9 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         bcsmv540 = true;
         st503.sample_mask_changes++;
     } else st503.sample_mask_redundant++;
-    { int smc = ac4_metal_sample_mask_class(c.sample_mask);
-      if (smc) { st503.sample_mask_nonfull++;
-          if (smc == 1) st503.sample_mask_zero++; } }
+    /*1139 alias removed, expression direct*/ if (ac4_metal_smcalias1139_known(1)) st503.smcalias1139_nocopy++; else st503.smcalias1139_miss++;
+    { if (ac4_metal_sample_mask_class(c.sample_mask)) { st503.sample_mask_nonfull++;
+          if (ac4_metal_sample_mask_class(c.sample_mask) == 1) st503.sample_mask_zero++; } }
     /* Phase 59 GPU page-fault pre-fix (class, not proven slot):
      * one fault after Present#2 on 0.57. Encoded draws can leave
      * shader-read buffer/texture slots unbound (guest state-cache
