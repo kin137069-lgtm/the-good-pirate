@@ -4771,7 +4771,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             /*998 psu/psdc already false, redundant reset skipped*/
             if (ac4_metal_streset998_known(1)) st504.streset998_nocopy++; else st504.streset998_miss++;
             uint64_t dsv_key448; /* phase448 once */
-            bool dsv_res448 = false;
+            /*1078 dsv_res448 alias removed, slot verdict direct*/
+            if (ac4_metal_dsvresalias1078_known(1)) st504.dsvresalias1078_nocopy++; else st504.dsvresalias1078_miss++;
             /*1064 (tsc450 == 1) alias removed, tsc450==1 direct*/
             if (ac4_metal_singlealias1064_known(1)) st504.singlealias1064_nocopy++; else st504.singlealias1064_miss++;
             if (ac4_metal_singlesample932_known((tsc450 == 1)?1:0)) st504.singlesample932_nocopy++; else st504.singlesample932_miss++;
@@ -4780,17 +4781,12 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (ac4_metal_dsvslot928_known((c.rt_res_h[8] == eff.dsv)?1:0)) st504.dsvslot928_nocopy++; else st504.dsvslot928_miss++;
             if ((c.rt_res_h[8] == eff.dsv)) {
                 Res *rr448 = c.rt_res[8].get(); /*981 1058*/
-                dsv_res448 = rr448 != nullptr;
                 if (ac4_metal_clear_key_nocopy(
                         rr448 != nullptr))
                     st504.clear_key_nocopy++;
                 else st504.clear_key_miss++;
                 dsv_key448 = clear_key_of_res(eff.dsv, rr448); /*940*/
-            } else { dsv_key448 = clear_key_of(eff.dsv); /*940*/
-                dsv_res448 = true; /* census class only:
-                 * clear_key_of counted nocopy iff Res
-                 * found; unknown here, replayed below
-                 * as nocopy only on slot path */ }
+            } else { dsv_key448 = clear_key_of(eff.dsv); /*940*/ }
             if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cld_end988 = cld539.end(); /*988 end once*/
             if (ac4_metal_cldend988_known(1)) st504.cldend988_nocopy++; else st504.cldend988_miss++;
             auto cl448 = ac4_metal_clear_find_maybe(cld539.empty() ? 1 : 0) ? cld539.find(dsv_key448) : cld_end988; /*700 988 992*/
@@ -4814,7 +4810,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 if ((c.rt_res_h[8] == eff.dsv)) { /*928 known*/
                     /* phase448 replay 2nd clear_key_of
                      * census exact on slot path */
-                    if (ac4_metal_clear_key_nocopy(dsv_res448))
+                    if (ac4_metal_clear_key_nocopy(c.rt_res[8].get() != nullptr)) /*1078 slot path only*/
                         st504.clear_key_nocopy++;
                     else st504.clear_key_miss++;
                 }
