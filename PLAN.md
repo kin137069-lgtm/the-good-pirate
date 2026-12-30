@@ -5363,3 +5363,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1486 local: Tornskip-curmix diagnostic logging, NO IPA. Logging only inside tornskip presents: current-frame swap passes>1, clears>1, loads>1, DontCare passes, commit-state 2 and commit-state 0 splits, naming stale-swap presents by current-frame rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p82 54/54. Every pass kept.
 
 - Phase1487 local: Nowritehold-curmix diagnostic logging, NO IPA. Logging only inside nowritehold presents: current-frame swap passes>1, clears>1, loads>1, DontCare passes, commit-state 2 and commit-state 0 splits, naming stale-swap presents by current-frame rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p82 66/66. Every pass kept.
+
+- Phase1488 local: Noenc-curmix diagnostic logging, NO IPA. Logging only inside noenc presents: current-frame swap passes>1, clears>1, loads>1, DontCare passes, commit-state 2 and commit-state 0 splits, naming stale-swap presents by current-frame rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p82 78/78. Every pass kept.

@@ -6349,6 +6349,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nwholdcurmix1487fcs2_a, nwholdcurmix1487fcs2_b;
                                                               /* nwholdcurmix1487fcs0_a */
                                                               uint64_t nwholdcurmix1487fcs0_a, nwholdcurmix1487fcs0_b;
+                                                              /* noenccurmix1488pgt1_a */
+                                                              uint64_t noenccurmix1488pgt1_a, noenccurmix1488pgt1_b;
+                                                              /* noenccurmix1488cgt1_a */
+                                                              uint64_t noenccurmix1488cgt1_a, noenccurmix1488cgt1_b;
+                                                              /* noenccurmix1488lgt1_a */
+                                                              uint64_t noenccurmix1488lgt1_a, noenccurmix1488lgt1_b;
+                                                              /* noenccurmix1488dc_a */
+                                                              uint64_t noenccurmix1488dc_a, noenccurmix1488dc_b;
+                                                              /* noenccurmix1488fcs2_a */
+                                                              uint64_t noenccurmix1488fcs2_a, noenccurmix1488fcs2_b;
+                                                              /* noenccurmix1488fcs0_a */
+                                                              uint64_t noenccurmix1488fcs0_a, noenccurmix1488fcs0_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -14970,6 +14982,8 @@ static inline int ac4_metal_census2p81split1485_class(int ev,int skip,int hold){
 static inline int ac4_metal_torncurmix1486_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* nwholdcurmix1487: Nowritehold-curmix diagnostic logging class, logging only */
 static inline int ac4_metal_nwholdcurmix1487_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* noenccurmix1488: Noenc-curmix diagnostic logging class, logging only */
+static inline int ac4_metal_noenccurmix1488_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */
