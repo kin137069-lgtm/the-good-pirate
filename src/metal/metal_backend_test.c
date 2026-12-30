@@ -6452,6 +6452,10 @@ int main(void){
  assert(ac4_metal_stclearalias1034_known(1)==1);
  assert(ac4_metal_stclearalias1034_known(2)==0);
  assert(ac4_metal_stclearalias1034_known(-1)==0);
+ assert(ac4_metal_depthclearalias1035_known(0)==1);
+ assert(ac4_metal_depthclearalias1035_known(1)==1);
+ assert(ac4_metal_depthclearalias1035_known(2)==0);
+ assert(ac4_metal_depthclearalias1035_known(-1)==0);
  assert(ac4_metal_absalias1014_known(0)==1);
  assert(ac4_metal_absalias1014_known(1)==1);
  assert(ac4_metal_absalias1014_known(2)==0);

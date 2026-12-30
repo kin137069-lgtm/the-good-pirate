@@ -4822,10 +4822,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (ac4_metal_depthdc997_known(0)) st504.depthdc997_nocopy++; else st504.depthdc997_miss++;
             bool depthflag952 = (cflags931 & 1) != 0; /*952 once*/
             if (ac4_metal_depthflag952_known(depthflag952?1:0)) st504.depthflag952_nocopy++; else st504.depthflag952_miss++;
-            bool depthclear958 = hasclr936 && depthflag952; /*936 952 958 once*/
-            if (ac4_metal_depthclear958_known(depthclear958?1:0)) st504.depthclear958_nocopy++; else st504.depthclear958_miss++;
-            if (depthclear958) g561.pass_depth_used = true;
-            if (!depthclear958 && single932 && /*932 958*/
+            /*1035 depthclear958 alias removed, hasclr936&&depthflag952 direct*/
+            if (ac4_metal_depthclearalias1035_known(1)) st504.depthclearalias1035_nocopy++; else st504.depthclearalias1035_miss++;
+            if (ac4_metal_depthclear958_known((hasclr936 && depthflag952)?1:0)) st504.depthclear958_nocopy++; else st504.depthclear958_miss++;
+            if (hasclr936 && depthflag952) g561.pass_depth_used = true;
+            if (!(hasclr936 && depthflag952) && single932 && /*932 958 1035*/
                 dc_depth448) { /* phase448 */
                 pddc539 = depthdc997 = true; /*997*/
                 if (ac4_metal_dbsalias1006_known(1)) st504.dbsalias1006_nocopy++; else st504.dbsalias1006_miss++; /*1006 sb alias removed*/
