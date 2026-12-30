@@ -4247,3 +4247,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 955 local (2026-12-30) - pass no-color verdict once, NO IPA
 - Attachment sink: !hascolor939 evaluated for ds-only census and again in dsonly949 verdict per pass (~111 passes/worst CB); computed once (nocolor955) exact, identical ds-only/atlas census, swap910/911 untouched, every pass kept. Counter nocolor955 census part2p4 68/68. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 956 local (2026-12-30) - pass ds-atlas verdict once, NO IPA
+- Attachment sink: g561.pass_ds_atlas written then read back for ds-only atlas census per pass; computed once (passatlas956) exact, identical atlas census/snapshot, swap910/911 untouched, every pass kept. Counter passatlas956 census part2p4 70/70. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

@@ -4860,10 +4860,12 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     g561.pass_first_vp_full = false; g561.pass_first_sc_full = false;
     bool dsonly949 = nocolor955 && hasds943; /*949 955 once*/
     if (ac4_metal_dsonly949_known(dsonly949?1:0)) st504.dsonly949_nocopy++; else st504.dsonly949_miss++;
-    g561.pass_ds_atlas = dsonly949 && /*949*/
+    bool passatlas956 = dsonly949 && /*949 956 once*/
         ac4_metal_is_ds_atlas(paw944, pah944); /*944*/
+    if (ac4_metal_passatlas956_known(passatlas956?1:0)) st504.passatlas956_nocopy++; else st504.passatlas956_miss++;
+    g561.pass_ds_atlas = passatlas956; /*956*/
     if (dsonly949) { /*949*/
-        if (g561.pass_ds_atlas) st504.ds_only_atlas++;
+        if (passatlas956) st504.ds_only_atlas++; /*956*/
         else st504.ds_only_small++;
     }
     g561.pass_draws = 0; /* phase93 */
