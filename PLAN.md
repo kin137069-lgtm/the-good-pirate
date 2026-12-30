@@ -4343,3 +4343,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 987 local (2026-12-30) - census part2p5 split, NO IPA
 - Census part2p5 88 split before 91 into part2p5 44/44 + part2p6 44/44, identical counters/order, logging only, swap910/911 untouched, every pass kept. Judge census present not FORMAT-NIL, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 988 local (2026-12-30) - depth clear end once, NO IPA
+- Attachment sink: depth clear lookup re-made cld539.end() for find fallback and hasclr compare per pass (~111 passes/worst CB); end read once (cld_end988) exact, identical clear keys/actions/order, phase229 and swap910/911 untouched, every pass kept. Counter cldend988 census part2p6 46/46. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

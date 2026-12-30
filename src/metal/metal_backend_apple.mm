@@ -4732,8 +4732,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                  * clear_key_of counted nocopy iff Res
                  * found; unknown here, replayed below
                  * as nocopy only on slot path */ }
-            if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cl448 = ac4_metal_clear_find_maybe(cld539.empty() ? 1 : 0) ? cld539.find(dsv_key448) : cld539.end(); /*700*/
-            bool hasclr936 = cl448 != cld539.end(); /*936 once*/
+            if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cld_end988 = cld539.end(); /*988 end once*/
+            if (ac4_metal_cldend988_known(1)) st504.cldend988_nocopy++; else st504.cldend988_miss++;
+            auto cl448 = ac4_metal_clear_find_maybe(cld539.empty() ? 1 : 0) ? cld539.find(dsv_key448) : cld_end988; /*700 988*/
+            bool hasclr936 = cl448 != cld_end988; /*936 988 once*/
             if (ac4_metal_hasclr936_known(hasclr936?1:0)) st504.hasclr936_nocopy++; else st504.hasclr936_miss++;
             uint32_t cflags931 = hasclr936 ? (uint32_t)cl448->second[2] : 0; /*931 936*/
             if (ac4_metal_clrflags931_known(hasclr936?1:0)) st504.clrflags931_nocopy++; else st504.clrflags931_miss++;
