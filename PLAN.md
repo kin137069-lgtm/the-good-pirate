@@ -4552,3 +4552,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1080 local: depth/stencil attachment alias removal, keep passes, NO IPA. Pass-begin block re-aliased pd.depthAttachment/pd.stencilAttachment into da456/sa456 per pass; aliases removed exact, pd.depthAttachment/pd.stencilAttachment direct (pd unchanged in ensure_render_encoder), descriptor/load/store/clear/order identical, phase229/356 guarded. Counter da456alias1080 census part2p10 56/56. Every pass kept.
 
 - Phase1081 local: depth-tex verdict alias removal, keep passes, NO IPA. Depth block re-aliased t!=nil into dt1003 per pass; alias removed exact, t!=nil direct (t nilled exactly where dt1003 was cleared), descriptor/clear/DontCare/order identical, phase229/356 guarded. Counter dt1003alias1081 census part2p10 58/58. Every pass kept.
+
+- Phase1082 local: dc-count verdict alias removal, keep passes, NO IPA. Dc-verdict miss block re-aliased ac4_metal_dccounthot_maybe(1) into dccount1004 per pass; alias removed exact, pure verdict direct (fresh!=0), DontCare verdicts/order identical, phase229 guarded. Counter dccountalias1082 census part2p10 60/60. Every pass kept.
