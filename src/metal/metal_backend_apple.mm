@@ -4649,11 +4649,12 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         st504.attach_bytes += abs925 * 2; /*913 925 961 1014*/
         uint64_t clr_key448; /* phase448 slot key */
         if (c.rt_res_h[i] == eff.rtv[i]) { /*935 981*/
-            Res *rr448 = c.rt_res[i].get();
-            if (ac4_metal_clear_key_nocopy(rr448 != nullptr))
+            /*1090 color rr448 alias removed, c.rt_res[i].get() direct*/
+            if (ac4_metal_crr448alias1090_known(1)) st504.crr448alias1090_nocopy++; else st504.crr448alias1090_miss++;
+            if (ac4_metal_clear_key_nocopy(c.rt_res[i].get() != nullptr))
                 st504.clear_key_nocopy++;
             else st504.clear_key_miss++;
-            clr_key448 = clear_key_of_res(eff.rtv[i], rr448); /*935*/
+            clr_key448 = clear_key_of_res(eff.rtv[i], c.rt_res[i].get()); /*935*/
         } else clr_key448 = clear_key_of(eff.rtv[i]); /*935*/
         if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cl = ac4_metal_clear_find_maybe(clr539.empty() ? 1 : 0) ? clr539.find(clr_key448) : clr539.end() /*986 990 1053*/; /*700 round8*/
         if (cl != clr539.end()) /*986 1053*/ {
