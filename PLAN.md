@@ -4469,3 +4469,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1039 local: has-aw alias removal, keep passes, NO IPA. Depth block re-aliased aw!=0 into hasaw994 per pass; alias removed exact, expression direct (aw unchanged before both uses), descriptor/attachments/order identical. Counter hasawalias1039 census part2p8 60/60. Every pass kept.
 
 - Phase1040 local: has-renc alias removal, keep passes, NO IPA. Pass-begin block re-aliased renc539!=nil into hasrenc934 per pass; alias removed exact, expression direct (renc539 unchanged before end_encoders), clear-coalesce/pass-break verdicts/order identical. Counter hasrencalias1040 census part2p8 62/62. Every pass kept.
+
+- Phase1041 local: dc-gen alias removal, keep passes, NO IPA. Dc-verdict block re-aliased g561.dc_gen into dcgen974 per pass; alias removed exact, expression direct (dc_gen unchanged across hit check and store), verdict cache/order identical, phase229 guarded. Counter dcgenalias1041 census part2p8 64/64. Every pass kept.
