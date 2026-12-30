@@ -5241,7 +5241,7 @@ AC4Log(@"AC4CENSUS92 part=2p87/9 retrycurzero1502capCapY/N=%llu/%llu retrycurzer
                (unsigned long long)st.notexcurzero1506cap_b,
                (unsigned long long)st.notexcurzero1506pd_a,
                (unsigned long long)st.notexcurzero1506pd_b);
-AC4Log(@"AC4CENSUS92 part=2p88/9 census2p86split1507nc%llu/%llu nonblitcurzero1508peq0P0Y/N=%llu/%llu nonblitcurzero1508ceq0C0Y/N=%llu/%llu nonblitcurzero1508leq0L0Y/N=%llu/%llu nonblitcurzero1508dceq0Dc0Y/N=%llu/%llu nonblitcurzero1508capCapY/N=%llu/%llu nonblitcurzero1508pdPdY/N=%llu/%llu blitprevzero1509ppeq0PP0Y/N=%llu/%llu blitprevzero1509pceq0PC0Y/N=%llu/%llu blitprevzero1509pleq0PL0Y/N=%llu/%llu blitprevzero1509pdceq0PDc0Y/N=%llu/%llu blitprevzero1509capCapY/N=%llu/%llu blitprevzero1509pdPdY/N=%llu/%llu fholdprevzero1510ppeq0PP0Y/N=%llu/%llu fholdprevzero1510pceq0PC0Y/N=%llu/%llu fholdprevzero1510pleq0PL0Y/N=%llu/%llu fholdprevzero1510pdceq0PDc0Y/N=%llu/%llu fholdprevzero1510capCapY/N=%llu/%llu fholdprevzero1510pdPdY/N=%llu/%llu census2p87split1511nc%llu/%llu tornprevzero1512ppeq0PP0Y/N=%llu/%llu tornprevzero1512pceq0PC0Y/N=%llu/%llu tornprevzero1512pleq0PL0Y/N=%llu/%llu tornprevzero1512pdceq0PDc0Y/N=%llu/%llu tornprevzero1512capCapY/N=%llu/%llu tornprevzero1512pdPdY/N=%llu/%llu nwholdprevzero1513ppeq0PP0Y/N=%llu/%llu nwholdprevzero1513pceq0PC0Y/N=%llu/%llu nwholdprevzero1513pleq0PL0Y/N=%llu/%llu nwholdprevzero1513pdceq0PDc0Y/N=%llu/%llu nwholdprevzero1513capCapY/N=%llu/%llu nwholdprevzero1513pdPdY/N=%llu/%llu noencprevzero1514ppeq0PP0Y/N=%llu/%llu noencprevzero1514pceq0PC0Y/N=%llu/%llu noencprevzero1514pleq0PL0Y/N=%llu/%llu noencprevzero1514pdceq0PDc0Y/N=%llu/%llu noencprevzero1514capCapY/N=%llu/%llu noencprevzero1514pdPdY/N=%llu/%llu",
+AC4Log(@"AC4CENSUS92 part=2p88/9 census2p86split1507nc%llu/%llu nonblitcurzero1508peq0P0Y/N=%llu/%llu nonblitcurzero1508ceq0C0Y/N=%llu/%llu nonblitcurzero1508leq0L0Y/N=%llu/%llu nonblitcurzero1508dceq0Dc0Y/N=%llu/%llu nonblitcurzero1508capCapY/N=%llu/%llu nonblitcurzero1508pdPdY/N=%llu/%llu blitprevzero1509ppeq0PP0Y/N=%llu/%llu blitprevzero1509pceq0PC0Y/N=%llu/%llu blitprevzero1509pleq0PL0Y/N=%llu/%llu blitprevzero1509pdceq0PDc0Y/N=%llu/%llu blitprevzero1509capCapY/N=%llu/%llu blitprevzero1509pdPdY/N=%llu/%llu fholdprevzero1510ppeq0PP0Y/N=%llu/%llu fholdprevzero1510pceq0PC0Y/N=%llu/%llu fholdprevzero1510pleq0PL0Y/N=%llu/%llu fholdprevzero1510pdceq0PDc0Y/N=%llu/%llu fholdprevzero1510capCapY/N=%llu/%llu fholdprevzero1510pdPdY/N=%llu/%llu census2p87split1511nc%llu/%llu tornprevzero1512ppeq0PP0Y/N=%llu/%llu tornprevzero1512pceq0PC0Y/N=%llu/%llu tornprevzero1512pleq0PL0Y/N=%llu/%llu tornprevzero1512pdceq0PDc0Y/N=%llu/%llu tornprevzero1512capCapY/N=%llu/%llu tornprevzero1512pdPdY/N=%llu/%llu nwholdprevzero1513ppeq0PP0Y/N=%llu/%llu nwholdprevzero1513pceq0PC0Y/N=%llu/%llu nwholdprevzero1513pleq0PL0Y/N=%llu/%llu nwholdprevzero1513pdceq0PDc0Y/N=%llu/%llu nwholdprevzero1513capCapY/N=%llu/%llu nwholdprevzero1513pdPdY/N=%llu/%llu noencprevzero1514ppeq0PP0Y/N=%llu/%llu noencprevzero1514pceq0PC0Y/N=%llu/%llu noencprevzero1514pleq0PL0Y/N=%llu/%llu noencprevzero1514pdceq0PDc0Y/N=%llu/%llu noencprevzero1514capCapY/N=%llu/%llu noencprevzero1514pdPdY/N=%llu/%llu retryprevzero1515ppeq0PP0Y/N=%llu/%llu retryprevzero1515pceq0PC0Y/N=%llu/%llu retryprevzero1515pleq0PL0Y/N=%llu/%llu retryprevzero1515pdceq0PDc0Y/N=%llu/%llu retryprevzero1515capCapY/N=%llu/%llu retryprevzero1515pdPdY/N=%llu/%llu",
                (unsigned long long)st.census2p86split1507_nocopy,
                (unsigned long long)st.census2p86split1507_miss,
                (unsigned long long)st.nonblitcurzero1508peq0_a,
@@ -5317,4 +5317,16 @@ AC4Log(@"AC4CENSUS92 part=2p88/9 census2p86split1507nc%llu/%llu nonblitcurzero15
                (unsigned long long)st.noencprevzero1514cap_a,
                (unsigned long long)st.noencprevzero1514cap_b,
                (unsigned long long)st.noencprevzero1514pd_a,
-               (unsigned long long)st.noencprevzero1514pd_b);
+               (unsigned long long)st.noencprevzero1514pd_b,
+               (unsigned long long)st.retryprevzero1515ppeq0_a,
+               (unsigned long long)st.retryprevzero1515ppeq0_b,
+               (unsigned long long)st.retryprevzero1515pceq0_a,
+               (unsigned long long)st.retryprevzero1515pceq0_b,
+               (unsigned long long)st.retryprevzero1515pleq0_a,
+               (unsigned long long)st.retryprevzero1515pleq0_b,
+               (unsigned long long)st.retryprevzero1515pdceq0_a,
+               (unsigned long long)st.retryprevzero1515pdceq0_b,
+               (unsigned long long)st.retryprevzero1515cap_a,
+               (unsigned long long)st.retryprevzero1515cap_b,
+               (unsigned long long)st.retryprevzero1515pd_a,
+               (unsigned long long)st.retryprevzero1515pd_b);
