@@ -4221,8 +4221,10 @@ MTLRenderPassDescriptor *pass_desc_template() {
     if (ac4_metal_ds_att_local_nocopy(pd != nil))
         st522.ds_att_local_nocopy++;
     else st522.ds_att_local_miss++;
+    auto *catt995 = pd.colorAttachments; /*995 base once*/
+    if (ac4_metal_catt995_known(catt995!=nil?1:0)) st522.catt995_nocopy++; else st522.catt995_miss++;
     for (int i = 0; i < 8; i++) {
-        auto *a = pd.colorAttachments[i];
+        auto *a = catt995[i]; /*995*/
         if (ac4_metal_passdesc918_skip(a.texture == nil)) {
             st522.passdesc918_nocopy++; continue; } /*918*/
         st522.passdesc918_miss++;
