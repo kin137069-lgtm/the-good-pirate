@@ -4009,6 +4009,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t fmtmissframe1246holds_a, fmtmissframe1246holds_b;
                                                               /* fmtmissframe1246pd_a */
                                                               uint64_t fmtmissframe1246pd_a, fmtmissframe1246pd_b;
+                                                              /* tornframe1247taint_a */
+                                                              uint64_t tornframe1247taint_a, tornframe1247taint_b;
+                                                              /* tornframe1247fcs_a */
+                                                              uint64_t tornframe1247fcs_a, tornframe1247fcs_b;
+                                                              /* tornframe1247pass_a */
+                                                              uint64_t tornframe1247pass_a, tornframe1247pass_b;
+                                                              /* tornframe1247clear_a */
+                                                              uint64_t tornframe1247clear_a, tornframe1247clear_b;
+                                                              /* tornframe1247holds_a */
+                                                              uint64_t tornframe1247holds_a, tornframe1247holds_b;
+                                                              /* tornframe1247pd_a */
+                                                              uint64_t tornframe1247pd_a, tornframe1247pd_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12106,6 +12118,8 @@ static inline int ac4_metal_epi1208_class(int cap,uint64_t age){ if(!cap) return
 static inline int ac4_metal_seq1209_class(int nw,int prev_nw){ if(!nw) return 0; return prev_nw?1:2; }
 /* fmtmissframe1246_class: Fmtmismatch-frame composition diagnostic logging class, logging only */
 static inline int ac4_metal_fmtmissframe1246_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* tornframe1247_class: Tornskip-frame composition diagnostic logging class, logging only */
+static inline int ac4_metal_tornframe1247_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p25split1245 */
 static inline int ac4_metal_census2p25split1245_known(int v){ return v==0||v==1; }
 /* faultholdframe1244_class: Faulthold-frame composition diagnostic logging class, logging only */
