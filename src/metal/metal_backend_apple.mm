@@ -5658,7 +5658,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
     /*1111 alias removed, expression direct*/ if (ac4_metal_shph487alias1111_known(1)) st522.shph487alias1111_nocopy++; else st522.shph487alias1111_miss++;
     /*1112 alias removed, expression direct*/ if (ac4_metal_phtex487alias1112_known(1)) st522.phtex487alias1112_nocopy++; else st522.phtex487alias1112_miss++;
     /*1113 alias removed, expression direct*/ if (ac4_metal_phbuf487alias1113_known(1)) st522.phbuf487alias1113_nocopy++; else st522.phbuf487alias1113_miss++;
-    id<MTLSamplerState> ph_cmp487 = g575.placeholder_cmp_sampler;
+    /*1114 alias removed, expression direct*/ if (ac4_metal_phcmp487alias1114_known(1)) st522.phcmp487alias1114_nocopy++; else st522.phcmp487alias1114_miss++;
     id<MTLSamplerState> def_samp487 = g575.default_sampler;
     const uint32_t *cmask = ensure_class_masks(sh); /* phase376 */
     /* 0.93 bind plan: declared-slot iteration only. */
@@ -5738,7 +5738,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
         const ResPtr &s = sampler_res_of(c, stage, slot); /* 365/412 */
         bool cmp_owned = sh && !(sh && sh->placeholder) &&
             ac4_metal_class_mask_has(cmask[1], slot) &&
-            ph_cmp487 &&
+            g575.placeholder_cmp_sampler &&
             !(s && s->sampler_state && s->sampler_comparison);
         if (cmp_owned) continue; /* 0.96 class loop binds it */
         id<MTLSamplerState> ss = (s && s->sampler_state) ? s->sampler_state : def_samp487;

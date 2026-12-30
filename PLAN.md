@@ -4616,3 +4616,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1112 local: Placeholder-tex alias removal, keep passes, NO IPA. Bind-SRV re-aliased g575.placeholder_tex into ph_tex487 per draw; alias removed exact, placeholder direct (set only at init, unchanged in bind loop), placeholder srv binds/order identical. Counter phtex487alias1112 census part2p11 78/78. Every pass kept.
 
 - Phase1113 local: Placeholder-buf alias removal, keep passes, NO IPA. Bind-SRV re-aliased g575.placeholder_buf into ph_buf487 per draw; alias removed exact, placeholder direct (set only at init, unchanged in bind loop), placeholder buf binds/order identical. Counter phbuf487alias1113 census part2p11 80/80. Every pass kept.
+
+- Phase1114 local: Placeholder-cmp-sampler alias removal, keep passes, NO IPA. Bind-sampler re-aliased g575.placeholder_cmp_sampler into ph_cmp487 per draw; alias removed exact, placeholder direct (set only at init, unchanged in bind loop), cmp-owned verdict/order identical. Counter phcmp487alias1114 census part2p11 82/82. Every pass kept.
