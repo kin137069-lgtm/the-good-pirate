@@ -5239,3 +5239,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1425 local: Retry-gapstate diagnostic logging, NO IPA. Logging only inside retry presents: nowrite-gap 0/1/2 plus cap-gap 0/1/2 splits since last nowrite/cap event, naming stale-swap presents by event clustering; no behaviour change, 910/911/229 guarded. Counters in census part2p67 72/72. Every pass kept.
 
 - Phase1426 local: Nodrawable-gapstate diagnostic logging, NO IPA. Logging only inside nodrawable presents: nowrite-gap 0/1/2 plus cap-gap 0/1/2 splits since last nowrite/cap event, naming stale-swap presents by event clustering; no behaviour change, 910/911/229 guarded. Counters in census part2p67 84/84. Every pass kept.
+
+- Phase1427 local: Census part2p67 split before 91 diagnostic logging, NO IPA. Logging only: part2p67 84 split into part2p67 42/42 + part2p68 44/44, identical counters/order plus census2p67split1427 pair in part2p68; no behaviour change, 910/911/229 guarded. Counters in census part2p67 42/42 + part2p68 44/44. Every pass kept.
