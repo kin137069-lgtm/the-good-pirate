@@ -4229,3 +4229,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 949 local (2026-12-30) - pass ds-only verdict once, NO IPA
 - Attachment sink: !hascolor939 && hasds943 DS-only verdict evaluated twice per pass (~111 passes/worst CB); computed once (dsonly949) exact, identical ds-atlas/ds-only census, swap910/911 untouched, every pass kept. Counter dsonly949 census part2p4 56/56. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 950 local (2026-12-30) - pass color-ds verdict once, NO IPA
+- Attachment sink: hascolor939 && hasds943 color+DS verdict evaluated per pass (~111 passes/worst CB); computed once (colords950) exact, identical pass color census, swap910/911 untouched, every pass kept. Counter colords950 census part2p4 58/58. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
