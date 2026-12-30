@@ -3951,3 +3951,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1453 local: Census 2p73 split before 91 diagnostic logging, NO IPA. Logging only census part2p73 split: 84 split into part2p73 42/42 + part2p74 44/44, identical counters/order plus census2p73split1453 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p74 44/44. Every pass kept.
 
 - Phase1453 local: Census 2p74 split before 91 diagnostic logging, NO IPA. Logging only census part2p74 split: 44 split into part2p74 22/22 + part2p75 24/24, identical counters/order plus census2p74split1453 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p75 24/24. Every pass kept.
+
+- Phase1454 local: Fmtmismatch-prevmix diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: previous-frame passes>1, clears>1, loads>1, DontCare passes, previous commit-state 2 and previous commit-state 0 splits, naming stale-swap presents by previous-frame rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p75 36/36. Every pass kept.
