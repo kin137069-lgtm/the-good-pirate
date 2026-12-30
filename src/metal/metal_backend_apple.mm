@@ -497,6 +497,7 @@ struct Global {
     uint64_t swap415_frame_dcs = 0;
     int diag1205_after_nw = 0;
     int diag1205_after_cap = 0;
+    uint64_t diag1208_taint_age = 0; /*1208 logging only*/
     uint64_t diag1207_prev_passes = 0; /*1207 logging only*/
     uint64_t diag1207_prev_clears = 0;
     uint64_t diag1207_prev_loads = 0;
@@ -12009,6 +12010,25 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             g567.diag1205_after_cap--; }
         if (m & 2u) g567.diag1205_after_nw = 2;
         if (diag1204_cap) g567.diag1205_after_cap = 2; }
+      { /*1208 taint-episode diagnostic, logging only: age
+         * counts consecutive tainted presents ending here. */
+        if (diag1203_taint) g567.diag1208_taint_age++;
+        else g567.diag1208_taint_age = 0;
+        if (diag1203_taint) {
+            if (g567.diag1208_taint_age <= 1) st499.epi1208taintage_a++;
+            else st499.epi1208taintage_b++; }
+        if (diag1204_cap) {
+            if (g567.diag1208_taint_age <= 2) st499.epi1208capage_a++;
+            else st499.epi1208capage_b++;
+            if (g567.diag1205_after_nw > 0) st499.epi1208capafternw_a++;
+            else st499.epi1208capafternw_b++;
+            if (s415fp547 == 2) st499.epi1208cappass_a++;
+            else st499.epi1208cappass_b++;
+            if (g567.swap910_frame_clears) st499.epi1208capclear_a++;
+            else st499.epi1208capclear_b++; }
+        if (m & 2u) {
+            if (g567.diag1205_after_cap > 0) st499.epi1208nwaftercap_a++;
+            else st499.epi1208nwaftercap_b++; } }
       { /*1207 preceding-frame diagnostic, logging only*/
         if (m & 2u) {
             if (!g567.diag1207_prev_passes) st499.pre1207pass_a++;
