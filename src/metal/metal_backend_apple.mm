@@ -6634,13 +6634,13 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                                            : 0xffffffffu);
             /* Round3: setBytes only on change within the live
              * encoder (binding persists; cache dies with it). */
-            int li = (stage_i == 0) ? 0 : 1;
-            if (g552.bc_lens_valid[li] &&
-                !memcmp(g552.bc_lens[li], lens, sizeof lens)) {
+            /*1165 alias removed, expression direct*/ if (ac4_metal_lialias1165_known(1)) st503.lialias1165_nocopy++; else st503.lialias1165_miss++;
+            if (g552.bc_lens_valid[(stage_i == 0) ? 0 : 1] &&
+                !memcmp(g552.bc_lens[(stage_i == 0) ? 0 : 1], lens, sizeof lens)) {
                 st503.lens_setbytes_skipped++;
             } else {
-                memcpy(g552.bc_lens[li], lens, sizeof lens);
-                g552.bc_lens_valid[li] = true;
+                memcpy(g552.bc_lens[(stage_i == 0) ? 0 : 1], lens, sizeof lens);
+                g552.bc_lens_valid[(stage_i == 0) ? 0 : 1] = true;
                 if (stage_i == 0) [enc setVertexBytes:lens length:sizeof(lens) atIndex:15];
                 else [enc setFragmentBytes:lens length:sizeof(lens) atIndex:15];
             }
