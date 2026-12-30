@@ -3421,3 +3421,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1186 local: Pipeline stride alias removal, keep passes, NO IPA. Pipeline eff loop re-aliased stride-or-need into st per slot; alias removed exact, expression direct in eff stride verdict (vl.strides/layout_need unchanged in loop), pipeline/order identical. Counter pipestalias1186 census part2p15 54/54. Every pass kept.
 
 - Phase1187 local: Pipeline layout slot alias removal, keep passes, NO IPA. Pipeline layout-need loop re-aliased clamped e.slot into slot per elem; alias removed exact, clamped slot direct at layout_need read/write sites (e unchanged in loop), pipeline/order identical. Counter pipeslotalias1187 census part2p15 56/56. Every pass kept.
+
+- Phase1188 local: Pipeline color tex alias removal, keep passes, NO IPA. Pipeline color loop re-aliased eff_in.tex[i] into t per slot; alias removed exact, eff_in.tex[i] direct at format/size/sample/key sites (eff_in const, i unchanged in loop), pipeline/order identical. Counter pipecolortexalias1188 census part2p15 58/58. Every pass kept.

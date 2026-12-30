@@ -7035,23 +7035,23 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     NSUInteger aw = 0, ah = 0, asc = 0;
     /*1178 alias removed, expression direct*/ if (ac4_metal_effalias1178_known(1)) st505.effalias1178_nocopy++; else st505.effalias1178_miss++;
     for (uint32_t i = 0; i < eff_in.nrtv && i < 8; i++) {
-        id<MTLTexture> t = eff_in.tex[i]; /* phase364 */
+        /*1188 alias removed, expression direct*/ if (ac4_metal_pipecolortexalias1188_known(1)) st505.pipecolortexalias1188_nocopy++; else st505.pipecolortexalias1188_miss++;
         /* phase454: properties once (see header) */
         /*1184 alias removed, expression direct*/ if (ac4_metal_pipefmtalias1184_known(1)) st505.pipefmtalias1184_nocopy++; else st505.pipefmtalias1184_miss++;
-        if (ac4_metal_key_prop_local_nocopy(t != nil))
+        if (ac4_metal_key_prop_local_nocopy(eff_in.tex[i] != nil))
             st505.key_prop_local_nocopy++;
         else st505.key_prop_local_miss++;
-        if (!t || !is_color_rt_fmt((uint32_t)t.pixelFormat)) continue;
+        if (!eff_in.tex[i] || !is_color_rt_fmt((uint32_t)eff_in.tex[i].pixelFormat)) continue;
         /*1181 alias removed, expression direct*/ if (ac4_metal_pipetexalias1181_known(1)) st505.pipetexalias1181_nocopy++; else st505.pipetexalias1181_miss++;
-        if (!aw) { aw = t.width; ah = t.height; asc = t.sampleCount; }
-        else if (t.width != aw || t.height != ah ||
-                 t.sampleCount != asc) continue;
+        if (!aw) { aw = eff_in.tex[i].width; ah = eff_in.tex[i].height; asc = eff_in.tex[i].sampleCount; }
+        else if (eff_in.tex[i].width != aw || eff_in.tex[i].height != ah ||
+                 eff_in.tex[i].sampleCount != asc) continue;
         /* Phase 69: pipeline format = actual attachment texture
          * format, never the view label (typeless resource + typed
          * view disagreed with the pass attachment). */
-        key.rt_formats[i] = (uint32_t)t.pixelFormat;
-        if (t.sampleCount > sample_count)
-            sample_count = (uint32_t)t.sampleCount;
+        key.rt_formats[i] = (uint32_t)eff_in.tex[i].pixelFormat;
+        if (eff_in.tex[i].sampleCount > sample_count)
+            sample_count = (uint32_t)eff_in.tex[i].sampleCount;
     }
     if (eff_in.dsv) {
         id<MTLTexture> t = eff_in.ds_tex; /* phase364 */
