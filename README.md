@@ -4193,3 +4193,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1573 local: Nonblit-bothdelta diagnostic logging, NO IPA. Logging only inside nonblit presents: current-frame swap passes/clears/loads/DontCare greater than previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-rise state; no behaviour change, 910/911/229 guarded. Counters in census part2p102 54/54. Every pass kept.
 
 - Phase1574 local: Blit-bothlt diagnostic logging, NO IPA. Logging only inside blit presents: current-frame swap passes/clears/loads/DontCare less than previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-fall state; no behaviour change, 910/911/229 guarded. Counters in census part2p102 66/66. Every pass kept.
+
+- Phase1575 local: Faulthold-bothlt diagnostic logging, NO IPA. Logging only inside faulthold presents: current-frame swap passes/clears/loads/DontCare less than previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-fall state; no behaviour change, 910/911/229 guarded. Counters in census part2p102 78/78. Every pass kept.
