@@ -3026,3 +3026,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 996 local (2026-12-30) - depth has-stencil verdict once, NO IPA
 - Attachment sink: depth stencil verdict phs539 re-read for stencil attach, census and stencil clear per pass (~111 passes/worst CB); verdict read once (hasstencil996, unchanged in depth block) exact, identical descriptor/clear/order, phase229 and swap910/911 untouched, every pass kept. Counter hasstencil996 census part2p6 62/62. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 997 local (2026-12-30) - depth DontCare verdict once, NO IPA
+- Attachment sink: depth DontCare verdict pddc539 re-read for load/store branches per pass (~111 passes/worst CB); local mirror read once (depthdc997, global write kept exact) identical load/store/order, phase229 and swap910/911 untouched, every pass kept. Counter depthdc997 census part2p6 64/64. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

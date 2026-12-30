@@ -4799,6 +4799,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
              * traffic is cut. */
             auto cl = cl448; /* phase448 single find */
             bool depth_load922 = false; /*922 known*/
+            bool depthdc997 = false; /*997 mirror*/
+            if (ac4_metal_depthdc997_known(0)) st504.depthdc997_nocopy++; else st504.depthdc997_miss++;
             bool depthflag952 = (cflags931 & 1) != 0; /*952 once*/
             if (ac4_metal_depthflag952_known(depthflag952?1:0)) st504.depthflag952_nocopy++; else st504.depthflag952_miss++;
             bool depthclear958 = hasclr936 && depthflag952; /*936 952 958 once*/
@@ -4806,7 +4808,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (depthclear958) g561.pass_depth_used = true;
             if (!depthclear958 && single932 && /*932 958*/
                 dc_depth448) { /* phase448 */
-                pddc539 = true;
+                pddc539 = depthdc997 = true; /*997*/
                 uint64_t sb = db914; /*914*/
                 uint64_t sb951 = sb * 2; /*951 once*/
                 if (ac4_metal_depthdcbytes951_known(sb951!=0?1:0)) st504.depthdcbytes951_nocopy++; else st504.depthdcbytes951_miss++;
@@ -4830,7 +4832,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                       if (ac4_metal_depthclr967_known(dclr967!=0?1:0)) st504.depthclr967_nocopy++; else st504.depthclr967_miss++;
                       da456.clearDepth = dclr967; }
                     st504.attach_bytes -= db914; /*914*/
-                } else if (pddc539) { /* phase356 */
+                } else if (depthdc997) { /*997 phase356*/
                     da456.loadAction =
                         MTLLoadActionDontCare;
                 } else { da456.loadAction =
@@ -4843,14 +4845,14 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     sa456.clearStencil = (uint32_t)dcl983[1]; /*983*/
                 }
                 cld539.erase(cl); g561.clear_gen++;
-            } else if (pddc539) { /* phase356 */
+            } else if (depthdc997) { /*997 phase356*/
                 da456.loadAction =
                     MTLLoadActionDontCare;
             } else { da456.loadAction =
                     MTLLoadActionLoad; any_load = true; depth_load922 = true; /*922*/
                 load_bytes += db914; /*914*/
                 st504.attach_load_bytes += db914; /*914*/ }
-            if (pddc539) { /* phase356 */
+            if (depthdc997) { /*997 phase356*/
                 da456.storeAction =
                     MTLStoreActionDontCare;
                 /* Still evaluate prior pending write exactly;
