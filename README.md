@@ -3107,3 +3107,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1030 local: pass MSAA alias removal, keep passes, NO IPA. Pass census re-aliased asc>1 into passmsaa948 per pass; alias removed exact, asc>1 direct, msaa census/order identical. Counter passmsaaalias1030 census part2p7 84/84. Every pass kept.
 
 - Phase1031 local: DS-only alias removal, keep passes, NO IPA. Pass census re-aliased !hascolor939&&has_ds into dsonly949 per pass; alias removed exact, expression direct at atlas/small verdicts, census/order identical. Counter dsonlyalias1031 census part2p7 86/86. Every pass kept.
+
+- Phase1032 local: census part2p7 split, keep passes, NO IPA. Census part2p7 86 split into part2p7 42/42 + part2p8 46/46 before 91, identical counters/order plus split counter, logging only, every pass kept. Counter census2p7split1032 census part2p8 46/46. Every pass kept.
