@@ -1740,7 +1740,7 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.clrend986_miss,
                (unsigned long long)st.cldend988_nocopy,
                (unsigned long long)st.cldend988_miss);
-        AC4Log(@"AC4CENSUS92 part=2p7/9 snapbase989nc%llu/%llu clrempty990nc%llu/%llu swtex991nc%llu/%llu cldempty992nc%llu/%llu attachla993nc%llu/%llu hasaw994nc%llu/%llu catt995nc%llu/%llu hasstencil996nc%llu/%llu depthdc997nc%llu/%llu streset998nc%llu/%llu hast999nc%llu/%llu dattachlocal1000nc%llu/%llu cattachlocal1001nc%llu/%llu snapalias1002nc%llu/%llu dtexguard1003nc%llu/%llu dccount1004nc%llu/%llu clalias1005nc%llu/%llu dbsalias1006nc%llu/%llu swtexalias1007nc%llu/%llu sbfix1008nc%llu/%llu laalias1009nc%llu/%llu sbalias1010nc%llu/%llu census2p6split1011nc%llu/%llu cflagsalias1012nc%llu/%llu dclralias1013nc%llu/%llu absalias1014nc%llu/%llu dbsalias1015nc%llu/%llu sb954alias1016nc%llu/%llu sb951alias1017nc%llu/%llu hastalias1018nc%llu/%llu hasdsalias1019nc%llu/%llu hasstencilalias1020nc%llu/%llu passanyalias1021nc%llu/%llu dcstatealias1022nc%llu/%llu dcrasteralias1023nc%llu/%llu dcvpscalias1024nc%llu/%llu snapptralias1025nc%llu/%llu nocoloralias1026nc%llu/%llu passmrtalias1027nc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2p7/9 snapbase989nc%llu/%llu clrempty990nc%llu/%llu swtex991nc%llu/%llu cldempty992nc%llu/%llu attachla993nc%llu/%llu hasaw994nc%llu/%llu catt995nc%llu/%llu hasstencil996nc%llu/%llu depthdc997nc%llu/%llu streset998nc%llu/%llu hast999nc%llu/%llu dattachlocal1000nc%llu/%llu cattachlocal1001nc%llu/%llu snapalias1002nc%llu/%llu dtexguard1003nc%llu/%llu dccount1004nc%llu/%llu clalias1005nc%llu/%llu dbsalias1006nc%llu/%llu swtexalias1007nc%llu/%llu sbfix1008nc%llu/%llu laalias1009nc%llu/%llu sbalias1010nc%llu/%llu census2p6split1011nc%llu/%llu cflagsalias1012nc%llu/%llu dclralias1013nc%llu/%llu absalias1014nc%llu/%llu dbsalias1015nc%llu/%llu sb954alias1016nc%llu/%llu sb951alias1017nc%llu/%llu hastalias1018nc%llu/%llu hasdsalias1019nc%llu/%llu hasstencilalias1020nc%llu/%llu passanyalias1021nc%llu/%llu dcstatealias1022nc%llu/%llu dcrasteralias1023nc%llu/%llu dcvpscalias1024nc%llu/%llu snapptralias1025nc%llu/%llu nocoloralias1026nc%llu/%llu passmrtalias1027nc%llu/%llu colordsalias1028nc%llu/%llu",
                (unsigned long long)st.snapbase989_nocopy,
                (unsigned long long)st.snapbase989_miss,
                (unsigned long long)st.clrempty990_nocopy,
@@ -1818,7 +1818,9 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.nocoloralias1026_nocopy,
                (unsigned long long)st.nocoloralias1026_miss,
                (unsigned long long)st.passmrtalias1027_nocopy,
-               (unsigned long long)st.passmrtalias1027_miss);
+               (unsigned long long)st.passmrtalias1027_miss,
+               (unsigned long long)st.colordsalias1028_nocopy,
+               (unsigned long long)st.colordsalias1028_miss);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "

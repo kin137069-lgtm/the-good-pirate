@@ -4443,3 +4443,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1026 local: no-color alias removal, keep passes, NO IPA. Pass census re-aliased !hascolor939 into nocolor955 per pass; alias removed exact, !hascolor939 direct at ds-only/dsonly verdicts, census/order identical. Counter nocoloralias1026 census part2p7 76/76. Every pass kept.
 
 - Phase1027 local: pass MRT alias removal, keep passes, NO IPA. Pass census re-aliased ncolor>1 into passmrt947 per pass; alias removed exact, ncolor>1 direct, mrt census/order identical. Counter passmrtalias1027 census part2p7 78/78. Every pass kept.
+
+- Phase1028 local: color+DS alias removal, keep passes, NO IPA. Pass census re-aliased hascolor939&&has_ds into colords950 per pass; alias removed exact, expression direct, census/order identical. Counter colordsalias1028 census part2p7 80/80. Every pass kept.

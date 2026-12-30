@@ -4917,11 +4917,12 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ncolor > 1) st504.mrt_passes++; /*947 1027*/
     if (!hascolor939) st504.ds_only_passes++; /*939 955 1026*/
     /* Round13 pass census (counters only). */
-    bool colords950 = hascolor939 && has_ds; /*950 once*/
-    if (ac4_metal_colords950_known(colords950?1:0)) st504.colords950_nocopy++; else st504.colords950_miss++;
+    /*1028 colords950 alias removed, hascolor939&&has_ds direct*/
+    if (ac4_metal_colordsalias1028_known(1)) st504.colordsalias1028_nocopy++; else st504.colordsalias1028_miss++;
+    if (ac4_metal_colords950_known((hascolor939 && has_ds)?1:0)) st504.colords950_nocopy++; else st504.colords950_miss++;
     bool colnods959 = hascolor939 && !has_ds; /*939 943 959 once*/
     if (ac4_metal_colnods959_known(colnods959?1:0)) st504.colnods959_nocopy++; else st504.colnods959_miss++;
-    if (colords950) st504.pass_color_ds++; /*950*/
+    if (hascolor939 && has_ds) st504.pass_color_ds++; /*950 1028*/
     else if (colnods959) st504.pass_color_nods++; /*959*/
     if (fallback938) st504.pass_fallback++; /*938*/
     bool passmsaa948 = asc > 1; /*948 once*/
