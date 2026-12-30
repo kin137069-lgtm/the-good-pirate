@@ -4628,8 +4628,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           } }
         { /* 1.00 learned store DontCare (never swapchain/MSAA) */
           uint64_t sb = ab913; /*913*/
+          bool csingle937 = tsc450 == 1; /*937 once*/
+          if (ac4_metal_csingle937_known(csingle937?1:0)) st504.csingle937_nocopy++; else st504.csingle937_miss++;
           bool elig = !eff.fallback &&
-              !isswap929 && tsc450 == 1; /*929 known*/
+              !isswap929 && csingle937; /*929 937*/
           bool loadla930 = attached_la[i] == MTLLoadActionLoad; /*930 once*/
           if (ac4_metal_loadla930_known(loadla930?1:0)) st504.loadla930_nocopy++; else st504.loadla930_miss++;
           if (ac4_metal_storela921_known(loadla930?1:0)) st504.storela921_nocopy++; else st504.storela921_miss++; /*921*/

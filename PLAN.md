@@ -4189,3 +4189,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 936 local (2026-12-30) - depth pending-clear verdict once, NO IPA
 - Attachment sink: cl448!=cld539.end() evaluated for clear flags, its census, stencil-clear, depth-clear and the clear branch per depth pass (~111 passes/worst CB); computed once (hasclr936, before the erase inside the branch) and reused exact, identical clear/DontCare actions, phase229/356 guarded, swap910/911 untouched, every pass kept. Counter hasclr936 census part2p3 77/77. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 937 local (2026-12-30) - color single-sample verdict once, NO IPA
+- Attachment sink: tsc450==1 evaluated in store-DontCare eligibility per color attachment/pass (~111 passes/worst CB); computed once (csingle937) exact, identical eligibility/actions, swap910/911 untouched, every pass kept. Counter csingle937 census part2p3 79/79. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
