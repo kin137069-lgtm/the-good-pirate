@@ -3863,3 +3863,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1409 local: Nowritehold-agestate diagnostic logging, NO IPA. Logging only inside nowritehold presents: taint-age 0/1/2/>=3 plus after-nowrite/after-cap splits, naming stale-swap presents by fault-episode age; no behaviour change, 910/911/229 guarded. Counters in census part2p63 90/90. Every pass kept.
 
 - Phase1410 local: Census 2p63 split before 91 diagnostic logging, NO IPA. Logging only: census part2p63 90 split into part2p63 44/44 + part2p64 48/48, identical counters/order plus census2p63split1410 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p63 44/44 + part2p64 48/48. Every pass kept.
+
+- Phase1411 local: Noenc-agestate diagnostic logging, NO IPA. Logging only inside noenc presents: taint-age 0/1/2/>=3 plus after-nowrite/after-cap splits, naming stale-swap presents by fault-episode age; no behaviour change, 910/911/229 guarded. Counters in census part2p64 60/60. Every pass kept.
