@@ -4741,3 +4741,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1174 local: Pipeline VS alias removal, keep passes, NO IPA. Pipeline-for-ctx re-aliased vs_in into vs per draw; alias removed exact, vs_in direct at plan/fn/key/render sites (vs_in unchanged in function), pipeline/order identical. Counter vsalias1174 census part2p14 76/76. Every pass kept.
 
 - Phase1175 local: Pipeline PS alias removal, keep passes, NO IPA. Pipeline-for-ctx re-aliased ps_in into ps per draw; alias removed exact, ps_in direct at plan/fn/key/render sites (ps_in unchanged in function), pipeline/order identical. Counter psalias1175 census part2p14 78/78. Every pass kept.
+
+- Phase1176 local: Pipeline layout alias removal, keep passes, NO IPA. Pipeline-for-ctx re-aliased *layout_p into layout per draw; alias removed exact, (*layout_p) direct at key/elems/hash/need/render sites (layout_p unchanged after slot resolve), pipeline/order identical. Counter layoutalias1176 census part2p14 80/80. Every pass kept.

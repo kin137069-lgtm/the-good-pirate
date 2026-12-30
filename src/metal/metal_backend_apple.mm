@@ -6912,7 +6912,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
           (!ps_in || (ps_in->fn && ps_in->meta_restored_once)) &&
           g556.pso_plan_ps_fn == (ps_in
               ? (const void*)(__bridge void*)ps_in->fn : nullptr) &&
-          g556.pso_plan_layout_h == c.layout &&
+          g556.pso_plan_layout_h == c.(*layout_p) &&
           g556.pso_plan_blend_h == c.blend &&
           g556.pso_plan_layout_res_h == c.layout_res_h &&
           g556.pso_plan_blend_res_h == c.blend_res_h &&
@@ -6973,7 +6973,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
                 (const void*)(__bridge void*)vs_in->fn;
             g556.pso_plan_ps_fn = ps_in
                 ? (const void*)(__bridge void*)ps_in->fn : nullptr;
-            g556.pso_plan_layout_h = c.layout;
+            g556.pso_plan_layout_h = c.(*layout_p);
             g556.pso_plan_blend_h = c.blend;
             g556.pso_plan_layout_res_h = c.layout_res_h;
             g556.pso_plan_blend_res_h = c.blend_res_h;
@@ -6990,7 +6990,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
                 (const void*)(__bridge void*)eff_in.ds_tex;
             g556.pso_plan_nrtv = eff_in.nrtv;
             psrp533[0] =
-                (c.layout ? 1 : 0) + (c.blend ? 1 : 0);
+                (c.(*layout_p) ? 1 : 0) + (c.blend ? 1 : 0);
             psrp533[1] = c.layout_res ? 1 : 0;
             psrp533[2] =
                 c.layout_res ? c.eff_census[0] : 0;
@@ -7010,21 +7010,21 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     if (ps_in) ensure_shader_fn(ps_in);
     Ac4PipelineKey key{};
     key.vs_fnv = vs_in->fnv; key.ps_fnv = ps_in ? ps_in->fnv : 0;
-    /* phase406: layout Res no-copy (see header);
+    /* phase406: (*layout_p) Res no-copy (see header);
      * miss exact prior cached_res held in a local. */
     const ResPtr *layout_p; /* phase446 slot */
     if (ac4_metal_pso_res_cached(c.layout_res_h,
-            c.layout)) {
+            c.(*layout_p))) {
         st505.pso_res_nocopy++;
         st505.res_cache_hits++;
         layout_p = &c.layout_res;
     } else {
         st505.pso_res_miss++;
         layout_p = &cached_res(c.layout_res,
-            c.layout_res_h, c.layout);
+            c.layout_res_h, c.(*layout_p));
     }
-    const ResPtr &layout = *layout_p;
-    key.layout_fnv = layout ? layout->desc_fnv : 0;
+    /*1176 alias removed, expression direct*/ if (ac4_metal_layoutalias1176_known(1)) st505.layoutalias1176_nocopy++; else st505.layoutalias1176_miss++;
+    key.layout_fnv = (*layout_p) ? (*layout_p)->desc_fnv : 0;
     /* Phase 58: pipeline attachment formats must match exactly the
      * attachments ensure_render_encoder will set (valid tex, not
      * depth/ASTC in a color slot, same size/sample as first valid).
@@ -7069,7 +7069,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
             }
         }
     }
-    /* phase406: blend Res no-copy, same as layout. */
+    /* phase406: blend Res no-copy, same as (*layout_p). */
     const ResPtr *blend_p; /* phase446 slot */
     if (ac4_metal_pso_res_cached(c.blend_res_h,
             c.blend)) {
@@ -7084,17 +7084,17 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     const ResPtr &blend = *blend_p;
     uint32_t words_hash = 0;
     VtxLayout vl;
-    if (layout) {
-        vl.elems = &layout->elems;
-        vl.elem_count = layout->elem_count;
+    if ((*layout_p)) {
+        vl.elems = &(*layout_p)->elems;
+        vl.elem_count = (*layout_p)->elem_count;
         for (int i = 0; i < 16; i++) vl.strides[i] = c.vb[i].stride;
     }
-    /* Phase373: identical blend/layout/strides repeat
+    /* Phase373: identical blend/(*layout_p)/strides repeat
      * across consecutive draws; cached final state_fnv
      * + census deltas, miss path below exact prior. */
-    if (layout && ac4_metal_eff_hash_hit(c.eff_valid,
+    if ((*layout_p) && ac4_metal_eff_hash_hit(c.eff_valid,
             c.eff_blend_res == blend,
-            c.eff_layout_res == layout,
+            c.eff_layout_res == (*layout_p),
             !memcmp(c.eff_strides, vl.strides,
                     sizeof vl.strides))) {
         st505.eff_hash_cache_hits++;
@@ -7107,7 +7107,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
                                blend ? &blend->blend : nullptr,
                                sample_count, &vl));
     }
-    if (layout) st505.eff_hash_cache_miss++;
+    if ((*layout_p)) st505.eff_hash_cache_miss++;
     uint64_t census0[3] = { st505.stride_zero,
         st505.stride_big, st505.stride_lt_need };
     if (blend) { /* phase372: identical hash, cached in Res */
@@ -7127,29 +7127,29 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
      * one frame, pipes 151->382): depth/raster state are separate
      * encoder state, NOT part of the pipeline descriptor, so
      * hashing them minted duplicate pipelines. Likewise only
-     * layout-used VB slots enter the vertex descriptor; hashing
+     * (*layout_p)-used VB slots enter the vertex descriptor; hashing
      * all 16 (stale guest strides in unused slots) did the same.
      * Hash exactly the effective descriptor inputs. */
-    if (layout) {
-        /* phase372: need[16] derived once per layout Res,
+    if ((*layout_p)) {
+        /* phase372: need[16] derived once per (*layout_p) Res,
          * identical values; phase373 caches the eff
          * result in Ctx, this miss path exact prior. */
         if (ac4_metal_derived_cache_hit(
-                layout->layout_need_valid)) {
+                (*layout_p)->layout_need_valid)) {
             st505.pipe_hash_cache_hits++;
         } else {
             st505.pipe_hash_cache_miss++;
-            for (auto &e : layout->elems) {
+            for (auto &e : (*layout_p)->elems) {
                 uint32_t slot = std::min(e.slot, 15u);
-                layout->layout_need[slot] =
+                (*layout_p)->layout_need[slot] =
                     ac4_metal_layout_need_update(
-                        layout->layout_need[slot], e.offset,
+                        (*layout_p)->layout_need[slot], e.offset,
                         vertex_format_bytes(
                             vertex_format(e.format)));
             }
-            layout->layout_need_valid = true;
+            (*layout_p)->layout_need_valid = true;
         }
-        const uint32_t *need = layout->layout_need;
+        const uint32_t *need = (*layout_p)->layout_need;
         uint32_t eff[16] = {};
         for (int i = 0; i < 16; i++) if (need[i]) {
             uint32_t st = vl.strides[i] ? vl.strides[i] : need[i];
@@ -7165,7 +7165,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         words_hash = hash_words(eff, 16, words_hash ^ 0x58);
         /* phase373 fill: held ResPtr identity, exact
          * strides, census deltas of this miss. */
-        c.eff_blend_res = blend; c.eff_layout_res = layout;
+        c.eff_blend_res = blend; c.eff_layout_res = (*layout_p);
         memcpy(c.eff_strides, vl.strides, sizeof vl.strides);
         c.eff_state_fnv = words_hash;
         c.eff_census[0] = st505.stride_zero - census0[0];
@@ -7177,7 +7177,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     return pso_finish(render_pipeline(key, vs_in->fn,
                            ps_in ? ps_in->fn : nil,
                            blend ? &blend->blend : nullptr, sample_count,
-                           layout ? &vl : nullptr));
+                           (*layout_p) ? &vl : nullptr));
 }
 
 /* ---- context command implementations (mutex held; also replayed) ---- */
