@@ -4722,3 +4722,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1165 local: Lens index alias removal, keep passes, NO IPA. Placeholder lens block re-aliased stage index conditional into li per stage; alias removed exact, conditional direct at lens-cache valid/compare/copy sites (stage_i unchanged), lens binds/order identical. Counter lialias1165 census part2p14 58/58. Every pass kept.
 
 - Phase1166 local: PS UAV shader alias removal, keep passes, NO IPA. PS UAV block re-aliased psh_in into psh per draw; alias removed exact, psh_in direct at UAV gen/plan/placeholder/class sites (psh_in unchanged), UAV binds/order identical. Counter pshalias1166 census part2p14 60/60. Every pass kept.
+
+- Phase1167 local: PS UAV parsed alias removal, keep passes, NO IPA. PS UAV loop re-aliased parsed verdict into parsed per slot; alias removed exact, verdict expression direct at placeholder tex/buf sites (psh_in unchanged, slots_parsed set only at shader load), UAV placeholder binds/order identical. Counter parsedalias1167 census part2p14 62/62. Every pass kept.

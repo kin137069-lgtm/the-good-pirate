@@ -6699,13 +6699,13 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         /* Round2: declared-but-unbound/wrong-kind PS UAV gets
          * placeholder (was stale encoder binding). Class
          * placeholders below overwrite typed classes. */
-        bool parsed = psh_in && psh_in->slots_parsed;
+        /*1167 alias removed, expression direct*/ if (ac4_metal_parsedalias1167_known(1)) st503.parsedalias1167_nocopy++; else st503.parsedalias1167_miss++;
         if (!t && g552.placeholder_tex && !class_tex_owned(psh_in, 16 + slot) &&
-            (!parsed || (psh_in->slot_tex_mask & (1u << (16 + slot)))))
+            (!(psh_in && psh_in->slots_parsed) || (psh_in->slot_tex_mask & (1u << (16 + slot)))))
             bc_set_tex(enc, false, g552.placeholder_tex,
                        (NSUInteger)(16 + slot));
         if (!b && 24+slot<31 && phb531 &&
-            (!parsed || (slot < 7 &&
+            (!(psh_in && psh_in->slots_parsed) || (slot < 7 &&
                          (psh_in->slot_buf_mask & (1u << (24 + slot))))))
             bc_set_buf(enc, false, phb531, 0,
                        (NSUInteger)(24 + slot));
