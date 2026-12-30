@@ -3741,3 +3741,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1348 local: Nodrawable-errstate composition diagnostic logging, NO IPA. Logging only inside nodrawable presents: cb-errors, seg-discards, torn-skips, taint, cap and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p49 84/84. Every pass kept.
 
 - Phase1349 local: Census part2p49 split before 91 diagnostic logging, NO IPA. Census part2p49 split before 91: 84 split into part2p49 42/42 + part2p50 44/44, identical counters/order plus census2p49split1349 pair in part2p50, logging only; no behaviour change, 910/911/229 guarded. Counters in census part2p50 44/44. Every pass kept.
+
+- Phase1350 local: Fmtmismatch-errstate composition diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: cb-errors, seg-discards, torn-skips, taint, cap and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p50 56/56. Every pass kept.

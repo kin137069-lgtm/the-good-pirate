@@ -5005,6 +5005,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nodrawerr1348fnear_a, nodrawerr1348fnear_b;
                                                               /* census2p49split1349_nocopy */
                                                               uint64_t census2p49split1349_nocopy, census2p49split1349_miss;
+                                                              /* fmterr1350err_a */
+                                                              uint64_t fmterr1350err_a, fmterr1350err_b;
+                                                              /* fmterr1350disc_a */
+                                                              uint64_t fmterr1350disc_a, fmterr1350disc_b;
+                                                              /* fmterr1350torn_a */
+                                                              uint64_t fmterr1350torn_a, fmterr1350torn_b;
+                                                              /* fmterr1350taint_a */
+                                                              uint64_t fmterr1350taint_a, fmterr1350taint_b;
+                                                              /* fmterr1350cap_a */
+                                                              uint64_t fmterr1350cap_a, fmterr1350cap_b;
+                                                              /* fmterr1350fnear_a */
+                                                              uint64_t fmterr1350fnear_a, fmterr1350fnear_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -13348,6 +13360,8 @@ static inline int ac4_metal_retryerr1347_class(int ev,int skip,int hold){ if(!ev
 static inline int ac4_metal_nodrawerr1348_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p49split1349: Census part2p49 split before 91 diagnostic logging class, logging only */
 static inline int ac4_metal_census2p49split1349_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* fmterr1350: Fmtmismatch-errstate composition diagnostic logging class, logging only */
+static inline int ac4_metal_fmterr1350_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */
