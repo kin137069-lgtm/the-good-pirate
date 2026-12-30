@@ -5099,3 +5099,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1355 local: Faulthold-qstate composition diagnostic logging, NO IPA. Logging only inside faulthold presents: present-CB inflight, inflight-full, queue-poisoned, present-CB errors, drawable skips and fmt-mismatch splits; no behaviour change, 910/911/229 guarded. Counters in census part2p51 66/66. Every pass kept.
 
 - Phase1356 local: Tornskip-qstate composition diagnostic logging, NO IPA. Logging only inside tornskip presents: present-CB inflight, inflight-full, queue-poisoned, present-CB errors, drawable skips and fmt-mismatch splits; no behaviour change, 910/911/229 guarded. Counters in census part2p51 78/78. Every pass kept.
+
+- Phase1357 local: Nowritehold-qstate composition diagnostic logging, NO IPA. Logging only inside nowritehold presents: present-CB inflight, inflight-full, queue-poisoned, present-CB errors, drawable skips and fmt-mismatch splits; no behaviour change, 910/911/229 guarded. Counters in census part2p51 90/90. Every pass kept.
