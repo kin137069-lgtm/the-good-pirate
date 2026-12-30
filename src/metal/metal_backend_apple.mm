@@ -13741,7 +13741,7 @@ void *ac4_metal_map(Ac4MetalHandle ctx, Ac4MetalHandle res, uint32_t sub,
         owner->map_row_pitch = pitch466;
         size_t stage466 = (size_t)pitch466 * hgt;
         if (ac4_metal_map_stage_too_large((uint64_t)stage466)) /*687*/ { logf_throttled("map texture too large",res); return nullptr; }
-        if (ac4_metal_mapstagehot_local_nocopy(1)) st495.mapstagehot_local_nocopy++; else st495.mapstagehot_local_miss++; if (ac4_metal_mapstagehot_maybe(1)) { owner->map_staging.resize(stage466); if (stage466) memset(owner->map_staging.data(), 0, stage466); } /*731*/
+        if (ac4_metal_mapstagehot_local_nocopy(1)) st495.mapstagehot_local_nocopy++; else st495.mapstagehot_local_miss++; if (ac4_metal_mapstagehot_maybe(1)) { if (ac4_metal_mapstageresizehot_local_nocopy(1)) st495.mapstageresizehot_local_nocopy++; else st495.mapstageresizehot_local_miss++; if (ac4_metal_mapstageresizehot_maybe(owner->map_staging.size() != stage466 ? 1 : 0)) owner->map_staging.resize(stage466); /*885 same-size skip*/ if (stage466) memset(owner->map_staging.data(), 0, stage466); } /*731*/
         st495.tex_map++;
         st495.tex_map_bytes += stage466;
         if (row_pitch) *row_pitch = pitch466;

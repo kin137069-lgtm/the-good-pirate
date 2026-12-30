@@ -4033,3 +4033,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 884 local (2026-12-30) - HARDER CS prev resize skip, NO IPA
 - CS hazard prev-vector copy resized unconditionally (same-size resize skipped, identical prev contents/order) -> via header verdict. Identical verdicts/order, counter csprevresizehot census part2p fmt/args exact (90), part2o 76. No pass removed/merged/skipped, phase229/368-883 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase884_local.md.
+
+## Phase 885 local (2026-12-30) - HARDER map staging resize skip, NO IPA
+- texture map staging resized unconditionally (same-size resize skipped, identical staging contents/order, memset kept) -> via header verdict. Identical verdicts/order, counter mapstageresizehot census part2p fmt/args exact (92), part2o 76. No pass removed/merged/skipped, phase229/368-884 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase885_local.md.
