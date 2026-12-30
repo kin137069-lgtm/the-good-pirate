@@ -5651,3 +5651,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1630 local: Nowritehold-bothle diagnostic logging, NO IPA. Logging only inside nowritehold presents: current-frame swap passes/clears/loads/DontCare less-or-equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-le state; no behaviour change, 910/911/229 guarded. Counters in census part2p115 60/60. Every pass kept.
 
 - Phase1631 local: Noenc-bothle diagnostic logging, NO IPA. Logging only inside noenc presents: current-frame swap passes/clears/loads/DontCare less-or-equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-le state; no behaviour change, 910/911/229 guarded. Counters in census part2p115 72/72. Every pass kept.
+
+- Phase1632 local: Retry-bothle diagnostic logging, NO IPA. Logging only inside retry presents: current-frame swap passes/clears/loads/DontCare less-or-equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-le state; no behaviour change, 910/911/229 guarded. Counters in census part2p115 84/84. Every pass kept.

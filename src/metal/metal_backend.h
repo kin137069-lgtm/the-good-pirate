@@ -7747,6 +7747,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t noencbothle1631cap_a, noencbothle1631cap_b;
                                                               /* noencbothle1631pd_a */
                                                               uint64_t noencbothle1631pd_a, noencbothle1631pd_b;
+                                                              /* retrybothle1632pge_a */
+                                                              uint64_t retrybothle1632pge_a, retrybothle1632pge_b;
+                                                              /* retrybothle1632cge_a */
+                                                              uint64_t retrybothle1632cge_a, retrybothle1632cge_b;
+                                                              /* retrybothle1632lge_a */
+                                                              uint64_t retrybothle1632lge_a, retrybothle1632lge_b;
+                                                              /* retrybothle1632dcge_a */
+                                                              uint64_t retrybothle1632dcge_a, retrybothle1632dcge_b;
+                                                              /* retrybothle1632cap_a */
+                                                              uint64_t retrybothle1632cap_a, retrybothle1632cap_b;
+                                                              /* retrybothle1632pd_a */
+                                                              uint64_t retrybothle1632pd_a, retrybothle1632pd_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -16656,6 +16668,8 @@ static inline int ac4_metal_census2p114split1629_class(int ev,int skip,int hold)
 static inline int ac4_metal_nwholdbothle1630_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* noencbothle1631: Noenc-bothle diagnostic logging class, logging only */
 static inline int ac4_metal_noencbothle1631_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* retrybothle1632: Retry-bothle diagnostic logging class, logging only */
+static inline int ac4_metal_retrybothle1632_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */
