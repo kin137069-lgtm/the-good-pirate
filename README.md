@@ -4309,3 +4309,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1631 local: Noenc-bothle diagnostic logging, NO IPA. Logging only inside noenc presents: current-frame swap passes/clears/loads/DontCare less-or-equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-le state; no behaviour change, 910/911/229 guarded. Counters in census part2p115 72/72. Every pass kept.
 
 - Phase1632 local: Retry-bothle diagnostic logging, NO IPA. Logging only inside retry presents: current-frame swap passes/clears/loads/DontCare less-or-equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-le state; no behaviour change, 910/911/229 guarded. Counters in census part2p115 84/84. Every pass kept.
+
+- Phase1633 local: Census 2p115 split before 91 diagnostic logging, NO IPA. Logging only census split part2p115 84 into part2p115 40/40 + part2p116 46/46, identical counters/order plus census2p115split1633 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p116 46/46. Every pass kept.
