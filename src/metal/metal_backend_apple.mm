@@ -5686,9 +5686,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
                 /* phase453: properties once (see header) */
                 if (ac4_metal_cls_prop_local_nocopy(1))
                     st522.cls_prop_local_nocopy++;
-                uint32_t t_fmt453 =
-                    ac4_metal_class_mask_has(cmask[0], slot)
-                    ? (uint32_t)t.pixelFormat : 0;
+                /*1117 alias removed, expression direct*/ if (ac4_metal_tfmt453alias1117_known(1)) st522.tfmt453alias1117_nocopy++; else st522.tfmt453alias1117_miss++;
                 MTLTextureType t_ty453 =
                     (ac4_metal_class_mask_has(cmask[2], slot) ||
                      ac4_metal_class_mask_has(cmask[3], slot) ||
@@ -5696,7 +5694,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
                      ac4_metal_class_mask_has(cmask[5], slot))
                     ? t.textureType : MTLTextureType2D;
                 if (ac4_metal_class_mask_has(cmask[0], slot) &&
-                    !is_depth_fmt(t_fmt453)) wrong_class = true;
+                    !is_depth_fmt(ac4_metal_class_mask_has(cmask[0], slot) ? (uint32_t)t.pixelFormat : 0)) wrong_class = true;
                 else if (ac4_metal_class_mask_has(cmask[2], slot) &&
                     t_ty453 != MTLTextureType3D) wrong_class = true;
                 else if (ac4_metal_class_mask_has(cmask[3], slot) &&
