@@ -4701,8 +4701,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           } }
     }
     /* phase916: swap415 census folded above */
-    bool hasaw994 = aw != 0; /*994 once*/
-    if (ac4_metal_hasaw994_known(hasaw994?1:0)) st504.hasaw994_nocopy++; else st504.hasaw994_miss++;
+    /*1039 hasaw994 alias removed, aw!=0 direct*/
+    if (ac4_metal_hasawalias1039_known(1)) st504.hasawalias1039_nocopy++; else st504.hasawalias1039_miss++;
+    if (ac4_metal_hasaw994_known((aw != 0)?1:0)) st504.hasaw994_nocopy++; else st504.hasaw994_miss++;
     Ac4MetalHandle dsv940 = eff.dsv; /*940 once*/
     if (ac4_metal_dsv940_known(dsv940!=0?1:0)) st504.dsv940_nocopy++; else st504.dsv940_miss++;
     if (dsv940) { /*940*/
@@ -4721,10 +4722,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         else st504.attach_local_miss++;
         if (ac4_metal_dtexguard1003_known(dt1003?1:0)) st504.dtexguard1003_nocopy++; else st504.dtexguard1003_miss++;
         if (dt1003 && !is_depth_fmt(fmt450)) { logf_throttled("dsv non-depth skipped",dsv940,fmt450) /*940*/; t=nil; dt1003=false; }
-        if (dt1003 && hasaw994 && (tw450!=aw||th450!=ah||tsc450!=asc)) /*994*/ { logf_throttled("dsv size/sample mismatch skipped",dsv940) /*940*/; t=nil; dt1003=false; }
+        if (dt1003 && (aw != 0) && (tw450!=aw||th450!=ah||tsc450!=asc)) /*994*/ { logf_throttled("dsv size/sample mismatch skipped",dsv940) /*940*/; t=nil; dt1003=false; }
         if (dt1003) { /*1003*/
             has_ds = true; /* round13 */
-            if (!hasaw994) { aw = tw450; ah = th450; asc = tsc450; } /*994*/
+            if (!(aw != 0)) { aw = tw450; ah = th450; asc = tsc450; } /*994*/
             da456.texture = t; /*924*/
             da456.storeAction = MTLStoreActionStore; any = true;
             uint64_t db914 = ac4_metal_dattach914_bytes(tw450, th450, bpp450); /*914 once*/
