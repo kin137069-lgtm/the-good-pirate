@@ -5261,3 +5261,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1436 local: Census part2p69 split before 91 diagnostic logging, keep passes, NO IPA. Logging only census split: part2p69 90 split into part2p69 44/44 + part2p70 48/48, identical counters/order plus census2p69split1436 pair in part2p70; no behaviour change, 910/911/229 guarded. Counters in census part2p69 44/44 + part2p70 48/48. Every pass kept.
 
 - Phase1437 local: Noenc-gapage diagnostic logging, keep passes, NO IPA. Logging only inside noenc presents: nowrite-gap>=3, cap-gap>=3, taint-age>=3, previous-nowrite, previous-cap and previous-taint splits, naming stale-swap presents by distant-event state; no behaviour change, 910/911/229 guarded. Counters in census part2p70 60/60. Every pass kept.
+
+- Phase1438 local: Retry-gapage diagnostic logging, keep passes, NO IPA. Logging only inside retry presents: nowrite-gap>=3, cap-gap>=3, taint-age>=3, previous-nowrite, previous-cap and previous-taint splits, naming stale-swap presents by distant-event state; no behaviour change, 910/911/229 guarded. Counters in census part2p70/9 72/72. Every pass kept.
