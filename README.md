@@ -3310,3 +3310,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1131 local: Guard-slot alias removal, keep passes, NO IPA. Layout-guard cache re-aliased ac4_metal_guard_slot(e.slot) into slot per element; alias removed exact, pure guard-slot direct (e unchanged), guard need/step/order identical. Counter guardslotalias1131 census part2p12 74/74. Every pass kept.
 
 - Phase1132 local: Ty alias removal, keep passes, NO IPA. Tex-class re-aliased t.textureType into ty per call; alias removed exact, textureType direct (t unchanged), class verdict/order identical. Counter tyalias1132 census part2p12 76/76. Every pass kept.
+
+- Phase1133 local: Guard-bytes alias removal, keep passes, NO IPA. Layout-guard cache re-aliased vertex-format bytes into bytes per element; alias removed exact, pure bytes expression with 16 fallback direct (e unchanged), guard end/order identical. Counter guardbytesalias1133 census part2p12 78/78. Every pass kept.

@@ -5900,11 +5900,10 @@ void ensure_layout_guard_cache(Res *layout) { /* phase399 raw */
     st522.guard_cache_miss++;
     uint32_t append_next[32] = {};
     for (auto &e : layout->elems) {
-        uint32_t bytes = vertex_format_bytes(vertex_format(e.format));
-        if (!bytes) bytes = 16;
+        /*1133 alias removed, expression direct*/ if (ac4_metal_guardbytesalias1133_known(1)) st522.guardbytesalias1133_nocopy++; else st522.guardbytesalias1133_miss++;
         /*1127 alias removed, expression direct*/ if (ac4_metal_guardrawalias1127_known(1)) st522.guardrawalias1127_nocopy++; else st522.guardrawalias1127_miss++;
         uint32_t end = ac4_metal_guard_elem_end(
-            e.offset, bytes, append_next[e.slot < 32u ? e.slot : 31u]);
+            e.offset, vertex_format_bytes(vertex_format(e.format)) ? vertex_format_bytes(vertex_format(e.format)) : 16, append_next[e.slot < 32u ? e.slot : 31u]);
         uint32_t abytes = ac4_metal_dxgi_vertex_bytes(e.format);
         if (!abytes) abytes = 16;
         append_next[e.slot < 32u ? e.slot : 31u] = ac4_metal_guard_append_next(
