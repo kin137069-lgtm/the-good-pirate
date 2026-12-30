@@ -4083,6 +4083,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t tornload1253fault_a, tornload1253fault_b;
                                                               /* tornload1253cap_a */
                                                               uint64_t tornload1253cap_a, tornload1253cap_b;
+                                                              /* census2p27split1254_nocopy */
+                                                              uint64_t census2p27split1254_nocopy, census2p27split1254_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12194,6 +12196,8 @@ static inline int ac4_metal_blitload1251_class(int ev,int skip,int hold){ if(!ev
 static inline int ac4_metal_faultholdload1252_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* tornload1253_class: Tornskip-load composition diagnostic logging class, logging only */
 static inline int ac4_metal_tornload1253_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* census2p27split1254 */
+static inline int ac4_metal_census2p27split1254_known(int v){ return v==0||v==1; }
 /* census2p25split1245 */
 static inline int ac4_metal_census2p25split1245_known(int v){ return v==0||v==1; }
 /* faultholdframe1244_class: Faulthold-frame composition diagnostic logging class, logging only */
