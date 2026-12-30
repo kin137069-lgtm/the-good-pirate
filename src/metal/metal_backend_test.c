@@ -7209,5 +7209,9 @@ int main(void){
  assert(ac4_metal_capload1218_class(1,2,2)==1);
  assert(ac4_metal_capload1218_class(1,1,3)==2);
  assert(ac4_metal_capload1218_class(1,0,3)==3);
+ assert(ac4_metal_census2p19split1219_known(0)==1);
+ assert(ac4_metal_census2p19split1219_known(1)==1);
+ assert(ac4_metal_census2p19split1219_known(2)==0);
+ assert(ac4_metal_census2p19split1219_known(-1)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
