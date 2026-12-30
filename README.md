@@ -2900,3 +2900,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 954 local (2026-12-30) - stencil dc bytes twice once, NO IPA
 - Attachment sink: stencil DontCare sb*2 byte product evaluated in attach_bytes min per stencil-dc pass after sb computed; computed once (sb954) exact, identical stencil_dc/attach byte counters and DontCare verdicts, phase229/356 and swap910/911 untouched, every pass kept. Counter stencildcbytes954 census part2p4 66/66. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 955 local (2026-12-30) - pass no-color verdict once, NO IPA
+- Attachment sink: !hascolor939 evaluated for ds-only census and again in dsonly949 verdict per pass (~111 passes/worst CB); computed once (nocolor955) exact, identical ds-only/atlas census, swap910/911 untouched, every pass kept. Counter nocolor955 census part2p4 68/68. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

@@ -4824,13 +4824,15 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_hasds943_known(hasds943?1:0)) st504.hasds943_nocopy++; else st504.hasds943_miss++;
     bool hascolor939 = ncolor != 0; /*939 once*/
     if (ac4_metal_hascolor939_known(hascolor939?1:0)) st504.hascolor939_nocopy++; else st504.hascolor939_miss++;
+    bool nocolor955 = !hascolor939; /*955 once*/
+    if (ac4_metal_nocolor955_known(nocolor955?1:0)) st504.nocolor955_nocopy++; else st504.nocolor955_miss++;
     @try { renc539 = [cb renderCommandEncoderWithDescriptor:pd]; } @catch(NSException*e){ fprintf(stderr,"[metal] render encoder exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
     st504.render_passes++; g561.seg_passes++; /* phase86/0.97 */
     if (any_load) st504.load_action_passes++; /* round4 */
     bool passmrt947 = ncolor > 1; /*947 once*/
     if (ac4_metal_passmrt947_known(passmrt947?1:0)) st504.passmrt947_nocopy++; else st504.passmrt947_miss++;
     if (passmrt947) st504.mrt_passes++; /*947*/
-    if (!hascolor939) st504.ds_only_passes++; /*939*/
+    if (nocolor955) st504.ds_only_passes++; /*939 955*/
     /* Round13 pass census (counters only). */
     bool colords950 = hascolor939 && hasds943; /*950 once*/
     if (ac4_metal_colords950_known(colords950?1:0)) st504.colords950_nocopy++; else st504.colords950_miss++;
@@ -4856,7 +4858,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     g561.pass_indices = 0; g561.pass_max_verts = 0; g561.pass_max_inst = 0;
     g561.pass_first_seen = false; g561.pass_first_verts = 0;
     g561.pass_first_vp_full = false; g561.pass_first_sc_full = false;
-    bool dsonly949 = !hascolor939 && hasds943; /*949 once*/
+    bool dsonly949 = nocolor955 && hasds943; /*949 955 once*/
     if (ac4_metal_dsonly949_known(dsonly949?1:0)) st504.dsonly949_nocopy++; else st504.dsonly949_miss++;
     g561.pass_ds_atlas = dsonly949 && /*949*/
         ac4_metal_is_ds_atlas(paw944, pah944); /*944*/

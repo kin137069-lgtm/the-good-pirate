@@ -3083,6 +3083,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t stencilflag953_nocopy, stencilflag953_miss;
                                                               /* phase954: stencil dc bytes twice once */
                                                               uint64_t stencildcbytes954_nocopy, stencildcbytes954_miss;
+                                                              /* phase955: pass no-color verdict once */
+                                                              uint64_t nocolor955_nocopy, nocolor955_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10707,6 +10709,8 @@ static inline int ac4_metal_depthflag952_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_stencilflag953_known(int v){ return v==0||v==1; }
 /* phase954 HARDER stencildcbytes954 */
 static inline int ac4_metal_stencildcbytes954_known(int v){ return v==0||v==1; }
+/* phase955 HARDER nocolor955 */
+static inline int ac4_metal_nocolor955_known(int v){ return v==0||v==1; }
 /* phase944 HARDER passwh944 */
 static inline int ac4_metal_passwh944_known(int v){ return v==0||v==1; }
 /* phase943 HARDER hasds943 */

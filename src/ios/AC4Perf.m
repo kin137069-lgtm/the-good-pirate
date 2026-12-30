@@ -1614,7 +1614,7 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.passdesc918_miss,
                (unsigned long long)st.attachla919_nocopy,
                (unsigned long long)st.attachla919_miss);
-        AC4Log(@"AC4CENSUS92 part=2p4/9 storela921nc%llu/%llu depthla922nc%llu/%llu swapla923nc%llu/%llu attachdead924nc%llu/%llu attachmsaa925nc%llu/%llu dattachmsaa926nc%llu/%llu stencilfmt927nc%llu/%llu dsvslot928nc%llu/%llu swap929nc%llu/%llu loadla930nc%llu/%llu clrflags931nc%llu/%llu singlesample932nc%llu/%llu nrtv933nc%llu/%llu hasrenc934nc%llu/%llu rtv935nc%llu/%llu hasclr936nc%llu/%llu csingle937nc%llu/%llu fallback938nc%llu/%llu hascolor939nc%llu/%llu dsv940nc%llu/%llu dstex942nc%llu/%llu hasds943nc%llu/%llu passwh944nc%llu/%llu rtvlim945nc%llu/%llu passpix946nc%llu/%llu passmrt947nc%llu/%llu passmsaa948nc%llu/%llu dsonly949nc%llu/%llu colords950nc%llu/%llu depthdcbytes951nc%llu/%llu depthflag952nc%llu/%llu stencilflag953nc%llu/%llu stencildcbytes954nc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2p4/9 storela921nc%llu/%llu depthla922nc%llu/%llu swapla923nc%llu/%llu attachdead924nc%llu/%llu attachmsaa925nc%llu/%llu dattachmsaa926nc%llu/%llu stencilfmt927nc%llu/%llu dsvslot928nc%llu/%llu swap929nc%llu/%llu loadla930nc%llu/%llu clrflags931nc%llu/%llu singlesample932nc%llu/%llu nrtv933nc%llu/%llu hasrenc934nc%llu/%llu rtv935nc%llu/%llu hasclr936nc%llu/%llu csingle937nc%llu/%llu fallback938nc%llu/%llu hascolor939nc%llu/%llu dsv940nc%llu/%llu dstex942nc%llu/%llu hasds943nc%llu/%llu passwh944nc%llu/%llu rtvlim945nc%llu/%llu passpix946nc%llu/%llu passmrt947nc%llu/%llu passmsaa948nc%llu/%llu dsonly949nc%llu/%llu colords950nc%llu/%llu depthdcbytes951nc%llu/%llu depthflag952nc%llu/%llu stencilflag953nc%llu/%llu stencildcbytes954nc%llu/%llu nocolor955nc%llu/%llu",
                (unsigned long long)st.storela921_nocopy,
                (unsigned long long)st.storela921_miss,
                (unsigned long long)st.depthla922_nocopy,
@@ -1680,7 +1680,9 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.stencilflag953_nocopy,
                (unsigned long long)st.stencilflag953_miss,
                (unsigned long long)st.stencildcbytes954_nocopy,
-               (unsigned long long)st.stencildcbytes954_miss);
+               (unsigned long long)st.stencildcbytes954_miss,
+               (unsigned long long)st.nocolor955_nocopy,
+               (unsigned long long)st.nocolor955_miss);
          part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
