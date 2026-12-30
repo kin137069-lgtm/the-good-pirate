@@ -12928,6 +12928,21 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             if (g567.diag1209_prev_cap) st499.nonblitprev1287pcap_a++;
             else st499.nonblitprev1287pcap_b++;
         } }
+      { /*1289 Blit-faultage composition diagnostic logging, logging only*/
+        if (pres_outcome391[0] == 'b' && pres_outcome391[1] == 'l') {
+            if (!lf) st499.blitfault1289fn_a++;
+            else st499.blitfault1289fn_b++;
+            if (lf && presents499 >= lf && presents499 - lf <= 2) st499.blitfault1289fnear_a++;
+            else st499.blitfault1289fnear_b++;
+            if (lf && presents499 > lf + 2 && presents499 - lf <= 5) st499.blitfault1289fmid_a++;
+            else st499.blitfault1289fmid_b++;
+            if (lf && presents499 > lf + 5) st499.blitfault1289fold_a++;
+            else st499.blitfault1289fold_b++;
+            if (diag1203_taint) st499.blitfault1289taint_a++;
+            else st499.blitfault1289taint_b++;
+            if (diag1204_cap) st499.blitfault1289cap_a++;
+            else st499.blitfault1289cap_b++;
+        } }
       { /*1209 outcome-sequence diagnostic, logging only*/
         if (m & 2u) {
             if (g567.diag1209_prev_outcome == 'b') st499.seq1209nwprevblit_a++;
