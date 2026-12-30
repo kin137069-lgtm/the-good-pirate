@@ -5983,6 +5983,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t noencprevmix1450pfcs2_a, noencprevmix1450pfcs2_b;
                                                               /* noencprevmix1450pfcs0_a */
                                                               uint64_t noencprevmix1450pfcs0_a, noencprevmix1450pfcs0_b;
+                                                              /* retryprevmix1451ppgt1_a */
+                                                              uint64_t retryprevmix1451ppgt1_a, retryprevmix1451ppgt1_b;
+                                                              /* retryprevmix1451pcgt1_a */
+                                                              uint64_t retryprevmix1451pcgt1_a, retryprevmix1451pcgt1_b;
+                                                              /* retryprevmix1451plgt1_a */
+                                                              uint64_t retryprevmix1451plgt1_a, retryprevmix1451plgt1_b;
+                                                              /* retryprevmix1451pdc_a */
+                                                              uint64_t retryprevmix1451pdc_a, retryprevmix1451pdc_b;
+                                                              /* retryprevmix1451pfcs2_a */
+                                                              uint64_t retryprevmix1451pfcs2_a, retryprevmix1451pfcs2_b;
+                                                              /* retryprevmix1451pfcs0_a */
+                                                              uint64_t retryprevmix1451pfcs0_a, retryprevmix1451pfcs0_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -14496,6 +14508,8 @@ static inline int ac4_metal_nwholdprevmix1448_class(int ev,int skip,int hold){ i
 static inline int ac4_metal_census2p72split1449_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* noencprevmix1450: Noenc-prevmix diagnostic logging class, logging only */
 static inline int ac4_metal_noencprevmix1450_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* retryprevmix1451: Retry-prevmix diagnostic logging class, logging only */
+static inline int ac4_metal_retryprevmix1451_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p57split1384: Census 2p57 split before 91 diagnostic logging class, logging only */
 static inline int ac4_metal_census2p57split1384_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p66split1423: Census part2p66 split before 91 diagnostic logging class, logging only */
