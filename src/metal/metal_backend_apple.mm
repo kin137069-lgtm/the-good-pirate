@@ -4762,12 +4762,13 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             pd.depthAttachment.storeAction = MTLStoreActionStore; any = true;
             uint64_t db914 = ac4_metal_dattach914_bytes(tw450, th450, bpp_for_mtl((t != nil) ? (uint32_t)t.pixelFormat : 0)); /*914 once*/
             if (ac4_metal_dattach914_local_nocopy(1)) st504.dattach914_nocopy++; else st504.dattach914_miss++;
-            uint64_t dbs926 = ac4_metal_dattachmsaa926_bytes(db914, tsc450); /*926 once*/
+            /*1093 dbs926 alias removed, MSAA byte expression direct*/
+            if (ac4_metal_dbs926alias1093_known(1)) st504.dbs926alias1093_nocopy++; else st504.dbs926alias1093_miss++;
             if (ac4_metal_dattachmsaa926_bytes(1,1)) st504.dattachmsaa926_nocopy++; else st504.dattachmsaa926_miss++;
             /*1015 dbs962 alias removed, dbs926*2 direct*/
             if (ac4_metal_dbsalias1015_known(1)) st504.dbsalias1015_nocopy++; else st504.dbsalias1015_miss++;
-            if (ac4_metal_dattachbytes962_known(dbs926!=0?1:0)) st504.dattachbytes962_nocopy++; else st504.dattachbytes962_miss++;
-            st504.attach_bytes += dbs926 * 2; /* phase93 914 926 962 1015 */
+            if (ac4_metal_dattachbytes962_known(ac4_metal_dattachmsaa926_bytes(db914, tsc450)!=0?1:0)) st504.dattachbytes962_nocopy++; else st504.dattachbytes962_miss++;
+            st504.attach_bytes += ac4_metal_dattachmsaa926_bytes(db914, tsc450) * 2; /* phase93 914 926 962 1015 */
             st504.attach_store_bytes += db914; /*914*/
             /* Phase 69: pipeline declares stencil format whenever
              * ds is D32F_S8, so the pass must attach stencil every
