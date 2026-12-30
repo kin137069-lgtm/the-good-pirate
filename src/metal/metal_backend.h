@@ -465,6 +465,8 @@ void ac4_metal_note21(uint32_t kind, uint32_t n);
  * Resize/create dimension 0 = output-window size. */
 static inline uint32_t ac4_metal_present_unknown_flags(uint32_t f){
     return f & ~0x37fu; }
+/* retryframe1239_class: Retry-frame composition diagnostic logging class, logging only */
+static inline int ac4_metal_retryframe1239_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 static inline int ac4_metal_present_sync_bucket(uint32_t sync){
     return sync==0?0:sync==1?1:sync<=4?2:3; }
 static inline int ac4_metal_swap_fmt_bucket(uint32_t fmt){
@@ -3925,6 +3927,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nonblitskip1238cbi_a, nonblitskip1238cbi_b;
                                                               /* nonblitskip1238poison_a */
                                                               uint64_t nonblitskip1238poison_a, nonblitskip1238poison_b;
+                                                              /* retryframe1239taint_a */
+                                                              uint64_t retryframe1239taint_a, retryframe1239taint_b;
+                                                              /* retryframe1239fcs_a */
+                                                              uint64_t retryframe1239fcs_a, retryframe1239fcs_b;
+                                                              /* retryframe1239pass_a */
+                                                              uint64_t retryframe1239pass_a, retryframe1239pass_b;
+                                                              /* retryframe1239clear_a */
+                                                              uint64_t retryframe1239clear_a, retryframe1239clear_b;
+                                                              /* retryframe1239holds_a */
+                                                              uint64_t retryframe1239holds_a, retryframe1239holds_b;
+                                                              /* retryframe1239pd_a */
+                                                              uint64_t retryframe1239pd_a, retryframe1239pd_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
