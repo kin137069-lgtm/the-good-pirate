@@ -3595,3 +3595,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1275 local: Census 2p32 split, keep passes, NO IPA. Logging only: census part2p32 82 split into part2p32 42/42 + part2p33 42/42, identical counters/order plus census2p32split1275 pair in part2p33; no behaviour change, 910/911/229 guarded. Counters in census part2p33 42/42. Every pass kept.
 
 - Phase1276 local: Blit-prevoutcome composition diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: previous-outcome blit/torn/hold/other/nowrite/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p33 54/54. Every pass kept.
+
+- Phase1277 local: Faulthold-prevoutcome composition diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: previous-outcome blit/torn/hold/other/nowrite/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p33 66/66. Every pass kept.
