@@ -5199,3 +5199,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1405 local: Census 2p62 split before 91 diagnostic logging, NO IPA. Logging only census split: part2p62 80 split into part2p62 40/40 + part2p63 42/42, identical counters/order plus census2p62split1405 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p63 42/42. Every pass kept.
 
 - Phase1406 local: Blit-agestate diagnostic logging, NO IPA. Logging only inside blit presents: taint-age 0/1/2/>=3 plus after-nowrite/after-cap splits, naming stale-swap presents by fault-episode age; no behaviour change, 910/911/229 guarded. Counters in census part2p63 54/54. Every pass kept.
+
+- Phase1407 local: Faulthold-agestate diagnostic logging, NO IPA. Logging only inside faulthold presents: taint-age 0/1/2/>=3 plus after-nowrite/after-cap splits, naming stale-swap presents by fault-episode age; no behaviour change, 910/911/229 guarded. Counters in census part2p63 66/66. Every pass kept.
