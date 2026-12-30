@@ -7003,3 +7003,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase2978 local: Nonblit-bothsum103 diagnostic logging, NO IPA. Logging only inside all non-blit presents: current+previous swap passes/clears/loads/DontCare sum==103, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum103 state; no behaviour change, 910/911/229 guarded. Counters in census 2p426 56/56. Every pass kept.
 
 - Phase2979 local: Blit-bothsum104 diagnostic logging, NO IPA. Logging only inside blit presents: current+previous swap passes/clears/loads/DontCare sum==104, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum104 state; no behaviour change, 910/911/229 guarded. Counters in census 2p426 68/68. Every pass kept.
+
+- Phase2980 local: Faulthold-bothsum104 diagnostic logging, NO IPA. Logging only inside faulthold presents: current+previous swap passes/clears/loads/DontCare sum==104, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum104 state; no behaviour change, 910/911/229 guarded. Counters in census 2p426 80/80. Every pass kept.
