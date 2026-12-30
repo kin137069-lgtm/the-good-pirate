@@ -5946,5 +5946,8 @@ int main(void){
  assert(ac4_metal_swapfold916_is_swap(0,1)==1);
  assert(ac4_metal_swapfold916_is_swap(0,0)==0);
  assert(ac4_metal_swapfold916_local_nocopy(1)==1);
+ /* phase917: pending-clear reuse exact */
+ assert(ac4_metal_pendclr917_reuse(1)==1);
+ assert(ac4_metal_pendclr917_reuse(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

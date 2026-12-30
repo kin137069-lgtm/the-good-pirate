@@ -4445,12 +4445,23 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     else st504.renderenc_local_miss++;
     /* 0.95: deferred in-pass clear must restart so LoadClear
      * consumption applies it; reused encoder would drop it. */
-    if (pass_matches(eff) && !eff_has_pending_clear(eff))
-        return renc539;
+    bool pend917 = false, pend917_valid = false; /*917*/
+    if (pass_matches(eff)) {
+        pend917 = eff_has_pending_clear(eff);
+        pend917_valid = true;
+        if (!pend917) return renc539;
+    }
     maybe_commit_segment(); /* 0.97: commit tail at pass boundary;
         commit_cb ends encoders, pass state below re-created */
-    if (renc539 && eff_has_pending_clear(eff))
-        st504.clear_coalesced++;
+    if (renc539) {
+        if (ac4_metal_pendclr917_reuse(pend917_valid)) {
+            st504.pendclr917_nocopy++;
+        } else {
+            st504.pendclr917_miss++;
+            pend917 = eff_has_pending_clear(eff);
+        }
+        if (pend917) st504.clear_coalesced++;
+    }
     if (renc539) st504.pass_break_rt++; /* round2 */
     end_encoders();
     id<MTLCommandBuffer> cb = ensure_cb(); if (!cb) return nil;

@@ -2785,3 +2785,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 916 local (2026-12-30) - swap415 census folded into attach loop, NO IPA
 - Attachment/disc sink: swap415 census ran a second loop over color attachments every pass; folded into the attach loop where load action is already known, identical swap415 pass/clear/dc/load counts and swap910 frame-clear count, swap910/911 holds untouched, every pass kept. Counter swapfold916 census part2p2 83/83. Judge nocopy>0 with swap415 classes unchanged in shape vs 1.24, part2p2 present; zero/worse = undo exactly.
+
+## Phase 917 local (2026-12-30) - pending-clear verdict once, NO IPA
+- eff_has_pending_clear ran twice on pass-match+pending path (~111 passes/worst CB, maybe_commit_segment proven no-op); lazy verdict reused exact, no extra eval on no-match, identical verdicts, swap910/911 untouched, every pass kept. Counter pendclr917 census part2p2 85/85. Judge nocopy>0, part2p2 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.

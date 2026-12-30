@@ -1,0 +1,5 @@
+# Phase 917 local - pending-clear verdict once, NO IPA
+
+- Attachment/disc sink: ensure_render_encoder ran eff_has_pending_clear twice on pass-match+pending-clear path (~111 passes/worst CB; maybe_commit_segment between is proven no-op undo, clear maps unchanged). Lazy verdict computed once and reused exact, no extra eval when pass does not match, identical clear_coalesced/pass verdicts, swap910/911 holds untouched, every pass kept. Counter pendclr917 census part2p2 85/85. Judge nocopy>0, part2p2 present not FORMAT-NIL, err/disc/tornskip same-or-better vs 1.24 on next explicitly-asked test; zero/worse = undo exactly.
+- No render pass removed/merged/skipped; phase229/368-916 guarded incl swap910/911; phase391 zero-counter undos stay undone; menu/sound/control/all14194/wholegame/save/640x360 guarded.
+- Host metal_backend_test PASS incl new asserts; census part2p2 fmt/args exact 85 (split before 91). Storage ~93.87GB/100GB. No IPA, nothing pushed, phone unproven. 1.24 verdict: still same, swap415 load1504/clear827/dc0/blitdc0/nowrite13/faultnear6/torndc0.

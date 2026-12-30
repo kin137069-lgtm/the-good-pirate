@@ -3011,6 +3011,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t bindreset915_nocopy, bindreset915_miss;
                                                               /* phase916: swap415 census folded into attach loop */
                                                               uint64_t swapfold916_nocopy, swapfold916_miss;
+                                                              /* phase917: pending-clear verdict once per pass */
+                                                              uint64_t pendclr917_nocopy, pendclr917_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10577,6 +10579,11 @@ static inline int ac4_metal_bindreset915_skip(int valid){ return valid!=0; }
 static inline int ac4_metal_swapfold916_is_swap(int by_h,int by_tex){
     return (by_h||by_tex)!=0; }
 static inline int ac4_metal_swapfold916_local_nocopy(int v){ return v!=0; }
+/* phase917 HARDER pendclr917: eff_has_pending_clear ran
+ * twice on pass-match+pending path (~111 passes/worst
+ * CB, maybe_commit_segment is proven no-op undo), lazy
+ * verdict reused exact, no extra eval when no match. */
+static inline int ac4_metal_pendclr917_reuse(int valid){ return valid!=0; }
 /* phase726 HARDER dcclearhot: identical verdicts/order. */
 static inline int ac4_metal_dcclearhot_maybe(int set_empty){
     return set_empty == 0; }
