@@ -4185,3 +4185,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1569 local: Nodrawable-bothdelta diagnostic logging, NO IPA. Logging only inside nodrawable presents: current-frame swap passes/clears/loads/DontCare greater than previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-rise state; no behaviour change, 910/911/229 guarded. Counters in census part2p101 56/56. Every pass kept.
 
 - Phase1570 local: Fmtmismatch-bothdelta diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: current-frame swap passes/clears/loads/DontCare greater than previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-rise state; no behaviour change, 910/911/229 guarded. Counters in census part2p101 68/68. Every pass kept.
+
+- Phase1571 local: Notex-bothdelta diagnostic logging, NO IPA. Logging only inside notex presents: current-frame swap passes/clears/loads/DontCare greater than previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-rise state; no behaviour change, 910/911/229 guarded. Counters in census part2p101 80/80. Every pass kept.
