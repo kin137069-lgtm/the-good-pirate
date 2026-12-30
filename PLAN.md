@@ -6261,3 +6261,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1935 local: Fmtmismatch-bothsum23 diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: current+previous swap passes/clears/loads/DontCare sum==23, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum23 state; no behaviour change, 910/911/229 guarded. Counters in census part2p185 72/72. Every pass kept.
 
 - Phase1936 local: Notex-bothsum23 diagnostic logging, NO IPA. Logging only inside notex presents: current+previous swap passes/clears/loads/DontCare sum==23, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum23 state; no behaviour change, 910/911/229 guarded. Counters in census part2p185 84/84. Every pass kept.
+
+- Phase1937 local: Census 2p185 split before 91 diagnostic logging, NO IPA. Logging only census split part2p185 84 into part2p185 42/42 + part2p186 44/44, identical counters/order plus census2p185split1937 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p185 42/42 + part2p186 44/44. Every pass kept.
