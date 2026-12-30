@@ -2628,3 +2628,6 @@ HARDER batch, NO IPA: ensure class assign, counter ensclassassignhot census. No 
 
 ## Phase 865 local status (2026-12-30)
 HARDER batch, NO IPA: ensure tg assign, counter enstgassignhot census. No pass removed/merged/skipped, phase229/368-864 guarded, host PASS, storage ~93.71GB/100GB, phone unproven. See build/boot/phase865_local.md.
+
+## Phase 866 local status (2026-12-30)
+HARDER batch, NO IPA: vtx desc cache assign, counter vdcacheassignhot census. No pass removed/merged/skipped, phase229/368-865 guarded, host PASS, storage ~93.71GB/100GB, phone unproven. See build/boot/phase866_local.md.

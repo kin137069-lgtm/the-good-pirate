@@ -3972,3 +3972,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 865 local (2026-12-30) - HARDER ensure tg assign, NO IPA
 - ensure-shader thread-group meta store used insert_or_assign per shader (operator[] copy-assignment stores the identical tg array under the identical fnv key, identical tg_by_fnv verdicts) -> via header verdict; duplicated phase864 header/test block removed exactly. Identical verdicts/order, counter enstgassignhot census part2o fmt/args exact (128). No pass removed/merged/skipped, phase229/368-864 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (128), storage ~93.71GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase865_local.md.
+
+## Phase 866 local (2026-12-30) - HARDER vtx desc cache assign, NO IPA
+- vertex-descriptor cache store used insert_or_assign at both descriptor sites (operator[] assignment stores the identical descriptor under the identical moved key, identical vtx_desc_cache verdicts) -> via header verdict. Identical verdicts/order, counter vdcacheassignhot census part2o fmt/args exact (130). No pass removed/merged/skipped, phase229/368-865 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (130), storage ~93.71GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase866_local.md.
