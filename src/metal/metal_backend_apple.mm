@@ -13205,7 +13205,7 @@ void ac4_metal_ctx_set_viewports(Ac4MetalHandle ctx, const float *vp6, uint32_t 
     Cmd cmd = make_cmd(CT_VP, 0, 0, nullptr, 0); cmd.a[0] = n;
     if (vp6) { /* bit-cast all viewports into words for exact replay */
         size_t nwords474 = std::min(n, 16u) * 6; /*474*/
-        if (ac4_metal_vpwordshot_local_nocopy(1)) g589.stats.vpwordshot_local_nocopy++; else g589.stats.vpwordshot_local_miss++; if (ac4_metal_vpwordshot_maybe(1)) cmd.words.assign((const uint32_t *)vp6, (const uint32_t *)vp6 + nwords474); /*752 identical bits*/
+        if (ac4_metal_vpwordshot_local_nocopy(1)) g589.stats.vpwordshot_local_nocopy++; else g589.stats.vpwordshot_local_miss++; if (ac4_metal_vpwordshot_maybe(1)) { if (ac4_metal_vpwordsassignhot_local_nocopy(1)) g589.stats.vpwordsassignhot_local_nocopy++; else g589.stats.vpwordsassignhot_local_miss++; if (ac4_metal_vpwordsassignhot_maybe(cmd.words.size() != nwords474 ? 1 : 0)) cmd.words.resize(nwords474); /*900 same-size skip*/ if (nwords474) memcpy(cmd.words.data(), vp6, nwords474 * 4); } /*752 identical bits*/
     }
     apply_and_record(ctx, std::move(cmd));
 }
