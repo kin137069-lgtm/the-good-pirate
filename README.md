@@ -3735,3 +3735,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1345 local: Census part2p48 split before 91 diagnostic logging, NO IPA. Census part2p48 split before 91: 90 split into part2p48 44/44 + part2p49 48/48, identical counters/order plus census2p48split1345 pair in part2p49, logging only; no behaviour change, 910/911/229 guarded. Counters in census part2p49 48/48. Every pass kept.
 
 - Phase1346 local: Noenc-errstate composition diagnostic logging, NO IPA. Logging only inside noenc presents: cb-errors, seg-discards, torn-skips, taint, cap and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p49 60/60. Every pass kept.
+
+- Phase1347 local: Retry-errstate composition diagnostic logging, NO IPA. Logging only inside retry presents: cb-errors, seg-discards, torn-skips, taint, cap and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p49 72/72. Every pass kept.
