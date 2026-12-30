@@ -2815,3 +2815,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 926 local (2026-12-30) - depth attachment msaa bytes once, NO IPA
 - Attachment sink: db914*tsc450 product recomputed twice per depth pass (~111 passes/worst CB); computed once (dbs926) and reused, identical attach counters and DontCare verdicts (phase229/356 guarded), swap910/911 untouched, every pass kept. Counter dattachmsaa926 census part2p3 57/57. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 927 local (2026-12-30) - stencil format verdict once, NO IPA
+- Attachment sink: is_stencil_fmt(fmt450) recomputed at stencil-clear site per depth pass although phs539 already holds the exact verdict for the same fmt450; reuse phs539 exact, identical stencil load/clear actions, phase229 guarded, swap910/911 untouched, every pass kept. Counter stencilfmt927 census part2p3 59/59. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
