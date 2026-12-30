@@ -3354,3 +3354,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1153 local: Depth Res alias removal, keep passes, NO IPA. Apply-render-state re-aliased *depth_p into depth per draw; alias removed exact, (*depth_p) direct at stencil/depth-used/depth-state verdicts (depth_p unchanged in block), depth binds/order identical, phase356 guarded. Counter depthalias1153 census part2p13 76/76. Every pass kept.
 
 - Phase1154 local: Raster Res alias removal, keep passes, NO IPA. Apply-render-state re-aliased *raster_p into raster per draw; alias removed exact, (*raster_p) direct at raster-parsed verdict (raster_p unchanged), raster binds/order identical. Counter rasteralias1154 census part2p13 78/78. Every pass kept.
+
+- Phase1155 local: Raster-parsed alias removal, keep passes, NO IPA. Apply-render-state re-copied raster-parsed into rp per draw; alias removed exact, conditional parsed expression direct at depth-clip/cull/winding/fill/depth-bias/scissor verdicts (raster Res unchanged in block), raster/scissor binds/order identical. Counter rpalias1155 census part2p13 80/80. Every pass kept.

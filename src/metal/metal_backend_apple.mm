@@ -6198,28 +6198,28 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             c.raster_res_h, c.raster);
     }
     /*1154 alias removed, expression direct*/ if (ac4_metal_rasteralias1154_known(1)) st503.rasteralias1154_nocopy++; else st503.rasteralias1154_miss++;
-    RasterParsed rp = (*raster_p) ? (*raster_p)->raster : RasterParsed{};
-    if (!rp.depth_clip) st503.depthclip_off_draws++; /* round19 */
+    /*1155 alias removed, expression direct*/ if (ac4_metal_rpalias1155_known(1)) st503.rpalias1155_nocopy++; else st503.rpalias1155_miss++;
+    if (!((*raster_p) ? (*raster_p)->raster : RasterParsed{}).depth_clip) st503.depthclip_off_draws++; /* round19 */
     /*1146 alias removed, expression direct*/ if (ac4_metal_cullalias1146_known(1)) st503.cullalias1146_nocopy++; else st503.cullalias1146_miss++;
-    { if (g552.bc_cull != (rp.cull == 1 ? 0 : rp.cull == 2 ? 1 : 2)) { g552.bc_cull = (rp.cull == 1 ? 0 : rp.cull == 2 ? 1 : 2);
-          [enc setCullMode:(rp.cull == 1 ? 0 : rp.cull == 2 ? 1 : 2) == 0 ? MTLCullModeNone
-                           : (rp.cull == 1 ? 0 : rp.cull == 2 ? 1 : 2) == 1 ? MTLCullModeFront : MTLCullModeBack]; }
+    { if (g552.bc_cull != (((*raster_p) ? (*raster_p)->raster : RasterParsed{}).cull == 1 ? 0 : ((*raster_p) ? (*raster_p)->raster : RasterParsed{}).cull == 2 ? 1 : 2)) { g552.bc_cull = (((*raster_p) ? (*raster_p)->raster : RasterParsed{}).cull == 1 ? 0 : ((*raster_p) ? (*raster_p)->raster : RasterParsed{}).cull == 2 ? 1 : 2);
+          [enc setCullMode:(((*raster_p) ? (*raster_p)->raster : RasterParsed{}).cull == 1 ? 0 : ((*raster_p) ? (*raster_p)->raster : RasterParsed{}).cull == 2 ? 1 : 2) == 0 ? MTLCullModeNone
+                           : (((*raster_p) ? (*raster_p)->raster : RasterParsed{}).cull == 1 ? 0 : ((*raster_p) ? (*raster_p)->raster : RasterParsed{}).cull == 2 ? 1 : 2) == 1 ? MTLCullModeFront : MTLCullModeBack]; }
       else st503.red_raster++;
       /*1147 alias removed, expression direct*/ if (ac4_metal_windalias1147_known(1)) st503.windalias1147_nocopy++; else st503.windalias1147_miss++;
-      if (g552.bc_winding != (rp.front_ccw ? 1 : 0)) { g552.bc_winding = (rp.front_ccw ? 1 : 0);
-          [enc setFrontFacingWinding:(rp.front_ccw ? 1 : 0) ? MTLWindingCounterClockwise
+      if (g552.bc_winding != (((*raster_p) ? (*raster_p)->raster : RasterParsed{}).front_ccw ? 1 : 0)) { g552.bc_winding = (((*raster_p) ? (*raster_p)->raster : RasterParsed{}).front_ccw ? 1 : 0);
+          [enc setFrontFacingWinding:(((*raster_p) ? (*raster_p)->raster : RasterParsed{}).front_ccw ? 1 : 0) ? MTLWindingCounterClockwise
                                            : MTLWindingClockwise]; }
       else st503.red_raster++;
       /*1148 alias removed, expression direct*/ if (ac4_metal_fillalias1148_known(1)) st503.fillalias1148_nocopy++; else st503.fillalias1148_miss++;
-      if (g552.bc_fill != (rp.fill == 2 ? 1 : 0)) { g552.bc_fill = (rp.fill == 2 ? 1 : 0);
-          [enc setTriangleFillMode:(rp.fill == 2 ? 1 : 0) ? MTLTriangleFillModeLines
+      if (g552.bc_fill != (((*raster_p) ? (*raster_p)->raster : RasterParsed{}).fill == 2 ? 1 : 0)) { g552.bc_fill = (((*raster_p) ? (*raster_p)->raster : RasterParsed{}).fill == 2 ? 1 : 0);
+          [enc setTriangleFillMode:(((*raster_p) ? (*raster_p)->raster : RasterParsed{}).fill == 2 ? 1 : 0) ? MTLTriangleFillModeLines
                                          : MTLTriangleFillModeFill]; }
       else st503.red_raster++;
       /*1149 aliases removed, expressions direct*/ if (ac4_metal_dbiasalias1149_known(1)) st503.dbiasalias1149_nocopy++; else st503.dbiasalias1149_miss++;
-      if (finite_or((float)rp.depth_bias,0) != 0 || finite_or(rp.slope_bias,0) != 0) st503.depth_bias_draws++; /* round8 census; Metal depthBias is r-units (MoltenVK passes Vulkan constant factor through), D3D integer is correct as-is */
-      if (finite_or((float)rp.depth_bias,0) != g552.bc_dbias || finite_or(rp.slope_bias,0) != g552.bc_slope || finite_or(rp.depth_bias_clamp,0) != g552.bc_dclamp) {
-          g552.bc_dbias = finite_or((float)rp.depth_bias,0); g552.bc_slope = finite_or(rp.slope_bias,0); g552.bc_dclamp = finite_or(rp.depth_bias_clamp,0);
-          [enc setDepthBias:finite_or((float)rp.depth_bias,0) slopeScale:finite_or(rp.slope_bias,0) clamp:finite_or(rp.depth_bias_clamp,0)]; }
+      if (finite_or((float)((*raster_p) ? (*raster_p)->raster : RasterParsed{}).depth_bias,0) != 0 || finite_or(((*raster_p) ? (*raster_p)->raster : RasterParsed{}).slope_bias,0) != 0) st503.depth_bias_draws++; /* round8 census; Metal depthBias is r-units (MoltenVK passes Vulkan constant factor through), D3D integer is correct as-is */
+      if (finite_or((float)((*raster_p) ? (*raster_p)->raster : RasterParsed{}).depth_bias,0) != g552.bc_dbias || finite_or(((*raster_p) ? (*raster_p)->raster : RasterParsed{}).slope_bias,0) != g552.bc_slope || finite_or(((*raster_p) ? (*raster_p)->raster : RasterParsed{}).depth_bias_clamp,0) != g552.bc_dclamp) {
+          g552.bc_dbias = finite_or((float)((*raster_p) ? (*raster_p)->raster : RasterParsed{}).depth_bias,0); g552.bc_slope = finite_or(((*raster_p) ? (*raster_p)->raster : RasterParsed{}).slope_bias,0); g552.bc_dclamp = finite_or(((*raster_p) ? (*raster_p)->raster : RasterParsed{}).depth_bias_clamp,0);
+          [enc setDepthBias:finite_or((float)((*raster_p) ? (*raster_p)->raster : RasterParsed{}).depth_bias,0) slopeScale:finite_or(((*raster_p) ? (*raster_p)->raster : RasterParsed{}).slope_bias,0) clamp:finite_or(((*raster_p) ? (*raster_p)->raster : RasterParsed{}).depth_bias_clamp,0)]; }
       else st503.red_raster++;
       float bf[4] = {finite_or(c.blend_factor[0],1),
                      finite_or(c.blend_factor[1],1),
@@ -6254,14 +6254,14 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         if (memcmp(vv, g552.bc_vp, sizeof vv)) {
             memcpy(g552.bc_vp, vv, sizeof vv); [enc setViewport:vp]; }
         else st503.red_blend_vp_sc++; }
-      if (!rp.scissor && eff_first_tex(eff_in)) {
+      if (!((*raster_p) ? (*raster_p)->raster : RasterParsed{}).scissor && eff_first_tex(eff_in)) {
         int64_t sv[4] = {0,0,(int64_t)(fx_att ? fx_att.width : 0),(int64_t)(fx_att ? fx_att.height : 0)};
         if (memcmp(sv, g552.bc_sc, sizeof sv)) {
             memcpy(g552.bc_sc, sv, sizeof sv);
             [enc setScissorRect:MTLScissorRect{0,0,(fx_att ? fx_att.width : 0),(fx_att ? fx_att.height : 0)}]; }
         else st503.red_blend_vp_sc++; }
     }
-    if (rp.scissor) {
+    if (((*raster_p) ? (*raster_p)->raster : RasterParsed{}).scissor) {
         if (c.nsc > 1) st503.sc_multi++; /* round19: only [0] */
         if (c.nsc) {
             /* Round19 exact intersection (was x=max(0,l),
