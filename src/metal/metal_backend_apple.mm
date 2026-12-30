@@ -5656,7 +5656,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
     /*1109 alias removed, expression direct*/ if (ac4_metal_bufmask487alias1109_known(1)) st522.bufmask487alias1109_nocopy++; else st522.bufmask487alias1109_miss++;
     /*1110 alias removed, expression direct*/ if (ac4_metal_sampmask487alias1110_known(1)) st522.sampmask487alias1110_nocopy++; else st522.sampmask487alias1110_miss++;
     /*1111 alias removed, expression direct*/ if (ac4_metal_shph487alias1111_known(1)) st522.shph487alias1111_nocopy++; else st522.shph487alias1111_miss++;
-    id<MTLTexture> ph_tex487 = g575.placeholder_tex;
+    /*1112 alias removed, expression direct*/ if (ac4_metal_phtex487alias1112_known(1)) st522.phtex487alias1112_nocopy++; else st522.phtex487alias1112_miss++;
     id<MTLBuffer> ph_buf487 = g575.placeholder_buf;
     id<MTLSamplerState> ph_cmp487 = g575.placeholder_cmp_sampler;
     id<MTLSamplerState> def_samp487 = g575.default_sampler;
@@ -5712,11 +5712,11 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
             if (t && !wrong_class) {
                 note_tex_read(t); /* 1.00 store-dc */
                 bc_set_tex(enc, vertex, t, (NSUInteger)slot);
-            } else if (ph_tex487 && !class_tex_owned(sh, slot)) {
+            } else if (g575.placeholder_tex && !class_tex_owned(sh, slot)) {
                 /* 1.00: ph_srv was counted per draw even on
                  * bc-cache hits (3.28M); count actual encodes,
                  * hits separately. Final state identical. */
-                if (bc_set_tex(enc, vertex, ph_tex487,
+                if (bc_set_tex(enc, vertex, g575.placeholder_tex,
                                (NSUInteger)slot))
                     st522.placeholder_srv_binds++;
                 else st522.ph_srv_cache_hits++;
