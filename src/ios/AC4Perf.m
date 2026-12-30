@@ -3451,7 +3451,7 @@ AC4Log(@"AC4CENSUS92 part=2p24/9 retryskip1231poisonPoisonY/N=%llu/%llu census2p
                (unsigned long long)st.blitpd1328pd_b,
                (unsigned long long)st.blitpd1328pass0_a,
                (unsigned long long)st.blitpd1328pass0_b);
-        AC4Log(@"AC4CENSUS92 part=2p46/9 blitpd1328clear0Clear0Y/N=%llu/%llu blitpd1328load0Load0Y/N=%llu/%llu blitpd1328dcDcY/N=%llu/%llu blitpd1328lastdcLastDcY/N=%llu/%llu fholdpd1329pdPdY/N=%llu/%llu fholdpd1329pass0Pass0Y/N=%llu/%llu fholdpd1329clear0Clear0Y/N=%llu/%llu fholdpd1329load0Load0Y/N=%llu/%llu fholdpd1329dcDcY/N=%llu/%llu fholdpd1329lastdcLastDcY/N=%llu/%llu tornpd1330pdPdY/N=%llu/%llu tornpd1330pass0Pass0Y/N=%llu/%llu tornpd1330clear0Clear0Y/N=%llu/%llu tornpd1330load0Load0Y/N=%llu/%llu tornpd1330dcDcY/N=%llu/%llu tornpd1330lastdcLastDcY/N=%llu/%llu nwholdpd1331pdPdY/N=%llu/%llu nwholdpd1331pass0Pass0Y/N=%llu/%llu nwholdpd1331clear0Clear0Y/N=%llu/%llu nwholdpd1331load0Load0Y/N=%llu/%llu nwholdpd1331dcDcY/N=%llu/%llu nwholdpd1331lastdcLastDcY/N=%llu/%llu noencpd1333pdPdY/N=%llu/%llu noencpd1333pass0Pass0Y/N=%llu/%llu noencpd1333clear0Clear0Y/N=%llu/%llu noencpd1333load0Load0Y/N=%llu/%llu noencpd1333dcDcY/N=%llu/%llu noencpd1333lastdcLastDcY/N=%llu/%llu retrypd1334pdPdY/N=%llu/%llu retrypd1334pass0Pass0Y/N=%llu/%llu retrypd1334clear0Clear0Y/N=%llu/%llu retrypd1334load0Load0Y/N=%llu/%llu retrypd1334dcDcY/N=%llu/%llu retrypd1334lastdcLastDcY/N=%llu/%llu nodrawpd1335pdPdY/N=%llu/%llu nodrawpd1335pass0Pass0Y/N=%llu/%llu nodrawpd1335clear0Clear0Y/N=%llu/%llu nodrawpd1335load0Load0Y/N=%llu/%llu nodrawpd1335dcDcY/N=%llu/%llu nodrawpd1335lastdcLastDcY/N=%llu/%llu census2p44split1327nc%llu/%llu census2p45split1332nc%llu/%llu",
+                AC4Log(@"AC4CENSUS92 part=2p46/9 blitpd1328clear0Clear0Y/N=%llu/%llu blitpd1328load0Load0Y/N=%llu/%llu blitpd1328dcDcY/N=%llu/%llu blitpd1328lastdcLastDcY/N=%llu/%llu fholdpd1329pdPdY/N=%llu/%llu fholdpd1329pass0Pass0Y/N=%llu/%llu fholdpd1329clear0Clear0Y/N=%llu/%llu fholdpd1329load0Load0Y/N=%llu/%llu fholdpd1329dcDcY/N=%llu/%llu fholdpd1329lastdcLastDcY/N=%llu/%llu tornpd1330pdPdY/N=%llu/%llu tornpd1330pass0Pass0Y/N=%llu/%llu tornpd1330clear0Clear0Y/N=%llu/%llu tornpd1330load0Load0Y/N=%llu/%llu tornpd1330dcDcY/N=%llu/%llu tornpd1330lastdcLastDcY/N=%llu/%llu nwholdpd1331pdPdY/N=%llu/%llu nwholdpd1331pass0Pass0Y/N=%llu/%llu nwholdpd1331clear0Clear0Y/N=%llu/%llu nwholdpd1331load0Load0Y/N=%llu/%llu nwholdpd1331dcDcY/N=%llu/%llu",
                (unsigned long long)st.blitpd1328clear0_a,
                (unsigned long long)st.blitpd1328clear0_b,
                (unsigned long long)st.blitpd1328load0_a,
@@ -3493,7 +3493,8 @@ AC4Log(@"AC4CENSUS92 part=2p24/9 retryskip1231poisonPoisonY/N=%llu/%llu census2p
                (unsigned long long)st.nwholdpd1331load0_a,
                (unsigned long long)st.nwholdpd1331load0_b,
                (unsigned long long)st.nwholdpd1331dc_a,
-               (unsigned long long)st.nwholdpd1331dc_b,
+               (unsigned long long)st.nwholdpd1331dc_b);
+        AC4Log(@"AC4CENSUS92 part=2p47/9 nwholdpd1331lastdcLastDcY/N=%llu/%llu noencpd1333pdPdY/N=%llu/%llu noencpd1333pass0Pass0Y/N=%llu/%llu noencpd1333clear0Clear0Y/N=%llu/%llu noencpd1333load0Load0Y/N=%llu/%llu noencpd1333dcDcY/N=%llu/%llu noencpd1333lastdcLastDcY/N=%llu/%llu retrypd1334pdPdY/N=%llu/%llu retrypd1334pass0Pass0Y/N=%llu/%llu retrypd1334clear0Clear0Y/N=%llu/%llu retrypd1334load0Load0Y/N=%llu/%llu retrypd1334dcDcY/N=%llu/%llu retrypd1334lastdcLastDcY/N=%llu/%llu nodrawpd1335pdPdY/N=%llu/%llu nodrawpd1335pass0Pass0Y/N=%llu/%llu nodrawpd1335clear0Clear0Y/N=%llu/%llu nodrawpd1335load0Load0Y/N=%llu/%llu nodrawpd1335dcDcY/N=%llu/%llu nodrawpd1335lastdcLastDcY/N=%llu/%llu census2p44split1327nc%llu/%llu census2p45split1332nc%llu/%llu census2p46split1336nc%llu/%llu",
                (unsigned long long)st.nwholdpd1331lastdc_a,
                (unsigned long long)st.nwholdpd1331lastdc_b,
                (unsigned long long)st.noencpd1333pd_a,
@@ -3535,4 +3536,6 @@ AC4Log(@"AC4CENSUS92 part=2p24/9 retryskip1231poisonPoisonY/N=%llu/%llu census2p
                (unsigned long long)st.census2p44split1327_nocopy,
                (unsigned long long)st.census2p44split1327_miss,
                (unsigned long long)st.census2p45split1332_nocopy,
-               (unsigned long long)st.census2p45split1332_miss);
+               (unsigned long long)st.census2p45split1332_miss,
+               (unsigned long long)st.census2p46split1336_nocopy,
+               (unsigned long long)st.census2p46split1336_miss);
