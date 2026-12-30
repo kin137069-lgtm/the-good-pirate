@@ -1692,7 +1692,7 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.depthclear958_miss,
                (unsigned long long)st.colnods959_nocopy,
                (unsigned long long)st.colnods959_miss);
-        AC4Log(@"AC4CENSUS92 part=2p6/9 dssmall960nc%llu/%llu attachbytes961nc%llu/%llu dattachbytes962nc%llu/%llu dcsigstate963nc%llu/%llu passsnap964nc%llu/%llu clrrgba966nc%llu/%llu depthclr967nc%llu/%llu passload968nc%llu/%llu efftex972nc%llu/%llu psslot973nc%llu/%llu dcgen974nc%llu/%llu passany975nc%llu/%llu effrtv977nc%llu/%llu catt978nc%llu/%llu dcvpsc979nc%llu/%llu dcsets980nc%llu/%llu rtres981nc%llu/%llu swaptex982nc%llu/%llu dclrarr983nc%llu/%llu psres984nc%llu/%llu swaph985nc%llu/%llu clrend986nc%llu/%llu cldend988nc%llu/%llu snapbase989nc%llu/%llu clrempty990nc%llu/%llu swtex991nc%llu/%llu cldempty992nc%llu/%llu attachla993nc%llu/%llu hasaw994nc%llu/%llu catt995nc%llu/%llu hasstencil996nc%llu/%llu depthdc997nc%llu/%llu streset998nc%llu/%llu hast999nc%llu/%llu dattachlocal1000nc%llu/%llu cattachlocal1001nc%llu/%llu snapalias1002nc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2p6/9 dssmall960nc%llu/%llu attachbytes961nc%llu/%llu dattachbytes962nc%llu/%llu dcsigstate963nc%llu/%llu passsnap964nc%llu/%llu clrrgba966nc%llu/%llu depthclr967nc%llu/%llu passload968nc%llu/%llu efftex972nc%llu/%llu psslot973nc%llu/%llu dcgen974nc%llu/%llu passany975nc%llu/%llu effrtv977nc%llu/%llu catt978nc%llu/%llu dcvpsc979nc%llu/%llu dcsets980nc%llu/%llu rtres981nc%llu/%llu swaptex982nc%llu/%llu dclrarr983nc%llu/%llu psres984nc%llu/%llu swaph985nc%llu/%llu clrend986nc%llu/%llu cldend988nc%llu/%llu snapbase989nc%llu/%llu clrempty990nc%llu/%llu swtex991nc%llu/%llu cldempty992nc%llu/%llu attachla993nc%llu/%llu hasaw994nc%llu/%llu catt995nc%llu/%llu hasstencil996nc%llu/%llu depthdc997nc%llu/%llu streset998nc%llu/%llu hast999nc%llu/%llu dattachlocal1000nc%llu/%llu cattachlocal1001nc%llu/%llu snapalias1002nc%llu/%llu dtexguard1003nc%llu/%llu",
                (unsigned long long)st.dssmall960_nocopy,
                (unsigned long long)st.dssmall960_miss,
                (unsigned long long)st.attachbytes961_nocopy,
@@ -1766,7 +1766,9 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.cattachlocal1001_nocopy,
                (unsigned long long)st.cattachlocal1001_miss,
                (unsigned long long)st.snapalias1002_nocopy,
-               (unsigned long long)st.snapalias1002_miss);
+               (unsigned long long)st.snapalias1002_miss,
+               (unsigned long long)st.dtexguard1003_nocopy,
+               (unsigned long long)st.dtexguard1003_miss);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "

@@ -4707,9 +4707,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         if (ac4_metal_attach_local_nocopy(hast999)) /*1000 known*/
             st504.attach_local_nocopy++;
         else st504.attach_local_miss++;
-        if (t && !is_depth_fmt(fmt450)) { logf_throttled("dsv non-depth skipped",dsv940,fmt450) /*940*/; t=nil; }
-        if (t && hasaw994 && (tw450!=aw||th450!=ah||tsc450!=asc)) /*994*/ { logf_throttled("dsv size/sample mismatch skipped",dsv940) /*940*/; t=nil; }
-        if (t) {
+        bool dt1003 = hast999; /*1003 guard verdict once*/
+        if (ac4_metal_dtexguard1003_known(dt1003?1:0)) st504.dtexguard1003_nocopy++; else st504.dtexguard1003_miss++;
+        if (dt1003 && !is_depth_fmt(fmt450)) { logf_throttled("dsv non-depth skipped",dsv940,fmt450) /*940*/; t=nil; dt1003=false; }
+        if (dt1003 && hasaw994 && (tw450!=aw||th450!=ah||tsc450!=asc)) /*994*/ { logf_throttled("dsv size/sample mismatch skipped",dsv940) /*940*/; t=nil; dt1003=false; }
+        if (dt1003) { /*1003*/
             has_ds = true; /* round13 */
             if (!hasaw994) { aw = tw450; ah = th450; asc = tsc450; } /*994*/
             da456.texture = t; /*924*/
