@@ -8712,3 +8712,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase3832 local: Nodrawable-bothsum169 diagnostic logging, NO IPA. Logging only inside nodrawable presents: current+previous swap passes/clears/loads/DontCare sum==169, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum169 state; no behaviour change, 910/911/229 guarded. Counters in census 2p623 60/60. Every pass kept.
 
 - Phase3833 local: Fmtmismatch-bothsum169 diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: current+previous swap passes/clears/loads/DontCare sum==169, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum169 state; no behaviour change, 910/911/229 guarded. Counters in census 2p623 72/72. Every pass kept.
+
+- Phase3834 local: Notex-bothsum169 diagnostic logging, NO IPA. Logging only inside notex presents: current+previous swap passes/clears/loads/DontCare sum==169, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum169 state; no behaviour change, 910/911/229 guarded. Counters in census 2p623 84/84. Every pass kept.
