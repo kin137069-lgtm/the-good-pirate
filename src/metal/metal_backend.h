@@ -4161,6 +4161,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t notexload1261cap_a, notexload1261cap_b;
                                                               /* census2p29split1262_nocopy */
                                                               uint64_t census2p29split1262_nocopy, census2p29split1262_miss;
+                                                              /* blitpass1263p0_a */
+                                                              uint64_t blitpass1263p0_a, blitpass1263p0_b;
+                                                              /* blitpass1263p1_a */
+                                                              uint64_t blitpass1263p1_a, blitpass1263p1_b;
+                                                              /* blitpass1263pgt_a */
+                                                              uint64_t blitpass1263pgt_a, blitpass1263pgt_b;
+                                                              /* blitpass1263c0_a */
+                                                              uint64_t blitpass1263c0_a, blitpass1263c0_b;
+                                                              /* blitpass1263c1_a */
+                                                              uint64_t blitpass1263c1_a, blitpass1263c1_b;
+                                                              /* blitpass1263cgt_a */
+                                                              uint64_t blitpass1263cgt_a, blitpass1263cgt_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12286,6 +12298,8 @@ static inline int ac4_metal_nodrawload1259_class(int ev,int skip,int hold){ if(!
 static inline int ac4_metal_fmtload1260_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexload1261: Notex-load composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexload1261_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* blitpass1263: Blit-passbucket composition diagnostic logging class, logging only */
+static inline int ac4_metal_blitpass1263_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p29split1262 */
 static inline int ac4_metal_census2p29split1262_known(int v){ return v==0||v==1; }
 /* census2p27split1254 */

@@ -4911,3 +4911,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1261 local: Notex-load composition diagnostic logging, keep passes, NO IPA. Logging only inside notex presents: swap Load/DontCare actions, loads/clears equal passes, fault-near and cap expiry; no behaviour change, 910/911/229 guarded. Counters census part2p29 82/82. Every pass kept.
 
 - Phase1262 local: Census 2p29 split, keep passes, NO IPA. Census 2p29 split first, before 91: 2p29 82 split into 2p29 42/42 + 2p30 42/42, identical counters/order plus census2p29split1262 pair in 2p30, logging only. Counters census part2p30 42/42. Every pass kept.
+
+- Phase1263 local: Blit-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p30 54/54. Every pass kept.
