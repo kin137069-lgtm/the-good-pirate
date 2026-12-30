@@ -3893,3 +3893,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1424 local: Noenc-gapstate diagnostic logging, NO IPA. Logging only inside noenc presents: nowrite-gap 0/1/2 plus cap-gap 0/1/2 splits since last nowrite/cap event, naming stale-swap presents by event clustering; no behaviour change, 910/911/229 guarded. Counters in census part2p67 60/60. Every pass kept.
 
 - Phase1425 local: Retry-gapstate diagnostic logging, NO IPA. Logging only inside retry presents: nowrite-gap 0/1/2 plus cap-gap 0/1/2 splits since last nowrite/cap event, naming stale-swap presents by event clustering; no behaviour change, 910/911/229 guarded. Counters in census part2p67 72/72. Every pass kept.
+
+- Phase1426 local: Nodrawable-gapstate diagnostic logging, NO IPA. Logging only inside nodrawable presents: nowrite-gap 0/1/2 plus cap-gap 0/1/2 splits since last nowrite/cap event, naming stale-swap presents by event clustering; no behaviour change, 910/911/229 guarded. Counters in census part2p67 84/84. Every pass kept.
