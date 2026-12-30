@@ -6007,6 +6007,10 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nodrawprevmix1452pfcs2_a, nodrawprevmix1452pfcs2_b;
                                                               /* nodrawprevmix1452pfcs0_a */
                                                               uint64_t nodrawprevmix1452pfcs0_a, nodrawprevmix1452pfcs0_b;
+                                                              /* census2p73split1453_nocopy */
+                                                              uint64_t census2p73split1453_nocopy, census2p73split1453_miss;
+                                                              /* census2p74split1453_nocopy */
+                                                              uint64_t census2p74split1453_nocopy, census2p74split1453_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -14524,6 +14528,10 @@ static inline int ac4_metal_noencprevmix1450_class(int ev,int skip,int hold){ if
 static inline int ac4_metal_retryprevmix1451_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* nodrawprevmix1452: Nodrawable-prevmix diagnostic logging class, logging only */
 static inline int ac4_metal_nodrawprevmix1452_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* census2p73split1453: Census 2p73 split before 91 diagnostic logging class, logging only */
+static inline int ac4_metal_census2p73split1453_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* census2p74split1453: Census 2p74 split before 91 diagnostic logging class, logging only */
+static inline int ac4_metal_census2p74split1453_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p57split1384: Census 2p57 split before 91 diagnostic logging class, logging only */
 static inline int ac4_metal_census2p57split1384_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p66split1423: Census part2p66 split before 91 diagnostic logging class, logging only */
