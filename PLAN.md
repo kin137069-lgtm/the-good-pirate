@@ -5663,3 +5663,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1636 local: Notex-bothle diagnostic logging, NO IPA. Logging only inside notex presents: current-frame swap passes/clears/loads/DontCare less-or-equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-le state; no behaviour change, 910/911/229 guarded. Counters in census part2p116 82/82. Every pass kept.
 
 - Phase1637 local: Census 2p116 split before 91 diagnostic logging, NO IPA. Logging only census split part2p116 82 into part2p116 40/40 + part2p117 44/44, identical counters/order plus census2p116split1637 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p117 44/44. Every pass kept.
+
+- Phase1638 local: Nonblit-bothle diagnostic logging, NO IPA. Logging only inside all non-blit presents: current-frame swap passes/clears/loads/DontCare less-or-equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-le state; no behaviour change, 910/911/229 guarded. Counters in census part2p117 56/56. Every pass kept.
