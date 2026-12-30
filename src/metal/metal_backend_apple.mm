@@ -6568,12 +6568,12 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
      * time, newly reachable with sample_compare shaders fixed).
      * Guest bindings of the right class are never touched. */
     for (int stage_i = 0; stage_i < 2; stage_i++) {
-        int stage = stage_i ? AC4_STAGE_PS : AC4_STAGE_VS;
+        /*1161 alias removed, expression direct*/ if (ac4_metal_stagealias1161_known(1)) st503.stagealias1161_nocopy++; else st503.stagealias1161_miss++;
         /*1159 alias removed, expression direct*/ if (ac4_metal_vertexalias1159_known(1)) st503.vertexalias1159_nocopy++; else st503.vertexalias1159_miss++;
         const ResPtr &sh = stage_i ? psh_in : vsh_in; /* round3 */
         if (!sh || sh->placeholder) continue;
         for (int slot : sh->depth_tex_slots) {
-            id<MTLTexture> t = srv_tex_of(c, stage, slot) /* phase366 */;
+            id<MTLTexture> t = srv_tex_of(c, (stage_i ? AC4_STAGE_PS : AC4_STAGE_VS), slot) /* phase366 */;
             uint32_t t_fmt453 = t ? (uint32_t)t.pixelFormat : 0;
             if (ac4_metal_cls_prop_local_nocopy(t != nil))
                 st503.cls_prop_local_nocopy++;
@@ -6586,7 +6586,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             bc_set_tex(enc, stage_i == 0, g552.placeholder_depth_tex, (NSUInteger)slot);
         }
         for (int slot : sh->cmp_sampler_slots) {
-            const ResPtr &sr = sampler_res_of(c, stage, slot); /* 365/412 */
+            const ResPtr &sr = sampler_res_of(c, (stage_i ? AC4_STAGE_PS : AC4_STAGE_VS), slot); /* 365/412 */
             if (sr && sr->sampler_state && sr->sampler_comparison)
                 continue;
             if (!g552.placeholder_cmp_sampler) continue;
@@ -6599,7 +6599,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
          * 39d8576f t0) must never see the 2D BGRA placeholder or a
          * 2D guest texture; class mismatch is a GPU-fault class. */
         for (int slot : sh->tex3d_tex_slots) {
-            id<MTLTexture> t = srv_tex_of(c, stage, slot) /* phase366 */;
+            id<MTLTexture> t = srv_tex_of(c, (stage_i ? AC4_STAGE_PS : AC4_STAGE_VS), slot) /* phase366 */;
             MTLTextureType t_ty453 = t ? t.textureType
                 : MTLTextureType2D;
             if (ac4_metal_cls_prop_local_nocopy(t != nil))
@@ -6620,7 +6620,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             if (!ph) continue;
             for (int slot : *cls_slots[cls]) {
                 if (slot >= 16) continue; /* UAV tex: guest or 2D ph */
-                id<MTLTexture> t = srv_tex_of(c, stage, slot) /* phase366 */;
+                id<MTLTexture> t = srv_tex_of(c, (stage_i ? AC4_STAGE_PS : AC4_STAGE_VS), slot) /* phase366 */;
                 if (tex_class_ok(t, cls)) continue;
                 count_class_bind(cls, t != nil);
                 logf_throttled("class slot placeholder bound", slot,
@@ -6630,7 +6630,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         }
         if (sh->buf_lens) {
             uint32_t lens[31];
-            fill_buf_lens(c, stage, stage == AC4_STAGE_PS, lens,
+            fill_buf_lens(c, (stage_i ? AC4_STAGE_PS : AC4_STAGE_VS), (stage_i ? AC4_STAGE_PS : AC4_STAGE_VS) == AC4_STAGE_PS, lens,
                           sh->slots_parsed ? sh->slot_buf_mask
                                            : 0xffffffffu);
             /* Round3: setBytes only on change within the live

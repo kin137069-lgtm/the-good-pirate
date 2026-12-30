@@ -3366,3 +3366,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1159 local: Placeholder vertex alias removal, keep passes, NO IPA. Placeholder loop re-aliased stage_i==0 into vertex per draw; alias removed exact, expression direct at placeholder/lens sites (stage_i unchanged), placeholder binds/order identical. Counter vertexalias1159 census part2p13 88/88. Every pass kept.
 
 - Phase1160 local: census part2p13 split, keep passes, NO IPA. Census part2p13 split first, before 91: part2p13 88 split into part2p13 42/42 + part2p14 48/48, identical counters/order plus split counter pair in part2p14, logging only. Counter census2p13split1160 census part2p14 48/48. Every pass kept.
+
+- Phase1161 local: Placeholder stage alias removal, keep passes, NO IPA. Placeholder loop re-aliased stage_i conditional into stage per draw; alias removed exact, conditional direct at srv/sampler/lens sites (stage_i unchanged), placeholder binds/order identical. Counter stagealias1161 census part2p14 50/50. Every pass kept.
