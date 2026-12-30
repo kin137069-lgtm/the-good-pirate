@@ -5591,6 +5591,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nwholdage1409afternw_a, nwholdage1409afternw_b;
                                                               /* nwholdage1409aftercap_a */
                                                               uint64_t nwholdage1409aftercap_a, nwholdage1409aftercap_b;
+                                                              /* census2p63split1410_nocopy */
+                                                              uint64_t census2p63split1410_nocopy, census2p63split1410_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -14052,6 +14054,8 @@ static inline int ac4_metal_fholdage1407_class(int ev,int skip,int hold){ if(!ev
 static inline int ac4_metal_tornage1408_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* nwholdage1409: Nowritehold-agestate diagnostic logging class, logging only */
 static inline int ac4_metal_nwholdage1409_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* census2p63split1410: Census 2p63 split before 91 diagnostic logging class, logging only */
+static inline int ac4_metal_census2p63split1410_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p57split1384: Census 2p57 split before 91 diagnostic logging class, logging only */
 static inline int ac4_metal_census2p57split1384_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
