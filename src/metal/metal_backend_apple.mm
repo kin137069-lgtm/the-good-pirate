@@ -4216,8 +4216,8 @@ MTLRenderPassDescriptor *pass_desc_template() {
         st522.pass_desc_new++;
     } else st522.pass_desc_reuse++;
     MTLRenderPassDescriptor *pd = g575.pass_desc_template;
-    auto *da456 = pd.depthAttachment; /* phase456 */
-    auto *sa456 = pd.stencilAttachment;
+    /*1080 da456/sa456 aliases removed, pd.depthAttachment/pd.stencilAttachment direct*/
+    if (ac4_metal_da456alias1080_known(1)) st504.da456alias1080_nocopy++; else st504.da456alias1080_miss++;
     if (ac4_metal_ds_att_local_nocopy(pd != nil))
         st522.ds_att_local_nocopy++;
     else st522.ds_att_local_miss++;
@@ -4235,30 +4235,30 @@ MTLRenderPassDescriptor *pass_desc_template() {
         a.storeAction = MTLStoreActionDontCare;
         a.clearColor = MTLClearColorMake(0,0,0,0);
     }
-    if (ac4_metal_passdesc918_skip(da456.texture == nil))
+    if (ac4_metal_passdesc918_skip(pd.depthAttachment.texture == nil))
         st522.passdesc918_nocopy++; /*918*/
     else { st522.passdesc918_miss++;
-    da456.texture = nil;
-    da456.resolveTexture = nil;
-    da456.level = 0; da456.slice = 0;
-    da456.resolveLevel = 0;
-    da456.resolveSlice = 0;
-    da456.resolveDepthPlane = 0;
-    da456.loadAction = MTLLoadActionDontCare;
-    da456.storeAction = MTLStoreActionDontCare;
-    da456.clearDepth = 1.0; }
-    if (ac4_metal_passdesc918_skip(sa456.texture == nil))
+    pd.depthAttachment.texture = nil;
+    pd.depthAttachment.resolveTexture = nil;
+    pd.depthAttachment.level = 0; pd.depthAttachment.slice = 0;
+    pd.depthAttachment.resolveLevel = 0;
+    pd.depthAttachment.resolveSlice = 0;
+    pd.depthAttachment.resolveDepthPlane = 0;
+    pd.depthAttachment.loadAction = MTLLoadActionDontCare;
+    pd.depthAttachment.storeAction = MTLStoreActionDontCare;
+    pd.depthAttachment.clearDepth = 1.0; }
+    if (ac4_metal_passdesc918_skip(pd.stencilAttachment.texture == nil))
         st522.passdesc918_nocopy++; /*918*/
     else { st522.passdesc918_miss++;
-    sa456.texture = nil;
-    sa456.resolveTexture = nil;
-    sa456.level = 0; sa456.slice = 0;
-    sa456.resolveLevel = 0;
-    sa456.resolveSlice = 0;
-    sa456.resolveDepthPlane = 0;
-    sa456.loadAction = MTLLoadActionDontCare;
-    sa456.storeAction = MTLStoreActionDontCare;
-    sa456.clearStencil = 0; }
+    pd.stencilAttachment.texture = nil;
+    pd.stencilAttachment.resolveTexture = nil;
+    pd.stencilAttachment.level = 0; pd.stencilAttachment.slice = 0;
+    pd.stencilAttachment.resolveLevel = 0;
+    pd.stencilAttachment.resolveSlice = 0;
+    pd.stencilAttachment.resolveDepthPlane = 0;
+    pd.stencilAttachment.loadAction = MTLLoadActionDontCare;
+    pd.stencilAttachment.storeAction = MTLStoreActionDontCare;
+    pd.stencilAttachment.clearStencil = 0; }
     pd.renderTargetArrayLength = 0;
     pd.renderTargetWidth = 0; pd.renderTargetHeight = 0;
     pd.defaultRasterSampleCount = 1;
@@ -4749,8 +4749,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         if (dt1003) { /*1003*/
             has_ds = true; /* round13 */
             if (!(aw != 0)) { aw = tw450; ah = th450; asc = tsc450; } /*994*/
-            da456.texture = t; /*924*/
-            da456.storeAction = MTLStoreActionStore; any = true;
+            pd.depthAttachment.texture = t; /*924*/
+            pd.depthAttachment.storeAction = MTLStoreActionStore; any = true;
             uint64_t db914 = ac4_metal_dattach914_bytes(tw450, th450, bpp450); /*914 once*/
             if (ac4_metal_dattach914_local_nocopy(1)) st504.dattach914_nocopy++; else st504.dattach914_miss++;
             uint64_t dbs926 = ac4_metal_dattachmsaa926_bytes(db914, tsc450); /*926 once*/
@@ -4800,9 +4800,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (ac4_metal_stencilflagalias1066_known(1)) st504.stencilflagalias1066_nocopy++; else st504.stencilflagalias1066_miss++;
             if (ac4_metal_stencilflag953_known((((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 2) != 0)?1:0)) st504.stencilflag953_nocopy++; else st504.stencilflag953_miss++;
             if (phs539) { /*996 1020*/
-                sa456.texture = t;
-                sa456.storeAction = MTLStoreActionStore;
-                sa456.loadAction = MTLLoadActionLoad;
+                pd.stencilAttachment.texture = t;
+                pd.stencilAttachment.storeAction = MTLStoreActionStore;
+                pd.stencilAttachment.loadAction = MTLLoadActionLoad;
                 /* 1.00 stencil-unused sig: prior identical
                  * passes never enabled stencil, so load+store
                  * of the stencil plane is pure traffic. A
@@ -4820,9 +4820,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 if ((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 2) != 0)) psu539 = true;
                 if (!((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 2) != 0)) && (tsc450 == 1) && /*932 957 1034*/
                     dc_stencil448) { /* phase448 */
-                    sa456.loadAction =
+                    pd.stencilAttachment.loadAction =
                         MTLLoadActionDontCare;
-                    sa456.storeAction =
+                    pd.stencilAttachment.storeAction =
                         MTLStoreActionDontCare;
                     psdc539 = true;
                     /*1077 sb alias removed, ac4_metal_dattach914_bytes(tw450, th450, 1) direct*/
@@ -4881,34 +4881,34 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 if (ac4_metal_cflagsalias1012_known(1)) st504.cflagsalias1012_nocopy++; else st504.cflagsalias1012_miss++;
                 if ((((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 1) != 0)) { /*952 known*/
                     any_clear = true; /* round13 */
-                    da456.loadAction = MTLLoadActionClear;
+                    pd.depthAttachment.loadAction = MTLLoadActionClear;
                     { /*1013 dclr967 alias removed, cl448->second[0] direct*/
                       if (ac4_metal_dclralias1013_known(1)) st504.dclralias1013_nocopy++; else st504.dclralias1013_miss++;
                       if (ac4_metal_depthclr967_known(cl448->second[0]!=0?1:0)) st504.depthclr967_nocopy++; else st504.depthclr967_miss++;
-                      da456.clearDepth = cl448->second[0]; }
+                      pd.depthAttachment.clearDepth = cl448->second[0]; }
                     st504.attach_bytes -= db914; /*914*/
                 } else if (pddc539) { /*997 1079 phase356*/
-                    da456.loadAction =
+                    pd.depthAttachment.loadAction =
                         MTLLoadActionDontCare;
-                } else { da456.loadAction =
+                } else { pd.depthAttachment.loadAction =
                         MTLLoadActionLoad; any_load = true; depth_load922 = true; /*922*/
                     load_bytes += db914; /*914*/
                     st504.attach_load_bytes += db914; /*914*/ }
                 if (ac4_metal_stencilfmt927_known(phs539?1:0) /*996*/) st504.stencilfmt927_nocopy++; else st504.stencilfmt927_miss++; /*927*/
                 if ((((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 2) != 0) && phs539) /*996*/ { /*927 953 known*/
-                    sa456.loadAction = MTLLoadActionClear;
-                    sa456.clearStencil = (uint32_t)cl448->second[1]; /*983*/
+                    pd.stencilAttachment.loadAction = MTLLoadActionClear;
+                    pd.stencilAttachment.clearStencil = (uint32_t)cl448->second[1]; /*983*/
                 }
                 cld539.erase(cl448); /*1005*/ g561.clear_gen++;
             } else if (pddc539) { /*997 1079 phase356*/
-                da456.loadAction =
+                pd.depthAttachment.loadAction =
                     MTLLoadActionDontCare;
-            } else { da456.loadAction =
+            } else { pd.depthAttachment.loadAction =
                     MTLLoadActionLoad; any_load = true; depth_load922 = true; /*922*/
                 load_bytes += db914; /*914*/
                 st504.attach_load_bytes += db914; /*914*/ }
             if (pddc539) { /*997 1079 phase356*/
-                da456.storeAction =
+                pd.depthAttachment.storeAction =
                     MTLStoreActionDontCare;
                 /* Still evaluate prior pending write exactly;
                  * eligible=false so no double DontCare. */
@@ -4921,7 +4921,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
               if (store_dc_attach(t, 1,
                       depth_load922,
                       db914, (tsc450 == 1))) { /*932 1006*/
-                  da456.storeAction =
+                  pd.depthAttachment.storeAction =
                       MTLStoreActionDontCare;
                   st504.attach_store_bytes -=
                       std::min(st504.attach_store_bytes, db914); /*1008 sb undefined fix*/
