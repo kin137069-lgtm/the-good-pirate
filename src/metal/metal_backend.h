@@ -7495,6 +7495,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t noencbothne1605cap_a, noencbothne1605cap_b;
                                                               /* noencbothne1605pd_a */
                                                               uint64_t noencbothne1605pd_a, noencbothne1605pd_b;
+                                                              /* retrybothne1606pne_a */
+                                                              uint64_t retrybothne1606pne_a, retrybothne1606pne_b;
+                                                              /* retrybothne1606cne_a */
+                                                              uint64_t retrybothne1606cne_a, retrybothne1606cne_b;
+                                                              /* retrybothne1606lne_a */
+                                                              uint64_t retrybothne1606lne_a, retrybothne1606lne_b;
+                                                              /* retrybothne1606dcne_a */
+                                                              uint64_t retrybothne1606dcne_a, retrybothne1606dcne_b;
+                                                              /* retrybothne1606cap_a */
+                                                              uint64_t retrybothne1606cap_a, retrybothne1606cap_b;
+                                                              /* retrybothne1606pd_a */
+                                                              uint64_t retrybothne1606pd_a, retrybothne1606pd_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -16352,6 +16364,8 @@ static inline int ac4_metal_census2p108split1603_class(int ev,int skip,int hold)
 static inline int ac4_metal_nwholdbothne1604_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* noencbothne1605: Noenc-bothne diagnostic logging class, logging only */
 static inline int ac4_metal_noencbothne1605_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* retrybothne1606: Retry-bothne diagnostic logging class, logging only */
+static inline int ac4_metal_retrybothne1606_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */

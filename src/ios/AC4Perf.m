@@ -6148,7 +6148,7 @@ AC4Log(@"AC4CENSUS92 part=2p108/9 retrybotheq1593pdPd=%llu/%llu census2p106split
                (unsigned long long)st.census2p107split1598_miss,
                (unsigned long long)st.nonblitbotheq1599peq_a,
                (unsigned long long)st.nonblitbotheq1599peq_b);
-AC4Log(@"AC4CENSUS92 part=2p109/9 nonblitbotheq1599ceqCeq=%llu/%llu nonblitbotheq1599leqLeq=%llu/%llu nonblitbotheq1599dceqDceq=%llu/%llu nonblitbotheq1599capCap=%llu/%llu nonblitbotheq1599pdPd=%llu/%llu blitbothne1600pnePne=%llu/%llu blitbothne1600cneCne=%llu/%llu blitbothne1600lneLne=%llu/%llu blitbothne1600dcneDcne=%llu/%llu blitbothne1600capCap=%llu/%llu blitbothne1600pdPd=%llu/%llu fholdbothne1601pnePne=%llu/%llu fholdbothne1601cneCne=%llu/%llu fholdbothne1601lneLne=%llu/%llu fholdbothne1601dcneDcne=%llu/%llu fholdbothne1601capCap=%llu/%llu fholdbothne1601pdPd=%llu/%llu tornbothne1602pnePne=%llu/%llu tornbothne1602cneCne=%llu/%llu tornbothne1602lneLne=%llu/%llu tornbothne1602dcneDcne=%llu/%llu tornbothne1602capCap=%llu/%llu tornbothne1602pdPd=%llu/%llu census2p108split1603nc%llu/%llu nwholdbothne1604pnePne=%llu/%llu nwholdbothne1604cneCne=%llu/%llu nwholdbothne1604lneLne=%llu/%llu nwholdbothne1604dcneDcne=%llu/%llu nwholdbothne1604capCap=%llu/%llu nwholdbothne1604pdPd=%llu/%llu noencbothne1605pnePne=%llu/%llu noencbothne1605cneCne=%llu/%llu noencbothne1605lneLne=%llu/%llu noencbothne1605dcneDcne=%llu/%llu noencbothne1605capCap=%llu/%llu noencbothne1605pdPd=%llu/%llu",
+AC4Log(@"AC4CENSUS92 part=2p109/9 nonblitbotheq1599ceqCeq=%llu/%llu nonblitbotheq1599leqLeq=%llu/%llu nonblitbotheq1599dceqDceq=%llu/%llu nonblitbotheq1599capCap=%llu/%llu nonblitbotheq1599pdPd=%llu/%llu blitbothne1600pnePne=%llu/%llu blitbothne1600cneCne=%llu/%llu blitbothne1600lneLne=%llu/%llu blitbothne1600dcneDcne=%llu/%llu blitbothne1600capCap=%llu/%llu blitbothne1600pdPd=%llu/%llu fholdbothne1601pnePne=%llu/%llu fholdbothne1601cneCne=%llu/%llu fholdbothne1601lneLne=%llu/%llu fholdbothne1601dcneDcne=%llu/%llu fholdbothne1601capCap=%llu/%llu fholdbothne1601pdPd=%llu/%llu tornbothne1602pnePne=%llu/%llu tornbothne1602cneCne=%llu/%llu tornbothne1602lneLne=%llu/%llu tornbothne1602dcneDcne=%llu/%llu tornbothne1602capCap=%llu/%llu tornbothne1602pdPd=%llu/%llu census2p108split1603nc%llu/%llu nwholdbothne1604pnePne=%llu/%llu nwholdbothne1604cneCne=%llu/%llu nwholdbothne1604lneLne=%llu/%llu nwholdbothne1604dcneDcne=%llu/%llu nwholdbothne1604capCap=%llu/%llu nwholdbothne1604pdPd=%llu/%llu noencbothne1605pnePne=%llu/%llu noencbothne1605cneCne=%llu/%llu noencbothne1605lneLne=%llu/%llu noencbothne1605dcneDcne=%llu/%llu noencbothne1605capCap=%llu/%llu noencbothne1605pdPd=%llu/%llu retrybothne1606pnePne=%llu/%llu retrybothne1606cneCne=%llu/%llu retrybothne1606lneLne=%llu/%llu retrybothne1606dcneDcne=%llu/%llu retrybothne1606capCap=%llu/%llu retrybothne1606pdPd=%llu/%llu",
                (unsigned long long)st.nonblitbotheq1599ceq_a,
                (unsigned long long)st.nonblitbotheq1599ceq_b,
                (unsigned long long)st.nonblitbotheq1599leq_a,
@@ -6220,4 +6220,16 @@ AC4Log(@"AC4CENSUS92 part=2p109/9 nonblitbotheq1599ceqCeq=%llu/%llu nonblitbothe
                (unsigned long long)st.noencbothne1605cap_a,
                (unsigned long long)st.noencbothne1605cap_b,
                (unsigned long long)st.noencbothne1605pd_a,
-               (unsigned long long)st.noencbothne1605pd_b);
+               (unsigned long long)st.noencbothne1605pd_b,
+               (unsigned long long)st.retrybothne1606pne_a,
+               (unsigned long long)st.retrybothne1606pne_b,
+               (unsigned long long)st.retrybothne1606cne_a,
+               (unsigned long long)st.retrybothne1606cne_b,
+               (unsigned long long)st.retrybothne1606lne_a,
+               (unsigned long long)st.retrybothne1606lne_b,
+               (unsigned long long)st.retrybothne1606dcne_a,
+               (unsigned long long)st.retrybothne1606dcne_b,
+               (unsigned long long)st.retrybothne1606cap_a,
+               (unsigned long long)st.retrybothne1606cap_b,
+               (unsigned long long)st.retrybothne1606pd_a,
+               (unsigned long long)st.retrybothne1606pd_b);
