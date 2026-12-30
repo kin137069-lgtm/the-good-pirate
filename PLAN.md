@@ -4608,3 +4608,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1108 local: SRV tex-mask alias removal, keep passes, NO IPA. Bind-SRV re-aliased parsed slot_tex_mask into tex_mask487 per draw; alias removed exact, mask expression direct (parsed/sh unchanged in bind loop, short-circuit order identical), srv/want-tex verdicts/order identical. Counter texmask487alias1108 census part2p11 70/70. Every pass kept.
 
 - Phase1109 local: SRV buf-mask alias removal, keep passes, NO IPA. Bind-SRV re-aliased parsed slot_buf_mask into buf_mask487 per draw; alias removed exact, mask expression direct (parsed/sh unchanged in bind loop, short-circuit order identical), srv/want-buf verdicts/order identical. Counter bufmask487alias1109 census part2p11 72/72. Every pass kept.
+
+- Phase1110 local: Sampler mask alias removal, keep passes, NO IPA. Bind-sampler re-aliased parsed slot_samp_mask into samp_mask487 per draw; alias removed exact, mask expression direct (parsed/sh unchanged in bind loop), sampler slot iteration/order identical. Counter sampmask487alias1110 census part2p11 74/74. Every pass kept.

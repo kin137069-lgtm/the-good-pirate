@@ -5654,7 +5654,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
      * sh->slot_*_mask + G.placeholder_* per slot). */
     /*1108 alias removed, expression direct*/ if (ac4_metal_texmask487alias1108_known(1)) st522.texmask487alias1108_nocopy++; else st522.texmask487alias1108_miss++;
     /*1109 alias removed, expression direct*/ if (ac4_metal_bufmask487alias1109_known(1)) st522.bufmask487alias1109_nocopy++; else st522.bufmask487alias1109_miss++;
-    uint32_t samp_mask487 = parsed ? sh->slot_samp_mask : 0;
+    /*1110 alias removed, expression direct*/ if (ac4_metal_sampmask487alias1110_known(1)) st522.sampmask487alias1110_nocopy++; else st522.sampmask487alias1110_miss++;
     bool sh_ph487 = sh && sh->placeholder;
     id<MTLTexture> ph_tex487 = g575.placeholder_tex;
     id<MTLBuffer> ph_buf487 = g575.placeholder_buf;
@@ -5730,7 +5730,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
                            (NSUInteger)(16 + slot));
         }
     }
-    uint32_t samp_mask = parsed ? (samp_mask487 & 0xffffu)
+    uint32_t samp_mask = parsed ? ((parsed ? sh->slot_samp_mask : 0) & 0xffffu)
                                 : 0xffffu;
     while (samp_mask) {
         int slot = __builtin_ctz(samp_mask);
