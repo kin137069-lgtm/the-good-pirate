@@ -4866,7 +4866,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     }
     g561.pass_ncolor = ncolor; g561.pass_w = paw944; /*944*/
     g561.pass_h = pah944; /*944*/ g561.pass_has_ds = hasds943; /*943*/
-    g561.pass_any_load = any_load; g561.pass_any_clear = any_clear;
+    { bool pload968 = any_load, pclear968 = any_clear; /*968 once*/
+      if (ac4_metal_passload968_known(pload968?1:0)) st504.passload968_nocopy++; else st504.passload968_miss++;
+      g561.pass_any_load = pload968; g561.pass_any_clear = pclear968; }
     g561.pass_load_bytes = load_bytes;
     g561.pass_indices = 0; g561.pass_max_verts = 0; g561.pass_max_inst = 0;
     g561.pass_first_seen = false; g561.pass_first_verts = 0;

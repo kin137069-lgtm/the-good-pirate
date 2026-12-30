@@ -2939,3 +2939,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 967 local (2026-12-30) - depth clear values once, NO IPA
 - Attachment sink: depth/stencil clear re-indexed cl->second[0]/[1] per pass; values read once (dclr967/sclr967) exact, identical clear depth/stencil/order, phase229 and swap910/911 untouched, every pass kept. Counter depthclr967 Census part2p5 58/58. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 968 local (2026-12-30) - pass load/clear verdicts once, NO IPA
+- Attachment sink: any_load/any_clear read separately for pass census and snapshot per pass; verdicts read once (pload968/pclear968) exact, identical census/snapshot/order, swap910/911 untouched, every pass kept. Counter passload968 Census part2p5 60/60. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
