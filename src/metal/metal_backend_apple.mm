@@ -5246,13 +5246,13 @@ void bind_cb(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool vertex,
         st487.srvbind_local_nocopy++;
     else st487.srvbind_local_miss++;
     id<MTLBuffer> ph_buf487 = g579.placeholder_buf;
-    const CbBind *cb_row487 = c.cb[stage];
+    /*1107 cb_row487 alias removed, cb row direct*/ if (ac4_metal_cbrow487alias1107_known(1)) st487.cbrow487alias1107_nocopy++; else st487.cbrow487alias1107_miss++;
     uint32_t cb_mask = (sh && sh->slots_parsed)
         ? (sh->slot_buf_mask & 0x3fffu) : 0x3fffu;
     while (cb_mask) {
         int slot = __builtin_ctz(cb_mask);
         cb_mask &= cb_mask - 1;
-        const CbBind &b = cb_row487[slot];
+        const CbBind &b = c.cb[stage][slot];
         if (!b.h) { if (ph_buf487)
             bc_set_buf(enc, vertex, ph_buf487, 0, (NSUInteger)slot);
             continue; }

@@ -4602,3 +4602,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1105 local: pass-matches tex row alias removal, keep passes, NO IPA. Pass-matches re-aliased e.tex/g561.pass_tex into et482/pt482 per pass; aliases removed exact, e.tex/g561.pass_tex direct (unchanged in match loop), identity verdict/order identical. Counter etpt482alias1105 census part2p11 64/64. Every pass kept.
 
 - Phase1106 local: overflow-bind gen alias removal, keep passes, NO IPA. Overflow-bind re-aliased g569.ovf_membership_gen/commit_seq_next into mgen486/csn486 per bind; aliases removed exact, generation fields direct (unchanged in note path), cache verdict/chunk gen/order identical. Counter ovfgen486alias1106 census part2p11 66/66. Every pass kept.
+
+- Phase1107 local: CB-bind row alias removal, keep passes, NO IPA. CB-bind re-aliased c.cb[stage] into cb_row487 per draw; alias removed exact, c.cb[stage] direct (c unchanged in bind loop), slot binds/order identical. Counter cbrow487alias1107 census part2p11 68/68. Every pass kept.
