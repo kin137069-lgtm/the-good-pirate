@@ -5081,3 +5081,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1346 local: Noenc-errstate composition diagnostic logging, NO IPA. Logging only inside noenc presents: cb-errors, seg-discards, torn-skips, taint, cap and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p49 60/60. Every pass kept.
 
 - Phase1347 local: Retry-errstate composition diagnostic logging, NO IPA. Logging only inside retry presents: cb-errors, seg-discards, torn-skips, taint, cap and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p49 72/72. Every pass kept.
+
+- Phase1348 local: Nodrawable-errstate composition diagnostic logging, NO IPA. Logging only inside nodrawable presents: cb-errors, seg-discards, torn-skips, taint, cap and fault-near splits; no behaviour change, 910/911/229 guarded. Counters in census part2p49 84/84. Every pass kept.

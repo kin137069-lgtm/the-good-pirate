@@ -4991,6 +4991,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t retryerr1347cap_a, retryerr1347cap_b;
                                                               /* retryerr1347fnear_a */
                                                               uint64_t retryerr1347fnear_a, retryerr1347fnear_b;
+                                                              /* nodrawerr1348err_a */
+                                                              uint64_t nodrawerr1348err_a, nodrawerr1348err_b;
+                                                              /* nodrawerr1348disc_a */
+                                                              uint64_t nodrawerr1348disc_a, nodrawerr1348disc_b;
+                                                              /* nodrawerr1348torn_a */
+                                                              uint64_t nodrawerr1348torn_a, nodrawerr1348torn_b;
+                                                              /* nodrawerr1348taint_a */
+                                                              uint64_t nodrawerr1348taint_a, nodrawerr1348taint_b;
+                                                              /* nodrawerr1348cap_a */
+                                                              uint64_t nodrawerr1348cap_a, nodrawerr1348cap_b;
+                                                              /* nodrawerr1348fnear_a */
+                                                              uint64_t nodrawerr1348fnear_a, nodrawerr1348fnear_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -13330,6 +13342,8 @@ static inline int ac4_metal_census2p48split1345_class(int ev,int skip,int hold){
 static inline int ac4_metal_noencerr1346_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* retryerr1347: Retry-errstate composition diagnostic logging class, logging only */
 static inline int ac4_metal_retryerr1347_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* nodrawerr1348: Nodrawable-errstate composition diagnostic logging class, logging only */
+static inline int ac4_metal_nodrawerr1348_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */
