@@ -4591,8 +4591,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     /*1046 ertv977 alias removed, eff.rtv direct*/
     if (ac4_metal_ertvalias1046_known(1)) st504.ertvalias1046_nocopy++; else st504.ertvalias1046_miss++;
     if (ac4_metal_effrtv977_known(eff.rtv!=nullptr?1:0)) st504.effrtv977_nocopy++; else st504.effrtv977_miss++;
-    Ac4MetalHandle swaph985 = g561.swapchain_h; /*985 once*/
-    if (ac4_metal_swaph985_known(swaph985!=0?1:0)) st504.swaph985_nocopy++; else st504.swaph985_miss++;
+    /*1047 swaph985 alias removed, g561.swapchain_h direct*/
+    if (ac4_metal_swaphalias1047_known(1)) st504.swaphalias1047_nocopy++; else st504.swaphalias1047_miss++;
+    if (ac4_metal_swaph985_known(g561.swapchain_h!=0?1:0)) st504.swaph985_nocopy++; else st504.swaph985_miss++;
     auto clr_end986 = clr539.end(); /*986 end once, erase invalidates only erased*/
     if (ac4_metal_clrend986_known(1)) st504.clrend986_nocopy++; else st504.clrend986_miss++;
     id<MTLTexture> swtex991 = g561.swap_tex_cached; /*991 hoist once*/
@@ -4665,14 +4666,14 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             st504.attach_load_bytes += ab913; /*913*/ }
         MTLLoadAction la993 = attached_la[i]; /*993 once*/
         if (ac4_metal_attachla993_known(la993==MTLLoadActionLoad?1:0)) st504.attachla993_nocopy++; else st504.attachla993_miss++;
-        /*1036 isswap929 alias removed, rtv935==swaph985 direct*/
+        /*1036 isswap929 alias removed, rtv935==g561.swapchain_h direct 1047*/
         if (ac4_metal_isswapalias1036_known(1)) st504.isswapalias1036_nocopy++; else st504.isswapalias1036_miss++;
-        if (ac4_metal_swap929_known((rtv935 == swaph985)?1:0)) st504.swap929_nocopy++; else st504.swap929_miss++;
+        if (ac4_metal_swap929_known((rtv935 == g561.swapchain_h)?1:0)) st504.swap929_nocopy++; else st504.swap929_miss++;
         { /*916 swap415 census folded, identical counts*/
           /*1007 swtex982 alias removed, swtex991 direct*/
           if (ac4_metal_swtexalias1007_known(1)) st504.swtexalias1007_nocopy++; else st504.swtexalias1007_miss++;
           if (ac4_metal_swaptex982_known(swtex991!=nil?1:0)) st504.swaptex982_nocopy++; else st504.swaptex982_miss++;
-          if (ac4_metal_swapfold916_is_swap(rtv935 == swaph985,
+          if (ac4_metal_swapfold916_is_swap(rtv935 == g561.swapchain_h,
                   swtex991 && t == swtex991)) {
               if (ac4_metal_swapfold916_local_nocopy(1)) st504.swapfold916_nocopy++; else st504.swapfold916_miss++;
               g561.swap415_frame_passes++;
@@ -4695,7 +4696,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           if (ac4_metal_csinglealias1037_known(1)) st504.csinglealias1037_nocopy++; else st504.csinglealias1037_miss++;
           if (ac4_metal_csingle937_known((tsc450 == 1)?1:0)) st504.csingle937_nocopy++; else st504.csingle937_miss++;
           bool elig = !eff.fallback && /*938*/
-              !(rtv935 == swaph985) && (tsc450 == 1); /*929 937 1036 1037*/
+              !(rtv935 == g561.swapchain_h) && (tsc450 == 1); /*929 937 1036 1037 1047*/
           /*1038 loadla930 alias removed, la993==MTLLoadActionLoad direct*/
           if (ac4_metal_loadlaalias1038_known(1)) st504.loadlaalias1038_nocopy++; else st504.loadlaalias1038_miss++;
           if (ac4_metal_loadla930_known((la993 == MTLLoadActionLoad)?1:0)) st504.loadla930_nocopy++; else st504.loadla930_miss++;

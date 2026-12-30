@@ -4481,3 +4481,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1045 local: eff-tex alias removal, keep passes, NO IPA. Pass-begin block re-aliased eff.tex into etex972 per pass; alias removed exact, eff.tex direct (eff const), dc sig/color loop/snapshot/order identical. Counter etexalias1045 census part2p8 72/72. Every pass kept.
 
 - Phase1046 local: eff-rtv alias removal, keep passes, NO IPA. Color loop re-aliased eff.rtv into ertv977 per pass; alias removed exact, eff.rtv direct (eff const), color loop/snapshot/order identical. Counter ertvalias1046 census part2p8 74/74. Every pass kept.
+
+- Phase1047 local: swap-handle alias removal, keep passes, NO IPA. Color loop re-aliased g561.swapchain_h into swaph985 per pass; alias removed exact, g561.swapchain_h direct (unchanged in ensure_render_encoder), swap415/swap910 counts/store eligibility/order identical. Counter swaphalias1047 census part2p8 76/76. Every pass kept.
