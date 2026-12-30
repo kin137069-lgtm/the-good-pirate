@@ -5895,6 +5895,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t fmtgapage1441prevcap_a, fmtgapage1441prevcap_b;
                                                               /* fmtgapage1441prevtaint_a */
                                                               uint64_t fmtgapage1441prevtaint_a, fmtgapage1441prevtaint_b;
+                                                              /* notexgapage1442nwge3_a */
+                                                              uint64_t notexgapage1442nwge3_a, notexgapage1442nwge3_b;
+                                                              /* notexgapage1442capge3_a */
+                                                              uint64_t notexgapage1442capge3_a, notexgapage1442capge3_b;
+                                                              /* notexgapage1442agege3_a */
+                                                              uint64_t notexgapage1442agege3_a, notexgapage1442agege3_b;
+                                                              /* notexgapage1442prevnw_a */
+                                                              uint64_t notexgapage1442prevnw_a, notexgapage1442prevnw_b;
+                                                              /* notexgapage1442prevcap_a */
+                                                              uint64_t notexgapage1442prevcap_a, notexgapage1442prevcap_b;
+                                                              /* notexgapage1442prevtaint_a */
+                                                              uint64_t notexgapage1442prevtaint_a, notexgapage1442prevtaint_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -14206,6 +14218,8 @@ static inline int ac4_metal_nodrawgapage1439_class(int ev,int skip,int hold){ if
 static inline int ac4_metal_census2p70split1440_known(int v){ return v==0||v==1; }
 /* fmtgapage1441: Fmtmismatch-gapage composition diagnostic logging class, logging only */
 static inline int ac4_metal_fmtgapage1441_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* notexgapage1442: Notex-gapage composition diagnostic logging class, logging only */
+static inline int ac4_metal_notexgapage1442_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */
