@@ -4301,3 +4301,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1627 local: Faulthold-bothle diagnostic logging, NO IPA. Logging only inside faulthold presents: current-frame swap passes/clears/loads/DontCare less-or-equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-le state; no behaviour change, 910/911/229 guarded. Counters in census part2p114 78/78. Every pass kept.
 
 - Phase1628 local: Tornskip-bothle diagnostic logging, NO IPA. Logging only inside tornskip presents: current-frame swap passes/clears/loads/DontCare less-or-equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-le state; no behaviour change, 910/911/229 guarded. Counters in census part2p114 90/90. Every pass kept.
+
+- Phase1629 local: Census 2p114 split before 91 diagnostic logging, NO IPA. Logging only census split part2p114 90 into part2p114 44/44 + part2p115 48/48, identical counters/order plus census2p114split1629 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p115 48/48. Every pass kept.
