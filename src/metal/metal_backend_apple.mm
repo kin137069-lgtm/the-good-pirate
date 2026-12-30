@@ -6897,18 +6897,18 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     if (ac4_metal_pipectx_local_nocopy(vs_in != nullptr))
         st505.pipectx_local_nocopy++;
     else st505.pipectx_local_miss++;
-    const ResPtr &vs = vs_in; /* round3 hoist */
+    /*1174 alias removed, expression direct*/ if (ac4_metal_vsalias1174_known(1)) st505.vsalias1174_nocopy++; else st505.vsalias1174_miss++;
     const ResPtr &ps = ps_in;
     /* phase384: last-PSO plan (see header). Identical
      * pipeline inputs as the last filled draw return the
      * identical PSO; any change misses exact prior. */
     { bool pso_same = psv533 && pspso533 &&
           psuid533 == c.ctx_uid &&
-          g556.pso_plan_vs == (const void*)vs.get() &&
+          g556.pso_plan_vs == (const void*)vs_in.get() &&
           g556.pso_plan_ps == (const void*)ps.get() &&
-          vs && vs->fn && vs->meta_restored_once &&
+          vs_in && vs_in->fn && vs_in->meta_restored_once &&
           g556.pso_plan_vs_fn ==
-              (const void*)(__bridge void*)vs->fn &&
+              (const void*)(__bridge void*)vs_in->fn &&
           (!ps || (ps->fn && ps->meta_restored_once)) &&
           g556.pso_plan_ps_fn == (ps
               ? (const void*)(__bridge void*)ps->fn : nullptr) &&
@@ -6962,15 +6962,15 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
     auto pso_finish = [&](id<MTLRenderPipelineState> p)
             -> id<MTLRenderPipelineState> {
         /* phase384 fill: only a repeatable exact state. */
-        if (p && vs && vs->fn && vs->meta_restored_once &&
+        if (p && vs_in && vs_in->fn && vs_in->meta_restored_once &&
             (!ps || (ps->fn && ps->meta_restored_once)) &&
             (!c.layout_res || c.eff_valid)) {
             pspso533 = p;
             psuid533 = c.ctx_uid;
-            g556.pso_plan_vs = (const void*)vs.get();
+            g556.pso_plan_vs = (const void*)vs_in.get();
             g556.pso_plan_ps = (const void*)ps.get();
             g556.pso_plan_vs_fn =
-                (const void*)(__bridge void*)vs->fn;
+                (const void*)(__bridge void*)vs_in->fn;
             g556.pso_plan_ps_fn = ps
                 ? (const void*)(__bridge void*)ps->fn : nullptr;
             g556.pso_plan_layout_h = c.layout;
@@ -7006,10 +7006,10 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         }
         return p;
     };
-    if (!vs || !ensure_shader_fn(vs)) return nil;
+    if (!vs_in || !ensure_shader_fn(vs_in)) return nil;
     if (ps) ensure_shader_fn(ps);
     Ac4PipelineKey key{};
-    key.vs_fnv = vs->fnv; key.ps_fnv = ps ? ps->fnv : 0;
+    key.vs_fnv = vs_in->fnv; key.ps_fnv = ps ? ps->fnv : 0;
     /* phase406: layout Res no-copy (see header);
      * miss exact prior cached_res held in a local. */
     const ResPtr *layout_p; /* phase446 slot */
@@ -7102,7 +7102,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         st505.stride_big += c.eff_census[1];
         st505.stride_lt_need += c.eff_census[2];
         key.state_fnv = c.eff_state_fnv;
-        return pso_finish(render_pipeline(key, vs->fn,
+        return pso_finish(render_pipeline(key, vs_in->fn,
                                ps ? ps->fn : nil,
                                blend ? &blend->blend : nullptr,
                                sample_count, &vl));
@@ -7123,7 +7123,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         }
         words_hash = blend->blend_words_hash;
     }
-    /* Phase 74 key dedup (proven 0.72: same vs/ps created 4x in
+    /* Phase 74 key dedup (proven 0.72: same vs_in/ps created 4x in
      * one frame, pipes 151->382): depth/raster state are separate
      * encoder state, NOT part of the pipeline descriptor, so
      * hashing them minted duplicate pipelines. Likewise only
@@ -7174,7 +7174,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         c.eff_valid = true;
     }
     key.state_fnv = words_hash;
-    return pso_finish(render_pipeline(key, vs->fn,
+    return pso_finish(render_pipeline(key, vs_in->fn,
                            ps ? ps->fn : nil,
                            blend ? &blend->blend : nullptr, sample_count,
                            layout ? &vl : nullptr));
