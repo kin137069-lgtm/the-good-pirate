@@ -25150,7 +25150,7 @@ AC4Log(@"AC4CENSUS92 part=2p550/9 notexbothsum1443509pdpdpdpdPd=%llu/%llu census
                (unsigned long long)st.census2p549split3514_miss,
                (unsigned long long)st.tornbothsum1453515ps_a,
                (unsigned long long)st.tornbothsum1453515ps_b);
-AC4Log(@"AC4CENSUS92 part=2p551/9 tornbothsum1453515cscscscsCs=%llu/%llu tornbothsum1453515lslslslsLs=%llu/%llu tornbothsum1453515dcsdcsdcsdcsDcs=%llu/%llu tornbothsum1453515capcapcapcapCap=%llu/%llu tornbothsum1453515pdpdpdpdPd=%llu/%llu nwholdbothsum1453516pspspspsPs=%llu/%llu nwholdbothsum1453516cscscscsCs=%llu/%llu nwholdbothsum1453516lslslslsLs=%llu/%llu nwholdbothsum1453516dcsdcsdcsdcsDcs=%llu/%llu nwholdbothsum1453516capcapcapcapCap=%llu/%llu nwholdbothsum1453516pdpdpdpdPd=%llu/%llu noencbothsum1453517pspspspsPs=%llu/%llu noencbothsum1453517cscscscsCs=%llu/%llu noencbothsum1453517lslslslsLs=%llu/%llu noencbothsum1453517dcsdcsdcsdcsDcs=%llu/%llu noencbothsum1453517capcapcapcapCap=%llu/%llu noencbothsum1453517pdpdpdpdPd=%llu/%llu retrybothsum1453518pspspspsPs=%llu/%llu retrybothsum1453518cscscscsCs=%llu/%llu retrybothsum1453518lslslslsLs=%llu/%llu retrybothsum1453518dcsdcsdcsdcsDcs=%llu/%llu retrybothsum1453518capcapcapcapCap=%llu/%llu retrybothsum1453518pdpdpdpdPd=%llu/%llu census2p550split3519nc%llu/%llu",
+AC4Log(@"AC4CENSUS92 part=2p551/9 tornbothsum1453515cscscscsCs=%llu/%llu tornbothsum1453515lslslslsLs=%llu/%llu tornbothsum1453515dcsdcsdcsdcsDcs=%llu/%llu tornbothsum1453515capcapcapcapCap=%llu/%llu tornbothsum1453515pdpdpdpdPd=%llu/%llu nwholdbothsum1453516pspspspsPs=%llu/%llu nwholdbothsum1453516cscscscsCs=%llu/%llu nwholdbothsum1453516lslslslsLs=%llu/%llu nwholdbothsum1453516dcsdcsdcsdcsDcs=%llu/%llu nwholdbothsum1453516capcapcapcapCap=%llu/%llu nwholdbothsum1453516pdpdpdpdPd=%llu/%llu noencbothsum1453517pspspspsPs=%llu/%llu noencbothsum1453517cscscscsCs=%llu/%llu noencbothsum1453517lslslslsLs=%llu/%llu noencbothsum1453517dcsdcsdcsdcsDcs=%llu/%llu noencbothsum1453517capcapcapcapCap=%llu/%llu noencbothsum1453517pdpdpdpdPd=%llu/%llu retrybothsum1453518pspspspsPs=%llu/%llu retrybothsum1453518cscscscsCs=%llu/%llu retrybothsum1453518lslslslsLs=%llu/%llu retrybothsum1453518dcsdcsdcsdcsDcs=%llu/%llu retrybothsum1453518capcapcapcapCap=%llu/%llu retrybothsum1453518pdpdpdpdPd=%llu/%llu census2p550split3519nc%llu/%llu nodrawbothsum1453520pspspspsPs=%llu/%llu nodrawbothsum1453520cscscscsCs=%llu/%llu nodrawbothsum1453520lslslslsLs=%llu/%llu nodrawbothsum1453520dcsdcsdcsdcsDcs=%llu/%llu nodrawbothsum1453520capcapcapcapCap=%llu/%llu nodrawbothsum1453520pdpdpdpdPd=%llu/%llu ",
                (unsigned long long)st.tornbothsum1453515cs_a,
                (unsigned long long)st.tornbothsum1453515cs_b,
                (unsigned long long)st.tornbothsum1453515ls_a,
@@ -25198,7 +25198,19 @@ AC4Log(@"AC4CENSUS92 part=2p551/9 tornbothsum1453515cscscscsCs=%llu/%llu tornbot
                (unsigned long long)st.retrybothsum1453518pd_a,
                (unsigned long long)st.retrybothsum1453518pd_b,
                (unsigned long long)st.census2p550split3519_nocopy,
-               (unsigned long long)st.census2p550split3519_miss);
+               (unsigned long long)st.census2p550split3519_miss,
+               (unsigned long long)st.nodrawbothsum1453520ps_a,
+               (unsigned long long)st.nodrawbothsum1453520ps_b,
+               (unsigned long long)st.nodrawbothsum1453520cs_a,
+               (unsigned long long)st.nodrawbothsum1453520cs_b,
+               (unsigned long long)st.nodrawbothsum1453520ls_a,
+               (unsigned long long)st.nodrawbothsum1453520ls_b,
+               (unsigned long long)st.nodrawbothsum1453520dcs_a,
+               (unsigned long long)st.nodrawbothsum1453520dcs_b,
+               (unsigned long long)st.nodrawbothsum1453520cap_a,
+               (unsigned long long)st.nodrawbothsum1453520cap_b,
+               (unsigned long long)st.nodrawbothsum1453520pd_a,
+               (unsigned long long)st.nodrawbothsum1453520pd_b);
 AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
