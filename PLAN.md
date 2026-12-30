@@ -5589,3 +5589,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1599 local: Nonblit-botheq diagnostic logging, NO IPA. Logging only inside non-blit presents: current-frame swap passes/clears/loads/DontCare equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-equal state; no behaviour change, 910/911/229 guarded. Counters in census part2p108 54/54. Every pass kept.
 
 - Phase1600 local: Blit-bothne diagnostic logging, NO IPA. Logging only inside blit presents: current-frame swap passes/clears/loads/DontCare not equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-unequal state; no behaviour change, 910/911/229 guarded. Counters in census part2p108 66/66. Every pass kept.
+
+- Phase1601 local: Faulthold-bothne diagnostic logging, NO IPA. Logging only inside faulthold presents: current-frame swap passes/clears/loads/DontCare not equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-unequal state; no behaviour change, 910/911/229 guarded. Counters in census part2p108 78/78. Every pass kept.
