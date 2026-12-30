@@ -3697,6 +3697,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nonblit1214clear_a, nonblit1214clear_b;
                                                               /* nonblit1214prevhold_a */
                                                               uint64_t nonblit1214prevhold_a, nonblit1214prevhold_b;
+                                                              /* census2p18split1215_nocopy */
+                                                              uint64_t census2p18split1215_nocopy, census2p18split1215_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11794,6 +11796,8 @@ static inline int ac4_metal_epi1208_class(int cap,uint64_t age){ if(!cap) return
 static inline int ac4_metal_seq1209_class(int nw,int prev_nw){ if(!nw) return 0; return prev_nw?1:2; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
+/* census2p18split1215 */
+static inline int ac4_metal_census2p18split1215_known(int v){ return v==0||v==1; }
 /* nonblit1214: non-blit outcome class, logging only */
 static inline int ac4_metal_nonblit1214_class(int blit,int fcs,uint64_t passes){ if(blit) return 0; if(fcs==2) return 1; return passes?2:3; }
 /* hold1212: hold-outcome class, logging only */
