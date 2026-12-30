@@ -2930,3 +2930,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 964 local (2026-12-30) - pass snapshot arrays once, NO IPA
 - Attachment sink: pass snapshot loop re-indexed eff.rtv/eff.tex and g561.pass_rtv/pass_tex arrays per slot/pass; array bases read once (ertv964/etex964/prtv964/ptex964) exact, identical snapshot/pass identity, swap910/911 untouched, every pass kept. Counter passsnap964 census part2p4 86/86. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 965 local (2026-12-30) - census part2p4 split, NO IPA
+- Census part2p4 86 args split first before 91 into part2p4 32/32 + part2p5 54/54 at csingle937, identical counters/order, logging only, swap910/911 untouched, every pass kept. Census part2p4 32/32 + part2p5 54/54. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
