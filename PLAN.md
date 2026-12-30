@@ -5603,3 +5603,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1606 local: Retry-bothne diagnostic logging, NO IPA. Logging only inside retry presents: current-frame swap passes/clears/loads/DontCare not equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-unequal state; no behaviour change, 910/911/229 guarded. Counters in census part2p109 84/84. Every pass kept.
 
 - Phase1607 local: Census 2p109 split before 91 diagnostic logging, NO IPA. Logging only census split part2p109 84 into part2p109 42/42 + part2p110 44/44, identical counters/order plus census2p109split1607 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p110 44/44. Every pass kept.
+
+- Phase1608 local: Nodrawable-bothne diagnostic logging, NO IPA. Logging only inside nodrawable presents: current-frame swap passes/clears/loads/DontCare not equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-unequal state; no behaviour change, 910/911/229 guarded. Counters in census part2p110 56/56. Every pass kept.
