@@ -7706,3 +7706,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 - Phase3330 local: Blit-bothsum131 diagnostic logging, NO IPA. Logging only inside blit presents: current+previous swap passes/clears/loads/DontCare sum==131, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum131 state; no behaviour change, 910/911/229 guarded. Counters in census 2p507 68/68. Every pass kept.
 - Known defect flagged, guarded code untouched: bothsum129 batch phases3304-3316 compares ==127 in Apple code despite sum==129 labels, duplicating bothsum127 threshold; repair needs ruling since it edits guarded phases. This batch uses correct ==131.
+
+- Phase3331 local: Faulthold-bothsum131 diagnostic logging, NO IPA. Logging only inside faulthold presents: current+previous swap passes/clears/loads/DontCare sum==131, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum131 state; no behaviour change, 910/911/229 guarded. Counters in census 2p507 80/80. Every pass kept.
