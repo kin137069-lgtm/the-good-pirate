@@ -5045,3 +5045,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1328 local: Blit-pdclear composition diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: present-dirty, swap passes0, clears0, loads0, DontCare passes and last-DontCare splits, naming stale-swap blits by write composition; no behaviour change, 910/911/229 guarded. Counters in census part2p45/9 54/54. Every pass kept.
 
 - Phase1329 local: Faulthold-pdclear composition diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: present-dirty, swap passes0, clears0, loads0, DontCare passes and last-DontCare splits; no behaviour change, 910/911/229 guarded. Counters in census part2p45/9 66/66. Every pass kept.
+
+- Phase1330 local: Tornskip-pdclear composition diagnostic logging, keep passes, NO IPA. Logging only inside tornskip presents: present-dirty, swap passes0, clears0, loads0, DontCare passes and last-DontCare splits; no behaviour change, 910/911/229 guarded. Counters in census part2p45/9 78/78. Every pass kept.

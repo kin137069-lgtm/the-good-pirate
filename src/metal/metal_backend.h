@@ -4815,6 +4815,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t fholdpd1329dc_a, fholdpd1329dc_b;
                                                               /* fholdpd1329lastdc_a */
                                                               uint64_t fholdpd1329lastdc_a, fholdpd1329lastdc_b;
+                                                              /* tornpd1330pd_a */
+                                                              uint64_t tornpd1330pd_a, tornpd1330pd_b;
+                                                              /* tornpd1330pass0_a */
+                                                              uint64_t tornpd1330pass0_a, tornpd1330pass0_b;
+                                                              /* tornpd1330clear0_a */
+                                                              uint64_t tornpd1330clear0_a, tornpd1330clear0_b;
+                                                              /* tornpd1330load0_a */
+                                                              uint64_t tornpd1330load0_a, tornpd1330load0_b;
+                                                              /* tornpd1330dc_a */
+                                                              uint64_t tornpd1330dc_a, tornpd1330dc_b;
+                                                              /* tornpd1330lastdc_a */
+                                                              uint64_t tornpd1330lastdc_a, tornpd1330lastdc_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -13068,6 +13080,8 @@ static inline int ac4_metal_census2p44split1327_known(int v){ return v==0||v==1;
 static inline int ac4_metal_blitpd1328_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fholdpd1329: Faulthold-pdclear composition diagnostic logging class, logging only */
 static inline int ac4_metal_fholdpd1329_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* tornpd1330: Tornskip-pdclear composition diagnostic logging class, logging only */
+static inline int ac4_metal_tornpd1330_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */
