@@ -4489,8 +4489,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     /*1048 catt978 alias removed, pd.colorAttachments direct*/
     if (ac4_metal_cattalias1048_known(1)) st504.cattalias1048_nocopy++; else st504.cattalias1048_miss++;
     if (ac4_metal_catt978_known(pd.colorAttachments!=nil?1:0)) st504.catt978_nocopy++; else st504.catt978_miss++;
-    auto *da456 = pd.depthAttachment; /* phase456 */
-    auto *sa456 = pd.stencilAttachment;
+    /*1085 dead da456/sa456 declarations removed, pd.depthAttachment/pd.stencilAttachment direct*/
+    if (ac4_metal_da456dead1085_known(1)) st504.da456dead1085_nocopy++; else st504.da456dead1085_miss++;
     bool any = false; NSUInteger aw=0,ah=0,asc=0;
     uint64_t dc_sig = 1469598103934665603ull; /* 0.99 */
     /*1049 rtvlim945 alias removed, eff.nrtv limit direct*/
