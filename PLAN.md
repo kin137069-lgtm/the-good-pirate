@@ -4883,3 +4883,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1247 local: Tornskip-frame composition diagnostic logging, keep passes, NO IPA. Logging only inside tornskip presents: taint, commit state, swap passes, clear-pass presence, holds outstanding and present-dirty before hold checks; no behaviour change, 910/911/229 guarded. Counters census part2p26 68/68. Every pass kept.
 
 - Phase1248 local: Nowritehold-frame composition diagnostic logging, keep passes, NO IPA. Logging only inside nowritehold presents: taint, commit state, swap passes, clear-pass presence, holds outstanding and present-dirty before hold checks; no behaviour change, 910/911/229 guarded. Counters census part2p26 80/80. Every pass kept.
+
+- Phase1249 local: Census 2p26 split, keep passes, NO IPA. Census 2p26 split first, before 91: 2p26 80 split into 2p26 40/40 + 2p27 42/42, identical counters/order plus split counter pair in 2p27, logging only. Counters census part2p27 42/42. Every pass kept.
