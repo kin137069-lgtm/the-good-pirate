@@ -3841,3 +3841,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1398 local: Noenc-seqstate diagnostic logging, NO IPA. Logging only inside noenc presents: previous-outcome blit/torn/hold, previous nowrite/cap and previous taint-age splits; no behaviour change, 910/911/229 guarded. Counters in census part2p61 60/60. Every pass kept.
 
 - Phase1399 local: Retry-seqstate diagnostic logging, NO IPA. Logging only inside retry presents: previous-outcome blit/torn/hold, previous nowrite/cap and previous taint-age splits; no behaviour change, 910/911/229 guarded. Counters in census part2p61 72/72. Every pass kept.
+
+- Phase1400 local: Nodrawable-seqstate diagnostic logging, NO IPA. Logging only inside nodrawable presents: previous-outcome blit/torn/hold, previous nowrite/cap and previous taint-age splits; no behaviour change, 910/911/229 guarded. Counters in census part2p61 84/84. Every pass kept.
