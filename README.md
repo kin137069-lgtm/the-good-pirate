@@ -3573,3 +3573,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1264 local: Faulthold-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p30 66/66. Every pass kept.
 
 - Phase1265 local: Tornskip-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside tornskip presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p30 78/78. Every pass kept.
+
+- Phase1266 local: Census 2p30 split, keep passes, NO IPA. Census repair plus split: phases1264-1265 counters were missing from part2p30 format/args (silent replace), restored exactly in order, then census 2p30 split first, before 91: 2p30 78 split into 2p30 40/40 + 2p31 40/40, identical counters/order plus census2p30split1266 pair in 2p31, logging only. Counters in census part2p31 40/40. Every pass kept.
