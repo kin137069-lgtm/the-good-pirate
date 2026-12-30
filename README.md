@@ -3091,3 +3091,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1022 local: dc-sig state alias removal, keep passes, NO IPA. Dc-sig re-aliased blend/depth state word into dcstate963 per pass; alias removed exact, state word direct in mix/counter, dc sig/DontCare verdicts/order identical, phase229 guarded. Counter dcstatealias1022 census part2p7 68/68. Every pass kept.
 
 - Phase1023 local: dc-sig raster alias removal, keep passes, NO IPA. Dc-sig re-aliased raster/nvp/nsc word into dcraster963 per pass; alias removed exact, raster word direct in mix, dc sig/DontCare verdicts/order identical, phase229 guarded. Counter dcrasteralias1023 census part2p7 70/70. Every pass kept.
+
+- Phase1024 local: dc-sig vp/sc alias removal, keep passes, NO IPA. Dc-sig re-aliased vp/sc bases into vp979/sc979 per pass; aliases removed exact, c.vp[0]/c.sc[0] direct in mix loop, dc sig/DontCare verdicts/order identical, phase229 guarded. Counter dcvpscalias1024 census part2p7 72/72. Every pass kept.
