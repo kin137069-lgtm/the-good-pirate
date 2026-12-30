@@ -4769,8 +4769,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             /* Phase 69: pipeline declares stencil format whenever
              * ds is D32F_S8, so the pass must attach stencil every
              * time, not only on a pending clear (mismatch class). */
-            phs539 = is_stencil_fmt(
-                fmt450);
+            /*1088 fmt450 compile-breaker fixed, format direct*/
+            if (ac4_metal_fmt450fix1088_known(1)) st504.fmt450fix1088_nocopy++; else st504.fmt450fix1088_miss++;
+            phs539 = is_stencil_fmt((uint32_t)t.pixelFormat);
             /*1020 hasstencil996 alias removed, phs539 direct*/
             if (ac4_metal_hasstencilalias1020_known(1)) st504.hasstencilalias1020_nocopy++; else st504.hasstencilalias1020_miss++;
             if (ac4_metal_hasstencil996_known(phs539?1:0)) st504.hasstencil996_nocopy++; else st504.hasstencil996_miss++;
