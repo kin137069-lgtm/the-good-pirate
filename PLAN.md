@@ -4491,3 +4491,7 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1050 local: ps-slot alias removal, keep passes, NO IPA. Dc-sig block re-aliased c.shader[AC4_STAGE_PS] into psh973 per pass; alias removed exact, slot direct (unchanged in dc-sig block), dc sig/DontCare verdicts/order identical, phase229 guarded. Counter pshalias1050 census part2p8 82/82. Every pass kept.
 
 - Phase1051 local: swap-tex alias removal, keep passes, NO IPA. Color loop re-aliased g561.swap_tex_cached into swtex991 per pass; alias removed exact, g561.swap_tex_cached direct (unchanged in ensure_render_encoder), swap415/swap910 counts/order identical. Counter swtexalias1051 census part2p8 84/84. Every pass kept.
+
+- Phase1052 local: census part2p8 split, keep passes, NO IPA. Census part2p8 84 split into part2p8 42/42 + part2p9 44/44 before 91, identical counters/order plus split counter, logging only, every pass kept. Counter census2p8split1052 census part2p9 44/44. Every pass kept.
+
+- Phase1052 local: census part2p8 split, keep passes, NO IPA. Census part2p8 84 split into part2p8 42/42 + part2p9 44/44 before 91, identical counters/order plus split counter, logging only, every pass kept. Counter census2p8split1052 census part2p9 44/44. Every pass kept.
