@@ -4725,9 +4725,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     /*1039 hasaw994 alias removed, aw!=0 direct*/
     if (ac4_metal_hasawalias1039_known(1)) st504.hasawalias1039_nocopy++; else st504.hasawalias1039_miss++;
     if (ac4_metal_hasaw994_known((aw != 0)?1:0)) st504.hasaw994_nocopy++; else st504.hasaw994_miss++;
-    Ac4MetalHandle dsv940 = eff.dsv; /*940 once*/
-    if (ac4_metal_dsv940_known(dsv940!=0?1:0)) st504.dsv940_nocopy++; else st504.dsv940_miss++;
-    if (dsv940) { /*940*/
+    /*1074 eff.dsv alias removed, eff.dsv direct*/
+    if (ac4_metal_dsv940alias1074_known(1)) st504.dsv940alias1074_nocopy++; else st504.dsv940alias1074_miss++;
+    if (ac4_metal_dsv940_known(eff.dsv!=0?1:0)) st504.dsv940_nocopy++; else st504.dsv940_miss++;
+    if (eff.dsv) { /*940*/
         id<MTLTexture> t = eff.ds_tex; /*942 1044 phase364*/
         bool dt1003 = t != nil; /*999 1003 1018 verdict once, hast999 alias removed*/
         if (ac4_metal_hastalias1018_known(1)) st504.hastalias1018_nocopy++; else st504.hastalias1018_miss++;
@@ -4742,8 +4743,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             st504.attach_local_nocopy++;
         else st504.attach_local_miss++;
         if (ac4_metal_dtexguard1003_known(dt1003?1:0)) st504.dtexguard1003_nocopy++; else st504.dtexguard1003_miss++;
-        if (dt1003 && !is_depth_fmt(fmt450)) { logf_throttled("dsv non-depth skipped",dsv940,fmt450) /*940*/; t=nil; dt1003=false; }
-        if (dt1003 && (aw != 0) && (tw450!=aw||th450!=ah||tsc450!=asc)) /*994*/ { logf_throttled("dsv size/sample mismatch skipped",dsv940) /*940*/; t=nil; dt1003=false; }
+        if (dt1003 && !is_depth_fmt(fmt450)) { logf_throttled("dsv non-depth skipped",eff.dsv,fmt450) /*940*/; t=nil; dt1003=false; }
+        if (dt1003 && (aw != 0) && (tw450!=aw||th450!=ah||tsc450!=asc)) /*994*/ { logf_throttled("dsv size/sample mismatch skipped",eff.dsv) /*940*/; t=nil; dt1003=false; }
         if (dt1003) { /*1003*/
             has_ds = true; /* round13 */
             if (!(aw != 0)) { aw = tw450; ah = th450; asc = tsc450; } /*994*/
@@ -4773,18 +4774,18 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             /*1064 (tsc450 == 1) alias removed, tsc450==1 direct*/
             if (ac4_metal_singlealias1064_known(1)) st504.singlealias1064_nocopy++; else st504.singlealias1064_miss++;
             if (ac4_metal_singlesample932_known((tsc450 == 1)?1:0)) st504.singlesample932_nocopy++; else st504.singlesample932_miss++;
-            /*1065 (c.rt_res_h[8] == dsv940) alias removed, c.rt_res_h[8]==dsv940 direct*/
+            /*1065 (c.rt_res_h[8] == eff.dsv) alias removed, c.rt_res_h[8]==eff.dsv direct*/
             if (ac4_metal_dsvslotalias1065_known(1)) st504.dsvslotalias1065_nocopy++; else st504.dsvslotalias1065_miss++;
-            if (ac4_metal_dsvslot928_known((c.rt_res_h[8] == dsv940)?1:0)) st504.dsvslot928_nocopy++; else st504.dsvslot928_miss++;
-            if ((c.rt_res_h[8] == dsv940)) {
+            if (ac4_metal_dsvslot928_known((c.rt_res_h[8] == eff.dsv)?1:0)) st504.dsvslot928_nocopy++; else st504.dsvslot928_miss++;
+            if ((c.rt_res_h[8] == eff.dsv)) {
                 Res *rr448 = c.rt_res[8].get(); /*981 1058*/
                 dsv_res448 = rr448 != nullptr;
                 if (ac4_metal_clear_key_nocopy(
                         rr448 != nullptr))
                     st504.clear_key_nocopy++;
                 else st504.clear_key_miss++;
-                dsv_key448 = clear_key_of_res(dsv940, rr448); /*940*/
-            } else { dsv_key448 = clear_key_of(dsv940); /*940*/
+                dsv_key448 = clear_key_of_res(eff.dsv, rr448); /*940*/
+            } else { dsv_key448 = clear_key_of(eff.dsv); /*940*/
                 dsv_res448 = true; /* census class only:
                  * clear_key_of counted nocopy iff Res
                  * found; unknown here, replayed below
@@ -4809,7 +4810,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                  * passes never enabled stencil, so load+store
                  * of the stencil plane is pure traffic. A
                  * pending stencil clear vetoes (it writes). */
-                if ((c.rt_res_h[8] == dsv940)) { /*928 known*/
+                if ((c.rt_res_h[8] == eff.dsv)) { /*928 known*/
                     /* phase448 replay 2nd clear_key_of
                      * census exact on slot path */
                     if (ac4_metal_clear_key_nocopy(dsv_res448))
@@ -4999,7 +5000,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     g561.pass_sig = dc_sig; g561.pass_dc_applied = dc_apply; /* 0.99 */
     if (ac4_metal_passpix946_known(((uint32_t)aw)!=0?1:0)) st504.passpix946_nocopy++; else st504.passpix946_miss++; /*946*/
     st504.pass_pixels += (uint64_t)((uint32_t)aw) * ((uint32_t)ah); /* 0.99 944 946 casts once*/
-    g561.pass_nrtv = eff.nrtv; /*933*/ g561.pass_dsv = dsv940; /*940*/
+    g561.pass_nrtv = eff.nrtv; /*933*/ g561.pass_dsv = eff.dsv; /*940*/
     { /*1002 snapshot aliases removed, eff.rtv/eff.tex direct 1045 1046*/
       if (ac4_metal_snapalias1002_known(eff.rtv!=nullptr?1:0)) st504.snapalias1002_nocopy++; else st504.snapalias1002_miss++;
       if (ac4_metal_snapbase989_known(eff.rtv!=nullptr?1:0)) st504.snapbase989_nocopy++; else st504.snapbase989_miss++;
