@@ -5037,3 +5037,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1324 local: Fmtmismatch-commitstate composition diagnostic logging, keep passes, NO IPA. Logging only inside fmtmismatch presents: commit_state 0/1/2/other plus taint/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p44 56/56. Every pass kept.
 
 - Phase1325 local: Notex-commitstate composition diagnostic logging, keep passes, NO IPA. Logging only inside notex presents: commit_state 0/1/2/other plus taint/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p44/9 68/68. Every pass kept.
+
+- Phase1326 local: Nonblit-commitstate composition diagnostic logging, keep passes, NO IPA. Logging only inside all non-blit presents: commit_state 0/1/2/other plus taint/cap splits, completing commitstate coverage for every present outcome; no behaviour change, 910/911/229 guarded. Counters in census part2p44/9 80/80. Every pass kept.
