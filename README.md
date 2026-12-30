@@ -4229,3 +4229,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1591 local: Nowritehold-botheq diagnostic logging, NO IPA. Logging only inside nowritehold presents: current-frame swap passes/clears/loads/DontCare equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-equal state; no behaviour change, 910/911/229 guarded. Counters in census part2p106 60/60. Every pass kept.
 
 - Phase1592 local: Noenc-botheq diagnostic logging, NO IPA. Logging only inside noenc presents: current-frame swap passes/clears/loads/DontCare equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-equal state; no behaviour change, 910/911/229 guarded. Counters in census part2p106 72/72. Every pass kept.
+
+- Phase1593 local: Retry-botheq diagnostic logging, NO IPA. Logging only inside retry presents: current-frame swap passes/clears/loads/DontCare equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-equal state; no behaviour change, 910/911/229 guarded. Counters in census part2p106 84/84. Every pass kept.
