@@ -6570,9 +6570,9 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
     for (int stage_i = 0; stage_i < 2; stage_i++) {
         /*1161 alias removed, expression direct*/ if (ac4_metal_stagealias1161_known(1)) st503.stagealias1161_nocopy++; else st503.stagealias1161_miss++;
         /*1159 alias removed, expression direct*/ if (ac4_metal_vertexalias1159_known(1)) st503.vertexalias1159_nocopy++; else st503.vertexalias1159_miss++;
-        const ResPtr &sh = stage_i ? psh_in : vsh_in; /* round3 */
-        if (!sh || sh->placeholder) continue;
-        for (int slot : sh->depth_tex_slots) {
+        /*1164 alias removed, expression direct*/ if (ac4_metal_shalias1164_known(1)) st503.shalias1164_nocopy++; else st503.shalias1164_miss++;
+        if (!(stage_i ? psh_in : vsh_in) || (stage_i ? psh_in : vsh_in)->placeholder) continue;
+        for (int slot : (stage_i ? psh_in : vsh_in)->depth_tex_slots) {
             id<MTLTexture> t = srv_tex_of(c, (stage_i ? AC4_STAGE_PS : AC4_STAGE_VS), slot) /* phase366 */;
             /*1162 alias removed, expression direct*/ if (ac4_metal_dtfmt453alias1162_known(1)) st503.dtfmt453alias1162_nocopy++; else st503.dtfmt453alias1162_miss++;
             if (ac4_metal_cls_prop_local_nocopy(t != nil))
@@ -6585,7 +6585,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                            (t ? (uint32_t)t.pixelFormat : 0));
             bc_set_tex(enc, stage_i == 0, g552.placeholder_depth_tex, (NSUInteger)slot);
         }
-        for (int slot : sh->cmp_sampler_slots) {
+        for (int slot : (stage_i ? psh_in : vsh_in)->cmp_sampler_slots) {
             const ResPtr &sr = sampler_res_of(c, (stage_i ? AC4_STAGE_PS : AC4_STAGE_VS), slot); /* 365/412 */
             if (sr && sr->sampler_state && sr->sampler_comparison)
                 continue;
@@ -6598,7 +6598,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         /* Phase 76: texture3d-declared slot (fog composite PS
          * 39d8576f t0) must never see the 2D BGRA placeholder or a
          * 2D guest texture; class mismatch is a GPU-fault class. */
-        for (int slot : sh->tex3d_tex_slots) {
+        for (int slot : (stage_i ? psh_in : vsh_in)->tex3d_tex_slots) {
             id<MTLTexture> t = srv_tex_of(c, (stage_i ? AC4_STAGE_PS : AC4_STAGE_VS), slot) /* phase366 */;
             /*1163 alias removed, expression direct*/ if (ac4_metal_tty453alias1163_known(1)) st503.tty453alias1163_nocopy++; else st503.tty453alias1163_miss++;
             if (ac4_metal_cls_prop_local_nocopy(t != nil))
@@ -6613,7 +6613,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         }
         /* Phase77: ms/cube/array classes, same rule. */
         const std::vector<int> *cls_slots[3] = {
-            &sh->ms_tex_slots, &sh->cube_tex_slots, &sh->array_tex_slots};
+            &(stage_i ? psh_in : vsh_in)->ms_tex_slots, &(stage_i ? psh_in : vsh_in)->cube_tex_slots, &(stage_i ? psh_in : vsh_in)->array_tex_slots};
         for (int cls = 0; cls < 3; cls++) {
             id<MTLTexture> ph = class_placeholder(cls);
             if (!ph) continue;
@@ -6627,10 +6627,10 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                 bc_set_tex(enc, stage_i == 0, ph, (NSUInteger)slot);
             }
         }
-        if (sh->buf_lens) {
+        if ((stage_i ? psh_in : vsh_in)->buf_lens) {
             uint32_t lens[31];
             fill_buf_lens(c, (stage_i ? AC4_STAGE_PS : AC4_STAGE_VS), (stage_i ? AC4_STAGE_PS : AC4_STAGE_VS) == AC4_STAGE_PS, lens,
-                          sh->slots_parsed ? sh->slot_buf_mask
+                          (stage_i ? psh_in : vsh_in)->slots_parsed ? (stage_i ? psh_in : vsh_in)->slot_buf_mask
                                            : 0xffffffffu);
             /* Round3: setBytes only on change within the live
              * encoder (binding persists; cache dies with it). */
