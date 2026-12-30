@@ -4397,7 +4397,7 @@ AC4Log(@"AC4CENSUS92 part=2p64/9 blitage1406age1Y/N=%llu/%llu blitage1406age2Y/N
                (unsigned long long)st.nwholdgap1422nwgap2_b,
                (unsigned long long)st.nwholdgap1422capgap0_a,
                (unsigned long long)st.nwholdgap1422capgap0_b);
-        AC4Log(@"AC4CENSUS92 part=2p68/9 nwholdgap1422capgap1CapGap1Y/N=%llu/%llu nwholdgap1422capgap2CapGap2Y/N=%llu/%llu noencgap1424nwgap0NwGap0Y/N=%llu/%llu noencgap1424nwgap1NwGap1Y/N=%llu/%llu noencgap1424nwgap2NwGap2Y/N=%llu/%llu noencgap1424capgap0CapGap0Y/N=%llu/%llu noencgap1424capgap1CapGap1Y/N=%llu/%llu noencgap1424capgap2CapGap2Y/N=%llu/%llu retrygap1425nwgap0NwGap0Y/N=%llu/%llu retrygap1425nwgap1NwGap1Y/N=%llu/%llu retrygap1425nwgap2NwGap2Y/N=%llu/%llu retrygap1425capgap0CapGap0Y/N=%llu/%llu retrygap1425capgap1CapGap1Y/N=%llu/%llu retrygap1425capgap2CapGap2Y/N=%llu/%llu nodrawgap1426nwgap0NwGap0Y/N=%llu/%llu nodrawgap1426nwgap1NwGap1Y/N=%llu/%llu nodrawgap1426nwgap2NwGap2Y/N=%llu/%llu nodrawgap1426capgap0CapGap0Y/N=%llu/%llu nodrawgap1426capgap1CapGap1Y/N=%llu/%llu nodrawgap1426capgap2CapGap2Y/N=%llu/%llu census2p66split1423nc%llu/%llu fmtgap1428nwgap0NwGap0Y/N=%llu/%llu fmtgap1428nwgap1NwGap1Y/N=%llu/%llu fmtgap1428nwgap2NwGap2Y/N=%llu/%llu fmtgap1428capgap0CapGap0Y/N=%llu/%llu fmtgap1428capgap1CapGap1Y/N=%llu/%llu fmtgap1428capgap2CapGap2Y/N=%llu/%llu census2p67split1427nc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2p68/9 nwholdgap1422capgap1CapGap1Y/N=%llu/%llu nwholdgap1422capgap2CapGap2Y/N=%llu/%llu noencgap1424nwgap0NwGap0Y/N=%llu/%llu noencgap1424nwgap1NwGap1Y/N=%llu/%llu noencgap1424nwgap2NwGap2Y/N=%llu/%llu noencgap1424capgap0CapGap0Y/N=%llu/%llu noencgap1424capgap1CapGap1Y/N=%llu/%llu noencgap1424capgap2CapGap2Y/N=%llu/%llu retrygap1425nwgap0NwGap0Y/N=%llu/%llu retrygap1425nwgap1NwGap1Y/N=%llu/%llu retrygap1425nwgap2NwGap2Y/N=%llu/%llu retrygap1425capgap0CapGap0Y/N=%llu/%llu retrygap1425capgap1CapGap1Y/N=%llu/%llu retrygap1425capgap2CapGap2Y/N=%llu/%llu nodrawgap1426nwgap0NwGap0Y/N=%llu/%llu nodrawgap1426nwgap1NwGap1Y/N=%llu/%llu nodrawgap1426nwgap2NwGap2Y/N=%llu/%llu nodrawgap1426capgap0CapGap0Y/N=%llu/%llu nodrawgap1426capgap1CapGap1Y/N=%llu/%llu nodrawgap1426capgap2CapGap2Y/N=%llu/%llu census2p66split1423nc%llu/%llu fmtgap1428nwgap0NwGap0Y/N=%llu/%llu fmtgap1428nwgap1NwGap1Y/N=%llu/%llu fmtgap1428nwgap2NwGap2Y/N=%llu/%llu fmtgap1428capgap0CapGap0Y/N=%llu/%llu fmtgap1428capgap1CapGap1Y/N=%llu/%llu fmtgap1428capgap2CapGap2Y/N=%llu/%llu census2p67split1427nc%llu/%llu notexgap1429nwgap0NwGap0Y/N=%llu/%llu notexgap1429nwgap1NwGap1Y/N=%llu/%llu notexgap1429nwgap2NwGap2Y/N=%llu/%llu notexgap1429capgap0CapGap0Y/N=%llu/%llu notexgap1429capgap1CapGap1Y/N=%llu/%llu notexgap1429capgap2CapGap2Y/N=%llu/%llu",
                (unsigned long long)st.nwholdgap1422capgap1_a,
                (unsigned long long)st.nwholdgap1422capgap1_b,
                (unsigned long long)st.nwholdgap1422capgap2_a,
@@ -4453,4 +4453,16 @@ AC4Log(@"AC4CENSUS92 part=2p64/9 blitage1406age1Y/N=%llu/%llu blitage1406age2Y/N
                (unsigned long long)st.fmtgap1428capgap2_a,
                (unsigned long long)st.fmtgap1428capgap2_b,
                (unsigned long long)st.census2p67split1427_nocopy,
-               (unsigned long long)st.census2p67split1427_miss);
+               (unsigned long long)st.census2p67split1427_miss,
+               (unsigned long long)st.notexgap1429nwgap0_a,
+               (unsigned long long)st.notexgap1429nwgap0_b,
+               (unsigned long long)st.notexgap1429nwgap1_a,
+               (unsigned long long)st.notexgap1429nwgap1_b,
+               (unsigned long long)st.notexgap1429nwgap2_a,
+               (unsigned long long)st.notexgap1429nwgap2_b,
+               (unsigned long long)st.notexgap1429capgap0_a,
+               (unsigned long long)st.notexgap1429capgap0_b,
+               (unsigned long long)st.notexgap1429capgap1_a,
+               (unsigned long long)st.notexgap1429capgap1_b,
+               (unsigned long long)st.notexgap1429capgap2_a,
+               (unsigned long long)st.notexgap1429capgap2_b);
