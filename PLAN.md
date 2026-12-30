@@ -4060,3 +4060,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 893 local (2026-12-30) - HARDER default depth words resize skip, NO IPA
 - default-depth words resized unconditionally (same-size resize skipped, identical words contents/order) -> via header verdict. Identical verdicts/order, counter defdwresizehot census part2p fmt/args exact (108), part2o 76. No pass removed/merged/skipped, phase229/368-892 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.85GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase893_local.md.
+
+## Phase 894 local (2026-12-30) - HARDER default sampler words resize skip, NO IPA
+- default-sampler words resized unconditionally (same-size resize skipped, identical words contents/order) -> via header verdict. Identical verdicts/order, counter defswresizehot census part2p fmt/args exact (110), part2o 76. No pass removed/merged/skipped, phase229/368-893 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.85GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase894_local.md.
