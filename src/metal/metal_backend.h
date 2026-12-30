@@ -5267,6 +5267,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t fmtmix1376nw_a, fmtmix1376nw_b;
                                                               /* fmtmix1376fnear_a */
                                                               uint64_t fmtmix1376fnear_a, fmtmix1376fnear_b;
+                                                              /* notexmix1377taint_a */
+                                                              uint64_t notexmix1377taint_a, notexmix1377taint_b;
+                                                              /* notexmix1377pd_a */
+                                                              uint64_t notexmix1377pd_a, notexmix1377pd_b;
+                                                              /* notexmix1377holds_a */
+                                                              uint64_t notexmix1377holds_a, notexmix1377holds_b;
+                                                              /* notexmix1377cap_a */
+                                                              uint64_t notexmix1377cap_a, notexmix1377cap_b;
+                                                              /* notexmix1377nw_a */
+                                                              uint64_t notexmix1377nw_a, notexmix1377nw_b;
+                                                              /* notexmix1377fnear_a */
+                                                              uint64_t notexmix1377fnear_a, notexmix1377fnear_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -13664,6 +13676,8 @@ static inline int ac4_metal_nodrawmix1374_class(int ev,int skip,int hold){ if(!e
 static inline int ac4_metal_census2p55split1375_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmix1376: Fmtmismatch-mixstate diagnostic logging class, logging only */
 static inline int ac4_metal_fmtmix1376_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* notexmix1377: Notex-mixstate diagnostic logging class, logging only */
+static inline int ac4_metal_notexmix1377_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */
