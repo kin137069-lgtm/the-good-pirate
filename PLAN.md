@@ -4506,3 +4506,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1057 local: dc-sets alias removal, keep passes, NO IPA. Dc-verdict miss block re-aliased g561 dc/stencil/depth sig and blacklist sets into dcs980/dcb980/sts980/dps980/dpb980 per pass; aliases removed exact, g561 sets direct (unchanged in verdict block), DontCare verdicts/order identical, phase229 guarded. Counter dcsetsalias1057 census part2p9 54/54. Every pass kept.
 
 - Phase1058 local: RT-res alias removal, keep passes, NO IPA. Pass-begin block re-aliased c.rt_res_h/c.rt_res into rth981/rtr981 per pass; aliases removed exact, c.rt_res_h/c.rt_res direct (c unchanged in ensure_render_encoder), clear keys/depth slot/order identical. Counter rtresalias1058 census part2p9 56/56. Every pass kept.
+
+- Phase1059 local: clear-empty alias removal, keep passes, NO IPA. Pass-begin block re-aliased clr539.empty() into clr_empty990 per pass; alias removed exact, clr539.empty() direct (empty find returns end exact, loop only erases), clear keys/actions/order identical. Counter clremptyalias1059 census part2p9 58/58. Every pass kept.

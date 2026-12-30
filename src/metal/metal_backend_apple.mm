@@ -4607,8 +4607,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     /*1054 cld539.empty() alias removed, cld539.empty() direct*/
     if (ac4_metal_cldemptyalias1054_known(1)) st504.cldemptyalias1054_nocopy++; else st504.cldemptyalias1054_miss++;
     if (ac4_metal_cldempty992_known(cld539.empty()?1:0)) st504.cldempty992_nocopy++; else st504.cldempty992_miss++;
-    bool clr_empty990 = clr539.empty(); /*990 once, loop only erases*/
-    if (ac4_metal_clrempty990_known(clr_empty990?1:0)) st504.clrempty990_nocopy++; else st504.clrempty990_miss++;
+    /*1059 clr_empty990 alias removed, clr539.empty() direct*/
+    if (ac4_metal_clremptyalias1059_known(1)) st504.clremptyalias1059_nocopy++; else st504.clremptyalias1059_miss++;
+    if (ac4_metal_clrempty990_known(clr539.empty()?1:0)) st504.clrempty990_nocopy++; else st504.clrempty990_miss++;
     for (uint32_t i = 0; i < rtvlim945; i++) { /*933 945*/
         id<MTLTexture> t = eff.tex[i]; if (!t) continue; /*364 972 1045*/
         Ac4MetalHandle rtv935 = eff.rtv[i]; /*935 977 1046 once*/
@@ -4647,7 +4648,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             else st504.clear_key_miss++;
             clr_key448 = clear_key_of_res(rtv935, rr448); /*935*/
         } else clr_key448 = clear_key_of(rtv935); /*935*/
-        if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cl = ac4_metal_clear_find_maybe(clr_empty990 ? 1 : 0) ? clr539.find(clr_key448) : clr539.end() /*986 990 1053*/; /*700 round8*/
+        if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cl = ac4_metal_clear_find_maybe(clr539.empty() ? 1 : 0) ? clr539.find(clr_key448) : clr539.end() /*986 990 1053*/; /*700 round8*/
         if (cl != clr539.end()) /*986 1053*/ {
             att.loadAction = MTLLoadActionClear;
             attached_la[i] = MTLLoadActionClear; /*919*/
