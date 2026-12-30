@@ -4605,14 +4605,16 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                   g561.swap_tex_cached && t == g561.swap_tex_cached)) {
               if (ac4_metal_swapfold916_local_nocopy(1)) st504.swapfold916_nocopy++; else st504.swapfold916_miss++;
               g561.swap415_frame_passes++;
-              if (attached_la[i] == MTLLoadActionClear) {
+              MTLLoadAction la923 = attached_la[i]; /*923 once*/
+              if (ac4_metal_swapla923_known(la923==MTLLoadActionLoad?1:0)) st504.swapla923_nocopy++; else st504.swapla923_miss++;
+              if (la923 == MTLLoadActionClear) {
                   st504.swap415_pass_clear++;
                   g561.swap910_frame_clears++; }
-              else if (attached_la[i] == MTLLoadActionDontCare)
+              else if (la923 == MTLLoadActionDontCare) /*923*/
                   st504.swap415_pass_dc++;
               else st504.swap415_pass_load++;
               g561.swap415_last_dc =
-                  attached_la[i] == MTLLoadActionDontCare ? 1 : 0;
+                  la923 == MTLLoadActionDontCare ? 1 : 0; /*923*/
           } }
         { /* 1.00 learned store DontCare (never swapchain/MSAA) */
           uint64_t sb = ab913; /*913*/

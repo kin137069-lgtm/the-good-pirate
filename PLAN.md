@@ -4147,3 +4147,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 922 local (2026-12-30) - depth store-dc known load action, NO IPA
 - Attachment sink: depth store_dc_attach arg read da456.loadAction ObjC property per depth pass (~111 passes/worst CB) although the exact Load/Clear/DontCare branch just set it; tracked depth_load922 exact in both Load branches, identical store-DontCare verdicts/order, phase229/356 depth DontCare guarded, swap910/911 untouched, every pass kept. Counter depthla922 census part2p3 49/49. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 923 local (2026-12-30) - swap census load-action once, NO IPA
+- Attachment/disc sink: swap415 census read attached_la[i] four times per swap attachment/pass for Clear/DontCare/Load/last_dc; read once into la923 exact, identical swap415 and swap910 frame-clear counts, swap910/911 holds untouched, every pass kept. Counter swapla923 census part2p3 51/51. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
