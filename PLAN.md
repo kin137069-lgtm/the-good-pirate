@@ -3969,3 +3969,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 864 local (2026-12-30) - HARDER ensure class assign, NO IPA
 - ensure-shader class meta store used insert_or_assign per shader (operator[] copy-assignment stores the identical class value under the identical fnv key, identical class_by_fnv verdicts) -> via header verdict. Identical verdicts/order, counter ensclassassignhot census part2o fmt/args exact (126). No pass removed/merged/skipped, phase229/368-863 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (126), storage ~93.71GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase864_local.md.
+
+## Phase 865 local (2026-12-30) - HARDER ensure tg assign, NO IPA
+- ensure-shader thread-group meta store used insert_or_assign per shader (operator[] copy-assignment stores the identical tg array under the identical fnv key, identical tg_by_fnv verdicts) -> via header verdict; duplicated phase864 header/test block removed exactly. Identical verdicts/order, counter enstgassignhot census part2o fmt/args exact (128). No pass removed/merged/skipped, phase229/368-864 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (128), storage ~93.71GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase865_local.md.
