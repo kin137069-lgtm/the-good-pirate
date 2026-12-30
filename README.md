@@ -3699,3 +3699,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1327 local: Census part2p44 split before 91 diagnostic logging, keep passes, NO IPA. Census part2p44 split before 91: 80 split into part2p44 40/40 + part2p45 42/42, identical counters/order plus census2p44split1327 pair in part2p45, logging only; no behaviour change, 910/911/229 guarded. Counters in census part2p45 42/42. Every pass kept.
 
 - Phase1328 local: Blit-pdclear composition diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: present-dirty, swap passes0, clears0, loads0, DontCare passes and last-DontCare splits, naming stale-swap blits by write composition; no behaviour change, 910/911/229 guarded. Counters in census part2p45/9 54/54. Every pass kept.
+
+- Phase1329 local: Faulthold-pdclear composition diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: present-dirty, swap passes0, clears0, loads0, DontCare passes and last-DontCare splits; no behaviour change, 910/911/229 guarded. Counters in census part2p45/9 66/66. Every pass kept.
