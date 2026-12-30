@@ -7642,20 +7642,20 @@ bool fetch_oob_guard(Ctx &c, int64_t lo, int64_t hi,
               return true;
           }
           for (int s385 = 0; s385 < 16; s385++) {
-              uint64_t sc385 = g557.guard_plan_cap_i[s385];
-              if (sc385 == AC4_VB_UNGUARDED) continue;
+              /*1201 alias removed, expression direct*/ if (ac4_metal_sc385alias1201_known(1)) st502.sc385alias1201_nocopy++; else st502.sc385alias1201_miss++;
+              if (g557.guard_plan_cap_i[s385] == AC4_VB_UNGUARDED) continue;
               uint32_t step385 = gpsi538[s385]
                   ? gpsi538[s385] : 1;
               int64_t ihi385 = (int64_t)start_instance +
                   (instances + step385 - 1) / step385;
               if (ac4_metal_fetch_oob(
-                      (int64_t)start_instance, ihi385, sc385)) {
+                      (int64_t)start_instance, ihi385, g557.guard_plan_cap_i[s385])) {
                   st502.vb_res_cache_hits +=
                       gpri538[s385];
                   st502.inst_oob_skip++;
                   logf_throttled(
                       "instance fetch oob draw skipped",
-                      (uint32_t)ihi385, (uint32_t)sc385);
+                      (uint32_t)ihi385, (uint32_t)g557.guard_plan_cap_i[s385]);
                   return true;
               }
           }

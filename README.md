@@ -3447,3 +3447,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1199 local: Quad tex alias removal, keep passes, NO IPA. note_scene_draw re-aliased eff_first_tex(eff) into qt per quad draw; alias removed exact, pure eff_first_tex(eff) direct at nil/size sites (eff const), census/order identical. Counter qtalias1199 census part2p15 80/80. Every pass kept.
 
 - Phase1200 local: Guard cap alias removal, keep passes, NO IPA. fetch_oob_guard re-aliased guard_plan_cap_v into cap385 per plan-hit draw; alias removed exact, g557.guard_plan_cap_v direct at OOB/excess/log sites (cap unchanged in block), guard/order identical. Counter cap385alias1200 census part2p15 82/82. Every pass kept.
+
+- Phase1201 local: Guard slot-cap alias removal, keep passes, NO IPA. fetch_oob_guard re-aliased guard_plan_cap_i[s385] into sc385 per slot; alias removed exact, g557.guard_plan_cap_i[s385] direct at unguarded/OOB/log sites (cap_i/s385 unchanged in loop), guard/order identical. Counter sc385alias1201 census part2p15 84/84. Every pass kept.
