@@ -4411,3 +4411,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1010 local: color store sb alias removal, keep passes, NO IPA. Color store-DontCare re-aliased ab913 into sb per slot/pass; alias removed exact, identical store verdicts/attach counters/order, every pass kept.
 
 - Phase1011 local: census part2p6 split, keep passes, NO IPA. Census part2p6 90 split into part2p6 46/46 + part2p7 46/46 before 91, identical counters/order plus split counter, logging only, every pass kept.
+
+- Phase1012 local: depth clear flags dead alias removal, keep passes, NO IPA. Depth-clear block re-aliased cflags931 into dead cflags per depth pass (never read; depthflag952/stencilflag953 already exact); alias removed exact, identical clear actions/order. Every pass kept.
