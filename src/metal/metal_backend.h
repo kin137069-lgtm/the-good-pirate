@@ -4627,6 +4627,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nodrawholds1309cap_a, nodrawholds1309cap_b;
                                                               /* census2p40split1310_nocopy */
                                                               uint64_t census2p40split1310_nocopy, census2p40split1310_miss;
+                                                              /* fmtholds1311h0_a */
+                                                              uint64_t fmtholds1311h0_a, fmtholds1311h0_b;
+                                                              /* fmtholds1311h1_a */
+                                                              uint64_t fmtholds1311h1_a, fmtholds1311h1_b;
+                                                              /* fmtholds1311h2_a */
+                                                              uint64_t fmtholds1311h2_a, fmtholds1311h2_b;
+                                                              /* fmtholds1311h3_a */
+                                                              uint64_t fmtholds1311h3_a, fmtholds1311h3_b;
+                                                              /* fmtholds1311taint_a */
+                                                              uint64_t fmtholds1311taint_a, fmtholds1311taint_b;
+                                                              /* fmtholds1311cap_a */
+                                                              uint64_t fmtholds1311cap_a, fmtholds1311cap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12842,6 +12854,8 @@ static inline int ac4_metal_retryholds1308_class(int ev,int skip,int hold){ if(!
 static inline int ac4_metal_nodrawholds1309_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p40split1310 */
 static inline int ac4_metal_census2p40split1310_known(int v){ return v==0||v==1; }
+/* fmtholds1311: Fmtmismatch-holdsbucket composition diagnostic logging class, logging only */
+static inline int ac4_metal_fmtholds1311_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */
