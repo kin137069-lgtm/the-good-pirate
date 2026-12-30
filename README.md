@@ -3246,3 +3246,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1099 local: depth clear-end alias removal, keep passes, NO IPA. Depth block re-aliased cld539.end() into cld_end988 per pass; alias removed exact, cld539.end() direct (erase invalidates only the erased element), clear keys/actions/order identical, phase229/356 guarded. Counter cldendalias1099 census part2p11 52/52. Every pass kept.
 
 - Phase1100 local: tex-read gen alias removal, keep passes, NO IPA. Tex-read note re-aliased g575.store_track_gen into gen482 per call; alias removed exact, g575.store_track_gen direct (unchanged in the note path), cache verdict/order identical, phase229 guarded. Counter gen482alias1100 census part2p11 54/54. Every pass kept.
+
+- Phase1101 local: store-DontCare tex shape alias removal, keep passes, NO IPA. Store-DontCare attach re-aliased t.width/t.height/t.pixelFormat into t_w453/t_h453/t_fmt453 per pass; aliases removed exact, shape properties direct (t unchanged in attach), shape verdict/DontCare actions/order identical, phase229/356 guarded. Counter tshape453alias1101 census part2p11 56/56. Every pass kept.

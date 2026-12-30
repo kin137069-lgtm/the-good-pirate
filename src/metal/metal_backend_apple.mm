@@ -4380,16 +4380,14 @@ bool store_dc_attach(id<MTLTexture> t, uint64_t kind,
                    (kind * 0x9e3779b97f4a7c15ull);
     if (ac4_metal_storeemplacehot_local_nocopy(ac4_metal_store_track_key_ok((uint64_t)(uintptr_t)t, kind))) st482.storeemplacehot_local_nocopy++; else st482.storeemplacehot_local_miss++; Global::StoreTrack &tr = track482.try_emplace(key).first->second; /*693*/
     /* phase453: shape properties once (see header) */
-    uint32_t t_w453 = (uint32_t)t.width;
-    uint32_t t_h453 = (uint32_t)t.height;
-    uint32_t t_fmt453 = (uint32_t)t.pixelFormat;
+    /*1101 t_w453/t_h453/t_fmt453 aliases removed, shape direct*/ if (ac4_metal_tshape453alias1101_known(1)) st482.tshape453alias1101_nocopy++; else st482.tshape453alias1101_miss++;
     if (ac4_metal_cls_prop_local_nocopy(1))
         st522.cls_prop_local_nocopy++;
-    if (tr.w != t_w453 || tr.h != t_h453 ||
-        tr.fmt != t_fmt453) {
+    if (tr.w != (uint32_t)t.width || tr.h != (uint32_t)t.height ||
+        tr.fmt != (uint32_t)t.pixelFormat) {
         tr = Global::StoreTrack{}; /* pointer reuse / shape change */
-        tr.w = t_w453; tr.h = t_h453;
-        tr.fmt = t_fmt453;
+        tr.w = (uint32_t)t.width; tr.h = (uint32_t)t.height;
+        tr.fmt = (uint32_t)t.pixelFormat;
     }
     bool pend482 = tr.pending, read482 = tr.read;
     bool learned482 = tr.learned;
