@@ -6162,5 +6162,10 @@ int main(void){
  assert(ac4_metal_dattachbytes962_known(1)==1);
  assert(ac4_metal_dattachbytes962_known(2)==0);
  assert(ac4_metal_dattachbytes962_known(-1)==0);
+ /* phase963 */
+ assert(ac4_metal_dcsigstate963_known(0)==1);
+ assert(ac4_metal_dcsigstate963_known(1)==1);
+ assert(ac4_metal_dcsigstate963_known(2)==0);
+ assert(ac4_metal_dcsigstate963_known(-1)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

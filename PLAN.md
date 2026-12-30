@@ -4268,3 +4268,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 962 local (2026-12-30) - depth attach bytes twice once, NO IPA
 - Attachment sink: dbs926 * 2 load+store byte product evaluated per depth pass; computed once (dbs962) exact, identical attach byte counters/DontCare verdicts, phase229/356 and swap910/911 untouched, every pass kept. Counter dattachbytes962 census part2p4 82/82. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 963 local (2026-12-30) - dc sig state words once, NO IPA
+- Attachment sink: dc-sig blend/depth and raster/nvp/nsc state words assembled inline per pass (~111 passes/worst CB); assembled once (dcstate963/dcraster963) exact, identical dc sig/DontCare verdicts, phase229 and swap910/911 untouched, every pass kept. Counter dcsigstate963 census part2p4 84/84. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

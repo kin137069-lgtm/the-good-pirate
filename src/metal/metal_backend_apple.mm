@@ -4512,11 +4512,12 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
       }
       dc_sig = ac4_metal_dc_sig_mix(dc_sig,
                    psh229 ? psh229->fnv : 0);
-      dc_sig = ac4_metal_dc_sig_mix(dc_sig,
-                   ((uint64_t)c.blend << 32) | c.depth);
-      dc_sig = ac4_metal_dc_sig_mix(dc_sig,
-                   ((uint64_t)c.raster << 32) |
-                   ((uint64_t)c.nvp << 8) | c.nsc);
+      uint64_t dcstate963 = ((uint64_t)c.blend << 32) | c.depth; /*963 once*/
+      uint64_t dcraster963 = ((uint64_t)c.raster << 32) |
+                   ((uint64_t)c.nvp << 8) | c.nsc; /*963 once*/
+      if (ac4_metal_dcsigstate963_known(dcstate963!=0?1:0)) st504.dcsigstate963_nocopy++; else st504.dcsigstate963_miss++;
+      dc_sig = ac4_metal_dc_sig_mix(dc_sig, dcstate963); /*963*/
+      dc_sig = ac4_metal_dc_sig_mix(dc_sig, dcraster963); /*963*/
       for (int i = 0; i < 4; i++) {
           uint32_t bits; memcpy(&bits, &c.vp[0][i], 4);
           dc_sig = ac4_metal_dc_sig_mix(dc_sig, bits);
