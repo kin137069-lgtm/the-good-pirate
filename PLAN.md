@@ -7475,3 +7475,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase2542 local: Noenc-bothsum70 diagnostic logging, NO IPA. Logging only inside noenc presents: current+previous swap passes/clears/loads/DontCare sum==70, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum70 state; no behaviour change, 910/911/229 guarded. Counters in census 2p325 78/78. Every pass kept.
 
 - Phase2543 local: Retry-bothsum70 diagnostic logging, NO IPA. Logging only inside retry presents: current+previous swap passes/clears/loads/DontCare sum==70, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum70 state; no behaviour change, 910/911/229 guarded. Counters in census 2p325 90/90. Every pass kept.
+
+- Phase2544 local: Census 2p325 split before 91 diagnostic logging, NO IPA. Logging only census split 2p325 90 into 2p325 44/44 + 2p326 48/48, identical counters/order plus census2p325split2544 pair; no behaviour change, 910/911/229 guarded. Counters in census 2p325 44/44 + 2p326 48/48. Every pass kept.
