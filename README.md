@@ -3166,3 +3166,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1059 local: clear-empty alias removal, keep passes, NO IPA. Pass-begin block re-aliased clr539.empty() into clr_empty990 per pass; alias removed exact, clr539.empty() direct (empty find returns end exact, loop only erases), clear keys/actions/order identical. Counter clremptyalias1059 census part2p9 58/58. Every pass kept.
 
 - Phase1060 local: rtv-limit loop fix, keep passes, NO IPA. Color loop still used rtvlim945 after phase1049 removed its definition, which would break the next Apple build; loop limit expression direct exact (eff const), color loop/attachments/order identical, phase1049 completed. Counter rtvlimfix1060 census part2p9 60/60. Every pass kept.
+
+- Phase1061 local: has-color alias removal, keep passes, NO IPA. Pass census re-aliased ncolor!=0 into hascolor939 per pass; alias removed exact, ncolor!=0 direct (ncolor unchanged after color loop), pass census/atlas/order identical. Counter hascoloralias1061 census part2p9 62/62. Every pass kept.

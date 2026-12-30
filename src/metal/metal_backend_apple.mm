@@ -4925,11 +4925,12 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     /*1019 hasds943 alias removed, has_ds direct*/
     if (ac4_metal_hasdsalias1019_known(1)) st504.hasdsalias1019_nocopy++; else st504.hasdsalias1019_miss++;
     if (ac4_metal_hasds943_known(has_ds?1:0)) st504.hasds943_nocopy++; else st504.hasds943_miss++;
-    bool hascolor939 = ncolor != 0; /*939 once*/
-    if (ac4_metal_hascolor939_known(hascolor939?1:0)) st504.hascolor939_nocopy++; else st504.hascolor939_miss++;
-    /*1026 nocolor955 alias removed, !hascolor939 direct*/
+    /*1061 (ncolor != 0) alias removed, ncolor!=0 direct*/
+    if (ac4_metal_hascoloralias1061_known(1)) st504.hascoloralias1061_nocopy++; else st504.hascoloralias1061_miss++;
+    if (ac4_metal_hascolor939_known((ncolor != 0)?1:0)) st504.hascolor939_nocopy++; else st504.hascolor939_miss++;
+    /*1026 nocolor955 alias removed, !(ncolor != 0) direct*/
     if (ac4_metal_nocoloralias1026_known(1)) st504.nocoloralias1026_nocopy++; else st504.nocoloralias1026_miss++;
-    if (ac4_metal_nocolor955_known(!hascolor939?1:0)) st504.nocolor955_nocopy++; else st504.nocolor955_miss++;
+    if (ac4_metal_nocolor955_known(!(ncolor != 0)?1:0)) st504.nocolor955_nocopy++; else st504.nocolor955_miss++;
     @try { renc539 = [cb renderCommandEncoderWithDescriptor:pd]; } @catch(NSException*e){ fprintf(stderr,"[metal] render encoder exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
     st504.render_passes++; g561.seg_passes++; /* phase86/0.97 */
     /*1021 pload975/pclear975 aliases removed, any_load/any_clear direct*/
@@ -4940,16 +4941,16 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_passmrtalias1027_known(1)) st504.passmrtalias1027_nocopy++; else st504.passmrtalias1027_miss++;
     if (ac4_metal_passmrt947_known(ncolor>1?1:0)) st504.passmrt947_nocopy++; else st504.passmrt947_miss++;
     if (ncolor > 1) st504.mrt_passes++; /*947 1027*/
-    if (!hascolor939) st504.ds_only_passes++; /*939 955 1026*/
+    if (!(ncolor != 0)) st504.ds_only_passes++; /*939 955 1026*/
     /* Round13 pass census (counters only). */
-    /*1028 colords950 alias removed, hascolor939&&has_ds direct*/
+    /*1028 colords950 alias removed, (ncolor != 0)&&has_ds direct*/
     if (ac4_metal_colordsalias1028_known(1)) st504.colordsalias1028_nocopy++; else st504.colordsalias1028_miss++;
-    if (ac4_metal_colords950_known((hascolor939 && has_ds)?1:0)) st504.colords950_nocopy++; else st504.colords950_miss++;
-    /*1029 colnods959 alias removed, hascolor939&&!has_ds direct*/
+    if (ac4_metal_colords950_known(((ncolor != 0) && has_ds)?1:0)) st504.colords950_nocopy++; else st504.colords950_miss++;
+    /*1029 colnods959 alias removed, (ncolor != 0)&&!has_ds direct*/
     if (ac4_metal_colnodsalias1029_known(1)) st504.colnodsalias1029_nocopy++; else st504.colnodsalias1029_miss++;
-    if (ac4_metal_colnods959_known((hascolor939 && !has_ds)?1:0)) st504.colnods959_nocopy++; else st504.colnods959_miss++;
-    if (hascolor939 && has_ds) st504.pass_color_ds++; /*950 1028*/
-    else if (hascolor939 && !has_ds) st504.pass_color_nods++; /*959 1029*/
+    if (ac4_metal_colnods959_known(((ncolor != 0) && !has_ds)?1:0)) st504.colnods959_nocopy++; else st504.colnods959_miss++;
+    if ((ncolor != 0) && has_ds) st504.pass_color_ds++; /*950 1028*/
+    else if ((ncolor != 0) && !has_ds) st504.pass_color_nods++; /*959 1029*/
     if (eff.fallback) st504.pass_fallback++; /*938*/
     /*1030 passmsaa948 alias removed, asc>1 direct*/
     if (ac4_metal_passmsaaalias1030_known(1)) st504.passmsaaalias1030_nocopy++; else st504.passmsaaalias1030_miss++;
@@ -4972,18 +4973,18 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     g561.pass_indices = 0; g561.pass_max_verts = 0; g561.pass_max_inst = 0;
     g561.pass_first_seen = false; g561.pass_first_verts = 0;
     g561.pass_first_vp_full = false; g561.pass_first_sc_full = false;
-    /*1031 dsonly949 alias removed, !hascolor939&&has_ds direct*/
+    /*1031 dsonly949 alias removed, !(ncolor != 0)&&has_ds direct*/
     if (ac4_metal_dsonlyalias1031_known(1)) st504.dsonlyalias1031_nocopy++; else st504.dsonlyalias1031_miss++;
-    if (ac4_metal_dsonly949_known((!hascolor939 && has_ds)?1:0)) st504.dsonly949_nocopy++; else st504.dsonly949_miss++;
-    bool passatlas956 = (!hascolor939 && has_ds) && /*949 956 1031 once*/
+    if (ac4_metal_dsonly949_known((!(ncolor != 0) && has_ds)?1:0)) st504.dsonly949_nocopy++; else st504.dsonly949_miss++;
+    bool passatlas956 = (!(ncolor != 0) && has_ds) && /*949 956 1031 once*/
         ac4_metal_is_ds_atlas(paw944, pah944); /*944*/
     if (ac4_metal_passatlas956_known(passatlas956?1:0)) st504.passatlas956_nocopy++; else st504.passatlas956_miss++;
     g561.pass_ds_atlas = passatlas956; /*956*/
     /*1033 dssmall960 alias removed, expression direct*/
     if (ac4_metal_dssmallalias1033_known(1)) st504.dssmallalias1033_nocopy++; else st504.dssmallalias1033_miss++;
-    if (ac4_metal_dssmall960_known(((!hascolor939 && has_ds) && !passatlas956)?1:0)) st504.dssmall960_nocopy++; else st504.dssmall960_miss++;
+    if (ac4_metal_dssmall960_known(((!(ncolor != 0) && has_ds) && !passatlas956)?1:0)) st504.dssmall960_nocopy++; else st504.dssmall960_miss++;
     if (passatlas956) st504.ds_only_atlas++; /*956 960*/
-    else if ((!hascolor939 && has_ds) && !passatlas956) st504.ds_only_small++; /*960 1033*/
+    else if ((!(ncolor != 0) && has_ds) && !passatlas956) st504.ds_only_small++; /*960 1033*/
     g561.pass_draws = 0; /* phase93 */
     g561.pass_sig = dc_sig; g561.pass_dc_applied = dc_apply; /* 0.99 */
     if (ac4_metal_passpix946_known(paw944!=0?1:0)) st504.passpix946_nocopy++; else st504.passpix946_miss++; /*946*/
