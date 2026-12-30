@@ -3995,3 +3995,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1474 local: Nowritehold-curdepth diagnostic logging, NO IPA. Logging only inside nowritehold presents: current-frame swap passes==1, clears==1, loads==1, DontCare passes>1, commit-state 1 and taint splits, naming nowritehold presents by current-frame single-rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p79 66/66. Every pass kept.
 
 - Phase1475 local: Noenc-curdepth diagnostic logging, NO IPA. Logging only inside noenc presents: current-frame swap passes==1, clears==1, loads==1, DontCare passes>1, commit-state 1 and taint splits, naming noenc presents by current-frame single-rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p79 78/78. Every pass kept.
+
+- Phase1476 local: Retry-curdepth diagnostic logging, NO IPA. Logging only inside retry presents: current-frame swap passes==1, clears==1, loads==1, DontCare passes>1, commit-state 1 and taint splits, naming retry presents by current-frame single-rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p79 90/90. Every pass kept.
