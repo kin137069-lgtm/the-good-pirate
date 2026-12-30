@@ -6233,7 +6233,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
        * guest set none / disabled scissor (clipped-block class).
        * Absent/invalid viewport and scissor-off now reset to the
        * full attachment, cached like every other state. */
-      id<MTLTexture> att0 = eff_first_tex(eff_in); /* phase364 */
+      /*1150 alias removed, expression direct*/ if (ac4_metal_att0alias1150_known(1)) st503.att0alias1150_nocopy++; else st503.att0alias1150_miss++;
       MTLViewport vp{0,0,0,0,0,1};
       if (c.nvp > 1) st503.vp_multi++; /* round19: only [0] applied */
       if (c.nvp && (c.vp[0][0] < 0 || c.vp[0][1] < 0))
@@ -6246,7 +6246,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         vp.znear = std::max(0.0,std::min(1.0,(double)finite_or(c.vp[0][4],0)));
         vp.zfar = std::max(0.0,std::min(1.0,(double)finite_or(c.vp[0][5],1)));
       }
-      if (!(vp.width>0 && vp.height>0) && att0) {
+      if (!(vp.width>0 && vp.height>0) && eff_first_tex(eff_in)) {
         vp = MTLViewport{0,0,(double)(fx_att ? fx_att.width : 0),(double)(fx_att ? fx_att.height : 0),0,1}; /* phase452 att0==fx_att */
       }
       if (vp.width>0 && vp.height>0) {
@@ -6254,7 +6254,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
         if (memcmp(vv, g552.bc_vp, sizeof vv)) {
             memcpy(g552.bc_vp, vv, sizeof vv); [enc setViewport:vp]; }
         else st503.red_blend_vp_sc++; }
-      if (!rp.scissor && att0) {
+      if (!rp.scissor && eff_first_tex(eff_in)) {
         int64_t sv[4] = {0,0,(int64_t)(fx_att ? fx_att.width : 0),(int64_t)(fx_att ? fx_att.height : 0)};
         if (memcmp(sv, g552.bc_sc, sizeof sv)) {
             memcpy(g552.bc_sc, sv, sizeof sv);
