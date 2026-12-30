@@ -4979,3 +4979,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1295 local: Retry-faultage diagnostic logging, keep passes, NO IPA. Logging only inside retry presents: fault-age none/near/mid/old plus taint/cap splits; no behaviour change, 910/911/229 guarded. Also restored the missing comma after census2p35split1288_miss in AC4Perf.m left by phase1294, a real Apple compile breaker, no counter/order change. Counters in census part2p37 72/72. Every pass kept.
 
 - Phase1296 local: Nodrawable-faultage diagnostic logging, keep passes, NO IPA. Logging only inside nodrawable presents: fault-age none/near/mid/old plus taint/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p37 84/84. Every pass kept.
+
+- Phase1297 local: Census part2p37 split before 91 diagnostic logging, keep passes, NO IPA. Census part2p37 split before 91: 84 split into part2p37 42/42 + part2p38 44/44, identical counters/order plus census2p37split1297 pair in part2p38, logging only; no behaviour change, 910/911/229 guarded. Counters in census part2p38 44/44. Every pass kept.
