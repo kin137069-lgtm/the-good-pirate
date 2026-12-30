@@ -6172,5 +6172,10 @@ int main(void){
  assert(ac4_metal_passsnap964_known(1)==1);
  assert(ac4_metal_passsnap964_known(2)==0);
  assert(ac4_metal_passsnap964_known(-1)==0);
+ /* phase966 */
+ assert(ac4_metal_clrrgba966_known(0)==1);
+ assert(ac4_metal_clrrgba966_known(1)==1);
+ assert(ac4_metal_clrrgba966_known(2)==0);
+ assert(ac4_metal_clrrgba966_known(-1)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

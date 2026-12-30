@@ -4277,3 +4277,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 965 local (2026-12-30) - census part2p4 split, NO IPA
 - Census part2p4 86 args split first before 91 into part2p4 32/32 + part2p5 54/54 at csingle937, identical counters/order, logging only, swap910/911 untouched, every pass kept. Census part2p4 32/32 + part2p5 54/54. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 966 local (2026-12-30) - color clear rgba once, NO IPA
+- Attachment sink: color clear re-indexed cl->second[0..3] per attachment/pass; array base read once (clr966) exact, identical clear colour/order, swap910/911 untouched, every pass kept. Counter clrrgba966 Census part2p5 56/56. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
