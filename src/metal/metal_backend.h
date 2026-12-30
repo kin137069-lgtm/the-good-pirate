@@ -3673,6 +3673,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t hold1212torntaint_a, hold1212torntaint_b;
                                                               /* hold1212tornpass_a */
                                                               uint64_t hold1212tornpass_a, hold1212tornpass_b;
+                                                              /* blit1213cleartaint_a */
+                                                              uint64_t blit1213cleartaint_a, blit1213cleartaint_b;
+                                                              /* blit1213loadtaint_a */
+                                                              uint64_t blit1213loadtaint_a, blit1213loadtaint_b;
+                                                              /* blit1213fcs_a */
+                                                              uint64_t blit1213fcs_a, blit1213fcs_b;
+                                                              /* blit1213prevhold_a */
+                                                              uint64_t blit1213prevhold_a, blit1213prevhold_b;
+                                                              /* blit1213fault_a */
+                                                              uint64_t blit1213fault_a, blit1213fault_b;
+                                                              /* blit1213holds_a */
+                                                              uint64_t blit1213holds_a, blit1213holds_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11768,6 +11780,8 @@ static inline int ac4_metal_pre1207_class(int nw,uint64_t prev_passes,uint64_t p
 static inline int ac4_metal_epi1208_class(int cap,uint64_t age){ if(!cap) return 0; return age<=2?1:2; }
 /* seq1209: outcome-sequence class, logging only */
 static inline int ac4_metal_seq1209_class(int nw,int prev_nw){ if(!nw) return 0; return prev_nw?1:2; }
+/* blit1213: blit-composition class, logging only */
+static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* hold1212: hold-outcome class, logging only */
 static inline int ac4_metal_hold1212_class(int outcome){ return outcome=='f'?1:outcome=='n'?2:outcome=='t'?3:0; }
 /* gap1211: event-gap class, logging only */
