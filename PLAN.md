@@ -4650,3 +4650,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1129 local: Stride488 alias removal, keep passes, NO IPA. View-num-stride re-aliased owner stride into stride488 per call; alias removed exact, conditional stride direct (o unchanged), stride/bpp fallback/order identical. Counter stride488alias1129 census part2p12 70/70. Every pass kept.
 
 - Phase1130 local: Lens-h alias removal, keep passes, NO IPA. Fill-buf-lens re-aliased c.srv[stage][slot] into h per slot; alias removed exact, srv handle direct (srv_res_of mutates only cache, handle unchanged), lens slots/order identical. Counter lenshalias1130 census part2p12 72/72. Every pass kept.
+
+- Phase1131 local: Guard-slot alias removal, keep passes, NO IPA. Layout-guard cache re-aliased ac4_metal_guard_slot(e.slot) into slot per element; alias removed exact, pure guard-slot direct (e unchanged), guard need/step/order identical. Counter guardslotalias1131 census part2p12 74/74. Every pass kept.

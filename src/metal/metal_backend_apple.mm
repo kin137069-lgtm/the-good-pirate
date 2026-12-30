@@ -5909,18 +5909,18 @@ void ensure_layout_guard_cache(Res *layout) { /* phase399 raw */
         if (!abytes) abytes = 16;
         append_next[e.slot < 32u ? e.slot : 31u] = ac4_metal_guard_append_next(
             e.offset, abytes, append_next[e.slot < 32u ? e.slot : 31u]);
-        uint32_t slot = ac4_metal_guard_slot(e.slot);
+        /*1131 alias removed, expression direct*/ if (ac4_metal_guardslotalias1131_known(1)) st522.guardslotalias1131_nocopy++; else st522.guardslotalias1131_miss++;
         layout->guard_used_mask = ac4_metal_guard_used_update(
             layout->guard_used_mask, e.slot);
         if (e.slot_class == 1) {
-            layout->guard_need_i[slot] =
+            layout->guard_need_i[ac4_metal_guard_slot(e.slot)] =
                 ac4_metal_guard_need_update(
-                    layout->guard_need_i[slot], end);
-            layout->guard_step_i[slot] = ac4_metal_guard_step(
-                layout->guard_step_i[slot], e.step_rate);
-        } else layout->guard_need_v[slot] =
+                    layout->guard_need_i[ac4_metal_guard_slot(e.slot)], end);
+            layout->guard_step_i[ac4_metal_guard_slot(e.slot)] = ac4_metal_guard_step(
+                layout->guard_step_i[ac4_metal_guard_slot(e.slot)], e.step_rate);
+        } else layout->guard_need_v[ac4_metal_guard_slot(e.slot)] =
             ac4_metal_guard_need_update(
-                layout->guard_need_v[slot], end);
+                layout->guard_need_v[ac4_metal_guard_slot(e.slot)], end);
     }
     layout->guard_valid = true;
 }
