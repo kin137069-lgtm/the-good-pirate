@@ -7354,7 +7354,7 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
     if (cls & AC4_CLS_TERRAIN) { st482.cls_terrain_draws++;
         st482.cls_terrain_indices += (uint64_t)verts_or_indices * instances; }
     /*1195 alias removed, expression direct*/ if (ac4_metal_outsalias1195_known(1)) st482.outsalias1195_nocopy++; else st482.outsalias1195_miss++;
-    uint32_t pfnv482 = p482 ? p482->fnv : 0; /*482*/
+    /*1196 alias removed, expression direct*/ if (ac4_metal_pfnvalias1196_known(1)) st482.pfnvalias1196_nocopy++; else st482.pfnvalias1196_miss++;
     if ((p482 ? p482->color_outputs : 0) == 1) st482.ps_out1_draws++;
     else if ((p482 ? p482->color_outputs : 0) == 2) st482.ps_out2_draws++;
     else if ((p482 ? p482->color_outputs : 0) >= 3) st482.ps_out34_draws++;
@@ -7497,7 +7497,7 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
          * of clear-then-add preserved on the miss path. */
         if (ac4_metal_ps_census_cache_hit(
                 psh->ps_indices_slot != nullptr,
-                psh->ps_census_fnv, pfnv482,
+                psh->ps_census_fnv, (p482 ? p482->fnv : 0),
                 psh->ps_census_gen, pscg537) &&
             psi537.size() <= 8192) {
             st482.ps_census_cache_hits++;
@@ -7506,10 +7506,10 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
             st482.ps_census_cache_miss++;
             if (psi537.size() > 8192) {
                 pscg537++; psi537.clear(); }
-            uint64_t &slot = psi537[pfnv482];
+            uint64_t &slot = psi537[(p482 ? p482->fnv : 0)];
             slot += (uint64_t)verts_or_indices * instances; /* idx incl instances */
             psh->ps_indices_slot = &slot;
-            psh->ps_census_fnv = pfnv482;
+            psh->ps_census_fnv = (p482 ? p482->fnv : 0);
             psh->ps_census_gen = pscg537;
         }
     }
@@ -7522,7 +7522,7 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
             if (psh) { /* phase378: same slot cache */
                 if (ac4_metal_ps_census_cache_hit(
                         psh->ps_pixels_slot != nullptr,
-                        psh->ps_census_fnv, pfnv482,
+                        psh->ps_census_fnv, (p482 ? p482->fnv : 0),
                         psh->ps_census_gen, pscg537) &&
                     psp537.size() <= 8192) {
                     st482.ps_census_cache_hits++;
@@ -7531,10 +7531,10 @@ void note_scene_draw(Ctx &c, const ResPtr &vsh, const ResPtr &psh,
                     st482.ps_census_cache_miss++;
                     if (psp537.size() > 8192) {
                         pscg537++; psp537.clear(); }
-                    uint64_t &slot = psp537[pfnv482];
+                    uint64_t &slot = psp537[(p482 ? p482->fnv : 0)];
                     slot += pix;
                     psh->ps_pixels_slot = &slot;
-                    psh->ps_census_fnv = pfnv482;
+                    psh->ps_census_fnv = (p482 ? p482->fnv : 0);
                     psh->ps_census_gen = pscg537;
                 }
             }

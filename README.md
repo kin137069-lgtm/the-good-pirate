@@ -3437,3 +3437,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1194 local: Scene index alias removal, keep passes, NO IPA. note_scene_draw re-aliased verts*instances into idx per draw; alias removed exact, product direct at class/PS-index sites (params unchanged), census/order identical. Counter sceneidxalias1194 census part2p15 70/70. Every pass kept.
 
 - Phase1195 local: Scene outputs alias removal, keep passes, NO IPA. note_scene_draw re-aliased PS color_outputs into outs per draw; alias removed exact, conditional expression direct at output/MRT sites (p482 unchanged), census/order identical. Counter outsalias1195 census part2p15 72/72. Every pass kept.
+
+- Phase1196 local: Scene PS fnv alias removal, keep passes, NO IPA. note_scene_draw re-aliased PS fnv into pfnv482 per draw; alias removed exact, conditional expression direct at census-cache sites (p482 unchanged), census/order identical. Counter pfnvalias1196 census part2p15 74/74. Every pass kept.
