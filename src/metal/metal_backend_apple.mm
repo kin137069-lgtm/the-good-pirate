@@ -4956,17 +4956,18 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_passmsaaalias1030_known(1)) st504.passmsaaalias1030_nocopy++; else st504.passmsaaalias1030_miss++;
     if (ac4_metal_passmsaa948_known(asc>1?1:0)) st504.passmsaa948_nocopy++; else st504.passmsaa948_miss++;
     if (asc > 1) st504.pass_msaa++; /*948 1030*/
-    uint32_t paw944 = (uint32_t)aw, pah944 = (uint32_t)ah; /*944 once*/
-    if (ac4_metal_passwh944_known(paw944!=0?1:0)) st504.passwh944_nocopy++; else st504.passwh944_miss++;
-    switch (ac4_metal_rt_size_bucket(paw944, pah944)) { /*944*/
+    /*1062 ((uint32_t)aw)/((uint32_t)ah) aliases removed, casts direct*/
+    if (ac4_metal_passwhalias1062_known(1)) st504.passwhalias1062_nocopy++; else st504.passwhalias1062_miss++;
+    if (ac4_metal_passwh944_known(((uint32_t)aw)!=0?1:0)) st504.passwh944_nocopy++; else st504.passwh944_miss++;
+    switch (ac4_metal_rt_size_bucket(((uint32_t)aw), ((uint32_t)ah))) { /*944*/
     case 0: st504.rt_le256++; break;
     case 1: st504.rt_le512++; break;
     case 2: st504.rt_le1024++; break;
     case 3: st504.rt_le2048++; break;
     default: st504.rt_gt2048++; break;
     }
-    g561.pass_ncolor = ncolor; g561.pass_w = paw944; /*944*/
-    g561.pass_h = pah944; /*944*/ g561.pass_has_ds = has_ds; /*943 1019*/
+    g561.pass_ncolor = ncolor; g561.pass_w = ((uint32_t)aw); /*944*/
+    g561.pass_h = ((uint32_t)ah); /*944*/ g561.pass_has_ds = has_ds; /*943 1019*/
     { if (ac4_metal_passload968_known(any_load?1:0)) st504.passload968_nocopy++; else st504.passload968_miss++; /*968 975*/
       g561.pass_any_load = any_load; g561.pass_any_clear = any_clear; /*1021*/ }
     g561.pass_load_bytes = load_bytes;
@@ -4977,7 +4978,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_dsonlyalias1031_known(1)) st504.dsonlyalias1031_nocopy++; else st504.dsonlyalias1031_miss++;
     if (ac4_metal_dsonly949_known((!(ncolor != 0) && has_ds)?1:0)) st504.dsonly949_nocopy++; else st504.dsonly949_miss++;
     bool passatlas956 = (!(ncolor != 0) && has_ds) && /*949 956 1031 once*/
-        ac4_metal_is_ds_atlas(paw944, pah944); /*944*/
+        ac4_metal_is_ds_atlas(((uint32_t)aw), ((uint32_t)ah)); /*944*/
     if (ac4_metal_passatlas956_known(passatlas956?1:0)) st504.passatlas956_nocopy++; else st504.passatlas956_miss++;
     g561.pass_ds_atlas = passatlas956; /*956*/
     /*1033 dssmall960 alias removed, expression direct*/
@@ -4987,8 +4988,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     else if ((!(ncolor != 0) && has_ds) && !passatlas956) st504.ds_only_small++; /*960 1033*/
     g561.pass_draws = 0; /* phase93 */
     g561.pass_sig = dc_sig; g561.pass_dc_applied = dc_apply; /* 0.99 */
-    if (ac4_metal_passpix946_known(paw944!=0?1:0)) st504.passpix946_nocopy++; else st504.passpix946_miss++; /*946*/
-    st504.pass_pixels += (uint64_t)paw944 * pah944; /* 0.99 944 946 casts once*/
+    if (ac4_metal_passpix946_known(((uint32_t)aw)!=0?1:0)) st504.passpix946_nocopy++; else st504.passpix946_miss++; /*946*/
+    st504.pass_pixels += (uint64_t)((uint32_t)aw) * ((uint32_t)ah); /* 0.99 944 946 casts once*/
     g561.pass_nrtv = eff.nrtv; /*933*/ g561.pass_dsv = dsv940; /*940*/
     { /*1002 snapshot aliases removed, eff.rtv/eff.tex direct 1045 1046*/
       if (ac4_metal_snapalias1002_known(eff.rtv!=nullptr?1:0)) st504.snapalias1002_nocopy++; else st504.snapalias1002_miss++;

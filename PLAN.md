@@ -4512,3 +4512,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1060 local: rtv-limit loop fix, keep passes, NO IPA. Color loop still used rtvlim945 after phase1049 removed its definition, which would break the next Apple build; loop limit expression direct exact (eff const), color loop/attachments/order identical, phase1049 completed. Counter rtvlimfix1060 census part2p9 60/60. Every pass kept.
 
 - Phase1061 local: has-color alias removal, keep passes, NO IPA. Pass census re-aliased ncolor!=0 into hascolor939 per pass; alias removed exact, ncolor!=0 direct (ncolor unchanged after color loop), pass census/atlas/order identical. Counter hascoloralias1061 census part2p9 62/62. Every pass kept.
+
+- Phase1062 local: pass-size alias removal, keep passes, NO IPA. Pass census re-aliased (uint32_t)aw/ah into paw944/pah944 per pass; aliases removed exact, casts direct (aw/ah unchanged after attach loops), size bucket/snapshot/atlas/pixels/order identical. Counter passwhalias1062 census part2p9 64/64. Every pass kept.
