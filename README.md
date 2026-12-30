@@ -3131,3 +3131,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1042 local: fallback alias removal, keep passes, NO IPA. Color loop re-aliased eff.fallback into fallback938 per pass; alias removed exact, expression direct (eff const), store eligibility/pass census/order identical. Counter fallbackalias1042 census part2p8 66/66. Every pass kept.
 
 - Phase1043 local: nrtv alias removal, keep passes, NO IPA. Pass-begin block re-aliased eff.nrtv into nrtv933 per pass; alias removed exact, expression direct (eff const), dc sig/loops/snapshot/order identical. Counter nrtvalias1043 census part2p8 68/68. Every pass kept.
+
+- Phase1044 local: ds-tex alias removal, keep passes, NO IPA. Pass-begin block re-aliased eff.ds_tex into dstex942 per pass; alias removed exact, eff.ds_tex direct (eff const), dc sig/depth attach/snapshot/order identical. Counter dstexalias1044 census part2p8 70/70. Every pass kept.
