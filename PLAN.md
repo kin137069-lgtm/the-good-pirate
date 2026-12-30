@@ -4304,3 +4304,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 974 local (2026-12-30) - dc verdict gen once, NO IPA
 - Attachment sink: dc verdict cache read g561.dc_gen for hit check and again on store per pass; gen read once (dcgen974) exact, identical verdicts/order, phase229 and swap910/911 untouched, every pass kept. Counter dcgen974 census part2p5 66/66. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 975 local (2026-12-30) - pass any-load verdict once, NO IPA
+- Attachment sink: any_load read for load-action census and again for pass snapshot per pass; verdict read once (pload975/pclear975) exact, identical census/snapshot/order, swap910/911 untouched, every pass kept. Counter passany975 census part2p5 68/68. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
