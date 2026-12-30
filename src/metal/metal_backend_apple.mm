@@ -493,6 +493,10 @@ struct Global {
     std::atomic<int> swap910_tainted{0};
     int swap415_last_dc = 0;
     std::atomic<uint64_t> swap415_last_fault_pres{0};
+    uint64_t swap415_frame_loads = 0; /*1205 logging only*/
+    uint64_t swap415_frame_dcs = 0;
+    int diag1205_after_nw = 0;
+    int diag1205_after_cap = 0;
     id<MTLTexture> swap_tex_cached = nil;
     bool skip_hold = false; uint32_t skip_held = 0; /* phase109 */
     std::atomic<uint64_t> gpu_ms_last{0};
@@ -4701,9 +4705,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
               if (attached_la[i] == MTLLoadActionClear) {
                   st504.swap415_pass_clear++;
                   g561.swap910_frame_clears++; }
-              else if (attached_la[i] == MTLLoadActionDontCare) /*923 1009*/
+              else if (attached_la[i] == MTLLoadActionDontCare) { /*923 1009*/
                   st504.swap415_pass_dc++;
-              else st504.swap415_pass_load++;
+                  g561.swap415_frame_dcs++; } /*1205*/
+              else { st504.swap415_pass_load++;
+                  g561.swap415_frame_loads++; }
               g561.swap415_last_dc =
                   attached_la[i] == MTLLoadActionDontCare ? 1 : 0; /*923 1009*/
           } }
@@ -11974,11 +11980,36 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             else st499.cap1204age_b++;
             if (pres_outcome391[0] == 'b') st499.cap1204out_a++;
             else st499.cap1204out_b++; } }
+      { /*1205 following-frame diagnostic, logging only: the
+         * 2 presents after a nowrite blit / cap expiry, split
+         * by swap passes, clear vs load-only, load vs DontCare
+         * load actions. Recorded before re-arming on a new
+         * event this present, so an event never counts itself. */
+        if (g567.diag1205_after_nw > 0) {
+            if (!s415fp547) st499.fol1205nwpass_a++;
+            else st499.fol1205nwpass_b++;
+            if (g567.swap910_frame_clears) st499.fol1205nwclear_a++;
+            else if (s415fp547) st499.fol1205nwclear_b++;
+            if (g567.swap415_frame_loads) st499.fol1205nwload_a++;
+            if (g567.swap415_frame_dcs) st499.fol1205nwload_b++;
+            g567.diag1205_after_nw--; }
+        if (g567.diag1205_after_cap > 0) {
+            if (!s415fp547) st499.fol1205cappass_a++;
+            else st499.fol1205cappass_b++;
+            if (g567.swap910_frame_clears) st499.fol1205capclear_a++;
+            else if (s415fp547) st499.fol1205capclear_b++;
+            if (g567.swap415_frame_loads) st499.fol1205capload_a++;
+            if (g567.swap415_frame_dcs) st499.fol1205capload_b++;
+            g567.diag1205_after_cap--; }
+        if (m & 2u) g567.diag1205_after_nw = 2;
+        if (diag1204_cap) g567.diag1205_after_cap = 2; }
       st499.swap415_last_passes =
           s415fp547;
       s415fp547 = 0;
       s415ld547 = 0;
       g567.swap910_frame_clears = 0; /*910*/
+      g567.swap415_frame_loads = 0; /*1205*/
+      g567.swap415_frame_dcs = 0;
     }
     st499.presents++;
     { /* 0.99 GPU-saturation frame skip: 0.98 scene CB
