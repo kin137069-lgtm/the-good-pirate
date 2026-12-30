@@ -4525,6 +4525,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t notexfault1299taint_a, notexfault1299taint_b;
                                                               /* notexfault1299cap_a */
                                                               uint64_t notexfault1299cap_a, notexfault1299cap_b;
+                                                              /* nonblitfault1300fn_a */
+                                                              uint64_t nonblitfault1300fn_a, nonblitfault1300fn_b;
+                                                              /* nonblitfault1300fnear_a */
+                                                              uint64_t nonblitfault1300fnear_a, nonblitfault1300fnear_b;
+                                                              /* nonblitfault1300fmid_a */
+                                                              uint64_t nonblitfault1300fmid_a, nonblitfault1300fmid_b;
+                                                              /* nonblitfault1300fold_a */
+                                                              uint64_t nonblitfault1300fold_a, nonblitfault1300fold_b;
+                                                              /* nonblitfault1300taint_a */
+                                                              uint64_t nonblitfault1300taint_a, nonblitfault1300taint_b;
+                                                              /* nonblitfault1300cap_a */
+                                                              uint64_t nonblitfault1300cap_a, nonblitfault1300cap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12718,6 +12730,8 @@ static inline int ac4_metal_census2p37split1297_known(int v){ return v==0||v==1;
 static inline int ac4_metal_fmtfault1298_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexfault1299: Notex-faultage composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexfault1299_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* nonblitfault1300: Nonblit-faultage composition diagnostic logging class, logging only */
+static inline int ac4_metal_nonblitfault1300_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */
