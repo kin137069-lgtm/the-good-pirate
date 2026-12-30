@@ -3609,6 +3609,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t fol1205capclear_a, fol1205capclear_b;
                                                               /* fol1205capload_a */
                                                               uint64_t fol1205capload_a, fol1205capload_b;
+                                                              /* census2p16split1206_nocopy */
+                                                              uint64_t census2p16split1206_nocopy, census2p16split1206_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11696,6 +11698,8 @@ static inline int ac4_metal_qtalias1199_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_cap385alias1200_known(int v){ return v==0||v==1; }
 /* sc385alias1201 */
 static inline int ac4_metal_sc385alias1201_known(int v){ return v==0||v==1; }
+/* census2p16split1206 */
+static inline int ac4_metal_census2p16split1206_known(int v){ return v==0||v==1; }
 /* fol1205: following-frame class, logging only */
 static inline int ac4_metal_fol1205_class(int after,uint64_t passes,uint64_t clears){ if(after<=0) return 0; if(!passes) return 1; return clears?2:3; }
 /* cap1204: tainted-present class, logging only */
