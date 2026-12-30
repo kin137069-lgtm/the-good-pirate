@@ -4515,3 +4515,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1734 local: AC4Perf census part3 suffix restore, NO IPA. Proven defect: AC4Perf.m truncated at census part2p tail losing part3 through @end; exact suffix restored from 1.28 branch commit c619ef5f after current part2p139 tail, no counter/behaviour change, 910/911/229 guarded. Census audit exact, parts 3-9 present, ends @end. Every pass kept.
 
 - Phase1735 local: Nowritehold-bothsum8 diagnostic logging, NO IPA. Logging only inside nowritehold presents: current+previous swap passes/clears/loads/DontCare sum==8, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum8 state; no behaviour change, 910/911/229 guarded. Counters in census part2p139 66/66. Every pass kept.
+
+- Phase1736 local: Noenc-bothsum8 diagnostic logging, NO IPA. Logging only inside noenc presents: current+previous swap passes/clears/loads/DontCare sum==8, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum8 state; no behaviour change, 910/911/229 guarded. Counters in census part2p139 78/78. Every pass kept.
