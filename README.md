@@ -3933,3 +3933,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1444 local: Census part2p71 split before 91 diagnostic logging, NO IPA. Logging only: part2p71 80 split into part2p71 40/40 + part2p72 42/42, identical counters/order plus census2p71split1444 pair in part2p72; no behaviour change, 910/911/229 guarded. Counters in census part2p71 40/40 + part2p72 42/42. Every pass kept.
 
 - Phase1445 local: Blit-prevmix diagnostic logging, NO IPA. Logging only inside blit presents: previous-frame passes>1, clears>1, loads>1, DontCare passes, previous commit-state 2 and previous commit-state 0 splits, naming stale-swap presents by previous-frame rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p72 54/54. Every pass kept.
+
+- Phase1446 local: Faulthold-prevmix diagnostic logging, NO IPA. Logging only inside faulthold presents: previous-frame passes>1, clears>1, loads>1, DontCare passes, previous commit-state 2 and previous commit-state 0 splits, naming stale-swap presents by previous-frame rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p72 66/66. Every pass kept.
