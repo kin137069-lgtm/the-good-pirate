@@ -4715,6 +4715,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nwholdstate1318cap_a, nwholdstate1318cap_b;
                                                               /* census2p42split1319_nocopy */
                                                               uint64_t census2p42split1319_nocopy, census2p42split1319_miss;
+                                                              /* noencstate1320s0_a */
+                                                              uint64_t noencstate1320s0_a, noencstate1320s0_b;
+                                                              /* noencstate1320s1_a */
+                                                              uint64_t noencstate1320s1_a, noencstate1320s1_b;
+                                                              /* noencstate1320s2_a */
+                                                              uint64_t noencstate1320s2_a, noencstate1320s2_b;
+                                                              /* noencstate1320sx_a */
+                                                              uint64_t noencstate1320sx_a, noencstate1320sx_b;
+                                                              /* noencstate1320taint_a */
+                                                              uint64_t noencstate1320taint_a, noencstate1320taint_b;
+                                                              /* noencstate1320cap_a */
+                                                              uint64_t noencstate1320cap_a, noencstate1320cap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12948,6 +12960,8 @@ static inline int ac4_metal_tornstate1317_class(int ev,int skip,int hold){ if(!e
 static inline int ac4_metal_nwholdstate1318_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p42split1319 */
 static inline int ac4_metal_census2p42split1319_known(int v){ return v==0||v==1; }
+/* noencstate1320: Noenc-commitstate composition diagnostic logging class, logging only */
+static inline int ac4_metal_noencstate1320_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */
