@@ -3707,3 +3707,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1331 local: Nowritehold-pdclear composition diagnostic logging, keep passes, NO IPA. Logging only inside nowritehold presents: present-dirty, swap passes0, clears0, loads0, DontCare passes and last-DontCare splits; no behaviour change, 910/911/229 guarded. Counters in census part2p45/9 90/90. Every pass kept.
 
 - Phase1332 local: Census part2p45 split before 91 diagnostic logging, keep passes, NO IPA. Census part2p45 split before 91: 90 split into part2p45 44/44 + part2p46 48/48, identical counters/order plus census2p45split1332 pair in part2p46, logging only; no behaviour change, 910/911/229 guarded. Counters in census part2p46 48/48. Every pass kept.
+
+- Phase1333 local: Noenc-pdclear composition diagnostic logging, keep passes, NO IPA. Logging only inside noenc presents: present-dirty, swap passes0, clears0, loads0, DontCare passes and last-DontCare splits; no behaviour change, 910/911/229 guarded. Counters in census part2p46/9 60/60. Every pass kept.
