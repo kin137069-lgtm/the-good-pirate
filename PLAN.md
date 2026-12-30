@@ -5317,3 +5317,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1463 local: Census 2p76 split before 91 diagnostic logging, NO IPA. Logging only census part2p76 split: 80 split into part2p76 40/40 + part2p77 42/42, identical counters/order plus census2p76split1463 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p76 40/40 + part2p77 42/42. Every pass kept.
 
 - Phase1464 local: Retry-prevdepth diagnostic logging, NO IPA. Logging only inside retry presents: previous-frame passes==1, clears==1, loads==1, DontCare passes>1, previous commit-state 1 and previous taint splits, naming stale-swap presents by previous-frame single-rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p77 54/54. Every pass kept.
+
+- Phase1465 local: Nodrawable-prevdepth diagnostic logging, NO IPA. Logging only inside nodrawable presents: previous-frame passes==1, clears==1, loads==1, DontCare passes>1, previous commit-state 1 and previous taint splits, naming stale-swap presents by previous-frame single-rewrite depth; no behaviour change, 910/911/229 guarded. Counters in census part2p77 66/66. Every pass kept.
