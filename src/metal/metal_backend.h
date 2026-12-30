@@ -4563,6 +4563,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t fholdholds1303taint_a, fholdholds1303taint_b;
                                                               /* fholdholds1303cap_a */
                                                               uint64_t fholdholds1303cap_a, fholdholds1303cap_b;
+                                                              /* tornholds1304h0_a */
+                                                              uint64_t tornholds1304h0_a, tornholds1304h0_b;
+                                                              /* tornholds1304h1_a */
+                                                              uint64_t tornholds1304h1_a, tornholds1304h1_b;
+                                                              /* tornholds1304h2_a */
+                                                              uint64_t tornholds1304h2_a, tornholds1304h2_b;
+                                                              /* tornholds1304h3_a */
+                                                              uint64_t tornholds1304h3_a, tornholds1304h3_b;
+                                                              /* tornholds1304taint_a */
+                                                              uint64_t tornholds1304taint_a, tornholds1304taint_b;
+                                                              /* tornholds1304cap_a */
+                                                              uint64_t tornholds1304cap_a, tornholds1304cap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12764,6 +12776,8 @@ static inline int ac4_metal_census2p38split1301_known(int v){ return v==0||v==1;
 static inline int ac4_metal_blitholds1302_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fholdholds1303: Faulthold-holdsbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_fholdholds1303_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* tornholds1304: Tornskip-holdsbucket composition diagnostic logging class, logging only */
+static inline int ac4_metal_tornholds1304_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */

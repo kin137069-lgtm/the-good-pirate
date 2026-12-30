@@ -3649,3 +3649,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1302 local: Blit-holdsbucket diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: swap910 holds buckets 0/1/2/>=3 plus taint/cap splits, naming whether held/cap frames cluster by outstanding holds; no behaviour change, 910/911/229 guarded. Counters in census part2p39 54/54. Every pass kept.
 
 - Phase1303 local: Faulthold-holdsbucket diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: swap910 holds buckets 0/1/2/>=3 plus taint/cap splits, naming whether held/cap frames cluster by outstanding holds; no behaviour change, 910/911/229 guarded. Counters in census part2p39 66/66. Every pass kept.
+
+- Phase1304 local: Tornskip-holdsbucket diagnostic logging, keep passes, NO IPA. Logging only inside tornskip presents: swap910 holds buckets 0/1/2/>=3 plus taint/cap splits, naming whether held/cap frames cluster by outstanding holds; no behaviour change, 910/911/229 guarded. Counters in census part2p39 78/78. Every pass kept.
