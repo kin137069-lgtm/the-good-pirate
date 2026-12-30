@@ -4477,3 +4477,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1043 local: nrtv alias removal, keep passes, NO IPA. Pass-begin block re-aliased eff.nrtv into nrtv933 per pass; alias removed exact, expression direct (eff const), dc sig/loops/snapshot/order identical. Counter nrtvalias1043 census part2p8 68/68. Every pass kept.
 
 - Phase1044 local: ds-tex alias removal, keep passes, NO IPA. Pass-begin block re-aliased eff.ds_tex into dstex942 per pass; alias removed exact, eff.ds_tex direct (eff const), dc sig/depth attach/snapshot/order identical. Counter dstexalias1044 census part2p8 70/70. Every pass kept.
+
+- Phase1045 local: eff-tex alias removal, keep passes, NO IPA. Pass-begin block re-aliased eff.tex into etex972 per pass; alias removed exact, eff.tex direct (eff const), dc sig/color loop/snapshot/order identical. Counter etexalias1045 census part2p8 72/72. Every pass kept.

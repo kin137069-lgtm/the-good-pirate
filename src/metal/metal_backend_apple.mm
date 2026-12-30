@@ -4494,10 +4494,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     uint64_t dc_sig = 1469598103934665603ull; /* 0.99 */
     uint32_t rtvlim945 = eff.nrtv < 8 ? eff.nrtv : 8; /*945 once*/
     if (ac4_metal_rtvlim945_known(rtvlim945!=0?1:0)) st504.rtvlim945_nocopy++; else st504.rtvlim945_miss++;
-    auto *etex972 = eff.tex; /*972 base once*/
-    if (ac4_metal_efftex972_known(etex972!=nullptr?1:0)) st504.efftex972_nocopy++; else st504.efftex972_miss++;
+    /*1045 etex972 alias removed, eff.tex direct*/
+    if (ac4_metal_etexalias1045_known(1)) st504.etexalias1045_nocopy++; else st504.etexalias1045_miss++;
+    if (ac4_metal_efftex972_known(eff.tex!=nullptr?1:0)) st504.efftex972_nocopy++; else st504.efftex972_miss++;
     for (uint32_t i = 0; i < rtvlim945; i++) { /*933 945*/
-        dc_sig ^= (uint64_t)(uintptr_t)etex972[i]; /*364 972*/
+        dc_sig ^= (uint64_t)(uintptr_t)eff.tex[i]; /*364 972 1045*/
         dc_sig *= 1099511628211ull; }
     dc_sig ^= (uint64_t)(uintptr_t)eff.ds_tex /*942 1044*/
               + eff.nrtv; /*933*/
@@ -4600,7 +4601,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     bool clr_empty990 = clr539.empty(); /*990 once, loop only erases*/
     if (ac4_metal_clrempty990_known(clr_empty990?1:0)) st504.clrempty990_nocopy++; else st504.clrempty990_miss++;
     for (uint32_t i = 0; i < rtvlim945; i++) { /*933 945*/
-        id<MTLTexture> t = etex972[i]; if (!t) continue; /*364 972*/
+        id<MTLTexture> t = eff.tex[i]; if (!t) continue; /*364 972 1045*/
         Ac4MetalHandle rtv935 = ertv977[i]; /*935 977 once*/
         if (ac4_metal_rtv935_known(rtv935!=0?1:0)) st504.rtv935_nocopy++; else st504.rtv935_miss++; /* phase364 */
         uint32_t fmt450 = (uint32_t)t.pixelFormat; /* 450 */
@@ -4975,7 +4976,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_passpix946_known(paw944!=0?1:0)) st504.passpix946_nocopy++; else st504.passpix946_miss++; /*946*/
     st504.pass_pixels += (uint64_t)paw944 * pah944; /* 0.99 944 946 casts once*/
     g561.pass_nrtv = eff.nrtv; /*933*/ g561.pass_dsv = dsv940; /*940*/
-    { /*1002 snapshot aliases removed, ertv977/etex972 direct*/
+    { /*1002 snapshot aliases removed, ertv977/eff.tex direct 1045*/
       if (ac4_metal_snapalias1002_known(ertv977!=nullptr?1:0)) st504.snapalias1002_nocopy++; else st504.snapalias1002_miss++;
       if (ac4_metal_snapbase989_known(ertv977!=nullptr?1:0)) st504.snapbase989_nocopy++; else st504.snapbase989_miss++;
       /*1025 prtv964/ptex964 aliases removed, pass_rtv/pass_tex direct*/
@@ -4985,7 +4986,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         /* 0.97: snapshot eff-resolved tex, not attached[] (nil
          * for skipped attachments made identical eff sets never
          * match -> reopen Load+Store+rebind every draw). */
-        g561.pass_tex[i] = etex972[i]; } } /* phase364 964 1002 1025*/
+        g561.pass_tex[i] = eff.tex[i]; } } /* phase364 964 1002 1025 1045*/
     g561.pass_ds_tex = eff.ds_tex; /*942 1044*/
     /*924*/
     return renc539;
