@@ -2861,3 +2861,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 941 local (2026-12-30) - census part2p3 split, NO IPA
 - Census sink: part2p3 85 args inside proven FORMAT-NIL zone (124 works, 140 nil on device); split into part2p3 45/45 + part2p4 40/40 at storela921, identical counters/order, logging only, swap910/911 counters carried in part2p3 exact, every pass kept. Counter census part2p3 45/45 + part2p4 40/40. Judge nocopy>0, census present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 942 local (2026-12-30) - depth ds_tex once, NO IPA
+- Attachment sink: eff.ds_tex read for dc-sig, depth attach and pass snapshot per pass (~111 passes/worst CB); read once (dstex942) exact, identical dc sig/attachments/snapshot, phase229/356 guarded, swap910/911 untouched, every pass kept. Counter census part2p4 42/42. Judge nocopy>0, census present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.

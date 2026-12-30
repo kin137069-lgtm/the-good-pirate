@@ -4446,6 +4446,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     auto &psu539 = g561.pass_stencil_used;
     auto &psdc539 = g561.pass_stencil_dc;
     auto &clr539 = g561.clear_rtv;
+    id<MTLTexture> dstex942 = eff.ds_tex; /*942 once*/
+    if (ac4_metal_dstex942_known(dstex942!=nil?1:0)) st504.dstex942_nocopy++; else st504.dstex942_miss++;
     uint32_t nrtv933 = eff.nrtv; /*933 once*/
     if (ac4_metal_nrtv933_known((int)nrtv933)) st504.nrtv933_nocopy++; else st504.nrtv933_miss++;
     if (ac4_metal_rencpasshot_local_nocopy(nrtv933 != 0))
@@ -4486,7 +4488,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     for (uint32_t i = 0; i < nrtv933 && i < 8; i++) { /*933*/
         dc_sig ^= (uint64_t)(uintptr_t)eff.tex[i]; /* phase364 */
         dc_sig *= 1099511628211ull; }
-    dc_sig ^= (uint64_t)(uintptr_t)eff.ds_tex
+    dc_sig ^= (uint64_t)(uintptr_t)dstex942 /*942*/
               + nrtv933; /*933*/
     /* Phase229: first-draw identity in sig (see header). PS
      * via handle-checked cache, state handles + vp/sc rects;
@@ -4648,7 +4650,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     Ac4MetalHandle dsv940 = eff.dsv; /*940 once*/
     if (ac4_metal_dsv940_known(dsv940!=0?1:0)) st504.dsv940_nocopy++; else st504.dsv940_miss++;
     if (dsv940) { /*940*/
-        id<MTLTexture> t = eff.ds_tex; /* phase364 */
+        id<MTLTexture> t = dstex942; /*942 phase364*/
         uint32_t fmt450 = t ? (uint32_t)t.pixelFormat : 0;
         NSUInteger tw450 = t ? t.width : 0,
                    th450 = t ? t.height : 0,
@@ -4851,7 +4853,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
          * for skipped attachments made identical eff sets never
          * match -> reopen Load+Store+rebind every draw). */
         g561.pass_tex[i] = eff.tex[i]; } /* phase364 */
-    g561.pass_ds_tex = eff.ds_tex;
+    g561.pass_ds_tex = dstex942; /*942*/
     /*924*/
     return renc539;
 }
