@@ -4407,3 +4407,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1008 local: depth store sb undefined fix, keep passes, NO IPA. Depth store-DontCare branch used undefined sb left by phase1006 alias removal (next Apple build breaker); exact db914 restored, identical attach counters/order, phase229/swap910/911 untouched, every pass kept.
 
 - Phase1009 local: swap load alias removal, keep passes, NO IPA. Swap415 census re-aliased la993 into la923 per swap slot/pass; alias removed exact, identical swap415/swap910 counts/order, every pass kept.
+
+- Phase1010 local: color store sb alias removal, keep passes, NO IPA. Color store-DontCare re-aliased ab913 into sb per slot/pass; alias removed exact, identical store verdicts/attach counters/order, every pass kept.

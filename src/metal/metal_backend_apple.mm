@@ -4678,7 +4678,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                   la993 == MTLLoadActionDontCare ? 1 : 0; /*923 1009*/
           } }
         { /* 1.00 learned store DontCare (never swapchain/MSAA) */
-          uint64_t sb = ab913; /*913*/
+          /*1010 sb alias removed, ab913 direct*/
+          if (ac4_metal_sbalias1010_known(1)) st504.sbalias1010_nocopy++; else st504.sbalias1010_miss++;
           bool csingle937 = tsc450 == 1; /*937 once*/
           if (ac4_metal_csingle937_known(csingle937?1:0)) st504.csingle937_nocopy++; else st504.csingle937_miss++;
           bool elig = !fallback938 && /*938*/
@@ -4687,10 +4688,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           if (ac4_metal_loadla930_known(loadla930?1:0)) st504.loadla930_nocopy++; else st504.loadla930_miss++;
           if (ac4_metal_storela921_known(loadla930?1:0)) st504.storela921_nocopy++; else st504.storela921_miss++; /*921*/
           if (store_dc_attach(t, 0,
-                  loadla930, sb, elig)) {
+                  loadla930, ab913, elig)) {
               att.storeAction = MTLStoreActionDontCare;
-              st504.attach_store_bytes -= sb;
-              st504.attach_bytes -= sb;
+              st504.attach_store_bytes -= ab913; /*1010*/
+              st504.attach_bytes -= ab913; /*1010*/
           } }
     }
     /* phase916: swap415 census folded above */
