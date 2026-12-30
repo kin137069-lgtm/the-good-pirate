@@ -3699,6 +3699,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nonblit1214prevhold_a, nonblit1214prevhold_b;
                                                               /* census2p18split1215_nocopy */
                                                               uint64_t census2p18split1215_nocopy, census2p18split1215_miss;
+                                                              /* rec1216clear_a */
+                                                              uint64_t rec1216clear_a, rec1216clear_b;
+                                                              /* rec1216fcs_a */
+                                                              uint64_t rec1216fcs_a, rec1216fcs_b;
+                                                              /* rec1216pass_a */
+                                                              uint64_t rec1216pass_a, rec1216pass_b;
+                                                              /* rec1216holds_a */
+                                                              uint64_t rec1216holds_a, rec1216holds_b;
+                                                              /* rec1216out_a */
+                                                              uint64_t rec1216out_a, rec1216out_b;
+                                                              /* rec1216prevclear_a */
+                                                              uint64_t rec1216prevclear_a, rec1216prevclear_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11796,6 +11808,8 @@ static inline int ac4_metal_epi1208_class(int cap,uint64_t age){ if(!cap) return
 static inline int ac4_metal_seq1209_class(int nw,int prev_nw){ if(!nw) return 0; return prev_nw?1:2; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
+/* rec1216: recover-miss class, logging only */
+static inline int ac4_metal_rec1216_class(int taint,uint64_t clears,int fcs){ if(!taint) return 0; if(clears&&fcs==1) return 1; return clears?2:3; }
 /* census2p18split1215 */
 static inline int ac4_metal_census2p18split1215_known(int v){ return v==0||v==1; }
 /* nonblit1214: non-blit outcome class, logging only */
