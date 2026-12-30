@@ -6210,9 +6210,9 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           [enc setFrontFacingWinding:(rp.front_ccw ? 1 : 0) ? MTLWindingCounterClockwise
                                            : MTLWindingClockwise]; }
       else st503.red_raster++;
-      int fill = rp.fill == 2 ? 1 : 0;
-      if (g552.bc_fill != fill) { g552.bc_fill = fill;
-          [enc setTriangleFillMode:fill ? MTLTriangleFillModeLines
+      /*1148 alias removed, expression direct*/ if (ac4_metal_fillalias1148_known(1)) st503.fillalias1148_nocopy++; else st503.fillalias1148_miss++;
+      if (g552.bc_fill != (rp.fill == 2 ? 1 : 0)) { g552.bc_fill = (rp.fill == 2 ? 1 : 0);
+          [enc setTriangleFillMode:(rp.fill == 2 ? 1 : 0) ? MTLTriangleFillModeLines
                                          : MTLTriangleFillModeFill]; }
       else st503.red_raster++;
       float db = finite_or((float)rp.depth_bias,0),
