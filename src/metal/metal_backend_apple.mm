@@ -4623,10 +4623,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (!aw) { aw = tw450; ah = th450; asc = tsc450; }
             da456.texture = t; attached_ds = t; /* 0.96 */
             da456.storeAction = MTLStoreActionStore; any = true;
-            st504.attach_bytes += (uint64_t)tw450 * th450 *
-                bpp450 * 2 * tsc450; /* phase93 */
-            st504.attach_store_bytes += (uint64_t)tw450 *
-                th450 * bpp450;
+            uint64_t db914 = ac4_metal_dattach914_bytes(tw450, th450, bpp450); /*914 once*/
+            if (ac4_metal_dattach914_local_nocopy(1)) st504.dattach914_nocopy++; else st504.dattach914_miss++;
+            st504.attach_bytes += db914 * 2 * tsc450; /* phase93 914 */
+            st504.attach_store_bytes += db914; /*914*/
             /* Phase 69: pipeline declares stencil format whenever
              * ds is D32F_S8, so the pass must attach stencil every
              * time, not only on a pending clear (mismatch class). */
@@ -4675,7 +4675,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     sa456.storeAction =
                         MTLStoreActionDontCare;
                     psdc539 = true;
-                    uint64_t sb = (uint64_t)tw450 * th450;
+                    uint64_t sb = ac4_metal_dattach914_bytes(tw450, th450, 1); /*914 stencil plane*/
                     st504.stencil_dc_passes++;
                     st504.stencil_dc_bytes += sb;
                     st504.attach_store_bytes -=
@@ -4697,8 +4697,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (!depth_clear && tsc450 == 1 &&
                 dc_depth448) { /* phase448 */
                 pddc539 = true;
-                uint64_t sb = (uint64_t)tw450 * th450 *
-                    bpp450;
+                uint64_t sb = db914; /*914*/
                 st504.depth_dc_passes++;
                 st504.depth_dc_bytes += sb * 2;
                 st504.attach_bytes -=
@@ -4714,19 +4713,14 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     any_clear = true; /* round13 */
                     da456.loadAction = MTLLoadActionClear;
                     da456.clearDepth = cl->second[0];
-                    st504.attach_bytes -= (uint64_t)tw450 *
-                        th450 *
-                        bpp450;
+                    st504.attach_bytes -= db914; /*914*/
                 } else if (pddc539) { /* phase356 */
                     da456.loadAction =
                         MTLLoadActionDontCare;
                 } else { da456.loadAction =
                         MTLLoadActionLoad; any_load = true;
-                    load_bytes += (uint64_t)tw450 * th450 *
-                        bpp450;
-                    st504.attach_load_bytes += (uint64_t)tw450 *
-                        th450 *
-                        bpp450; }
+                    load_bytes += db914; /*914*/
+                    st504.attach_load_bytes += db914; /*914*/ }
                 if ((cflags & 2) && is_stencil_fmt(fmt450)) {
                     sa456.loadAction = MTLLoadActionClear;
                     sa456.clearStencil = (uint32_t)cl->second[1];
@@ -4737,22 +4731,18 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     MTLLoadActionDontCare;
             } else { da456.loadAction =
                     MTLLoadActionLoad; any_load = true;
-                load_bytes += (uint64_t)tw450 * th450 *
-                    bpp450;
-                st504.attach_load_bytes += (uint64_t)tw450 *
-                    th450 * bpp450; }
+                load_bytes += db914; /*914*/
+                st504.attach_load_bytes += db914; /*914*/ }
             if (pddc539) { /* phase356 */
                 da456.storeAction =
                     MTLStoreActionDontCare;
                 /* Still evaluate prior pending write exactly;
                  * eligible=false so no double DontCare. */
                 store_dc_attach(t, 1, false,
-                    (uint64_t)tw450 * th450 *
-                        bpp450,
+                    db914, /*914*/
                     false);
             } else { /* 1.00 learned depth store DontCare */
-              uint64_t sb = (uint64_t)tw450 * th450 *
-                  bpp450;
+              uint64_t sb = db914; /*914*/
               if (store_dc_attach(t, 1,
                       da456.loadAction ==
                           MTLLoadActionLoad,

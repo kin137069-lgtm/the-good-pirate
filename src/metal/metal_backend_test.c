@@ -5933,5 +5933,10 @@ int main(void){
  assert(ac4_metal_attach913_bytes(0,360,4)==0);
  assert(ac4_metal_attach913_local_nocopy(1)==1);
  assert(ac4_metal_attach913_local_nocopy(0)==0);
+ /* phase914: depth attach bytes exact */
+ assert(ac4_metal_dattach914_bytes(640,360,5)==1152000);
+ assert(ac4_metal_dattach914_bytes(640,360,1)==230400);
+ assert(ac4_metal_dattach914_local_nocopy(1)==1);
+ assert(ac4_metal_dattach914_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

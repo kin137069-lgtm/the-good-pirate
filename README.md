@@ -2776,3 +2776,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 913 local (2026-12-30) - color attachment bytes once, NO IPA
 - Attachment sink: color-attachment tw*th*bpp product recomputed at 7 accounting sites per pass; computed once (ab913) and reused, identical attach/dc/load/store byte counters and load/store actions, every pass kept. Counter attach913 census part2p2 77/77. Judge nocopy>0, part2p2 present not FORMAT-NIL, err/disc/tornskip same-or-better vs 1.24 on next explicitly-asked test; zero/worse = undo exactly.
+
+## Phase 914 local (2026-12-30) - depth attachment bytes once, NO IPA
+- Attachment sink: depth/stencil attachment byte products recomputed at 8 accounting sites per pass; computed once (db914, stencil plane bpp1) and reused, identical attach/dc/load/store counters and DontCare verdicts (phase229/356 guarded), every pass kept. Counter dattach914 census part2p2 79/79. Judge nocopy>0, part2p2 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.

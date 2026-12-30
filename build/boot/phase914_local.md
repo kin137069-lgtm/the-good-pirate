@@ -1,0 +1,5 @@
+# Phase 914 local - depth attachment bytes once, NO IPA
+
+- Attachment sink: depth/stencil attachment byte products recomputed at 8 accounting sites per pass; computed once (db914, stencil plane bpp1) and reused, identical attach/dc/load/store counters and DontCare verdicts (phase229/356 guarded), every pass kept. Counter dattach914 census part2p2 79/79. Judge nocopy>0, part2p2 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+- No render pass removed/merged/skipped; phase229/368-913 guarded incl swap910/911 holds; phase391 zero-counter undos stay undone; menu/sound/control/all14194/wholegame/save/640x360 guarded.
+- Host metal_backend_test PASS incl new asserts; census audit every part fmt/args exact, all parts <=91 args (124 worked on device, 140/150 FORMAT-NIL in 1.24), new counters part2p2 split before 91. Storage ~93.86GB/100GB. No IPA built/packaged/uploaded/sent, nothing pushed, phone working not claimed. 1.24 verdict: still same, swap415 load1504/clear827/dc0/blitdc0/nowrite13/faultnear6/torndc0.
