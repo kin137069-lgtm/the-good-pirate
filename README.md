@@ -3186,3 +3186,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1069 local: hasclr alias removal, keep passes, NO IPA. Depth block re-aliased cl448!=cld_end988 into hasclr936 per pass; alias removed exact, comparison direct (cl448/cld_end988 unchanged until erase, after which verdict unused), clear/DontCare actions/order identical, phase229/356 guarded. Counter hasclralias1069 census part2p9 78/78. Every pass kept.
 
 - Phase1070 local: cflags alias removal, keep passes, NO IPA. Depth block re-aliased pending-clear flags into cflags931 per pass; alias removed exact, flag expression direct (cl448 unchanged until erase, after which flags unused), depth/stencil clear actions/order identical, phase229/356 guarded. Counter cflagsalias1070 census part2p9 80/80. Every pass kept.
+
+- Phase1071 local: dcl alias removal, keep passes, NO IPA. Depth clear block re-aliased cl448->second into dcl983 reference per pass; alias removed exact, cl448->second direct (cl448 unchanged until erase), clear depth/stencil values/order identical, phase229/356 guarded. Counter dclalias1071 census part2p9 82/82. Every pass kept.

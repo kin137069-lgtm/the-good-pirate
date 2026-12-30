@@ -4870,7 +4870,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     std::min(st504.attach_store_bytes, db914); /*1006*/
             }
             if ((cl448 != cld_end988)) { /*936*/
-                auto &dcl983 = cl448->second; /*1005*/ /*983 base once*/
+                /*1071 dcl983 alias removed, cl448->second direct*/
+                if (ac4_metal_dclalias1071_known(1)) st504.dclalias1071_nocopy++; else st504.dclalias1071_miss++;
                 if (ac4_metal_dclrarr983_known(1)) st504.dclrarr983_nocopy++; else st504.dclrarr983_miss++;
                 /* Round2: respect D3D11_CLEAR_DEPTH=1/STENCIL=2;
                  * depth-only clear must not clear stencil. */
@@ -4879,10 +4880,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 if ((((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 1) != 0)) { /*952 known*/
                     any_clear = true; /* round13 */
                     da456.loadAction = MTLLoadActionClear;
-                    { /*1013 dclr967 alias removed, dcl983[0] direct*/
+                    { /*1013 dclr967 alias removed, cl448->second[0] direct*/
                       if (ac4_metal_dclralias1013_known(1)) st504.dclralias1013_nocopy++; else st504.dclralias1013_miss++;
-                      if (ac4_metal_depthclr967_known(dcl983[0]!=0?1:0)) st504.depthclr967_nocopy++; else st504.depthclr967_miss++;
-                      da456.clearDepth = dcl983[0]; }
+                      if (ac4_metal_depthclr967_known(cl448->second[0]!=0?1:0)) st504.depthclr967_nocopy++; else st504.depthclr967_miss++;
+                      da456.clearDepth = cl448->second[0]; }
                     st504.attach_bytes -= db914; /*914*/
                 } else if (depthdc997) { /*997 phase356*/
                     da456.loadAction =
@@ -4894,7 +4895,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 if (ac4_metal_stencilfmt927_known(phs539?1:0) /*996*/) st504.stencilfmt927_nocopy++; else st504.stencilfmt927_miss++; /*927*/
                 if ((((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 2) != 0) && phs539) /*996*/ { /*927 953 known*/
                     sa456.loadAction = MTLLoadActionClear;
-                    sa456.clearStencil = (uint32_t)dcl983[1]; /*983*/
+                    sa456.clearStencil = (uint32_t)cl448->second[1]; /*983*/
                 }
                 cld539.erase(cl448); /*1005*/ g561.clear_gen++;
             } else if (depthdc997) { /*997 phase356*/
