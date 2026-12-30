@@ -3228,3 +3228,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1090 local: color clear Res alias removal, keep passes, NO IPA. Color loop re-aliased c.rt_res[i].get() into rr448 per attachment/pass; alias removed exact, slot Res direct at clear-key census and clear_key_of_res (slot unchanged), clear keys/actions/order identical. Counter crr448alias1090 census part2p10 76/76. Every pass kept.
 
 - Phase1091 local: depth clear Res alias removal, keep passes, NO IPA. Depth block re-aliased c.rt_res[8].get() into rr448 per pass; alias removed exact, slot Res direct at clear-key census and clear_key_of_res (slot unchanged), clear keys/actions/order identical, phase229/356 guarded. Counter drr448alias1091 census part2p10 78/78. Every pass kept.
+
+- Phase1092 local: color MSAA bytes alias removal, keep passes, NO IPA. Color loop re-aliased ac4_metal_attachmsaa925_bytes(ab913, tsc450) into abs925 per attachment/pass; alias removed exact, pure byte expression direct at store/attach verdicts (ab913/tsc450 unchanged), attach bytes/census/order identical. Counter abs925alias1092 census part2p10 80/80. Every pass kept.
