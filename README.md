@@ -3881,3 +3881,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1418 local: Census part2p65 split before 91 diagnostic logging, keep passes, NO IPA. Logging only census split: part2p65 80 split into part2p65 40/40 + part2p66 42/42, identical counters/order plus census2p65split1418 pair in part2p66; no behaviour change, 910/911/229 guarded. Counters in census part2p65 40/40 + part2p66 42/42. Every pass kept.
 
 - Phase1419 local: Blit-gapstate diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: nowrite-gap 0/1/2 plus cap-gap 0/1/2 splits since last nowrite/cap event, naming stale-swap presents by event clustering; no behaviour change, 910/911/229 guarded. Counters in census part2p66 54/54. Every pass kept.
+
+- Phase1420 local: Faulthold-gapstate diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: nowrite-gap 0/1/2 plus cap-gap 0/1/2 splits since last nowrite/cap event, naming stale-swap presents by event clustering; no behaviour change, 910/911/229 guarded. Counters in census part2p66 66/66. Every pass kept.
