@@ -4894,8 +4894,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         }
     }
     if (!any) return nil;
-    bool hasds943 = has_ds; /*943 once*/
-    if (ac4_metal_hasds943_known(hasds943?1:0)) st504.hasds943_nocopy++; else st504.hasds943_miss++;
+    /*1019 hasds943 alias removed, has_ds direct*/
+    if (ac4_metal_hasdsalias1019_known(1)) st504.hasdsalias1019_nocopy++; else st504.hasdsalias1019_miss++;
+    if (ac4_metal_hasds943_known(has_ds?1:0)) st504.hasds943_nocopy++; else st504.hasds943_miss++;
     bool hascolor939 = ncolor != 0; /*939 once*/
     if (ac4_metal_hascolor939_known(hascolor939?1:0)) st504.hascolor939_nocopy++; else st504.hascolor939_miss++;
     bool nocolor955 = !hascolor939; /*955 once*/
@@ -4910,9 +4911,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (passmrt947) st504.mrt_passes++; /*947*/
     if (nocolor955) st504.ds_only_passes++; /*939 955*/
     /* Round13 pass census (counters only). */
-    bool colords950 = hascolor939 && hasds943; /*950 once*/
+    bool colords950 = hascolor939 && has_ds; /*950 once*/
     if (ac4_metal_colords950_known(colords950?1:0)) st504.colords950_nocopy++; else st504.colords950_miss++;
-    bool colnods959 = hascolor939 && !hasds943; /*939 943 959 once*/
+    bool colnods959 = hascolor939 && !has_ds; /*939 943 959 once*/
     if (ac4_metal_colnods959_known(colnods959?1:0)) st504.colnods959_nocopy++; else st504.colnods959_miss++;
     if (colords950) st504.pass_color_ds++; /*950*/
     else if (colnods959) st504.pass_color_nods++; /*959*/
@@ -4930,14 +4931,14 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     default: st504.rt_gt2048++; break;
     }
     g561.pass_ncolor = ncolor; g561.pass_w = paw944; /*944*/
-    g561.pass_h = pah944; /*944*/ g561.pass_has_ds = hasds943; /*943*/
+    g561.pass_h = pah944; /*944*/ g561.pass_has_ds = has_ds; /*943 1019*/
     { if (ac4_metal_passload968_known(pload975?1:0)) st504.passload968_nocopy++; else st504.passload968_miss++; /*968 975*/
       g561.pass_any_load = pload975; g561.pass_any_clear = pclear975; }
     g561.pass_load_bytes = load_bytes;
     g561.pass_indices = 0; g561.pass_max_verts = 0; g561.pass_max_inst = 0;
     g561.pass_first_seen = false; g561.pass_first_verts = 0;
     g561.pass_first_vp_full = false; g561.pass_first_sc_full = false;
-    bool dsonly949 = nocolor955 && hasds943; /*949 955 once*/
+    bool dsonly949 = nocolor955 && has_ds; /*949 955 once*/
     if (ac4_metal_dsonly949_known(dsonly949?1:0)) st504.dsonly949_nocopy++; else st504.dsonly949_miss++;
     bool passatlas956 = dsonly949 && /*949 956 once*/
         ac4_metal_is_ds_atlas(paw944, pah944); /*944*/

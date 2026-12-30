@@ -4425,3 +4425,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1017 local: depth dc bytes alias removal, keep passes, NO IPA. Depth DontCare re-aliased db914*2 into sb951 per depth-dc pass; alias removed exact (nonzero verdict via db914 identical), depth_dc/attach byte counters and DontCare verdicts/order identical, phase229/356 guarded. Every pass kept.
 
 - Phase1018 local: depth tex verdict alias removal, keep passes, NO IPA. Depth tex verdict re-aliased t!=nil into hast999 then dt1003 per depth pass; single dt1003 verdict exact (cleared exactly where t=nil), descriptor/attachments/clear order identical, phase229/356 guarded. Every pass kept.
+
+- Phase1019 local: pass has-ds alias removal, keep passes, NO IPA. Pass census re-aliased has_ds into hasds943 per pass; alias removed exact, pass census/snapshot/atlas verdicts and order identical. Every pass kept.
