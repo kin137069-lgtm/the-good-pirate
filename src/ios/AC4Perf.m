@@ -16378,7 +16378,7 @@ AC4Log(@"AC4CENSUS92 part=2p346/9 notexbothsum762625pdpdpdPd=%llu/%llu census2p3
                (unsigned long long)st.census2p345split2630_miss,
                (unsigned long long)st.tornbothsum772631ps_a,
                (unsigned long long)st.tornbothsum772631ps_b);
-AC4Log(@"AC4CENSUS92 part=2p347/9 tornbothsum772631cscscsCs=%llu/%llu tornbothsum772631lslslsLs=%llu/%llu tornbothsum772631dcsdcsdcsDcs=%llu/%llu tornbothsum772631capcapcapCap=%llu/%llu tornbothsum772631pdpdpdPd=%llu/%llu nwholdbothsum772632pspspsPs=%llu/%llu nwholdbothsum772632cscscsCs=%llu/%llu nwholdbothsum772632lslslsLs=%llu/%llu nwholdbothsum772632dcsdcsdcsDcs=%llu/%llu nwholdbothsum772632capcapcapCap=%llu/%llu nwholdbothsum772632pdpdpdPd=%llu/%llu noencbothsum772633pspspsPs=%llu/%llu noencbothsum772633cscscsCs=%llu/%llu noencbothsum772633lslslsLs=%llu/%llu noencbothsum772633dcsdcsdcsDcs=%llu/%llu noencbothsum772633capcapcapCap=%llu/%llu noencbothsum772633pdpdpdPd=%llu/%llu retrybothsum772634pspspsPs=%llu/%llu retrybothsum772634cscscsCs=%llu/%llu retrybothsum772634lslslsLs=%llu/%llu retrybothsum772634dcsdcsdcsDcs=%llu/%llu retrybothsum772634capcapcapCap=%llu/%llu retrybothsum772634pdpdpdPd=%llu/%llu census2p346split2635nc%llu/%llu nodrawbothsum772636pspspsPs=%llu/%llu nodrawbothsum772636cscscsCs=%llu/%llu nodrawbothsum772636lslslsLs=%llu/%llu nodrawbothsum772636dcsdcsdcsDcs=%llu/%llu nodrawbothsum772636capcapcapCap=%llu/%llu nodrawbothsum772636pdpdpdPd=%llu/%llu fmtbothsum772637pspspsPs=%llu/%llu fmtbothsum772637cscscsCs=%llu/%llu fmtbothsum772637lslslsLs=%llu/%llu fmtbothsum772637dcsdcsdcsDcs=%llu/%llu fmtbothsum772637capcapcapCap=%llu/%llu fmtbothsum772637pdpdpdPd=%llu/%llu notexbothsum772638pspspsPs=%llu/%llu notexbothsum772638cscscsCs=%llu/%llu notexbothsum772638lslslsLs=%llu/%llu notexbothsum772638dcsdcsdcsDcs=%llu/%llu notexbothsum772638capcapcapCap=%llu/%llu notexbothsum772638pdpdpdPd=%llu/%llu",
+AC4Log(@"AC4CENSUS92 part=2p347/9 tornbothsum772631cscscsCs=%llu/%llu tornbothsum772631lslslsLs=%llu/%llu tornbothsum772631dcsdcsdcsDcs=%llu/%llu tornbothsum772631capcapcapCap=%llu/%llu tornbothsum772631pdpdpdPd=%llu/%llu nwholdbothsum772632pspspsPs=%llu/%llu nwholdbothsum772632cscscsCs=%llu/%llu nwholdbothsum772632lslslsLs=%llu/%llu nwholdbothsum772632dcsdcsdcsDcs=%llu/%llu nwholdbothsum772632capcapcapCap=%llu/%llu nwholdbothsum772632pdpdpdPd=%llu/%llu noencbothsum772633pspspsPs=%llu/%llu noencbothsum772633cscscsCs=%llu/%llu noencbothsum772633lslslsLs=%llu/%llu noencbothsum772633dcsdcsdcsDcs=%llu/%llu noencbothsum772633capcapcapCap=%llu/%llu noencbothsum772633pdpdpdPd=%llu/%llu retrybothsum772634pspspsPs=%llu/%llu retrybothsum772634cscscsCs=%llu/%llu retrybothsum772634lslslsLs=%llu/%llu retrybothsum772634dcsdcsdcsDcs=%llu/%llu",
                (unsigned long long)st.tornbothsum772631cs_a,
                (unsigned long long)st.tornbothsum772631cs_b,
                (unsigned long long)st.tornbothsum772631ls_a,
@@ -16420,7 +16420,8 @@ AC4Log(@"AC4CENSUS92 part=2p347/9 tornbothsum772631cscscsCs=%llu/%llu tornbothsu
                (unsigned long long)st.retrybothsum772634ls_a,
                (unsigned long long)st.retrybothsum772634ls_b,
                (unsigned long long)st.retrybothsum772634dcs_a,
-               (unsigned long long)st.retrybothsum772634dcs_b,
+               (unsigned long long)st.retrybothsum772634dcs_b);
+AC4Log(@"AC4CENSUS92 part=2p348/9 retrybothsum772634capcapcapCap=%llu/%llu retrybothsum772634pdpdpdPd=%llu/%llu census2p346split2635nc%llu/%llu nodrawbothsum772636pspspsPs=%llu/%llu nodrawbothsum772636cscscsCs=%llu/%llu nodrawbothsum772636lslslsLs=%llu/%llu nodrawbothsum772636dcsdcsdcsDcs=%llu/%llu nodrawbothsum772636capcapcapCap=%llu/%llu nodrawbothsum772636pdpdpdPd=%llu/%llu fmtbothsum772637pspspsPs=%llu/%llu fmtbothsum772637cscscsCs=%llu/%llu fmtbothsum772637lslslsLs=%llu/%llu fmtbothsum772637dcsdcsdcsDcs=%llu/%llu fmtbothsum772637capcapcapCap=%llu/%llu fmtbothsum772637pdpdpdPd=%llu/%llu notexbothsum772638pspspsPs=%llu/%llu notexbothsum772638cscscsCs=%llu/%llu notexbothsum772638lslslsLs=%llu/%llu notexbothsum772638dcsdcsdcsDcs=%llu/%llu notexbothsum772638capcapcapCap=%llu/%llu notexbothsum772638pdpdpdPd=%llu/%llu census2p347split2639nc%llu/%llu",
                (unsigned long long)st.retrybothsum772634cap_a,
                (unsigned long long)st.retrybothsum772634cap_b,
                (unsigned long long)st.retrybothsum772634pd_a,
@@ -16462,7 +16463,9 @@ AC4Log(@"AC4CENSUS92 part=2p347/9 tornbothsum772631cscscsCs=%llu/%llu tornbothsu
                (unsigned long long)st.notexbothsum772638cap_a,
                (unsigned long long)st.notexbothsum772638cap_b,
                (unsigned long long)st.notexbothsum772638pd_a,
-               (unsigned long long)st.notexbothsum772638pd_b);
+               (unsigned long long)st.notexbothsum772638pd_b,
+               (unsigned long long)st.census2p347split2639_nocopy,
+               (unsigned long long)st.census2p347split2639_miss);
 AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
