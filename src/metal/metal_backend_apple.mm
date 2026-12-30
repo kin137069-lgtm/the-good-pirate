@@ -4446,10 +4446,12 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     auto &psu539 = g561.pass_stencil_used;
     auto &psdc539 = g561.pass_stencil_dc;
     auto &clr539 = g561.clear_rtv;
-    if (ac4_metal_rencpasshot_local_nocopy(eff.nrtv != 0))
+    uint32_t nrtv933 = eff.nrtv; /*933 once*/
+    if (ac4_metal_nrtv933_known((int)nrtv933)) st504.nrtv933_nocopy++; else st504.nrtv933_miss++;
+    if (ac4_metal_rencpasshot_local_nocopy(nrtv933 != 0))
         st504.rencpasshot_local_nocopy++;
     else st504.rencpasshot_local_miss++;
-    if (ac4_metal_renderenc_local_nocopy(eff.nrtv != 0))
+    if (ac4_metal_renderenc_local_nocopy(nrtv933 != 0))
         st504.renderenc_local_nocopy++;
     else st504.renderenc_local_miss++;
     /* 0.95: deferred in-pass clear must restart so LoadClear
@@ -4479,11 +4481,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     auto *sa456 = pd.stencilAttachment;
     bool any = false; NSUInteger aw=0,ah=0,asc=0;
     uint64_t dc_sig = 1469598103934665603ull; /* 0.99 */
-    for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
+    for (uint32_t i = 0; i < nrtv933 && i < 8; i++) { /*933*/
         dc_sig ^= (uint64_t)(uintptr_t)eff.tex[i]; /* phase364 */
         dc_sig *= 1099511628211ull; }
     dc_sig ^= (uint64_t)(uintptr_t)eff.ds_tex
-              + eff.nrtv;
+              + nrtv933; /*933*/
     /* Phase229: first-draw identity in sig (see header). PS
      * via handle-checked cache, state handles + vp/sc rects;
      * a clear-only pass gets whatever state is current, which
@@ -4548,8 +4550,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     uint32_t ncolor = 0; bool any_load = false; /* round4 */
     bool any_clear = false, has_ds = false; /* round13 */
     uint64_t load_bytes = 0;
-    for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
-        id<MTLTexture> t = eff.tex[i]; if (!t) continue; /* phase364 */
+    for (uint32_t i = 0; i < nrtv933 && i < 8; i++) { /*933*/
+        id<MTLTexture> t = eff.tex[i]; if (!t) continue; /* phase364 */ /* phase364 */
         uint32_t fmt450 = (uint32_t)t.pixelFormat; /* 450 */
         NSUInteger tw450 = t.width, th450 = t.height,
                    tsc450 = t.sampleCount;
@@ -4829,7 +4831,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     g561.pass_draws = 0; /* phase93 */
     g561.pass_sig = dc_sig; g561.pass_dc_applied = dc_apply; /* 0.99 */
     st504.pass_pixels += (uint64_t)aw * ah; /* 0.99 */
-    g561.pass_nrtv = eff.nrtv; g561.pass_dsv = eff.dsv;
+    g561.pass_nrtv = nrtv933; /*933*/ g561.pass_dsv = eff.dsv;
     for (int i = 0; i < 8; i++) { g561.pass_rtv[i] = eff.rtv[i];
         /* 0.97: snapshot eff-resolved tex, not attached[] (nil
          * for skipped attachments made identical eff sets never

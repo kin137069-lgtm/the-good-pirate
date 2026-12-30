@@ -6017,5 +6017,10 @@ int main(void){
  assert(ac4_metal_singlesample932_known(1)==1);
  assert(ac4_metal_singlesample932_known(2)==0);
  assert(ac4_metal_singlesample932_known(-1)==0);
+ /* phase933 */
+ assert(ac4_metal_nrtv933_known(0)==1);
+ assert(ac4_metal_nrtv933_known(8)==1);
+ assert(ac4_metal_nrtv933_known(9)==0);
+ assert(ac4_metal_nrtv933_known(-1)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

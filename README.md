@@ -2833,3 +2833,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 932 local (2026-12-30) - depth single-sample verdict once, NO IPA
 - Attachment sink: tsc450==1 evaluated at stencil-DontCare, depth-DontCare and depth store-DontCare eligibility per depth pass; computed once (single932) and reused exact, identical DontCare verdicts/actions, phase229/356 guarded, swap910/911 untouched, every pass kept. Counter singlesample932 census part2p3 69/69. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 933 local (2026-12-30) - effective RTV count once, NO IPA
+- Attachment sink: eff.nrtv read at both pass counters, dc-sig loop bound and mix, color attach loop bound and pass snapshot per pass (~111 passes/worst CB); read once (nrtv933) and reused exact, identical dc sig/attachments/snapshot, swap910/911 untouched, every pass kept. Counter nrtv933 census part2p3 71/71. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
