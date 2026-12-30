@@ -4812,6 +4812,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         }
     }
     if (!any) return nil;
+    bool hasds943 = has_ds; /*943 once*/
+    if (ac4_metal_hasds943_known(hasds943?1:0)) st504.hasds943_nocopy++; else st504.hasds943_miss++;
     bool hascolor939 = ncolor != 0; /*939 once*/
     if (ac4_metal_hascolor939_known(hascolor939?1:0)) st504.hascolor939_nocopy++; else st504.hascolor939_miss++;
     @try { renc539 = [cb renderCommandEncoderWithDescriptor:pd]; } @catch(NSException*e){ fprintf(stderr,"[metal] render encoder exception %s\n",e.reason?e.reason.UTF8String:"?"); return nil; }
@@ -4820,7 +4822,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ncolor > 1) st504.mrt_passes++;
     if (!hascolor939) st504.ds_only_passes++; /*939*/
     /* Round13 pass census (counters only). */
-    if (hascolor939 && has_ds) st504.pass_color_ds++; /*939*/
+    if (hascolor939 && hasds943) st504.pass_color_ds++; /*939 943*/
     else if (hascolor939) st504.pass_color_nods++; /*939*/
     if (fallback938) st504.pass_fallback++; /*938*/
     if (asc > 1) st504.pass_msaa++;
@@ -4832,15 +4834,15 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     default: st504.rt_gt2048++; break;
     }
     g561.pass_ncolor = ncolor; g561.pass_w = (uint32_t)aw;
-    g561.pass_h = (uint32_t)ah; g561.pass_has_ds = has_ds;
+    g561.pass_h = (uint32_t)ah; g561.pass_has_ds = hasds943; /*943*/
     g561.pass_any_load = any_load; g561.pass_any_clear = any_clear;
     g561.pass_load_bytes = load_bytes;
     g561.pass_indices = 0; g561.pass_max_verts = 0; g561.pass_max_inst = 0;
     g561.pass_first_seen = false; g561.pass_first_verts = 0;
     g561.pass_first_vp_full = false; g561.pass_first_sc_full = false;
-    g561.pass_ds_atlas = !hascolor939 && has_ds && /*939*/
+    g561.pass_ds_atlas = !hascolor939 && hasds943 && /*939 943*/
         ac4_metal_is_ds_atlas((uint32_t)aw, (uint32_t)ah);
-    if (!hascolor939 && has_ds) { /*939*/
+    if (!hascolor939 && hasds943) { /*939 943*/
         if (g561.pass_ds_atlas) st504.ds_only_atlas++;
         else st504.ds_only_small++;
     }
