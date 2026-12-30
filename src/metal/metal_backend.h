@@ -3899,6 +3899,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t notexskip1235cbi_a, notexskip1235cbi_b;
                                                               /* notexskip1235poison_a */
                                                               uint64_t notexskip1235poison_a, notexskip1235poison_b;
+                                                              /* census2p23split1236_nocopy */
+                                                              uint64_t census2p23split1236_nocopy, census2p23split1236_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11998,6 +12000,8 @@ static inline int ac4_metal_seq1209_class(int nw,int prev_nw){ if(!nw) return 0;
 static inline int ac4_metal_noencskip1234_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexskip1235: Notex-skip composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexskip1235_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* census2p23split1236 */
+static inline int ac4_metal_census2p23split1236_known(int v){ return v==0||v==1; }
 /* nodrawskip1233: Nodrawable-skip composition class, logging only */
 static inline int ac4_metal_nodrawskip1233_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p22split1232 */
