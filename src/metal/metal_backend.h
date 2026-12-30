@@ -4035,6 +4035,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nwholdframe1248pd_a, nwholdframe1248pd_b;
                                                               /* census2p26split1249_nocopy */
                                                               uint64_t census2p26split1249_nocopy, census2p26split1249_miss;
+                                                              /* noencframe1250taint_a */
+                                                              uint64_t noencframe1250taint_a, noencframe1250taint_b;
+                                                              /* noencframe1250fcs_a */
+                                                              uint64_t noencframe1250fcs_a, noencframe1250fcs_b;
+                                                              /* noencframe1250pass_a */
+                                                              uint64_t noencframe1250pass_a, noencframe1250pass_b;
+                                                              /* noencframe1250clear_a */
+                                                              uint64_t noencframe1250clear_a, noencframe1250clear_b;
+                                                              /* noencframe1250holds_a */
+                                                              uint64_t noencframe1250holds_a, noencframe1250holds_b;
+                                                              /* noencframe1250pd_a */
+                                                              uint64_t noencframe1250pd_a, noencframe1250pd_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12138,6 +12150,8 @@ static inline int ac4_metal_tornframe1247_class(int ev,int skip,int hold){ if(!e
 static inline int ac4_metal_nwholdframe1248_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p26split1249 */
 static inline int ac4_metal_census2p26split1249_known(int v){ return v==0||v==1; }
+/* noencframe1250_class: Noenc-frame composition diagnostic logging class, logging only */
+static inline int ac4_metal_noencframe1250_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p25split1245 */
 static inline int ac4_metal_census2p25split1245_known(int v){ return v==0||v==1; }
 /* faultholdframe1244_class: Faulthold-frame composition diagnostic logging class, logging only */
