@@ -4235,6 +4235,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t retrypass1269c1_a, retrypass1269c1_b;
                                                               /* retrypass1269cgt_a */
                                                               uint64_t retrypass1269cgt_a, retrypass1269cgt_b;
+                                                              /* nodrawpass1270p0_a */
+                                                              uint64_t nodrawpass1270p0_a, nodrawpass1270p0_b;
+                                                              /* nodrawpass1270p1_a */
+                                                              uint64_t nodrawpass1270p1_a, nodrawpass1270p1_b;
+                                                              /* nodrawpass1270pgt_a */
+                                                              uint64_t nodrawpass1270pgt_a, nodrawpass1270pgt_b;
+                                                              /* nodrawpass1270c0_a */
+                                                              uint64_t nodrawpass1270c0_a, nodrawpass1270c0_b;
+                                                              /* nodrawpass1270c1_a */
+                                                              uint64_t nodrawpass1270c1_a, nodrawpass1270c1_b;
+                                                              /* nodrawpass1270cgt_a */
+                                                              uint64_t nodrawpass1270cgt_a, nodrawpass1270cgt_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12374,6 +12386,8 @@ static inline int ac4_metal_nwholdpass1267_class(int ev,int skip,int hold){ if(!
 static inline int ac4_metal_noencpass1268_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* retrypass1269: Retry-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_retrypass1269_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* nodrawpass1270: Nodrawable-passbucket composition diagnostic logging class, logging only */
+static inline int ac4_metal_nodrawpass1270_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p29split1262 */
 static inline int ac4_metal_census2p29split1262_known(int v){ return v==0||v==1; }
 /* census2p27split1254 */

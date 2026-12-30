@@ -3581,3 +3581,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1268 local: Noenc-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside noenc presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p31 64/64. Every pass kept.
 
 - Phase1269 local: Retry-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside retry presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p31 76/76. Every pass kept.
+
+- Phase1270 local: Nodrawable-passbucket composition diagnostic logging, keep passes, NO IPA. Logging only inside nodrawable presents: swap-pass buckets 0/1/>1 and clear-pass buckets 0/1/>1; no behaviour change, 910/911/229 guarded. Counters in census part2p31 88/88. Every pass kept.
