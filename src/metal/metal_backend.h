@@ -6815,6 +6815,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t blitbothone1535cap_a, blitbothone1535cap_b;
                                                               /* blitbothone1535pd_a */
                                                               uint64_t blitbothone1535pd_a, blitbothone1535pd_b;
+                                                              /* fholdbothone1536bpeq1_a */
+                                                              uint64_t fholdbothone1536bpeq1_a, fholdbothone1536bpeq1_b;
+                                                              /* fholdbothone1536bceq1_a */
+                                                              uint64_t fholdbothone1536bceq1_a, fholdbothone1536bceq1_b;
+                                                              /* fholdbothone1536bleq1_a */
+                                                              uint64_t fholdbothone1536bleq1_a, fholdbothone1536bleq1_b;
+                                                              /* fholdbothone1536bdceq1_a */
+                                                              uint64_t fholdbothone1536bdceq1_a, fholdbothone1536bdceq1_b;
+                                                              /* fholdbothone1536cap_a */
+                                                              uint64_t fholdbothone1536cap_a, fholdbothone1536cap_b;
+                                                              /* fholdbothone1536pd_a */
+                                                              uint64_t fholdbothone1536pd_a, fholdbothone1536pd_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -15532,6 +15544,8 @@ static inline int ac4_metal_census2p92split1533_class(int ev,int skip,int hold){
 static inline int ac4_metal_nonblitbothzero1534_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blitbothone1535: Blit-bothone diagnostic logging class, logging only */
 static inline int ac4_metal_blitbothone1535_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* fholdbothone1536: Faulthold-bothone diagnostic logging class, logging only */
+static inline int ac4_metal_fholdbothone1536_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */
