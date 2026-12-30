@@ -3156,3 +3156,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1054 local: depth-clear-empty alias removal, keep passes, NO IPA. Pass-begin block re-aliased cld539.empty() into cld_empty992 per pass; alias removed exact, cld539.empty() direct (color loop never touches clear_dsv), clear keys/actions/order identical. Counter cldemptyalias1054 census part2p9 48/48. Every pass kept.
 
 - Phase1055 local: load-action alias removal, keep passes, NO IPA. Color loop re-aliased attached_la[i] into la993 per slot/pass; alias removed exact, attached_la[i] direct (unchanged after load-action set), swap415/swap910 counts/store verdicts/order identical. Counter laalias1055 census part2p9 50/50. Every pass kept.
+
+- Phase1056 local: PS-res alias removal, keep passes, NO IPA. Dc-sig block re-aliased c.shader_res_h/c.shader_res into psrh984/psr984 per pass; aliases removed exact, c.shader_res_h/c.shader_res direct (c unchanged in dc-sig block), dc sig/DontCare verdicts/order identical, phase229 guarded. Counter psresalias1056 census part2p9 52/52. Every pass kept.

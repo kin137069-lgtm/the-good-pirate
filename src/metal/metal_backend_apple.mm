@@ -4514,12 +4514,13 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
       /*1050 psh973 alias removed, c.shader[AC4_STAGE_PS] direct*/
       if (ac4_metal_pshalias1050_known(1)) st504.pshalias1050_nocopy++; else st504.pshalias1050_miss++;
       if (ac4_metal_psslot973_known(c.shader[AC4_STAGE_PS]!=0?1:0)) st504.psslot973_nocopy++; else st504.psslot973_miss++;
-      auto *psrh984 = c.shader_res_h; auto *psr984 = c.shader_res; /*984 bases once*/
-      if (ac4_metal_psres984_known(psrh984!=nullptr?1:0)) st504.psres984_nocopy++; else st504.psres984_miss++;
+      /*1056 psrh984/psr984 aliases removed, c.shader_res_h/c.shader_res direct*/
+      if (ac4_metal_psresalias1056_known(1)) st504.psresalias1056_nocopy++; else st504.psresalias1056_miss++;
+      if (ac4_metal_psres984_known(c.shader_res_h!=nullptr?1:0)) st504.psres984_nocopy++; else st504.psres984_miss++;
       if (ac4_metal_dc_sig_res_cached(
-              psrh984[AC4_STAGE_PS], c.shader[AC4_STAGE_PS])) { /*973 984 1050*/
+              c.shader_res_h[AC4_STAGE_PS], c.shader[AC4_STAGE_PS])) { /*973 984 1050*/
           st504.dc_sig_res_nocopy++;
-          psh229 = psr984[AC4_STAGE_PS].get(); /*984*/
+          psh229 = c.shader_res[AC4_STAGE_PS].get(); /*984 1056*/
       } else {
           st504.dc_sig_res_miss++;
           psh229 = find_res_raw(c.shader[AC4_STAGE_PS]); /*973 1050*/
