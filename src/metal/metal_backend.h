@@ -4349,6 +4349,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t noencprev1281pnw_a, noencprev1281pnw_b;
                                                               /* noencprev1281pcap_a */
                                                               uint64_t noencprev1281pcap_a, noencprev1281pcap_b;
+                                                              /* retryprev1282pb_a */
+                                                              uint64_t retryprev1282pb_a, retryprev1282pb_b;
+                                                              /* retryprev1282pt_a */
+                                                              uint64_t retryprev1282pt_a, retryprev1282pt_b;
+                                                              /* retryprev1282ph_a */
+                                                              uint64_t retryprev1282ph_a, retryprev1282ph_b;
+                                                              /* retryprev1282po_a */
+                                                              uint64_t retryprev1282po_a, retryprev1282po_b;
+                                                              /* retryprev1282pnw_a */
+                                                              uint64_t retryprev1282pnw_a, retryprev1282pnw_b;
+                                                              /* retryprev1282pcap_a */
+                                                              uint64_t retryprev1282pcap_a, retryprev1282pcap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12506,6 +12518,8 @@ static inline int ac4_metal_nwholdprev1279_class(int ev,int skip,int hold){ if(!
 static inline int ac4_metal_census2p33split1280_known(int v){ return v==0||v==1; }
 /* noencprev1281: Noenc-prevoutcome composition diagnostic logging class, logging only */
 static inline int ac4_metal_noencprev1281_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* retryprev1282: Retry-prevoutcome composition diagnostic logging class, logging only */
+static inline int ac4_metal_retryprev1282_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */

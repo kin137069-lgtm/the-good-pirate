@@ -4949,3 +4949,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1280 local: Census part2p33 split before 91 diagnostic logging, keep passes, NO IPA. Census part2p33 split before 91: 90 split into part2p33 44/44 + part2p34 48/48, identical counters/order plus census2p33split1280 pair in part2p34, logging only; no behaviour change, 910/911/229 guarded. Counters in census part2p34 48/48. Every pass kept.
 
 - Phase1281 local: Noenc-prevoutcome composition diagnostic logging, keep passes, NO IPA. Logging only inside noenc presents: previous-outcome blit/torn/hold/other/nowrite/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p34 60/60. Every pass kept.
+
+- Phase1282 local: Retry-prevoutcome composition diagnostic logging, keep passes, NO IPA. Logging only inside retry presents: previous-outcome blit/torn/hold/other/nowrite/cap splits; no behaviour change, 910/911/229 guarded. Counters in census part2p34 72/72. Every pass kept.
