@@ -4846,13 +4846,14 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             bool depth_load922 = false; /*922 known*/
             bool depthdc997 = false; /*997 mirror*/
             if (ac4_metal_depthdc997_known(0)) st504.depthdc997_nocopy++; else st504.depthdc997_miss++;
-            bool depthflag952 = (cflags931 & 1) != 0; /*952 once*/
-            if (ac4_metal_depthflag952_known(depthflag952?1:0)) st504.depthflag952_nocopy++; else st504.depthflag952_miss++;
-            /*1035 depthclear958 alias removed, hasclr936&&depthflag952 direct*/
+            /*1067 ((cflags931 & 1) != 0) alias removed, (cflags931&1)!=0 direct*/
+            if (ac4_metal_depthflagalias1067_known(1)) st504.depthflagalias1067_nocopy++; else st504.depthflagalias1067_miss++;
+            if (ac4_metal_depthflag952_known(((cflags931 & 1) != 0)?1:0)) st504.depthflag952_nocopy++; else st504.depthflag952_miss++;
+            /*1035 depthclear958 alias removed, hasclr936&&((cflags931 & 1) != 0) direct*/
             if (ac4_metal_depthclearalias1035_known(1)) st504.depthclearalias1035_nocopy++; else st504.depthclearalias1035_miss++;
-            if (ac4_metal_depthclear958_known((hasclr936 && depthflag952)?1:0)) st504.depthclear958_nocopy++; else st504.depthclear958_miss++;
-            if (hasclr936 && depthflag952) g561.pass_depth_used = true;
-            if (!(hasclr936 && depthflag952) && (tsc450 == 1) && /*932 958 1035*/
+            if (ac4_metal_depthclear958_known((hasclr936 && ((cflags931 & 1) != 0))?1:0)) st504.depthclear958_nocopy++; else st504.depthclear958_miss++;
+            if (hasclr936 && ((cflags931 & 1) != 0)) g561.pass_depth_used = true;
+            if (!(hasclr936 && ((cflags931 & 1) != 0)) && (tsc450 == 1) && /*932 958 1035*/
                 dc_depth448) { /* phase448 */
                 pddc539 = depthdc997 = true; /*997*/
                 if (ac4_metal_dbsalias1006_known(1)) st504.dbsalias1006_nocopy++; else st504.dbsalias1006_miss++; /*1006 sb alias removed*/
@@ -4873,7 +4874,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                  * depth-only clear must not clear stencil. */
                 /*1012 cflags dead alias removed, cflags931/flags direct*/
                 if (ac4_metal_cflagsalias1012_known(1)) st504.cflagsalias1012_nocopy++; else st504.cflagsalias1012_miss++;
-                if (depthflag952) { /*952 known*/
+                if (((cflags931 & 1) != 0)) { /*952 known*/
                     any_clear = true; /* round13 */
                     da456.loadAction = MTLLoadActionClear;
                     { /*1013 dclr967 alias removed, dcl983[0] direct*/
