@@ -6568,6 +6568,10 @@ int main(void){
  assert(ac4_metal_passatlasalias1063_known(1)==1);
  assert(ac4_metal_passatlasalias1063_known(2)==0);
  assert(ac4_metal_passatlasalias1063_known(-1)==0);
+ assert(ac4_metal_singlealias1064_known(0)==1);
+ assert(ac4_metal_singlealias1064_known(1)==1);
+ assert(ac4_metal_singlealias1064_known(2)==0);
+ assert(ac4_metal_singlealias1064_known(-1)==0);
  assert(ac4_metal_cattalias1048_known(0)==1);
  assert(ac4_metal_cattalias1048_known(1)==1);
  assert(ac4_metal_cattalias1048_known(2)==0);

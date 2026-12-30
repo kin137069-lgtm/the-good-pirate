@@ -3172,3 +3172,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1062 local: pass-size alias removal, keep passes, NO IPA. Pass census re-aliased (uint32_t)aw/ah into paw944/pah944 per pass; aliases removed exact, casts direct (aw/ah unchanged after attach loops), size bucket/snapshot/atlas/pixels/order identical. Counter passwhalias1062 census part2p9 64/64. Every pass kept.
 
 - Phase1063 local: pass-atlas alias removal, keep passes, NO IPA. Pass census re-aliased ds-atlas verdict into passatlas956 per pass; alias removed exact, verdict expression direct (ncolor/has_ds/aw/ah unchanged), atlas/small census/order identical. Counter passatlasalias1063 census part2p9 66/66. Every pass kept.
+
+- Phase1064 local: single-sample alias removal, keep passes, NO IPA. Depth block re-aliased tsc450==1 into single932 per pass; alias removed exact, tsc450==1 direct (tsc450 unchanged in depth block), stencil/depth DontCare and store eligibility/order identical, phase229/356 guarded. Counter singlealias1064 census part2p9 68/68. Every pass kept.
