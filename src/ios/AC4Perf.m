@@ -389,7 +389,7 @@ static NSString *AC4BuildVer(void){
          * every cycle (AC4LOG-FORMAT-NIL, counters absent);
          * 1.20 part2c (124 args) worked, other parts ~90.
          * Split 2c/2d at clrscan (91/94), same counters. */
-        AC4Log(@"AC4CENSUS92 part=2c/9 /faultops%llu/isolate%llu/qkeys%llu/qskip%llu/stale%llu/perr%llu/csbind%llu/csph%llu/csenc%llu/cshit%llu/copybrk%llu v99=skip%llu/%llu dc%llu/%llumb/learn%llu/unlearn%llu passpix%llu quadpix%llu topps=%08llx:%llu,%08llx:%llu,%08llx:%llu,%08llx:%llu v100=storedc%llu/%llumb/learn%llu/unlearn%llu/waste%llu/%llumb stencildc%llu/%llumb/learn%llu/unlearn%llu depthdc%llu/%llumb/learn%llu/unlearn%llu bindplan%llu/%llu resrepl%llu vbres%llu efftex%llu samp%llu/%llu srv%llu/%llu csuav%llu/%llu rt%llu/%llu clearres%llu pipehash%llu/%llu effhash%llu/%llu guard%llu/%llu gshs%llu/%llu classmask%llu/%llu ovfbind%llu/%llu texread%llu/%llu pscensus%llu/%llu uavplan%llu/%llu vbplan%llu/%llu cbplan%llu/%llu fxplan%llu/%llu psoplan%llu/%llu guardplan%llu/%llu setres%llu/%llu effplan%llu/%llu csplan%llu/%llu cstail%llu/%llu ",
+        AC4Log(@"AC4CENSUS92 part=2c/9 /faultops%llu/isolate%llu/qkeys%llu/qskip%llu/stale%llu/perr%llu/csbind%llu/csph%llu/csenc%llu/cshit%llu/copybrk%llu v99=skip%llu/%llu dc%llu/%llu mb/learn%llu/unlearn%llu passpix%llu quadpix%llu topps=%08llx:%llu,%08llx:%llu,%08llx:%llu,%08llx:%llu v100=storedc%llu/%llu mb/learn%llu/unlearn%llu/waste%llu/%llu mb stencildc%llu/%llu mb/learn%llu/unlearn%llu depthdc%llu/%llu mb/learn%llu/unlearn%llu bindplan%llu/%llu resrepl%llu vbres%llu efftex%llu samp%llu/%llu srv%llu/%llu csuav%llu/%llu rt%llu/%llu clearres%llu pipehash%llu/%llu effhash%llu/%llu guard%llu/%llu gshs%llu/%llu classmask%llu/%llu ovfbind%llu/%llu texread%llu/%llu pscensus%llu/%llu uavplan%llu/%llu vbplan%llu/%llu cbplan%llu/%llu fxplan%llu/%llu psoplan%llu/%llu guardplan%llu/%llu setres%llu/%llu effplan%llu/%llu csplan%llu/%llu cstail%llu/%llu ",
                (unsigned long long)st.fault_cb_ops,
                (unsigned long long)st.fault_isolate_level,
                (unsigned long long)st.quarantine_keys,
@@ -558,7 +558,7 @@ static NSString *AC4BuildVer(void){
                (unsigned long long)st.clear_key_miss,
                (unsigned long long)st.sub_mip_nocopy,
                (unsigned long long)st.sub_mip_miss);
-        AC4Log(@"AC4CENSUS92 part=2d2/9 ctxrawnc%llu/%llu setfillnc%llu/%llu lazyfillnc%llu/%llu vbibfillnc%llu/%llu omuavnc%llu/%llu clromnc%llu/%llu sc19nc%llu/%llu omuavbindnc%llu/%llu cgennc%llu/%llu copyresnc%llu/%llu genmipnc%llu/%llu sampresnc%llu/%llu bpgen%llu/%llu reckey%llu/%llu pres391%llu/%llu/%llu src%llu/%llu/%llu/%llux%llu ibfront%llu/%llu phhit%llu faultdist%llu/top%llu/%016llx v101=ringbind%llu/segnew%llu noovren%llu/%llumb noovbacklag%llu v103=toppsidx%08llx:%lluk,%08llx:%lluk,%08llx:%lluk,%08llx:%lluk v104=ibhit%llu/ibmiss%llu/ibsaved%llu/skiptrig%llu/skipmap%llu v105=qtop%llu/qadd%llu/opwrap%llu v107=padbuf%llu/padsavedkb%llu v108=hold%llu/rel%llu v110=holdin%llu/framegpu%llu/tinycb%llu v111=clearpend%llu/skipcb%llu/reentry%llu/holdmax%llu ",
+        AC4Log(@"AC4CENSUS92 part=2d2/9 ctxrawnc%llu/%llu setfillnc%llu/%llu lazyfillnc%llu/%llu vbibfillnc%llu/%llu omuavnc%llu/%llu clromnc%llu/%llu sc19nc%llu/%llu omuavbindnc%llu/%llu cgennc%llu/%llu copyresnc%llu/%llu genmipnc%llu/%llu sampresnc%llu/%llu bpgen%llu/%llu reckey%llu/%llu pres391%llu/%llu/%llu src%llu/%llu/%llu/%llu x%llu ibfront%llu/%llu phhit%llu faultdist%llu/top%llu/%016llx v101=ringbind%llu/segnew%llu noovren%llu/%llu mb noovbacklag%llu v103=toppsidx%08llx:%lluk,%08llx:%lluk,%08llx:%lluk,%08llx:%lluk v104=ibhit%llu/ibmiss%llu/ibsaved%llu/skiptrig%llu/skipmap%llu v105=qtop%llu/qadd%llu/opwrap%llu v107=padbuf%llu/padsavedkb%llu v108=hold%llu/rel%llu v110=holdin%llu/framegpu%llu/tinycb%llu v111=clearpend%llu/skipcb%llu/reentry%llu/holdmax%llu ",
                (unsigned long long)st.ctx_raw_nocopy,
                (unsigned long long)st.ctx_raw_miss,
                (unsigned long long)st.set_fill_nocopy,
@@ -26612,7 +26612,7 @@ AC4Log(@"AC4CENSUS92 part=2p584/9 tornbothsum1563658cscscscsCs=%llu/%llu tornbot
                (unsigned long long)st.retrybothsum1563661ls_b,
                (unsigned long long)st.retrybothsum1563661dcs_a,
                (unsigned long long)st.retrybothsum1563661dcs_b);
-AC4Log(@"AC4CENSUS92 part=2p585/9 retrybothsum1563661capcapcapcapCap=%llu/%llu retrybothsum1563661pdpdpdpdPd=%llu/%llu census2p583split3662nc%llu/%llu nodrawbothsum1563663pspspspsPs=%llu/%llu nodrawbothsum1563663cscscscsCs=%llu/%llu nodrawbothsum1563663lslslslsLs=%llu/%llu nodrawbothsum1563663dcsdcsdcsdcsDcs=%llu/%llu nodrawbothsum1563663capcapcapcapCap=%llu/%llu nodrawbothsum1563663pdpdpdpdPd=%llu/%llu fmtbothsum1563664pspspspsPs=%llu/%llu fmtbothsum1563664cscscscsCs=%llu/%llu fmtbothsum1563664lslslslsLs=%llu/%llu fmtbothsum1563664dcsdcsdcsdcsDcs=%llu/%llu fmtbothsum1563664capcapcapcapCap=%llu/%llu fmtbothsum1563664pdpdpdpdPd=%llu/%llu notexbothsum1563665pspspspsPs=%llu/%llu notexbothsum1563665cscscscsCs=%llu/%llu notexbothsum1563665lslslslsLs=%llu/%llu notexbothsum1563665dcsdcsdcsdcsDcs=%llu/%llu notexbothsum1563665capcapcapcapCap=%llu/%llu notexbothsum1563665pdpdpdpdPd=%llu/%llu census2p584split3666nc%llu/%llu nonblitbothsum1563667pspspspsPs=%llu/%llu nonblitbothsum1563667cscscscsCs=%llu/%llu nonblitbothsum1563667lslslslsLs=%llu/%llu nonblitbothsum1563667dcsdcsdcsdcsDcs=%llu/%llu nonblitbothsum1563667capcapcapcapCap=%llu/%llu nonblitbothsum1563667pdpdpdpdPd=%llu/%llublitbothsum1573668pspspspsPs=%llu/%llu blitbothsum1573668cscscscsCs=%llu/%llu blitbothsum1573668lslslslsLs=%llu/%llu blitbothsum1573668dcsdcsdcsdcsDcs=%llu/%llu blitbothsum1573668capcapcapcapCap=%llu/%llu blitbothsum1573668pdpdpdpdPd=%llu/%llufholdbothsum1573669pspspspsPs=%llu/%llu fholdbothsum1573669cscscscsCs=%llu/%llu fholdbothsum1573669lslslslsLs=%llu/%llu fholdbothsum1573669dcsdcsdcsdcsDcs=%llu/%llu fholdbothsum1573669capcapcapcapCap=%llu/%llu fholdbothsum1573669pdpdpdpdPd=%llu/%llu ",
+AC4Log(@"AC4CENSUS92 part=2p585/9 retrybothsum1563661capcapcapcapCap=%llu/%llu retrybothsum1563661pdpdpdpdPd=%llu/%llu census2p583split3662nc%llu/%llu nodrawbothsum1563663pspspspsPs=%llu/%llu nodrawbothsum1563663cscscscsCs=%llu/%llu nodrawbothsum1563663lslslslsLs=%llu/%llu nodrawbothsum1563663dcsdcsdcsdcsDcs=%llu/%llu nodrawbothsum1563663capcapcapcapCap=%llu/%llu nodrawbothsum1563663pdpdpdpdPd=%llu/%llu fmtbothsum1563664pspspspsPs=%llu/%llu fmtbothsum1563664cscscscsCs=%llu/%llu fmtbothsum1563664lslslslsLs=%llu/%llu fmtbothsum1563664dcsdcsdcsdcsDcs=%llu/%llu fmtbothsum1563664capcapcapcapCap=%llu/%llu fmtbothsum1563664pdpdpdpdPd=%llu/%llu notexbothsum1563665pspspspsPs=%llu/%llu notexbothsum1563665cscscscsCs=%llu/%llu notexbothsum1563665lslslslsLs=%llu/%llu notexbothsum1563665dcsdcsdcsdcsDcs=%llu/%llu notexbothsum1563665capcapcapcapCap=%llu/%llu notexbothsum1563665pdpdpdpdPd=%llu/%llu census2p584split3666nc%llu/%llu nonblitbothsum1563667pspspspsPs=%llu/%llu nonblitbothsum1563667cscscscsCs=%llu/%llu nonblitbothsum1563667lslslslsLs=%llu/%llu nonblitbothsum1563667dcsdcsdcsdcsDcs=%llu/%llu nonblitbothsum1563667capcapcapcapCap=%llu/%llu nonblitbothsum1563667pdpdpdpdPd=%llu/%llu blitbothsum1573668pspspspsPs=%llu/%llu blitbothsum1573668cscscscsCs=%llu/%llu blitbothsum1573668lslslslsLs=%llu/%llu blitbothsum1573668dcsdcsdcsdcsDcs=%llu/%llu blitbothsum1573668capcapcapcapCap=%llu/%llu blitbothsum1573668pdpdpdpdPd=%llu/%llu fholdbothsum1573669pspspspsPs=%llu/%llu fholdbothsum1573669cscscscsCs=%llu/%llu fholdbothsum1573669lslslslsLs=%llu/%llu fholdbothsum1573669dcsdcsdcsdcsDcs=%llu/%llu fholdbothsum1573669capcapcapcapCap=%llu/%llu fholdbothsum1573669pdpdpdpdPd=%llu/%llu ",
                (unsigned long long)st.retrybothsum1563661cap_a,
                (unsigned long long)st.retrybothsum1563661cap_b,
                (unsigned long long)st.retrybothsum1563661pd_a,
@@ -26699,7 +26699,7 @@ AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut
                "conf%d clears%llu/%d clamp%llu gc%d thermal%ld "
                "fpscap%ld "
                "build=arch_mb%llu add_ok%llu ser_ms%llu ser_skip%llu "
-               "fncomp%llu/%llums build_ms%llu prebuild_ms%llu "
+               "fncomp%llu/%llu ms build_ms%llu prebuild_ms%llu "
                "recipes_exact_total%llu dupes%llu cmp_lod%llu "
                "gs_fb%llu/%08x hsds_fb%llu/%08x "
                "runtime=thr%llu prio%llu/%llu cs%llu cont%llu "
@@ -26920,8 +26920,8 @@ AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut
                "blend%llu minlod%llu/%llu/%llu "
                "unfwd%llu/%llu/%llu/%llu/%llu/%llu "
                "glow_env%llu tex%llu shadow%llu refl%llu apex%llu "
-               "cs17=fog%llu/%lluk rain%llu/%lluk ssr%llu blur%llu "
-               "dd%llu shadow%llu other%llu/%lluk grp%llu thr%lluk "
+               "cs17=fog%llu/%llu k rain%llu/%llu k ssr%llu blur%llu "
+               "dd%llu shadow%llu other%llu/%llu k grp%llu thr%lluk "
                "tg%llu/%llu/%llu/%llu zero%llu clamp%llu shrink%llu "
                "barrier%llu/%llu uavt%llu uavb%llu srvb%llu "
                "lensclamp%llu bufinfo%llu initcnt%llu "
