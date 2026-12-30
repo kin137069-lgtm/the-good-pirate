@@ -2647,3 +2647,6 @@ HARDER batch, NO IPA: ib span assign, counter ibspanassignhot census. No pass re
 
 ## Phase 871 local status (2026-12-30)
 HARDER batch, NO IPA: ctx alias assign, counter ctxaliasassignhot census. No pass removed/merged/skipped, phase229/368-870 guarded, host PASS, storage ~93.71GB/100GB, phone unproven. See build/boot/phase871_local.md.
+
+## Phase 872 local status (2026-12-30)
+HARDER batch, NO IPA: ctx store assign, counter ctxstoreassignhot census. No pass removed/merged/skipped, phase229/368-871 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase872_local.md.

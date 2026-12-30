@@ -1259,7 +1259,7 @@ Ctx *find_ctx_raw(Ac4MetalHandle h) {
     if (ac4_metal_ctx_found(it != g567.ctxs.end())) c = it->second;
     else { c = std::make_shared<Ctx>();
         if (ac4_metal_ctxinserthot_local_nocopy(1)) st490.ctxinserthot_local_nocopy++; else st490.ctxinserthot_local_miss++; /*682*/
-        g567.ctxs.insert_or_assign(h, c); } /*682 was operator[] default+assign*/
+        if (ac4_metal_ctxstoreassignhot_local_nocopy(1)) st490.ctxstoreassignhot_local_nocopy++; else st490.ctxstoreassignhot_local_miss++; if (ac4_metal_ctxstoreassignhot_maybe(1)) g567.ctxs[h] = c; else g567.ctxs.insert_or_assign(h, c); } /*682*/ /*872 identical store*/
     ctx_cache_h = h; ctx_cache_c = c; return c.get();
 }
 std::shared_ptr<Ctx> find_ctx(Ac4MetalHandle h) {
