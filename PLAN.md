@@ -4015,3 +4015,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 878 local (2026-12-30) - HARDER clear dsv assign, NO IPA
 - clear-DSV pending store used insert_or_assign per clear (operator[] assignment stores the identical depth/stencil/flags array under the identical clear key, identical clear verdicts/order) (1 site(s)) -> via header verdict. Identical verdicts/order, counter clrdsvassignhot census part2p fmt/args exact (78), part2o 76. No pass removed/merged/skipped, phase229/368-877 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase878_local.md.
+
+## Phase 879 local (2026-12-30) - HARDER pending map assign, NO IPA
+- pending-map store used insert_or_assign per map at all five map sites (operator[] assignment stores the identical PendingMap under the identical resource key, identical map verdicts/order) (5 site(s)) -> via header verdict. Identical verdicts/order, counter pendmapassignhot census part2p fmt/args exact (80), part2o 76. No pass removed/merged/skipped, phase229/368-878 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase879_local.md.
