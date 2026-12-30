@@ -2767,3 +2767,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 910 local (2026-12-30) - fault-tainted swap blit hold, NO IPA
 - Proven sink: 1.24 swap415 faultnear6, load1504/clear827/dc0/blitdc0/torndc0. Faulted CB partially writes swap; load-only composite keeps partial contents. CB error now taints swap; present holds blit (last drawable stays, every pass still encoded/committed) while tainted + committed frame has swap passes but no clear-pass rewrite, bounded 3 holds then blit+cap counter, clear-pass committed frame recovers. Counters swap910hold hold/recover/cap census part2p2 71/71.
+
+## Phase 911 local (2026-12-30) - nowrite swap blit hold, NO IPA
+- Proven sink: 1.24 swap415 nowrite13. Committed offscreen-only frame (commit_state1, swap passes0) blitted stale/unwritten swap; now hold blit (last drawable stays, screen identical, every pass kept), skip/none state0 last-good blit kept exact and counted. Counters swap911hold hold/keep census part2p2 73/73.

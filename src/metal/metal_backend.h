@@ -2998,6 +2998,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               /* phase910: fault-tainted swap hold */
                                                               uint64_t swap910_hold, swap910_recover,
                                                                        swap910_cap;
+                                                              /* phase911: nowrite swap hold */
+                                                              uint64_t swap911_hold, swap911_keep;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10527,6 +10529,16 @@ static inline int ac4_metal_swap910_recover(int tainted,
         uint64_t frame_clears,int commit_state){
     return tainted && commit_state==1 &&
            frame_clears>0; }
+/* phase911: 1.24 swap415 nowrite13 = blit with no
+ * swap-attached pass this frame. Committed
+ * offscreen-only frame (state1, passes0): swap is
+ * stale/unwritten, re-blitting it can only show
+ * stale/magenta contents; hold (screen identical,
+ * less traffic). Skip/none frame (state0) keeps the
+ * proven last-good blit exactly. */
+static inline int ac4_metal_swap911_hold(
+        uint64_t frame_passes,int commit_state){
+    return commit_state==1 && frame_passes==0; }
 /* phase726 HARDER dcclearhot: identical verdicts/order. */
 static inline int ac4_metal_dcclearhot_maybe(int set_empty){
     return set_empty == 0; }

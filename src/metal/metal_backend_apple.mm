@@ -11590,6 +11590,13 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
           st499.swap910_cap++;
       }
     }
+    if (pd547 && ac4_metal_swap911_hold(s415fp547,
+            fcs534)) { /* phase911 nowrite hold */
+        pd547 = false;
+        pres_outcome391 = "nowritehold";
+        st499.swap911_hold++;
+    } else if (pd547 && s415fp547 == 0 &&
+            fcs534 == 0) st499.swap911_keep++;
     auto layer499 = g567.layer; /* phase499 */
     if (pd547 && layer499 && swap_tex &&
         pci547.load() < 2) {
