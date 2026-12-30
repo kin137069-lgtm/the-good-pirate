@@ -4765,6 +4765,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t fmtstate1324taint_a, fmtstate1324taint_b;
                                                               /* fmtstate1324cap_a */
                                                               uint64_t fmtstate1324cap_a, fmtstate1324cap_b;
+                                                              /* notexstate1325s0_a */
+                                                              uint64_t notexstate1325s0_a, notexstate1325s0_b;
+                                                              /* notexstate1325s1_a */
+                                                              uint64_t notexstate1325s1_a, notexstate1325s1_b;
+                                                              /* notexstate1325s2_a */
+                                                              uint64_t notexstate1325s2_a, notexstate1325s2_b;
+                                                              /* notexstate1325sx_a */
+                                                              uint64_t notexstate1325sx_a, notexstate1325sx_b;
+                                                              /* notexstate1325taint_a */
+                                                              uint64_t notexstate1325taint_a, notexstate1325taint_b;
+                                                              /* notexstate1325cap_a */
+                                                              uint64_t notexstate1325cap_a, notexstate1325cap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -13008,6 +13020,8 @@ static inline int ac4_metal_nodrawstate1322_class(int ev,int skip,int hold){ if(
 static inline int ac4_metal_census2p43split1323_known(int v){ return v==0||v==1; }
 /* fmtstate1324: Fmtmismatch-commitstate composition diagnostic logging class, logging only */
 static inline int ac4_metal_fmtstate1324_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* notexstate1325: Notex-commitstate composition diagnostic logging class, logging only */
+static inline int ac4_metal_notexstate1325_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */
