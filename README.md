@@ -3775,3 +3775,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1365 local: Nonblit-qstate composition diagnostic logging, NO IPA. Logging only inside all non-blit presents, completing qstate coverage for every present outcome: present-CB inflight, inflight-full, queue-poisoned, present-CB errors, drawable skips and fmt-mismatch splits; no behaviour change, 910/911/229 guarded. Counters in census part2p53 80/80. Every pass kept.
 
 - Phase1366 local: Census part2p53 split before 91 diagnostic logging, NO IPA. Logging only: part2p53 80 split into part2p53 40/40 + part2p54 42/42, identical counters/order plus census2p53split1366 pair in part2p54; no behaviour change, 910/911/229 guarded. Counters in census part2p53 40/40 + part2p54 42/42. Every pass kept.
+
+- Phase1367 local: Blit-mixstate composition diagnostic logging, NO IPA. Logging only inside blit presents: taint, present-dirty, holds, cap, nowrite and fault-near splits, naming stale-swap blits by hold/taint state; no behaviour change, 910/911/229 guarded. Counters in census part2p54 54/54. Every pass kept.
