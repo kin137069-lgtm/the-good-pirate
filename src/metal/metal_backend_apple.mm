@@ -4667,6 +4667,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             psdc539 = false;
             uint64_t dsv_key448; /* phase448 once */
             bool dsv_res448 = false;
+            bool single932 = tsc450 == 1; /*932 once*/
+            if (ac4_metal_singlesample932_known(single932?1:0)) st504.singlesample932_nocopy++; else st504.singlesample932_miss++;
             bool dsvslot928 = c.rt_res_h[8] == eff.dsv; /*928 once*/
             if (ac4_metal_dsvslot928_known(dsvslot928?1:0)) st504.dsvslot928_nocopy++; else st504.dsvslot928_miss++;
             if (dsvslot928) {
@@ -4703,7 +4705,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 bool st_clear = cl448 != cld539.end() &&
                     (cflags931 & 2); /*931 known*/
                 if (st_clear) psu539 = true;
-                if (!st_clear && tsc450 == 1 &&
+                if (!st_clear && single932 && /*932*/
                     dc_stencil448) { /* phase448 */
                     sa456.loadAction =
                         MTLLoadActionDontCare;
@@ -4730,7 +4732,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             bool depth_clear = cl != cld539.end() &&
                 (cflags931 & 1); /*931 known*/
             if (depth_clear) g561.pass_depth_used = true;
-            if (!depth_clear && tsc450 == 1 &&
+            if (!depth_clear && single932 && /*932*/
                 dc_depth448) { /* phase448 */
                 pddc539 = true;
                 uint64_t sb = db914; /*914*/
@@ -4783,7 +4785,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
               if (ac4_metal_depthla922_known(depth_load922?1:0)) st504.depthla922_nocopy++; else st504.depthla922_miss++; /*922*/
               if (store_dc_attach(t, 1,
                       depth_load922,
-                      sb, tsc450 == 1)) {
+                      sb, single932)) { /*932*/
                   da456.storeAction =
                       MTLStoreActionDontCare;
                   st504.attach_store_bytes -=

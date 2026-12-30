@@ -2830,3 +2830,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 931 local (2026-12-30) - depth clear flags once, NO IPA
 - Attachment sink: pending depth-clear flags cl448->second[2] read three times per depth pass (stencil-clear, depth-clear, cflags); read once (cflags931, 0 when no pending clear) and reused exact, identical clear actions/verdicts, phase229/356 guarded, swap910/911 untouched, every pass kept. Counter clrflags931 census part2p3 67/67. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 932 local (2026-12-30) - depth single-sample verdict once, NO IPA
+- Attachment sink: tsc450==1 evaluated at stencil-DontCare, depth-DontCare and depth store-DontCare eligibility per depth pass; computed once (single932) and reused exact, identical DontCare verdicts/actions, phase229/356 guarded, swap910/911 untouched, every pass kept. Counter singlesample932 census part2p3 69/69. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
