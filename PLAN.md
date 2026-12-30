@@ -9584,3 +9584,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase3596 local: Retry-bothsum151 diagnostic logging, NO IPA. Logging only inside retry presents: current+previous swap passes/clears/loads/DontCare sum==151, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum151 state; no behaviour change, 910/911/229 guarded. Counters in census 2p568 90/90. Every pass kept.
 
 - Phase3597 local: Census 2p568 split before 91 diagnostic logging, NO IPA. Logging only census split 2p568 90 into 2p568 44/44 + 2p569 48/48, identical counters/order plus census2p568split3597 pair; no behaviour change, 910/911/229 guarded. Counters in census 2p568 44/44 + 2p569 48/48. Every pass kept.
+
+- Phase3598 local: Nodrawable-bothsum151 diagnostic logging, NO IPA. Logging only inside nodrawable presents: current+previous swap passes/clears/loads/DontCare sum==151, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum151 state; no behaviour change, 910/911/229 guarded. Counters in census 2p569 60/60. Every pass kept.
