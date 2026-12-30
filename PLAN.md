@@ -4256,3 +4256,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 958 local (2026-12-30) - depth clear verdict once, NO IPA
 - Attachment sink: hasclr936 && depthflag952 evaluated for depth-used then negated for depth DontCare eligibility per depth pass; computed once (depthclear958) exact, identical depth clear/DontCare actions, phase229/356 guarded, swap910/911 untouched, every pass kept. Counter depthclear958 census part2p4 74/74. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 959 local (2026-12-30) - pass color-no-ds verdict once, NO IPA
+- Attachment sink: hascolor939 re-evaluated in the else-if after colords950 per pass (~111 passes/worst CB); color-no-ds verdict computed once (colnods959 = hascolor939 && !hasds943) exact, identical pass census, swap910/911 untouched, every pass kept. Counter colnods959 census part2p4 76/76. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

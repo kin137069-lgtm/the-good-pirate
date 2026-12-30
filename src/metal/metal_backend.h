@@ -3091,6 +3091,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t stclear957_nocopy, stclear957_miss;
                                                               /* phase958: depth clear verdict once */
                                                               uint64_t depthclear958_nocopy, depthclear958_miss;
+                                                              /* phase959: pass color-no-ds verdict once */
+                                                              uint64_t colnods959_nocopy, colnods959_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10723,6 +10725,8 @@ static inline int ac4_metal_passatlas956_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_stclear957_known(int v){ return v==0||v==1; }
 /* phase958 HARDER depthclear958 */
 static inline int ac4_metal_depthclear958_known(int v){ return v==0||v==1; }
+/* phase959 HARDER colnods959 */
+static inline int ac4_metal_colnods959_known(int v){ return v==0||v==1; }
 /* phase944 HARDER passwh944 */
 static inline int ac4_metal_passwh944_known(int v){ return v==0||v==1; }
 /* phase943 HARDER hasds943 */

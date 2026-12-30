@@ -4838,8 +4838,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     /* Round13 pass census (counters only). */
     bool colords950 = hascolor939 && hasds943; /*950 once*/
     if (ac4_metal_colords950_known(colords950?1:0)) st504.colords950_nocopy++; else st504.colords950_miss++;
+    bool colnods959 = hascolor939 && !hasds943; /*939 943 959 once*/
+    if (ac4_metal_colnods959_known(colnods959?1:0)) st504.colnods959_nocopy++; else st504.colnods959_miss++;
     if (colords950) st504.pass_color_ds++; /*950*/
-    else if (hascolor939) st504.pass_color_nods++; /*939*/
+    else if (colnods959) st504.pass_color_nods++; /*959*/
     if (fallback938) st504.pass_fallback++; /*938*/
     bool passmsaa948 = asc > 1; /*948 once*/
     if (ac4_metal_passmsaa948_known(passmsaa948?1:0)) st504.passmsaa948_nocopy++; else st504.passmsaa948_miss++;
