@@ -4138,3 +4138,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 919 local (2026-12-30) - attach load-action known enum, NO IPA
 - attached_la read back att.loadAction after writing it per color attachment/pass; known enum stored direct exact, swap415/swap910 counts identical, holds untouched, every pass kept. Counter attachla919 census part2p2 89/89. Judge nocopy>0, part2p2 present, swap415 shape unchanged vs 1.24; zero/worse = undo exactly.
+
+## Phase 920 local (2026-12-30) - census part2p2 split, NO IPA
+- part2p2 89 split before 91 into part2p2 44/44 + part2p3 45/45 at rtuavhsresizehot, identical counters/order, logging only, swap910/911 carried exact. New counters part2p3, split before 91. Judge both present not FORMAT-NIL on next explicitly-asked test.
