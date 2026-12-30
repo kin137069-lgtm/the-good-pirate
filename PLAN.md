@@ -4889,3 +4889,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1250 local: Noenc-frame composition diagnostic logging, keep passes, NO IPA. Logging only inside noenc presents: taint, commit state, swap passes, clear-pass presence, holds outstanding and present-dirty before hold checks; no behaviour change, 910/911/229 guarded. Counters census part2p27 54/54. Every pass kept.
 
 - Phase1251 local: Blit-load composition diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: swap Load/DontCare actions, loads/clears equal passes, fault-near and cap expiry; no behaviour change, 910/911/229 guarded. Counters census part2p27 66/66. Every pass kept.
+
+- Phase1252 local: Faulthold-load composition diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: swap Load/DontCare actions, loads/clears equal passes, fault-near and cap expiry; no behaviour change, 910/911/229 guarded. Counters census part2p27 78/78. Every pass kept.
