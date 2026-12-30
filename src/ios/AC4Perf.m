@@ -1707,13 +1707,13 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.depthclr967_nocopy,
                (unsigned long long)st.depthclr967_miss,
                (unsigned long long)st.passload968_nocopy,
-               (unsigned long long)st.passload968_miss),
+               (unsigned long long)st.passload968_miss,
                (unsigned long long)st.efftex972_nocopy,
-               (unsigned long long)st.efftex972_miss),
+               (unsigned long long)st.efftex972_miss,
                (unsigned long long)st.psslot973_nocopy,
-               (unsigned long long)st.psslot973_miss),
+               (unsigned long long)st.psslot973_miss,
                (unsigned long long)st.dcgen974_nocopy,
-               (unsigned long long)st.dcgen974_miss),
+               (unsigned long long)st.dcgen974_miss,
                (unsigned long long)st.passany975_nocopy,
                (unsigned long long)st.passany975_miss);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "

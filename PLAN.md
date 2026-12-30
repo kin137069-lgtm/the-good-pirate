@@ -4307,3 +4307,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 975 local (2026-12-30) - pass any-load verdict once, NO IPA
 - Attachment sink: any_load read for load-action census and again for pass snapshot per pass; verdict read once (pload975/pclear975) exact, identical census/snapshot/order, swap910/911 untouched, every pass kept. Counter passany975 census part2p5 68/68. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 976 local (2026-12-30) - census part2p5 paren repair, NO IPA
+- Census audit caught part2p5 stray closing parens after passload968/efftex972/psslot973/dcgen974 args (call closed at 60 args vs 68 conversions); removed exact, identical counters/order, logging only, swap910/911 untouched, every pass kept. Census part2p5 68/68 audit exact all parts. Judge census present not FORMAT-NIL, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
