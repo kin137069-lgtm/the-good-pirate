@@ -5982,5 +5982,10 @@ int main(void){
  assert(ac4_metal_attachmsaa925_bytes(100,4)==400);
  assert(ac4_metal_attachmsaa925_bytes(0,4)==0);
  assert(ac4_metal_attachmsaa925_bytes(640*360*4,2)==640*360*4*2);
+ /* phase926 */
+ assert(ac4_metal_dattachmsaa926_bytes(100,1)==100);
+ assert(ac4_metal_dattachmsaa926_bytes(100,4)==400);
+ assert(ac4_metal_dattachmsaa926_bytes(0,4)==0);
+ assert(ac4_metal_dattachmsaa926_bytes(640*360*4,2)==640*360*4*2);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

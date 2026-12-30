@@ -2812,3 +2812,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 925 local (2026-12-30) - color attachment msaa bytes once, NO IPA
 - Attachment sink: ab913*tsc450 product recomputed twice per color attachment/pass (~111 passes/worst CB); computed once (abs925) and reused for store/load+store byte counters, identical attach counters/load/store actions, swap910/911 untouched, every pass kept. Counter attachmsaa925 census part2p3 55/55. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 926 local (2026-12-30) - depth attachment msaa bytes once, NO IPA
+- Attachment sink: db914*tsc450 product recomputed twice per depth pass (~111 passes/worst CB); computed once (dbs926) and reused, identical attach counters and DontCare verdicts (phase229/356 guarded), swap910/911 untouched, every pass kept. Counter dattachmsaa926 census part2p3 57/57. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.

@@ -3027,6 +3027,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t attachdead924_nocopy, attachdead924_miss;
                                                               /* phase925: color attachment msaa bytes once */
                                                               uint64_t attachmsaa925_nocopy, attachmsaa925_miss;
+                                                              /* phase926: depth attachment msaa bytes once */
+                                                              uint64_t dattachmsaa926_nocopy, dattachmsaa926_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10613,6 +10615,8 @@ static inline int ac4_metal_attachla919_known(int la){ return la>=0&&la<=2; }
 /* phase924 HARDER attachdead924: attached locals
  * ARC-retained per pass, only (void) at return; dead. */
 static inline int ac4_metal_attachdead924_dead(int v){ return v!=0; }
+/* phase926 HARDER dattachmsaa926 */
+static inline uint64_t ac4_metal_dattachmsaa926_bytes(uint64_t db,uint64_t sc){ return db*sc; }
 /* phase925 HARDER attachmsaa925 */
 static inline uint64_t ac4_metal_attachmsaa925_bytes(uint64_t ab,uint64_t sc){ return ab*sc; }
 /* phase923 HARDER swapla923: swap415 census read
