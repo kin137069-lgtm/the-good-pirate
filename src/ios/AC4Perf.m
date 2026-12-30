@@ -1453,7 +1453,7 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.recipedstemplacehot_local_miss,
                (unsigned long long)st.census2osplit_local_nocopy,
                (unsigned long long)st.census2osplit_local_miss);
-        AC4Log(@"AC4CENSUS92 part=2p/9 countassignhotnc%llu/%llu lensassignhotnc%llu/%llu placeassignhotnc%llu/%llu classassignhotnc%llu/%llu fnassignhotnc%llu/%llu census2nsplitnc%llu/%llu tgassignhotnc%llu/%llu maskassignhotnc%llu/%llu depthassignhotnc%llu/%llu cmpassignhotnc%llu/%llu tex3dassignhotnc%llu/%llu msassignhotnc%llu/%llu cubeassignhotnc%llu/%llu arrayassignhotnc%llu/%llu ensfnassignhotnc%llu/%llu ensplaceassignhotnc%llu/%llu ensdepthassignhotnc%llu/%llu enscmpassignhotnc%llu/%llu enstex3dassignhotnc%llu/%llu ensmsassignhotnc%llu/%llu enscubeassignhotnc%llu/%llu ensarrayassignhotnc%llu/%llu enslensassignhotnc%llu/%llu enscountassignhotnc%llu/%llu ensmaskassignhotnc%llu/%llu ensclassassignhotnc%llu/%llu enstgassignhotnc%llu/%llu vdcacheassignhotnc%llu/%llu wgcacheassignhotnc%llu/%llu pipeassignhotnc%llu/%llu cpipeassignhotnc%llu/%llu ibspanassignhotnc%llu/%llu ctxaliasassignhotnc%llu/%llu ctxstoreassignhotnc%llu/%llu ststreakassignhotnc%llu/%llu depstreakassignhotnc%llu/%llu resaliasassignhotnc%llu/%llu clrrtvassignhotnc%llu/%llu clrdsvassignhotnc%llu/%llu pendmapassignhotnc%llu/%llu blendassignhotnc%llu/%llu listassignhotnc%llu/%llu resstoreassignhotnc%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2p/9 countassignhotnc%llu/%llu lensassignhotnc%llu/%llu placeassignhotnc%llu/%llu classassignhotnc%llu/%llu fnassignhotnc%llu/%llu census2nsplitnc%llu/%llu tgassignhotnc%llu/%llu maskassignhotnc%llu/%llu depthassignhotnc%llu/%llu cmpassignhotnc%llu/%llu tex3dassignhotnc%llu/%llu msassignhotnc%llu/%llu cubeassignhotnc%llu/%llu arrayassignhotnc%llu/%llu ensfnassignhotnc%llu/%llu ensplaceassignhotnc%llu/%llu ensdepthassignhotnc%llu/%llu enscmpassignhotnc%llu/%llu enstex3dassignhotnc%llu/%llu ensmsassignhotnc%llu/%llu enscubeassignhotnc%llu/%llu ensarrayassignhotnc%llu/%llu enslensassignhotnc%llu/%llu enscountassignhotnc%llu/%llu ensmaskassignhotnc%llu/%llu ensclassassignhotnc%llu/%llu enstgassignhotnc%llu/%llu vdcacheassignhotnc%llu/%llu wgcacheassignhotnc%llu/%llu pipeassignhotnc%llu/%llu cpipeassignhotnc%llu/%llu ibspanassignhotnc%llu/%llu ctxaliasassignhotnc%llu/%llu ctxstoreassignhotnc%llu/%llu ststreakassignhotnc%llu/%llu depstreakassignhotnc%llu/%llu resaliasassignhotnc%llu/%llu clrrtvassignhotnc%llu/%llu clrdsvassignhotnc%llu/%llu pendmapassignhotnc%llu/%llu blendassignhotnc%llu/%llu listassignhotnc%llu/%llu resstoreassignhotnc%llu/%llu metaslotresizehotnc%llu/%llu",
                (unsigned long long)st.countassignhot_local_nocopy,
                (unsigned long long)st.countassignhot_local_miss,
                (unsigned long long)st.lensassignhot_local_nocopy,
@@ -1539,7 +1539,9 @@ AC4Log(@"AC4CENSUS92 part=2l/9 pendmapinserthotnc%llu/%llu aliasinserthotnc%llu/
                (unsigned long long)st.listassignhot_local_nocopy,
                (unsigned long long)st.listassignhot_local_miss,
                (unsigned long long)st.resstoreassignhot_local_nocopy,
-               (unsigned long long)st.resstoreassignhot_local_miss);
+               (unsigned long long)st.resstoreassignhot_local_miss,
+               (unsigned long long)st.metaslotresizehot_local_nocopy,
+               (unsigned long long)st.metaslotresizehot_local_miss);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
