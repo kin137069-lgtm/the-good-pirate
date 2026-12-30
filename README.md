@@ -3557,3 +3557,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1256 local: Noenc-load composition diagnostic logging, keep passes, NO IPA. Logging only inside noenc presents: swap Load/DontCare actions, loads/clears equal passes, fault-near and cap expiry; no behaviour change, 910/911/229 guarded. Counters census part2p28 74/74. Every pass kept.
 
 - Phase1257 local: Retry-load composition diagnostic logging, keep passes, NO IPA. Logging only inside retry presents: swap Load/DontCare actions, loads/clears equal passes, fault-near and cap expiry; no behaviour change, 910/911/229 guarded. Counters census part2p28 86/86. Every pass kept.
+
+- Phase1258 local: Census 2p28 split, keep passes, NO IPA. Census 2p28 split first, before 91: 2p28 86 split into 2p28 42/42 + 2p29 46/46, identical counters/order plus census2p28split1258 pair in 2p29, logging only. Counters census part2p29 46/46. Every pass kept.
