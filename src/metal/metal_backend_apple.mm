@@ -4223,6 +4223,9 @@ MTLRenderPassDescriptor *pass_desc_template() {
     else st522.ds_att_local_miss++;
     for (int i = 0; i < 8; i++) {
         auto *a = pd.colorAttachments[i];
+        if (ac4_metal_passdesc918_skip(a.texture == nil)) {
+            st522.passdesc918_nocopy++; continue; } /*918*/
+        st522.passdesc918_miss++;
         a.texture = nil; a.resolveTexture = nil;
         a.resolveLevel = 0; a.resolveSlice = 0;
         a.resolveDepthPlane = 0;
@@ -4230,6 +4233,9 @@ MTLRenderPassDescriptor *pass_desc_template() {
         a.storeAction = MTLStoreActionDontCare;
         a.clearColor = MTLClearColorMake(0,0,0,0);
     }
+    if (ac4_metal_passdesc918_skip(da456.texture == nil))
+        st522.passdesc918_nocopy++; /*918*/
+    else { st522.passdesc918_miss++;
     da456.texture = nil;
     da456.resolveTexture = nil;
     da456.level = 0; da456.slice = 0;
@@ -4238,7 +4244,10 @@ MTLRenderPassDescriptor *pass_desc_template() {
     da456.resolveDepthPlane = 0;
     da456.loadAction = MTLLoadActionDontCare;
     da456.storeAction = MTLStoreActionDontCare;
-    da456.clearDepth = 1.0;
+    da456.clearDepth = 1.0; }
+    if (ac4_metal_passdesc918_skip(sa456.texture == nil))
+        st522.passdesc918_nocopy++; /*918*/
+    else { st522.passdesc918_miss++;
     sa456.texture = nil;
     sa456.resolveTexture = nil;
     sa456.level = 0; sa456.slice = 0;
@@ -4247,7 +4256,7 @@ MTLRenderPassDescriptor *pass_desc_template() {
     sa456.resolveDepthPlane = 0;
     sa456.loadAction = MTLLoadActionDontCare;
     sa456.storeAction = MTLStoreActionDontCare;
-    sa456.clearStencil = 0;
+    sa456.clearStencil = 0; }
     pd.renderTargetArrayLength = 0;
     pd.renderTargetWidth = 0; pd.renderTargetHeight = 0;
     pd.defaultRasterSampleCount = 1;

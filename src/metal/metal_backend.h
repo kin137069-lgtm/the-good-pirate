@@ -3013,6 +3013,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t swapfold916_nocopy, swapfold916_miss;
                                                               /* phase917: pending-clear verdict once per pass */
                                                               uint64_t pendclr917_nocopy, pendclr917_miss;
+                                                              /* phase918: pass-desc nil-slot reset skip */
+                                                              uint64_t passdesc918_nocopy, passdesc918_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10584,6 +10586,13 @@ static inline int ac4_metal_swapfold916_local_nocopy(int v){ return v!=0; }
  * CB, maybe_commit_segment is proven no-op undo), lazy
  * verdict reused exact, no extra eval when no match. */
 static inline int ac4_metal_pendclr917_reuse(int valid){ return valid!=0; }
+/* phase918 HARDER passdesc918: template reset wrote 8
+ * fields x10 attachments every pass (~111/worst CB).
+ * Nil-texture slot is already reset by induction:
+ * fresh descriptor defaults = reset values, every
+ * setter sets texture first, reset nils it last-used.
+ * Skip nil slots exact, reset used slots exact. */
+static inline int ac4_metal_passdesc918_skip(int tex_nil){ return tex_nil!=0; }
 /* phase726 HARDER dcclearhot: identical verdicts/order. */
 static inline int ac4_metal_dcclearhot_maybe(int set_empty){
     return set_empty == 0; }

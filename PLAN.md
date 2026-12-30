@@ -4132,3 +4132,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 917 local (2026-12-30) - pending-clear verdict once, NO IPA
 - eff_has_pending_clear ran twice on pass-match+pending path (~111 passes/worst CB, maybe_commit_segment proven no-op); lazy verdict reused exact, no extra eval on no-match, identical verdicts, swap910/911 untouched, every pass kept. Counter pendclr917 census part2p2 85/85. Judge nocopy>0, part2p2 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 918 local (2026-12-30) - pass-desc nil-slot reset skip, NO IPA
+- Template reset wrote 8 fields x10 attachments/pass (~111/worst CB); nil-texture slots already reset by induction, skip exact, used slots reset exact, identical descriptor, swap910/911 untouched, every pass kept. Counter passdesc918 census part2p2 87/87. Judge nocopy>0, part2p2 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.

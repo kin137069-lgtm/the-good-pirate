@@ -5949,5 +5949,8 @@ int main(void){
  /* phase917: pending-clear reuse exact */
  assert(ac4_metal_pendclr917_reuse(1)==1);
  assert(ac4_metal_pendclr917_reuse(0)==0);
+ /* phase918: nil-slot reset skip exact */
+ assert(ac4_metal_passdesc918_skip(1)==1);
+ assert(ac4_metal_passdesc918_skip(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
