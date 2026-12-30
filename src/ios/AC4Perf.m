@@ -6447,7 +6447,7 @@ AC4Log(@"AC4CENSUS92 part=2p115/9 nonblitbothge1625cgeCge=%llu/%llu nonblitbothg
                (unsigned long long)st.tornbothle1628cge_b,
                (unsigned long long)st.tornbothle1628lge_a,
                (unsigned long long)st.tornbothle1628lge_b);
-AC4Log(@"AC4CENSUS92 part=2p116/9 tornbothle1628dcgeDcge=%llu/%llu tornbothle1628capCap=%llu/%llu tornbothle1628pdPd=%llu/%llu census2p114split1629nc%llu/%llu nwholdbothle1630pgePge=%llu/%llu nwholdbothle1630cgeCge=%llu/%llu nwholdbothle1630lgeLge=%llu/%llu nwholdbothle1630dcgeDcge=%llu/%llu nwholdbothle1630capCap=%llu/%llu nwholdbothle1630pdPd=%llu/%llu noencbothle1631pgePge=%llu/%llu noencbothle1631cgeCge=%llu/%llu noencbothle1631lgeLge=%llu/%llu noencbothle1631dcgeDcge=%llu/%llu noencbothle1631capCap=%llu/%llu noencbothle1631pdPd=%llu/%llu retrybothle1632pgePge=%llu/%llu retrybothle1632cgeCge=%llu/%llu retrybothle1632lgeLge=%llu/%llu retrybothle1632dcgeDcge=%llu/%llu retrybothle1632capCap=%llu/%llu retrybothle1632pdPd=%llu/%llu census2p115split1633nc%llu/%llu nodrawbothle1634pgePge=%llu/%llu nodrawbothle1634cgeCge=%llu/%llu nodrawbothle1634lgeLge=%llu/%llu nodrawbothle1634dcgeDcge=%llu/%llu nodrawbothle1634capCap=%llu/%llu nodrawbothle1634pdPd=%llu/%llu",
+AC4Log(@"AC4CENSUS92 part=2p116/9 tornbothle1628dcgeDcge=%llu/%llu tornbothle1628capCap=%llu/%llu tornbothle1628pdPd=%llu/%llu census2p114split1629nc%llu/%llu nwholdbothle1630pgePge=%llu/%llu nwholdbothle1630cgeCge=%llu/%llu nwholdbothle1630lgeLge=%llu/%llu nwholdbothle1630dcgeDcge=%llu/%llu nwholdbothle1630capCap=%llu/%llu nwholdbothle1630pdPd=%llu/%llu noencbothle1631pgePge=%llu/%llu noencbothle1631cgeCge=%llu/%llu noencbothle1631lgeLge=%llu/%llu noencbothle1631dcgeDcge=%llu/%llu noencbothle1631capCap=%llu/%llu noencbothle1631pdPd=%llu/%llu retrybothle1632pgePge=%llu/%llu retrybothle1632cgeCge=%llu/%llu retrybothle1632lgeLge=%llu/%llu retrybothle1632dcgeDcge=%llu/%llu retrybothle1632capCap=%llu/%llu retrybothle1632pdPd=%llu/%llu census2p115split1633nc%llu/%llu nodrawbothle1634pgePge=%llu/%llu nodrawbothle1634cgeCge=%llu/%llu nodrawbothle1634lgeLge=%llu/%llu nodrawbothle1634dcgeDcge=%llu/%llu nodrawbothle1634capCap=%llu/%llu nodrawbothle1634pdPd=%llu/%llu fmtbothle1635pgePge=%llu/%llu fmtbothle1635cgeCge=%llu/%llu fmtbothle1635lgeLge=%llu/%llu fmtbothle1635dcgeDcge=%llu/%llu fmtbothle1635capCap=%llu/%llu fmtbothle1635pdPd=%llu/%llu",
                (unsigned long long)st.tornbothle1628dcge_a,
                (unsigned long long)st.tornbothle1628dcge_b,
                (unsigned long long)st.tornbothle1628cap_a,
@@ -6505,4 +6505,16 @@ AC4Log(@"AC4CENSUS92 part=2p116/9 tornbothle1628dcgeDcge=%llu/%llu tornbothle162
                (unsigned long long)st.nodrawbothle1634cap_a,
                (unsigned long long)st.nodrawbothle1634cap_b,
                (unsigned long long)st.nodrawbothle1634pd_a,
-               (unsigned long long)st.nodrawbothle1634pd_b);
+               (unsigned long long)st.nodrawbothle1634pd_b,
+               (unsigned long long)st.fmtbothle1635pge_a,
+               (unsigned long long)st.fmtbothle1635pge_b,
+               (unsigned long long)st.fmtbothle1635cge_a,
+               (unsigned long long)st.fmtbothle1635cge_b,
+               (unsigned long long)st.fmtbothle1635lge_a,
+               (unsigned long long)st.fmtbothle1635lge_b,
+               (unsigned long long)st.fmtbothle1635dcge_a,
+               (unsigned long long)st.fmtbothle1635dcge_b,
+               (unsigned long long)st.fmtbothle1635cap_a,
+               (unsigned long long)st.fmtbothle1635cap_b,
+               (unsigned long long)st.fmtbothle1635pd_a,
+               (unsigned long long)st.fmtbothle1635pd_b);
