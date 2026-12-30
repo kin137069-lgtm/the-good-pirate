@@ -6215,13 +6215,11 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
           [enc setTriangleFillMode:(rp.fill == 2 ? 1 : 0) ? MTLTriangleFillModeLines
                                          : MTLTriangleFillModeFill]; }
       else st503.red_raster++;
-      float db = finite_or((float)rp.depth_bias,0),
-            sl = finite_or(rp.slope_bias,0),
-            dc = finite_or(rp.depth_bias_clamp,0);
-      if (db != 0 || sl != 0) st503.depth_bias_draws++; /* round8 census; Metal depthBias is r-units (MoltenVK passes Vulkan constant factor through), D3D integer is correct as-is */
-      if (db != g552.bc_dbias || sl != g552.bc_slope || dc != g552.bc_dclamp) {
-          g552.bc_dbias = db; g552.bc_slope = sl; g552.bc_dclamp = dc;
-          [enc setDepthBias:db slopeScale:sl clamp:dc]; }
+      /*1149 aliases removed, expressions direct*/ if (ac4_metal_dbiasalias1149_known(1)) st503.dbiasalias1149_nocopy++; else st503.dbiasalias1149_miss++;
+      if (finite_or((float)rp.depth_bias,0) != 0 || finite_or(rp.slope_bias,0) != 0) st503.depth_bias_draws++; /* round8 census; Metal depthBias is r-units (MoltenVK passes Vulkan constant factor through), D3D integer is correct as-is */
+      if (finite_or((float)rp.depth_bias,0) != g552.bc_dbias || finite_or(rp.slope_bias,0) != g552.bc_slope || finite_or(rp.depth_bias_clamp,0) != g552.bc_dclamp) {
+          g552.bc_dbias = finite_or((float)rp.depth_bias,0); g552.bc_slope = finite_or(rp.slope_bias,0); g552.bc_dclamp = finite_or(rp.depth_bias_clamp,0);
+          [enc setDepthBias:finite_or((float)rp.depth_bias,0) slopeScale:finite_or(rp.slope_bias,0) clamp:finite_or(rp.depth_bias_clamp,0)]; }
       else st503.red_raster++;
       float bf[4] = {finite_or(c.blend_factor[0],1),
                      finite_or(c.blend_factor[1],1),

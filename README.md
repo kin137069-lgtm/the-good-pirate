@@ -3342,3 +3342,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1147 local: Winding alias removal, keep passes, NO IPA. Apply-render-state re-aliased winding into wind per draw; alias removed exact, winding expression direct at compare/assign/bind (rp unchanged), raster binds/order identical. Counter windalias1147 census part2p13 64/64. Every pass kept.
 
 - Phase1148 local: Fill-mode alias removal, keep passes, NO IPA. Apply-render-state re-aliased fill mode into fill per draw; alias removed exact, fill expression direct at compare/assign/bind (rp unchanged), raster binds/order identical. Counter fillalias1148 census part2p13 66/66. Every pass kept.
+
+- Phase1149 local: Depth-bias alias removal, keep passes, NO IPA. Apply-render-state re-aliased depth-bias/slope/clamp into db/sl/dc per draw; aliases removed exact, finite_or expressions direct at census/compare/assign/bind (rp unchanged, finite_or pure), depth-bias binds/order identical. Counter dbiasalias1149 census part2p13 68/68. Every pass kept.
