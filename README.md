@@ -2975,3 +2975,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 979 local (2026-12-30) - dc sig vp sc bases once, NO IPA
 - Attachment sink: dc-sig loop re-indexed c.vp[0]/c.sc[0] per element/pass (~111 passes/worst CB); bases read once (vp979/sc979) exact, identical dc sig/DontCare verdicts, phase229 and swap910/911 untouched, every pass kept. Counter dcvpsc979 census part2p5 74/74. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 980 local (2026-12-30) - dc verdict set refs once, NO IPA
+- Attachment sink: dc verdict miss path re-walked g561 dc/stencil/depth sig+blacklist sets for empty/find/end per pass (~111 passes/worst CB); refs read once (dcs980/dcb980/sts980/dps980/dpb980) exact, identical DontCare verdicts/order, phase229 and swap910/911 untouched, every pass kept. Counter dcsets980 census part2p5 76/76. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

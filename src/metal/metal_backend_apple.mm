@@ -4543,14 +4543,18 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
           st504.dc_vcache_miss++;
           if (ac4_metal_dcvhot_local_nocopy(1)) st504.dcvhot_local_nocopy++; else st504.dcvhot_local_miss++; /*676*/
           if (ac4_metal_dccounthot_local_nocopy(1)) st504.dccounthot_local_nocopy++; else st504.dccounthot_local_miss++; /*794*/
-          dv.apply = ac4_metal_dc_set_maybe(g561.dc_sigs.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? g561.dc_sigs.find(dc_sig) != g561.dc_sigs.end() : g561.dc_sigs.count(dc_sig) != 0) &&
+          auto &dcs980=g561.dc_sigs; auto &dcb980=g561.dc_blacklist; /*980 refs once*/
+          auto &sts980=g561.stencil_dc_sigs; auto &dps980=g561.depth_dc_sigs;
+          auto &dpb980=g561.depth_dc_blacklist;
+          if (ac4_metal_dcsets980_known(dcs980.empty()?1:0)) st504.dcsets980_nocopy++; else st504.dcsets980_miss++;
+          dv.apply = ac4_metal_dc_set_maybe(dcs980.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? dcs980.find(dc_sig) != dcs980.end() : dcs980.count(dc_sig) != 0) &&
               ac4_metal_dc_learn_ok(
-                  ac4_metal_dc_set_maybe(g561.dc_blacklist.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? g561.dc_blacklist.find(dc_sig) != g561.dc_blacklist.end() : g561.dc_blacklist.count(dc_sig) != 0) != 0);
+                  ac4_metal_dc_set_maybe(dcb980.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? dcb980.find(dc_sig) != dcb980.end() : dcb980.count(dc_sig) != 0) != 0);
           dv.stencil =
-              ac4_metal_dc_set_maybe(g561.stencil_dc_sigs.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? g561.stencil_dc_sigs.find(dc_sig) != g561.stencil_dc_sigs.end() : g561.stencil_dc_sigs.count(dc_sig) != 0) != 0;
-          dv.depth = ac4_metal_dc_set_maybe(g561.depth_dc_sigs.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? g561.depth_dc_sigs.find(dc_sig) != g561.depth_dc_sigs.end() : g561.depth_dc_sigs.count(dc_sig) != 0) &&
+              ac4_metal_dc_set_maybe(sts980.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? sts980.find(dc_sig) != sts980.end() : sts980.count(dc_sig) != 0) != 0;
+          dv.depth = ac4_metal_dc_set_maybe(dps980.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? dps980.find(dc_sig) != dps980.end() : dps980.count(dc_sig) != 0) &&
               ac4_metal_dc_learn_ok(
-                  ac4_metal_dc_set_maybe(g561.depth_dc_blacklist.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? g561.depth_dc_blacklist.find(dc_sig) != g561.depth_dc_blacklist.end() : g561.depth_dc_blacklist.count(dc_sig) != 0) != 0);
+                  ac4_metal_dc_set_maybe(dpb980.empty() ? 1 : 0) && (ac4_metal_dccounthot_maybe(1) ? dpb980.find(dc_sig) != dpb980.end() : dpb980.count(dc_sig) != 0) != 0);
           dv.sig = dc_sig; dv.gen = dcgen974; /*974*/
           dv.valid = true;
       }
