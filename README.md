@@ -3260,3 +3260,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1106 local: overflow-bind gen alias removal, keep passes, NO IPA. Overflow-bind re-aliased g569.ovf_membership_gen/commit_seq_next into mgen486/csn486 per bind; aliases removed exact, generation fields direct (unchanged in note path), cache verdict/chunk gen/order identical. Counter ovfgen486alias1106 census part2p11 66/66. Every pass kept.
 
 - Phase1107 local: CB-bind row alias removal, keep passes, NO IPA. CB-bind re-aliased c.cb[stage] into cb_row487 per draw; alias removed exact, c.cb[stage] direct (c unchanged in bind loop), slot binds/order identical. Counter cbrow487alias1107 census part2p11 68/68. Every pass kept.
+
+- Phase1108 local: SRV tex-mask alias removal, keep passes, NO IPA. Bind-SRV re-aliased parsed slot_tex_mask into tex_mask487 per draw; alias removed exact, mask expression direct (parsed/sh unchanged in bind loop, short-circuit order identical), srv/want-tex verdicts/order identical. Counter texmask487alias1108 census part2p11 70/70. Every pass kept.

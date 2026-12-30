@@ -5652,7 +5652,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
     bool parsed = sh && sh->slots_parsed;
     /* phase487: masks/placeholders locals once (were
      * sh->slot_*_mask + G.placeholder_* per slot). */
-    uint32_t tex_mask487 = parsed ? sh->slot_tex_mask : 0;
+    /*1108 alias removed, expression direct*/ if (ac4_metal_texmask487alias1108_known(1)) st522.texmask487alias1108_nocopy++; else st522.texmask487alias1108_miss++;
     uint32_t buf_mask487 = parsed ? sh->slot_buf_mask : 0;
     uint32_t samp_mask487 = parsed ? sh->slot_samp_mask : 0;
     bool sh_ph487 = sh && sh->placeholder;
@@ -5666,13 +5666,13 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
      * below; leaking them here bound placeholder then real UAV
      * every draw and inflated ph_srv ~12k/frame. */
     uint32_t srv_mask = parsed
-        ? ((tex_mask487 & 0xffffu) |
+        ? (((parsed ? sh->slot_tex_mask : 0) & 0xffffu) |
            ((buf_mask487 >> 16) & 0x7fffu)) & 0x7fffffffu
         : 0x7fffffffu;
     while (srv_mask) {
         int slot = __builtin_ctz(srv_mask);
         srv_mask &= srv_mask - 1;
-        bool want_tex = !parsed || (tex_mask487 & (1u << slot));
+        bool want_tex = !parsed || ((parsed ? sh->slot_tex_mask : 0) & (1u << slot));
         bool want_buf = slot < 15 &&
             (!parsed || (buf_mask487 & (1u << (16 + slot))));
         id<MTLTexture> t; id<MTLBuffer> b; NSUInteger boff;
