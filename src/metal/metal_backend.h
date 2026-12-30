@@ -3581,6 +3581,22 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t nw1203pd_a, nw1203pd_b;
                                                               /* nw1203holds_a */
                                                               uint64_t nw1203holds_a, nw1203holds_b;
+                                                              /* taint1204fcs_a */
+                                                              uint64_t taint1204fcs_a, taint1204fcs_b;
+                                                              /* taint1204fcsx_a */
+                                                              uint64_t taint1204fcsx_a, taint1204fcsx_b;
+                                                              /* taint1204clear_a */
+                                                              uint64_t taint1204clear_a, taint1204clear_b;
+                                                              /* taint1204pass_a */
+                                                              uint64_t taint1204pass_a, taint1204pass_b;
+                                                              /* cap1204holds_a */
+                                                              uint64_t cap1204holds_a, cap1204holds_b;
+                                                              /* cap1204pass_a */
+                                                              uint64_t cap1204pass_a, cap1204pass_b;
+                                                              /* cap1204age_a */
+                                                              uint64_t cap1204age_a, cap1204age_b;
+                                                              /* cap1204out_a */
+                                                              uint64_t cap1204out_a, cap1204out_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -11668,6 +11684,8 @@ static inline int ac4_metal_qtalias1199_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_cap385alias1200_known(int v){ return v==0||v==1; }
 /* sc385alias1201 */
 static inline int ac4_metal_sc385alias1201_known(int v){ return v==0||v==1; }
+/* cap1204: tainted-present class, logging only */
+static inline int ac4_metal_cap1204_class(int tainted,int fcs,uint64_t clears){ if(!tainted) return 0; if(fcs==1&&clears) return 1; if(fcs==1) return 2; return 3; }
 /* nw1203: nowrite blit class by commit_state, logging only */
 static inline int ac4_metal_nw1203_class(int fcs,uint64_t passes,int blit){ if(!blit||passes) return 0; return fcs==0?1:fcs==1?2:fcs==2?3:4; }
 /* census2p15split1202 */

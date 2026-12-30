@@ -11765,6 +11765,7 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
     int diag1203_taint = g567.swap910_tainted.load(); /*1203 logging only snapshot*/
     uint64_t diag1203_holds = g567.swap910_holds;
     int diag1203_pd = pd547 ? 1 : 0;
+    uint64_t diag1204_cap_before = st499.swap910_cap; /*1204*/
     { /* phase910 fault-tainted swap hold, passes kept */
       int t910 = g567.swap910_tainted.load();
       if (ac4_metal_swap910_recover(t910,
@@ -11949,6 +11950,30 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             else st499.nw1203pd_b++;
             if (!diag1203_holds) st499.nw1203holds_a++;
             else st499.nw1203holds_b++; } }
+      int diag1204_cap = st499.swap910_cap > diag1204_cap_before;
+      { /*1204 taint/cap diagnostic, logging only: recover0 +
+         * cap12 in 1.27 means taint episodes ended at the cap;
+         * name tainted presents by fcs/clears/passes and cap
+         * expiries by holds/passes/fault-age/outcome. */
+        if (diag1203_taint) {
+            if (fcs534 == 0) st499.taint1204fcs_a++;
+            else if (fcs534 == 1) st499.taint1204fcs_b++;
+            else if (fcs534 == 2) st499.taint1204fcsx_a++;
+            else st499.taint1204fcsx_b++;
+            if (g567.swap910_frame_clears) st499.taint1204clear_a++;
+            else st499.taint1204clear_b++;
+            if (!s415fp547) st499.taint1204pass_a++;
+            else st499.taint1204pass_b++; }
+        if (diag1204_cap) {
+            if (diag1203_holds == 3) st499.cap1204holds_a++;
+            else st499.cap1204holds_b++;
+            if (s415fp547 == 1) st499.cap1204pass_a++;
+            else st499.cap1204pass_b++;
+            if (lf && presents499 >= lf && presents499 - lf <= 2)
+                st499.cap1204age_a++;
+            else st499.cap1204age_b++;
+            if (pres_outcome391[0] == 'b') st499.cap1204out_a++;
+            else st499.cap1204out_b++; } }
       st499.swap415_last_passes =
           s415fp547;
       s415fp547 = 0;
