@@ -4966,7 +4966,7 @@ void bc_set_buf(id<MTLRenderCommandEncoder> enc, bool vertex,
     auto &g569 = G; /* phase569: refs once */
     if (ac4_metal_ringbind2hot_local_nocopy(buf != nil)) g569.stats.ringbind2hot_local_nocopy++; else g569.stats.ringbind2hot_local_miss++;
     note_ring_bind(buf); /* phase102 */
-    bc_reset_if_needed();
+    if (ac4_metal_bindreset915_skip(g569.bc_valid)) g569.stats.bindreset915_nocopy++; else { g569.stats.bindreset915_miss++; bc_reset_if_needed(); } /*915*/
     id<MTLBuffer> __strong *slot = vertex ? &g569.bc_vbuf[idx] : &g569.bc_fbuf[idx];
     NSUInteger *soff = vertex ? &g569.bc_vbuf_off[idx] : &g569.bc_fbuf_off[idx];
     auto &st492 = g569.stats; /* phase492 */
@@ -4981,7 +4981,7 @@ bool bc_set_tex(id<MTLRenderCommandEncoder> enc, bool vertex,
                 id<MTLTexture> tex, NSUInteger idx) {
     auto &g569 = G; /* phase569: refs once */
     if (ac4_metal_ringbind2hot_local_nocopy(tex != nil)) g569.stats.ringbind2hot_local_nocopy++; else g569.stats.ringbind2hot_local_miss++;
-    bc_reset_if_needed();
+    if (ac4_metal_bindreset915_skip(g569.bc_valid)) g569.stats.bindreset915_nocopy++; else { g569.stats.bindreset915_miss++; bc_reset_if_needed(); } /*915*/
     id<MTLTexture> __strong *slot = vertex ? &g569.bc_vtex[idx] : &g569.bc_ftex[idx];
     auto &st492 = g569.stats; /* phase492 */
     if (*slot == tex) { st492.red_bind_tex++; return false; }
@@ -4995,7 +4995,7 @@ void bc_set_samp(id<MTLRenderCommandEncoder> enc, bool vertex,
                  id<MTLSamplerState> ss, NSUInteger idx) {
     auto &g569 = G; /* phase569: refs once */
     if (ac4_metal_ringbind2hot_local_nocopy(ss != nil)) g569.stats.ringbind2hot_local_nocopy++; else g569.stats.ringbind2hot_local_miss++;
-    bc_reset_if_needed();
+    if (ac4_metal_bindreset915_skip(g569.bc_valid)) g569.stats.bindreset915_nocopy++; else { g569.stats.bindreset915_miss++; bc_reset_if_needed(); } /*915*/
     id<MTLSamplerState> __strong *slot = vertex ? &g569.bc_vsamp[idx] : &g569.bc_fsamp[idx];
     auto &st492 = g569.stats; /* phase492 */
     if (*slot == ss) { st492.red_bind_samp++; return; }

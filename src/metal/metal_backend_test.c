@@ -5938,5 +5938,8 @@ int main(void){
  assert(ac4_metal_dattach914_bytes(640,360,1)==230400);
  assert(ac4_metal_dattach914_local_nocopy(1)==1);
  assert(ac4_metal_dattach914_local_nocopy(0)==0);
+ /* phase915: bind reset skip exact */
+ assert(ac4_metal_bindreset915_skip(1)==1);
+ assert(ac4_metal_bindreset915_skip(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

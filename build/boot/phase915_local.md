@@ -1,0 +1,5 @@
+# Phase 915 local - bind reset inline valid check, NO IPA
+
+- Binds sink: bc_set_buf/tex/samp called bc_reset_if_needed on every bind (~13k binds/worst pass) only to return when bc_valid; valid check inlined at all 3 sites, reset still runs exact when invalid, identical bind cache/order/API calls, every pass kept. Counter bindreset915 census part2p2 81/81. Judge nocopy>0, part2p2 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+- No render pass removed/merged/skipped; phase229/368-914 guarded incl swap910/911 holds; phase391 zero-counter undos stay undone; menu/sound/control/all14194/wholegame/save/640x360 guarded.
+- Host metal_backend_test PASS incl new asserts; census audit every part fmt/args exact, all parts <=91 args (124 worked on device, 140/150 FORMAT-NIL in 1.24), new counters part2p2 split before 91. Storage ~93.86GB/100GB. No IPA built/packaged/uploaded/sent, nothing pushed, phone working not claimed. 1.24 verdict: still same, swap415 load1504/clear827/dc0/blitdc0/nowrite13/faultnear6/torndc0.

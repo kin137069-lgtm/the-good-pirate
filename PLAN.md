@@ -4123,3 +4123,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 914 local (2026-12-30) - depth attachment bytes once, NO IPA
 - Attachment sink: depth/stencil attachment byte products recomputed at 8 accounting sites per pass; computed once (db914, stencil plane bpp1) and reused, identical attach/dc/load/store counters and DontCare verdicts (phase229/356 guarded), every pass kept. Counter dattach914 census part2p2 79/79. Judge nocopy>0, part2p2 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 915 local (2026-12-30) - bind reset inline valid check, NO IPA
+- Binds sink: bc_set_buf/tex/samp called bc_reset_if_needed on every bind (~13k binds/worst pass) only to return when bc_valid; valid check inlined at all 3 sites, reset still runs exact when invalid, identical bind cache/order/API calls, every pass kept. Counter bindreset915 census part2p2 81/81. Judge nocopy>0, part2p2 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.

@@ -3007,6 +3007,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t attach913_nocopy, attach913_miss;
                                                               /* phase914: depth attachment bytes once */
                                                               uint64_t dattach914_nocopy, dattach914_miss;
+                                                              /* phase915: bind reset inline valid check */
+                                                              uint64_t bindreset915_nocopy, bindreset915_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10563,6 +10565,10 @@ static inline int ac4_metal_attach913_local_nocopy(int v){ return v!=0; }
 static inline uint64_t ac4_metal_dattach914_bytes(
         uint64_t w,uint64_t h,uint64_t bpp){ return w*h*bpp; }
 static inline int ac4_metal_dattach914_local_nocopy(int v){ return v!=0; }
+/* phase915 HARDER bindreset915: binds sink (~13k/pass),
+ * bc_reset_if_needed call skipped when cache already
+ * valid, identical reset/bind verdicts. */
+static inline int ac4_metal_bindreset915_skip(int valid){ return valid!=0; }
 /* phase726 HARDER dcclearhot: identical verdicts/order. */
 static inline int ac4_metal_dcclearhot_maybe(int set_empty){
     return set_empty == 0; }
