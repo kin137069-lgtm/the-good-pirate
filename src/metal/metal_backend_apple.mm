@@ -12343,6 +12343,21 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             if (g567.queue_poisoned.load()) st499.fmtmissskip1237poison_a++;
             else st499.fmtmissskip1237poison_b++;
         } }
+      { /*1238 Nonblit-skip composition diagnostic logging, logging only*/
+        if (!(pres_outcome391[0] == 'b' && pres_outcome391[1] == 'l')) {
+            if (ske534) st499.nonblitskip1238skip_a++;
+            else st499.nonblitskip1238skip_b++;
+            if (skho534) st499.nonblitskip1238hold_a++;
+            else st499.nonblitskip1238hold_b++;
+            if (sks534>0) st499.nonblitskip1238streak_a++;
+            else st499.nonblitskip1238streak_b++;
+            if (pci547.load()>0) st499.nonblitskip1238pci_a++;
+            else st499.nonblitskip1238pci_b++;
+            if (g567.cb_inflight.load()>0) st499.nonblitskip1238cbi_a++;
+            else st499.nonblitskip1238cbi_b++;
+            if (g567.queue_poisoned.load()) st499.nonblitskip1238poison_a++;
+            else st499.nonblitskip1238poison_b++;
+        } }
       { /*1209 outcome-sequence diagnostic, logging only*/
         if (m & 2u) {
             if (g567.diag1209_prev_outcome == 'b') st499.seq1209nwprevblit_a++;
