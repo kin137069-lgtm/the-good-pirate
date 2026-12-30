@@ -6569,7 +6569,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
      * Guest bindings of the right class are never touched. */
     for (int stage_i = 0; stage_i < 2; stage_i++) {
         int stage = stage_i ? AC4_STAGE_PS : AC4_STAGE_VS;
-        bool vertex = stage_i == 0;
+        /*1159 alias removed, expression direct*/ if (ac4_metal_vertexalias1159_known(1)) st503.vertexalias1159_nocopy++; else st503.vertexalias1159_miss++;
         const ResPtr &sh = stage_i ? psh_in : vsh_in; /* round3 */
         if (!sh || sh->placeholder) continue;
         for (int slot : sh->depth_tex_slots) {
@@ -6583,7 +6583,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             st503.ph_depth++; if (t) st503.wrong_class_binds++;
             logf_throttled("depth slot placeholder bound", slot,
                            t_fmt453);
-            bc_set_tex(enc, vertex, g552.placeholder_depth_tex, (NSUInteger)slot);
+            bc_set_tex(enc, stage_i == 0, g552.placeholder_depth_tex, (NSUInteger)slot);
         }
         for (int slot : sh->cmp_sampler_slots) {
             const ResPtr &sr = sampler_res_of(c, stage, slot); /* 365/412 */
@@ -6593,7 +6593,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             st503.ph_cmp++;
             logf_throttled("comparison sampler placeholder bound", slot,
                            sr ? 1 : 0);
-            bc_set_samp(enc, vertex, g552.placeholder_cmp_sampler, (NSUInteger)slot);
+            bc_set_samp(enc, stage_i == 0, g552.placeholder_cmp_sampler, (NSUInteger)slot);
         }
         /* Phase 76: texture3d-declared slot (fog composite PS
          * 39d8576f t0) must never see the 2D BGRA placeholder or a
@@ -6610,7 +6610,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             count_class_bind(3, t != nil);
             logf_throttled("tex3d slot placeholder bound", slot,
                            t ? (uint32_t)t_ty453 : 0);
-            bc_set_tex(enc, vertex, g552.placeholder_tex3d, (NSUInteger)slot);
+            bc_set_tex(enc, stage_i == 0, g552.placeholder_tex3d, (NSUInteger)slot);
         }
         /* Phase77: ms/cube/array classes, same rule. */
         const std::vector<int> *cls_slots[3] = {
@@ -6625,7 +6625,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                 count_class_bind(cls, t != nil);
                 logf_throttled("class slot placeholder bound", slot,
                                (uint32_t)cls);
-                bc_set_tex(enc, vertex, ph, (NSUInteger)slot);
+                bc_set_tex(enc, stage_i == 0, ph, (NSUInteger)slot);
             }
         }
         if (sh->buf_lens) {
@@ -6635,14 +6635,14 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                                            : 0xffffffffu);
             /* Round3: setBytes only on change within the live
              * encoder (binding persists; cache dies with it). */
-            int li = vertex ? 0 : 1;
+            int li = (stage_i == 0) ? 0 : 1;
             if (g552.bc_lens_valid[li] &&
                 !memcmp(g552.bc_lens[li], lens, sizeof lens)) {
                 st503.lens_setbytes_skipped++;
             } else {
                 memcpy(g552.bc_lens[li], lens, sizeof lens);
                 g552.bc_lens_valid[li] = true;
-                if (vertex) [enc setVertexBytes:lens length:sizeof(lens) atIndex:15];
+                if (stage_i == 0) [enc setVertexBytes:lens length:sizeof(lens) atIndex:15];
                 else [enc setFragmentBytes:lens length:sizeof(lens) atIndex:15];
             }
         }
