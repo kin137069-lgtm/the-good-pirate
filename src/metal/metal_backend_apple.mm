@@ -12864,7 +12864,7 @@ void ac4_metal_create_state(Ac4MetalHandle h, int kind,
         switch (kind) {
         case 0: { auto blend472 = parse_blend(r->words);
                 r->blend = blend472;
-                if (ac4_metal_blendinserthot_local_nocopy(ac4_metal_blend_state_kind_ok(kind))) st518.blendinserthot_local_nocopy++; else st518.blendinserthot_local_miss++; g575.blend_by_state_fnv.insert_or_assign(hash_words(words472, nwords472, 0xB1), blend472); } break; /*692*/
+                if (ac4_metal_blendinserthot_local_nocopy(ac4_metal_blend_state_kind_ok(kind))) st518.blendinserthot_local_nocopy++; else st518.blendinserthot_local_miss++; if (ac4_metal_blendassignhot_local_nocopy(1)) st518.blendassignhot_local_nocopy++; else st518.blendassignhot_local_miss++; if (ac4_metal_blendassignhot_maybe(1)) g575.blend_by_state_fnv[hash_words(words472, nwords472, 0xB1)] = blend472; else g575.blend_by_state_fnv.insert_or_assign(hash_words(words472, nwords472, 0xB1), blend472); /*880 identical store*/ } break; /*692*/
         case 1: r->depth_state = cached_depth_state(r->words); break;
         case 2: r->raster = parse_raster(r->words); break;
         case 3: note_sampler_create(r->words); /* round20 */

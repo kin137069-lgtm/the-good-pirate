@@ -2674,3 +2674,6 @@ HARDER batch, NO IPA: clear dsv assign, counter clrdsvassignhot census. No pass 
 
 ## Phase 879 local status (2026-12-30)
 HARDER batch, NO IPA: pending map assign, counter pendmapassignhot census. No pass removed/merged/skipped, phase229/368-878 guarded, host PASS, storage ~93.84GB/100GB, phone unproven. See build/boot/phase879_local.md.
+
+## Phase 880 local status (2026-12-30)
+HARDER batch, NO IPA: blend assign, counter blendassignhot census. No pass removed/merged/skipped, phase229/368-879 guarded, host PASS, storage ~93.84GB/100GB, phone unproven. See build/boot/phase880_local.md.

@@ -4018,3 +4018,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 879 local (2026-12-30) - HARDER pending map assign, NO IPA
 - pending-map store used insert_or_assign per map at all five map sites (operator[] assignment stores the identical PendingMap under the identical resource key, identical map verdicts/order) (5 site(s)) -> via header verdict. Identical verdicts/order, counter pendmapassignhot census part2p fmt/args exact (80), part2o 76. No pass removed/merged/skipped, phase229/368-878 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase879_local.md.
+
+## Phase 880 local (2026-12-30) - HARDER blend assign, NO IPA
+- blend-state cache store used insert_or_assign per blend state (operator[] assignment stores the identical blend state under the identical hash key, identical blend verdicts/order) -> via header verdict. Identical verdicts/order, counter blendassignhot census part2p fmt/args exact (82), part2o 76. No pass removed/merged/skipped, phase229/368-879 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven, 1.24 test pending. Notes build/boot/phase880_local.md.
