@@ -6271,9 +6271,9 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
              * before encode; here it never rebinds stale
              * as a fallback if reached). */
             const EffRT &eff = eff_in; /* round3 */
-            id<MTLTexture> rt0 = eff_first_tex(eff); /* phase364 */
+            /*1151 alias removed, expression direct*/ if (ac4_metal_rt0alias1151_known(1)) st503.rt0alias1151_nocopy++; else st503.rt0alias1151_miss++;
             uint32_t xywh[4];
-            if (rt0 && ac4_metal_scissor_clip(
+            if (eff_first_tex(eff) && ac4_metal_scissor_clip(
                     c.sc[0][0], c.sc[0][1], c.sc[0][2], c.sc[0][3],
                     (uint32_t)(fx_att ? fx_att.width : 0), (uint32_t)(fx_att ? fx_att.height : 0), xywh)) {
                 if (xywh[0] || xywh[1] ||

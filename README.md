@@ -3346,3 +3346,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1149 local: Depth-bias alias removal, keep passes, NO IPA. Apply-render-state re-aliased depth-bias/slope/clamp into db/sl/dc per draw; aliases removed exact, finite_or expressions direct at census/compare/assign/bind (rp unchanged, finite_or pure), depth-bias binds/order identical. Counter dbiasalias1149 census part2p13 68/68. Every pass kept.
 
 - Phase1150 local: Viewport att0 alias removal, keep passes, NO IPA. Apply-render-state re-aliased eff_first_tex(eff_in) into att0 per draw; alias removed exact, pure eff_first_tex direct at viewport/scissor-off verdicts (eff_in unchanged in block), viewport/scissor binds/order identical. Counter att0alias1150 census part2p13 70/70. Every pass kept.
+
+- Phase1151 local: Scissor rt0 alias removal, keep passes, NO IPA. Apply-render-state re-aliased eff_first_tex(eff) into rt0 per scissor draw; alias removed exact, pure eff_first_tex direct at scissor-clip verdict (eff const), scissor binds/order identical. Counter rt0alias1151 census part2p13 72/72. Every pass kept.
