@@ -7407,6 +7407,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t fmtbotheq1596cap_a, fmtbotheq1596cap_b;
                                                               /* fmtbotheq1596pd_a */
                                                               uint64_t fmtbotheq1596pd_a, fmtbotheq1596pd_b;
+                                                              /* notexbotheq1597peq_a */
+                                                              uint64_t notexbotheq1597peq_a, notexbotheq1597peq_b;
+                                                              /* notexbotheq1597ceq_a */
+                                                              uint64_t notexbotheq1597ceq_a, notexbotheq1597ceq_b;
+                                                              /* notexbotheq1597leq_a */
+                                                              uint64_t notexbotheq1597leq_a, notexbotheq1597leq_b;
+                                                              /* notexbotheq1597dceq_a */
+                                                              uint64_t notexbotheq1597dceq_a, notexbotheq1597dceq_b;
+                                                              /* notexbotheq1597cap_a */
+                                                              uint64_t notexbotheq1597cap_a, notexbotheq1597cap_b;
+                                                              /* notexbotheq1597pd_a */
+                                                              uint64_t notexbotheq1597pd_a, notexbotheq1597pd_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -16246,6 +16258,8 @@ static inline int ac4_metal_census2p106split1594_class(int ev,int skip,int hold)
 static inline int ac4_metal_nodrawbotheq1595_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtbotheq1596: Fmtmismatch-botheq diagnostic logging class, logging only */
 static inline int ac4_metal_fmtbotheq1596_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* notexbotheq1597: Notex-botheq diagnostic logging class, logging only */
+static inline int ac4_metal_notexbotheq1597_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* blit1213: blit-composition class, logging only */
 static inline int ac4_metal_blit1213_class(int blit,uint64_t passes,uint64_t clears){ if(!blit) return 0; if(!passes) return 1; return clears?2:3; }
 /* pdf1217: present-dirty retry class, logging only */

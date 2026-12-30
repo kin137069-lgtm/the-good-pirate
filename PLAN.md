@@ -5581,3 +5581,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1595 local: Nodrawable-botheq diagnostic logging, NO IPA. Logging only inside nodrawable presents: current-frame swap passes/clears/loads/DontCare equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-equal state; no behaviour change, 910/911/229 guarded. Counters in census part2p107 56/56. Every pass kept.
 
 - Phase1596 local: Fmtmismatch-botheq diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: current-frame swap passes/clears/loads/DontCare equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-equal state; no behaviour change, 910/911/229 guarded. Counters in census part2p107 68/68. Every pass kept.
+
+- Phase1597 local: Notex-botheq diagnostic logging, NO IPA. Logging only inside notex presents: current-frame swap passes/clears/loads/DontCare equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-equal state; no behaviour change, 910/911/229 guarded. Counters in census part2p107 80/80. Every pass kept.
