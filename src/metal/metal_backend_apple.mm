@@ -6000,7 +6000,9 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
             (__bridge void*)phb531;
         auto &ce400 = ovbc540[
             ac4_metal_ovf_bind_slot(ph400)];
-        bool ph400_same = phv540 &&
+/*1141 alias removed, expression direct*/ if (ac4_metal_ph400samealias1141_known(1)) st503.ph400samealias1141_nocopy++; else st503.ph400samealias1141_miss++;
+        bool ph400_hit = ac4_metal_ph1415_plan_hit(
+            phv540, (phv540 &&
             phb540 == (const void*)ph400 &&
             phr540[0] ==
                 (const void*)(__bridge void*)ring540[0] &&
@@ -6010,9 +6012,7 @@ void apply_render_state(id<MTLRenderCommandEncoder> enc, Ctx &c,
                 (const void*)(__bridge void*)ring540[2] &&
             ce400.ptr == ph400 && ce400.idx < 0 &&
             ce400.gen == ovmg540 &&
-            bcv540;
-        bool ph400_hit = ac4_metal_ph1415_plan_hit(
-            phv540, ph400_same,
+            bcv540),
             phog540, ovmg540);
         for (int i = 0; i < 2; i++) {
             const ResPtr &sh = i ? psh : vsh;

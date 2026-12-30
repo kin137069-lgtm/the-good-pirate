@@ -3326,3 +3326,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1139 local: Sample-mask-class alias removal, keep passes, NO IPA. Apply-render-state re-aliased ac4_metal_sample_mask_class result into smc per draw; alias removed exact, pure class expression direct (c.sample_mask unchanged), nonfull/zero census/order identical. Counter smcalias1139 census part2p12 90/90. Every pass kept.
 
 - Phase1140 local: census part2p12 split, keep passes, NO IPA. Census part2p12 90 split into part2p12 42/42 + part2p13 50/50 before 91, identical counters/order plus split counter, logging only. Counter census2p12split1140 census part2p13 50/50. Every pass kept.
+
+- Phase1141 local: Ph400-same alias removal, keep passes, NO IPA. Placeholder-14/15 re-aliased ph400_same verdict per draw; alias removed exact, verdict expression direct into ph1415 plan hit (inputs unchanged before the call, loop mutation untouched), placeholder binds/order identical. Counter ph400samealias1141 census part2p13 52/52. Every pass kept.

@@ -6897,5 +6897,9 @@ int main(void){
  assert(ac4_metal_census2p12split1140_known(1)==1);
  assert(ac4_metal_census2p12split1140_known(2)==0);
  assert(ac4_metal_census2p12split1140_known(-1)==0);
+ assert(ac4_metal_ph400samealias1141_known(0)==1);
+ assert(ac4_metal_ph400samealias1141_known(1)==1);
+ assert(ac4_metal_ph400samealias1141_known(2)==0);
+ assert(ac4_metal_ph400samealias1141_known(-1)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
