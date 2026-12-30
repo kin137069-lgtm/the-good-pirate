@@ -4599,8 +4599,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_swaph985_known(g561.swapchain_h!=0?1:0)) st504.swaph985_nocopy++; else st504.swaph985_miss++;
     auto clr_end986 = clr539.end(); /*986 end once, erase invalidates only erased*/
     if (ac4_metal_clrend986_known(1)) st504.clrend986_nocopy++; else st504.clrend986_miss++;
-    id<MTLTexture> swtex991 = g561.swap_tex_cached; /*991 hoist once*/
-    if (ac4_metal_swtex991_known(swtex991!=nil?1:0)) st504.swtex991_nocopy++; else st504.swtex991_miss++;
+    /*1051 swtex991 alias removed, g561.swap_tex_cached direct*/
+    if (ac4_metal_swtexalias1051_known(1)) st504.swtexalias1051_nocopy++; else st504.swtexalias1051_miss++;
+    if (ac4_metal_swtex991_known(g561.swap_tex_cached!=nil?1:0)) st504.swtex991_nocopy++; else st504.swtex991_miss++;
     bool cld_empty992 = cld539.empty(); /*992 hoist, color loop never touches clear_dsv*/
     if (ac4_metal_cldempty992_known(cld_empty992?1:0)) st504.cldempty992_nocopy++; else st504.cldempty992_miss++;
     bool clr_empty990 = clr539.empty(); /*990 once, loop only erases*/
@@ -4673,11 +4674,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         if (ac4_metal_isswapalias1036_known(1)) st504.isswapalias1036_nocopy++; else st504.isswapalias1036_miss++;
         if (ac4_metal_swap929_known((rtv935 == g561.swapchain_h)?1:0)) st504.swap929_nocopy++; else st504.swap929_miss++;
         { /*916 swap415 census folded, identical counts*/
-          /*1007 swtex982 alias removed, swtex991 direct*/
+          /*1007 swtex982 alias removed, g561.swap_tex_cached direct 1051*/
           if (ac4_metal_swtexalias1007_known(1)) st504.swtexalias1007_nocopy++; else st504.swtexalias1007_miss++;
-          if (ac4_metal_swaptex982_known(swtex991!=nil?1:0)) st504.swaptex982_nocopy++; else st504.swaptex982_miss++;
+          if (ac4_metal_swaptex982_known(g561.swap_tex_cached!=nil?1:0)) st504.swaptex982_nocopy++; else st504.swaptex982_miss++;
           if (ac4_metal_swapfold916_is_swap(rtv935 == g561.swapchain_h,
-                  swtex991 && t == swtex991)) {
+                  g561.swap_tex_cached && t == g561.swap_tex_cached)) {
               if (ac4_metal_swapfold916_local_nocopy(1)) st504.swapfold916_nocopy++; else st504.swapfold916_miss++;
               g561.swap415_frame_passes++;
               /*1009 la923 alias removed, la993 direct*/

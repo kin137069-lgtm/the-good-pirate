@@ -3145,3 +3145,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1049 local: rtv-limit alias removal, keep passes, NO IPA. Pass-begin block re-aliased eff.nrtv limit into rtvlim945 per pass; alias removed exact, limit expression direct (eff const), dc sig/color loop/order identical. Counter rtvlimalias1049 census part2p8 80/80. Every pass kept.
 
 - Phase1050 local: ps-slot alias removal, keep passes, NO IPA. Dc-sig block re-aliased c.shader[AC4_STAGE_PS] into psh973 per pass; alias removed exact, slot direct (unchanged in dc-sig block), dc sig/DontCare verdicts/order identical, phase229 guarded. Counter pshalias1050 census part2p8 82/82. Every pass kept.
+
+- Phase1051 local: swap-tex alias removal, keep passes, NO IPA. Color loop re-aliased g561.swap_tex_cached into swtex991 per pass; alias removed exact, g561.swap_tex_cached direct (unchanged in ensure_render_encoder), swap415/swap910 counts/order identical. Counter swtexalias1051 census part2p8 84/84. Every pass kept.
