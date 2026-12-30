@@ -4437,3 +4437,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1023 local: dc-sig raster alias removal, keep passes, NO IPA. Dc-sig re-aliased raster/nvp/nsc word into dcraster963 per pass; alias removed exact, raster word direct in mix, dc sig/DontCare verdicts/order identical, phase229 guarded. Counter dcrasteralias1023 census part2p7 70/70. Every pass kept.
 
 - Phase1024 local: dc-sig vp/sc alias removal, keep passes, NO IPA. Dc-sig re-aliased vp/sc bases into vp979/sc979 per pass; aliases removed exact, c.vp[0]/c.sc[0] direct in mix loop, dc sig/DontCare verdicts/order identical, phase229 guarded. Counter dcvpscalias1024 census part2p7 72/72. Every pass kept.
+
+- Phase1025 local: pass snapshot ptr alias removal, keep passes, NO IPA. Pass snapshot re-aliased pass_rtv/pass_tex into prtv964/ptex964 per pass; aliases removed exact, g561.pass_rtv/pass_tex direct, snapshot/pass identity/order identical. Counter snapptralias1025 census part2p7 74/74. Every pass kept.

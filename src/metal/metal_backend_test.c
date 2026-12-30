@@ -6412,6 +6412,10 @@ int main(void){
  assert(ac4_metal_dcvpscalias1024_known(1)==1);
  assert(ac4_metal_dcvpscalias1024_known(2)==0);
  assert(ac4_metal_dcvpscalias1024_known(-1)==0);
+ assert(ac4_metal_snapptralias1025_known(0)==1);
+ assert(ac4_metal_snapptralias1025_known(1)==1);
+ assert(ac4_metal_snapptralias1025_known(2)==0);
+ assert(ac4_metal_snapptralias1025_known(-1)==0);
  assert(ac4_metal_absalias1014_known(0)==1);
  assert(ac4_metal_absalias1014_known(1)==1);
  assert(ac4_metal_absalias1014_known(2)==0);

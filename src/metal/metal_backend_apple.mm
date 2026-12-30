@@ -4960,13 +4960,14 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     { /*1002 snapshot aliases removed, ertv977/etex972 direct*/
       if (ac4_metal_snapalias1002_known(ertv977!=nullptr?1:0)) st504.snapalias1002_nocopy++; else st504.snapalias1002_miss++;
       if (ac4_metal_snapbase989_known(ertv977!=nullptr?1:0)) st504.snapbase989_nocopy++; else st504.snapbase989_miss++;
-      auto *prtv964 = g561.pass_rtv; auto *ptex964 = g561.pass_tex;
+      /*1025 prtv964/ptex964 aliases removed, pass_rtv/pass_tex direct*/
+      if (ac4_metal_snapptralias1025_known(1)) st504.snapptralias1025_nocopy++; else st504.snapptralias1025_miss++;
       if (ac4_metal_passsnap964_known(ertv977!=nullptr?1:0)) st504.passsnap964_nocopy++; else st504.passsnap964_miss++;
-      for (int i = 0; i < 8; i++) { prtv964[i] = ertv977[i];
+      for (int i = 0; i < 8; i++) { g561.pass_rtv[i] = ertv977[i]; /*1025*/
         /* 0.97: snapshot eff-resolved tex, not attached[] (nil
          * for skipped attachments made identical eff sets never
          * match -> reopen Load+Store+rebind every draw). */
-        ptex964[i] = etex972[i]; } } /* phase364 964 1002*/
+        g561.pass_tex[i] = etex972[i]; } } /* phase364 964 1002 1025*/
     g561.pass_ds_tex = dstex942; /*942*/
     /*924*/
     return renc539;
