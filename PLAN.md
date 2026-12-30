@@ -5255,3 +5255,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1433 local: Faulthold-gapage diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: nowrite-gap>=3, cap-gap>=3, taint-age>=3, previous-nowrite, previous-cap and previous-taint splits, naming stale-swap presents by distant-event state; no behaviour change, 910/911/229 guarded. Counters in census part2p69 66/66. Every pass kept.
 
 - Phase1434 local: Tornskip-gapage diagnostic logging, keep passes, NO IPA. Logging only inside tornskip presents: nowrite-gap>=3, cap-gap>=3, taint-age>=3, previous-nowrite, previous-cap and previous-taint splits, naming stale-swap presents by distant-event state; no behaviour change, 910/911/229 guarded. Counters in census part2p69 78/78. Every pass kept.
+
+- Phase1435 local: Nowritehold-gapage diagnostic logging, keep passes, NO IPA. Logging only inside nowritehold presents: nowrite-gap>=3, cap-gap>=3, taint-age>=3, previous-nowrite, previous-cap and previous-taint splits, naming stale-swap presents by distant-event state; no behaviour change, 910/911/229 guarded. Counters in census part2p69 90/90. Every pass kept.

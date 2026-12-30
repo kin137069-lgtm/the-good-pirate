@@ -4438,7 +4438,7 @@ AC4Log(@"AC4CENSUS92 part=2p64/9 blitage1406age1Y/N=%llu/%llu blitage1406age2Y/N
                (unsigned long long)st.nodrawgap1426capgap1_b,
                (unsigned long long)st.nodrawgap1426capgap2_a,
                (unsigned long long)st.nodrawgap1426capgap2_b);
-        AC4Log(@"AC4CENSUS92 part=2p69/9 census2p66split1423nc%llu/%llu fmtgap1428nwgap0NwGap0Y/N=%llu/%llu fmtgap1428nwgap1NwGap1Y/N=%llu/%llu fmtgap1428nwgap2NwGap2Y/N=%llu/%llu fmtgap1428capgap0CapGap0Y/N=%llu/%llu fmtgap1428capgap1CapGap1Y/N=%llu/%llu fmtgap1428capgap2CapGap2Y/N=%llu/%llu census2p67split1427nc%llu/%llu notexgap1429nwgap0NwGap0Y/N=%llu/%llu notexgap1429nwgap1NwGap1Y/N=%llu/%llu notexgap1429nwgap2NwGap2Y/N=%llu/%llu notexgap1429capgap0CapGap0Y/N=%llu/%llu notexgap1429capgap1CapGap1Y/N=%llu/%llu notexgap1429capgap2CapGap2Y/N=%llu/%llu nonblitgap1430nwgap0NwGap0Y/N=%llu/%llu nonblitgap1430nwgap1NwGap1Y/N=%llu/%llu nonblitgap1430nwgap2NwGap2Y/N=%llu/%llu nonblitgap1430capgap0CapGap0Y/N=%llu/%llu nonblitgap1430capgap1CapGap1Y/N=%llu/%llu nonblitgap1430capgap2CapGap2Y/N=%llu/%llu census2p68split1431nc%llu/%llu blitgapage1432nwge3NwGe3Y/N=%llu/%llu blitgapage1432capge3CapGe3Y/N=%llu/%llu blitgapage1432agege3AgeGe3Y/N=%llu/%llu blitgapage1432prevnwPrevNwY/N=%llu/%llu blitgapage1432prevcapPrevCapY/N=%llu/%llu blitgapage1432prevtaintPrevTaintY/N=%llu/%llu fholdgapage1433nwge3NwGe3Y/N=%llu/%llu fholdgapage1433capge3CapGe3Y/N=%llu/%llu fholdgapage1433agege3AgeGe3Y/N=%llu/%llu fholdgapage1433prevnwPrevNwY/N=%llu/%llu fholdgapage1433prevcapPrevCapY/N=%llu/%llu fholdgapage1433prevtaintPrevTaintY/N=%llu/%llu torngapage1434nwge3NwGe3Y/N=%llu/%llu torngapage1434capge3CapGe3Y/N=%llu/%llu torngapage1434agege3AgeGe3Y/N=%llu/%llu torngapage1434prevnwPrevNwY/N=%llu/%llu torngapage1434prevcapPrevCapY/N=%llu/%llu torngapage1434prevtaintPrevTaintY/N=%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2p69/9 census2p66split1423nc%llu/%llu fmtgap1428nwgap0NwGap0Y/N=%llu/%llu fmtgap1428nwgap1NwGap1Y/N=%llu/%llu fmtgap1428nwgap2NwGap2Y/N=%llu/%llu fmtgap1428capgap0CapGap0Y/N=%llu/%llu fmtgap1428capgap1CapGap1Y/N=%llu/%llu fmtgap1428capgap2CapGap2Y/N=%llu/%llu census2p67split1427nc%llu/%llu notexgap1429nwgap0NwGap0Y/N=%llu/%llu notexgap1429nwgap1NwGap1Y/N=%llu/%llu notexgap1429nwgap2NwGap2Y/N=%llu/%llu notexgap1429capgap0CapGap0Y/N=%llu/%llu notexgap1429capgap1CapGap1Y/N=%llu/%llu notexgap1429capgap2CapGap2Y/N=%llu/%llu nonblitgap1430nwgap0NwGap0Y/N=%llu/%llu nonblitgap1430nwgap1NwGap1Y/N=%llu/%llu nonblitgap1430nwgap2NwGap2Y/N=%llu/%llu nonblitgap1430capgap0CapGap0Y/N=%llu/%llu nonblitgap1430capgap1CapGap1Y/N=%llu/%llu nonblitgap1430capgap2CapGap2Y/N=%llu/%llu census2p68split1431nc%llu/%llu blitgapage1432nwge3NwGe3Y/N=%llu/%llu blitgapage1432capge3CapGe3Y/N=%llu/%llu blitgapage1432agege3AgeGe3Y/N=%llu/%llu blitgapage1432prevnwPrevNwY/N=%llu/%llu blitgapage1432prevcapPrevCapY/N=%llu/%llu blitgapage1432prevtaintPrevTaintY/N=%llu/%llu fholdgapage1433nwge3NwGe3Y/N=%llu/%llu fholdgapage1433capge3CapGe3Y/N=%llu/%llu fholdgapage1433agege3AgeGe3Y/N=%llu/%llu fholdgapage1433prevnwPrevNwY/N=%llu/%llu fholdgapage1433prevcapPrevCapY/N=%llu/%llu fholdgapage1433prevtaintPrevTaintY/N=%llu/%llu torngapage1434nwge3NwGe3Y/N=%llu/%llu torngapage1434capge3CapGe3Y/N=%llu/%llu torngapage1434agege3AgeGe3Y/N=%llu/%llu torngapage1434prevnwPrevNwY/N=%llu/%llu torngapage1434prevcapPrevCapY/N=%llu/%llu torngapage1434prevtaintPrevTaintY/N=%llu/%llu nwholdgapage1435nwge3NwGe3Y/N=%llu/%llu nwholdgapage1435capge3CapGe3Y/N=%llu/%llu nwholdgapage1435agege3AgeGe3Y/N=%llu/%llu nwholdgapage1435prevnwPrevNwY/N=%llu/%llu nwholdgapage1435prevcapPrevCapY/N=%llu/%llu nwholdgapage1435prevtaintPrevTaintY/N=%llu/%llu",
                (unsigned long long)st.census2p66split1423_nocopy,
                (unsigned long long)st.census2p66split1423_miss,
                (unsigned long long)st.fmtgap1428nwgap0_a,
@@ -4516,4 +4516,16 @@ AC4Log(@"AC4CENSUS92 part=2p64/9 blitage1406age1Y/N=%llu/%llu blitage1406age2Y/N
                (unsigned long long)st.torngapage1434prevcap_a,
                (unsigned long long)st.torngapage1434prevcap_b,
                (unsigned long long)st.torngapage1434prevtaint_a,
-               (unsigned long long)st.torngapage1434prevtaint_b);
+               (unsigned long long)st.torngapage1434prevtaint_b,
+               (unsigned long long)st.nwholdgapage1435nwge3_a,
+               (unsigned long long)st.nwholdgapage1435nwge3_b,
+               (unsigned long long)st.nwholdgapage1435capge3_a,
+               (unsigned long long)st.nwholdgapage1435capge3_b,
+               (unsigned long long)st.nwholdgapage1435agege3_a,
+               (unsigned long long)st.nwholdgapage1435agege3_b,
+               (unsigned long long)st.nwholdgapage1435prevnw_a,
+               (unsigned long long)st.nwholdgapage1435prevnw_b,
+               (unsigned long long)st.nwholdgapage1435prevcap_a,
+               (unsigned long long)st.nwholdgapage1435prevcap_b,
+               (unsigned long long)st.nwholdgapage1435prevtaint_a,
+               (unsigned long long)st.nwholdgapage1435prevtaint_b);

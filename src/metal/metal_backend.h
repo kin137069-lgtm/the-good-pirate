@@ -5831,6 +5831,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t torngapage1434prevcap_a, torngapage1434prevcap_b;
                                                               /* torngapage1434prevtaint_a */
                                                               uint64_t torngapage1434prevtaint_a, torngapage1434prevtaint_b;
+                                                              /* nwholdgapage1435nwge3_a */
+                                                              uint64_t nwholdgapage1435nwge3_a, nwholdgapage1435nwge3_b;
+                                                              /* nwholdgapage1435capge3_a */
+                                                              uint64_t nwholdgapage1435capge3_a, nwholdgapage1435capge3_b;
+                                                              /* nwholdgapage1435agege3_a */
+                                                              uint64_t nwholdgapage1435agege3_a, nwholdgapage1435agege3_b;
+                                                              /* nwholdgapage1435prevnw_a */
+                                                              uint64_t nwholdgapage1435prevnw_a, nwholdgapage1435prevnw_b;
+                                                              /* nwholdgapage1435prevcap_a */
+                                                              uint64_t nwholdgapage1435prevcap_a, nwholdgapage1435prevcap_b;
+                                                              /* nwholdgapage1435prevtaint_a */
+                                                              uint64_t nwholdgapage1435prevtaint_a, nwholdgapage1435prevtaint_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -14128,6 +14140,8 @@ static inline int ac4_metal_nwholdgap1422_class(int ev,int skip,int hold){ if(!e
 static inline int ac4_metal_fholdgapage1433_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* torngapage1434: Tornskip-gapage composition diagnostic logging class, logging only */
 static inline int ac4_metal_torngapage1434_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* nwholdgapage1435: Nowritehold-gapage composition diagnostic logging class, logging only */
+static inline int ac4_metal_nwholdgapage1435_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */
