@@ -2800,3 +2800,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 921 local (2026-12-30) - store-dc known load action, NO IPA
 - Attachment sink: store_dc_attach color arg read att.loadAction ObjC property per color attachment/pass (~111 passes/worst CB) although attached_la[i] already holds the exact known enum from phase919; use attached_la exact, identical store-DontCare verdicts/order, swap910/911 untouched, every pass kept. Counter storela921 census part2p3 47/47. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 922 local (2026-12-30) - depth store-dc known load action, NO IPA
+- Attachment sink: depth store_dc_attach arg read da456.loadAction ObjC property per depth pass (~111 passes/worst CB) although the exact Load/Clear/DontCare branch just set it; tracked depth_load922 exact in both Load branches, identical store-DontCare verdicts/order, phase229/356 depth DontCare guarded, swap910/911 untouched, every pass kept. Counter depthla922 census part2p3 49/49. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.

@@ -4712,6 +4712,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
              * itself is kept exactly; only attachment
              * traffic is cut. */
             auto cl = cl448; /* phase448 single find */
+            bool depth_load922 = false; /*922 known*/
             bool depth_clear = cl != cld539.end() &&
                 ((uint32_t)cl->second[2] & 1);
             if (depth_clear) g561.pass_depth_used = true;
@@ -4739,7 +4740,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     da456.loadAction =
                         MTLLoadActionDontCare;
                 } else { da456.loadAction =
-                        MTLLoadActionLoad; any_load = true;
+                        MTLLoadActionLoad; any_load = true; depth_load922 = true; /*922*/
                     load_bytes += db914; /*914*/
                     st504.attach_load_bytes += db914; /*914*/ }
                 if ((cflags & 2) && is_stencil_fmt(fmt450)) {
@@ -4751,7 +4752,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 da456.loadAction =
                     MTLLoadActionDontCare;
             } else { da456.loadAction =
-                    MTLLoadActionLoad; any_load = true;
+                    MTLLoadActionLoad; any_load = true; depth_load922 = true; /*922*/
                 load_bytes += db914; /*914*/
                 st504.attach_load_bytes += db914; /*914*/ }
             if (pddc539) { /* phase356 */
@@ -4764,9 +4765,9 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     false);
             } else { /* 1.00 learned depth store DontCare */
               uint64_t sb = db914; /*914*/
+              if (ac4_metal_depthla922_known(depth_load922?1:0)) st504.depthla922_nocopy++; else st504.depthla922_miss++; /*922*/
               if (store_dc_attach(t, 1,
-                      da456.loadAction ==
-                          MTLLoadActionLoad,
+                      depth_load922,
                       sb, tsc450 == 1)) {
                   da456.storeAction =
                       MTLStoreActionDontCare;

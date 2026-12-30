@@ -5962,5 +5962,10 @@ int main(void){
  assert(ac4_metal_storela921_known(0)==1);
  assert(ac4_metal_storela921_known(2)==0);
  assert(ac4_metal_storela921_known(-1)==0);
+ /* phase922 */
+ assert(ac4_metal_depthla922_known(1)==1);
+ assert(ac4_metal_depthla922_known(0)==1);
+ assert(ac4_metal_depthla922_known(2)==0);
+ assert(ac4_metal_depthla922_known(-1)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

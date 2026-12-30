@@ -3019,6 +3019,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t attachla919_nocopy, attachla919_miss;
                                                               /* phase921: store-dc known load action */
                                                               uint64_t storela921_nocopy, storela921_miss;
+                                                              /* phase922: depth store-dc known load action */
+                                                              uint64_t depthla922_nocopy, depthla922_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10602,6 +10604,9 @@ static inline int ac4_metal_passdesc918_skip(int tex_nil){ return tex_nil!=0; }
  * color attachment per pass; store known enum exact
  * (0=Clear 1=Load 2=DontCare in header model). */
 static inline int ac4_metal_attachla919_known(int la){ return la>=0&&la<=2; }
+/* phase922 HARDER depthla922: depth store-dc read
+ * da456.loadAction ObjC property; branch-known exact. */
+static inline int ac4_metal_depthla922_known(int is_load){ return is_load==0||is_load==1; }
 /* phase921 HARDER storela921: store-dc read att.loadAction
  * ObjC property per attachment/pass; attached_la known exact. */
 static inline int ac4_metal_storela921_known(int is_load){ return is_load==0||is_load==1; }
