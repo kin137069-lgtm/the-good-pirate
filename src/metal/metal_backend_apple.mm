@@ -4691,8 +4691,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                  * found; unknown here, replayed below
                  * as nocopy only on slot path */ }
             if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cl448 = ac4_metal_clear_find_maybe(cld539.empty() ? 1 : 0) ? cld539.find(dsv_key448) : cld539.end(); /*700*/
-            uint32_t cflags931 = cl448 != cld539.end() ? (uint32_t)cl448->second[2] : 0; /*931 once*/
-            if (ac4_metal_clrflags931_known(cl448!=cld539.end()?1:0)) st504.clrflags931_nocopy++; else st504.clrflags931_miss++;
+            bool hasclr936 = cl448 != cld539.end(); /*936 once*/
+            if (ac4_metal_hasclr936_known(hasclr936?1:0)) st504.hasclr936_nocopy++; else st504.hasclr936_miss++;
+            uint32_t cflags931 = hasclr936 ? (uint32_t)cl448->second[2] : 0; /*931 936*/
+            if (ac4_metal_clrflags931_known(hasclr936?1:0)) st504.clrflags931_nocopy++; else st504.clrflags931_miss++;
             if (phs539) {
                 sa456.texture = t;
                 sa456.storeAction = MTLStoreActionStore;
@@ -4708,7 +4710,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                         st504.clear_key_nocopy++;
                     else st504.clear_key_miss++;
                 }
-                bool st_clear = cl448 != cld539.end() &&
+                bool st_clear = hasclr936 && /*936*/
                     (cflags931 & 2); /*931 known*/
                 if (st_clear) psu539 = true;
                 if (!st_clear && single932 && /*932*/
@@ -4735,7 +4737,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
              * traffic is cut. */
             auto cl = cl448; /* phase448 single find */
             bool depth_load922 = false; /*922 known*/
-            bool depth_clear = cl != cld539.end() &&
+            bool depth_clear = hasclr936 && /*936*/
                 (cflags931 & 1); /*931 known*/
             if (depth_clear) g561.pass_depth_used = true;
             if (!depth_clear && single932 && /*932*/
@@ -4749,7 +4751,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 st504.attach_store_bytes -=
                     std::min(st504.attach_store_bytes, sb);
             }
-            if (cl != cld539.end()) {
+            if (hasclr936) { /*936*/
                 /* Round2: respect D3D11_CLEAR_DEPTH=1/STENCIL=2;
                  * depth-only clear must not clear stencil. */
                 uint32_t cflags = cflags931; /*931 known*/

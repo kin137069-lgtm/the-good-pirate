@@ -2842,3 +2842,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 935 local (2026-12-30) - color RTV handle once, NO IPA
 - Attachment sink: eff.rtv[i] read at both skip logs, slot compare, both clear-key paths and swap929 identity per color attachment/pass (~111 passes/worst CB); read once (rtv935) and reused exact, identical clear keys/swap415 counts/store eligibility, swap910/911 untouched, every pass kept. Counter rtv935 census part2p3 75/75. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 936 local (2026-12-30) - depth pending-clear verdict once, NO IPA
+- Attachment sink: cl448!=cld539.end() evaluated for clear flags, its census, stencil-clear, depth-clear and the clear branch per depth pass (~111 passes/worst CB); computed once (hasclr936, before the erase inside the branch) and reused exact, identical clear/DontCare actions, phase229/356 guarded, swap910/911 untouched, every pass kept. Counter hasclr936 census part2p3 77/77. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
