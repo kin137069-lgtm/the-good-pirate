@@ -6272,5 +6272,10 @@ int main(void){
  assert(ac4_metal_clrempty990_known(1)==1);
  assert(ac4_metal_clrempty990_known(2)==0);
  assert(ac4_metal_clrempty990_known(-1)==0);
+ /* phase991 */
+ assert(ac4_metal_swtex991_known(0)==1);
+ assert(ac4_metal_swtex991_known(1)==1);
+ assert(ac4_metal_swtex991_known(2)==0);
+ assert(ac4_metal_swtex991_known(-1)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

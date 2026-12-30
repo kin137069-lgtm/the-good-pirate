@@ -4582,6 +4582,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_swaph985_known(swaph985!=0?1:0)) st504.swaph985_nocopy++; else st504.swaph985_miss++;
     auto clr_end986 = clr539.end(); /*986 end once, erase invalidates only erased*/
     if (ac4_metal_clrend986_known(1)) st504.clrend986_nocopy++; else st504.clrend986_miss++;
+    id<MTLTexture> swtex991 = g561.swap_tex_cached; /*991 hoist once*/
+    if (ac4_metal_swtex991_known(swtex991!=nil?1:0)) st504.swtex991_nocopy++; else st504.swtex991_miss++;
     bool clr_empty990 = clr539.empty(); /*990 once, loop only erases*/
     if (ac4_metal_clrempty990_known(clr_empty990?1:0)) st504.clrempty990_nocopy++; else st504.clrempty990_miss++;
     for (uint32_t i = 0; i < rtvlim945; i++) { /*933 945*/
@@ -4647,7 +4649,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         bool isswap929 = rtv935 == swaph985; /*985*/ /*935*/ /*929 once*/
         if (ac4_metal_swap929_known(isswap929?1:0)) st504.swap929_nocopy++; else st504.swap929_miss++;
         { /*916 swap415 census folded, identical counts*/
-          id<MTLTexture> swtex982 = g561.swap_tex_cached; /*982 once*/
+          id<MTLTexture> swtex982 = swtex991; /*982 991 hoisted*/
           if (ac4_metal_swaptex982_known(swtex982!=nil?1:0)) st504.swaptex982_nocopy++; else st504.swaptex982_miss++;
           if (ac4_metal_swapfold916_is_swap(isswap929,
                   swtex982 && t == swtex982)) {
