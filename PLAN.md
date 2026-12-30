@@ -4875,3 +4875,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1243 local: Blit-frame composition diagnostic logging, keep passes, NO IPA. Logging only inside blit presents: taint, commit state, swap passes, clear-pass presence, holds outstanding and present-dirty before hold checks, naming whether blitted frames are committed clear rewrites or tainted load-only contents; no behaviour change, 910/911/229 guarded. Counters census part2p25 70/70. Every pass kept.
 
 - Phase1244 local: Faulthold-frame composition diagnostic logging, keep passes, NO IPA. Logging only inside faulthold presents: taint, commit state, swap passes, clear-pass presence, holds outstanding and present-dirty before hold checks, naming whether held frames ever carry the committed clear rewrite recover needs; no behaviour change, 910/911/229 guarded. Counters census part2p25 82/82. Every pass kept.
+
+- Phase1245 local: Census 2p25 split, keep passes, NO IPA. Census 2p25 split first, before 91: 2p25 82 split into 2p25 40/40 + 2p26 44/44, identical counters/order plus split counter pair in 2p26, logging only. Counters census part2p26 44/44. Every pass kept.
