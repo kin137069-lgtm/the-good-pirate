@@ -4437,6 +4437,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t fholdfault1290taint_a, fholdfault1290taint_b;
                                                               /* fholdfault1290cap_a */
                                                               uint64_t fholdfault1290cap_a, fholdfault1290cap_b;
+                                                              /* tornfault1291fn_a */
+                                                              uint64_t tornfault1291fn_a, tornfault1291fn_b;
+                                                              /* tornfault1291fnear_a */
+                                                              uint64_t tornfault1291fnear_a, tornfault1291fnear_b;
+                                                              /* tornfault1291fmid_a */
+                                                              uint64_t tornfault1291fmid_a, tornfault1291fmid_b;
+                                                              /* tornfault1291fold_a */
+                                                              uint64_t tornfault1291fold_a, tornfault1291fold_b;
+                                                              /* tornfault1291taint_a */
+                                                              uint64_t tornfault1291taint_a, tornfault1291taint_b;
+                                                              /* tornfault1291cap_a */
+                                                              uint64_t tornfault1291cap_a, tornfault1291cap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12612,6 +12624,8 @@ static inline int ac4_metal_census2p35split1288_known(int v){ return v==0||v==1;
 static inline int ac4_metal_blitfault1289_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fholdfault1290: Faulthold-faultage composition diagnostic logging class, logging only */
 static inline int ac4_metal_fholdfault1290_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* tornfault1291: Tornskip-faultage composition diagnostic logging class, logging only */
+static inline int ac4_metal_tornfault1291_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* notexpass1273: Notex-passbucket composition diagnostic logging class, logging only */
 static inline int ac4_metal_notexpass1273_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtmisspass1272: Fmtmismatch-passbucket composition diagnostic logging class, logging only */
