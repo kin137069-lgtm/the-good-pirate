@@ -5825,3 +5825,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1717 local: Blit-bothsum7 diagnostic logging, NO IPA. Logging only inside blit presents: current+previous swap passes/clears/loads/DontCare sum==7, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum7 state; no behaviour change, 910/911/229 guarded. Counters in census part2p135 68/68. Every pass kept.
 
 - Phase1718 local: Faulthold-bothsum7 diagnostic logging, NO IPA. Logging only inside faulthold presents: current+previous swap passes/clears/loads/DontCare sum==7, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum7 state; no behaviour change, 910/911/229 guarded. Counters in census part2p135 80/80. Every pass kept.
+
+- Phase1719 local: Census 2p135 split before 91 diagnostic logging, NO IPA. Logging only census split part2p135 80 into part2p135 40/40 + part2p136 42/42, identical counters/order plus census2p135split1719 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p135 40/40 + part2p136 42/42. Every pass kept.
