@@ -5495,3 +5495,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1552 local: Nowritehold-bothmany diagnostic logging, NO IPA. Logging only inside nowritehold presents: current+previous swap passes>1, clears>1, loads>1, DontCare passes>1, cap-expiry and present-dirty splits, naming stale-swap presents by two-frame multi-write state; no behaviour change, 910/911/229 guarded. Counters in census part2p97 60/60. Every pass kept.
 
 - Phase1553 local: Noenc-bothmany diagnostic logging, NO IPA. Logging only inside noenc presents: current+previous swap passes>1, clears>1, loads>1, DontCare passes>1, cap-expiry and present-dirty splits, naming stale-swap presents by two-frame multi-write state; no behaviour change, 910/911/229 guarded. Counters in census part2p97 72/72. Every pass kept.
+
+- Phase1554 local: Retry-bothmany diagnostic logging, NO IPA. Logging only inside retry presents: current+previous swap passes>1, clears>1, loads>1, DontCare passes>1, cap-expiry and present-dirty splits, naming stale-swap presents by two-frame multi-write state; no behaviour change, 910/911/229 guarded. Counters in census part2p97 84/84. Every pass kept.
