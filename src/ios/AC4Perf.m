@@ -28370,7 +28370,7 @@ AC4Log(@"AC4CENSUS92 part=2p625/9 notexbothsum1693834pdpdpdpdPd=%llu/%llu census
                (unsigned long long)st.fholdbothsum1703838cap_a,
                (unsigned long long)st.fholdbothsum1703838cap_b,
                (unsigned long long)st.fholdbothsum1703838pd_a,
-               (unsigned long long)st.fholdbothsum1703838pd_b),
+               (unsigned long long)st.fholdbothsum1703838pd_b,
                (unsigned long long)st.census2p624split3839_nocopy,
                (unsigned long long)st.census2p624split3839_miss,
                (unsigned long long)st.tornbothsum1703840ps_a,
