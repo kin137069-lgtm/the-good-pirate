@@ -3417,3 +3417,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1184 local: Pipeline color format alias removal, keep passes, NO IPA. Pipeline color loop re-aliased conditional t.pixelFormat into t_fmt454 per slot; alias removed exact, format direct at color verdict and key (t non-nil at key site), pipeline/order identical. Counter pipefmtalias1184 census part2p15 50/50. Every pass kept.
 
 - Phase1185 local: Pipeline depth format alias removal, keep passes, NO IPA. Pipeline depth block re-aliased conditional t.pixelFormat into t_fmt454 per draw; alias removed exact, format direct at depth verdict and key (t non-nil at key site), pipeline/order identical. Counter pipedfmtalias1185 census part2p15 52/52. Every pass kept.
+
+- Phase1186 local: Pipeline stride alias removal, keep passes, NO IPA. Pipeline eff loop re-aliased stride-or-need into st per slot; alias removed exact, expression direct in eff stride verdict (vl.strides/layout_need unchanged in loop), pipeline/order identical. Counter pipestalias1186 census part2p15 54/54. Every pass kept.

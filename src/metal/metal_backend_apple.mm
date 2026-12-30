@@ -7152,7 +7152,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         /*1180 alias removed, expression direct*/ if (ac4_metal_needalias1180_known(1)) st505.needalias1180_nocopy++; else st505.needalias1180_miss++;
         uint32_t eff[16] = {};
         for (int i = 0; i < 16; i++) if ((*layout_p)->layout_need[i]) {
-            uint32_t st = vl.strides[i] ? vl.strides[i] : (*layout_p)->layout_need[i];
+            /*1186 alias removed, expression direct*/ if (ac4_metal_pipestalias1186_known(1)) st505.pipestalias1186_nocopy++; else st505.pipestalias1186_miss++;
             /* Round19 stride census: 0 (descriptor raises
              * to need: constant-vertex semantics lost),
              * >2048 (Metal stride clamp), <need (raised). */
@@ -7160,7 +7160,7 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
             else if (vl.strides[i] > 2048) st505.stride_big++;
             else if (vl.strides[i] < (*layout_p)->layout_need[i])
                 st505.stride_lt_need++;
-            eff[i] = std::min(2048u, std::max(st, (*layout_p)->layout_need[i]));
+            eff[i] = std::min(2048u, std::max(vl.strides[i] ? vl.strides[i] : (*layout_p)->layout_need[i], (*layout_p)->layout_need[i]));
         }
         words_hash = hash_words(eff, 16, words_hash ^ 0x58);
         /* phase373 fill: held ResPtr identity, exact
