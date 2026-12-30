@@ -3284,3 +3284,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1118 local: Cmp-owned alias removal, keep passes, NO IPA. Bind-sampler re-aliased cmp-owned verdict into cmp_owned per slot; alias removed exact, verdict expression direct in continue check (sh/s/placeholder unchanged), cmp-owned skip/order identical. Counter cmpownedalias1118 census part2p12 48/48. Every pass kept.
 
 - Phase1119 local: Sampler-state alias removal, keep passes, NO IPA. Bind-sampler re-aliased chosen sampler into ss per slot; alias removed exact, sampler expression direct at nil check and bind (s/default unchanged), sampler binds/order identical. Counter ssalias1119 census part2p12 50/50. Every pass kept.
+
+- Phase1120 local: Parsed alias removal, keep passes, NO IPA. Bind-SRV/sampler re-aliased sh&&slots_parsed into parsed per call; alias removed exact, expression direct at mask/want verdicts (sh unchanged, slots_parsed set only at shader load), srv/sampler masks and binds/order identical. Counter parsedalias1120 census part2p12 52/52. Every pass kept.

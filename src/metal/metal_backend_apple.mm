@@ -5649,7 +5649,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
      * undeclared slots are not read by the shader, so leaving
      * prior encoder state there cannot fault. Unparsed shader
      * keeps exact prior full scan. */
-    bool parsed = sh && sh->slots_parsed;
+    /*1120 alias removed, expression direct*/ if (ac4_metal_parsedalias1120_known(1)) st522.parsedalias1120_nocopy++; else st522.parsedalias1120_miss++;
     /* phase487: masks/placeholders locals once (were
      * sh->slot_*_mask + G.placeholder_* per slot). */
     /*1108 alias removed, expression direct*/ if (ac4_metal_texmask487alias1108_known(1)) st522.texmask487alias1108_nocopy++; else st522.texmask487alias1108_miss++;
@@ -5665,16 +5665,16 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
     /* 0.95: tex bits 16-30 are PS UAVs, owned by the UAV loop
      * below; leaking them here bound placeholder then real UAV
      * every draw and inflated ph_srv ~12k/frame. */
-    uint32_t srv_mask = parsed
-        ? (((parsed ? sh->slot_tex_mask : 0) & 0xffffu) |
-           (((parsed ? sh->slot_buf_mask : 0) >> 16) & 0x7fffu)) & 0x7fffffffu
+    uint32_t srv_mask = (sh && sh->slots_parsed)
+        ? ((((sh && sh->slots_parsed) ? sh->slot_tex_mask : 0) & 0xffffu) |
+           ((((sh && sh->slots_parsed) ? sh->slot_buf_mask : 0) >> 16) & 0x7fffu)) & 0x7fffffffu
         : 0x7fffffffu;
     while (srv_mask) {
         int slot = __builtin_ctz(srv_mask);
         srv_mask &= srv_mask - 1;
-        bool want_tex = !parsed || ((parsed ? sh->slot_tex_mask : 0) & (1u << slot));
+        bool want_tex = !(sh && sh->slots_parsed) || (((sh && sh->slots_parsed) ? sh->slot_tex_mask : 0) & (1u << slot));
         bool want_buf = slot < 15 &&
-            (!parsed || ((parsed ? sh->slot_buf_mask : 0) & (1u << (16 + slot))));
+            (!(sh && sh->slots_parsed) || (((sh && sh->slots_parsed) ? sh->slot_buf_mask : 0) & (1u << (16 + slot))));
         id<MTLTexture> t; id<MTLBuffer> b; NSUInteger boff;
         srv_tex_buf(c, stage, slot, want_buf, t, b, boff);
         /* phase366: cached Res+owner, zero finds on hit */
@@ -5728,7 +5728,7 @@ void bind_srv_sampler(id<MTLRenderCommandEncoder> enc, Ctx &c, int stage, bool v
                            (NSUInteger)(16 + slot));
         }
     }
-    uint32_t samp_mask = parsed ? ((parsed ? sh->slot_samp_mask : 0) & 0xffffu)
+    uint32_t samp_mask = (sh && sh->slots_parsed) ? (((sh && sh->slots_parsed) ? sh->slot_samp_mask : 0) & 0xffffu)
                                 : 0xffffu;
     while (samp_mask) {
         int slot = __builtin_ctz(samp_mask);
