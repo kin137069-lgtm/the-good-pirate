@@ -2821,3 +2821,6 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 
 ## Phase 928 local (2026-12-30) - dsv slot verdict once, NO IPA
 - Attachment sink: c.rt_res_h[8]==eff.dsv slot verdict evaluated twice per depth pass (~111 passes/worst CB); computed once (dsvslot928) and reused exact, identical clear-key census/verdicts, swap910/911 untouched, every pass kept. Counter dsvslot928 census part2p3 61/61. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 929 local (2026-12-30) - swap identity verdict once, NO IPA
+- Attachment/disc sink: eff.rtv[i]==swapchain_h evaluated for swap415 census and again negated for store-DontCare eligibility per color attachment/pass (~111 passes/worst CB); computed once (isswap929) and reused exact, identical swap415/swap910 counts, eligibility and holds, every pass kept. Counter swap929 census part2p3 63/63. Judge nocopy>0, part2p3 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.

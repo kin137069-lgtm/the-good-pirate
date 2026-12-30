@@ -4602,8 +4602,10 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             if (ac4_metal_attachla919_known(1)) st504.attachla919_nocopy++; else st504.attachla919_miss++; any_load = true;
             load_bytes += ab913; /* round13 913 */
             st504.attach_load_bytes += ab913; /*913*/ }
+        bool isswap929 = eff.rtv[i] == g561.swapchain_h; /*929 once*/
+        if (ac4_metal_swap929_known(isswap929?1:0)) st504.swap929_nocopy++; else st504.swap929_miss++;
         { /*916 swap415 census folded, identical counts*/
-          if (ac4_metal_swapfold916_is_swap(eff.rtv[i] == g561.swapchain_h,
+          if (ac4_metal_swapfold916_is_swap(isswap929,
                   g561.swap_tex_cached && t == g561.swap_tex_cached)) {
               if (ac4_metal_swapfold916_local_nocopy(1)) st504.swapfold916_nocopy++; else st504.swapfold916_miss++;
               g561.swap415_frame_passes++;
@@ -4621,7 +4623,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         { /* 1.00 learned store DontCare (never swapchain/MSAA) */
           uint64_t sb = ab913; /*913*/
           bool elig = !eff.fallback &&
-              eff.rtv[i] != g561.swapchain_h && tsc450 == 1;
+              !isswap929 && tsc450 == 1; /*929 known*/
           if (ac4_metal_storela921_known(attached_la[i]==MTLLoadActionLoad?1:0)) st504.storela921_nocopy++; else st504.storela921_miss++; /*921*/
           if (store_dc_attach(t, 0,
                   attached_la[i] == MTLLoadActionLoad, sb, elig)) {
