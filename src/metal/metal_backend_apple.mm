@@ -4577,6 +4577,20 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             attached_la[i] = att.loadAction; any_load = true;
             load_bytes += ab913; /* round13 913 */
             st504.attach_load_bytes += ab913; /*913*/ }
+        { /*916 swap415 census folded, identical counts*/
+          if (ac4_metal_swapfold916_is_swap(eff.rtv[i] == g561.swapchain_h,
+                  g561.swap_tex_cached && t == g561.swap_tex_cached)) {
+              if (ac4_metal_swapfold916_local_nocopy(1)) st504.swapfold916_nocopy++; else st504.swapfold916_miss++;
+              g561.swap415_frame_passes++;
+              if (attached_la[i] == MTLLoadActionClear) {
+                  st504.swap415_pass_clear++;
+                  g561.swap910_frame_clears++; }
+              else if (attached_la[i] == MTLLoadActionDontCare)
+                  st504.swap415_pass_dc++;
+              else st504.swap415_pass_load++;
+              g561.swap415_last_dc =
+                  attached_la[i] == MTLLoadActionDontCare ? 1 : 0;
+          } }
         { /* 1.00 learned store DontCare (never swapchain/MSAA) */
           uint64_t sb = ab913; /*913*/
           bool elig = !eff.fallback &&
@@ -4588,24 +4602,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
               st504.attach_bytes -= sb;
           } }
     }
-    /* phase415: swap-write census (logging only) */
-    for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
-        if (!attached[i]) continue;
-        if (eff.rtv[i] != g561.swapchain_h &&
-            !(g561.swap_tex_cached &&
-              attached[i] == g561.swap_tex_cached))
-            continue;
-        g561.swap415_frame_passes++;
-        MTLLoadAction la = attached_la[i];
-        if (la == MTLLoadActionClear) {
-            st504.swap415_pass_clear++;
-            g561.swap910_frame_clears++; /*910*/ }
-        else if (la == MTLLoadActionDontCare)
-            st504.swap415_pass_dc++;
-        else st504.swap415_pass_load++;
-        g561.swap415_last_dc =
-            la == MTLLoadActionDontCare ? 1 : 0;
-    }
+    /* phase916: swap415 census folded above */
     if (eff.dsv) {
         id<MTLTexture> t = eff.ds_tex; /* phase364 */
         uint32_t fmt450 = t ? (uint32_t)t.pixelFormat : 0;

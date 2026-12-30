@@ -4126,3 +4126,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 915 local (2026-12-30) - bind reset inline valid check, NO IPA
 - Binds sink: bc_set_buf/tex/samp called bc_reset_if_needed on every bind (~13k binds/worst pass) only to return when bc_valid; valid check inlined at all 3 sites, reset still runs exact when invalid, identical bind cache/order/API calls, every pass kept. Counter bindreset915 census part2p2 81/81. Judge nocopy>0, part2p2 present, err/disc same-or-better vs 1.24; zero/worse = undo exactly.
+
+## Phase 916 local (2026-12-30) - swap415 census folded into attach loop, NO IPA
+- Attachment/disc sink: swap415 census ran a second loop over color attachments every pass; folded into the attach loop where load action is already known, identical swap415 pass/clear/dc/load counts and swap910 frame-clear count, swap910/911 holds untouched, every pass kept. Counter swapfold916 census part2p2 83/83. Judge nocopy>0 with swap415 classes unchanged in shape vs 1.24, part2p2 present; zero/worse = undo exactly.

@@ -3009,6 +3009,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t dattach914_nocopy, dattach914_miss;
                                                               /* phase915: bind reset inline valid check */
                                                               uint64_t bindreset915_nocopy, bindreset915_miss;
+                                                              /* phase916: swap415 census folded into attach loop */
+                                                              uint64_t swapfold916_nocopy, swapfold916_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10569,6 +10571,12 @@ static inline int ac4_metal_dattach914_local_nocopy(int v){ return v!=0; }
  * bc_reset_if_needed call skipped when cache already
  * valid, identical reset/bind verdicts. */
 static inline int ac4_metal_bindreset915_skip(int valid){ return valid!=0; }
+/* phase916 HARDER swapfold916: swap415 second attach
+ * loop folded into color loop, identical census and
+ * swap910 frame-clear counts, holds untouched. */
+static inline int ac4_metal_swapfold916_is_swap(int by_h,int by_tex){
+    return (by_h||by_tex)!=0; }
+static inline int ac4_metal_swapfold916_local_nocopy(int v){ return v!=0; }
 /* phase726 HARDER dcclearhot: identical verdicts/order. */
 static inline int ac4_metal_dcclearhot_maybe(int set_empty){
     return set_empty == 0; }

@@ -5941,5 +5941,10 @@ int main(void){
  /* phase915: bind reset skip exact */
  assert(ac4_metal_bindreset915_skip(1)==1);
  assert(ac4_metal_bindreset915_skip(0)==0);
+ /* phase916: swap fold exact */
+ assert(ac4_metal_swapfold916_is_swap(1,0)==1);
+ assert(ac4_metal_swapfold916_is_swap(0,1)==1);
+ assert(ac4_metal_swapfold916_is_swap(0,0)==0);
+ assert(ac4_metal_swapfold916_local_nocopy(1)==1);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

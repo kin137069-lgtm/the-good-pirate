@@ -1,0 +1,5 @@
+# Phase 916 local - swap415 census folded into attach loop, NO IPA
+
+- Attachment/disc sink: swap415 census ran a second loop over color attachments every pass; folded into the attach loop where load action is already known, identical swap415 pass/clear/dc/load counts and swap910 frame-clear count, swap910/911 holds untouched, every pass kept. Counter swapfold916 census part2p2 83/83. Judge nocopy>0 with swap415 classes unchanged in shape vs 1.24, part2p2 present; zero/worse = undo exactly.
+- No render pass removed/merged/skipped; phase229/368-915 guarded incl swap910/911 holds; phase391 zero-counter undos stay undone; menu/sound/control/all14194/wholegame/save/640x360 guarded.
+- Host metal_backend_test PASS incl new asserts; census audit every part fmt/args exact, all parts <=91 args (124 worked on device, 140/150 FORMAT-NIL in 1.24), new counters part2p2 split before 91. Storage ~93.86GB/100GB. No IPA built/packaged/uploaded/sent, nothing pushed, phone working not claimed. 1.24 verdict: still same, swap415 load1504/clear827/dc0/blitdc0/nowrite13/faultnear6/torndc0.
