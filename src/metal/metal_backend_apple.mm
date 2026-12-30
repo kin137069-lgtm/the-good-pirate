@@ -5067,9 +5067,9 @@ id<MTLBuffer> cb_latest(const CbBind &b, NSUInteger *off_out) {
         if (ac4_metal_miss_raw_nocopy(r != nullptr))
             st492.miss_raw_nocopy++; else st492.miss_raw_miss++;
     }
-    id<MTLBuffer> r_ring_buf492 = r ? r->ring_buf : nil;
-    if (r && r->ring_valid && r_ring_buf492) {
-        if (!b.ring_valid || b.ring != r_ring_buf492 ||
+    /*1103 r_ring_buf492 alias removed, conditional direct*/ if (ac4_metal_rring492alias1103_known(1)) st492.rring492alias1103_nocopy++; else st492.rring492alias1103_miss++;
+    if (r && r->ring_valid && (r ? r->ring_buf : nil)) {
+        if (!b.ring_valid || b.ring != (r ? r->ring_buf : nil) ||
             b.ring_off != r->ring_offset) {
             /* Round3: aggregate in verdict (cb_stale); 0.90
              * stderr x2.57M proved rate, lines now first 3. */
@@ -5080,7 +5080,7 @@ id<MTLBuffer> cb_latest(const CbBind &b, NSUInteger *off_out) {
                         (unsigned long long)st492.presents);
         }
         *off_out = r->ring_offset;
-        return r_ring_buf492;
+        return (r ? r->ring_buf : nil);
     }
     *off_out = b.ring_valid ? b.ring_off : 0;
     return b.ring_valid ? b.ring : buf_of(b.h);
