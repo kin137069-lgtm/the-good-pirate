@@ -3198,3 +3198,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1075 local: att alias removal, keep passes, NO IPA. Color loop re-aliased pd.colorAttachments[i] into att per attachment/pass; alias removed exact, pd.colorAttachments[i] direct (pd/i unchanged in loop body), descriptor/load/store/clear/order identical. Counter attalias1075 census part2p9 90/90. Every pass kept.
 
 - Phase1076 local: census part2p9 split, keep passes, NO IPA. Census part2p9 90 split into part2p9 44/44 + part2p10 48/48 before 91, identical counters/order plus split counter, logging only, every pass kept. Counter census2p9split1076 census part2p10 48/48. Every pass kept.
+
+- Phase1077 local: sb alias removal, keep passes, NO IPA. Stencil DontCare block re-aliased ac4_metal_dattach914_bytes(tw450, th450, 1) into sb per pass; alias removed exact, byte expression direct (tw450/th450 unchanged, pure function), stencil DontCare bytes/actions/order identical, phase229/356 guarded. Counter sbalias1077 census part2p10 50/50. Every pass kept.

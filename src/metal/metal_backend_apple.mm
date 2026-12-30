@@ -4829,16 +4829,17 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     sa456.storeAction =
                         MTLStoreActionDontCare;
                     psdc539 = true;
-                    uint64_t sb = ac4_metal_dattach914_bytes(tw450, th450, 1); /*914 stencil plane*/
+                    /*1077 sb alias removed, ac4_metal_dattach914_bytes(tw450, th450, 1) direct*/
+                    if (ac4_metal_sbalias1077_known(1)) st504.sbalias1077_nocopy++; else st504.sbalias1077_miss++;
                     /*1016 sb954 alias removed, sb*2 direct*/
                     if (ac4_metal_sb954alias1016_known(1)) st504.sb954alias1016_nocopy++; else st504.sb954alias1016_miss++;
-                    if (ac4_metal_stencildcbytes954_known(sb!=0?1:0)) st504.stencildcbytes954_nocopy++; else st504.stencildcbytes954_miss++;
+                    if (ac4_metal_stencildcbytes954_known(ac4_metal_dattach914_bytes(tw450, th450, 1)!=0?1:0)) st504.stencildcbytes954_nocopy++; else st504.stencildcbytes954_miss++;
                     st504.stencil_dc_passes++;
-                    st504.stencil_dc_bytes += sb;
+                    st504.stencil_dc_bytes += ac4_metal_dattach914_bytes(tw450, th450, 1);
                     st504.attach_store_bytes -=
                         std::min(st504.attach_store_bytes, db914); /*1006*/
                     st504.attach_bytes -=
-                        std::min(st504.attach_bytes, sb * 2); /*954 1016*/
+                        std::min(st504.attach_bytes, ac4_metal_dattach914_bytes(tw450, th450, 1) * 2); /*954 1016 1077*/
                 }
             }
             /* Phase356 depth-unused sig: prior identical
