@@ -1,0 +1,6 @@
+# Phase 1634 local - Nodrawable-bothle diagnostic logging, NO IPA
+
+- Logging only inside nodrawable presents: current-frame swap passes/clears/loads/DontCare less-or-equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-le state; no behaviour change, 910/911/229 guarded. Counters in census part2p116 58/58. Every pass kept. Judge on next test Hamza explicitly asks for; census present not FORMAT-NIL.
+- 1.27 verdict: still same, faultnear6->0 (910 keep), nowrite13->15, 911 hold only1/15, 910 cap12 recover0, err14 disc30 torn19, census FORMAT-NIL0.
+- No pass removed/merged/skipped; phase229/368-1633 guarded incl swap910/911; menu/sound/control/all14194/wholegame/save/640x360 guarded.
+- Host metal_backend_test PASS incl 4 new asserts; census audit exact, all parts <=91, split before 91. Storage ~95.57GB/100GB. No IPA, nothing pushed, phone unproven.
