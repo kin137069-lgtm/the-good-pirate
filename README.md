@@ -3308,3 +3308,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1130 local: Lens-h alias removal, keep passes, NO IPA. Fill-buf-lens re-aliased c.srv[stage][slot] into h per slot; alias removed exact, srv handle direct (srv_res_of mutates only cache, handle unchanged), lens slots/order identical. Counter lenshalias1130 census part2p12 72/72. Every pass kept.
 
 - Phase1131 local: Guard-slot alias removal, keep passes, NO IPA. Layout-guard cache re-aliased ac4_metal_guard_slot(e.slot) into slot per element; alias removed exact, pure guard-slot direct (e unchanged), guard need/step/order identical. Counter guardslotalias1131 census part2p12 74/74. Every pass kept.
+
+- Phase1132 local: Ty alias removal, keep passes, NO IPA. Tex-class re-aliased t.textureType into ty per call; alias removed exact, textureType direct (t unchanged), class verdict/order identical. Counter tyalias1132 census part2p12 76/76. Every pass kept.

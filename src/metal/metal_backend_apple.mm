@@ -5753,15 +5753,15 @@ bool gs_hs_ds_bound(Ctx &c) {
  * matches the shader-declared class (0=ms 1=cube 2=array 3=3d). */
 bool tex_class_ok(id<MTLTexture> t, int cls) {
     if (!t) return false;
-    MTLTextureType ty = t.textureType;
+    /*1132 alias removed, expression direct*/ if (ac4_metal_tyalias1132_known(1)) G.stats.tyalias1132_nocopy++; else G.stats.tyalias1132_miss++;
     switch (cls) {
-    case 0: return ty == MTLTextureType2DMultisample ||
-                   ty == MTLTextureType2DMultisampleArray;
-    case 1: return ty == MTLTextureTypeCube ||
-                   ty == MTLTextureTypeCubeArray;
-    case 2: return ty == MTLTextureType2DArray ||
-                   ty == MTLTextureType2DMultisampleArray;
-    default: return ty == MTLTextureType3D;
+    case 0: return t.textureType == MTLTextureType2DMultisample ||
+                   t.textureType == MTLTextureType2DMultisampleArray;
+    case 1: return t.textureType == MTLTextureTypeCube ||
+                   t.textureType == MTLTextureTypeCubeArray;
+    case 2: return t.textureType == MTLTextureType2DArray ||
+                   t.textureType == MTLTextureType2DMultisampleArray;
+    default: return t.textureType == MTLTextureType3D;
     }
 }
 id<MTLTexture> class_placeholder(int cls) {
