@@ -4538,3 +4538,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1073 local: rtv935 alias removal, keep passes, NO IPA. Color loop re-aliased eff.rtv[i] into rtv935 per attachment/pass; alias removed exact, eff.rtv[i] direct (eff const, i unchanged in loop body), clear keys/swap415/store eligibility/order identical. Counter rtv935alias1073 census part2p9 86/86. Every pass kept.
 
 - Phase1074 local: dsv940 alias removal, keep passes, NO IPA. Pass-begin block re-aliased eff.dsv into dsv940 per pass; alias removed exact, eff.dsv direct (eff const), clear keys/snapshot/order identical, phase229/356 guarded. Counter dsv940alias1074 census part2p9 88/88. Every pass kept.
+
+- Phase1075 local: att alias removal, keep passes, NO IPA. Color loop re-aliased pd.colorAttachments[i] into att per attachment/pass; alias removed exact, pd.colorAttachments[i] direct (pd/i unchanged in loop body), descriptor/load/store/clear/order identical. Counter attalias1075 census part2p9 90/90. Every pass kept.
