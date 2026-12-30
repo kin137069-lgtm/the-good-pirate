@@ -5585,3 +5585,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1597 local: Notex-botheq diagnostic logging, NO IPA. Logging only inside notex presents: current-frame swap passes/clears/loads/DontCare equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-equal state; no behaviour change, 910/911/229 guarded. Counters in census part2p107 80/80. Every pass kept.
 
 - Phase1598 local: Census 2p107 split before 91 diagnostic logging, NO IPA. Logging only census split part2p107 80 into part2p107 40/40 + part2p108 42/42, identical counters/order plus census2p107split1598 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p108 42/42. Every pass kept.
+
+- Phase1599 local: Nonblit-botheq diagnostic logging, NO IPA. Logging only inside non-blit presents: current-frame swap passes/clears/loads/DontCare equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-equal state; no behaviour change, 910/911/229 guarded. Counters in census part2p108 54/54. Every pass kept.
