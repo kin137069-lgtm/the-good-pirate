@@ -7979,3 +7979,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase2794 local: Notex-bothsum89 diagnostic logging, NO IPA. Logging only inside notex presents: current+previous swap passes/clears/loads/DontCare sum==89, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum89 state; no behaviour change, 910/911/229 guarded. Counters in census 2p383 84/84. Every pass kept.
 
 - Phase2795 local: Census 2p383 split before 91 diagnostic logging, NO IPA. Logging only census split 2p383 84 into 2p383 42/42 + 2p384 44/44, identical counters/order plus census2p383split2795 pair; no behaviour change, 910/911/229 guarded. Counters in census 2p383 42/42 + 2p384 44/44. Every pass kept.
+
+- Phase2796 local: Nonblit-bothsum89 diagnostic logging, NO IPA. Logging only inside all non-blit presents: current+previous swap passes/clears/loads/DontCare sum==89, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum89 state; no behaviour change, 910/911/229 guarded. Counters in census 2p384 56/56. Every pass kept.
