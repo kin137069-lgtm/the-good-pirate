@@ -4147,6 +4147,18 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t fmtload1260fault_a, fmtload1260fault_b;
                                                               /* fmtload1260cap_a */
                                                               uint64_t fmtload1260cap_a, fmtload1260cap_b;
+                                                              /* notexload1261load_a */
+                                                              uint64_t notexload1261load_a, notexload1261load_b;
+                                                              /* notexload1261dc_a */
+                                                              uint64_t notexload1261dc_a, notexload1261dc_b;
+                                                              /* notexload1261eq_a */
+                                                              uint64_t notexload1261eq_a, notexload1261eq_b;
+                                                              /* notexload1261cleareq_a */
+                                                              uint64_t notexload1261cleareq_a, notexload1261cleareq_b;
+                                                              /* notexload1261fault_a */
+                                                              uint64_t notexload1261fault_a, notexload1261fault_b;
+                                                              /* notexload1261cap_a */
+                                                              uint64_t notexload1261cap_a, notexload1261cap_b;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -12270,6 +12282,8 @@ static inline int ac4_metal_census2p28split1258_known(int v){ return v==0||v==1;
 static inline int ac4_metal_nodrawload1259_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* fmtload1260: Fmtmismatch-load composition diagnostic logging class, logging only */
 static inline int ac4_metal_fmtload1260_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
+/* notexload1261: Notex-load composition diagnostic logging class, logging only */
+static inline int ac4_metal_notexload1261_class(int ev,int skip,int hold){ if(!ev) return 0; if(skip) return 1; return hold?2:3; }
 /* census2p27split1254 */
 static inline int ac4_metal_census2p27split1254_known(int v){ return v==0||v==1; }
 /* census2p25split1245 */

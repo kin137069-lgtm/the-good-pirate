@@ -4907,3 +4907,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1259 local: Nodrawable-load composition diagnostic logging, keep passes, NO IPA. Logging only inside nodrawable presents: swap Load/DontCare actions, loads/clears equal passes, fault-near and cap expiry; no behaviour change, 910/911/229 guarded. Counters census part2p29 58/58. Every pass kept.
 
 - Phase1260 local: Fmtmismatch-load composition diagnostic logging, keep passes, NO IPA. Logging only inside fmtmismatch presents: swap Load/DontCare actions, loads/clears equal passes, fault-near and cap expiry; no behaviour change, 910/911/229 guarded. Counters census part2p29 70/70. Every pass kept.
+
+- Phase1261 local: Notex-load composition diagnostic logging, keep passes, NO IPA. Logging only inside notex presents: swap Load/DontCare actions, loads/clears equal passes, fault-near and cap expiry; no behaviour change, 910/911/229 guarded. Counters census part2p29 82/82. Every pass kept.

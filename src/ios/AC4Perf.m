@@ -2713,7 +2713,7 @@ AC4Log(@"AC4CENSUS92 part=2p24/9 retryskip1231poisonPoisonY/N=%llu/%llu census2p
                (unsigned long long)st.tornload1253dc_b,
                (unsigned long long)st.tornload1253eq_a,
                (unsigned long long)st.tornload1253eq_b);
-        AC4Log(@"AC4CENSUS92 part=2p29/9 tornload1253cleareqClearEqPassY/N=%llu/%llu tornload1253faultFaultNearY/N=%llu/%llu tornload1253capCapY/N=%llu/%llu census2p27split1254nc%llu/%llu nwholdload1255loadLoadY/N=%llu/%llu nwholdload1255dcDcY/N=%llu/%llu nwholdload1255eqLoadEqPassY/N=%llu/%llu nwholdload1255cleareqClearEqPassY/N=%llu/%llu nwholdload1255faultFaultNearY/N=%llu/%llu nwholdload1255capCapY/N=%llu/%llu noencload1256loadLoadY/N=%llu/%llu noencload1256dcDcY/N=%llu/%llu noencload1256eqLoadEqPassY/N=%llu/%llu noencload1256cleareqClearEqPassY/N=%llu/%llu noencload1256faultFaultNearY/N=%llu/%llu noencload1256capCapY/N=%llu/%llu retryload1257loadLoadY/N=%llu/%llu retryload1257dcDcY/N=%llu/%llu retryload1257eqLoadEqPassY/N=%llu/%llu retryload1257cleareqClearEqPassY/N=%llu/%llu retryload1257faultFaultNearY/N=%llu/%llu retryload1257capCapY/N=%llu/%llu census2p28split1258nc%llu/%llu nodrawload1259loadLoadY/N=%llu/%llu nodrawload1259dcDcY/N=%llu/%llu nodrawload1259eqLoadEqPassY/N=%llu/%llu nodrawload1259cleareqClearEqPassY/N=%llu/%llu nodrawload1259faultFaultNearY/N=%llu/%llu nodrawload1259capCapY/N=%llu/%llu fmtload1260loadLoadY/N=%llu/%llu fmtload1260dcDcY/N=%llu/%llu fmtload1260eqLoadEqPassY/N=%llu/%llu fmtload1260cleareqClearEqPassY/N=%llu/%llu fmtload1260faultFaultNearY/N=%llu/%llu fmtload1260capCapY/N=%llu/%llu",
+        AC4Log(@"AC4CENSUS92 part=2p29/9 tornload1253cleareqClearEqPassY/N=%llu/%llu tornload1253faultFaultNearY/N=%llu/%llu tornload1253capCapY/N=%llu/%llu census2p27split1254nc%llu/%llu nwholdload1255loadLoadY/N=%llu/%llu nwholdload1255dcDcY/N=%llu/%llu nwholdload1255eqLoadEqPassY/N=%llu/%llu nwholdload1255cleareqClearEqPassY/N=%llu/%llu nwholdload1255faultFaultNearY/N=%llu/%llu nwholdload1255capCapY/N=%llu/%llu noencload1256loadLoadY/N=%llu/%llu noencload1256dcDcY/N=%llu/%llu noencload1256eqLoadEqPassY/N=%llu/%llu noencload1256cleareqClearEqPassY/N=%llu/%llu noencload1256faultFaultNearY/N=%llu/%llu noencload1256capCapY/N=%llu/%llu retryload1257loadLoadY/N=%llu/%llu retryload1257dcDcY/N=%llu/%llu retryload1257eqLoadEqPassY/N=%llu/%llu retryload1257cleareqClearEqPassY/N=%llu/%llu retryload1257faultFaultNearY/N=%llu/%llu retryload1257capCapY/N=%llu/%llu census2p28split1258nc%llu/%llu nodrawload1259loadLoadY/N=%llu/%llu nodrawload1259dcDcY/N=%llu/%llu nodrawload1259eqLoadEqPassY/N=%llu/%llu nodrawload1259cleareqClearEqPassY/N=%llu/%llu nodrawload1259faultFaultNearY/N=%llu/%llu nodrawload1259capCapY/N=%llu/%llu fmtload1260loadLoadY/N=%llu/%llu fmtload1260dcDcY/N=%llu/%llu fmtload1260eqLoadEqPassY/N=%llu/%llu fmtload1260cleareqClearEqPassY/N=%llu/%llu fmtload1260faultFaultNearY/N=%llu/%llu fmtload1260capCapY/N=%llu/%llu notexload1261loadLoadY/N=%llu/%llu notexload1261dcDcY/N=%llu/%llu notexload1261eqLoadEqPassY/N=%llu/%llu notexload1261cleareqClearEqPassY/N=%llu/%llu notexload1261faultFaultNearY/N=%llu/%llu notexload1261capCapY/N=%llu/%llu",
                (unsigned long long)st.tornload1253cleareq_a,
                (unsigned long long)st.tornload1253cleareq_b,
                (unsigned long long)st.tornload1253fault_a,
@@ -2783,7 +2783,19 @@ AC4Log(@"AC4CENSUS92 part=2p24/9 retryskip1231poisonPoisonY/N=%llu/%llu census2p
                (unsigned long long)st.fmtload1260fault_a,
                (unsigned long long)st.fmtload1260fault_b,
                (unsigned long long)st.fmtload1260cap_a,
-               (unsigned long long)st.fmtload1260cap_b);
+               (unsigned long long)st.fmtload1260cap_b,
+               (unsigned long long)st.notexload1261load_a,
+               (unsigned long long)st.notexload1261load_b,
+               (unsigned long long)st.notexload1261dc_a,
+               (unsigned long long)st.notexload1261dc_b,
+               (unsigned long long)st.notexload1261eq_a,
+               (unsigned long long)st.notexload1261eq_b,
+               (unsigned long long)st.notexload1261cleareq_a,
+               (unsigned long long)st.notexload1261cleareq_b,
+               (unsigned long long)st.notexload1261fault_a,
+               (unsigned long long)st.notexload1261fault_b,
+               (unsigned long long)st.notexload1261cap_a,
+               (unsigned long long)st.notexload1261cap_b);
         AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
                "ctrl2=pad%llu/%llu conn%d btn%04x trig%u/%u supp%d "
