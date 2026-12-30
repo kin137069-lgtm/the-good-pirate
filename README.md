@@ -3523,3 +3523,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1239 local: Retry-frame composition diagnostic logging, keep passes, NO IPA. Logging only inside retry presents: taint, commit state, swap passes, clear-pass presence, holds outstanding and present-dirty before hold checks, naming whether retry presents carry a committed clear rewrite or stale load-only contents; no behaviour change, 910/911/229 guarded. Counters census 2p24 78/78. Every pass kept.
 
 - Phase1240 local: Notex-frame composition diagnostic logging, keep passes, NO IPA. Logging only inside notex presents: taint, commit state, swap passes, clear-pass presence, holds outstanding and present-dirty before hold checks, naming whether missing swap texture coincides with taint or committed clear frames; no behaviour change, 910/911/229 guarded. Counters census 2p24 90/90. Every pass kept.
+
+- Phase1241 local: Census 2p24 split, keep passes, NO IPA. Census 2p24 split first, before 91: 2p24 90 split into 2p24 46/46 + 2p25 46/46, identical counters/order plus census2p24split1241 pair in 2p25, logging only. Counters census 2p25 46/46. Every pass kept.
