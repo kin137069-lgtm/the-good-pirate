@@ -4598,7 +4598,8 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
         NSUInteger tw450 = t.width, th450 = t.height,
                    tsc450 = t.sampleCount;
         uint32_t bpp450 = bpp_for_mtl(fmt450);
-        if (ac4_metal_attach_local_nocopy(t != nil))
+        if (ac4_metal_cattachlocal1001_known(1)) st504.cattachlocal1001_nocopy++; else st504.cattachlocal1001_miss++; /*1001 t non-nil proven by continue above*/
+        if (ac4_metal_attach_local_nocopy(1)) /*1001 known*/
             st504.attach_local_nocopy++;
         else st504.attach_local_miss++;
         if (!is_color_rt_fmt(fmt450)) { logf_throttled("rtv non-renderable skipped",rtv935,fmt450) /*935*/; continue; }
