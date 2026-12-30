@@ -16557,5 +16557,9 @@ int main(void){
  assert(ac4_metal_nwholdbothsum1483555_class(1,1,0)==1);
  assert(ac4_metal_nwholdbothsum1483555_class(1,0,1)==2);
  assert(ac4_metal_nwholdbothsum1483555_class(1,0,0)==3);
+ assert(ac4_metal_noencbothsum1483556_class(0,1,1)==0);
+ assert(ac4_metal_noencbothsum1483556_class(1,1,0)==1);
+ assert(ac4_metal_noencbothsum1483556_class(1,0,1)==2);
+ assert(ac4_metal_noencbothsum1483556_class(1,0,0)==3);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
