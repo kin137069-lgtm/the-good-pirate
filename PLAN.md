@@ -4313,3 +4313,6 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 977 local (2026-12-30) - eff rtv base once, NO IPA
 - Attachment sink: color loop re-indexed eff.rtv per slot/pass (~111 passes/worst CB); base read once (ertv977) exact, identical attachments/clear keys/swap415 counts, swap910/911 untouched, every pass kept. Counter effrtv977 census part2p5 70/70. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.
+
+## Phase 978 local (2026-12-30) - color attachments base once, NO IPA
+- Attachment sink: pd.colorAttachments ObjC property read per color slot/pass (~111 passes/worst CB); array read once (catt978) exact, identical descriptor/attachments/order, swap910/911 untouched, every pass kept. Counter catt978 census part2p5 72/72. Judge nocopy>0, census present, err/disc same-or-better vs 1.24/1.25; zero/worse = undo exactly.

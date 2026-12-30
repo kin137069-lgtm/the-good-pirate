@@ -3119,6 +3119,8 @@ typedef struct { uint64_t draws, draw_indexed, dispatches, presents, maps,
                                                               uint64_t passany975_nocopy, passany975_miss;
                                                               /* phase977: eff rtv base once */
                                                               uint64_t effrtv977_nocopy, effrtv977_miss;
+                                                              /* phase978: color attachments base once */
+                                                              uint64_t catt978_nocopy, catt978_miss;
 } Ac4MetalStats;
 /* D3D11 RenderTargetWriteMask bits R=1 G=2 B=4 A=8; Metal
  * MTLColorWriteMask bits are reversed A=1 B=2 G=4 R=8. Casting
@@ -10771,6 +10773,8 @@ static inline int ac4_metal_depthclr967_known(int v){ return v==0||v==1; }
 static inline int ac4_metal_passload968_known(int v){ return v==0||v==1; }
 /* phase977 HARDER effrtv977 */
 static inline int ac4_metal_effrtv977_known(int v){ return v==0||v==1; }
+/* phase978 HARDER catt978 */
+static inline int ac4_metal_catt978_known(int v){ return v==0||v==1; }
 /* phase975 HARDER passany975 */
 static inline int ac4_metal_passany975_known(int v){ return v==0||v==1; }
 /* phase974 HARDER dcgen974 */
