@@ -2635,3 +2635,6 @@ HARDER batch, NO IPA: vtx desc cache assign, counter vdcacheassignhot census. No
 ## Phase 867 local status (2026-12-30)
 HARDER batch, NO IPA: wholegame cache assign, counter wgcacheassignhot census. No pass removed/merged/skipped, phase229/368-866 guarded, host PASS, storage ~93.71GB/100GB, phone unproven. See build/boot/phase867_local.md.
 - Hamza 2026-12-30 00:05 UTC "Make an ipa": private test 1.24/124 from phase867, labelled private test NOT proven working, Madeira skipped, keep every pass, guard phase229/all fixes.
+
+## Phase 868 local status (2026-12-30)
+HARDER batch, NO IPA: render pipeline assign, counter pipeassignhot census. No pass removed/merged/skipped, phase229/368-867 guarded, host PASS, storage ~93.71GB/100GB, phone unproven. See build/boot/phase868_local.md.

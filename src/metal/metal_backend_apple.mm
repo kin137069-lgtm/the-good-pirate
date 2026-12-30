@@ -3901,7 +3901,7 @@ id<MTLRenderPipelineState> render_pipeline(const Ac4PipelineKey &key,
             if (!from_bake) {
                 PipeEntry e; e.rps = pso; e.last_use = ++g562.pipe_tick;
                 if (ac4_metal_pipeinserthot_local_nocopy(1)) st498.pipeinserthot_local_nocopy++; else st498.pipeinserthot_local_miss++; /*686*/
-                g562.pipelines.insert_or_assign(h, e); evict_pipelines(); /*686*/
+                if (ac4_metal_pipeassignhot_local_nocopy(1)) st498.pipeassignhot_local_nocopy++; else st498.pipeassignhot_local_miss++; if (ac4_metal_pipeassignhot_maybe(1)) g562.pipelines[h] = e; else g562.pipelines.insert_or_assign(h, e); evict_pipelines(); /*686*/ /*868 identical copy store*/
                 record_recipe(key, blend, sample_count, vl, a); /* phase86 */
             }
             AC4Marker("[ac4-metal] stage render pipeline created "
