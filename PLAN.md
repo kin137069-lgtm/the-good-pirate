@@ -4586,3 +4586,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1097 local: depth tex size alias removal, keep passes, NO IPA. Depth block re-aliased conditional t.width/t.height into tw450/th450 per pass; aliases removed exact, conditional size direct (t unchanged in depth block), size verdicts/attach bytes/order identical, phase229/356 guarded. Counter dtwthalias1097 census part2p11 48/48. Every pass kept.
 
 - Phase1098 local: depth sample-count alias removal, keep passes, NO IPA. Depth block re-aliased conditional t.sampleCount into tsc450 per pass; alias removed exact, conditional sampleCount direct (t unchanged in depth block), sample/MSAA/DontCare eligibility/order identical, phase229/356 guarded. Counter dtscalias1098 census part2p11 50/50. Every pass kept.
+
+- Phase1099 local: depth clear-end alias removal, keep passes, NO IPA. Depth block re-aliased cld539.end() into cld_end988 per pass; alias removed exact, cld539.end() direct (erase invalidates only the erased element), clear keys/actions/order identical, phase229/356 guarded. Counter cldendalias1099 census part2p11 52/52. Every pass kept.

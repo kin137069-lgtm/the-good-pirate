@@ -4802,18 +4802,18 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 else st504.clear_key_miss++;
                 dsv_key448 = clear_key_of_res(eff.dsv, c.rt_res[8].get()); /*940*/
             } else { dsv_key448 = clear_key_of(eff.dsv); /*940*/ }
-            if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; auto cld_end988 = cld539.end(); /*988 end once*/
+            if (ac4_metal_clrfindhot_local_nocopy(1)) st504.clrfindhot_local_nocopy++; else st504.clrfindhot_local_miss++; /*1099 cld_end988 alias removed, cld539.end() direct*/ if (ac4_metal_cldendalias1099_known(1)) st504.cldendalias1099_nocopy++; else st504.cldendalias1099_miss++;
             if (ac4_metal_cldend988_known(1)) st504.cldend988_nocopy++; else st504.cldend988_miss++;
-            auto cl448 = ac4_metal_clear_find_maybe(cld539.empty() ? 1 : 0) ? cld539.find(dsv_key448) : cld_end988; /*700 988 992*/
-            /*1069 (cl448 != cld_end988) alias removed, cl448!=cld_end988 direct*/
+            auto cl448 = ac4_metal_clear_find_maybe(cld539.empty() ? 1 : 0) ? cld539.find(dsv_key448) : cld539.end(); /*700 988 992*/
+            /*1069 (cl448 != cld539.end()) alias removed, cl448!=cld539.end() direct*/
             if (ac4_metal_hasclralias1069_known(1)) st504.hasclralias1069_nocopy++; else st504.hasclralias1069_miss++;
-            if (ac4_metal_hasclr936_known((cl448 != cld_end988)?1:0)) st504.hasclr936_nocopy++; else st504.hasclr936_miss++;
-            /*1070 (((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) alias removed, flags direct*/
+            if (ac4_metal_hasclr936_known((cl448 != cld539.end())?1:0)) st504.hasclr936_nocopy++; else st504.hasclr936_miss++;
+            /*1070 (((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0) alias removed, flags direct*/
             if (ac4_metal_cflagsalias1070_known(1)) st504.cflagsalias1070_nocopy++; else st504.cflagsalias1070_miss++;
-            if (ac4_metal_clrflags931_known((cl448 != cld_end988)?1:0)) st504.clrflags931_nocopy++; else st504.clrflags931_miss++;
-            /*1066 (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 2) != 0) alias removed, ((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0)&2)!=0 direct*/
+            if (ac4_metal_clrflags931_known((cl448 != cld539.end())?1:0)) st504.clrflags931_nocopy++; else st504.clrflags931_miss++;
+            /*1066 (((((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0) & 2) != 0) alias removed, ((((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0)&2)!=0 direct*/
             if (ac4_metal_stencilflagalias1066_known(1)) st504.stencilflagalias1066_nocopy++; else st504.stencilflagalias1066_miss++;
-            if (ac4_metal_stencilflag953_known((((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 2) != 0)?1:0)) st504.stencilflag953_nocopy++; else st504.stencilflag953_miss++;
+            if (ac4_metal_stencilflag953_known((((((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0) & 2) != 0)?1:0)) st504.stencilflag953_nocopy++; else st504.stencilflag953_miss++;
             if (phs539) { /*996 1020*/
                 pd.stencilAttachment.texture = t;
                 pd.stencilAttachment.storeAction = MTLStoreActionStore;
@@ -4829,11 +4829,11 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                         st504.clear_key_nocopy++;
                     else st504.clear_key_miss++;
                 }
-                /*1034 stclear957 alias removed, (cl448 != cld_end988)&&(((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 2) != 0) direct*/
+                /*1034 stclear957 alias removed, (cl448 != cld539.end())&&(((((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0) & 2) != 0) direct*/
                 if (ac4_metal_stclearalias1034_known(1)) st504.stclearalias1034_nocopy++; else st504.stclearalias1034_miss++;
-                if (ac4_metal_stclear957_known(((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 2) != 0))?1:0)) st504.stclear957_nocopy++; else st504.stclear957_miss++;
-                if ((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 2) != 0)) psu539 = true;
-                if (!((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 2) != 0)) && (((t != nil) ? t.sampleCount : 0) == 1) && /*932 957 1034*/
+                if (ac4_metal_stclear957_known(((cl448 != cld539.end()) && (((((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0) & 2) != 0))?1:0)) st504.stclear957_nocopy++; else st504.stclear957_miss++;
+                if ((cl448 != cld539.end()) && (((((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0) & 2) != 0)) psu539 = true;
+                if (!((cl448 != cld539.end()) && (((((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0) & 2) != 0)) && (((t != nil) ? t.sampleCount : 0) == 1) && /*932 957 1034*/
                     dc_stencil448) { /* phase448 */
                     pd.stencilAttachment.loadAction =
                         MTLLoadActionDontCare;
@@ -4865,14 +4865,14 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
             /*1079 depthdc997 mirror removed, pddc539 direct*/
             if (ac4_metal_depthdcalias1079_known(1)) st504.depthdcalias1079_nocopy++; else st504.depthdcalias1079_miss++;
             if (ac4_metal_depthdc997_known(0)) st504.depthdc997_nocopy++; else st504.depthdc997_miss++;
-            /*1067 (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 1) != 0) alias removed, ((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0)&1)!=0 direct*/
+            /*1067 (((((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0) & 1) != 0) alias removed, ((((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0)&1)!=0 direct*/
             if (ac4_metal_depthflagalias1067_known(1)) st504.depthflagalias1067_nocopy++; else st504.depthflagalias1067_miss++;
-            if (ac4_metal_depthflag952_known((((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 1) != 0)?1:0)) st504.depthflag952_nocopy++; else st504.depthflag952_miss++;
-            /*1035 depthclear958 alias removed, (cl448 != cld_end988)&&(((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 1) != 0) direct*/
+            if (ac4_metal_depthflag952_known((((((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0) & 1) != 0)?1:0)) st504.depthflag952_nocopy++; else st504.depthflag952_miss++;
+            /*1035 depthclear958 alias removed, (cl448 != cld539.end())&&(((((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0) & 1) != 0) direct*/
             if (ac4_metal_depthclearalias1035_known(1)) st504.depthclearalias1035_nocopy++; else st504.depthclearalias1035_miss++;
-            if (ac4_metal_depthclear958_known(((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 1) != 0))?1:0)) st504.depthclear958_nocopy++; else st504.depthclear958_miss++;
-            if ((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 1) != 0)) g561.pass_depth_used = true;
-            if (!((cl448 != cld_end988) && (((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 1) != 0)) && (((t != nil) ? t.sampleCount : 0) == 1) && /*932 958 1035*/
+            if (ac4_metal_depthclear958_known(((cl448 != cld539.end()) && (((((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0) & 1) != 0))?1:0)) st504.depthclear958_nocopy++; else st504.depthclear958_miss++;
+            if ((cl448 != cld539.end()) && (((((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0) & 1) != 0)) g561.pass_depth_used = true;
+            if (!((cl448 != cld539.end()) && (((((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0) & 1) != 0)) && (((t != nil) ? t.sampleCount : 0) == 1) && /*932 958 1035*/
                 dc_depth448) { /* phase448 */
                 pddc539 = true; /*997 1079*/
                 if (ac4_metal_dbsalias1006_known(1)) st504.dbsalias1006_nocopy++; else st504.dbsalias1006_miss++; /*1006 sb alias removed*/
@@ -4886,15 +4886,15 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                 st504.attach_store_bytes -=
                     std::min(st504.attach_store_bytes, db914); /*1006*/
             }
-            if ((cl448 != cld_end988)) { /*936*/
+            if ((cl448 != cld539.end())) { /*936*/
                 /*1071 dcl983 alias removed, cl448->second direct*/
                 if (ac4_metal_dclalias1071_known(1)) st504.dclalias1071_nocopy++; else st504.dclalias1071_miss++;
                 if (ac4_metal_dclrarr983_known(1)) st504.dclrarr983_nocopy++; else st504.dclrarr983_miss++;
                 /* Round2: respect D3D11_CLEAR_DEPTH=1/STENCIL=2;
                  * depth-only clear must not clear stencil. */
-                /*1012 cflags dead alias removed, (((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0)/flags direct*/
+                /*1012 cflags dead alias removed, (((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0)/flags direct*/
                 if (ac4_metal_cflagsalias1012_known(1)) st504.cflagsalias1012_nocopy++; else st504.cflagsalias1012_miss++;
-                if ((((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 1) != 0)) { /*952 known*/
+                if ((((((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0) & 1) != 0)) { /*952 known*/
                     any_clear = true; /* round13 */
                     pd.depthAttachment.loadAction = MTLLoadActionClear;
                     { /*1013 dclr967 alias removed, cl448->second[0] direct*/
@@ -4910,7 +4910,7 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
                     load_bytes += db914; /*914*/
                     st504.attach_load_bytes += db914; /*914*/ }
                 if (ac4_metal_stencilfmt927_known(phs539?1:0) /*996*/) st504.stencilfmt927_nocopy++; else st504.stencilfmt927_miss++; /*927*/
-                if ((((((cl448 != cld_end988)) ? (uint32_t)cl448->second[2] : 0) & 2) != 0) && phs539) /*996*/ { /*927 953 known*/
+                if ((((((cl448 != cld539.end())) ? (uint32_t)cl448->second[2] : 0) & 2) != 0) && phs539) /*996*/ { /*927 953 known*/
                     pd.stencilAttachment.loadAction = MTLLoadActionClear;
                     pd.stencilAttachment.clearStencil = (uint32_t)cl448->second[1]; /*983*/
                 }
