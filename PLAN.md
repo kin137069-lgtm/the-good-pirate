@@ -4003,3 +4003,9 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 
 ## Phase 875 local (2026-12-30) - HARDER res alias assign, NO IPA
 - resource-alias store used insert_or_assign per alias (operator[] assignment stores the identical view Res under the identical alias key, identical res verdicts, note_res_replace order kept) -> via header verdict. Identical verdicts/order, counter resaliasassignhot census part2o fmt/args exact (148). No pass removed/merged/skipped, phase229/368-874 guarded, zero undos stay undone. Host PASS incl asserts, census part2o fmt/args exact (148), storage ~93.83GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase875_local.md.
+
+## Phase 876 local (2026-12-30) - HARDER census part2o split, NO IPA
+- census part2o 148 args split into part2o 76/76 and part2p 74/74 (carried counters identical order + split counter pair in part2o), split before approaching the 159 FORMAT-NIL limit -> via header verdict. Identical verdicts/order, counter census2osplit census part2o 148 split into part2o 76/76 and part2p 74/74, fmt/args exact. No pass removed/merged/skipped, phase229/368-875 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase876_local.md.
+
+## Phase 876 local (2026-12-30) - HARDER census part2o split, NO IPA
+- census part2o 148 args split into part2o 76/76 and part2p 74/74 (carried counters identical order + split counter pair in part2o), split before approaching the 159 FORMAT-NIL limit -> via header verdict. Identical verdicts/order, counter census2osplit census part2o 148 split into part2o 76/76 and part2p 74/74, fmt/args exact. No pass removed/merged/skipped, phase229/368-875 guarded, zero undos stay undone. Host PASS incl asserts, storage ~93.84GB/100GB, no IPA/push, phone unproven. Notes build/boot/phase876_local.md.

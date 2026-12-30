@@ -5751,5 +5751,8 @@ int main(void){
  assert(ac4_metal_resaliasassignhot_maybe(0)==0);
  assert(ac4_metal_resaliasassignhot_local_nocopy(1)==1);
  assert(ac4_metal_resaliasassignhot_local_nocopy(0)==0);
+ /* phase876: census2osplit exact */
+ assert(ac4_metal_census2osplit_local_nocopy(1)==1);
+ assert(ac4_metal_census2osplit_local_nocopy(0)==0);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }

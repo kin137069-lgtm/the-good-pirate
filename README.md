@@ -2659,3 +2659,9 @@ HARDER batch, NO IPA: depth streak assign, counter depstreakassignhot census. No
 
 ## Phase 875 local status (2026-12-30)
 HARDER batch, NO IPA: res alias assign, counter resaliasassignhot census. No pass removed/merged/skipped, phase229/368-874 guarded, host PASS, storage ~93.83GB/100GB, phone unproven. See build/boot/phase875_local.md.
+
+## Phase 876 local status (2026-12-30)
+HARDER batch, NO IPA: census part2o split, counter census2osplit census. No pass removed/merged/skipped, phase229/368-875 guarded, host PASS, storage ~93.84GB/100GB, phone unproven. See build/boot/phase876_local.md.
+
+## Phase 876 local status (2026-12-30)
+HARDER batch, NO IPA: census part2o split, counter census2osplit census. No pass removed/merged/skipped, phase229/368-875 guarded, host PASS, storage ~93.84GB/100GB, phone unproven. See build/boot/phase876_local.md.
