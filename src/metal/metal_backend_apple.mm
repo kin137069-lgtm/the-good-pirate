@@ -4702,18 +4702,18 @@ id<MTLRenderCommandEncoder> ensure_render_encoder(Ctx &c,
     if (ac4_metal_dsv940_known(dsv940!=0?1:0)) st504.dsv940_nocopy++; else st504.dsv940_miss++;
     if (dsv940) { /*940*/
         id<MTLTexture> t = dstex942; /*942 phase364*/
-        bool hast999 = t != nil; /*999 once*/
-        if (ac4_metal_hast999_known(hast999?1:0)) st504.hast999_nocopy++; else st504.hast999_miss++;
-        uint32_t fmt450 = hast999 ? (uint32_t)t.pixelFormat : 0;
-        NSUInteger tw450 = hast999 ? t.width : 0,
-                   th450 = hast999 ? t.height : 0,
-                   tsc450 = hast999 ? t.sampleCount : 0;
+        bool dt1003 = t != nil; /*999 1003 1018 verdict once, hast999 alias removed*/
+        if (ac4_metal_hastalias1018_known(1)) st504.hastalias1018_nocopy++; else st504.hastalias1018_miss++;
+        if (ac4_metal_hast999_known(dt1003?1:0)) st504.hast999_nocopy++; else st504.hast999_miss++;
+        uint32_t fmt450 = dt1003 ? (uint32_t)t.pixelFormat : 0;
+        NSUInteger tw450 = dt1003 ? t.width : 0,
+                   th450 = dt1003 ? t.height : 0,
+                   tsc450 = dt1003 ? t.sampleCount : 0;
         uint32_t bpp450 = bpp_for_mtl(fmt450);
-        if (ac4_metal_dattachlocal1000_known(hast999?1:0)) st504.dattachlocal1000_nocopy++; else st504.dattachlocal1000_miss++; /*1000*/
-        if (ac4_metal_attach_local_nocopy(hast999)) /*1000 known*/
+        if (ac4_metal_dattachlocal1000_known(dt1003?1:0)) st504.dattachlocal1000_nocopy++; else st504.dattachlocal1000_miss++; /*1000 1018*/
+        if (ac4_metal_attach_local_nocopy(dt1003)) /*1000 1018 known*/
             st504.attach_local_nocopy++;
         else st504.attach_local_miss++;
-        bool dt1003 = hast999; /*1003 guard verdict once*/
         if (ac4_metal_dtexguard1003_known(dt1003?1:0)) st504.dtexguard1003_nocopy++; else st504.dtexguard1003_miss++;
         if (dt1003 && !is_depth_fmt(fmt450)) { logf_throttled("dsv non-depth skipped",dsv940,fmt450) /*940*/; t=nil; dt1003=false; }
         if (dt1003 && hasaw994 && (tw450!=aw||th450!=ah||tsc450!=asc)) /*994*/ { logf_throttled("dsv size/sample mismatch skipped",dsv940) /*940*/; t=nil; dt1003=false; }
