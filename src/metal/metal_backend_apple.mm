@@ -14113,6 +14113,21 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
             if (g567.diag1207_prev_taint) st499.notexprevf1390ptaint_a++;
             else st499.notexprevf1390ptaint_b++;
         } }
+      { /*1391 Nonblit-prevframe diagnostic logging, logging only*/
+        if (!(pres_outcome391[0] == 'b' && pres_outcome391[1] == 'l')) {
+            if (g567.diag1207_prev_passes == 0) st499.nonblitprevf1391pp0_a++;
+            else st499.nonblitprevf1391pp0_b++;
+            if (g567.diag1207_prev_clears == 0) st499.nonblitprevf1391pc0_a++;
+            else st499.nonblitprevf1391pc0_b++;
+            if (g567.diag1207_prev_loads == 0) st499.nonblitprevf1391pl0_a++;
+            else st499.nonblitprevf1391pl0_b++;
+            if (g567.diag1207_prev_dcs > 0) st499.nonblitprevf1391pdc_a++;
+            else st499.nonblitprevf1391pdc_b++;
+            if (g567.diag1207_prev_fcs == 0) st499.nonblitprevf1391pfcs0_a++;
+            else st499.nonblitprevf1391pfcs0_b++;
+            if (g567.diag1207_prev_taint) st499.nonblitprevf1391ptaint_a++;
+            else st499.nonblitprevf1391ptaint_b++;
+        } }
       { /*1209 outcome-sequence diagnostic, logging only*/
         if (m & 2u) {
             if (g567.diag1209_prev_outcome == 'b') st499.seq1209nwprevblit_a++;

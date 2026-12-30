@@ -3823,3 +3823,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase1389 local: Fmtmismatch-prevframe diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: previous-frame passes/clears/loads zero, DontCare, commit-state and taint splits; no behaviour change, 910/911/229 guarded. Counters in census part2p59 56/56. Every pass kept.
 
 - Phase1390 local: Notex-prevframe diagnostic logging, NO IPA. Logging only inside notex presents: previous-frame passes/clears/loads zero, DontCare, commit-state and taint splits; no behaviour change, 910/911/229 guarded. Counters in census part2p59 68/68. Every pass kept.
+
+- Phase1391 local: Nonblit-prevframe diagnostic logging, NO IPA. Logging only inside nonblit presents: previous-frame passes/clears/loads zero, DontCare, commit-state and taint splits; no behaviour change, 910/911/229 guarded. Counters in census part2p59 80/80. Every pass kept.
