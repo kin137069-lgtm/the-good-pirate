@@ -5627,3 +5627,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1618 local: Noenc-bothge diagnostic logging, NO IPA. Logging only inside noenc presents: current-frame swap passes/clears/loads/DontCare greater-or-equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-ge state; no behaviour change, 910/911/229 guarded. Counters in census part2p112 72/72. Every pass kept.
 
 - Phase1619 local: Retry-bothge diagnostic logging, NO IPA. Logging only inside retry presents: current-frame swap passes/clears/loads/DontCare greater-or-equal to previous-frame, cap-expiry and present-dirty splits, naming stale-swap presents by write-ge state; no behaviour change, 910/911/229 guarded. Counters in census part2p112 84/84. Every pass kept.
+
+- Phase1620 local: Census 2p112 split before 91 diagnostic logging, NO IPA. Logging only census split part2p112 84 into part2p112 42/42 + part2p113 44/44, identical counters/order plus census2p112split1620 pair; no behaviour change, 910/911/229 guarded. Counters in census part2p113 44/44. Every pass kept.
