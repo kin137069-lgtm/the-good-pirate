@@ -4881,3 +4881,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1246 local: Fmtmismatch-frame composition diagnostic logging, keep passes, NO IPA. Logging only inside fmtmismatch presents: taint, commit state, swap passes, clear-pass presence, holds outstanding and present-dirty before hold checks, naming whether format-mismatch presents coincide with taint or committed clear frames; no behaviour change, 910/911/229 guarded. Counters census part2p26 56/56. Every pass kept.
 
 - Phase1247 local: Tornskip-frame composition diagnostic logging, keep passes, NO IPA. Logging only inside tornskip presents: taint, commit state, swap passes, clear-pass presence, holds outstanding and present-dirty before hold checks; no behaviour change, 910/911/229 guarded. Counters census part2p26 68/68. Every pass kept.
+
+- Phase1248 local: Nowritehold-frame composition diagnostic logging, keep passes, NO IPA. Logging only inside nowritehold presents: taint, commit state, swap passes, clear-pass presence, holds outstanding and present-dirty before hold checks; no behaviour change, 910/911/229 guarded. Counters census part2p26 80/80. Every pass kept.
