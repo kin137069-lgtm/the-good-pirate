@@ -7033,9 +7033,9 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
      * so pipeline and pass disagreed (validation class). */
     uint32_t sample_count = 1;
     NSUInteger aw = 0, ah = 0, asc = 0;
-    const EffRT &eff = eff_in; /* phase59, round3 hoist */
-    for (uint32_t i = 0; i < eff.nrtv && i < 8; i++) {
-        id<MTLTexture> t = eff.tex[i]; /* phase364 */
+    /*1178 alias removed, expression direct*/ if (ac4_metal_effalias1178_known(1)) st505.effalias1178_nocopy++; else st505.effalias1178_miss++;
+    for (uint32_t i = 0; i < eff_in.nrtv && i < 8; i++) {
+        id<MTLTexture> t = eff_in.tex[i]; /* phase364 */
         /* phase454: properties once (see header) */
         uint32_t t_fmt454 = t ? (uint32_t)t.pixelFormat : 0;
         if (ac4_metal_key_prop_local_nocopy(t != nil))
@@ -7054,8 +7054,8 @@ id<MTLRenderPipelineState> pipeline_for_ctx(Ctx &c,
         if (tsc454 > sample_count)
             sample_count = (uint32_t)tsc454;
     }
-    if (eff.dsv) {
-        id<MTLTexture> t = eff.ds_tex; /* phase364 */
+    if (eff_in.dsv) {
+        id<MTLTexture> t = eff_in.ds_tex; /* phase364 */
         uint32_t t_fmt454 = t ? (uint32_t)t.pixelFormat : 0;
         if (ac4_metal_key_prop_local_nocopy(t != nil))
             st505.key_prop_local_nocopy++;

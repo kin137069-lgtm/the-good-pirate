@@ -4745,3 +4745,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase1176 local: Pipeline layout alias removal, keep passes, NO IPA. Pipeline-for-ctx re-aliased *layout_p into layout per draw; alias removed exact, (*layout_p) direct at key/elems/hash/need/render sites (layout_p unchanged after slot resolve), pipeline/order identical. Counter layoutalias1176 census part2p14 80/80. Every pass kept.
 
 - Phase1177 local: Pipeline layout compile fix, keep passes, NO IPA. Phase1176 word-replace also hit c.layout member accesses, which would have broken the next Apple build; c.layout direct exact at plan/pso/resolve sites, completing phase1176, pipeline/order identical. Counter layoutfix1177 census part2p14 82/82. Every pass kept.
+
+- Phase1178 local: Pipeline eff alias removal, keep passes, NO IPA. Pipeline-for-ctx re-aliased eff_in into eff per draw; alias removed exact, eff_in direct at nrtv/tex/dsv/ds_tex sites (eff_in const, local eff[16] array untouched), pipeline/order identical. Counter effalias1178 census part2p14 84/84. Every pass kept.
