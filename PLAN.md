@@ -12742,3 +12742,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase5174 local: Census 2p932 split before 91 diagnostic logging, NO IPA. Logging only census split 2p932 84 into 2p932 42/42 + 2p933 44/44, identical counters/order plus census2p932split5174 pair; no behaviour change, 910/911/229 guarded. Counters in census 2p932 42/42 + 2p933 44/44. Every pass kept.
 
 - Phase5175 local: Nonblit-bothsum272 diagnostic logging, NO IPA. Logging only inside all non-blit presents: current+previous swap passes/clears/loads/DontCare sum==272, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum272 state; no behaviour change, 910/911/229 guarded. Counters in census 933 56/56. Every pass kept.
+
+- Phase5176 local: Blit-bothsum273 diagnostic logging, NO IPA. Logging only inside blit presents: current+previous swap passes/clears/loads/DontCare sum==273, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum273 state; no behaviour change, 910/911/229 guarded. Counters in census 933 68/68. Every pass kept.
