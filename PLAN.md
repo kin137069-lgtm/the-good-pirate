@@ -13696,3 +13696,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase5651 local: Census 2p1042 split before 91 diagnostic logging, NO IPA. Logging only census split 2p1042 90 into 2p1042 44/44 + 2p1043 48/48, identical counters/order plus census2p1042split5651 pair; no behaviour change, 910/911/229 guarded. Counters in census 2p1042 44/44 + 2p1043 48/48. Every pass kept.
 
 - Phase5652 local: Nodrawable-bothsum309 diagnostic logging, NO IPA. Logging only inside nodrawable presents: current+previous swap passes/clears/loads/DontCare sum==309, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum309 state; no behaviour change, 910/911/229 guarded. Counters in census 1043 60/60. Every pass kept.
+
+- Phase5653 local: Fmtmismatch-bothsum309 diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: current+previous swap passes/clears/loads/DontCare sum==309, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum309 state; no behaviour change, 910/911/229 guarded. Counters in census 1043 72/72. Every pass kept.
