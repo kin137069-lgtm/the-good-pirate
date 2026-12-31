@@ -10714,3 +10714,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase4160 local: Census 2p698 split before 91 diagnostic logging, NO IPA. Logging only census split 2p698 84 into 2p698 42/42 + 2p699 44/44, identical counters/order plus census2p698split4160 pair; no behaviour change, 910/911/229 guarded. Counters in census 2p698 42/42 + 2p699 44/44. Every pass kept.
 
 - Phase4161 local: Nonblit-bothsum194 diagnostic logging, NO IPA. Logging only inside all non-blit presents: current+previous swap passes/clears/loads/DontCare sum==194, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum194 state; no behaviour change, 910/911/229 guarded. Counters in census 2p699 56/56. Every pass kept.
+
+- Phase4162 local: Blit-bothsum195 diagnostic logging, NO IPA. Logging only inside blit presents: current+previous swap passes/clears/loads/DontCare sum==195, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum195 state; no behaviour change, 910/911/229 guarded. Counters in census 2p699 68/68. Every pass kept.
