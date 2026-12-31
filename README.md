@@ -11932,3 +11932,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase5441 local: Noenc-bothsum293 diagnostic logging, NO IPA. Logging only inside noenc presents: current+previous swap passes/clears/loads/DontCare sum==293, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum293 state; no behaviour change, 910/911/229 guarded. Counters in census 994 78/78. Every pass kept.
 
 - Phase5442 local: Retry-bothsum293 diagnostic logging, NO IPA. Logging only inside retry presents: current+previous swap passes/clears/loads/DontCare sum==293, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum293 state; no behaviour change, 910/911/229 guarded. Counters in census 994 90/90. Every pass kept.
+
+- Phase5443 local: Census 2p994 split before 91 diagnostic logging, NO IPA. Logging only census split 2p994 90 into 2p994 44/44 + 2p995 48/48, identical counters/order plus census2p994split5443 pair; no behaviour change, 910/911/229 guarded. Counters in census 2p994 44/44 + 2p995 48/48. Every pass kept.
