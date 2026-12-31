@@ -11506,3 +11506,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase4556 local: Nowritehold-bothsum225 diagnostic logging, NO IPA. Logging only inside nowritehold presents: current+previous swap passes/clears/loads/DontCare sum==225, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum225 state; no behaviour change, 910/911/229 guarded. Counters in census 790 66/66. Every pass kept.
 
 - Phase4557 local: Noenc-bothsum225 diagnostic logging, NO IPA. Logging only inside noenc presents: current+previous swap passes/clears/loads/DontCare sum==225, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum225 state; no behaviour change, 910/911/229 guarded. Counters in census 790 78/78. Every pass kept.
+
+- Phase4558 local: Retry-bothsum225 diagnostic logging, NO IPA. Logging only inside retry presents: current+previous swap passes/clears/loads/DontCare sum==225, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum225 state; no behaviour change, 910/911/229 guarded. Counters in census 790 90/90. Every pass kept.
