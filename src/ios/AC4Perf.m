@@ -42308,7 +42308,7 @@ AC4Log(@"AC4CENSUS92 part=2p947/9 tornbothsum2775231cs=%llu/%llu tornbothsum2775
                (unsigned long long)st.retrybothsum2775234dcs_a,
                (unsigned long long)st.retrybothsum2775234dcs_b
  );
-AC4Log(@"AC4CENSUS92 part=2p948/9 retrybothsum2775234cap=%llu/%llu retrybothsum2775234pd=%llu/%llu census2p946split5235nc=%llu/%llu   nodrawbothsum2775236ps=%llu/%llu nodrawbothsum2775236cs=%llu/%llu nodrawbothsum2775236ls=%llu/%llu nodrawbothsum2775236dcs=%llu/%llu nodrawbothsum2775236cap=%llu/%llu nodrawbothsum2775236pd=%llu/%llu   fmtbothsum2775237ps=%llu/%llu fmtbothsum2775237cs=%llu/%llu fmtbothsum2775237ls=%llu/%llu fmtbothsum2775237dcs=%llu/%llu fmtbothsum2775237cap=%llu/%llu fmtbothsum2775237pd=%llu/%llu   notexbothsum2775238ps=%llu/%llu notexbothsum2775238cs=%llu/%llu notexbothsum2775238ls=%llu/%llu notexbothsum2775238dcs=%llu/%llu notexbothsum2775238cap=%llu/%llu notexbothsum2775238pd=%llu/%llu census2p947split5239nc=%llu/%llu   nonblitbothsum2775240ps=%llu/%llu nonblitbothsum2775240cs=%llu/%llu nonblitbothsum2775240ls=%llu/%llu nonblitbothsum2775240dcs=%llu/%llu nonblitbothsum2775240cap=%llu/%llu nonblitbothsum2775240pd=%llu/%llu   blitbothsum2785241ps=%llu/%llu blitbothsum2785241cs=%llu/%llu blitbothsum2785241ls=%llu/%llu blitbothsum2785241dcs=%llu/%llu blitbothsum2785241cap=%llu/%llu blitbothsum2785241pd=%llu/%llu  ",
+AC4Log(@"AC4CENSUS92 part=2p948/9 retrybothsum2775234cap=%llu/%llu retrybothsum2775234pd=%llu/%llu census2p946split5235nc=%llu/%llu   nodrawbothsum2775236ps=%llu/%llu nodrawbothsum2775236cs=%llu/%llu nodrawbothsum2775236ls=%llu/%llu nodrawbothsum2775236dcs=%llu/%llu nodrawbothsum2775236cap=%llu/%llu nodrawbothsum2775236pd=%llu/%llu   fmtbothsum2775237ps=%llu/%llu fmtbothsum2775237cs=%llu/%llu fmtbothsum2775237ls=%llu/%llu fmtbothsum2775237dcs=%llu/%llu fmtbothsum2775237cap=%llu/%llu fmtbothsum2775237pd=%llu/%llu   notexbothsum2775238ps=%llu/%llu notexbothsum2775238cs=%llu/%llu notexbothsum2775238ls=%llu/%llu notexbothsum2775238dcs=%llu/%llu notexbothsum2775238cap=%llu/%llu notexbothsum2775238pd=%llu/%llu census2p947split5239nc=%llu/%llu   nonblitbothsum2775240ps=%llu/%llu nonblitbothsum2775240cs=%llu/%llu nonblitbothsum2775240ls=%llu/%llu nonblitbothsum2775240dcs=%llu/%llu nonblitbothsum2775240cap=%llu/%llu nonblitbothsum2775240pd=%llu/%llu   blitbothsum2785241ps=%llu/%llu blitbothsum2785241cs=%llu/%llu blitbothsum2785241ls=%llu/%llu blitbothsum2785241dcs=%llu/%llu blitbothsum2785241cap=%llu/%llu blitbothsum2785241pd=%llu/%llu   fholdbothsum2785242ps=%llu/%llu fholdbothsum2785242cs=%llu/%llu fholdbothsum2785242ls=%llu/%llu fholdbothsum2785242dcs=%llu/%llu fholdbothsum2785242cap=%llu/%llu fholdbothsum2785242pd=%llu/%llu  ",
                (unsigned long long)st.retrybothsum2775234cap_a,
                (unsigned long long)st.retrybothsum2775234cap_b,
                (unsigned long long)st.retrybothsum2775234pd_a,
@@ -42376,7 +42376,19 @@ AC4Log(@"AC4CENSUS92 part=2p948/9 retrybothsum2775234cap=%llu/%llu retrybothsum2
                (unsigned long long)st.blitbothsum2785241cap_a,
                (unsigned long long)st.blitbothsum2785241cap_b,
                (unsigned long long)st.blitbothsum2785241pd_a,
-               (unsigned long long)st.blitbothsum2785241pd_b
+               (unsigned long long)st.blitbothsum2785241pd_b,
+               (unsigned long long)st.fholdbothsum2785242ps_a,
+               (unsigned long long)st.fholdbothsum2785242ps_b,
+               (unsigned long long)st.fholdbothsum2785242cs_a,
+               (unsigned long long)st.fholdbothsum2785242cs_b,
+               (unsigned long long)st.fholdbothsum2785242ls_a,
+               (unsigned long long)st.fholdbothsum2785242ls_b,
+               (unsigned long long)st.fholdbothsum2785242dcs_a,
+               (unsigned long long)st.fholdbothsum2785242dcs_b,
+               (unsigned long long)st.fholdbothsum2785242cap_a,
+               (unsigned long long)st.fholdbothsum2785242cap_b,
+               (unsigned long long)st.fholdbothsum2785242pd_a,
+               (unsigned long long)st.fholdbothsum2785242pd_b
  );
 
 
