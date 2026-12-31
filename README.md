@@ -11168,3 +11168,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase5059 local: Blit-bothsum264 diagnostic logging, NO IPA. Logging only inside blit presents: current+previous swap passes/clears/loads/DontCare sum==264, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum264 state; no behaviour change, 910/911/229 guarded. Counters in census 906 68/68. Every pass kept.
 
 - Phase5060 local: Faulthold-bothsum264 diagnostic logging, NO IPA. Logging only inside faulthold presents: current+previous swap passes/clears/loads/DontCare sum==264, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum264 state; no behaviour change, 910/911/229 guarded. Counters in census 906 80/80. Every pass kept.
+
+- Phase5061 local: Census 2p906 split before 91 diagnostic logging, NO IPA. Logging only census split 2p906 80 into 2p906 40/40 + 2p907 42/42, identical counters/order plus census2p906split5061 pair; no behaviour change, 910/911/229 guarded. Counters in census 2p906 40/40 + 2p907 42/42. Every pass kept.
