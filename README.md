@@ -9212,3 +9212,7 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase4082 local: Census 2p680 split before 91 diagnostic logging, NO IPA. Logging only census split 2p680 84 into 2p680 42/42 + 2p681 44/44, identical counters/order plus census2p680split4082 pair; no behaviour change, 910/911/229 guarded. Counters in census 2p680 42/42 + 2p681 44/44. Every pass kept.
 
 - Phase4083 local: Nonblit-bothsum188 diagnostic logging, NO IPA. Logging only inside nonblit presents: current+previous swap passes/clears/loads/DontCare sum==188, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum188 state; no behaviour change, 910/911/229 guarded. Counters in census 2p681 56/56. Every pass kept.
+
+- Phase4084 local: Blit-bothsum189 diagnostic logging, NO IPA. Logging only inside blit presents: current+previous swap passes/clears/loads/DontCare sum==189, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum189 state; no behaviour change, 910/911/229 guarded. Counters in census 2p681 68/68. Every pass kept.
+
+- FLAGGED DEFECTS (recorded phase4084, guarded code untouched, repair only on ruling): bothsum129 phases3304-3316 compare ==127 in Apple code despite sum==129 labels (==127 count 80, unchanged); census parts 2p663/2p664/2p665 end format with a mid-token %l and parts 2p664/2p665/2p666 begin with literal lu (3 each, from guarded splits around phases4004/4008/4013), so those parts last conversion is malformed on device and may misprint or FORMAT-NIL.
