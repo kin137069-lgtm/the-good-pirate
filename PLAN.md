@@ -12016,3 +12016,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase4811 local: Nonblit-bothsum244 diagnostic logging, NO IPA. Logging only inside all non-blit presents: current+previous swap passes/clears/loads/DontCare sum==244, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum244 state; no behaviour change, 910/911/229 guarded. Counters in census 849 56/56. Every pass kept.
 
 - Phase4812 local: Blit-bothsum245 diagnostic logging, NO IPA. Logging only inside blit presents: current+previous swap passes/clears/loads/DontCare sum==245, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum245 state; no behaviour change, 910/911/229 guarded. Counters in census 849 68/68. Every pass kept.
+
+- Phase4813 local: Faulthold-bothsum245 diagnostic logging, NO IPA. Logging only inside faulthold presents: current+previous swap passes/clears/loads/DontCare sum==245, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum245 state; no behaviour change, 910/911/229 guarded. Counters in census 849 80/80. Every pass kept.
