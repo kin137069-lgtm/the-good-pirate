@@ -14152,3 +14152,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase5879 local: Faulthold-bothsum327 diagnostic logging, NO IPA. Logging only inside faulthold presents: current+previous swap passes/clears/loads/DontCare sum==327, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum327 state; no behaviour change, 910/911/229 guarded. Counters in census 1095 80/80. Every pass kept.
 
 - Phase5880 local: Census 2p1095 split before 91 diagnostic logging, NO IPA. Logging only census split 2p1095 80 into 2p1095 40/40 + 2p1096 42/42, identical counters/order plus census2p1095split5880 pair; no behaviour change, 910/911/229 guarded. Counters in census 2p1095 40/40 + 2p1096 42/42. Every pass kept.
+
+- Phase5881 local: Tornskip-bothsum327 diagnostic logging, NO IPA. Logging only inside tornskip presents: current+previous swap passes/clears/loads/DontCare sum==327, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum327 state; no behaviour change, 910/911/229 guarded. Counters in census 1096 54/54. Every pass kept.
