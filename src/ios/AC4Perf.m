@@ -37405,7 +37405,7 @@ AC4Log(@"AC4CENSUS92 part=2p835/9 notexbothsum2394744pdpdpdpdpdPd=%llu/%llu cens
                (unsigned long long)st.census2p834split4749_miss,
                (unsigned long long)st.tornbothsum2404750ps_a,
                (unsigned long long)st.tornbothsum2404750ps_b);
-AC4Log(@"AC4CENSUS92 part=2p836/9 tornbothsum2404750cscscscscsCs=%llu/%llu tornbothsum2404750lslslslslsLs=%llu/%llu tornbothsum2404750dcsdcsdcsdcsdcsDcs=%llu/%llu tornbothsum2404750capcapcapcapcapCap=%llu/%llu tornbothsum2404750pdpdpdpdpdPd=%llu/%llu nwholdbothsum2404751pspspspspsPs=%llu/%llu nwholdbothsum2404751cscscscscsCs=%llu/%llu nwholdbothsum2404751lslslslslsLs=%llu/%llu nwholdbothsum2404751dcsdcsdcsdcsdcsDcs=%llu/%llu nwholdbothsum2404751capcapcapcapcapCap=%llu/%llu nwholdbothsum2404751pdpdpdpdpdPd=%llu/%llu noencbothsum2404752pspspspspsPs=%llu/%llu noencbothsum2404752cscscscscsCs=%llu/%llu noencbothsum2404752lslslslslsLs=%llu/%llu noencbothsum2404752dcsdcsdcsdcsdcsDcs=%llu/%llu noencbothsum2404752capcapcapcapcapCap=%llu/%llu noencbothsum2404752pdpdpdpdpdPd=%llu/%llu retrybothsum2404753pspspspspsPs=%llu/%llu retrybothsum2404753cscscscscsCs=%llu/%llu retrybothsum2404753lslslslslsLs=%llu/%llu retrybothsum2404753dcsdcsdcsdcsdcsDcs=%llu/%llu retrybothsum2404753capcapcapcapcapCap=%llu/%llu retrybothsum2404753pdpdpdpdpdPd=%llu/%llu census2p835split4754nc%llu/%llu  ",
+AC4Log(@"AC4CENSUS92 part=2p836/9 tornbothsum2404750cscscscscsCs=%llu/%llu tornbothsum2404750lslslslslsLs=%llu/%llu tornbothsum2404750dcsdcsdcsdcsdcsDcs=%llu/%llu tornbothsum2404750capcapcapcapcapCap=%llu/%llu tornbothsum2404750pdpdpdpdpdPd=%llu/%llu nwholdbothsum2404751pspspspspsPs=%llu/%llu nwholdbothsum2404751cscscscscsCs=%llu/%llu nwholdbothsum2404751lslslslslsLs=%llu/%llu nwholdbothsum2404751dcsdcsdcsdcsdcsDcs=%llu/%llu nwholdbothsum2404751capcapcapcapcapCap=%llu/%llu nwholdbothsum2404751pdpdpdpdpdPd=%llu/%llu noencbothsum2404752pspspspspsPs=%llu/%llu noencbothsum2404752cscscscscsCs=%llu/%llu noencbothsum2404752lslslslslsLs=%llu/%llu noencbothsum2404752dcsdcsdcsdcsdcsDcs=%llu/%llu noencbothsum2404752capcapcapcapcapCap=%llu/%llu noencbothsum2404752pdpdpdpdpdPd=%llu/%llu retrybothsum2404753pspspspspsPs=%llu/%llu retrybothsum2404753cscscscscsCs=%llu/%llu retrybothsum2404753lslslslslsLs=%llu/%llu retrybothsum2404753dcsdcsdcsdcsdcsDcs=%llu/%llu retrybothsum2404753capcapcapcapcapCap=%llu/%llu retrybothsum2404753pdpdpdpdpdPd=%llu/%llu census2p835split4754nc%llu/%llu nodrawbothsum2404755pspspspspsPs=%llu/%llu nodrawbothsum2404755cscscscscsCs=%llu/%llu nodrawbothsum2404755lslslslslsLs=%llu/%llu nodrawbothsum2404755dcsdcsdcsdcsdcsDcs=%llu/%llu nodrawbothsum2404755capcapcapcapcapCap=%llu/%llu nodrawbothsum2404755pdpdpdpdpdPd=%llu/%llu  ",
                (unsigned long long)st.tornbothsum2404750cs_a,
                (unsigned long long)st.tornbothsum2404750cs_b,
                (unsigned long long)st.tornbothsum2404750ls_a,
@@ -37453,7 +37453,19 @@ AC4Log(@"AC4CENSUS92 part=2p836/9 tornbothsum2404750cscscscscsCs=%llu/%llu tornb
                (unsigned long long)st.retrybothsum2404753pd_a,
                (unsigned long long)st.retrybothsum2404753pd_b,
                (unsigned long long)st.census2p835split4754_nocopy,
-               (unsigned long long)st.census2p835split4754_miss);
+               (unsigned long long)st.census2p835split4754_miss,
+               (unsigned long long)st.nodrawbothsum2404755ps_a,
+               (unsigned long long)st.nodrawbothsum2404755ps_b,
+               (unsigned long long)st.nodrawbothsum2404755cs_a,
+               (unsigned long long)st.nodrawbothsum2404755cs_b,
+               (unsigned long long)st.nodrawbothsum2404755ls_a,
+               (unsigned long long)st.nodrawbothsum2404755ls_b,
+               (unsigned long long)st.nodrawbothsum2404755dcs_a,
+               (unsigned long long)st.nodrawbothsum2404755dcs_b,
+               (unsigned long long)st.nodrawbothsum2404755cap_a,
+               (unsigned long long)st.nodrawbothsum2404755cap_b,
+               (unsigned long long)st.nodrawbothsum2404755pd_a,
+               (unsigned long long)st.nodrawbothsum2404755pd_b);
 
 
 
