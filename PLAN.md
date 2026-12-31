@@ -11540,3 +11540,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase4573 local: Nodrawable-bothsum226 diagnostic logging, NO IPA. Logging only inside nodrawable presents: current+previous swap passes/clears/loads/DontCare sum==226, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum226 state; no behaviour change, 910/911/229 guarded. Counters in census 794 60/60. Every pass kept.
 
 - Phase4574 local: Fmtmismatch-bothsum226 diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: current+previous swap passes/clears/loads/DontCare sum==226, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum226 state; no behaviour change, 910/911/229 guarded. Counters in census 794 72/72. Every pass kept.
+
+- Phase4575 local: Notex-bothsum226 diagnostic logging, NO IPA. Logging only inside notex presents: current+previous swap passes/clears/loads/DontCare sum==226, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum226 state; no behaviour change, 910/911/229 guarded. Counters in census 794 84/84. Every pass kept.
