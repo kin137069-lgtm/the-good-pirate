@@ -10194,3 +10194,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase4572 local: Census 2p793 split before 91 diagnostic logging, NO IPA. Logging only census split 2p793 90 into 2p793 44/44 + 2p794 48/48, identical counters/order plus census2p793split4572 pair; no behaviour change, 910/911/229 guarded. Counters in census 2p793 44/44 + 2p794 48/48. Every pass kept.
 
 - Phase4573 local: Nodrawable-bothsum226 diagnostic logging, NO IPA. Logging only inside nodrawable presents: current+previous swap passes/clears/loads/DontCare sum==226, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum226 state; no behaviour change, 910/911/229 guarded. Counters in census 794 60/60. Every pass kept.
+
+- Phase4574 local: Fmtmismatch-bothsum226 diagnostic logging, NO IPA. Logging only inside fmtmismatch presents: current+previous swap passes/clears/loads/DontCare sum==226, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum226 state; no behaviour change, 910/911/229 guarded. Counters in census 794 72/72. Every pass kept.
