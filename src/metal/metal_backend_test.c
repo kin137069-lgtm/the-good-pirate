@@ -25769,5 +25769,9 @@ int main(void){
  assert(ac4_metal_retrybothsum3255858_class(1,1,0)==1);
  assert(ac4_metal_retrybothsum3255858_class(1,0,1)==2);
  assert(ac4_metal_retrybothsum3255858_class(1,0,0)==3);
+ assert(ac4_metal_census2p1090split5859_class(0,1,1)==0);
+ assert(ac4_metal_census2p1090split5859_class(1,1,0)==1);
+ assert(ac4_metal_census2p1090split5859_class(1,0,1)==2);
+ assert(ac4_metal_census2p1090split5859_class(1,0,0)==3);
  ac4_metal_stats_dump(); ac4_metal_shutdown();
  printf("metal_backend_test PASS\n"); return 0; }
