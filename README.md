@@ -9588,3 +9588,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase4269 local: Tornskip-bothsum203 diagnostic logging, NO IPA. Logging only inside tornskip presents: current+previous swap passes/clears/loads/DontCare sum==203, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum203 state; no behaviour change, 910/911/229 guarded. Counters in census 2p724 54/54. Every pass kept.
 
 - Phase4270 local: Nowritehold-bothsum203 diagnostic logging, NO IPA. Logging only inside nowritehold presents: current+previous swap passes/clears/loads/DontCare sum==203, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum203 state; no behaviour change, 910/911/229 guarded. Counters in census 2p724 66/66. Every pass kept.
+
+- Phase4271 local: Noenc-bothsum203 diagnostic logging, NO IPA. Logging only inside noenc presents: current+previous swap passes/clears/loads/DontCare sum==203, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum203 state; no behaviour change, 910/911/229 guarded. Counters in census 2p724 78/78. Every pass kept.
