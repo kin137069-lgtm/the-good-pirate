@@ -10006,3 +10006,5 @@ HARDER batch, NO IPA: meta slot resize skip, counter metaslotresizehot census. N
 - Phase4478 local: Nowritehold-bothsum219 diagnostic logging, NO IPA. Logging only inside nowritehold presents: current+previous swap passes/clears/loads/DontCare sum==219, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum219 state; no behaviour change, 910/911/229 guarded. Counters in census 772 66/66. Every pass kept.
 
 - Phase4479 local: Noenc-bothsum219 diagnostic logging, NO IPA. Logging only inside noenc presents: current+previous swap passes/clears/loads/DontCare sum==219, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum219 state; no behaviour change, 910/911/229 guarded. Counters in census 772 78/78. Every pass kept.
+
+- Phase4480 local: Retry-bothsum219 diagnostic logging, NO IPA. Logging only inside retry presents: current+previous swap passes/clears/loads/DontCare sum==219, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum219 state; no behaviour change, 910/911/229 guarded. Counters in census 772 90/90. Every pass kept.
