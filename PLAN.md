@@ -10856,3 +10856,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase4231 local: Nowritehold-bothsum200 diagnostic logging, NO IPA. Logging only inside nowritehold presents: current+previous swap passes/clears/loads/DontCare sum==200, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum200 state; no behaviour change, 910/911/229 guarded. Counters in census 2p715 66/66. Every pass kept.
 
 - Phase4232 local: Noenc-bothsum200 diagnostic logging, NO IPA. Logging only inside noenc presents: current+previous swap passes/clears/loads/DontCare sum==200, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum200 state; no behaviour change, 910/911/229 guarded. Counters in census 2p715 78/78. Every pass kept.
+
+- Phase4233 local: Retry-bothsum200 diagnostic logging, NO IPA. Logging only inside retry presents: current+previous swap passes/clears/loads/DontCare sum==200, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum200 state; no behaviour change, 910/911/229 guarded. Counters in census 2p715 90/90. Every pass kept.
