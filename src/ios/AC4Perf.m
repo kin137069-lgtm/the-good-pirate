@@ -32804,7 +32804,7 @@ AC4Log(@"AC4CENSUS92 part=2p728/9 tornbothsum2044282cscscscscsCs=%llu/%llu tornb
                (unsigned long long)st.retrybothsum2044285ls_b,
                (unsigned long long)st.retrybothsum2044285dcs_a,
                (unsigned long long)st.retrybothsum2044285dcs_b);
-AC4Log(@"AC4CENSUS92 part=2p729/9 retrybothsum2044285capcapcapcapcapCap=%llu/%llu retrybothsum2044285pdpdpdpdpdPd=%llu/%llu census2p727split4286nc%llu/%llu nodrawbothsum2044287pspspspspsPs=%llu/%llu nodrawbothsum2044287cscscscscsCs=%llu/%llu nodrawbothsum2044287lslslslslsLs=%llu/%llu nodrawbothsum2044287dcsdcsdcsdcsdcsDcs=%llu/%llu nodrawbothsum2044287capcapcapcapcapCap=%llu/%llu nodrawbothsum2044287pdpdpdpdpdPd=%llu/%llu fmtbothsum2044288pspspspspsPs=%llu/%llu fmtbothsum2044288cscscscscsCs=%llu/%llu fmtbothsum2044288lslslslslsLs=%llu/%llu fmtbothsum2044288dcsdcsdcsdcsdcsDcs=%llu/%llu fmtbothsum2044288capcapcapcapcapCap=%llu/%llu fmtbothsum2044288pdpdpdpdpdPd=%llu/%llu notexbothsum2044289pspspspspsPs=%llu/%llu notexbothsum2044289cscscscscsCs=%llu/%llu notexbothsum2044289lslslslslsLs=%llu/%llu notexbothsum2044289dcsdcsdcsdcsdcsDcs=%llu/%llu notexbothsum2044289capcapcapcapcapCap=%llu/%llu notexbothsum2044289pdpdpdpdpdPd=%llu/%llu census2p728split4290nc%llu/%llu ",
+AC4Log(@"AC4CENSUS92 part=2p729/9 retrybothsum2044285capcapcapcapcapCap=%llu/%llu retrybothsum2044285pdpdpdpdpdPd=%llu/%llu census2p727split4286nc%llu/%llu nodrawbothsum2044287pspspspspsPs=%llu/%llu nodrawbothsum2044287cscscscscsCs=%llu/%llu nodrawbothsum2044287lslslslslsLs=%llu/%llu nodrawbothsum2044287dcsdcsdcsdcsdcsDcs=%llu/%llu nodrawbothsum2044287capcapcapcapcapCap=%llu/%llu nodrawbothsum2044287pdpdpdpdpdPd=%llu/%llu fmtbothsum2044288pspspspspsPs=%llu/%llu fmtbothsum2044288cscscscscsCs=%llu/%llu fmtbothsum2044288lslslslslsLs=%llu/%llu fmtbothsum2044288dcsdcsdcsdcsdcsDcs=%llu/%llu fmtbothsum2044288capcapcapcapcapCap=%llu/%llu fmtbothsum2044288pdpdpdpdpdPd=%llu/%llu notexbothsum2044289pspspspspsPs=%llu/%llu notexbothsum2044289cscscscscsCs=%llu/%llu notexbothsum2044289lslslslslsLs=%llu/%llu notexbothsum2044289dcsdcsdcsdcsdcsDcs=%llu/%llu notexbothsum2044289capcapcapcapcapCap=%llu/%llu notexbothsum2044289pdpdpdpdpdPd=%llu/%llu census2p728split4290nc%llu/%llu nonblitbothsum2044291pspspspspsPs=%llu/%llu nonblitbothsum2044291cscscscscsCs=%llu/%llu nonblitbothsum2044291lslslslslsLs=%llu/%llu nonblitbothsum2044291dcsdcsdcsdcsdcsDcs=%llu/%llu nonblitbothsum2044291capcapcapcapcapCap=%llu/%llu nonblitbothsum2044291pdpdpdpdpdPd=%llu/%llu  ",
                (unsigned long long)st.retrybothsum2044285cap_a,
                (unsigned long long)st.retrybothsum2044285cap_b,
                (unsigned long long)st.retrybothsum2044285pd_a,
@@ -32848,7 +32848,19 @@ AC4Log(@"AC4CENSUS92 part=2p729/9 retrybothsum2044285capcapcapcapcapCap=%llu/%ll
                (unsigned long long)st.notexbothsum2044289pd_a,
                (unsigned long long)st.notexbothsum2044289pd_b,
                (unsigned long long)st.census2p728split4290_nocopy,
-               (unsigned long long)st.census2p728split4290_miss);
+               (unsigned long long)st.census2p728split4290_miss,
+               (unsigned long long)st.nonblitbothsum2044291ps_a,
+               (unsigned long long)st.nonblitbothsum2044291ps_b,
+               (unsigned long long)st.nonblitbothsum2044291cs_a,
+               (unsigned long long)st.nonblitbothsum2044291cs_b,
+               (unsigned long long)st.nonblitbothsum2044291ls_a,
+               (unsigned long long)st.nonblitbothsum2044291ls_b,
+               (unsigned long long)st.nonblitbothsum2044291dcs_a,
+               (unsigned long long)st.nonblitbothsum2044291dcs_b,
+               (unsigned long long)st.nonblitbothsum2044291cap_a,
+               (unsigned long long)st.nonblitbothsum2044291cap_b,
+               (unsigned long long)st.nonblitbothsum2044291pd_a,
+               (unsigned long long)st.nonblitbothsum2044291pd_b);
 
 AC4Log(@"AC4CENSUS92 part=3/9 content=clearW%llu/B%llu/K%llu dbias%llu strip_cut%llu/%llu "
                "adj_skip%llu depth_copy%llu srgb_bc%llu "
