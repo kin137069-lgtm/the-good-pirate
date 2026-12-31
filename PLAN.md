@@ -13506,3 +13506,5 @@ never hold all pipelines resident; on-demand load + capped live set + LRU evicti
 - Phase5556 local: Tornskip-bothsum302 diagnostic logging, NO IPA. Logging only inside tornskip presents: current+previous swap passes/clears/loads/DontCare sum==302, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum302 state; no behaviour change, 910/911/229 guarded. Counters in census 1021 54/54. Every pass kept.
 
 - Phase5557 local: Nowritehold-bothsum302 diagnostic logging, NO IPA. Logging only inside nowritehold presents: current+previous swap passes/clears/loads/DontCare sum==302, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum302 state; no behaviour change, 910/911/229 guarded. Counters in census 1021 66/66. Every pass kept.
+
+- Phase5558 local: Noenc-bothsum302 diagnostic logging, NO IPA. Logging only inside noenc presents: current+previous swap passes/clears/loads/DontCare sum==302, cap-expiry and present-dirty splits, naming stale-swap presents by write-sum302 state; no behaviour change, 910/911/229 guarded. Counters in census 1021 78/78. Every pass kept.
