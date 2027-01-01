@@ -159,7 +159,7 @@
      * pipelines, ~40 fields) every second even when hidden was
      * pure main-thread waste; heartbeat below still runs. */
     if(showPerf)_perfLabel.text=AC4Perf.shared.line;
-    Ac4MetalStats st;ac4_metal_stats(&st);
+    static Ac4MetalStats st;ac4_metal_stats(&st); /* 1.30 launch-crash fix: 396048 B stats struct must not sit on main-thread stack (see AC4Perf line) */
     /* Phase 60 heartbeat: last-known state survives a kill with
      * no signal (0.58 stopped after Present #329, no crash
      * line); next launch reports this stage. */

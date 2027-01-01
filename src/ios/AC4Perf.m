@@ -68,7 +68,7 @@ static NSString *AC4BuildVer(void){
 - (uint64_t)availableBytes{return AC4Perf.availableMemoryBytes;}
 - (uint64_t)memoryLimitBytes{uint64_t av=self.availableBytes;
     return av?self.footprintBytes+av:0;}
-- (NSString *)line{Ac4MetalStats st;ac4_metal_stats(&st);
+- (NSString *)line{/* 1.30 launch-crash fix: Ac4MetalStats is 396048 B at phase6072; a stack copy here nested inside tick's two stack copies overflowed the main-thread stack (1.29 signal11 guard fault right after settings, before bake). Static BSS snapshot, fully overwritten by ac4_metal_stats (*out=last), main-thread timer/UI callers only, counters/order unchanged. */ static Ac4MetalStats st;ac4_metal_stats(&st);
     uint64_t fp=self.footprintBytes,av=self.availableBytes;
     uint64_t lim=av?fp+av:0;uint32_t cap=AC4Settings.shared.appBudgetMB;
     return [NSString stringWithFormat:
@@ -104,7 +104,7 @@ static NSString *AC4BuildVer(void){
       (unsigned long long)st.gpu_alloc_mb,
       (unsigned long long)st.background_presents,
       (unsigned long long)st.background_discards];}
-- (void)tick{Ac4MetalStats st;ac4_metal_stats(&st);NSDate*now=[NSDate date];
+- (void)tick{static Ac4MetalStats st;ac4_metal_stats(&st); /* 1.30: see line */NSDate*now=[NSDate date];
     if(_lastTime){double dt=[now timeIntervalSinceDate:_lastTime];
         if(dt>0)_fps=(st.presents-_lastPresents)/dt;}
     _lastPresents=st.presents;_lastTime=now;
@@ -124,7 +124,7 @@ static NSString *AC4BuildVer(void){
      * sound=OK iff submits>0 and peak>0.01; control=OK iff guest
      * input fills served with nonzero snapshots. */
     if((++_ticks % 5) == 1){
-        Ac4MetalStats st; ac4_metal_stats(&st);
+        static Ac4MetalStats st; ac4_metal_stats(&st); /* 1.30: see line */
         Ac4AudioStats au; ac4_audio_backend_stats(&au);
         Ac4IoStats io; ac4_k32_io_stats(&io); /* round6 */
         Ac4Win22Stats w22; ac4_win22_stats(&w22); /* round22 */
