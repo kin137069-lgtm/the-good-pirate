@@ -11801,8 +11801,14 @@ void ac4_metal_present_ex(Ac4MetalHandle h, uint32_t sync_interval,
       } else if (pd547 && t910 && fcs534 == 1 &&
               s415fp547 > 0 &&
               g567.swap910_frame_clears == 0) {
-          /* hold cap reached: blit, never freeze */
-          g567.swap910_tainted.store(0);
+          /* 1.31: hold cap reached: blit once, never freeze,
+           * but KEEP taint (1.30: cap blits=4, fhold13, torn15,
+           * first fault pres2807, blown/flat pics after; no
+           * clear-pass rewrite had recovered, so clearing taint
+           * at cap let every following load-only composite of
+           * the partially-written swap blit freely). Taint now
+           * clears only on swap910_recover (clear-pass frame);
+           * holds reset so pattern is 3 holds / 1 cap blit. */
           g567.swap910_holds = 0;
           st499.swap910_cap++;
       }
